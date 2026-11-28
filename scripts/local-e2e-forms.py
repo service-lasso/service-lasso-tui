@@ -15,10 +15,10 @@ import subprocess
 import time
 
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
-FORMS = [('config', 7, 'config-form', 'enabled'),
+FORMS = [('config', 7, 'config-form', 'enabled [boolean] available readonly=true'),
          ('setup', 8, 'setup-form', 'write-marker'),
          ('declared_actions', 9, 'action-form', 'inspect-marker'),
-         ('updates', 10, 'update-form', 'check status:'),
+         ('updates', 10, 'update-form', 'mode: disabled'),
          ('removal', 17, 'removal-form', 'userdata: retain')]
 
 
@@ -82,6 +82,7 @@ def main():
     decoder = codecs.getincrementaldecoder('utf-8')('replace')
     checks = []
     selected_service = 'operator-e2e'
+    viewport = (120, 32)
     failure = None
     forced = False
 
@@ -122,6 +123,10 @@ def main():
             os.write(master, value)
         pump()
 
+    def execute_count():
+        rows = json.loads(args.observations.read_text())
+        return sum(row.get('method') == 'POST' and str(row.get('pathname', '')).endswith('/execute') for row in rows)
+
     def reads(suffix):
         try:
             observations = json.loads(args.observations.read_text())
@@ -138,7 +143,14 @@ def main():
         for _ in range(index):
             key(b'\x1b[B')
         key(b'\r')
-        wait(lambda: reads(suffix) > before and marker in ANSI.sub('', decoded[offset:]))
+        wait(lambda: reads(suffix) > before)
+        # Force a complete frame so unchanged empty-form text is observed from
+        # this journey, not borrowed from preceding terminal scrollback.
+        offset = len(decoded)
+        resize(viewport[0] + 1, viewport[1])
+        pump(.16)
+        resize(*viewport)
+        wait(lambda: marker in ANSI.sub('', decoded[offset:]))
         if 'Form: current read unavailable' in ANSI.sub('', decoded[offset:]):
             raise RuntimeError('typed form response rejected')
 
@@ -147,17 +159,22 @@ def main():
         key(b'\r')
         wait(lambda: 'Service details' in text())
         for width, height in [(120, 32), (80, 24)]:
-            resize(width, height)
+            viewport = (width, height)
+            resize(*viewport)
             for name, index, suffix, marker in FORMS:
                 journey(index, suffix, marker)
                 checks.append({'journey': name, 'columns': width, 'rows': height, 'typedRead': True, 'renderedData': True})
-        resize(120, 32)
+        viewport = (120, 32)
+        resize(*viewport)
         journey(8, 'setup-form', 'write-marker')
+        executions_before = execute_count()
         key(b'\r')
         wait(lambda: 'Draft: setup_step_run' in text())
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in text())
         key(b'\x1b')
+        if execute_count() != executions_before:
+            raise RuntimeError('cancelled preview dispatched an operation')
         cancel_offset = len(decoded)
         key(b'\r')
         key(b'\r')
@@ -167,6 +184,8 @@ def main():
         key(phrase.encode('utf-8'))
         key(b'\r')
         wait(lambda: 'setup_step_run succeeded/' in text(), 30)
+        if execute_count() != executions_before + 1:
+            raise RuntimeError('setup operation was not submitted exactly once')
         checks.append({'journey': 'setup', 'previewCancelled': True, 'confirmedOperationReadback': True})
         key(b'x')
         key(b'g')

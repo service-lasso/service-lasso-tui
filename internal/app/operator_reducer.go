@@ -644,7 +644,14 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			cmd := m.beginEdit()
 			return m, cmd
+		case "l":
+			cmd := m.openDetailJourney("logs")
+			return m, cmd
 		case "a":
+			if m.journey == "detail" {
+				cmd := m.openDetailJourney("lifecycle")
+				return m, cmd
+			}
 			if m.journey == "overview" && !m.loading && m.services.Snapshot != "" && !m.services.Stale && !m.pageSelectionExpired(time.Now()) {
 				cmd := m.openStackService("lifecycle")
 				return m, cmd

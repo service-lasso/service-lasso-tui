@@ -230,3 +230,29 @@ architectures have no fallback. The source template's acquisition channel and
 `{version}` archive placeholders are replaced by an exact immutable candidate tag
 and concrete archive identities during packaging; only that pinned output is a
 consumer deployment manifest. This source change does not publish a candidate.
+
+### Test the TUI's own release update
+
+The Linux terminal test builds this TUI and drives Stack → Actions → Check new
+releases against Core's disposable full default stack. It cancels the first
+confirmation, then confirms the exact newer release and verifies the activated
+binary and five healthy daemons in the same Core generation. Core supplies the
+private local session after the test workspace completes onboarding.
+
+Use a built Core checkout containing `scripts/pinned-release-e2e-stack.mjs` and
+its exact commit. Install `scripts/requirements-pinned-release-pty.txt` into your
+Python virtual environment, then run:
+
+```sh
+node scripts/run-pinned-release-e2e.mjs \
+  --core-dir /absolute/path/to/service-lasso \
+  --expected-core-revision FULL_CORE_COMMIT \
+  --output-dir /tmp/tui-pinned-release-proof \
+  --python /absolute/path/to/venv/bin/python \
+  --go /absolute/path/to/go
+```
+
+The output directory must be new. It retains the compiled test client, safe
+confirmation/result screens and `receipt.json`. The test downloads real public
+release assets and closes its owned Core stack. It reports source integration
+evidence for the compiled client and the exact Core revision.

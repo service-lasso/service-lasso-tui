@@ -1622,3 +1622,5 @@ Development #147 publishes the approved TUI UX through the existing ordinary rel
 Issue #149: TUI-PINNED-RELEASE adds check and confirmed exact-tag install to the existing operator-client Lifecycle actions using Core #2015.
 
 Issue #151: TUI-PINNED-E2E persists the actual terminal own-release check, cancellation and confirmed install against Core #2016 default stack.
+
+Development #152 uses SPEC-152 for the primary admitted Service Details screen and keyboard navigation.

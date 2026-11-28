@@ -348,6 +348,9 @@ func (m operatorModel) View() string {
 	if m.pinnedRelease != nil {
 		return m.pinnedReleaseView()
 	}
+	if m.useServiceDetailsView() {
+		return m.operatorServiceDetailsView()
+	}
 	if m.useStackView() {
 		return m.operatorStackView()
 	}

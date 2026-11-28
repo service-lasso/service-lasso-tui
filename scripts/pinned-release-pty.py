@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import pty
 import select
+import signal
 import struct
 import subprocess
 import termios
@@ -69,6 +70,12 @@ def select_row(label, attempts=24):
         os.write(master, b'\x1b[B')
         collect()
     raise RuntimeError('Selected release action row was unavailable')
+
+def interrupted(_signal, _frame):
+    raise RuntimeError('Terminal test was interrupted')
+
+signal.signal(signal.SIGTERM, interrupted)
+signal.signal(signal.SIGINT, interrupted)
 
 try:
     wait_for(lambda: 'RUN UPTIME' in text())

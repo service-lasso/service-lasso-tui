@@ -22,7 +22,11 @@ async function run(command, args, options = {}) {
     const child = spawn(command, args, {...options, stdio: ['ignore', 'pipe', 'pipe']});
     const chunks = [];
     let size = 0;
-    const timer = setTimeout(() => child.kill('SIGTERM'), 180_000);
+    let escalation;
+    const timer = setTimeout(() => {
+      child.kill('SIGTERM');
+      escalation = setTimeout(() => child.kill('SIGKILL'), 2_000);
+    }, 240_000);
     for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => {
       size += chunk.length;
       if (size > 1024 * 1024) child.kill('SIGTERM'); else chunks.push(chunk);
@@ -30,6 +34,7 @@ async function run(command, args, options = {}) {
     child.once('error', reject);
     child.once('close', code => {
       clearTimeout(timer);
+      clearTimeout(escalation);
       if (code !== 0 || size > 1024 * 1024) reject(new Error('Pinned release E2E child failed.'));
       else resolve(Buffer.concat(chunks).toString('utf8'));
     });

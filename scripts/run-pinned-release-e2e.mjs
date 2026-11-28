@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {spawn, execFileSync} from 'node:child_process';
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, writeFile, rm} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
@@ -54,12 +54,16 @@ export async function runPinnedReleaseE2e(options) {
   // Go's VCS detector requires a physical .git directory. Build an exact local
   // checkout so managed worktrees receive the same provenance as CI checkouts.
   const buildRoot = path.join(output, 'source');
-  await run('git', ['init', '--quiet', buildRoot], {env: buildEnv});
-  await run('git', ['-c', 'core.autocrlf=false', 'fetch', '--quiet', '--no-tags', '--depth=1', tuiRoot, tuiRevision], {cwd: buildRoot, env: buildEnv});
-  await run('git', ['-c', 'core.autocrlf=false', 'checkout', '--quiet', '--detach', tuiRevision], {cwd: buildRoot, env: buildEnv});
-  assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], {cwd: buildRoot, encoding: 'utf8'}).trim(), tuiRevision);
-  assert.equal(execFileSync('git', ['status', '--porcelain'], {cwd: buildRoot, encoding: 'utf8'}), '');
-  await run(options.go ?? 'go', ['build', '-mod=readonly', '-buildvcs=true', '-o', binary, './cmd/service-lasso-tui'], {cwd: buildRoot, env: buildEnv});
+  try {
+    await run('git', ['init', '--quiet', buildRoot], {env: buildEnv});
+    await run('git', ['-c', 'core.autocrlf=false', 'fetch', '--quiet', '--no-tags', '--depth=1', tuiRoot, tuiRevision], {cwd: buildRoot, env: buildEnv});
+    await run('git', ['-c', 'core.autocrlf=false', 'checkout', '--quiet', '--detach', tuiRevision], {cwd: buildRoot, env: buildEnv});
+    assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], {cwd: buildRoot, encoding: 'utf8'}).trim(), tuiRevision);
+    assert.equal(execFileSync('git', ['status', '--porcelain'], {cwd: buildRoot, encoding: 'utf8'}), '');
+    await run(options.go ?? 'go', ['build', '-mod=readonly', '-buildvcs=true', '-o', binary, './cmd/service-lasso-tui'], {cwd: buildRoot, env: buildEnv});
+  } finally {
+    await rm(buildRoot, {recursive: true, force: true});
+  }
   const sourceProvenance = execFileSync(options.go ?? 'go', ['version', '-m', binary], {encoding: 'utf8'});
   assert.ok(sourceProvenance.includes('vcs.revision=' + tuiRevision));
   assert.ok(sourceProvenance.includes('vcs.modified=false'));

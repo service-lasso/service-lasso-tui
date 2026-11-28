@@ -58,7 +58,7 @@ export async function runPinnedReleaseE2e(options) {
   const {discoverServices} = await import(pathToFileURL(path.join(coreRoot, 'dist/runtime/discovery/discoverServices.js')));
   const {resolveActivatedOperatorExecutable} = await import(pathToFileURL(path.join(coreRoot, 'dist/runtime/updates/pinned-operator-release.js')));
   const previous = 'candidate-2026.11.27-6a057bc';
-  const stack = await startPinnedReleaseE2eStack({previousTuiTag: previous});
+  const stack = await startPinnedReleaseE2eStack({previousTuiTag: previous, portRange: {start: 43000, end: 50000}});
   let receipt;
   try {
     const candidate = await stack.request('/api/services/%40tui/pinned-release/check', {});

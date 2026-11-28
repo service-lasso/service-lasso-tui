@@ -354,6 +354,9 @@ func (m operatorModel) View() string {
 	if m.useStackView() {
 		return m.operatorStackView()
 	}
+	if m.useLogsView() {
+		return m.operatorLogsView()
+	}
 	focusLine := -1
 	editorLine := -1
 	custodyLine := -1

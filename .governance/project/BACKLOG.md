@@ -1650,3 +1650,5 @@ Issue #145 / SPEC-007 TUI-DASHBOARD: direct selected-row `a Actions` navigation,
 - #151 in_progress — SPEC-007 TUI-PINNED-E2E, actual terminal pinned-release workflow and healthy full-stack proof.
 
 - #152 in_progress. SPEC-152 primary Service Details layout and read navigation.
+
+- #153 active — SPEC-007 TUI-LOGS/TUI-KEYBOARD primary selected-service Logs view and real default-stack PTY evidence.

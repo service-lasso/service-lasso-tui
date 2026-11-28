@@ -1624,3 +1624,7 @@ Issue #149: TUI-PINNED-RELEASE adds check and confirmed exact-tag install to the
 Issue #151: TUI-PINNED-E2E persists the actual terminal own-release check, cancellation and confirmed install against Core #2016 default stack.
 
 Development #152 uses SPEC-152 for the primary admitted Service Details screen and keyboard navigation.
+
+Issue #153 adds a primary selected-service Logs presentation under SPEC-007,
+using current typed observations and the existing filter/search/paging controls.
+It preserves literal text escaping and the authoritative safety fallback.

@@ -1,5 +1,5 @@
 // Deterministic declarations inside the backend fixture's already-owned root.
-import {lstat, mkdir, realpath, writeFile} from 'node:fs/promises';
+import {lstat, mkdir, realpath} from 'node:fs/promises';
 import path from 'node:path';
 export async function seedOperatorForms(backendRoot, connection, writePrivate) {
   const services = path.join(backendRoot, 'services');

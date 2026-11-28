@@ -48,13 +48,18 @@ export async function runPinnedReleaseE2e(options) {
   const output = path.resolve(options['output-dir']);
   await mkdir(output, {mode: 0o700});
   const binary = path.join(output, 'service-lasso-tui');
-  const buildEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('SERVICE_LASSO_')));
+  const buildEnv = {...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('SERVICE_LASSO_'))), GOWORK: 'off', GOFLAGS: ''};
+  const tuiRevision = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: tuiRoot, encoding: 'utf8'}).trim();
   await run(options.go ?? 'go', ['build', '-mod=readonly', '-buildvcs=true', '-o', binary, './cmd/service-lasso-tui'], {cwd: tuiRoot, env: buildEnv});
+  const sourceProvenance = execFileSync(options.go ?? 'go', ['version', '-m', binary], {encoding: 'utf8'});
+  assert.ok(sourceProvenance.includes('vcs.revision=' + tuiRevision));
+  assert.ok(sourceProvenance.includes('vcs.modified=false'));
   const {startPinnedReleaseE2eStack} = await import(pathToFileURL(path.join(coreRoot, 'scripts/pinned-release-e2e-stack.mjs')));
   const {discoverServices} = await import(pathToFileURL(path.join(coreRoot, 'dist/runtime/discovery/discoverServices.js')));
   const {resolveActivatedOperatorExecutable} = await import(pathToFileURL(path.join(coreRoot, 'dist/runtime/updates/pinned-operator-release.js')));
   const previous = 'candidate-2026.11.27-6a057bc';
   const stack = await startPinnedReleaseE2eStack({previousTuiTag: previous});
+  let receipt;
   try {
     const candidate = await stack.request('/api/services/%40tui/pinned-release/check', {});
     assert.equal(candidate.status, 'update_available');
@@ -86,16 +91,17 @@ export async function runPinnedReleaseE2e(options) {
     assert.ok(provenance.includes('vcs.revision=' + candidate.candidateTag.slice(-7)));
     const health = await stack.verifyHealthy();
     assert.equal(health.generationId, stack.generationId);
-    const receipt = {scope: 'source-tui-real-core-pinned-release', coreRevision: revision,
-      tuiRevision: execFileSync('git', ['rev-parse', 'HEAD'], {cwd: tuiRoot, encoding: 'utf8'}).trim(),
+    receipt = {scope: 'source-tui-real-core-pinned-release', coreRevision: revision,
+      tuiRevision,
       previousTag: previous, installedTag: candidate.candidateTag, cancelled, installed,
       activeExecutableSha256: createHash('sha256').update(await readFile(active)).digest('hex'),
       originalManifestRetained: true, ...health};
-    await writeFile(path.join(output, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n', {mode: 0o600});
-    return receipt;
   } finally {
     await stack.close();
   }
+  receipt.cleanShutdown = true;
+  await writeFile(path.join(output, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n', {mode: 0o600});
+  return receipt;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   runPinnedReleaseE2e(parsePinnedReleaseOptions(process.argv.slice(2))).then(result => console.log(JSON.stringify(result))).catch(() => {

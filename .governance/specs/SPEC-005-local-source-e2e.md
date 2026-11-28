@@ -31,3 +31,9 @@ through the same strict setup envelope decoder used before preview. It must
 reach the fresh setup-form request before execution. Arrays, null, unknown
 properties and malformed JSON remain rejected, with original parse errors
 retained privately. No generic map admission or config/action schema expansion.
+
+Config rows display the admitted scalar value alongside its selector and type.
+Only boolean, integer, string, enum and string-array values are displayed, with
+terminal controls escaped and display width bounded. File, template and root
+contents retain their existing presentation. Row identity and editor admission
+remain unchanged. The real form test requires rendered enabled=true.

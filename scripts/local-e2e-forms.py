@@ -15,7 +15,7 @@ import subprocess
 import time
 
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
-FORMS = [('config', 7, 'config-form', 'enabled [boolean] available readonly=true'),
+FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=true'),
          ('setup', 8, 'setup-form', 'write-marker'),
          ('declared_actions', 9, 'action-form', 'inspect-marker'),
          ('updates', 10, 'update-form', 'mode: disabled'),

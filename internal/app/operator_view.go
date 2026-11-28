@@ -225,7 +225,7 @@ func (m operatorModel) rowLines() []string {
 	case "config":
 		if m.config != nil {
 			for _, f := range m.config.Fields {
-				rows = append(rows, f.Selector+" ["+f.Type+"] "+operatorReason(f.Availability)+fmt.Sprintf(" readonly=%t", f.Readonly))
+				rows = append(rows, f.Selector+operatorConfigValue(f)+" ["+f.Type+"] "+operatorReason(f.Availability)+fmt.Sprintf(" readonly=%t", f.Readonly))
 			}
 			for _, c := range m.config.Catalogs {
 				rows = append(rows, fmt.Sprintf("%s [%s] entries=%d slots=%d %s", c.Selector, c.Type, len(c.Entries), len(c.Slots), operatorReason(c.Availability)))

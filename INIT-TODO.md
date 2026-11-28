@@ -1601,4 +1601,8 @@ Issue #141: actual publisher Bash invocation and original-SHA hosted artifact ve
 
 #149 active — Core-owned pinned client release check and confirmed install in TUI Lifecycle actions.
 
+#151 active — durable actual POSIX TUI own-release update E2E via Core fixture.
+
+- [ ] #152 SPEC-152 Service Details layout and terminal verification.
+
 #153 active — primary typed Logs screen with responsive columns, selected preview, explicit read states and real full-stack PTY proof.

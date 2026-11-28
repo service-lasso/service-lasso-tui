@@ -214,6 +214,17 @@ unavailable/error results from older Core. Installation takes effect on the next
 client launch. Existing lifecycle actions remain available. Verify HTTP/auth,
 confirmation/cancellation, stale selection, error redaction and compact layout.
 
+Issue #151 (TUI-PINNED-E2E): Persist the actual POSIX terminal journey against
+Core #2016's disposable default stack. Build the exact TUI source, select @tui
+in Stack and open Actions, check an older published pin, cancel before install,
+then recheck and explicitly confirm the displayed newer release. Verify the
+Core-owned activated executable and continued health of all five default
+daemons in their original generation. Consume only the test fixture's private
+acknowledged session, retain safe receipts, and close owned children and stack.
+This is source client integration evidence; published binary qualification stays
+separate. Real upstream metadata acquisition may be recorded explicitly when
+public anonymous rate limits require the existing authorized metadata helper.
+
 Issue #153 primary Logs screen (TUI-LOGS/TUI-KEYBOARD): Use the existing
 selected-service typed log page, stream filter, search, refresh and paging
 commands. Present bounded timestamp, stream and literal text columns with a

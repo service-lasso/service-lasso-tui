@@ -1,12 +1,15 @@
 // Deterministic declarations inside the backend fixture's already-owned root.
-import {lstat, mkdir, realpath} from 'node:fs/promises';
+import {lstat, realpath} from 'node:fs/promises';
 import path from 'node:path';
-export async function seedOperatorForms(backendRoot, connection, writePrivate) {
+export async function seedOperatorForms(backendRoot, connection, privacy) {
+  const {createPrivateDirectory, writePrivateFile: writePrivate} = privacy;
   const services = path.join(backendRoot, 'services');
   const info = await lstat(services);
-  if (!info.isDirectory() || info.isSymbolicLink() || await realpath(services) !== services) throw new Error('owned services root required');
+  const resolved = await realpath(services);
+  const samePath = process.platform === 'win32' ? path.normalize(resolved).toLowerCase() === path.normalize(services).toLowerCase() : resolved === services;
+  if (!info.isDirectory() || info.isSymbolicLink() || !samePath) throw new Error('owned services root required');
   const root = path.join(services, 'operator-e2e');
-  await mkdir(root, {mode: 0o700});
+  await createPrivateDirectory(root);
   const manifest = {
     id: 'operator-e2e', name: 'Operator E2E', description: 'Owned ordinary form fixture',
     executable: process.execPath, args: ['-e', 'process.exit(0)'],
@@ -27,7 +30,7 @@ export async function seedOperatorForms(backendRoot, connection, writePrivate) {
     if (!response.ok || result.ok !== true) throw new Error('owned form fixture preparation failed');
   }
   const empty = path.join(services, 'operator-empty');
-  await mkdir(empty, {mode: 0o700});
+  await createPrivateDirectory(empty);
   await writePrivate(path.join(empty, 'service.json'), JSON.stringify({
     id: 'operator-empty', name: 'Operator Empty', description: 'Owned empty declaration fixture',
     executable: process.execPath, args: ['-e', 'process.exit(0)'], enabled: true, autostart: false,

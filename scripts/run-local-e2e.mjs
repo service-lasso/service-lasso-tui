@@ -123,7 +123,12 @@ export async function run(options){
     stages.push({stage:'permission-denial',status:'blocked',reason:'guarded OAuth lifecycle fixture required; loopback local-root fallback is not access denial'});
     const modes=options.suite==='all'?['v2','forms']:['v2'];
     if(options.suite==='all') {
-      await seedOperatorForms(backendOutput,connection,privacyModule.writePrivateFile);
+      try { await seedOperatorForms(backendOutput,connection,privacyModule); }
+      catch(error) {
+        await privacyModule.writePrivateFile(path.join(output,'form-fixture.private.log'),String(error.stack??error));
+        stages.push({stage:'form-fixture',status:'failed',reason:'private-fixture-preparation'});
+        throw error;
+      }
       stages.push(await verifyOperatorForms(connection));
     }
     for(const mode of modes){

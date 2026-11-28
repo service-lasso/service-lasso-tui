@@ -26,6 +26,12 @@ export async function seedOperatorForms(backendRoot, connection, writePrivate) {
     const result = await response.json();
     if (!response.ok || result.ok !== true) throw new Error('owned form fixture preparation failed');
   }
+  const empty = path.join(services, 'operator-empty');
+  await mkdir(empty, {mode: 0o700});
+  await writePrivate(path.join(empty, 'service.json'), JSON.stringify({
+    id: 'operator-empty', name: 'Operator Empty', description: 'Owned empty declaration fixture',
+    executable: process.execPath, args: ['-e', 'process.exit(0)'], enabled: true, autostart: false,
+  }, null, 2) + '\n');
   return {serviceId: manifest.id, marker: path.join(root, 'setup-marker.txt')};
 }
 

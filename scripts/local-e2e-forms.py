@@ -81,6 +81,7 @@ def main():
     decoded = ''
     decoder = codecs.getincrementaldecoder('utf-8')('replace')
     checks = []
+    selected_service = 'operator-e2e'
     failure = None
     forced = False
 
@@ -126,7 +127,7 @@ def main():
             observations = json.loads(args.observations.read_text())
         except (OSError, ValueError):
             return 0
-        return sum(row.get('method') == 'GET' and row.get('pathname') == '/api/operator/v2/services/operator-e2e/' + suffix
+        return sum(row.get('method') == 'GET' and row.get('pathname') == '/api/operator/v2/services/' + selected_service + '/' + suffix
                    and row.get('statusCode') == 200 for row in observations)
 
     def journey(index, suffix, marker):
@@ -167,6 +168,18 @@ def main():
         key(b'\r')
         wait(lambda: 'setup_step_run succeeded/' in text(), 30)
         checks.append({'journey': 'setup', 'previewCancelled': True, 'confirmedOperationReadback': True})
+        key(b'x')
+        key(b'g')
+        offset = len(decoded)
+        key(b'r')
+        wait(lambda: 'operator-empty' in ANSI.sub('', decoded[offset:]))
+        key(b'\x1b[F')
+        key(b'\r')
+        selected_service = 'operator-empty'
+        empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
+        for name, index, suffix, marker in FORMS:
+            journey(index, suffix, empty_markers.get(name, marker))
+            checks.append({'journey': name, 'service': selected_service, 'emptyDeclaration': True, 'typedRead': True})
         key(b'q')
         until = time.monotonic() + 8
         while poll() is None and time.monotonic() < until:

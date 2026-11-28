@@ -1646,3 +1646,5 @@ Issue #145 / SPEC-007 TUI-DASHBOARD: direct selected-row `a Actions` navigation,
 - #147 in_progress — SPEC-002 Windows/Linux ordinary publication and SPEC-007 schema4 provider projection.
 
 - #149 in_progress — SPEC-007 TUI-PINNED-RELEASE, selected operator-client release update actions.
+
+- #151 in_progress — SPEC-007 TUI-PINNED-E2E, actual terminal pinned-release workflow and healthy full-stack proof.

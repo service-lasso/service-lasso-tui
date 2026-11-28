@@ -50,7 +50,16 @@ export async function runPinnedReleaseE2e(options) {
   const binary = path.join(output, 'service-lasso-tui');
   const buildEnv = {...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('SERVICE_LASSO_'))), GOWORK: 'off', GOFLAGS: ''};
   const tuiRevision = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: tuiRoot, encoding: 'utf8'}).trim();
-  await run(options.go ?? 'go', ['build', '-mod=readonly', '-buildvcs=true', '-o', binary, './cmd/service-lasso-tui'], {cwd: tuiRoot, env: buildEnv});
+  assert.equal(execFileSync('git', ['status', '--porcelain'], {cwd: tuiRoot, encoding: 'utf8'}), '', 'The TUI source checkout must be clean.');
+  // Go's VCS detector requires a physical .git directory. Build an exact local
+  // checkout so managed worktrees receive the same provenance as CI checkouts.
+  const buildRoot = path.join(output, 'source');
+  await run('git', ['init', '--quiet', buildRoot], {env: buildEnv});
+  await run('git', ['-c', 'core.autocrlf=false', 'fetch', '--quiet', '--no-tags', '--depth=1', tuiRoot, tuiRevision], {cwd: buildRoot, env: buildEnv});
+  await run('git', ['-c', 'core.autocrlf=false', 'checkout', '--quiet', '--detach', tuiRevision], {cwd: buildRoot, env: buildEnv});
+  assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], {cwd: buildRoot, encoding: 'utf8'}).trim(), tuiRevision);
+  assert.equal(execFileSync('git', ['status', '--porcelain'], {cwd: buildRoot, encoding: 'utf8'}), '');
+  await run(options.go ?? 'go', ['build', '-mod=readonly', '-buildvcs=true', '-o', binary, './cmd/service-lasso-tui'], {cwd: buildRoot, env: buildEnv});
   const sourceProvenance = execFileSync(options.go ?? 'go', ['version', '-m', binary], {encoding: 'utf8'});
   assert.ok(sourceProvenance.includes('vcs.revision=' + tuiRevision));
   assert.ok(sourceProvenance.includes('vcs.modified=false'));

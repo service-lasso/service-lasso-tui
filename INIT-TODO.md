@@ -1600,3 +1600,5 @@ Issue #141: actual publisher Bash invocation and original-SHA hosted artifact ve
 #147 active — ordinary Windows/Linux TUI publication with exact schema4 identity, service manifest, protected Actions publisher and public byte verification.
 
 #149 active — Core-owned pinned client release check and confirmed install in TUI Lifecycle actions.
+
+- [ ] #152 SPEC-152 Service Details layout and terminal verification.

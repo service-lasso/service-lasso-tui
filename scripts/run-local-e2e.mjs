@@ -8,13 +8,14 @@ import path from 'node:path';
 import net from 'node:net';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createInterface} from 'node:readline';
+import {seedOperatorForms} from './local-e2e-forms.mjs';
 
 export function parseOptions(argv) {
   const options={};
   const names=new Set(['core-dir','expected-core-revision','core-fixture-helper','output-dir','go','suite','python','npm-cli']);
   for(let i=0;i<argv.length;i+=2){const name=argv[i]?.replace(/^--/,'');if(!names.has(name)||!argv[i+1]||Object.hasOwn(options,name))throw new Error('invalid E2E arguments');options[name]=argv[i+1];}
   options.suite??='all';
-  if(!options['core-dir']||!/^[a-f0-9]{40}$/.test(options['expected-core-revision']??'')||!['compat','v2','all'].includes(options.suite))throw new Error('explicit Core checkout/revision and suite required');
+  if(!options['core-dir']||!/^[a-f0-9]{40}$/.test(options['expected-core-revision']??'')||!['v2','all'].includes(options.suite))throw new Error('explicit Core checkout/revision and supported v2 or all suite required; compat entrypoint was removed');
   return options;
 }
 export async function validateConnection(file,verifyPrivacy) {
@@ -25,7 +26,7 @@ export async function validateConnection(file,verifyPrivacy) {
   if(url.protocol!=='http:'||url.hostname!=='127.0.0.1'||url.username||url.password||url.search||url.hash||url.pathname!=='/'||typeof value.token!=='string'||value.token.length<24)throw new Error('invalid isolated backend connection');
   return value;
 }
-export function suitePassed(suite,results){return (suite==='compat'?['compat']:suite==='v2'?['v2']:['compat','v2']).every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
+export function suitePassed(suite,results){return (suite==='v2'?['v2']:suite==='all'?['v2','forms']:[]).length>0 && (suite==='v2'?['v2']:['v2','forms']).every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
 function digest(bytes){return createHash('sha256').update(bytes).digest('hex');}
 export function assertSourceReceipt(receipt,revision){
  const hex=x=>/^[a-f0-9]{64}$/.test(x??'');
@@ -120,12 +121,14 @@ export async function run(options){
     if(identities[0].status!==200||identities[0].kind!=='local-token'||identities[0].authenticated!==true||identities[0].configured!==true||identities[1].kind==='local-token')throw new Error('token identity expectation failed');
     stages.push({stage:'token-identity',status:'passed',validKind:identities[0].kind,invalidKind:identities[1].kind??'denied'});
     stages.push({stage:'permission-denial',status:'blocked',reason:'guarded OAuth lifecycle fixture required; loopback local-root fallback is not access denial'});
-    const modes=options.suite==='all'?['compat','v2']:[options.suite];
+    const modes=options.suite==='all'?['v2','forms']:['v2'];
+    if(options.suite==='all') await seedOperatorForms(backendOutput,connection,privacyModule.writePrivateFile);
     for(const mode of modes){
       if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of ['terminal.private.ansi','result.json'])await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
-      try{await runCommand([python,'-B',path.join(repo,process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',connectionFile,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json')],{cwd:repo,env,timeout:60000,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
+      try{await runCommand([python,'-B',path.join(repo,mode==='forms'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',connectionFile,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json')],{cwd:repo,env,timeout:120000,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
       if(process.platform==='win32'){for(const name of ['terminal.private.ansi','result.json'])await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
       const result=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));stages.push(result);
+      if(mode==='forms' && result.status==='passed' && (await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');
     }
     summary.status=stages.some(row=>row.status==='failed')?'failed':suitePassed(options.suite,stages)?'passed':'blocked';
   }catch{summary.status='failed';summary.reason='stage-failed-see-private-evidence';}

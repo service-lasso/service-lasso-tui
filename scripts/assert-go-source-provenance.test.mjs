@@ -33,9 +33,9 @@ test("the source gate rejects an overlay while the invalid URL keeps its typed b
     await run("git", ["-C", checkout, "fetch", "--no-tags", "--depth=1", repoRoot, sourceCommit]);
     await run("git", ["-C", checkout, "checkout", "--detach", "FETCH_HEAD"]);
     const sourcePath = path.join(checkout, "internal", "api", "client.go");
-    const altered = (await readFile(sourcePath, "utf8")).replace(
+    const altered = (await readFile(sourcePath, "utf8")).replace("import (", 'import (\n\t"errors"').replace(
       /(if authMode != AuthModeLocalAdmin && authMode != AuthModeOAuthBearer \{\r?\n\t\t)return nil, &ConfigurationError\{Kind: ConfigurationErrorInvalidURL\}/u,
-      '$1return nil, fmt.Errorf("foreign client failure")',
+      '$1return nil, errors.New("foreign client failure")',
     );
     assert.notEqual(altered, await readFile(sourcePath, "utf8"), "overlay fixture did not alter the imported client");
     const replacement = path.join(root, "client.go");

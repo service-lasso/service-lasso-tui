@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Real POSIX operator form journeys, distinct from native qualification."""
+import argparse
+import codecs
+import errno
+import json
+import importlib.util
+import os
+import pathlib
+import re
+import select
+import signal
+import struct
+import subprocess
+import time
+
+ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
+FORMS = [('config', 7, 'config-form', 'enabled'),
+         ('setup', 8, 'setup-form', 'write-marker'),
+         ('declared_actions', 9, 'action-form', 'inspect-marker'),
+         ('updates', 10, 'update-form', 'check status:'),
+         ('removal', 17, 'removal-form', 'userdata: retain')]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--binary', required=True, type=pathlib.Path)
+    parser.add_argument('--connection-file', required=True, type=pathlib.Path)
+    parser.add_argument('--output', required=True, type=pathlib.Path)
+    parser.add_argument('--mode', choices=['forms'], required=True)
+    parser.add_argument('--observations', required=True, type=pathlib.Path)
+    args = parser.parse_args()
+    args.output.mkdir(mode=0o700, parents=True, exist_ok=os.name == 'nt')
+    connection = json.loads(args.connection_file.read_text())
+    env = {name: os.environ[name] for name in ('PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT') if name in os.environ}
+    env.update({'TERM': 'xterm-256color', 'LANG': 'C.UTF-8',
+                'HOME': str(args.output), 'USERPROFILE': str(args.output),
+                'XDG_CONFIG_HOME': str(args.output / 'config'),
+                'APPDATA': str(args.output / 'roaming'), 'LOCALAPPDATA': str(args.output / 'local'),
+                'TEMP': str(args.output / 'tmp'), 'TMP': str(args.output / 'tmp'),
+                'SERVICE_LASSO_API_TOKEN': connection['token']})
+    for directory in ['config', 'roaming', 'local', 'tmp']:
+        (args.output / directory).mkdir(mode=0o700)
+    argv = [str(args.binary.resolve()), '--api', connection['url']]
+    conpty = None
+    status = None
+    if os.name == 'nt':
+        spec = importlib.util.spec_from_file_location('ordinary_conpty', pathlib.Path(__file__).with_name('local-e2e-conpty.py'))
+        transport = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(transport)
+        if not transport.exact_helper():
+            raise RuntimeError('matching pinned ConPTY helper required')
+        conpty = transport.PtyProcess.spawn(argv, cwd=str(args.binary.parent), env=env,
+                                            dimensions=(32, 120), backend=transport.Backend.ConPTY)
+        conpty.fileobj.settimeout(.1)
+    else:
+        import fcntl
+        import pty
+        import termios
+        master, slave = pty.openpty()
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 32, 120, 0, 0))
+        child = subprocess.Popen(argv, env=env, stdin=slave, stdout=slave, stderr=slave)
+        os.close(slave)
+
+    def poll():
+        nonlocal status
+        if conpty is not None:
+            if status is None and not conpty.isalive():
+                status = transport.observed_exit(conpty)
+            return status
+        return child.poll()
+
+    def resize(width, height):
+        if conpty is not None:
+            conpty.setwinsize(height, width)
+        else:
+            fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack('HHHH', height, width, 0, 0))
+            os.kill(child.pid, signal.SIGWINCH)
+
+    raw = bytearray()
+    decoded = ''
+    decoder = codecs.getincrementaldecoder('utf-8')('replace')
+    checks = []
+    failure = None
+    forced = False
+
+    def pump(seconds=.12):
+        nonlocal decoded
+        until = time.monotonic() + seconds
+        while time.monotonic() < until:
+            readable = conpty.fileobj if conpty is not None else master
+            if select.select([readable], [], [], .04)[0]:
+                try:
+                    block = conpty.fileobj.recv(65536) if conpty is not None else os.read(master, 65536)
+                except OSError as error:
+                    if error.errno == errno.EIO:
+                        return
+                    raise
+                if not block:
+                    return
+                raw.extend(block)
+                if len(raw) > 8 * 1024 * 1024:
+                    raise RuntimeError('terminal capture bound exceeded')
+                decoded += decoder.decode(block)
+
+    def text():
+        return ANSI.sub('', decoded).replace('\r', '')
+
+    def wait(predicate, seconds=12):
+        until = time.monotonic() + seconds
+        while time.monotonic() < until and poll() is None:
+            pump()
+            if predicate():
+                return
+        raise RuntimeError('form terminal expectation not observed')
+
+    def key(value):
+        if conpty is not None:
+            conpty.write(value.decode('utf-8'))
+        else:
+            os.write(master, value)
+        pump()
+
+    def reads(suffix):
+        try:
+            observations = json.loads(args.observations.read_text())
+        except (OSError, ValueError):
+            return 0
+        return sum(row.get('method') == 'GET' and row.get('pathname') == '/api/operator/v2/services/operator-e2e/' + suffix
+                   and row.get('statusCode') == 200 for row in observations)
+
+    def journey(index, suffix, marker):
+        before = reads(suffix)
+        offset = len(decoded)
+        key(b'\t')
+        key(b'\x1b[H')
+        for _ in range(index):
+            key(b'\x1b[B')
+        key(b'\r')
+        wait(lambda: reads(suffix) > before and marker in ANSI.sub('', decoded[offset:]))
+        if 'Form: current read unavailable' in ANSI.sub('', decoded[offset:]):
+            raise RuntimeError('typed form response rejected')
+
+    try:
+        wait(lambda: 'operator-e2e' in text() and 'RUN UPTIME' in text())
+        key(b'\r')
+        wait(lambda: 'Service details' in text())
+        for width, height in [(120, 32), (80, 24)]:
+            resize(width, height)
+            for name, index, suffix, marker in FORMS:
+                journey(index, suffix, marker)
+                checks.append({'journey': name, 'columns': width, 'rows': height, 'typedRead': True, 'renderedData': True})
+        resize(120, 32)
+        journey(8, 'setup-form', 'write-marker')
+        key(b'\r')
+        wait(lambda: 'Draft: setup_step_run' in text())
+        key(b'\r')
+        wait(lambda: 'Confirmation phrase:' in text())
+        key(b'\x1b')
+        cancel_offset = len(decoded)
+        key(b'\r')
+        key(b'\r')
+        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[cancel_offset:]))
+        phrase = re.findall(r'Confirmation phrase: ([^\n]+)', text())[-1].strip()
+        key(b'\x15')
+        key(phrase.encode('utf-8'))
+        key(b'\r')
+        wait(lambda: 'setup_step_run succeeded/' in text(), 30)
+        checks.append({'journey': 'setup', 'previewCancelled': True, 'confirmedOperationReadback': True})
+        key(b'q')
+        until = time.monotonic() + 8
+        while poll() is None and time.monotonic() < until:
+            pump()
+        if poll() != 0:
+            raise RuntimeError('terminal exit failed')
+    except BaseException as error:
+        failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
+    finally:
+        if poll() is None:
+            forced = True
+            key(b'\x03')
+            until = time.monotonic() + 8
+            while poll() is None and time.monotonic() < until:
+                pump()
+        if conpty is not None:
+            if poll() is None:
+                conpty.close(force=True)
+            else:
+                conpty.close(force=False)
+            if poll() is not None and conpty._thread.is_alive():
+                try:
+                    conpty.pty.cancel_io()
+                except Exception:
+                    pass
+            for socket_name in ['fileobj', '_server']:
+                getattr(conpty, socket_name).close()
+            conpty._thread.join(timeout=2)
+            if conpty._thread.is_alive():
+                failure = failure or 'ConPTY reader cleanup unresolved'
+        else:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+            os.close(master)
+        capture = args.output / 'terminal.private.ansi'
+        capture.write_bytes(raw)
+        capture.chmod(0o600)
+    leaked = connection['token'].encode() in raw
+    result = {'mode': 'forms', 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
+              'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked}
+    (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
+    return 0 if result['status'] == 'passed' else 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

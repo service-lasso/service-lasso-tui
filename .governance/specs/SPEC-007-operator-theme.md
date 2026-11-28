@@ -213,3 +213,16 @@ and install requests to the selected connection/service/context, and show safe
 unavailable/error results from older Core. Installation takes effect on the next
 client launch. Existing lifecycle actions remain available. Verify HTTP/auth,
 confirmation/cancellation, stale selection, error redaction and compact layout.
+
+Issue #153 primary Logs screen (TUI-LOGS/TUI-KEYBOARD): Use the existing
+selected-service typed log page, stream filter, search, refresh and paging
+commands. Present bounded timestamp, stream and literal text columns with a
+visible selected row and a wrapped selected-log preview at 80x24 and 120x32.
+Distinguish pending, failed, empty, stale, partial and source-truncated results.
+Retained rows remain scoped to their admitted service/filter/search/context;
+foreign selections reveal no old row. Log control characters are escaped before
+layout. The application adds only presentation, with no API or mutation change.
+Existing drafts, search editor, operations, custody and safety messages retain
+the full fallback renderer and keyboard semantics. Verify cell bounds, selected
+identity, long/Unicode/control text, failure/expiry/empty/truncation and actual
+attached PTY display from a real supported default-stack daemon's logs.

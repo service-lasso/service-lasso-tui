@@ -1620,3 +1620,7 @@ Issue #145 adds direct keyboard access from Stack service rows to existing Lifec
 Development #147 publishes the approved TUI UX through the existing ordinary release pipeline for Windows and Linux, with macOS deferred. SPEC-002 and SPEC-007 govern the closed schema4 inventory and retained historical recovery.
 
 Issue #149: TUI-PINNED-RELEASE adds check and confirmed exact-tag install to the existing operator-client Lifecycle actions using Core #2015.
+
+Issue #153 adds a primary selected-service Logs presentation under SPEC-007,
+using current typed observations and the existing filter/search/paging controls.
+It preserves literal text escaping and the authoritative safety fallback.

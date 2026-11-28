@@ -1628,3 +1628,7 @@ Development #152 uses SPEC-152 for the primary admitted Service Details screen a
 Issue #153 adds a primary selected-service Logs presentation under SPEC-007,
 using current typed observations and the existing filter/search/paging controls.
 It preserves literal text escaping and the authoritative safety fallback.
+
+Issue #157 repairs the current full source E2E lane under SPEC-005 E2E005,
+covering five real typed form journeys and supported operation readback with
+Core #2025. It also repairs the controlled Go overlay regression fixture.

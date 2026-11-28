@@ -13,3 +13,15 @@ Compatibility PASS, v2 functional PASS, v2 unavailable and unsupported-platform 
 
 ## E2E004 Repeatability
 One documented runner and dedicated workflow execute bounded source tests and the real-backend terminal lane when authentic backend inputs exist. Tests exercise readiness, EOF-before-reap, bad provenance/auth and public redaction. Exact source/build/backend identities and exit results accompany evidence. Existing native CI gates remain unchanged.
+
+## E2E005 Current full operator suite (#157)
+`--suite all` runs the shipped operator v2 terminal and the five typed form
+journeys. Historical compatibility evidence remains readable, while requesting
+that removed entrypoint fails before startup with an explicit unsupported-suite
+message. Passing requires actual successful Config, Setup, Declared Actions,
+Updates and Removal form reads from the selected real Core and terminal
+navigation at 120x32 and 80x24. Record truthful empty or unavailable capability
+states separately from populated forms. Exercise supported setup preview,
+cancellation and execution with authoritative operation readback on an owned
+fixture. Never infer successful mutation from a title or bypass Core capability
+and confirmation controls. The fixture owns its service manifests and teardown.

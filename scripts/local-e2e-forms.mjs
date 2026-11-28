@@ -28,3 +28,27 @@ export async function seedOperatorForms(backendRoot, connection, writePrivate) {
   }
   return {serviceId: manifest.id, marker: path.join(root, 'setup-marker.txt')};
 }
+
+export async function verifyOperatorForms(connection) {
+  const forms = {};
+  for (const suffix of ['config', 'setup', 'action', 'update', 'removal']) {
+    const response = await fetch(new URL(`/api/operator/v2/services/operator-e2e/${suffix}-form`, connection.url), {
+      headers: {'x-service-lasso-admin-token': connection.token}, signal: AbortSignal.timeout(5000),
+    });
+    const envelope = await response.json();
+    if (!response.ok || envelope.contractVersion !== 'service-lasso-operator.v2' || envelope.data?.serviceId !== 'operator-e2e') {
+      throw new Error('real typed form unavailable');
+    }
+    forms[suffix] = envelope.data;
+  }
+  const enabled = forms.config.fields.find(field => field.selector === 'enabled');
+  if (enabled?.value !== true || enabled.type !== 'boolean' || enabled.readonly !== true ||
+      !forms.setup.steps.some(step => step.stepId === 'write-marker' && step.availability.available) ||
+      !forms.action.actions.some(action => action.actionId === 'inspect-marker' && !action.availability.available) ||
+      forms.update.mode !== 'disabled' || forms.update.availability.available ||
+      forms.removal.categories.length !== 6 || !forms.removal.categories.some(category => category.code === 'userdata' && category.disposition === 'retain')) {
+    throw new Error('real form fixture facts disagree');
+  }
+  return {stage: 'form-contract', status: 'passed', scalarValueVerified: true, declaredSetupVerified: true,
+    declaredActionUnavailable: true, updatesDisabled: true, retainedDataVerified: true};
+}

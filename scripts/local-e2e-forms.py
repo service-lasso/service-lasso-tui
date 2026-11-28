@@ -161,7 +161,7 @@ def main():
         key(b'\r')
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[cancel_offset:]))
-        phrase = re.findall(r'Confirmation phrase: ([^\n]+)', text())[-1].strip()
+        phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')

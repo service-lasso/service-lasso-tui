@@ -40,3 +40,25 @@ func TestExecutionSourceDecodeRetainsActualOriginalBeforeFormOrMutationRequest(t
 		if reads!=1||!errors.As(failure,&syntax)||SafeError(failure)!=OperatorMessage("binding_stale"){t.Fatal("execution source original lost or public contract changed")}
 	}
 }
+
+func TestSetupExecutionRevalidatesTheStrictValuesEnvelope(t *testing.T) {
+ ready:=OperatorAvailability{Supported:true,Available:true}
+ revision:="revision"
+ detail:=OperatorDetail{Summary:OperatorService{ServiceID:"root",DisplayName:"Original",Description:"",DefinitionRevision:"definition",Generation:"generation",ModelEpoch:"epoch",Installed:"yes",Configured:"yes",Running:"no",HealthStatus:"unknown",UpdateStatus:"not_checked",CapabilityIDs:[]string{}},Provider:OperatorProvider{Role:"service",Availability:ready},Dependencies:[]OperatorEdge{},Endpoints:[]OperatorEndpoint{},VariableMetadata:[]OperatorVariable{},SetupMetadata:[]OperatorSetupStep{},ActionMetadata:[]OperatorAction{}}
+ form:=OperatorSetupForm{ServiceID:"root",DefinitionRevision:"definition",Availability:ready,Steps:[]OperatorSetupStep{{StepID:"write-marker",Description:"Write",Rerun:"always",DefinitionRevision:"definition",InputFields:[]OperatorField{},Availability:ready,ExpectedRevision:&revision}}}
+ reads:=[]string{}
+ client,err:=NewClient("http://127.0.0.1:1",&http.Client{Transport:retainedErrorTransport(func(request *http.Request)(*http.Response,error){
+  reads=append(reads,request.URL.Path)
+  var data any=detail
+  if request.URL.Path=="/api/operator/v2/services/root/setup-form"{data=form}else if request.URL.Path!="/api/operator/v2/services/root"{t.Fatal("unexpected request")}
+  raw,marshalErr:=json.Marshal(OperatorEnvelope[any]{ContractVersion:OperatorContract,RequestID:"request",GeneratedAt:"2026-10-08T00:00:00.000Z",Data:data});if marshalErr!=nil{t.Fatal(marshalErr)}
+  return &http.Response{StatusCode:200,Header:http.Header{},Body:io.NopCloser(strings.NewReader(string(raw)))},nil
+ })},"");if err!=nil{t.Fatal(err)}
+ preview:=OperatorPreview{ServiceID:"root",ActionID:"setup_step_run",DefinitionRevision:"definition",ExpectedRevision:revision,Generation:"generation",ModelEpoch:"epoch"}
+ input:=[]byte(`{"stepId":"write-marker","values":{},"includeManual":false,"force":false}`)
+ if err:=client.operatorExecutionAvailable(context.Background(),preview,OperatorExecutionSource{Input:input},&operatorExecutionObservation{});err!=nil{t.Fatalf("valid setup envelope refused: %v",err)}
+ if len(reads)!=2||reads[1]!="/api/operator/v2/services/root/setup-form"{t.Fatal("actual setup form was not revalidated")}
+ for _,raw:=range []string{`{"stepId":"write-marker","values":null,"includeManual":false,"force":false}`,`{"stepId":"write-marker","values":[],"includeManual":false,"force":false}`,`{"stepId":"write-marker","values":{},"includeManual":false,"force":false,"extra":true}`} {
+  if _,err:=decodeOperatorSetupInput([]byte(raw));err==nil{t.Fatal("unselected setup shape admitted")}
+ }
+}

@@ -25,3 +25,9 @@ states separately from populated forms. Exercise supported setup preview,
 cancellation and execution with authoritative operation readback on an owned
 fixture. Never infer successful mutation from a title or bypass Core capability
 and confirmation controls. The fixture owns its service manifests and teardown.
+
+E2E005 setup execution additionally revalidates the selected empty Values object
+through the same strict setup envelope decoder used before preview. It must
+reach the fresh setup-form request before execution. Arrays, null, unknown
+properties and malformed JSON remain rejected, with original parse errors
+retained privately. No generic map admission or config/action schema expansion.

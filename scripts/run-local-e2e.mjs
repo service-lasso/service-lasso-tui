@@ -8,7 +8,7 @@ import path from 'node:path';
 import net from 'node:net';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createInterface} from 'node:readline';
-import {seedOperatorForms} from './local-e2e-forms.mjs';
+import {seedOperatorForms, verifyOperatorForms} from './local-e2e-forms.mjs';
 
 export function parseOptions(argv) {
   const options={};
@@ -122,7 +122,10 @@ export async function run(options){
     stages.push({stage:'token-identity',status:'passed',validKind:identities[0].kind,invalidKind:identities[1].kind??'denied'});
     stages.push({stage:'permission-denial',status:'blocked',reason:'guarded OAuth lifecycle fixture required; loopback local-root fallback is not access denial'});
     const modes=options.suite==='all'?['v2','forms']:['v2'];
-    if(options.suite==='all') await seedOperatorForms(backendOutput,connection,privacyModule.writePrivateFile);
+    if(options.suite==='all') {
+      await seedOperatorForms(backendOutput,connection,privacyModule.writePrivateFile);
+      stages.push(await verifyOperatorForms(connection));
+    }
     for(const mode of modes){
       if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of ['terminal.private.ansi','result.json'])await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
       try{await runCommand([python,'-B',path.join(repo,mode==='forms'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',connectionFile,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json')],{cwd:repo,env,timeout:120000,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}

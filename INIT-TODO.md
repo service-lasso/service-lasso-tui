@@ -1606,3 +1606,5 @@ Issue #141: actual publisher Bash invocation and original-SHA hosted artifact ve
 - [ ] #152 SPEC-152 Service Details layout and terminal verification.
 
 #153 active — primary typed Logs screen with responsive columns, selected preview, explicit read states and real full-stack PTY proof.
+
+- [ ] #157 SPEC-005 E2E005 current full suite and form journey verification.

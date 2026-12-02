@@ -1,18 +1,18 @@
-Issue #123: SPEC-007 TUI-DASHBOARD, always-visible neutral and sampled Stack check graphics; Core #1981 consumes the merged TUI pin.
+Issue #123: SPEC-007 TUI-DASHBOARD, always-visible neutral and sampled Stack check graphics; Core #1981 consumes the merged TUI pin. Merged: PR #124, 2026-11-27.
 
-Issue #121: SPEC-007 TUI-DASHBOARD, live Core/service uptime, durable restart counts, active operations and timestamped incidents from Core #1973.
+Issue #121: SPEC-007 TUI-DASHBOARD, live Core/service uptime, durable restart counts, active operations and timestamped incidents from Core #1973. Merged: PR #122, 2026-11-27.
 
-Issue #119: SPEC-007 TUI-DASHBOARD, actual 15-minute HTTP check latency and per-service pass/fail strips from Core #1973.
+Issue #119: SPEC-007 TUI-DASHBOARD, actual 15-minute HTTP check latency and per-service pass/fail strips from Core #1973. Merged: PR #120, 2026-11-26.
 
-Issue #117: SPEC-007 mockup refinement; truthful wide monitor hierarchy, working Stack shortcuts, compact/monochrome safety and real Core PTY proof.
+Issue #117: SPEC-007 mockup refinement; truthful wide monitor hierarchy, working Stack shortcuts, compact/monochrome safety and real Core PTY proof. Merged: PR #118, 2026-11-26.
 
-Issue #115: SPEC-007 responsive Stack refinement; 60x18 through 160x45 bounds, selection, honest unavailable/error state, real Core PTY proof.
+Issue #115: SPEC-007 responsive Stack refinement; 60x18 through 160x45 bounds, selection, honest unavailable/error state, real Core PTY proof. Merged: PR #116, 2026-11-26.
 
-Issue #114: implement SPEC-007 shared operator theme, approved Stack design and honest unavailable telemetry; source tests and disposable Core PTY proof required.
+Issue #114: implement SPEC-007 shared operator theme, approved Stack design and honest unavailable telemetry; source tests and disposable Core PTY proof required. Merged: PR #113, 2026-11-26.
 
 ## Next design objective: Service Admin parity TUI (2026-11-25)
 
-Proposed, not active: `docs/serviceadmin-parity-design.md`. Needs a GitHub issue, spec mapping and capability-matrix rows before implementation. Framework stays Go + Bubble Tea (`docs/framework-decision.md`). Backlog entry: `.governance/project/BACKLOG.md`.
+Tracked in issue #159 (created 2026-12-02): `docs/serviceadmin-parity-design.md` (PR #94 added, PR #95 reconciled to Go + operator/v2; both merged 2026-11-25). Delivery has proceeded through operator/v2 slices rather than one parity PR: Stack Monitor (PR #113, #116, #118, #120, #122, #124, #127), service table/detail/lifecycle/theme (PR #96-#111), connection/login (PR #128), Service Details (PR #156), Logs (PR #155), typed form screens and full operator E2E (PR #158), pinned release update flow (PR #150, #154). Still open: command palette (not implemented), spec mapping and capability-matrix rows for the parity screens, Phase 2-4 parity screens, and native macOS/PTY acceptance. Framework stays Go + Bubble Tea (`docs/framework-decision.md`). Backlog entry: `.governance/project/BACKLOG.md`.
 
 ## Issue 37 Linux acquisition
 
@@ -1581,30 +1581,30 @@ Issue #42 / SPEC005 E2E001–E2E004: automate ordinary-source local real-Core au
 Issue #44 / SPEC006 PLATFORM001–003: ordinary matching-host Windows ConPTY with shared verified DACL/tool bootstrap and separately scoped exploratory macOS POSIX evidence. Preserve Linux behavior and all existing full operator/native acceptance gates.
 
 
-Issue #129 / SPEC-007 MANIFEST001–004: release-native @tui provider manifest, exact candidate archives/tag/SHA-256 and protected seven-asset verification; no release dispatch or publication authorized.
+Issue #129 / SPEC-007 MANIFEST001–004: release-native @tui provider manifest, exact candidate archives/tag/SHA-256 and protected seven-asset verification; no release dispatch or publication authorized. Merged: PR #130, 2026-11-27.
 
-- Issue #134 -> SPEC-002 AC-2/AC-3: ordinary Actions-token candidate publication.
+- Issue #134 -> SPEC-002 AC-2/AC-3: ordinary Actions-token candidate publication. Merged: PR #135, 2026-11-27.
 
-Issue #131 / SPEC-008 TEMP001–003: canonical paths for freshly created owned verification temp directories; unchanged strict candidate path denial and no-publish symlink-temp regression.
+Issue #131 / SPEC-008 TEMP001–003: canonical paths for freshly created owned verification temp directories; unchanged strict candidate path denial and no-publish symlink-temp regression. Merged: PR #132, 2026-11-27.
 
 Issue #133 / SPEC-008 TEMP005: retain real fixture stdout before actual control-pipe close; unchanged EBADF/EPIPE/live-JWKS/natural-exit evidence.
 
 Issue #136 / SPEC-008 TEMP006: parse original custody body before actual Bash3.2 rendezvous; same owner/process/env/FDs and full positive/negative proofs preserved.
 
-Issue #137: SPEC-002 AC-4/AC-6 package outside source with clean VCS and seven-asset proof.
+Issue #137: SPEC-002 AC-4/AC-6 package outside source with clean VCS and seven-asset proof. Merged: PR #138, 2026-11-27.
 
-Issue #139: package Go env scope and faithful per-step proof.
+Issue #139: package Go env scope and faithful per-step proof. Merged: PR #140, 2026-11-27.
 
-Issue #141: actual publisher Bash invocation and original-SHA hosted artifact verification.
+Issue #141: actual publisher Bash invocation and original-SHA hosted artifact verification. Merged: PR #142, 2026-11-27.
 
-#147 active — ordinary Windows/Linux TUI publication with exact schema4 identity, service manifest, protected Actions publisher and public byte verification.
+#147 merged (PR #148, 2026-11-28) — ordinary Windows/Linux TUI publication with exact schema4 identity, service manifest, protected Actions publisher and public byte verification.
 
-#149 active — Core-owned pinned client release check and confirmed install in TUI Lifecycle actions.
+#149 merged (PR #150, 2026-11-28) — Core-owned pinned client release check and confirmed install in TUI Lifecycle actions.
 
-#151 active — durable actual POSIX TUI own-release update E2E via Core fixture.
+#151 merged (PR #154, 2026-11-28) — durable actual POSIX TUI own-release update E2E via Core fixture.
 
-- [ ] #152 SPEC-152 Service Details layout and terminal verification.
+- [x] #152 SPEC-152 Service Details layout and terminal verification. Merged: PR #156 (2026-11-28).
 
-#153 active — primary typed Logs screen with responsive columns, selected preview, explicit read states and real full-stack PTY proof.
+#153 merged (PR #155, 2026-11-28) — primary typed Logs screen with responsive columns, selected preview, explicit read states and real full-stack PTY proof.
 
-- [ ] #157 SPEC-005 E2E005 current full suite and form journey verification.
+- [x] #157 SPEC-005 E2E005 current full suite and form journey verification. Merged: PR #158 (2026-11-29); hosted full Linux/Windows operator runs and native PTY acceptance remain separate gates.

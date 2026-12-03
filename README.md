@@ -2,26 +2,38 @@
 
 Keyboard-first terminal operator interface for the Service Lasso runtime API.
 
-## Current operator/v2 source
-
-The source defaults to operator/v2; `--compat-v1` explicitly selects the
-historical compatibility interface. The current complete issue1/PR33 source
-unit is incomplete and UNRUN. Source review, original diagnostic capture,
-finite native ownership, genuine installed Core/CLI/TUI inputs and direct
-Windows/Linux acceptance remain pending; no current release qualification is
-claimed. See the [current capability matrix](docs/capability-matrix.md) and
-[read-only declared action inspection](docs/declared-action-inspection.md).
-
-The following retained run and probe sections describe historical compatibility
-work and dependencies. Their old candidate pins and observations are not current
-operator/v2 admission or instructions to bypass its outstanding gates.
-
-## Historical explicit compatibility interface
+## Run
 
 ```powershell
 $env:SERVICE_LASSO_API_TOKEN = '<local operator token>'
-go run ./cmd/service-lasso-tui --compat-v1 --api http://127.0.0.1:17883
+service-lasso-tui --api http://127.0.0.1:17883
+# from source:
+go run ./cmd/service-lasso-tui --api http://127.0.0.1:17883
 ```
+
+The TUI speaks only Core's operator/v2 contract. The command-line flags are:
+
+| Flag | Meaning |
+|---|---|
+| `--api <url>` | Service Lasso runtime API base URL (HTTP or HTTPS). |
+| `--connect` | Confirm a runtime target and log in interactively. Needs a terminal. |
+| `--connections <file>` | Connection profile configuration file. |
+| `--profile <name>` | Configured connection profile to use. |
+| `--token-env <name>` | Environment variable that holds the credential. |
+
+There is no `--compat-v1` flag (or any other compatibility switch); passing it
+prints `flag provided but not defined: -compat-v1` and exits 2. The historical
+v1 compatibility client that older notes in `docs/` and some retained
+historical native drivers in `scripts/` refer to is no longer part of the
+command. `SERVICE_LASSO_API_URL` pre-fills the target for `--connect`,
+`SERVICE_LASSO_API_TOKEN` supplies the default local-admin credential, and
+`NO_COLOR` disables styling. Bad input exits 2 (for example
+`--api ftp://x`); an unreachable Core exits 1.
+
+No current release qualification is claimed. Source review, native ownership,
+genuine installed Core/CLI/TUI inputs and direct Windows/Linux acceptance are
+tracked in the [current capability matrix](docs/capability-matrix.md); see also
+[read-only declared action inspection](docs/declared-action-inspection.md).
 
 Use `j`/`k` or the arrow keys to select a service, `Enter` for details, `r` to
 refresh, and `q` to quit. From a service detail, `i`, `c`, `s`, `x`, and `R`

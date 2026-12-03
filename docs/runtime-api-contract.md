@@ -1,7 +1,8 @@
 # Historical compatibility-v1 runtime API contract
 
-This route table describes the explicit `--compat-v1` client. The default
-operator-v2 client follows the separately selected contract and remains subject
+This route table describes the historical v1 compatibility client. It is no
+longer selectable: `service-lasso-tui` defines no `--compat-v1` flag (issue
+#161). The operator-v2 client follows the separately selected contract and remains subject
 to complete current Core/TUI integration and native acceptance. The compatibility
 client targets Service Lasso Core `develop` HTTP contracts. It sends
 `SERVICE_LASSO_API_TOKEN` only as `x-service-lasso-admin-token`; no token is

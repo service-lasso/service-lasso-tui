@@ -30,7 +30,8 @@ requests with `/api/operator/v2`
 ([operator_client.go:80](../internal/api/operator_client.go)).
 The Core `develop` server has v1 lifecycle routes and no `/api/operator/v2`
 route. A default TUI launch against this Core will fail before the first
-successful read unless `--compat-v1` is used.
+successful read. (This review predates Core operator/v2; the `--compat-v1`
+switch it mentions is no longer a defined flag, see issue #161.)
 
 This is the highest-priority connectivity defect. Either Core must implement
 the v2 surface, or the TUI default must move to the v1 surface.
@@ -86,7 +87,8 @@ Not covered:
 ## What is currently compatible
 
 - CLI v1 reads and durable lifecycle requests match Core v1 routes.
-- TUI `--compat-v1` uses the legacy client that matches Core v1 routes.
+- (Historical) the TUI legacy client matched Core v1 routes; the `--compat-v1`
+  switch that selected it is no longer defined (issue #161).
 - Both clients reject token-on-cleartext transport for non-loopback origins.
 - Core entry source contracts, producers, and synthetic E2E are consistent on
   Linux.

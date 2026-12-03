@@ -2,26 +2,38 @@
 
 Keyboard-first terminal operator interface for the Service Lasso runtime API.
 
-## Current operator/v2 source
-
-The source defaults to operator/v2; `--compat-v1` explicitly selects the
-historical compatibility interface. The current complete issue1/PR33 source
-unit is incomplete and UNRUN. Source review, original diagnostic capture,
-finite native ownership, genuine installed Core/CLI/TUI inputs and direct
-Windows/Linux acceptance remain pending; no current release qualification is
-claimed. See the [current capability matrix](docs/capability-matrix.md) and
-[read-only declared action inspection](docs/declared-action-inspection.md).
-
-The following retained run and probe sections describe historical compatibility
-work and dependencies. Their old candidate pins and observations are not current
-operator/v2 admission or instructions to bypass its outstanding gates.
-
-## Historical explicit compatibility interface
+## Run
 
 ```powershell
 $env:SERVICE_LASSO_API_TOKEN = '<local operator token>'
-go run ./cmd/service-lasso-tui --compat-v1 --api http://127.0.0.1:17883
+service-lasso-tui --api http://127.0.0.1:17883
+# from source:
+go run ./cmd/service-lasso-tui --api http://127.0.0.1:17883
 ```
+
+The TUI speaks only Core's operator/v2 contract. The command-line flags are:
+
+| Flag | Meaning |
+|---|---|
+| `--api <url>` | Service Lasso runtime API base URL (HTTP or HTTPS). |
+| `--connect` | Confirm a runtime target and log in interactively. Needs a terminal. |
+| `--connections <file>` | Connection profile configuration file. |
+| `--profile <name>` | Configured connection profile to use. |
+| `--token-env <name>` | Environment variable that holds the credential. |
+
+There is no `--compat-v1` flag (or any other compatibility switch); passing it
+prints `flag provided but not defined: -compat-v1` and exits 2. The historical
+v1 compatibility client that older notes in `docs/` and some retained
+historical native drivers in `scripts/` refer to is no longer part of the
+command. `SERVICE_LASSO_API_URL` pre-fills the target for `--connect`,
+`SERVICE_LASSO_API_TOKEN` supplies the default local-admin credential, and
+`NO_COLOR` disables styling. Bad input exits 2 (for example
+`--api ftp://x`); an unreachable Core exits 1.
+
+No current release qualification is claimed. Source review, native ownership,
+genuine installed Core/CLI/TUI inputs and direct Windows/Linux acceptance are
+tracked in the [current capability matrix](docs/capability-matrix.md); see also
+[read-only declared action inspection](docs/declared-action-inspection.md).
 
 Use `j`/`k` or the arrow keys to select a service, `Enter` for details, `r` to
 refresh, and `q` to quit. From a service detail, `i`, `c`, `s`, `x`, and `R`
@@ -169,8 +181,9 @@ only the direct outcome and candidate identity; it never records the nonce,
 URL, terminal text, or raw error.
 
 See [the runtime API contract](docs/runtime-api-contract.md), [the Core
-integration and release contract](docs/core-integration-contract.md), and [the
-framework decision](docs/framework-decision.md).
+integration and release contract](docs/core-integration-contract.md), [the
+Core-owned entry boundary](docs/core-entry-boundary.md), and [the framework
+decision](docs/framework-decision.md).
 
 ## Scoped Windows/Linux candidate source
 
@@ -196,3 +209,62 @@ log issuance, source handles, tail/source rotation and genuine installed/native
 acceptance remain missing or unproved; full issue1 delivery remains incomplete.
 
 Selected v2 metadata cache, local favorites filtering and current graph layout labels are source-only behavior described in [operator metadata](docs/operator-metadata.md). The authentic server revision/all-writer producer and finite retained-cache owner remain missing; all new cases are UNRUN.
+
+### Interactive connection and login
+
+Run `service-lasso-tui --connect` in a terminal to choose a runtime without an
+implicit default connection. The Core workspace launcher selects its own local
+runtime first and opens this screen if none is selected. `--api` or
+`SERVICE_LASSO_API_URL` can prefill the target. Edit the URL, press Enter to
+review the exact target, then Enter again to enter a masked credential. Local
+admin mode accepts loopback targets; Tab explicitly selects OAuth bearer mode
+for a remote HTTPS runtime using the existing operator read admission contract.
+Actual server entitlements govern available actions.
+
+Enter authenticates against real operator discovery and reconciliation context.
+Rejected credentials show a safe error and allow retry. Esc clears the credential
+and returns to target editing; Ctrl+U clears the edited field; Ctrl+C exits.
+Credentials are held only in memory for the session. On a real terminal, a
+missing selected-profile credential or rejected login also opens setup. Existing
+noninteractive configuration failures remain failures rather than prompting.
+
+### Release-native provider manifest
+
+Root `service.json` is the source template for the on-demand `@tui` provider.
+The protected develop candidate producer emits its pinned `service.json` beside
+the four prebuilt client archives, checksums and candidate provenance. Consumers
+install that release manifest and launch its contained executable on demand with
+an attached terminal; installation requires no Go toolchain or daemon.
+
+Released platform keys are `win32-x64`, `linux-x64`, `darwin-arm64` and
+`darwin-x64`. Each maps one exact archive, executable and SHA-256. Unsupported
+architectures have no fallback. The source template's acquisition channel and
+`{version}` archive placeholders are replaced by an exact immutable candidate tag
+and concrete archive identities during packaging; only that pinned output is a
+consumer deployment manifest. This source change does not publish a candidate.
+
+### Test the TUI's own release update
+
+The Linux terminal test builds this TUI and drives Stack → Actions → Check new
+releases against Core's disposable full default stack. It cancels the first
+confirmation, then confirms the exact newer release and verifies the activated
+binary and five healthy daemons in the same Core generation. Core supplies the
+private local session after the test workspace completes onboarding.
+
+Use a built Core checkout containing `scripts/pinned-release-e2e-stack.mjs` and
+its exact commit. Install `scripts/requirements-pinned-release-pty.txt` into your
+Python virtual environment, then run:
+
+```sh
+node scripts/run-pinned-release-e2e.mjs \
+  --core-dir /absolute/path/to/service-lasso \
+  --expected-core-revision FULL_CORE_COMMIT \
+  --output-dir /tmp/tui-pinned-release-proof \
+  --python /absolute/path/to/venv/bin/python \
+  --go /absolute/path/to/go
+```
+
+The output directory must be new. It retains the compiled test client, safe
+confirmation/result screens and `receipt.json`. The test downloads real public
+release assets and closes its owned Core stack. It reports source integration
+evidence for the compiled client and the exact Core revision.

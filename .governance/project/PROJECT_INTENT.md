@@ -1,3 +1,13 @@
+Issue #143: SPEC-007 operator theme / TUI-DASHBOARD, blank table RUN UPTIME without confirmed running; canonical prepared intent displays green Ready in STATE and inspector.
+
+Issue #134: SPEC-002 AC-2/AC-3 ordinary protected Actions-token publication retains exact source and immutable seven-asset acceptance.
+
+Issue #123: SPEC-007 TUI-DASHBOARD, always-visible neutral and sampled Stack check graphics; Core #1981 consumes the merged TUI pin.
+
+## Issue 37 Linux acquisition
+
+Bounded source intent: [TUI37-LINUX-ACQUISITION.md](TUI37-LINUX-ACQUISITION.md). Linux executor and legacy lifecycle repairs implemented; exact-head CI/landing are tracked by PR39. Genuine input/native entry gates remain unresolved. Windows deferred; normal develop integration owned here; release owner-only.
+
 ## Issue1 delivery continuation, 2026-10-16
 
 Current owner/mapping/actual CI source repairs and remaining whole delivery gates:
@@ -1567,3 +1577,58 @@ Whole ENTIRE90 SOURCE_NO_GO has two P2: nonzero source name RVA and complete DOS
 
 ### Prospective conditional BUILD geometry and final creator intent
 Fresh DIFFERENT ENTIRE90 a6/tree2428 received SOURCE_GO (reportSHA2563B8EB475EFADEE4A96580AEAF276ACEE2BB664AECF1F0904EB34162BD2ADA56B); source-only and exact bytes, no native/profile/ROOT qualification. Parent selected preparation of TUI1-WINDOWS-CONDITIONAL-CREATOR-BUILD-PRECODE-20261016.md for NEW bounded intent review: actual schema3→Go→root constants→future public creator PE cycle is owned source work. A distinct BUILD-only conditional11 record/direct Go+C source emission, once-compiled code and fixed64 readonly root-data section permit only a conditional build. Complete final held PE/source/namespace/provider correspondence precedes genuine SOURCE11/schema3 derivation BEFORE birth/capture finance; final generated source bytes must equal the already-built inputs with no rebuild/growth/meaning upgrade. Actual native qualification precedes matching-host gate. Concrete proposed source records, private transport/emitter operations, DIRECTORY/fresh-leaf constructor, exact fixed compile AND link/helper recipe, full pre-effect BUILD output/failure bounds, separate product INITIAL first windows/deadlines, all input/header/padding exclusions and last-borrower native family custody are mapped. Constructors are implementation obligations, not fictional existing grants or prerequisites to select intent. Legacy/Core pin/caps/public five/privacy stay unchanged. This is INTENT ONLY; no architecture body, targets or issuer activation before fresh bounded review and later whole-source/NEW actual-input ROOT admission.
+
+Issue #42 / SPEC005 E2E001–E2E004: automate ordinary-source local real-Core authenticated terminal evidence with private inputs, exact provenance, readiness before keys, separate v2-unavailable/native/platform outcomes and actual child cleanup. Existing acceptance remains unchanged.
+
+
+Issue #44 / SPEC006 PLATFORM001–003: ordinary matching-host Windows ConPTY with shared verified DACL/tool bootstrap and separately scoped exploratory macOS POSIX evidence. Preserve Linux behavior and all existing full operator/native acceptance gates.
+
+## Issue #112 Stack Monitor homepage
+
+SPEC-001 TUI-DASHBOARD / TUI-KEYBOARD; selected operator/v2 B04 / E01.
+Replace only the overview presentation with a compact stack header, counts of
+observed running/stopped/unknown and healthy/unhealthy/unknown summaries,
+keyboard-selected service rows and a summary-only inspector. Counts describe
+the current filtered observation, never an unobserved fleet total. Preserve
+snapshot pending, failed, empty, incomplete and stale distinctions and exclude
+rows belonging to a prior read selection. Unknown health stays unknown.
+Wide terminals place list and inspector beside each other; 80-column terminals
+stack compact panels. The selected row follows navigation and resize. Focus
+and working shortcuts stay explicit; existing help, navigation, confirmation
+and operation safety paths remain unchanged. No telemetry, uptime, checks,
+latency, new actions or Core contracts are introduced. Deterministic fixture
+tests cover wide/80 views, selection/Enter parity, resize, failure and privacy;
+full Go tests/vet/build are source evidence, not native runtime acceptance.
+
+Issue #112 / PR #113 now includes the user-authorized Linux operator/v2 native
+landing prerequisite under #20: see TUI112-LINUX-V2-NATIVE-PREREQUISITE.md.
+Preserve all five authoritative actions/negative auth/review/readback and
+existing owned native controls; broader #20 remains open. No gate bypass.
+
+
+Issue #129 / SPEC-007 MANIFEST001–004: release-native @tui provider manifest, exact candidate archives/tag/SHA-256 and protected seven-asset verification; no release dispatch or publication authorized.
+
+
+Issue #131 / SPEC-008 TEMP001–003: canonical paths for freshly created owned verification temp directories; unchanged strict candidate path denial and no-publish symlink-temp regression.
+
+Issue #133 / SPEC-008 TEMP005: retain real fixture stdout before actual control-pipe close; unchanged EBADF/EPIPE/live-JWKS/natural-exit evidence.
+
+Issue #136 / SPEC-008 TEMP006: parse original custody body before actual Bash3.2 rendezvous; same owner/process/env/FDs and full positive/negative proofs preserved.
+
+Issue #145 adds direct keyboard access from Stack service rows to existing Lifecycle actions, preserving inspection and all existing mutation gates.
+
+Development #147 publishes the approved TUI UX through the existing ordinary release pipeline for Windows and Linux, with macOS deferred. SPEC-002 and SPEC-007 govern the closed schema4 inventory and retained historical recovery.
+
+Issue #149: TUI-PINNED-RELEASE adds check and confirmed exact-tag install to the existing operator-client Lifecycle actions using Core #2015.
+
+Issue #151: TUI-PINNED-E2E persists the actual terminal own-release check, cancellation and confirmed install against Core #2016 default stack.
+
+Development #152 uses SPEC-152 for the primary admitted Service Details screen and keyboard navigation.
+
+Issue #153 adds a primary selected-service Logs presentation under SPEC-007,
+using current typed observations and the existing filter/search/paging controls.
+It preserves literal text escaping and the authoritative safety fallback.
+
+Issue #157 repairs the current full source E2E lane under SPEC-005 E2E005,
+covering five real typed form journeys and supported operation readback with
+Core #2025. It also repairs the controlled Go overlay regression fixture.

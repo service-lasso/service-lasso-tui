@@ -42,9 +42,7 @@ func operatorPreviewInputCause(action string,raw []byte)(bool,error){
 	case "service_start","service_stop","service_restart","service_install","service_configure","update_check","update_download":
 		var input OperatorLifecycleInput;err:=decodeOperator(raw,&input,OperatorRequestBytes);return err==nil,err
 	case "setup_step_run":
-		// Values are checked against the fetched declaration before request creation.
-		var input struct{StepID string `json:"stepId"`; Values json.RawMessage `json:"values"`; IncludeManual bool `json:"includeManual"`; Force bool `json:"force"`}
-		if err:=decodeOperator(raw,&input,OperatorRequestBytes);err!=nil{return false,err};if !OperatorID(input.StepID){return false,nil};value,err:=operatorJSON(input.Values,OperatorRequestBytes);object,ok:=value.(map[string]any);return err==nil&&ok&&len(object)<=64,err
+		input,err:=decodeOperatorSetupInput(raw);return err==nil&&OperatorID(input.StepID),err
 	case "declared_action_run":
 		var input OperatorDeclaredInput;if err:=decodeOperator(raw,&input,OperatorRequestBytes);err!=nil{return false,err};return OperatorID(input.DeclaredActionID)&&(input.PayloadRef==nil||OperatorID(*input.PayloadRef)),nil
 	case "update_install":
@@ -76,4 +74,31 @@ func (c *Client) OperatorCancel(ctx context.Context,operation OperatorOperation)
 	if !operation.Valid()||!operation.CancellationSupported||operation.Outcome!=nil{return OperatorCancel{},&OperatorPublicError{Code:"unsupported_capability"}}
 	request:=struct{}{}
 	return operatorRequest(ctx,c,"POST","/operations/"+url.PathEscape(operation.OperationID)+"/cancel",request,func(r OperatorCancel)bool{return r.OperationID==operation.OperationID&&r.ActionID==operation.ActionID&&operatorEnum(r.Status,"requested","unsupported","too_late")},200)
+}
+
+// The strict shape decoder deliberately admits no arbitrary Go map. Decode the
+// selected Values object through RawMessage before constructing the setup input.
+func decodeOperatorSetupInput(raw []byte) (OperatorSetupInput, error) {
+	var wire struct {
+		StepID        string          `json:"stepId"`
+		Values        json.RawMessage `json:"values"`
+		IncludeManual bool            `json:"includeManual"`
+		Force         bool            `json:"force"`
+	}
+	if err := decodeOperator(raw, &wire, OperatorRequestBytes); err != nil {
+		return OperatorSetupInput{}, err
+	}
+	value, err := operatorJSON(wire.Values, OperatorRequestBytes)
+	if err != nil {
+		return OperatorSetupInput{}, err
+	}
+	object, ok := value.(map[string]any)
+	if !ok || len(object) > 64 {
+		return OperatorSetupInput{}, &OperatorPublicError{Code: "invalid_request"}
+	}
+	var values map[string]json.RawMessage
+	if err := json.Unmarshal(wire.Values, &values); err != nil {
+		return OperatorSetupInput{}, err
+	}
+	return OperatorSetupInput{StepID: wire.StepID, Values: values, IncludeManual: wire.IncludeManual, Force: wire.Force}, nil
 }

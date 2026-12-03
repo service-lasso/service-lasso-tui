@@ -144,15 +144,16 @@ jobs:
           set -euo pipefail
           python scripts/verify-release-asset-conpty-python.test.py
           python scripts/tui20-native-five-action.test.py
+          python -B scripts/tui20-native-operator-v2.test.py
           python scripts/tui28-native-ownership.test.py
           python scripts/observer-stream-continuity.test.py
           python scripts/windows-original-continuity.test.py
           python scripts/producer-child-continuity.test.py
           python scripts/posix-read-continuity.test.py
-          node --test scripts/release-probe-finalization.test.mjs
-          node --test scripts/held-overlay-inputs.test.mjs scripts/linux-candidate-build-plan.test.mjs scripts/candidate-profile-source.test.mjs scripts/windows-payload-first-executor.test.mjs scripts/owned-overlay-command.test.mjs scripts/file-backed-command-completion.test.mjs
-          node --test scripts/scoped-candidate.test.mjs scripts/native-owner-package.test.mjs scripts/native-pair-wiring.test.mjs scripts/native-pair-build-receipt.test.mjs scripts/native-producer-child.test.mjs scripts/native-producer-handoff.test.mjs scripts/required-native-dependency.test.mjs
-          node --test scripts/tui20-native-core.recovery.test.mjs scripts/verify-tui20-native-public-receipt.test.mjs scripts/verify-real-core-conpty.test.mjs scripts/verify-release-asset-conpty.test.mjs scripts/verify-candidate-publication.test.mjs scripts/verify-candidate-publication-fresh-job.test.mjs
+          node --test scripts/release-probe-finalization.test.mjs scripts/tui20-native-stage.test.mjs scripts/tui20-native-observer-stage.test.mjs scripts/tui20-native-terminal-recovery.test.mjs scripts/tui20-native-invalid-credential.test.mjs scripts/tui20-native-denied-credential.test.mjs scripts/tui20-native-keyboard-protocol.test.mjs scripts/tui20-native-reload-refusal.test.mjs
+          node --test scripts/held-overlay-inputs.test.mjs scripts/linux-candidate-build-plan.test.mjs scripts/linux-candidate-executor.test.mjs scripts/candidate-profile-source.test.mjs scripts/windows-payload-first-executor.test.mjs scripts/owned-overlay-command.test.mjs scripts/file-backed-command-completion.test.mjs
+          node --test scripts/scoped-candidate.test.mjs scripts/native-owner-package.test.mjs scripts/native-pair-wiring.test.mjs scripts/native-pair-build-receipt.test.mjs scripts/native-producer-child.test.mjs scripts/native-producer-handoff.test.mjs scripts/required-native-dependency.test.mjs scripts/native-v2-readiness.test.mjs
+          node --test scripts/service-manifest.test.mjs scripts/tui20-native-core.recovery.test.mjs scripts/verify-tui20-native-public-receipt.test.mjs scripts/verify-real-core-conpty.test.mjs scripts/verify-release-asset-conpty.test.mjs scripts/verify-candidate-publication.test.mjs scripts/verify-candidate-publication-fresh-job.test.mjs
       - name: Test actual native custody producer and receipt consumer
         if: runner.os != 'Windows'
         shell: bash
@@ -251,15 +252,16 @@ jobs:
           set -euo pipefail
           python scripts/verify-release-asset-conpty-python.test.py
           python scripts/tui20-native-five-action.test.py
+          python -B scripts/tui20-native-operator-v2.test.py
           python scripts/tui28-native-ownership.test.py
           python scripts/observer-stream-continuity.test.py
           python scripts/windows-original-continuity.test.py
           python scripts/producer-child-continuity.test.py
           python scripts/posix-read-continuity.test.py
-          node --test scripts/release-probe-finalization.test.mjs
-          node --test scripts/held-overlay-inputs.test.mjs scripts/linux-candidate-build-plan.test.mjs scripts/candidate-profile-source.test.mjs scripts/windows-payload-first-executor.test.mjs scripts/owned-overlay-command.test.mjs scripts/file-backed-command-completion.test.mjs
-          node --test scripts/scoped-candidate.test.mjs scripts/native-owner-package.test.mjs scripts/native-pair-wiring.test.mjs scripts/native-pair-build-receipt.test.mjs scripts/native-producer-child.test.mjs scripts/native-producer-handoff.test.mjs scripts/required-native-dependency.test.mjs
-          node --test scripts/tui20-native-core.recovery.test.mjs scripts/verify-tui20-native-public-receipt.test.mjs scripts/verify-real-core-conpty.test.mjs scripts/verify-release-asset-conpty.test.mjs scripts/verify-candidate-publication.test.mjs scripts/verify-candidate-publication-fresh-job.test.mjs
+          node --test scripts/release-probe-finalization.test.mjs scripts/tui20-native-stage.test.mjs scripts/tui20-native-observer-stage.test.mjs scripts/tui20-native-terminal-recovery.test.mjs scripts/tui20-native-invalid-credential.test.mjs scripts/tui20-native-denied-credential.test.mjs scripts/tui20-native-keyboard-protocol.test.mjs scripts/tui20-native-reload-refusal.test.mjs
+          node --test scripts/held-overlay-inputs.test.mjs scripts/linux-candidate-build-plan.test.mjs scripts/linux-candidate-executor.test.mjs scripts/candidate-profile-source.test.mjs scripts/windows-payload-first-executor.test.mjs scripts/owned-overlay-command.test.mjs scripts/file-backed-command-completion.test.mjs
+          node --test scripts/scoped-candidate.test.mjs scripts/native-owner-package.test.mjs scripts/native-pair-wiring.test.mjs scripts/native-pair-build-receipt.test.mjs scripts/native-producer-child.test.mjs scripts/native-producer-handoff.test.mjs scripts/required-native-dependency.test.mjs scripts/native-v2-readiness.test.mjs
+          node --test scripts/service-manifest.test.mjs scripts/tui20-native-core.recovery.test.mjs scripts/verify-tui20-native-public-receipt.test.mjs scripts/verify-real-core-conpty.test.mjs scripts/verify-release-asset-conpty.test.mjs scripts/verify-candidate-publication.test.mjs scripts/verify-candidate-publication-fresh-job.test.mjs
       - name: Test actual native custody producer and receipt consumer
         if: runner.os != 'Windows'
         shell: bash
@@ -278,7 +280,7 @@ jobs:
           - name: Linux
             runner: ubuntu-latest
     env:
-      CORE_COMMIT: 2633c07be25512d0a84f9bfa28de6be5edff35e8
+      CORE_COMMIT: 8ea20e0ad1aa5f963153953d3f83832be8f1b5a2
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -305,6 +307,7 @@ jobs:
             test ! -e "$phase"
             mkdir -p "$(dirname "$phase")"
             env -i PATH="$PATH" HOME="$HOME" LANG="${LANG:-C.UTF-8}" LC_ALL="${LC_ALL:-C.UTF-8}" GOFLAGS='' GOWORK=off CI_SOURCE_SHA="$CI_SOURCE_SHA" CORE_COMMIT="$CORE_COMMIT" PHASE="$phase" SERVICE_LASSO_WORKSPACE_ROOT="$phase/workspace" SERVICE_LASSO_INSTANCE_REGISTRY_PATH="$phase/registry/instances.json" SERVICE_LASSO_HOST_PORT_REGISTRY_PATH="$phase/registry/ports.json" bash -euo pipefail <<'TUI20_PHASE'
+          tui20_prepare_custody() {
           phase="$PHASE"
           workspace="$SERVICE_LASSO_WORKSPACE_ROOT"
           instances="$SERVICE_LASSO_INSTANCE_REGISTRY_PATH"
@@ -414,6 +417,8 @@ jobs:
           wait "$writer_pid"
           trap - EXIT
           exec 8>&- 9>&-
+          }
+          tui20_prepare_custody
           git -C "$phase/core-source" init -q
           git -C "$phase/core-source" remote add origin https://github.com/service-lasso/service-lasso.git
           git -C "$phase/core-source" fetch --no-tags origin develop
@@ -520,7 +525,7 @@ jobs:
           phase="$RUNNER_TEMP/tui20-native-${{ matrix.name }}-$CI_SOURCE_SHA/finalization-failure"
           binary="$phase/service-lasso-tui"
           SERVICE_LASSO_WORKSPACE_ROOT="$phase/workspace" SERVICE_LASSO_INSTANCE_REGISTRY_PATH="$phase/registry/instances.json" SERVICE_LASSO_HOST_PORT_REGISTRY_PATH="$phase/registry/ports.json" node scripts/tui20-native-core.mjs --root "$phase" --executable "$binary" --source-commit "$CI_SOURCE_SHA" --core-commit "$CORE_COMMIT" --helper scripts/tui20-native-posix-five-action.py --inject-finalization-cleanup-failure true
-          node -e 'const fs=require("fs"); const root=process.argv[1]; const proof=JSON.parse(fs.readFileSync(root+"/owner-finalization-failure-proof.json","utf8")); const owner=JSON.parse(fs.readFileSync(root+"/external-owner-finalization.json","utf8")); const witness=JSON.parse(fs.readFileSync(root+"/owner-private-witness.json","utf8")); const closed=JSON.parse(fs.readFileSync(root+"/owner-private-owner-closed.json","utf8")); if (proof.finalizationFailure!=="injected_cleanup_failure" || owner.finalizationFailure!==proof.finalizationFailure || owner.primaryOutcome!=="succeeded" || proof.ownerPID!==witness.recoveryOwnerPID || proof.runtimePID!==witness.runtimePID || proof.observerPID!==witness.observerPID || closed.recoveryOwnerActualExit!==0 || !closed.actualWaitObserved || !proof.actualExitObserved || !proof.ownerDrivenRuntimeShutdown || proof.runtimeChildExit!=="terminal_exited_zero" || proof.retainedOwnedRuntime || proof.runtimeChildStillLiveAfterClose) process.exit(1);' "$phase"
+          node -e 'const fs=require("fs"); const root=process.argv[1]; const proof=JSON.parse(fs.readFileSync(root+"/owner-finalization-failure-proof.json","utf8")); const owner=JSON.parse(fs.readFileSync(root+"/external-owner-finalization.json","utf8")); const witness=JSON.parse(fs.readFileSync(root+"/owner-private-witness.json","utf8")); const closed=JSON.parse(fs.readFileSync(root+"/owner-private-owner-closed.json","utf8")); const projection=JSON.parse(fs.readFileSync(root+"/native-public-projection.json","utf8")); if (projection.result!=="failed" || projection.actionsPassed!==false || projection.ownedRuntimeClosed!==true || proof.finalizationFailure!=="injected_cleanup_failure" || owner.finalizationFailure!==proof.finalizationFailure || owner.primaryOutcome!=="succeeded" || proof.ownerPID!==witness.recoveryOwnerPID || proof.runtimePID!==witness.runtimePID || proof.observerPID!==witness.observerPID || closed.recoveryOwnerActualExit!==1 || !closed.actualWaitObserved || !proof.actualExitObserved || !proof.ownerDrivenRuntimeShutdown || proof.runtimeChildExit!=="terminal_exited_zero" || proof.retainedOwnedRuntime || proof.runtimeChildStillLiveAfterClose) process.exit(1);' "$phase"
       - name: Prove external owner survives actual controller failure
         shell: bash
         run: |
@@ -603,6 +608,7 @@ jobs:
             test ! -e "$phase"
             mkdir -p "$(dirname "$phase")"
             env -i PATH="$PATH" HOME="$HOME" LANG="${LANG:-C.UTF-8}" LC_ALL="${LC_ALL:-C.UTF-8}" GOFLAGS='' GOWORK=off CI_SOURCE_SHA="$CI_SOURCE_SHA" CORE_COMMIT="$CORE_COMMIT" PHASE="$phase" SERVICE_LASSO_WORKSPACE_ROOT="$phase/workspace" SERVICE_LASSO_INSTANCE_REGISTRY_PATH="$phase/registry/instances.json" SERVICE_LASSO_HOST_PORT_REGISTRY_PATH="$phase/registry/ports.json" bash -euo pipefail <<'TUI20_PHASE'
+          tui20_prepare_custody() {
           phase="$PHASE"
           workspace="$SERVICE_LASSO_WORKSPACE_ROOT"
           instances="$SERVICE_LASSO_INSTANCE_REGISTRY_PATH"
@@ -712,6 +718,8 @@ jobs:
           wait "$writer_pid"
           trap - EXIT
           exec 8>&- 9>&-
+          }
+          tui20_prepare_custody
           git -C "$phase/core-source" init -q
           git -C "$phase/core-source" remote add origin https://github.com/service-lasso/service-lasso.git
           git -C "$phase/core-source" fetch --no-tags origin develop
@@ -818,7 +826,7 @@ jobs:
           phase="$RUNNER_TEMP/tui20-native-${{ matrix.name }}-$CI_SOURCE_SHA/finalization-failure"
           binary="$phase/service-lasso-tui"
           SERVICE_LASSO_WORKSPACE_ROOT="$phase/workspace" SERVICE_LASSO_INSTANCE_REGISTRY_PATH="$phase/registry/instances.json" SERVICE_LASSO_HOST_PORT_REGISTRY_PATH="$phase/registry/ports.json" node scripts/tui20-native-core.mjs --root "$phase" --executable "$binary" --source-commit "$CI_SOURCE_SHA" --core-commit "$CORE_COMMIT" --helper scripts/tui20-native-posix-five-action.py --inject-finalization-cleanup-failure true
-          node -e 'const fs=require("fs"); const root=process.argv[1]; const proof=JSON.parse(fs.readFileSync(root+"/owner-finalization-failure-proof.json","utf8")); const owner=JSON.parse(fs.readFileSync(root+"/external-owner-finalization.json","utf8")); const witness=JSON.parse(fs.readFileSync(root+"/owner-private-witness.json","utf8")); const closed=JSON.parse(fs.readFileSync(root+"/owner-private-owner-closed.json","utf8")); if (proof.finalizationFailure!=="injected_cleanup_failure" || owner.finalizationFailure!==proof.finalizationFailure || owner.primaryOutcome!=="succeeded" || proof.ownerPID!==witness.recoveryOwnerPID || proof.runtimePID!==witness.runtimePID || proof.observerPID!==witness.observerPID || closed.recoveryOwnerActualExit!==0 || !closed.actualWaitObserved || !proof.actualExitObserved || !proof.ownerDrivenRuntimeShutdown || proof.runtimeChildExit!=="terminal_exited_zero" || proof.retainedOwnedRuntime || proof.runtimeChildStillLiveAfterClose) process.exit(1);' "$phase"
+          node -e 'const fs=require("fs"); const root=process.argv[1]; const proof=JSON.parse(fs.readFileSync(root+"/owner-finalization-failure-proof.json","utf8")); const owner=JSON.parse(fs.readFileSync(root+"/external-owner-finalization.json","utf8")); const witness=JSON.parse(fs.readFileSync(root+"/owner-private-witness.json","utf8")); const closed=JSON.parse(fs.readFileSync(root+"/owner-private-owner-closed.json","utf8")); const projection=JSON.parse(fs.readFileSync(root+"/native-public-projection.json","utf8")); if (projection.result!=="failed" || projection.actionsPassed!==false || projection.ownedRuntimeClosed!==true || proof.finalizationFailure!=="injected_cleanup_failure" || owner.finalizationFailure!==proof.finalizationFailure || owner.primaryOutcome!=="succeeded" || proof.ownerPID!==witness.recoveryOwnerPID || proof.runtimePID!==witness.runtimePID || proof.observerPID!==witness.observerPID || closed.recoveryOwnerActualExit!==1 || !closed.actualWaitObserved || !proof.actualExitObserved || !proof.ownerDrivenRuntimeShutdown || proof.runtimeChildExit!=="terminal_exited_zero" || proof.retainedOwnedRuntime || proof.runtimeChildStillLiveAfterClose) process.exit(1);' "$phase"
       - name: Prove external owner survives actual controller failure
         shell: bash
         run: |
@@ -929,3 +937,4 @@ jobs:
             go version -m "$binary" | grep -F "vcs.revision=$source_commit" >/dev/null
             go version -m "$binary" | grep -F 'vcs.modified=false' >/dev/null
           done
+

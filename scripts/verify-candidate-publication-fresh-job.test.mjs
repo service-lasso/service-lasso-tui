@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { chmod, cp, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { execFile as execFileCallback } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -26,12 +26,12 @@ test("fresh job binds checked source before consuming its artifact and runs the 
   await mkdir(sourceScripts, { recursive: true });
   await mkdir(path.join(artifact, "provider-bodies"), { recursive: true });
   await Promise.all([
+    cp(path.join(scriptsDirectory, "service-manifest.mjs"), path.join(sourceScripts, "service-manifest.mjs")),
     cp(path.join(scriptsDirectory, "verify-candidate-publication.mjs"), path.join(sourceScripts, "verify-candidate-publication.mjs")),
     cp(path.join(scriptsDirectory, "publication-failure.mjs"), path.join(sourceScripts, "publication-failure.mjs")),
     cp(path.join(scriptsDirectory, "verify-candidate-publication-cli.mjs"), path.join(sourceScripts, "verify-candidate-publication-cli.mjs")),
     cp(path.join(scriptsDirectory, "bind-candidate-publication-source.sh"), path.join(sourceScripts, "bind-candidate-publication-source.sh")),
   ]);
-  await chmod(path.join(sourceScripts, "bind-candidate-publication-source.sh"), 0o755);
   await run("git", ["init", "--quiet"], { cwd: source });
   await run("git", ["config", "user.email", "candidate-fixture@example.invalid"], { cwd: source });
   await run("git", ["config", "user.name", "Candidate fixture"], { cwd: source });
@@ -99,7 +99,12 @@ test("fresh job binds checked source before consuming its artifact and runs the 
   const verifierLibrary = path.join(sourceScripts, "verify-candidate-publication.mjs");
   const sourceReceipt = path.join(jobRoot, "candidate-source-binding.json");
   const artifactName = `service-lasso-tui-candidate-${version}-${sha}`;
-  await run(bash, [path.join(sourceScripts, "bind-candidate-publication-source.sh"), sha, "refs/heads/develop", sourceReceipt, artifactName], { cwd: source });
+  const workflow = (await readFile(path.join(scriptsDirectory, "../.github/workflows/release.yml"), "utf8")).replaceAll("\r\n", "\n");
+  const binding = workflow.split("      - name: Bind checked-out source before candidate artifact retrieval\n")[1].split("      - uses:")[0];
+  const bindingBody = binding.split("        run: |\n")[1].replace(/^          /gm, "");
+  assert.match(bindingBody, /bash scripts\/bind-candidate-publication-source\.sh/u);
+  const executeWorkflowBinding = () => run(bash, ["-c", bindingBody], {cwd: source, env: {...process.env, CANDIDATE_SHA:sha,GITHUB_REF:"refs/heads/develop",RUNNER_TEMP:jobRoot,CANDIDATE_VERSION:version}});
+  await executeWorkflowBinding();
   assert.deepEqual(JSON.parse(await readFile(sourceReceipt, "utf8")), { sourceRef: "refs/heads/develop", sourceCommit: sha, checkedOutCommit: sha, artifactName });
   let artifactRetrieved = false;
   const retrieveArtifact = () => {
@@ -108,7 +113,7 @@ test("fresh job binds checked source before consuming its artifact and runs the 
   };
   await writeFile(path.join(source, "unexpected-untracked-input"), "dirty\n");
   await assert.rejects(async () => {
-    await run(bash, [path.join(sourceScripts, "bind-candidate-publication-source.sh"), sha, "refs/heads/develop", sourceReceipt, artifactName], { cwd: source });
+    await executeWorkflowBinding();
     retrieveArtifact();
   }, /candidate publication source must have no tracked or untracked changes/u);
   assert.equal(artifactRetrieved, false);
@@ -116,7 +121,7 @@ test("fresh job binds checked source before consuming its artifact and runs the 
   const cleanVerifierLibrary = await readFile(verifierLibrary);
   await writeFile(verifierLibrary, `${cleanVerifierLibrary}\ntracked dirty input\n`);
   await assert.rejects(async () => {
-    await run(bash, [path.join(sourceScripts, "bind-candidate-publication-source.sh"), sha, "refs/heads/develop", sourceReceipt, artifactName], { cwd: source });
+    await executeWorkflowBinding();
     retrieveArtifact();
   }, /candidate publication source must have no tracked or untracked changes/u);
   assert.equal(artifactRetrieved, false);
@@ -146,36 +151,15 @@ test("fresh job binds checked source before consuming its artifact and runs the 
   assert.notEqual(path.resolve(verifier), path.resolve(path.join(scriptsDirectory, "verify-candidate-publication-cli.mjs")));
 });
 
-test("release workflow confines scoped authority to the actual publisher step", async () => {
-  const workflow = await readFile(path.join(scriptsDirectory, "../.github/workflows/release.yml"), "utf8");
-  const assertCredentialContract = text => {
-    text = text.replaceAll("\r\n", "\n");
-    const publisher = text.split("  publish-candidate:\n")[1];
-    assert.ok(publisher, "publication job missing");
-    const [job, ...steps] = publisher.split("      - ");
-    assert.match(job, /environment:\n      name: development-candidate/u);
-    assert.match(job, /permissions:\n      contents: read/u);
-    assert.doesNotMatch(job, /GH_TOKEN|DEVELOPMENT_CANDIDATE_TOKEN/u);
-    const actual = steps.filter(step => step.includes("node scripts/publish-candidate.mjs"));
-    assert.equal(actual.length, 1, "exactly one actual publisher step");
-    assert.match(actual[0], /env:\n          GH_TOKEN: \$\{\{ secrets\.DEVELOPMENT_CANDIDATE_TOKEN \}\}\n        shell: bash/u);
-    assert.match(actual[0], /test -n "\$GH_TOKEN"[^\n]*exit 1; \}\n          node scripts\/publish-candidate\.mjs/u);
-    assert.equal((text.match(/secrets\.DEVELOPMENT_CANDIDATE_TOKEN/gu) ?? []).length, 1);
-    assert.equal((text.match(/GH_TOKEN:/gu) ?? []).length, 1);
-    assert.doesNotMatch(text, /github\.token|contents: write|set -[^\n]*x/u);
-    for (const step of steps.filter(step => step !== actual[0])) {
-      assert.doesNotMatch(step, /GH_TOKEN|DEVELOPMENT_CANDIDATE_TOKEN/u);
-    }
-    assert.doesNotMatch(actual[0], /(?:echo|printf)[^\n]*\$GH_TOKEN/u);
-    const command = actual[0].split("node scripts/publish-candidate.mjs")[1];
-    assert.doesNotMatch(command, /GH_TOKEN|DEVELOPMENT_CANDIDATE_TOKEN|--token/u);
-  };
-  for (const text of [workflow.replaceAll("\r\n", "\n"), workflow.replaceAll("\r\n", "\n").replaceAll("\n", "\r\n")]) {
-    assertCredentialContract(text);
-    // EVERY original negative is applied before normalization for both forms.
-    assert.throws(() => assertCredentialContract(text.replace("secrets.DEVELOPMENT_CANDIDATE_TOKEN", "github.token")));
-    assert.throws(() => assertCredentialContract(text.replace("secrets.DEVELOPMENT_CANDIDATE_TOKEN", "secrets.DEVELOPMENT_CANDIDATE_TOKEN || github.token")));
-    assert.throws(() => assertCredentialContract(text.replace("      contents: read", "      contents: write")));
-    assert.throws(() => assertCredentialContract(text.replace('          test -n "$GH_TOKEN"', '          echo "$GH_TOKEN"\n          test -n "$GH_TOKEN"')));
-  }
+test("ordinary release confines Actions write to protected publisher job", async () => {
+  const text = (await readFile(path.join(scriptsDirectory, "../.github/workflows/release.yml"), "utf8")).replaceAll("\r\n", "\n");
+  const [before, publisher] = text.split("  publish-candidate:\n");
+  assert.ok(publisher);
+  assert.doesNotMatch(before, /contents: write|GH_TOKEN:/u);
+  assert.match(publisher, /environment:\n      name: development-candidate/u);
+  assert.match(publisher, /permissions:\n      contents: write\n      checks: read\n      actions: read/u);
+  assert.match(publisher, /GH_TOKEN: \$\{\{ github\.token \}\}/u);
+  assert.match(publisher, /--policy-mode actions --operator-preflight-sha "\$OPERATOR_PREFLIGHT_SHA"/u);
+  assert.equal((text.match(/GH_TOKEN:/gu) ?? []).length, 1);
+  assert.doesNotMatch(text, /DEVELOPMENT_CANDIDATE_TOKEN|set -[^\n]*x/u);
 });

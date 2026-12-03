@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {mkdtemp, mkdir, readFile, rm, symlink} from 'node:fs/promises';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import {seedOperatorForms} from './local-e2e-forms.mjs';
+
+test('form fixture is declared only in an owned root and prepared by canonical Core APIs', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'tui-form-seed-'));
+  const requests = [];
+  const server = http.createServer((request, response) => {
+    requests.push({method: request.method, path: request.url, token: request.headers['x-service-lasso-admin-token']});
+    response.setHeader('content-type', 'application/json');
+    response.end(JSON.stringify({ok: true}));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const writePrivate = async (file, bytes) => (await import('node:fs/promises')).writeFile(file, bytes, {mode: 0o600});
+  const created = [];
+  const privacy = {writePrivateFile:writePrivate, createPrivateDirectory:async directory => {created.push(directory);await mkdir(directory,{mode:0o700});}};
+  try {
+    await mkdir(path.join(root, 'services'), {mode: 0o700});
+    const result = await seedOperatorForms(root, {url: `http://127.0.0.1:${server.address().port}`, token: 'controlled-fixture'}, privacy);
+    const manifest = JSON.parse(await readFile(path.join(root, 'services', result.serviceId, 'service.json')));
+    assert.equal(manifest.id, 'operator-e2e');
+    assert.deepEqual(created,[path.join(root,'services','operator-e2e'),path.join(root,'services','operator-empty')]);
+    assert.equal(manifest.setup.steps['write-marker'].executable, process.execPath);
+    assert.equal(manifest.updates.enabled, false);
+    assert.deepEqual(requests.map(row => [row.method, row.path]), [
+      ['POST', '/api/services/operator-e2e/install'], ['POST', '/api/services/operator-e2e/config'],
+    ]);
+    assert.ok(requests.every(row => row.token === 'controlled-fixture'));
+    await assert.rejects(readFile(result.marker), {code: 'ENOENT'});
+    await assert.rejects(seedOperatorForms(root, {url: 'http://127.0.0.1:1', token: ''}, privacy), {code: 'EEXIST'});
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    await rm(root, {recursive: true, force: true});
+  }
+});
+
+test('a symlink services root is rejected before fixture writes', {skip: process.platform === 'win32'}, async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'tui-form-symlink-'));
+  try {
+    await mkdir(path.join(root, 'target'));
+    await symlink(path.join(root, 'target'), path.join(root, 'services'));
+    await assert.rejects(seedOperatorForms(root, {}, {createPrivateDirectory:()=>assert.fail('create before path admission'),writePrivateFile:()=>assert.fail('write before path admission')}), /owned services root/);
+  } finally {
+    await rm(root, {recursive: true, force: true});
+  }
+});

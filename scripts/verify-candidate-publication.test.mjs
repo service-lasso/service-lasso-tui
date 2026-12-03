@@ -1,3 +1,4 @@
+import { assembleServiceManifest } from './service-manifest.mjs';
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
@@ -8,13 +9,14 @@ import { assertDraftReleaseReceipt, assertExistingCandidateRecovery, assertManif
 
 
 const identity = candidateIdentity({ sourceRef: "refs/heads/develop", sourceCommit: "0123456789abcdef0123456789abcdef01234567", version: "2026.10.1-0123456", tag: "candidate-2026.10.1-0123456" });
-const names = ["service-lasso-tui-2026.10.1-0123456-win32-amd64.zip", "service-lasso-tui-2026.10.1-0123456-linux-amd64.tar.gz", "service-lasso-tui-2026.10.1-0123456-darwin-amd64.tar.gz", "service-lasso-tui-2026.10.1-0123456-darwin-arm64.tar.gz", "SHA256SUMS.txt", "candidate-manifest.json"];
+const names = ["service-lasso-tui-2026.10.1-0123456-win32-amd64.zip", "service-lasso-tui-2026.10.1-0123456-linux-amd64.tar.gz", "service-lasso-tui-2026.10.1-0123456-darwin-amd64.tar.gz", "service-lasso-tui-2026.10.1-0123456-darwin-arm64.tar.gz", "SHA256SUMS.txt", "candidate-manifest.json", "service.json"];
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 const bodyFor = name => name === "SHA256SUMS.txt"
   ? Buffer.from(names.slice(0, 4).map(asset => `${digest(bodyFor(asset))}  ${asset}`).join("\n") + "\n", "utf8")
   : Buffer.from(`published-${name}`, "utf8");
-const manifest = { schemaVersion: 2, kind: "develop-prerelease-candidate", source: { repository: "service-lasso/service-lasso-tui", ref: identity.sourceRef, commit: identity.sourceCommit }, release: { tag: identity.tag, prerelease: true, draft: false, immutable: true }, version: identity.version, checksumManifest: { name: "SHA256SUMS.txt", sha256: digest(bodyFor("SHA256SUMS.txt")) }, corePackagingIssue: "service-lasso/service-lasso#1461", assets: [{ platform: "win32-amd64", name: names[0], sha256: digest(bodyFor(names[0])), executable: "service-lasso-tui.exe" }, { platform: "linux-amd64", name: names[1], sha256: digest(bodyFor(names[1])), executable: "service-lasso-tui" }, { platform: "darwin-amd64", name: names[2], sha256: digest(bodyFor(names[2])), executable: "service-lasso-tui" }, { platform: "darwin-arm64", name: names[3], sha256: digest(bodyFor(names[3])), executable: "service-lasso-tui" }] };
-const localBodies = Object.fromEntries(names.map(name => [name, name === "candidate-manifest.json" ? Buffer.from(JSON.stringify(manifest), "utf8") : bodyFor(name)]));
+const manifest = { schemaVersion: 3, kind: "develop-prerelease-candidate", source: { repository: "service-lasso/service-lasso-tui", ref: identity.sourceRef, commit: identity.sourceCommit }, release: { tag: identity.tag, prerelease: true, draft: false, immutable: true }, version: identity.version, checksumManifest: { name: "SHA256SUMS.txt", sha256: digest(bodyFor("SHA256SUMS.txt")) }, corePackagingIssue: "service-lasso/service-lasso#1461", assets: [{ platform: "win32-amd64", name: names[0], sha256: digest(bodyFor(names[0])), executable: "service-lasso-tui.exe" }, { platform: "linux-amd64", name: names[1], sha256: digest(bodyFor(names[1])), executable: "service-lasso-tui" }, { platform: "darwin-amd64", name: names[2], sha256: digest(bodyFor(names[2])), executable: "service-lasso-tui" }, { platform: "darwin-arm64", name: names[3], sha256: digest(bodyFor(names[3])), executable: "service-lasso-tui" }] };
+const service = assembleServiceManifest(JSON.parse(await readFile(new URL("../service.json", import.meta.url), "utf8")), manifest);
+const localBodies = Object.fromEntries(names.map(name => [name, name === "candidate-manifest.json" ? Buffer.from(JSON.stringify(manifest), "utf8") : name === "service.json" ? Buffer.from(JSON.stringify(service)) : bodyFor(name)]));
 const localAssets = Object.fromEntries(names.map(name => { const body = localBodies[name]; return [name, { sha256: digest(body), size: body.length }]; }));
 const release = { tag_name: identity.tag, target_commitish: identity.sourceCommit, draft: false, prerelease: true, immutable: true, assets: names.map((name, index) => ({ id: index + 101, url: `https://api.github.com/repos/service-lasso/service-lasso-tui/releases/assets/${index + 101}`, name, digest: `sha256:${localAssets[name].sha256}`, size: localAssets[name].size, browser_download_url: `https://github.com/service-lasso/service-lasso-tui/releases/download/${identity.tag}/${name}` })) };
 const preflight = { immutableReleases: { enabled: true }, environment: { name: "development-candidate", protection_rules: [{ type: "wait_timer", wait_timer: 10 }], deployment_branch_policy: { protected_branches: true, custom_branch_policies: false } }, branchProtection: { required_status_checks: { strict: true, contexts: ["Linux test and build", "Windows test and build", "Windows owned GOROOT overlay tests", "macOS test and build", "Release asset cross-compilation"] }, required_pull_request_reviews: { required_approving_review_count: 0 }, allow_force_pushes: { enabled: false } } };
@@ -81,7 +83,7 @@ test("validates complete immutable metadata inventory before reading public byte
 });
 test("recovers a complete existing candidate only after all six public bodies match", async () => {
   const calls = []; const receipt = await verify({ calls });
-  assert.equal(receipt.verified.length, 6); assert.equal(receipt.totalBytes, names.reduce((sum, name) => sum + localAssets[name].size, 0));
+  assert.equal(receipt.verified.length, 7); assert.equal(receipt.totalBytes, names.reduce((sum, name) => sum + localAssets[name].size, 0));
   assert.ok(calls.every(call => call.options.method === "GET" && call.options.redirect === "manual" && Object.keys(call.options.headers).length === 0));
   assert.ok(calls.some(call => new URL(call.url).hostname === "release-assets.githubusercontent.com"));
 });
@@ -163,14 +165,15 @@ test("rejects an external same-size file swapped in through a symlink", async ()
 
 import { publishCandidate } from "./publish-candidate.mjs";
 
-function publisherProvider({ existing = false, orphan = false, annotated = false, malformed = false, cycle = false, mismatch = false, changeAt = 0, policyUnavailable = false, draftMismatch = false, publicMismatch = false, createCollision = false, draftRedirect = false, replaceLocal = false } = {}) {
+function publisherProvider({ existing = false, orphan = false, annotated = false, malformed = false, cycle = false, mismatch = false, changeAt = 0, policyUnavailable = false, draftMismatch = false, publicMismatch = false, createCollision = false, draftRedirect = false, replaceLocal = false, fixture } = {}) {
+  const { names: selectedNames = names, bodies: selectedBodies = localBodies, release: selectedRelease = release } = fixture ?? {};
   const calls = []; const state = { directory: null }; let writes = 0; let policyReads = 0; let releaseReads = 0; let created = existing; let tagExists = existing || orphan;
   const tagSHA = "a".repeat(40);
-  const record = draft => ({ ...release, id: 123, draft, immutable: !draft, assets: draft && writes === 2 ? [] : release.assets });
+  const record = draft => ({ ...selectedRelease, id: 123, draft, immutable: !draft, assets: draft && writes === 2 ? [] : selectedRelease.assets });
   const fetchImpl = async (url, options) => {
     const parsed = new URL(url); calls.push({ url: String(url), method: options.method, headers: options.headers });
     const json = value => response(200, {}, Buffer.from(JSON.stringify(value)));
-    if (parsed.hostname === "uploads.github.com") { if (replaceLocal && writes === 2) await Promise.all(names.map(name => writeFile(path.join(state.directory, name), Buffer.from(`replacement-${name}`)))); writes++; assert.deepEqual(options.body, localBodies[parsed.searchParams.get("name")]); return response(201); }
+    if (parsed.hostname === "uploads.github.com") { if (replaceLocal && writes === 2) await Promise.all(selectedNames.map(name => writeFile(path.join(state.directory, name), Buffer.from(`replacement-${name}`)))); writes++; assert.deepEqual(options.body, selectedBodies[parsed.searchParams.get("name")]); return response(201); }
     if (options.method === "POST" && parsed.pathname.endsWith("/git/refs")) { writes++; tagExists = true; return response(201, {}, Buffer.from("{}")); }
     if (options.method === "POST") { writes++; created = true; return response(201, {}, Buffer.from(JSON.stringify(record(true)))); }
     if (options.method === "PATCH") { writes++; return json(record(false)); }
@@ -183,27 +186,28 @@ function publisherProvider({ existing = false, orphan = false, annotated = false
     }
     if (parsed.pathname.includes("/git/tags/")) return json({ sha: tagSHA, object: { type: cycle ? "tag" : "commit", sha: cycle ? tagSHA : mismatch ? "b".repeat(40) : identity.sourceCommit } });
     if (parsed.pathname.includes("/releases/tags/")) { releaseReads++; if (createCollision && releaseReads === 2) return json(record(false)); return created ? json(record(false)) : response(404); }
-    if (parsed.pathname.endsWith("/releases/123")) return json({ ...record(true), ...(draftMismatch ? { assets: release.assets.slice(1) } : {}) });
-    if (parsed.pathname.includes("/releases/assets/")) { const name = release.assets.find(asset => asset.url === String(url)).name; return draftRedirect ? response(302, { location: signedRedirect(name) }) : response(200, {}, localBodies[name]); }
-    if (parsed.hostname === "release-assets.githubusercontent.com") { assert.deepEqual(options.headers, {}); const name = decodeURIComponent(parsed.pathname.split("/").at(-1)); return response(200, {}, localBodies[name]); }
-    if (parsed.hostname === "github.com") { assert.deepEqual(options.headers, {}); const name = decodeURIComponent(parsed.pathname.split("/").at(-1)); return response(200, {}, publicMismatch ? Buffer.alloc(localBodies[name].length) : localBodies[name]); }
+    if (parsed.pathname.endsWith("/releases/123")) return json({ ...record(true), ...(draftMismatch ? { assets: selectedRelease.assets.slice(1) } : {}) });
+    if (parsed.pathname.includes("/releases/assets/")) { const name = selectedRelease.assets.find(asset => asset.url === String(url)).name; return draftRedirect ? response(302, { location: signedRedirect(name) }) : response(200, {}, selectedBodies[name]); }
+    if (parsed.hostname === "release-assets.githubusercontent.com") { assert.deepEqual(options.headers, {}); const name = decodeURIComponent(parsed.pathname.split("/").at(-1)); return response(200, {}, selectedBodies[name]); }
+    if (parsed.hostname === "github.com") { assert.deepEqual(options.headers, {}); const name = decodeURIComponent(parsed.pathname.split("/").at(-1)); return response(200, {}, publicMismatch ? Buffer.alloc(selectedBodies[name].length) : selectedBodies[name]); }
     throw new Error("unexpected fixture endpoint");
   };
-  return { fetchImpl, calls, state, writes: () => writes, policyReads: () => policyReads };
+  return { fetchImpl, calls, state, fixture, writes: () => writes, policyReads: () => policyReads };
 }
-async function runPublisher(provider, acquisitionFault) {
+async function runPublisher(provider, acquisitionFault, platformScope) {
+  const { names: selectedNames = names, bodies: selectedBodies = localBodies, assets: selectedAssets = localAssets } = provider.fixture ?? {};
   const directory = await mkdtemp(path.join(os.tmpdir(), "complete-publisher-"));
   try {
-    await Promise.all(names.map(name => writeFile(path.join(directory, name), localBodies[name])));
-    await writeFile(path.join(directory, "candidate-local-assets.json"), JSON.stringify(localAssets));
+    await Promise.all(selectedNames.map(name => writeFile(path.join(directory, name), selectedBodies[name])));
+    await writeFile(path.join(directory, "candidate-local-assets.json"), JSON.stringify(selectedAssets));
     provider.state.directory = directory;
-    return await publishCandidate({ assetDirectory: directory, identity, token: "fixture-token", fetchImpl: provider.fetchImpl, beforeHeldAcquisition: acquisitionFault ? () => acquisitionFault(directory) : undefined });
+    return await publishCandidate({ assetDirectory: directory, identity, token: "fixture-token", platformScope, fetchImpl: provider.fetchImpl, beforeHeldAcquisition: acquisitionFault ? () => acquisitionFault(directory) : undefined });
   } finally { await rm(directory, { recursive: true, force: true }); }
 }
 test("complete publisher creates once, verifies private inventory, publishes once, and resolves annotated source", async () => {
   const provider = publisherProvider({ annotated: true }); const result = await runPublisher(provider);
-  assert.equal(result.recovered, false); assert.equal(result.receipt.verified.length, 6); assert.equal(result.receipt.tagProof.chain.length, 2);
-  assert.equal(provider.writes(), 9); assert.equal(provider.policyReads(), 10);
+  assert.equal(result.recovered, false); assert.equal(result.receipt.verified.length, 7); assert.equal(result.receipt.tagProof.chain.length, 2);
+  assert.equal(provider.writes(), 10); assert.equal(provider.policyReads(), 11);
   assert.equal(provider.calls.filter(call => call.method === "PATCH").length, 1);
 });
 
@@ -238,8 +242,8 @@ test("policy changes or denial midphase stop before the next mutation", async ()
   }
 });
 test("private complete-byte gate denies publish and final public mismatch denies acceptance", async () => {
-  const draft = publisherProvider({ draftMismatch: true }); await assert.rejects(() => runPublisher(draft)); assert.equal(draft.writes(), 8);
-  const final = publisherProvider({ publicMismatch: true }); await assert.rejects(() => runPublisher(final)); assert.equal(final.writes(), 9);
+  const draft = publisherProvider({ draftMismatch: true }); await assert.rejects(() => runPublisher(draft)); assert.equal(draft.writes(), 9);
+  const final = publisherProvider({ publicMismatch: true }); await assert.rejects(() => runPublisher(final)); assert.equal(final.writes(), 10);
 });
 
 
@@ -248,6 +252,59 @@ test("private complete-byte gate denies publish and final public mismatch denies
 test("complete publisher uploads held bytes after path replacement and private redirect drops all auth", async () => {
   const provider = publisherProvider({ replaceLocal: true, draftRedirect: true });
   await assert.rejects(() => runPublisher(provider), /actual local/u);
-  assert.equal(provider.writes(), 9);
-  assert.equal(provider.calls.filter(call => new URL(call.url).hostname === "release-assets.githubusercontent.com").length, 6);
+  assert.equal(provider.writes(), 10);
+  assert.equal(provider.calls.filter(call => new URL(call.url).hostname === "release-assets.githubusercontent.com").length, 7);
+});
+
+test('coherently rehashed service identity and unknown platform deny before provider reads', async () => {
+ for (const mutate of [s => { s.artifact.source.tag = 'latest'; }, s => { s.artifact.platforms['linux-arm64'] = s.artifact.platforms['linux-x64']; delete s.artifact.platforms['linux-x64']; }, s => { s.artifact.platforms['win32-x64'].sha256 = 'f'.repeat(64); }]) {
+  const provider = publisherProvider();
+  await assert.rejects(() => runPublisher(provider, async directory => {
+   const changed = structuredClone(service); mutate(changed); const bytes = Buffer.from(JSON.stringify(changed));
+   await writeFile(path.join(directory, 'service.json'), bytes);
+   await writeFile(path.join(directory, 'candidate-local-assets.json'), JSON.stringify({...localAssets, 'service.json': {sha256:digest(bytes),size:bytes.length}}));
+  }), /service manifest/);
+  assert.deepEqual(provider.calls, []);
+ }
+});
+
+function windowsLinuxFixture() {
+ const selectedManifest = structuredClone(manifest);
+ selectedManifest.schemaVersion = 4;
+ selectedManifest.assets = selectedManifest.assets.filter(asset => ['win32-amd64','linux-amd64'].includes(asset.platform));
+ const sums = Buffer.from(selectedManifest.assets.map(asset => `${asset.sha256}  ${asset.name}`).join('\n')+'\n');
+ selectedManifest.checksumManifest.sha256 = digest(sums);
+ const selectedNames = [...selectedManifest.assets.map(asset => asset.name),'SHA256SUMS.txt','candidate-manifest.json','service.json'];
+ const bodies = Object.fromEntries(selectedNames.map(name => [name,localBodies[name]]));
+ bodies['SHA256SUMS.txt'] = sums;
+ bodies['candidate-manifest.json'] = Buffer.from(JSON.stringify(selectedManifest));
+ bodies['service.json'] = Buffer.from(JSON.stringify(assembleServiceManifest(JSON.parse(JSON.stringify(service)),selectedManifest)));
+ const assets = Object.fromEntries(selectedNames.map(name => [name,{sha256:digest(bodies[name]),size:bodies[name].length}]));
+ return {names:selectedNames,bodies,assets,release:{...release,assets:release.assets.filter(asset => selectedNames.includes(asset.name)).map(asset => ({...asset,digest:'sha256:'+assets[asset.name].sha256,size:assets[asset.name].size}))}};
+}
+test('schema4 publisher verifies five original public assets and supports readback-only recovery', async () => {
+ const fixture = windowsLinuxFixture();
+ const provider = publisherProvider({fixture});
+ const result = await runPublisher(provider);
+ assert.equal(result.receipt.verified.length,5);
+ assert.equal(provider.writes(),8);
+ const recovery = publisherProvider({fixture,existing:true});
+ assert.equal((await runPublisher(recovery)).recovered,true);
+ assert.equal(recovery.writes(),0);
+});
+test('schema4 rejects absent or extra platform archives before publication', () => {
+ const selected = JSON.parse(windowsLinuxFixture().bodies['candidate-manifest.json']);
+ const missing = structuredClone(selected); missing.assets.pop();
+ assert.throws(() => assertManifest(missing,identity));
+ const extra = structuredClone(selected); extra.assets.push(manifest.assets[2]);
+ assert.throws(() => assertManifest(extra,identity));
+});
+
+test('selected publication scope rejects different manifest before provider reads', async () => {
+ const full = publisherProvider();
+ await assert.rejects(runPublisher(full,undefined,'windows-linux'),/scope mismatch/);
+ assert.equal(full.calls.length,0);
+ const selected = publisherProvider({fixture:windowsLinuxFixture()});
+ await assert.rejects(runPublisher(selected,undefined,'full'),/scope mismatch/);
+ assert.equal(selected.calls.length,0);
 });

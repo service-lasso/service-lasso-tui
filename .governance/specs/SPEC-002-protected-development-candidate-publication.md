@@ -132,3 +132,56 @@ OPV2-NATIVE-PRODUCER-DEADLINE-1 source traceability: repair the original-owned h
 
 ## OPV2-LEGACY-SAVE-OWNERSHIP-1 current source repair
 Original BLUEPRINT79/81 and ACCEPTANCE D03 A/B preservation also bind the authentic compatibility-v1 local writer. Current legacy operation readbacks call Save again before Clear; unconditional Save(A) can overwrite newer B and defeat Clear(A)'s exact comparison. Preserve exact four-key v2 grammar and raw originals: under the shared held all-writer protocol, admit publication from genuine absence or an unchanged exact-own-record no-op; a different operation/connection/digest or migrated3 remains retained and denies the legacy write. Normal authoritative A clear then B save stays useful. Source cases must cover terminal lateA readback→Save/Clear with B retained, concurrent foreign ownership, identical noncanonical raw no-op, and sequential positive publication. This is original preservation implementation, not public storage outcome B, a waiver of BLUEPRINT79/81, sourceGO, native closure, signing recovery, or execution. All46 full product and genuine Windows/Linux installed acceptance remain required.
+
+## Issue #129 / SPEC-007 seven-asset amendment
+
+New candidates use schemaVersion 3 and exactly seven public regular files: the
+four unchanged archives, SHA256SUMS.txt, candidate-manifest.json and service.json.
+All six-file/six-record/six-held-byte references above describe retained schema2
+verification only. Schema3 carries service.json through the same bounded local
+inventory, original-held-byte upload, draft gate, immutable receipt and recovery.
+New publication refuses schema2; existing schema2 recovery remains read-only.
+Archive-only checksum rows are unchanged. The service manifest must equal the
+canonical root provider projection with the exact version/tag, four architecture
+mappings and the independently computed archive digests. A coherently rehashed
+but semantically altered service.json denies before provider access.
+
+## Issue #134 ordinary Actions publication (AC-2/AC-3)
+The protected ordinary publisher uses contents write and checks read with the built-in
+Actions token. An authenticated operator verifies admin-only immutable settings and
+full protection (strict checks, review count, disabled force pushes), exact completed
+push CI, then supplies operator_preflight_sha matching the full candidate SHA. This
+input is an operator attestation, not independent proof of admin settings. Before
+every mutation live develop must remain protected at that SHA with exactly the five
+required checks enforced for everyone by app 15368, protected-only environment and
+one-to-thirty minute timer, and successful exact-SHA app check runs. Missing or changed
+controls deny. Final immutable public seven-asset acceptance remains mandatory.
+The scoped publisher keeps admin-policy admission. No custom secret is required.
+
+## Issue #137 packaging source cleanliness (AC-4/AC-6)
+All ordinary package build outputs, archives and manifests live under runner.temp,
+outside the checked source tree. Each platform build and the completed package
+require clean tracked/untracked source and exact clean VCS revision. Execute the
+actual workflow package steps in an isolated checkout; verify all four archives
+and seven publication assets, and deny dirty tracked or untracked source.
+
+Issue #139 AC-4/AC-6: package-job static GOFLAGS empty and GOWORK off apply to every provenance guard; exact workflow proof resolves job and per-step environment without injecting missing flags. Missing GOWORK on final guard must fail.
+
+Issue #141 AC-6: invoke the tracked nonexecutable source-binding script explicitly with Bash. Fresh-job proof executes the actual workflow shell body without changing mode. Real hosted package artifact is verified separately at its own original SHA, never relabelled as successor output.
+
+## Issue #147 Windows and Linux ordinary publication
+
+The owner authorizes the existing ordinary release workflow for a new TUI
+candidate containing Ready, blank non-running uptime and Stack Actions, with
+macOS deferred. The explicit windows-linux selection emits schema4 with exactly Windows amd64 ZIP,
+Linux amd64 TAR, SHA256SUMS.txt, candidate-manifest.json and service.json.
+The candidate and service manifest select exactly those two platform mappings.
+Existing schema2/schema3 manifests and immutable recovery retain their original
+four-platform inventories. Preserve all five required source CI checks and the
+existing protected environment, source cleanliness, provenance, held byte,
+private draft and immutable public readback gates. Windows and Linux source
+smoke remain required in the release workflow. Explicit full selection retains
+all four archives and macOS source smoke. The scoped native programme is
+separate and unchanged. Core must pin only the actual published manifest.
+
+Issue #147 keeps full as the default selection. Dispatch windows-linux explicitly; the publisher binds selected scope to admitted manifest schema before any provider access.

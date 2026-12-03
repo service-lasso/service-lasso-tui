@@ -1,0 +1,19 @@
+# Ordinary source TUI end-to-end checks
+
+Run from a clean TUI checkout with Go1.26.0, Node22.23.2 and Python3 on Linux:
+
+```sh
+node scripts/run-local-e2e.mjs --core-dir /absolute/core-checkout --expected-core-revision FULL_40_HEX_SHA --suite all
+```
+
+First install Core dependencies with `npm ci --ignore-scripts --no-audit --no-fund` in its isolated checkout. The selected Core checkout must have no pre-existing `dist` output; use a fresh owned checkout for each source-build run. The exact Core checkout must provide `scripts/operator-e2e-fixture.mjs`. The helper builds that revision, creates private isolated workspace/registry/auth state, starts a real loopback API on port0, and announces private connection and public provenance receipt paths. Override its path with `--core-fixture-helper`; specify an absolute Go binary with `--go`. The client runner owns the helper and sends `stop\n` in `finally`, waits for its actual exit, and checks that its credential file disappeared. The existing user runtime is never selected automatically. Output defaults to a new private temporary directory; `--output-dir` must name a fresh path.
+
+The runner verifies the selected clean Core revision and builds the exact TUI with embedded VCS metadata. It owns the private backend fixture and always waits for its shutdown and credential removal. The valid local token stays in the private connection file and child environment. Public summaries retain outcome, provenance and token-leak checks.
+
+`--suite all` is the default current operator suite. It runs the v2 overview/global read terminal probe and a separate five-form terminal probe. The latter creates one deterministic service declaration inside the already-owned fixture services root, prepares it through Core, and requires successful typed Config, Setup, Declared Actions, Updates and Removal reads at 120x32 and 80x24. It confirms a safe setup operation by both durable operation readback and the fixture's marker file. A missing route, rejected response, missing row or failed mutation fails the suite. Disabled update and removal capabilities remain explicit unavailable outcomes. `--suite v2` retains the smaller overview/global-read smoke. The removed `--suite compat` is rejected before fixture startup.
+
+The full forms terminal adapter uses POSIX PTYs on Linux and macOS and the same pinned ConPTY helper as the v2 smoke on Windows. Each retains the actual child exit and transport cleanup observations. This source fixture coverage is separate from published binaries, guarded OAuth denial and native custody qualification.
+
+Windows selects the ordinary ConPTY adapter with explicit Python3.12 AMD64 and hash-pinned pywinpty3.0.5. Supply `--python` for that environment and `--npm-cli` for the actual npm-cli.js file. The automatic platform workflow prepares both with the shared Core privacy bootstrap. macOS uses the unchanged POSIX adapter as separately named exploratory/deferred evidence, without borrowing Windows/Linux GA or native acceptance. See [platform setup and evidence](local-e2e-platforms.md). Source fixture tests run with `node --test scripts/local-e2e.test.mjs`; their synthetic terminal proves observer timing/EOF behavior, never real backend or native authority.
+
+Authentication-negative identity is distinct from access denial: local loopback fallback can remain local-root. Permission/lifecycle denial is visibly BLOCKED pending a genuinely guarded OAuth fixture. Reconnect is bound to increased actual successful health/services request counts in the Core owner’s request observations, rather than a possibly coalesced redraw.

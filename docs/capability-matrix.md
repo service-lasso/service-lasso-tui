@@ -1,6 +1,8 @@
+Issue #114 / SPEC-007: admitted overview summary, inspector and derived attention observations; shared visual theme across read/form/safety states. Historical latency, uptime, restarts and health strips remain unavailable without a documented admitted contract.
+
 # TUI capability matrix
 
-Current issue1 source unit: fix/1-complete-client-contract, PR33 targeting develop. The default command now selects operator/v2; --compat-v1 explicitly selects the historical adapter. The current dirty source is incomplete and UNRUN. No current compile, source approval, native acceptance, protected publication or GA claim is made. Earlier “implemented/locally tested” wording below describes historical compatibility work only; it is not evidence for this current head.
+Current issue1 source unit: fix/1-complete-client-contract, PR33 targeting develop. The command now speaks only operator/v2; the former `--compat-v1` switch is not a defined flag (see README and issue #161). The current dirty source is incomplete and UNRUN. No current compile, source approval, native acceptance, protected publication or GA claim is made. Earlier “implemented/locally tested” wording below describes historical compatibility work only; it is not evidence for this current head.
 
 The normative current contract is .governance/specs/operator-v2-selected/BLUEPRINT.md, CODECS-AND-STATE.md and REQUIREMENT-OWNER-MATRIX.md, with the exact adopted catalog, lifecycle availability, family revision, confirmation phrase, error/HTTP/retry, action union/topology/scalar and entry replacement amendments. All46 requirements remain required. Private storage outcome adoption supplies truthful source observations only; original failed-save A/legacy2 preservation and native custody guarantees remain unqualified.
 
@@ -9,7 +11,7 @@ The normative current contract is .governance/specs/operator-v2-selected/BLUEPRI
 | Overview/detail | Closed service/read DTOs, actor-bound pages, selected service epochs, safe provider text and availability states. | Genuine current Core issuer and whole-source/native validation; no stale response may retarget a draft. |
 | Graph | Explicit dependency-to-dependent nodes/edges/groups, split completeness, snapshot/expiry/cursor ownership and no empty continuation. | Actual backend privacy/incomplete graph owner and native rendering/failure cases. |
 | Variables/endpoints | Typed scopes/transports and bounded pages; logical data is escaped at the terminal boundary. | Full current issuer and actual bounded paging/expiry/privacy evidence. |
-| Lifecycle | Service-scoped availability plus eight family bindings; original immutable preview, immediate current availability and final fresh trusted context before one POST. | Genuine durable registrations, correlated outcomes and five direct compiled native actions; reload remains unavailable. |
+| Lifecycle | Service-scoped availability plus eight family bindings; original immutable preview, immediate current availability and final fresh trusted context before one POST. | Linux five-action direct native acceptance is verified on `c82f690`; Windows five-action and packaged same-byte evidence remain outstanding; reload remains unavailable. |
 | Config | Typed scalar/structured fields; useful files/templates/roots/logical handles; issued catalogs, insertion slots and separate own-entry replacement rosters; exact revision, batch retention and backup policy. | Actual Core issue/materialize/all-writer lock ownership; full positive/failure/editor/native validation. |
 | Setup/declared actions | Declaration-bound input and family revision; full flat schema table preserving recursive union/object/array/enum semantics, original Unicode payload scalars and finite draft budgets. | Genuine backend payload-reference issuer/held authority, actual durable action owner and full integration validation. Policy booleans do not issue reference authority. |
 | Updates/removal | Explicit check/download/install controls with exact family tokens; removal retains data and never invents dependent/member authority. | Actual candidate/update/removal owner, every-member absence, allocation generation CAS and retained-data native custody. |
@@ -36,8 +38,8 @@ The following retained material describes earlier operator/v1 compatibility sour
 | `TUI-CONNECTION-004` | Non-2xx bodies are not retained; authentication and permission denials render only method, path, and HTTP status. | Implemented and locally tested. |
 | `TUI-CONNECTION-005` | Reconnect retains a stale snapshot only for its current connection; switching clears it and discards old asynchronous results. | Implemented and locally tested. |
 | `TUI-CONNECTION-006` | A non-loopback durable-operation connection explicitly declares `oauth-bearer` and `service-lasso:read` plus `service-lasso:lifecycle:write`. | Implemented client admission; Core remains authoritative for token and scope validation. |
-| `TUI-LIFECYCLE-020` | Availability → Core preview → frozen one-shot durable submit for install/config/start/stop/restart. | Implemented against Core `55848ec`; reload is deliberately unavailable and the retired synchronous route is absent. |
-| `TUI-OPERATIONS-020` | Actor/connection-bound operation readback with terminal and unknown-after-crash display; only advertised cancellation is offered. | In-memory readback is implemented. Persistent reconciliation is fail-closed pending Core #1553's reviewed server-issued opaque actor/client/instance context contract. |
+| `TUI-LIFECYCLE-020` | Availability → Core preview → frozen one-shot durable submit for install/config/start/stop/restart. | Implemented on both the default operator/v2 and explicit `--compat-v1` paths against pinned Core `2633c07`; reload is deliberately unavailable and the retired synchronous route is absent. |
+| `TUI-OPERATIONS-020` | Actor/connection-bound operation readback with terminal and unknown-after-crash display; only advertised cancellation is offered. | In-memory and reconnect readback are verified on Linux against pinned Core; persistent reconciliation is fail-closed pending Core #1553's reviewed server-issued opaque actor/client/instance context contract. |
 
 Connection configuration contains only profile URLs and credential environment
 variable names, for example `{"defaultProfile":"local","profiles":{"local":{"url":"http://127.0.0.1:17883","tokenEnv":"SERVICE_LASSO_API_TOKEN"}}}`.
@@ -145,3 +147,21 @@ Author17 current readonly declared inspection (source only, UNRUN): actual Input
 
 ## OPV2-R31-LOG-SEARCH-1 source checkpoint (author18)
 Exact selected CODECS109 search query<=256UTF8bytes is authored in actual client/load/reducer/view and bound to connection/service/stream/context/query tickets, current page selections and remembered positions. `/` opens a separate read editor; Enter starts a fresh first page, Escape retains the prior query, Ctrl+u plus Enter clears. Original OperatorLogs callers remain no-search. Invalid UTF8/over-byte requests deny before GET; escaped display never copies back. Actual synthetic HTTP/reducer/Unicode/custody source cases are UNRUN, not Core/native issuance. Core current v2 log producer, sourceHandle catalog and tail/source/run/rotation ownership remain UNSUPPLIED/UNPROVEN full R31 obligations; no v1q fallback or source/native/full-delivery GO.
+## Issue #112 Stack Monitor homepage
+
+SPEC-001 TUI-DASHBOARD / TUI-KEYBOARD; selected operator/v2 B04 / E01.
+Replace only the overview presentation with a compact stack header, counts of
+observed running/stopped/unknown and healthy/unhealthy/unknown summaries,
+keyboard-selected service rows and a summary-only inspector. Counts describe
+the current filtered observation, never an unobserved fleet total. Preserve
+snapshot pending, failed, empty, incomplete and stale distinctions and exclude
+rows belonging to a prior read selection. Unknown health stays unknown.
+Wide terminals place list and inspector beside each other; 80-column terminals
+stack compact panels. The selected row follows navigation and resize. Focus
+and working shortcuts stay explicit; existing help, navigation, confirmation
+and operation safety paths remain unchanged. No telemetry, uptime, checks,
+latency, new actions or Core contracts are introduced. Deterministic fixture
+tests cover wide/80 views, selection/Enter parity, resize, failure and privacy;
+full Go tests/vet/build are source evidence, not native runtime acceptance.
+
+Issue #114 telemetry successor: service-lasso/service-lasso#1973 owns admitted Core health history, uptime, restart, latency and incident projections. Current Stack labels these values unavailable.

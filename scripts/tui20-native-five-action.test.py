@@ -1,4 +1,5 @@
 import ast
+import io
 import os
 import pathlib
 import runpy
@@ -14,7 +15,7 @@ def load_posix_harness():
     # this controlled recorder-path test also runs on Windows source CI.
     if sys.platform == "linux":
         return runpy.run_path(str(pathlib.Path(__file__).with_name("tui20-native-posix-five-action.py")))
-    with patch.dict(sys.modules, {"fcntl": types.ModuleType("fcntl"), "pty": types.ModuleType("pty")}):
+    with patch.dict(sys.modules, {"fcntl": types.ModuleType("fcntl"), "pty": types.ModuleType("pty"), "termios": types.ModuleType("termios")}):
         return runpy.run_path(str(pathlib.Path(__file__).with_name("tui20-native-posix-five-action.py")))
 
 
@@ -303,7 +304,7 @@ class NativeFiveActionHarnessTests(unittest.TestCase):
             chflags=[]
             def denied_release(command,**_): chflags.append(command); return types.SimpleNamespace(returncode=1)
             try:
-                with patch.object(sys,"argv",argv), patch.object(sys,"stdin",io.StringIO(json.dumps(handoff)+"\n")), patch.object(harness["subprocess"],"run",denied_release), patch.object(harness["urllib"].request,"urlopen",lambda *_args,**_kwargs:io.BytesIO(b"{}")), patch.dict(harness["main"].__globals__,{"Terminal":Terminal,"bound_execution":lambda *_:(recovery,recovery,{"platform":"darwin"}),"detail":lambda *_:None,"controller_failed":lambda *_:True,"request":lambda *_:{},"process_birth":lambda *_:birth}):
+                with patch.object(sys,"argv",argv), patch.object(sys,"stdin",io.StringIO(json.dumps(handoff)+"\n")), patch.object(harness["subprocess"],"run",denied_release), patch.object(harness["urllib"].request,"urlopen",lambda *_args,**_kwargs:io.BytesIO(b"{}")), patch.dict(harness["main"].__globals__,{"Terminal":Terminal,"bound_execution":lambda *_:(recovery,recovery,{"platform":"darwin"}),"detail":lambda *_:None,"operator_detail":lambda *_:None,"controller_failed":lambda *_:True,"request":lambda *_:{},"process_birth":lambda *_:birth}):
                     with self.assertRaisesRegex(RuntimeError,"native owner finalization unavailable"):
                         harness["main"]()
                 primary=json.loads(pathlib.Path(root,"native-exit-receipt.json").read_text())
@@ -320,7 +321,7 @@ class NativeFiveActionHarnessTests(unittest.TestCase):
                 os.fstat(recovery["leafFD"]); os.fstat(recovery["directoryFD"])
                 # Consume the real owner's receipt through the actual observer
                 # aggregate path. Child handles are explicit controlled fixtures.
-                owner=types.SimpleNamespace(pid=os.getpid(),stdin=io.StringIO(),stdout=io.StringIO(),stderr=io.StringIO(),wait=lambda:0)
+                owner=types.SimpleNamespace(pid=os.getpid(),stdin=io.StringIO(),stdout=io.StringIO(),stderr=io.TextIOWrapper(io.BytesIO()),wait=lambda:0)
                 runtime=types.SimpleNamespace(pid=202,tui20_birth=birth)
                 closed={"runtimeChildExit":"terminal_exited_zero","shutdownRequested":True,"actualExitObserved":True,"runtimeBirthAbsentObserved":True,"runtimeChildStillLiveAfterClose":False,"runtimeStdoutClosed":True,"runtimeStderrClosed":True}
                 def start(_args,retain): retain(runtime); return runtime,dict(handoff)
@@ -400,7 +401,7 @@ class NativeFiveActionHarnessTests(unittest.TestCase):
                         chflags.append(command); return types.SimpleNamespace(returncode=1)
                     owner_argv=["owner","--root",root,"--executable",str(candidate),"--source-commit","a"*40,"--core-commit","b"*40,"--external-runtime","--adverse-controller-crash","--controller-pid","404"]
                     try:
-                        with patch.object(sys,"argv",owner_argv), patch.object(sys,"stdin",io.StringIO(json.dumps(handoff)+"\n")), patch.object(builtins,"open",open_receipt), patch.object(os,"fsync",fsync_receipt), patch.object(harness["subprocess"],"run",deny_release), patch.object(harness["urllib"].request,"urlopen",lambda *_args,**_kwargs:io.BytesIO(b"{}")), patch.dict(harness["main"].__globals__,{"Terminal":Terminal,"bound_execution":lambda *_:(execution_fd,recovery,{"platform":cleanup_kind}),"detail":lambda *_:None,"controller_failed":lambda *_:True,"request":lambda *_:{},"process_birth":lambda *_:birth}):
+                        with patch.object(sys,"argv",owner_argv), patch.object(sys,"stdin",io.StringIO(json.dumps(handoff)+"\n")), patch.object(builtins,"open",open_receipt), patch.object(os,"fsync",fsync_receipt), patch.object(harness["subprocess"],"run",deny_release), patch.object(harness["urllib"].request,"urlopen",lambda *_args,**_kwargs:io.BytesIO(b"{}")), patch.dict(harness["main"].__globals__,{"Terminal":Terminal,"bound_execution":lambda *_:(execution_fd,recovery,{"platform":cleanup_kind}),"detail":lambda *_:None,"operator_detail":lambda *_:None,"controller_failed":lambda *_:True,"request":lambda *_:{},"process_birth":lambda *_:birth}):
                             observation={}
                             if boundary=="none":
                                 harness["main"](observation)
@@ -432,7 +433,7 @@ class NativeFiveActionHarnessTests(unittest.TestCase):
                         # receipt to the real observer; exercise its real runtime
                         # close/write/wait/stream-closure path with owned fixtures.
                         owner_waits=[]; runtime_waits=[]; shutdown=[]
-                        owner=types.SimpleNamespace(pid=os.getpid(),stdin=io.StringIO(),stdout=io.StringIO(),stderr=io.StringIO(),wait=lambda:owner_waits.append("wait") or 0)
+                        owner=types.SimpleNamespace(pid=os.getpid(),stdin=io.StringIO(),stdout=io.StringIO(),stderr=io.TextIOWrapper(io.BytesIO()),wait=lambda:owner_waits.append("wait") or 0)
                         class RuntimeInput(io.StringIO):
                             def write(self,value): shutdown.append(value); return super().write(value)
                         runtime=types.SimpleNamespace(pid=202,tui20_birth=birth,stdin=RuntimeInput(),stdout=io.StringIO(),stderr=io.StringIO(),returncode=None)

@@ -1,3 +1,27 @@
+Issue #143: SPEC-007 operator theme / TUI-DASHBOARD, blank table RUN UPTIME without confirmed running; canonical prepared intent displays green Ready in STATE and inspector.
+
+Issue #134: SPEC-002 AC-2/AC-3, ordinary protected Actions-token publication with exact-SHA operator preflight and live policy admission.
+
+Issue #126: SPEC-007 TUI-CONNECT, confirmed local/remote target and masked interactive login. Core #1985 supplies local selection or --connect.
+
+Issue #125: SPEC-007 TUI-DASHBOARD, authoritative Core #1985 Stack intent; neutral prepared/optional/unavailable metadata and expected-daemon attention.
+
+Issue #123: SPEC-007 TUI-DASHBOARD, always-visible neutral and sampled Stack check graphics; Core #1981 consumes the merged TUI pin.
+
+Issue #121: SPEC-007 TUI-DASHBOARD, live Core/service uptime, durable restart counts, active operations and timestamped incidents from Core #1973.
+
+Issue #119: SPEC-007 TUI-DASHBOARD, actual 15-minute HTTP check latency and per-service pass/fail strips from Core #1973.
+
+Issue #117: SPEC-007 mockup refinement; truthful wide monitor hierarchy, working Stack shortcuts, compact/monochrome safety and real Core PTY proof.
+
+Issue #115: SPEC-007 responsive Stack refinement; 60x18 through 160x45 bounds, selection, honest unavailable/error state, real Core PTY proof.
+
+Issue #114 implements SPEC-007 (SPEC-001 TUI-DASHBOARD/KEYBOARD/LIFECYCLE; B04/E01). Active shared operator theme and approved Stack design; dependent on #112/PR #113.
+
+## Issue 37 Linux acquisition
+
+Intent: .governance/project/TUI37-LINUX-ACQUISITION.md. Bounded executor source; authentic native inputs/entry remain unresolved. Windows deferred; current Linux session owns normal develop integration; release owner-only.
+
 ## OPV2-D2-30 complete selected runtime disposition amendment (2026-10-10)
 
 The ENTIRE operative D2 selection/candidate/terminal review31 and coverage are
@@ -149,7 +173,7 @@ case/per-platform birth commands under the same Issue #20 producer scope.
 | [service-lasso-tui#13](https://github.com/service-lasso/service-lasso-tui/issues/13) | TUI-CONNECTION, TUI-DASHBOARD, TUI-KEYBOARD, TUI-ACCEPTANCE-001 | In progress | Run the current Windows TUI binary under ConPTY against pinned Core `develop` on a disposable loopback API. This direct read proof is intentionally narrower than release, lifecycle, or GA acceptance. |
 | [service-lasso-tui#1](https://github.com/service-lasso/service-lasso-tui/issues/1) | TUI-CONNECTION, TUI-DASHBOARD, TUI-LIFECYCLE, TUI-KEYBOARD, TUI-OPERATIONS, TUI-DISTRIBUTION | In progress | Lifecycle is limited to Core's supported HTTP contracts; missing operation, inbox, and history contracts remain Core dependencies. |
 | [service-lasso-tui#18](https://github.com/service-lasso/service-lasso-tui/issues/18) | SPEC-002 AC-1 through AC-7 | In progress / provider blocked | Protected immutable development-candidate source controls and settings proposal. The publication job must first check out and read back the validated full SHA, then download only the SHA-named release artifact before preflight, recovery, or any write. The manifest has closed nested public shapes and uses fixed archive and executable names; its archive and checksum-manifest hashes bind to the candidate-local inventory before provider or public-byte checks. Before any provider access, the publication directory must be exactly the six canonical assets plus its fixed local inventory. New publication streams the verified original six held byte sequences directly to the fixed GitHub upload host, then reads its actual draft release and all six fixed asset bytes through the narrowly scoped in-memory authenticated API gate before it can patch draft state. Recovery and final publication read all six public asset bodies without credentials, stream-check bounded declared sizes and SHA-256 values against local inventory and provider metadata, and fail closed on every mismatch. Each receipt requires six safe, nonzero, unique provider asset IDs bound to record URL, download URL, name, digest, and size. `develop` preflight requires an explicit false `allow_force_pushes.enabled` value and a safe integer required-review count, while preserving the valid zero-review policy. Immutable releases, protected environment, and `develop` branch control are owner-applied prerequisites; no source workflow may apply them. |
-| [service-lasso-tui#20](https://github.com/service-lasso/service-lasso-tui/issues/20) | TUI-CONNECTION, TUI-LIFECYCLE, TUI-KEYBOARD, TUI-OPERATIONS, TUI-ACCEPTANCE-003 | In progress | Adopt Core `55848ec` durable availability, preview, one-shot submission, and operation readback for install/config/start/stop/restart. Reload remains unavailable. A displayed Core preview freezes its target and confirmation context: only `y` submits that exact preview and Escape cancels; late same-epoch dashboard results cannot invalidate, retarget, or re-preview it. Accepted and uncertain operations remain in memory across profile switches and refresh/reconnect performs only an operation read through the retained client, never a replay. Persistent reconciliation is fail-closed pending Core #1553's reviewed server-issued opaque actor/client/instance context; no URL, profile, or credential-derived binding is allowed. Every non-loopback profile must explicitly declare `oauth-bearer` plus `service-lasso:read` and `service-lasso:lifecycle:write`; rejected legacy, omitted, local-admin, or underscoped profiles read no credential and make no request. The remaining direct Linux/macOS path is a native POSIX-PTY workflow against clean Core `2633c07be25512d0a84f9bfa28de6be5edff35e8`; it retains exact binary provenance, true exits, owned-path readback, five accepted actions, adverse zero-operation/audit counts, completed-operation reconnect without replay, and unchanged named unrelated-service state. Every uploaded native receipt phase is a closed five-record identity set: TUI commit, Core commit, executable digest, and executable byte size must bind across sibling public receipts before upload. A bounded unresolved terminal is retained by a still-live external recovery owner with its PTY, immutable execution object, and Core/JWKS lifecycle; descriptors are never claimed durable after helper exit. `ECHILD`/`ChildProcessError` is an unowned reaped unresolved state and cannot replace the primary receipt. Darwin stages the verified executable as an `SF_IMMUTABLE` leaf inside an `SF_IMMUTABLE` owned directory, then performs relative pathname `execve` only after changing through a retained directory descriptor and checking the relative leaf identity; `/dev/fd/N` is not an execution mechanism. A hosted runner failure is blocked evidence, never a substitute fixture or acceptance claim. |
+| [service-lasso-tui#20](https://github.com/service-lasso/service-lasso-tui/issues/20) | TUI-CONNECTION, TUI-LIFECYCLE, TUI-KEYBOARD, TUI-OPERATIONS, TUI-ACCEPTANCE-003 | In progress | Adopt Core `55848ec` durable availability, preview, one-shot submission, and operation readback for install/config/start/stop/restart. Reload remains unavailable. A displayed Core preview freezes its target and confirmation context: only `y` submits that exact preview and Escape cancels; late same-epoch dashboard results cannot invalidate, retarget, or re-preview it. Accepted and uncertain operations remain in memory across profile switches and refresh/reconnect performs only an operation read through the retained client, never a replay. Persistent reconciliation is fail-closed pending Core #1553's reviewed server-issued opaque actor/client/instance context; no URL, profile, or credential-derived binding is allowed. Every non-loopback profile must explicitly declare `oauth-bearer` plus `service-lasso:read` and `service-lasso:lifecycle:write`; rejected legacy, omitted, local-admin, or underscoped profiles read no credential and make no request. The direct Linux receipt is verified on `c82f690`; macOS remains deferred. The native POSIX-PTY workflow runs against clean Core `2633c07be25512d0a84f9bfa28de6be5edff35e8`; it retains exact binary provenance, true exits, owned-path readback, five accepted actions, adverse zero-operation/audit counts, completed-operation reconnect without replay, and unchanged named unrelated-service state. Every uploaded native receipt phase is a closed five-record identity set: TUI commit, Core commit, executable digest, and executable byte size must bind across sibling public receipts before upload. A bounded unresolved terminal is retained by a still-live external recovery owner with its PTY, immutable execution object, and Core/JWKS lifecycle; descriptors are never claimed durable after helper exit. `ECHILD`/`ChildProcessError` is an unowned reaped unresolved state and cannot replace the primary receipt. Darwin stages the verified executable as an `SF_IMMUTABLE` leaf inside an `SF_IMMUTABLE` owned directory, then performs relative pathname `execve` only after changing through a retained directory descriptor and checking the relative leaf identity; `/dev/fd/N` is not an execution mechanism. A hosted runner failure is blocked evidence, never a substitute fixture or acceptance claim. |
 | [service-lasso-tui#23](https://github.com/service-lasso/service-lasso-tui/issues/23) | TUI-LIFECYCLE, TUI-KEYBOARD, TUI-OPERATIONS | Ready | Separate full Windows native five-action lifecycle acceptance. The existing ConPTY unavailable-state route remains a narrower read-only receipt. Require a compiled exact TUI, supported authenticated Core, real terminal resize/reconnect, five one-shot operations, direct audit/readback, and unchanged unrelated-service state. |
 | [service-lasso-tui#24](https://github.com/service-lasso/service-lasso-tui/issues/24) | TUI-DISTRIBUTION, TUI-DISTRIBUTION-001, TUI-DISTRIBUTION-002 | Blocked | Same-byte packaged Core/TUI integration. Depends on the owner-applied immutable candidate controls in #18 and a published, checksum-bound Core/TUI identity. Source-built acceptance cannot satisfy it. |
 
@@ -279,13 +303,17 @@ PR27 coherent F1/F2/F3 successor: SPEC001 PR27 source contract above and SPEC002
 
 ## Issue #29 coordinated Core #1628 amendment
 
-SPEC-003 TUI29-CHECKSUM/TUI29-PROPAGATION: four public files, exactlytwo archive-only checksum rows, all four held/private/public byte proofs; historical v2 six/four with original Map semantics. Implementation remains owned by TUI28. Fresh distinct ENTIRE cumulative four-repo source review and governed develop landing precede held implementation. Canonical policy a038/raw SHA256159d644c161cf532c94d3bfe17ed55e32bf94c5d2843928945c450f6d8140c12 unchanged; Windows/Linux native/runtime/provider/immutable publication/same-byte gates required, Darwin deferred never PASS. No current admission/proof implementation/qualification success is invented; full goal remains active. Later producer units require new ENTIRE review and NEW complete-input admission before execution. No product/parser/compiler/test/npm/native/ACL/provider-control execution or cleanup here.
+SPEC-003 TUI29-CHECKSUM/TUI29-PROPAGATION: four public files, exactlytwo archive-only checksum rows, all four held/private/public byte proofs; historical v2 six/four with original Map semantics. Implementation remains owned by TUI28. A scoped TUI/Core checksum verification on 2026-11-17 (`.governance/project/TUI29-CROSS-REPO-CHECKSUM-VERIFICATION-20261117.md`, 117/117 tests) found no TUI discrepancy; it is not the required independent ENTIRE review and does not close the issue. Fresh distinct ENTIRE cumulative four-repo source review and governed develop landing precede held implementation. Canonical policy a038/raw SHA256159d644c161cf532c94d3bfe17ed55e32bf94c5d2843928945c450f6d8140c12 unchanged; Windows/Linux native/runtime/provider/immutable publication/same-byte gates required, Darwin deferred never PASS. No current admission/proof implementation/qualification success is invented; full goal remains active. Later producer units require new ENTIRE review and NEW complete-input admission before execution. No product/parser/compiler/test/npm/native/ACL/provider-control execution or cleanup here.
 
 ## Issue #28 complete scoped candidate source unit
 SPEC-004 TUI28-CANDIDATE/NATIVE/AGGREGATE/PUBLISH/DENIALS/CLOSURE maps the entire source-owned schema3 Windows/Linux implementation, exact four public files/two sums, direct native five-action ownership, current-attempt aggregate and protected held-byte publisher. Core durable correction0087aa4b and TUIe58b4cd are landed source authority. Historical v2 remains separate. Persistent reconciliation still requires compatible qualified Core;2633 runtime pin remains. SOURCE ONLY, regressions UNEXECUTED pending different ENTIRE SOURCE GO and NEW ROOT; full goal ACTIVE and production catalogs empty.
 
 ## Issue #28 source implementation ready for entire review
 SPEC-004 TUI28-CANDIDATE/NATIVE/AGGREGATE/PUBLISH/DENIALS/CLOSURE is implemented coherently in the separate scoped workflow, native producer/owner/observer, current-attempt aggregate, archive/public byte verifiers and protected publisher. Existing v2 workflow and publisher source stay unchanged. The canonical policy copy is byte-identical. All new local product/compiler/parser/test/native execution remains UNEXECUTED; source-only review and NEW complete-input ROOT are mandatory. Preserve natural pre-code CI37150082745: macOS failure and native jobs skipped, never scoped acceptance. Persistent/pending reconciliation against2633 remains blocked despite source support for the reviewed future endpoint. Full programme ACTIVE; no protected catalog entry, real publication, Core qualification or GA is claimed.
+
+## Issue28 Linux source audit (2026-11-17)
+
+A scoped Linux source audit (`.governance/project/TUI28-LINUX-SOURCE-AUDIT-20261117.md`) found no Linux-specific source gap in the scoped workflow, current-attempt aggregate, Linux archive verifier or protected publisher. The reachable `produceNative()` entry remains intentionally fail-closed with no provider call or output; the private historical Go-only body cannot issue a wrapper. Authentic #37 inputs/constructors, Windows query-profile input, independent ENTIRE review and NEW complete-input ROOT remain mandatory. #28 stays open and source-only; no native proof, publication, qualification, pin, GA or catalog state is claimed.
 
 ## Issue28 PR31 R1 retained-record correction (2026-10-04)
 SPEC001 TUI-OPERATIONS-R1 binds the reviewed failure at125eb: terminal or
@@ -1560,3 +1588,69 @@ Whole ENTIRE90 SOURCE_NO_GO has two P2: nonzero source name RVA and complete DOS
 
 ### Prospective conditional BUILD geometry and final creator intent
 Fresh DIFFERENT ENTIRE90 a6/tree2428 received SOURCE_GO (reportSHA2563B8EB475EFADEE4A96580AEAF276ACEE2BB664AECF1F0904EB34162BD2ADA56B); source-only and exact bytes, no native/profile/ROOT qualification. Parent selected preparation of TUI1-WINDOWS-CONDITIONAL-CREATOR-BUILD-PRECODE-20261016.md for NEW bounded intent review: actual schema3→Go→root constants→future public creator PE cycle is owned source work. A distinct BUILD-only conditional11 record/direct Go+C source emission, once-compiled code and fixed64 readonly root-data section permit only a conditional build. Complete final held PE/source/namespace/provider correspondence precedes genuine SOURCE11/schema3 derivation BEFORE birth/capture finance; final generated source bytes must equal the already-built inputs with no rebuild/growth/meaning upgrade. Actual native qualification precedes matching-host gate. Concrete proposed source records, private transport/emitter operations, DIRECTORY/fresh-leaf constructor, exact fixed compile AND link/helper recipe, full pre-effect BUILD output/failure bounds, separate product INITIAL first windows/deadlines, all input/header/padding exclusions and last-borrower native family custody are mapped. Constructors are implementation obligations, not fictional existing grants or prerequisites to select intent. Legacy/Core pin/caps/public five/privacy stay unchanged. This is INTENT ONLY; no architecture body, targets or issuer activation before fresh bounded review and later whole-source/NEW actual-input ROOT admission.
+
+Issue #42 / SPEC005 E2E001–E2E004: automate ordinary-source local real-Core authenticated terminal evidence with private inputs, exact provenance, readiness before keys, separate v2-unavailable/native/platform outcomes and actual child cleanup. Existing acceptance remains unchanged.
+
+
+Issue #44 / SPEC006 PLATFORM001–003: ordinary matching-host Windows ConPTY with shared verified DACL/tool bootstrap and separately scoped exploratory macOS POSIX evidence. Preserve Linux behavior and all existing full operator/native acceptance gates.
+
+### Issue28 closed native input bundle boundary
+Provisional owner-side source work adds `scripts/native-input-bundle.mjs` and its denial suite. The closed `service-lasso.tui-native-input-bundle.v1` record binds source/version/platform/scope, exact original file hashes and sizes, distinct non-symlinked originals, actual-host execution, and derived `SLCPROF1`/ABI/native-geometry quantities. It denies unknown fields, duplicate keys, aliases, path traversal, foreign hosts/sources, and coherent manifest numbers that disagree with the profile. The bundle now requires `authorization` or `development-synthetic` classification; production loading can require `authorization`, and the writer verifies every original before a non-overwriting write. A development bundle is not native authority. `.governance/project/TUI28-REVIEW-BUNDLE-20261118.md` records provisional pins and exact source commands. This is not independent ENTIRE review, SOURCE_GO, ROOT admission, native proof, qualification, or publication. Authentic inputs and the final reviewed TUI/CLI/ABI pins remain outstanding; Windows native acceptance and Darwin remain unchanged.
+
+### Issue28 development-only Linux source probe (2026-11-18)
+A `/tmp` development-synthetic bundle was written from owner-authored evidence, canonical policy bytes, current TUI HEAD, and actual Go1.26.0/Node22.23.2/GCC15.2.0 originals. The first Linux executor run passed source head/clean, matching Go/Node checks, paired source emission, Go candidate tests, and the Go payload. It then failed compiling `native/owner/final_capture_linux.c`: the code referenced `sl_linux_fd_lift.original_close`, but the actual member is `close_original`. Source fixes now use `close_original`, cast the `avtab_original->htable`/`table_original->htable` conditional branches to `const void *`, include `<limits.h>` in `failed_parent_directory_linux.c`, and use `__typeof__` in the vendored libsepol `is_saturated` macro for GCC C11. After those fixes were committed at `7a4ea99240048d732874e363c6516ba804b49921`, a clean-tree executor rerun passed source head/clean, the matching toolchain check, paired emission, Go candidate tests, the Go payload, all owner and libsepol compiles, and the emitted `candidate-entry.c` compile. `link-native-owner` then failed only with `undefined reference to main`, matching the emitter's `nativeEntrySupplied:false`. A temporary `/tmp` `int main(void){return 0;}` link probe linked every non-test object with no other unresolved symbols; it is not a native entry and was not added to the tree. This is GCC source validation, not selected clang/native proof. The `/tmp` bundle is development-synthetic and is not authorization, ROOT admission, qualification, or publication. The Linux plan now compiles and links the existing generated-owned-entry refusal fixture against the SAME generated C and all non-test owner/libsepol objects; the fixture is not executed and does not supply a product `main`. Commit `edb08312452c9988c510100f1082c580d3714d88` added that compile/link-only gate; a clean-tree rerun using development bundle `/tmp/tui28-inputs-syDmz2` linked the fixture and then failed only at `link-native-owner` with `undefined reference to main` (attempt `/tmp/tui28-attempt-1795008333295251625`). Commit `063b7d8997f94e13687497fcae8f2bb546ad1fe6` adds the static `sl_candidate_owned_entry` composition seam over the existing prepare/enter helpers, with no acquisition or public ABI; a clean-tree rerun using `/tmp/tui28-inputs-LV4ewl` linked the fixture including that seam and then failed product link only on `main` (attempt `/tmp/tui28-attempt-1795010229681724780`). `TUI28-CORE-ENTRY-CONTRACT-20261119.md` now defines the required Core-owned lease/binder boundary: Core alone launches, retains the reservation/source/domain/issuer/deadline/custody originals, and issues a single-use lease; CLI and TUI consume, and TUI may only bind and pass that record to `sl_candidate_owned_entry`. The contract is unimplemented and grants no ABI, entry, native proof, or admission.
+
+### Next design objective: Service Admin parity TUI (2026-11-25)
+Design objective, tracked in issue #159 (2026-12-02); merged via PR #94 and PR #95, with delivery proceeding through operator/v2 slices (see `INIT-TODO.md`; command palette not yet implemented): `docs/serviceadmin-parity-design.md` maps every live `lasso-serviceadmin` screen (Dashboard, Services and the ten service-detail tabs, Dependencies, Routes, Logs, Runtime, MCP, Installed, Variables, Network, Security, Inbox, Telemetry, Audit, Secrets Broker, Settings, Help) to a keyboard TUI screen, with layout, mockups, keymap, polling, connection/auth, error states, theming, an MVP/phase plan and Core gaps. Issue: #159. Spec sections: not yet mapped. The design's TypeScript + Ink recommendation is superseded by `docs/framework-decision.md` (Go + Bubble Tea); lifecycle actions stay on this repository's preview/confirm/durable-operation flow. Missing Core contracts it lists (event stream, forward log cursor, restartAll) are candidate Core dependencies per GOV-06. Nothing is implemented or validated.
+
+## Issue #112 Stack Monitor homepage
+
+SPEC-001 TUI-DASHBOARD / TUI-KEYBOARD; selected operator/v2 B04 / E01.
+Replace only the overview presentation with a compact stack header, counts of
+observed running/stopped/unknown and healthy/unhealthy/unknown summaries,
+keyboard-selected service rows and a summary-only inspector. Counts describe
+the current filtered observation, never an unobserved fleet total. Preserve
+snapshot pending, failed, empty, incomplete and stale distinctions and exclude
+rows belonging to a prior read selection. Unknown health stays unknown.
+Wide terminals place list and inspector beside each other; 80-column terminals
+stack compact panels. The selected row follows navigation and resize. Focus
+and working shortcuts stay explicit; existing help, navigation, confirmation
+and operation safety paths remain unchanged. No telemetry, uptime, checks,
+latency, new actions or Core contracts are introduced. Deterministic fixture
+tests cover wide/80 views, selection/Enter parity, resize, failure and privacy;
+full Go tests/vet/build are source evidence, not native runtime acceptance.
+
+Issue #112 / PR #113 now includes the user-authorized Linux operator/v2 native
+landing prerequisite under #20: see TUI112-LINUX-V2-NATIVE-PREREQUISITE.md.
+Preserve all five authoritative actions/negative auth/review/readback and
+existing owned native controls; broader #20 remains open. No gate bypass.
+
+
+Issue #129 / SPEC-007 MANIFEST001–004: release-native @tui provider manifest, exact candidate archives/tag/SHA-256 and protected seven-asset verification; no release dispatch or publication authorized.
+
+
+Issue #131 / SPEC-008 TEMP001–003: canonical paths for freshly created owned verification temp directories; unchanged strict candidate path denial and no-publish symlink-temp regression.
+
+Issue #133 / SPEC-008 TEMP005: retain real fixture stdout before actual control-pipe close; unchanged EBADF/EPIPE/live-JWKS/natural-exit evidence.
+
+Issue #136 / SPEC-008 TEMP006: parse original custody body before actual Bash3.2 rendezvous; same owner/process/env/FDs and full positive/negative proofs preserved.
+
+Issue #137: SPEC-002 AC-4/AC-6, runner-temp ordinary package outputs and exact workflow four-platform proof.
+
+Issue #139: SPEC-002 AC-4/AC-6, actual per-step package Go environment and missing-guard regression.
+
+Issue #141: SPEC-002 AC-6, explicit Bash source-binding and actual workflow/artifact proof.
+
+Issue #145 / SPEC-007 TUI-DASHBOARD: direct selected-row `a Actions` navigation, guarded observation selection and existing lifecycle confirmation/auth path.
+
+- #147 in_progress — SPEC-002 Windows/Linux ordinary publication and SPEC-007 schema4 provider projection.
+
+- #149 in_progress — SPEC-007 TUI-PINNED-RELEASE, selected operator-client release update actions.
+
+- #151 in_progress — SPEC-007 TUI-PINNED-E2E, actual terminal pinned-release workflow and healthy full-stack proof.
+
+- #152 in_progress. SPEC-152 primary Service Details layout and read navigation.
+
+- #153 active — SPEC-007 TUI-LOGS/TUI-KEYBOARD primary selected-service Logs view and real default-stack PTY evidence.
+
+- #157 active — SPEC-005 E2E005, current full operator E2E and five form reads.

@@ -2,7 +2,7 @@ Issue #114 / SPEC-007: admitted overview summary, inspector and derived attentio
 
 # TUI capability matrix
 
-Current issue1 source unit: fix/1-complete-client-contract, PR33 targeting develop. The default command now selects operator/v2; --compat-v1 explicitly selects the historical adapter. The current dirty source is incomplete and UNRUN. No current compile, source approval, native acceptance, protected publication or GA claim is made. Earlier “implemented/locally tested” wording below describes historical compatibility work only; it is not evidence for this current head.
+Current issue1 source unit: fix/1-complete-client-contract, PR33 targeting develop. The command now speaks only operator/v2; the former `--compat-v1` switch is not a defined flag (see README and issue #161). The current dirty source is incomplete and UNRUN. No current compile, source approval, native acceptance, protected publication or GA claim is made. Earlier “implemented/locally tested” wording below describes historical compatibility work only; it is not evidence for this current head.
 
 The normative current contract is .governance/specs/operator-v2-selected/BLUEPRINT.md, CODECS-AND-STATE.md and REQUIREMENT-OWNER-MATRIX.md, with the exact adopted catalog, lifecycle availability, family revision, confirmation phrase, error/HTTP/retry, action union/topology/scalar and entry replacement amendments. All46 requirements remain required. Private storage outcome adoption supplies truthful source observations only; original failed-save A/legacy2 preservation and native custody guarantees remain unqualified.
 

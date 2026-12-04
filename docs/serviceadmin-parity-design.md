@@ -124,7 +124,7 @@ Default port: `SERVICE_LASSO_PORT ?? 18080` (`src/index.ts`); packaged/demo stac
 Why:
 - It is the recorded repository decision and keeps one Go toolchain for CLI/TUI-adjacent delivery.
 - Single static binary, no Node runtime for the TUI, and the existing terminal ownership work
-  (`coreentry`, `lifetime`, PTY/ConPTY probes) is reusable.
+  (`lifetime`, PTY/ConPTY probes) is reusable.
 - Current modules already split client, model, layout, and entry ownership; parity work should
   extend them rather than introduce a second renderer.
 - Bubble Tea provides the alternate-screen, raw-mode, resize, and Windows terminal behavior the
@@ -435,7 +435,6 @@ cmd/service-lasso-tui/        # binary entry, flags, terminal lifecycle
 cmd/service-lasso-operator-probe/
 internal/api/                 # operator/v2 client, types, validation
 internal/app/                 # Bubble Tea model, views, key handling
-internal/coreentry/           # retained native entry boundary
 internal/lifetime/            # process/terminal ownership
 scripts/local-e2e-pty.py      # Linux/macOS terminal proof
 scripts/local-e2e-conpty.py   # Windows ConPTY proof

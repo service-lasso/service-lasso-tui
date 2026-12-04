@@ -61,13 +61,9 @@ Both enforce token transport, but they do not share profiles, scope admission,
 or credential semantics. An operator cannot configure one client and expect the
 other to use the same connection.
 
-### 5. Core entry boundary is not connected to the released TUI
+### 5. Core entry boundary (resolved)
 
-The TUI has a Core-bound entry under the `service_lasso_core_entry` build tag
-and a synthetic E2E path, but the release build still builds the default manual
-entry. The Core producer/bundle config exists, but no CLI or release workflow
-invokes it. The production producer also still maps bundle bytes into sections
-rather than constructing real native originals.
+The separate `service_lasso_core_entry` build variant and native entry code were removed in #174. The released TUI has one plain operator entry.
 
 ### 6. Test coverage proves pieces, not the cross-product
 
@@ -117,5 +113,3 @@ Not covered:
   `service-lasso-tui/internal/api/operator_client.go`
 - TUI v1 compatibility: `service-lasso-tui/internal/api/client.go`
 - CLI v1: `service-lasso-cli/src/core-client.ts`
-- Core entry: `service-lasso-tui/internal/coreentry/`,
-  `service-lasso/src/runtime/entry/candidate-entry-production-config.ts`

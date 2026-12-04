@@ -26,7 +26,6 @@ Acceptance proof: render/cell bounds at 80/120 columns and short heights;
 selected service matches inspector/Enter; loading/error/empty/stale readings;
 no fabricated telemetry; existing focus, preview, redaction and mutation tests;
 Go formatting/tests/build plus disposable Core PTY captures with root owner.
-These source/fixture proofs do not establish release/native qualification.
 
 Missing measured latency, Core uptime, restarts, historical health and incident
 projection are owned by service-lasso/service-lasso#1973. No legacy/raw API
@@ -221,8 +220,7 @@ then recheck and explicitly confirm the displayed newer release. Verify the
 Core-owned activated executable and continued health of all five default
 daemons in their original generation. Consume only the test fixture's private
 acknowledged session, retain safe receipts, and close owned children and stack.
-This is source client integration evidence; published binary qualification stays
-separate. Real upstream metadata acquisition may be recorded explicitly when
+Real upstream metadata acquisition may be recorded explicitly when
 public anonymous rate limits require the existing authorized metadata helper.
 
 Issue #153 primary Logs screen (TUI-LOGS/TUI-KEYBOARD): Use the existing

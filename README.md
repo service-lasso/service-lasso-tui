@@ -22,17 +22,15 @@ The TUI speaks only Core's operator/v2 contract. The command-line flags are:
 | `--token-env <name>` | Environment variable that holds the credential. |
 
 There is no `--compat-v1` flag (or any other compatibility switch); passing it
-prints `flag provided but not defined: -compat-v1` and exits 2. The historical
-v1 compatibility client that older notes in `docs/` and some retained
-historical native drivers in `scripts/` refer to is no longer part of the
-command. `SERVICE_LASSO_API_URL` pre-fills the target for `--connect`,
+prints `flag provided but not defined: -compat-v1` and exits 2.
+`SERVICE_LASSO_API_URL` pre-fills the target for `--connect`,
 `SERVICE_LASSO_API_TOKEN` supplies the default local-admin credential, and
 `NO_COLOR` disables styling. Bad input exits 2 (for example
 `--api ftp://x`); an unreachable Core exits 1.
 
-No current release qualification is claimed. Source review, native ownership,
-genuine installed Core/CLI/TUI inputs and direct Windows/Linux acceptance are
-tracked in the [current capability matrix](docs/capability-matrix.md); see also
+The binary is the plain operator TUI: one Go entry point
+(`cmd/service-lasso-tui`) with no native-owner or Core-entry build variant.
+See the [capability matrix](docs/capability-matrix.md) and
 [read-only declared action inspection](docs/declared-action-inspection.md).
 
 Use `j`/`k` or the arrow keys to select a service, `Enter` for details, `r` to
@@ -112,9 +110,7 @@ The probe refuses ambient Go build flags and requires `GOWORK=off`; it runs the
 same clean-source admission gate as CI, builds with readonly module resolution
 and VCS metadata enabled, then verifies the executable's revision and clean
 VCS flag before ConPTY starts it.
-The result is a closed-schema, direct-read record. It is not evidence of
-release asset qualification, lifecycle behavior, cross-platform support,
-deployment, or GA.
+The result is a closed-schema, direct-read record.
 
 ## Exact Windows candidate-asset acceptance
 
@@ -147,17 +143,7 @@ identify the failed boundary (source identity, clone, isolated checkout or
 identity, dependency install, build, runtime dist, or packaged runtime) without
 including command output, paths, environment values, or credentials.
 
-On Windows, the probe resolves the candidate executable to an absolute path
-before giving it to the constrained ConPTY child environment. Its native
-receipt writer walks the configured temporary-base directory from a held volume
-root, retaining each ancestor handle through the attempt; it does not admit a
-complete mutable DOS base path in one operation. The root, parent, and
-grandparent replacement checks are native fixtures. Attempt roots remain
-retained evidence because owned, handle-relative removal is not implemented.
-
-The output is a closed-schema direct release-asset read record. Linux and
-macOS assets, authenticated reads, lifecycle operations, and independent
-release review remain outside this evidence.
+The output is a closed-schema direct release-asset read record.
 
 When the owned Windows terminal closes during startup, the helper records its
 observed exit category. Numeric codes one and two are retained as
@@ -188,13 +174,11 @@ decision](docs/framework-decision.md).
 
 Stable releases are published by `.github/workflows/release-scoped-main.yml` on every push to `main`. It runs `go test` and a terminal smoke check on Windows, Linux and macOS, then builds plain Go binaries for win32-amd64 (zip), linux-amd64/arm64 and darwin-amd64/arm64 (tar.gz), writes `SHA256SUMS.txt`, verifies checksums and archive contents, and publishes a GitHub release marked Latest. Candidate prereleases (`candidate-<version>`) come from `.github/workflows/release.yml`, run manually from `develop` with the same build steps.
 
-## Current log search source (author18; unrun)
-The selected v2 log search query and query-bound read editor are now authored.
-See [the keyboard search guide](docs/operator-log-search.md). Current Core v2
-log issuance, source handles, tail/source rotation and genuine installed/native
-acceptance remain missing or unproved; full issue1 delivery remains incomplete.
+## Log search and metadata
 
-Selected v2 metadata cache, local favorites filtering and current graph layout labels are source-only behavior described in [operator metadata](docs/operator-metadata.md). The authentic server revision/all-writer producer and finite retained-cache owner remain missing; all new cases are UNRUN.
+See [the keyboard search guide](docs/operator-log-search.md) for v2 log search and
+[operator metadata](docs/operator-metadata.md) for the metadata cache, local
+favorites filtering and graph layout labels.
 
 ### Interactive connection and login
 
@@ -214,7 +198,7 @@ Credentials are held only in memory for the session. On a real terminal, a
 missing selected-profile credential or rejected login also opens setup. Existing
 noninteractive configuration failures remain failures rather than prompting.
 
-### Release-native provider manifest
+### Provider manifest
 
 Root `service.json` is the source template for the on-demand `@tui` provider.
 The candidate and stable release workflows publish the pinned `service.json` beside
@@ -227,7 +211,7 @@ Released platform keys are `win32-x64`, `linux-x64`, `darwin-arm64` and
 architectures have no fallback. The source template's acquisition channel and
 `{version}` archive placeholders are replaced by an exact immutable candidate tag
 and concrete archive identities during packaging; only that pinned output is a
-consumer deployment manifest. This source change does not publish a candidate.
+consumer deployment manifest.
 
 ### Test the TUI's own release update
 

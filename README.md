@@ -2,6 +2,19 @@
 
 Keyboard-first terminal operator interface for the Service Lasso runtime API.
 
+## Status
+
+The GA release is an early operator TUI: Stack Monitor, service details, logs,
+lifecycle with preview/confirm/readback, and typed Config, Setup, Declared
+Actions, Updates and Removal forms. It does not yet have a command palette,
+help overlay, themes, terminal attach or `--version`, and several read views
+(graph, variables, endpoints, history, inbox, queue, audit) show data only when
+Core populates them. See the [parity matrix](docs/parity-matrix.md) for the
+full comparison with the CLI and Service Admin and the prioritised gap list.
+
+Platforms: Windows x64, Linux x64/arm64, macOS x64/arm64. The binaries are built
+with Go 1.26, which requires **macOS 12 or later**.
+
 ## Run
 
 ```powershell

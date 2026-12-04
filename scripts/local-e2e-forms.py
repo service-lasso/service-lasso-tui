@@ -12,7 +12,9 @@ import select
 import signal
 import struct
 import subprocess
+import sys
 import time
+import urllib.request
 
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
 FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=true'),
@@ -41,6 +43,11 @@ def main():
                 'SERVICE_LASSO_API_TOKEN': connection['token']})
     for directory in ['config', 'roaming', 'local', 'tmp']:
         (args.output / directory).mkdir(mode=0o700)
+    if sys.platform == 'darwin':
+        # os.UserConfigDir on macOS is $HOME/Library/Application Support; the
+        # durable operation store needs it to exist like XDG/APPDATA elsewhere.
+        (args.output / 'Library').mkdir(mode=0o700)
+        (args.output / 'Library' / 'Application Support').mkdir(mode=0o700)
     argv = [str(args.binary.resolve()), '--api', connection['url']]
     conpty = None
     status = None
@@ -78,6 +85,7 @@ def main():
             os.kill(child.pid, signal.SIGWINCH)
 
     raw = bytearray()
+    screen_tail = None
     decoded = ''
     decoder = codecs.getincrementaldecoder('utf-8')('replace')
     checks = []
@@ -108,13 +116,51 @@ def main():
     def text():
         return ANSI.sub('', decoded).replace('\r', '')
 
+    stage = 'startup'
+
     def wait(predicate, seconds=12):
         until = time.monotonic() + seconds
         while time.monotonic() < until and poll() is None:
             pump()
             if predicate():
                 return
-        raise RuntimeError('form terminal expectation not observed')
+        raise RuntimeError('form terminal expectation not observed at ' + stage)
+
+    def capability_index(action):
+        request = urllib.request.Request(connection['url'].rstrip('/') + '/api/operator/v2/services/' + selected_service + '/lifecycle-availability',
+                                         headers={'x-service-lasso-admin-token': connection['token']})
+        with urllib.request.urlopen(request, timeout=5) as response:
+            capabilities = json.loads(response.read().decode('utf-8'))['data']['capabilities']
+        for index, capability in enumerate(capabilities):
+            if capability.get('id') == action:
+                if not capability.get('availability', {}).get('available'):
+                    raise RuntimeError(action + ' unavailable: ' + str(capability.get('availability', {}).get('reasonCode')))
+                return index
+        raise RuntimeError(action + ' capability missing')
+
+    def lifecycle(action):
+        nonlocal stage
+        stage = 'lifecycle ' + action
+        key(b'x')
+        journey(5, 'lifecycle-availability', 'Start')
+        index = capability_index(action)
+        key(b'\x1b[H')
+        for _ in range(index):
+            key(b'\x1b[B')
+        executions_before = execute_count()
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Draft: ' + action in ANSI.sub('', decoded[offset:]))
+        key(b'\r')
+        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+        phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', ANSI.sub('', decoded[offset:]).replace('\r', ''))[-1].strip()
+        key(b'\x15')
+        key(phrase.encode('utf-8'))
+        key(b'\r')
+        wait(lambda: action + ' succeeded/' in ANSI.sub('', decoded[offset:]), 45)
+        if execute_count() != executions_before + 1:
+            raise RuntimeError(action + ' was not submitted exactly once')
+        checks.append({'journey': 'lifecycle', 'action': action, 'confirmedOperationReadback': True})
 
     def key(value):
         if conpty is not None:
@@ -155,17 +201,20 @@ def main():
             raise RuntimeError('typed form response rejected')
 
     try:
-        wait(lambda: 'operator-e2e' in text() and 'RUN UPTIME' in text())
+        wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
+        stage = 'service details'
         key(b'\r')
         wait(lambda: 'Service details' in text())
         for width, height in [(120, 32), (80, 24)]:
             viewport = (width, height)
+            stage = 'forms %dx%d' % (width, height)
             resize(*viewport)
             for name, index, suffix, marker in FORMS:
                 journey(index, suffix, marker)
                 checks.append({'journey': name, 'columns': width, 'rows': height, 'typedRead': True, 'renderedData': True})
         viewport = (120, 32)
         resize(*viewport)
+        stage = 'setup operation'
         journey(8, 'setup-form', 'write-marker')
         executions_before = execute_count()
         key(b'\r')
@@ -187,6 +236,9 @@ def main():
         if execute_count() != executions_before + 1:
             raise RuntimeError('setup operation was not submitted exactly once')
         checks.append({'journey': 'setup', 'previewCancelled': True, 'confirmedOperationReadback': True})
+        lifecycle('service_start')
+        lifecycle('service_stop')
+        stage = 'empty declaration'
         key(b'x')
         key(b'g')
         offset = len(decoded)
@@ -207,6 +259,7 @@ def main():
             raise RuntimeError('terminal exit failed')
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
+        screen_tail = text()[-2000:].replace(connection['token'], '[REDACTED]')
     finally:
         if poll() is None:
             forced = True
@@ -239,7 +292,8 @@ def main():
         capture.chmod(0o600)
     leaked = connection['token'].encode() in raw
     result = {'mode': 'forms', 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
-              'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked}
+              'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
+              'screenTail': screen_tail if failure is not None else None}
     (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
     return 0 if result['status'] == 'passed' else 2
 

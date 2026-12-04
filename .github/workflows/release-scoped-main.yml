@@ -101,6 +101,19 @@ jobs:
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.2'
+      - name: Check out Core for service.json validation
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: service-lasso/service-lasso
+          ref: 36cd06b1e510b29138d35adec570260450fdd8d8
+          path: core-validator
+          persist-credentials: false
+      - name: Build Core manifest validator
+        working-directory: core-validator
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
       - name: Build and archive Windows, Linux and macOS binaries
         shell: bash
         env:
@@ -126,7 +139,9 @@ jobs:
             rm -f "$staged"
           done
           rmdir "$ASSET_DIR/stage"
-          (cd "$ASSET_DIR" && sha256sum service-lasso-tui-"$RELEASE_VERSION"-* > SHA256SUMS.txt)
+          node scripts/stamp-service-json.mjs --template service.json --version "$RELEASE_VERSION" --tag "${RELEASE_VERSION}" --asset-dir "$ASSET_DIR"
+          node scripts/validate-service-json.mjs --core-dir core-validator --stamped "$ASSET_DIR/service.json"
+          (cd "$ASSET_DIR" && sha256sum service-lasso-tui-"$RELEASE_VERSION"-* service.json > SHA256SUMS.txt)
           cat "$ASSET_DIR/SHA256SUMS.txt"
       - name: Verify checksums and archive contents
         shell: bash
@@ -177,6 +192,7 @@ jobs:
           files: |
             release-assets/service-lasso-tui-*.zip
             release-assets/service-lasso-tui-*.tar.gz
+            release-assets/service.json
             release-assets/SHA256SUMS.txt
           generate_release_notes: true
           prerelease: false

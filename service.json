@@ -6,10 +6,29 @@
   "enabled": true,
   "autostart": false,
   "version": "0.0.0",
+  "icon": [
+    {
+      "provider": "lucide",
+      "name": "terminal"
+    }
+  ],
   "meta": {
+    "developers": [
+      {
+        "name": "Service Lasso contributors"
+      }
+    ],
     "repository": {
       "type": "git",
       "url": "https://github.com/service-lasso/service-lasso-tui.git"
+    },
+    "websiteUrl": "https://github.com/service-lasso/service-lasso-tui",
+    "documentationUrl": "https://github.com/service-lasso/service-lasso-tui/blob/main/README.md",
+    "issuesUrl": "https://github.com/service-lasso/service-lasso-tui/issues",
+    "links": {
+      "repository": "https://github.com/service-lasso/service-lasso-tui",
+      "issues": "https://github.com/service-lasso/service-lasso-tui/issues",
+      "documentation": "https://github.com/service-lasso/service-lasso-tui/blob/main/README.md"
     },
     "tags": [
       "service-lasso",
@@ -33,6 +52,12 @@
       },
       "linux-x64": {
         "assetName": "service-lasso-tui-{version}-linux-amd64.tar.gz",
+        "archiveType": "tar.gz",
+        "command": "./service-lasso-tui",
+        "args": []
+      },
+      "linux-arm64": {
+        "assetName": "service-lasso-tui-{version}-linux-arm64.tar.gz",
         "archiveType": "tar.gz",
         "command": "./service-lasso-tui",
         "args": []

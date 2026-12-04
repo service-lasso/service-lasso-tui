@@ -56,3 +56,31 @@ jobs:
             ext=""; if [ "$os" = windows ]; then ext=.exe; fi
             CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -mod=readonly -buildvcs=true -trimpath -o "$RUNNER_TEMP/service-lasso-tui-${os}-${arch}${ext}" ./cmd/service-lasso-tui
           done
+
+  service-json:
+    name: service.json contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.2'
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: service-lasso/service-lasso
+          ref: 36cd06b1e510b29138d35adec570260450fdd8d8
+          path: core-validator
+          persist-credentials: false
+      - name: Build Core manifest validator
+        working-directory: core-validator
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - name: Validate source template and a stamped release manifest with Core
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/validate-service-json.mjs --core-dir core-validator service.json
+          version="$(date -u +%Y.%-m.%-d)-${GITHUB_SHA::7}"
+          assets="$RUNNER_TEMP/assets"; mkdir -p "$assets"
+          for suffix in win32-amd64.zip linux-amd64.tar.gz linux-arm64.tar.gz darwin-amd64.tar.gz darwin-arm64.tar.gz; do echo "$suffix" > "$assets/service-lasso-tui-$version-$suffix"; done
+          node scripts/stamp-service-json.mjs --template service.json --version "$version" --tag "$version" --asset-dir "$assets"
+          node scripts/validate-service-json.mjs --core-dir core-validator --stamped "$assets/service.json"

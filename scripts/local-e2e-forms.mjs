@@ -12,8 +12,8 @@ export async function seedOperatorForms(backendRoot, connection, privacy) {
   await createPrivateDirectory(root);
   const manifest = {
     id: 'operator-e2e', name: 'Operator E2E', description: 'Owned ordinary form fixture',
-    executable: process.execPath, args: ['-e', 'process.exit(0)'],
-    enabled: true, autostart: false,
+    executable: process.execPath, args: ['-e', 'setInterval(() => {}, 1000)'],
+    enabled: true, autostart: false, healthcheck: {type: 'process'},
     setup: {steps: {'write-marker': {description: 'Write owned setup marker', executable: process.execPath,
       args: ['-e', "require('node:fs').writeFileSync('setup-marker.txt','operator-e2e')"], rerun: 'always', timeoutSeconds: 5}}},
     actions: {'inspect-marker': {description: 'Inspect owned setup marker', mode: 'command', command: process.execPath,

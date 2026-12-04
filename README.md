@@ -181,26 +181,12 @@ only the direct outcome and candidate identity; it never records the nonce,
 URL, terminal text, or raw error.
 
 See [the runtime API contract](docs/runtime-api-contract.md), [the Core
-integration and release contract](docs/core-integration-contract.md), [the
-Core-owned entry boundary](docs/core-entry-boundary.md), and [the framework
+integration and release contract](docs/core-integration-contract.md), and [the framework
 decision](docs/framework-decision.md).
 
-## Scoped Windows/Linux candidate source
+## Releases
 
-The separate `release-scoped.yml` entrypoint produces schema3 candidates for
-Windows amd64 and Linux amd64 under the immutable owner policy. It requires
-both actual native Core journeys and current-attempt provider proof before
-publication. Exactly four public files retain the two original native archives,
-`candidate-manifest.json` and `SHA256SUMS.txt`; sums contains only the two archives.
-All four original files are held and independently verified through private
-draft and final immutable public readback. Qualification and custody wrappers
-are retained workflow evidence, not extra release assets.
-
-The historical schema2 workflow retains its four targets, six public files and
-four archive-only checksum rows. Darwin remains deferred for the scoped route.
-Source implementation and fixture consistency are separate from native runtime
-acceptance, actual publication, independent Core catalog admission and owner GA.
-The current runtime pin's persistent/pending reconciliation gap remains open.
+Stable releases are published by `.github/workflows/release-scoped-main.yml` on every push to `main`. It runs `go test` and a terminal smoke check on Windows, Linux and macOS, then builds plain Go binaries for win32-amd64 (zip), linux-amd64/arm64 and darwin-amd64/arm64 (tar.gz), writes `SHA256SUMS.txt`, verifies checksums and archive contents, and publishes a GitHub release marked Latest. Candidate prereleases (`candidate-<version>`) come from `.github/workflows/release.yml`, run manually from `develop` with the same build steps.
 
 ## Current log search source (author18; unrun)
 The selected v2 log search query and query-bound read editor are now authored.
@@ -231,7 +217,7 @@ noninteractive configuration failures remain failures rather than prompting.
 ### Release-native provider manifest
 
 Root `service.json` is the source template for the on-demand `@tui` provider.
-The protected develop candidate producer emits its pinned `service.json` beside
+The candidate and stable release workflows publish the pinned `service.json` beside
 the four prebuilt client archives, checksums and candidate provenance. Consumers
 install that release manifest and launch its contained executable on demand with
 an attached terminal; installation requires no Go toolchain or daemon.

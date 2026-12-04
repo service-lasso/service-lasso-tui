@@ -172,7 +172,7 @@ decision](docs/framework-decision.md).
 
 ## Releases
 
-Stable releases are published by `.github/workflows/release-scoped-main.yml` on every push to `main`. It runs `go test` and a terminal smoke check on Windows, Linux and macOS, then builds plain Go binaries for win32-amd64 (zip), linux-amd64/arm64 and darwin-amd64/arm64 (tar.gz), writes `SHA256SUMS.txt`, verifies checksums and archive contents, and publishes a GitHub release marked Latest. Candidate prereleases (`candidate-<version>`) come from `.github/workflows/release.yml`, run manually from `develop` with the same build steps.
+Stable releases are published by `.github/workflows/release-scoped-main.yml` on every push to `main`. It runs `go test` and a terminal smoke check on Windows, Linux and macOS, then builds plain Go binaries for win32-amd64 (zip), linux-amd64/arm64 and darwin-amd64/arm64 (tar.gz), stamps and validates `service.json`, writes `SHA256SUMS.txt`, verifies checksums and archive contents, and publishes a GitHub release marked Latest. Candidate prereleases (`candidate-<version>`) come from `.github/workflows/release.yml`, run manually from `develop` with the same build steps.
 
 ## Log search and metadata
 
@@ -200,18 +200,21 @@ noninteractive configuration failures remain failures rather than prompting.
 
 ### Provider manifest
 
-Root `service.json` is the source template for the on-demand `@tui` provider.
-The candidate and stable release workflows publish the pinned `service.json` beside
-the four prebuilt client archives, checksums and candidate provenance. Consumers
-install that release manifest and launch its contained executable on demand with
-an attached terminal; installation requires no Go toolchain or daemon.
+Root `service.json` is the source template for the on-demand `@tui` provider,
+following the same convention as the Service Lasso template services. Every
+stable and candidate release publishes a stamped `service.json` beside the
+archives: `scripts/stamp-service-json.mjs` sets the release version and exact
+tag, concrete archive names and download URLs, each archive's SHA-256 and a
+`SHA256SUMS.txt` checksum reference, and the manifest itself is listed in
+`SHA256SUMS.txt`. CI and both release workflows validate the template and the
+stamped manifest with Core's `validateServiceManifest`
+(`scripts/validate-service-json.mjs`). Consumers install that manifest and
+launch its executable on demand with an attached terminal; no Go toolchain or
+daemon is needed.
 
-Released platform keys are `win32-x64`, `linux-x64`, `darwin-arm64` and
+Platform keys are `win32-x64`, `linux-x64`, `linux-arm64`, `darwin-arm64` and
 `darwin-x64`. Each maps one exact archive, executable and SHA-256. Unsupported
-architectures have no fallback. The source template's acquisition channel and
-`{version}` archive placeholders are replaced by an exact immutable candidate tag
-and concrete archive identities during packaging; only that pinned output is a
-consumer deployment manifest.
+architectures have no fallback.
 
 ### Test the TUI's own release update
 

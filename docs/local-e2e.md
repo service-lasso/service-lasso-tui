@@ -1,6 +1,6 @@
 # Ordinary source TUI end-to-end checks
 
-Run from a clean TUI checkout with Go1.26.0, Node22.23.2 and Python3 on Linux:
+Run from a clean TUI checkout with the Go version in `go.mod`, Node22.23.2 and Python3 on Linux:
 
 ```sh
 node scripts/run-local-e2e.mjs --core-dir /absolute/core-checkout --expected-core-revision FULL_40_HEX_SHA --suite all

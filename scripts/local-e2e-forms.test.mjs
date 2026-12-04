@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdtemp, mkdir, readFile, rm, symlink} from 'node:fs/promises';
+import {mkdtemp, mkdir, readFile, realpath, rm, symlink} from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,7 +7,8 @@ import test from 'node:test';
 import {seedOperatorForms} from './local-e2e-forms.mjs';
 
 test('form fixture is declared only in an owned root and prepared by canonical Core APIs', async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'tui-form-seed-'));
+  // Canonical root: Windows tmpdir() can be an 8.3 short path that realpath expands.
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'tui-form-seed-')));
   const requests = [];
   const server = http.createServer((request, response) => {
     requests.push({method: request.method, path: request.url, token: request.headers['x-service-lasso-admin-token']});

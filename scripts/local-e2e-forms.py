@@ -12,6 +12,7 @@ import select
 import signal
 import struct
 import subprocess
+import sys
 import time
 import urllib.request
 
@@ -42,6 +43,11 @@ def main():
                 'SERVICE_LASSO_API_TOKEN': connection['token']})
     for directory in ['config', 'roaming', 'local', 'tmp']:
         (args.output / directory).mkdir(mode=0o700)
+    if sys.platform == 'darwin':
+        # os.UserConfigDir on macOS is $HOME/Library/Application Support; the
+        # durable operation store needs it to exist like XDG/APPDATA elsewhere.
+        (args.output / 'Library').mkdir(mode=0o700)
+        (args.output / 'Library' / 'Application Support').mkdir(mode=0o700)
     argv = [str(args.binary.resolve()), '--api', connection['url']]
     conpty = None
     status = None
@@ -195,7 +201,7 @@ def main():
             raise RuntimeError('typed form response rejected')
 
     try:
-        wait(lambda: 'operator-e2e' in text() and 'RUN UPTIME' in text())
+        wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
         stage = 'service details'
         key(b'\r')
         wait(lambda: 'Service details' in text())

@@ -5,7 +5,7 @@ starts a disposable real Core from a pinned clean Core checkout, and drives the
 binary in a real terminal (POSIX PTY on Linux/macOS, pinned pywinpty ConPTY on
 Windows).
 
-- E2E001: build with Go 1.26.0; record the TUI revision and binary SHA-256 and
+- E2E001: build with the Go version pinned in `go.mod`; record the TUI revision and binary SHA-256 and
   the Core revision.
 - E2E002: wait for the UI before sending keys; check help, `Esc`, navigation,
   narrow layout, resize, reconnect (by Core request counts) and `q` with the

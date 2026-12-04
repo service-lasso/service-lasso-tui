@@ -1,6 +1,6 @@
 # Lasso TUI: a terminal Service Admin for Service Lasso
 
-> **Status:** proposed next design objective, recorded 2026-11-25. Not yet mapped to a GitHub issue, an active spec section, or the capability matrix. Nothing here is implemented or validated against a running Core.
+> **Status (2026-12-05):** partly delivered. Tracked by #159; current done/partial/missing status, evidence and prioritised gaps live in [`parity-matrix.md`](parity-matrix.md). Phase 0, most of Phase 1 and the forms half of Phase 3 shipped in the GA release (`2026.12.4-e107d21`); the command palette, help overlay, themes, terminal attach and the Admin-only screens did not. The Phase 2 read screens exist in the TUI but Core's operator/v2 returns empty pages for most of them (Core #2065). This document remains the design reference (screen map, mockups, keymap); do not read its tables as a delivery claim.
 >
 > **Relationship to this repository.** This design was drafted from a read-only review of `lasso-serviceadmin` and `service-lasso`. The implementation contract below has been reconciled with this repository:
 > - The stack is **Go + Bubble Tea + Lip Gloss** per `docs/framework-decision.md` and the existing `cmd/` / `internal/` layout. The TypeScript/Ink proposal is rejected.
@@ -334,9 +334,9 @@ health history, history, logs, inbox, queue, audit, and service metadata. These 
 used for TUI reads and mutations today. Several return valid empty pages until Core exposes richer
 data; empty is not evidence of Admin parity.
 
-**Missing or not advertised:** config/setup/declared-action/update/removal forms, populated graph,
-and true running-operation cancellation. These require Core work or explicit product decisions
-before they can appear in the TUI.
+**Empty from Core today:** graph, variables, endpoints, health history, history, inbox, queue and audit are advertised but served as empty pages (Core #2065); `meta` always reports `favorite: false`.
+
+**Not available through operator/v2:** reload (`unsupported_capability`), start/stop all, recovery, terminal attach, true running-operation cancellation. These need Core work or explicit product decisions (TUI #189, #191).
 
 **Admin-only candidates, not yet verified for this TUI:** `/api/dashboard*`, `/api/metrics`,
 `/api/network`, `/api/dependencies`, `/api/catalog*`, `/api/mcp*`, `/api/telemetry`,
@@ -444,23 +444,23 @@ No `packages/tui` Node package and no duplicated TypeScript API client.
 
 ## 12. Phased build plan
 
-**Phase 0 — shell and verified reads (already partly present):** connect via discovery, render the
+**Phase 0 — shell and verified reads (DONE in GA):** connect via discovery, render the
 sidebar/status bar, load services through operator/v2, and prove Linux PTY plus Windows ConPTY
 readiness. Exit: no 404/500 from advertised reads.
 
-**Phase 1 — MVP operator loop:** dashboard/service table/detail from operator/v2; lifecycle
+**Phase 1 — MVP operator loop (PARTIAL: lifecycle, dashboard, detail, logs, offline/error states done; help overlay #184 and command palette #185 missing):** dashboard/service table/detail from operator/v2; lifecycle
 availability → preview → confirmation → execute → readback; logs; offline/error states; help and
 command palette. Exit: route-level E2E covers every Phase 1 screen and every lifecycle state against
 a real Core.
 
-**Phase 2 — read-only parity:** variables, endpoints, dependencies, network, routes, installed,
+**Phase 2 — read-only parity (PARTIAL: views exist for graph, variables, endpoints, health, history, inbox, queue, audit; Core returns empty pages, Core #2065; Security/MCP/Telemetry/Network/Installed missing, #190):** variables, endpoints, dependencies, network, routes, installed,
 inbox, audit, history, and public graph. Only ship screens whose Core dependency is verified.
 
-**Phase 3 — guarded writes and advanced views:** config, setup, declared actions, updates, removal,
+**Phase 3 — guarded writes and advanced views (PARTIAL: config, setup, declared actions, updates, removal forms done; terminal attach #189 and fleet actions/recovery #191 missing):** config, setup, declared actions, updates, removal,
 terminal attach, MCP and security read-only views. Each mutation requires its own preview/confirm
 contract and failure/readback test.
 
-**Phase 4 — broker and parity polish:** Secrets Broker read-only screens, catalog, multi-instance
+**Phase 4 — broker and parity polish (NOT STARTED: #188 themes, #192 broker/catalog/picker):** Secrets Broker read-only screens, catalog, multi-instance
 picker, themes, high-contrast, packaging.
 
 Every phase needs a screen/state acceptance matrix: loading, empty, stale, unauthorized, offline,

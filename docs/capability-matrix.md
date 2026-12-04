@@ -1,5 +1,7 @@
 # TUI capability matrix
 
+For the comparison with the CLI, Service Admin and Core, and the open gaps, see [`parity-matrix.md`](parity-matrix.md). Several rows below describe the TUI client contract; Core currently serves empty pages for graph, variables, endpoints, history, inbox, queue and audit (Core #2065).
+
 The command speaks only Core's operator/v2 contract. This lists what the shipped TUI does; there is no separate native-owner or release-qualification track.
 
 | Journey | Behavior |

@@ -1,6 +1,6 @@
 module github.com/service-lasso/service-lasso-tui
 
-go 1.26.0
+go 1.26.11
 
 require (
 	github.com/charmbracelet/bubbletea v1.3.10
@@ -9,7 +9,7 @@ require (
 	github.com/charmbracelet/x/term v0.2.1
 	github.com/mattn/go-isatty v0.0.20
 	github.com/rivo/uniseg v0.4.7
-	golang.org/x/sys v0.36.0
+	golang.org/x/sys v0.50.0
 )
 
 require (

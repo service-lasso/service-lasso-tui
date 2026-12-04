@@ -18,6 +18,7 @@
         "name": "Service Lasso contributors"
       }
     ],
+    "license": "Apache-2.0",
     "repository": {
       "type": "git",
       "url": "https://github.com/service-lasso/service-lasso-tui.git"

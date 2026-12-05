@@ -44,3 +44,11 @@ managed service and is never autostarted.
   editor/search input retains `?` as text. Footers advertise actual shortcuts;
   sidebar labels name real journeys, with unsupported placeholders removed.
   Reducer tests and ordinary real-Core terminal E2E open and close help.
+
+- KRT-010 Real operator reads (#159, Core #2065): opt into discovery's scoped
+  metadata compare-and-swap without granting other mutation capabilities.
+  Decode Core's closed variable resolution vocabulary without rendering values.
+  Run the terminal E2E against an exact Core develop revision whose real v2
+  graph, variables, endpoints, health history, history, inbox, queue and audit
+  routes return and render fixture-backed rows. Confirm a favorite change in
+  the terminal and verify it through API readback and a fresh screen load.

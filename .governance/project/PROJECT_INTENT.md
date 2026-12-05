@@ -9,3 +9,6 @@ operation contract.
 - Speaks only Core's operator/v2 API; Core owns authorization.
 - Never stores credentials.
 - Ships as a release-native `@tui` provider that Core launches on demand.
+
+Operator parity #159 uses Core #2065 source-backed operator/v2 projections and
+proves each page and the scoped favorite CAS in ordinary terminal E2E.

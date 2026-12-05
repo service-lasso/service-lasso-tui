@@ -384,7 +384,8 @@ def main():
             raise RuntimeError('terminal exit failed')
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
-        screen_tail = text()[-2000:].replace(connection['token'], '[REDACTED]')
+        screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{32}', 'confirm [REDACTED]',
+                             text().replace(connection['token'], '[REDACTED]'))[-2000:]
     finally:
         if poll() is None:
             forced = True

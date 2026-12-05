@@ -144,7 +144,8 @@ export async function run(options){
         if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of ['terminal.private.ansi','result.json'])await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
         try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json')],{cwd:repo,env,timeout:120000,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
         if(process.platform==='win32'){for(const name of ['terminal.private.ansi','result.json'])await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
-        const result=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));stages.push(result);
+        const {screenTail, ...result}=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));
+        stages.push(result);
         if(mode==='forms' && result.status==='passed' && (await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');
         if (cancelFixture && result.status === 'passed') cancelFixture.verify();
       } finally {

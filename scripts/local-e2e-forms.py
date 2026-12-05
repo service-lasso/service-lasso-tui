@@ -210,6 +210,16 @@ def main():
         rows = json.loads(args.observations.read_text())
         return sum(row.get('method') == 'POST' and row.get('pathname', '').endswith('/cancel') for row in rows)
 
+    def completed_binding():
+        try:
+            rows = json.loads(args.observations.read_text())
+        except (OSError, ValueError):
+            return 0
+        availability = '/api/operator/v2/services/' + selected_service + '/lifecycle-availability'
+        return sum(row.get('pathname') == availability and row.get('statusCode') == 200
+                   and following.get('pathname') == '/api/operator/v2/reconciliation-context'
+                   and following.get('statusCode') == 200 for row, following in zip(rows, rows[1:]))
+
     def run_cancel():
         nonlocal selected_service, stage
 
@@ -231,10 +241,17 @@ def main():
 
         def submit(action):
             before = execute_count()
+            binding_before = completed_binding()
             offset = len(decoded)
             key(b'\x1b[H')
             key(b'\r')
             wait(lambda: 'Draft: ' + action in frame(offset))
+            if action == 'update_check':
+                wait(lambda: completed_binding() > binding_before)
+                resize(121, 32)
+                pump(.16)
+                resize(120, 32)
+                pump()
             key(b'\r')
             wait(lambda: 'Confirmation phrase:' in frame(offset))
             phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', frame(offset))[-1]

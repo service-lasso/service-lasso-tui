@@ -251,12 +251,14 @@ def main():
             journey(index, suffix, marker)
             checks.append({'journey': name, 'realRowRendered': True})
 
-        stage = 'projection history'
+        stage = 'projection history page'
         journey(12, 'history', 'history')
-        offset = len(decoded)
-        before = reads('history')
+        stage = 'projection history filter GET'
+        before = reads('history', required=True)
         key(b'f')
-        wait(lambda: reads('history') > before and 'setup succeeded' in ANSI.sub('', decoded[offset:]))
+        wait(lambda: reads('history', required=True) > before)
+        stage = 'projection history filtered row'
+        redraw_with('setup succeeded')
         checks.append({'journey': 'history', 'realRowRendered': True})
 
         stage = 'favorite metadata read'
@@ -266,14 +268,17 @@ def main():
         resource = '/api/operator/v2' + meta_path
         before = observations_count('PATCH', resource, successful=False)
         successes = observations_count('PATCH', resource)
+        stage = 'favorite draft'
         offset = len(decoded)
         key(b'\x1b[H')
         key(b'\r')
         wait(lambda: 'Draft: service_meta_patch' in ANSI.sub('', decoded[offset:]))
         key(b'\r')
+        stage = 'favorite review'
         if api(meta_path) != old or observations_count('PATCH', resource, successful=False) != before:
             raise RuntimeError('Favorite write was dispatched before review confirmation')
         key(b'\r')
+        stage = 'favorite PATCH'
         wait(lambda: observations_count('PATCH', resource) == successes + 1)
         current = api(meta_path)
         if (old['favorite'] or not current['favorite'] or current['sourceRevision'] == old['sourceRevision']

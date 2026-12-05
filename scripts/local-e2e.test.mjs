@@ -4,7 +4,7 @@ import {mkdtemp,writeFile,chmod,readFile,rm,realpath} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
-import {parseOptions,validateConnection,suitePassed,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command} from './run-local-e2e.mjs';
+import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command} from './run-local-e2e.mjs';
 
 test('all requires v2, forms, cancellation and live parity journeys',()=>{
  assert.equal(suitePassed('all',[{mode:'compat',status:'passed'},{mode:'v2',status:'blocked'}]),false);
@@ -16,6 +16,11 @@ test('all requires v2, forms, cancellation and live parity journeys',()=>{
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'failed'}]),false);
  assert.equal(suitePassed('v2',[{mode:'v2',status:'blocked'}]),false);
 });
+test('the bounded Core fixture lease covers every sequential terminal mode',()=>{
+ assert.equal(backendFixtureTimeout('v2'),180_000);
+ assert.equal(backendFixtureTimeout('all'),540_000);
+});
+
 test('explicit source revision and supported suites are mandatory',()=>{
  assert.throws(()=>parseOptions([]));assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','develop']));
  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','compat']),/compat entrypoint was removed/);

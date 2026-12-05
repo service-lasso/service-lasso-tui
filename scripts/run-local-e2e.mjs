@@ -29,6 +29,11 @@ export async function validateConnection(file,verifyPrivacy) {
   return value;
 }
 const suiteModes = {v2: ['v2'], all: ['v2', 'forms', 'cancel', 'parity']};
+const terminalModeTimeoutMs = 120_000;
+const backendFixtureAllowanceMs = 60_000;
+export function backendFixtureTimeout(suite) {
+  return backendFixtureAllowanceMs + terminalModeTimeoutMs * suiteModes[suite].length;
+}
 export function suitePassed(suite,results){return (suiteModes[suite] ?? []).length>0 && suiteModes[suite].every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
 function digest(bytes){return createHash('sha256').update(bytes).digest('hex');}
 export function assertSourceReceipt(receipt,revision){
@@ -101,7 +106,7 @@ export async function run(options){
     summary.tuiRevision=revision;summary.tuiArtifactSHA256=digest(await readFile(binary));stages.push({stage:'source-build',status:'passed'});
     const helper=path.resolve(options['core-fixture-helper']??path.join(options['core-dir'],'scripts/operator-e2e-fixture.mjs'));
     const backendOutput=path.join(output,'backend');
-    backend=spawn(process.execPath,[helper,'--core-dir',path.resolve(options['core-dir']),'--expected-core-revision',options['expected-core-revision'],'--output-dir',backendOutput,'--build-core','--npm-cli',npmCLI],{env,stdio:['pipe','pipe','pipe']});
+    backend=spawn(process.execPath,[helper,'--core-dir',path.resolve(options['core-dir']),'--expected-core-revision',options['expected-core-revision'],'--output-dir',backendOutput,'--build-core','--npm-cli',npmCLI,'--timeout-ms',String(backendFixtureTimeout(options.suite))],{env,stdio:['pipe','pipe','pipe']});
     stderr=[];let stderrSize=0,stderrOverflow=false;backend.stderr.on('data',x=>{stderrSize+=x.length;if(stderrSize<=8*1024*1024)stderr.push(x);else stderrOverflow=true;});let backendError;
     backend.on('error',e=>{backendError=e;});backend.stdin.on('error',e=>{backendError=e;});
     stopPromise=new Promise(resolve=>backend.on('close',(code,signal)=>resolve({code,signal,error:Boolean(backendError)||stderrOverflow})));
@@ -144,7 +149,7 @@ export async function run(options){
       try {
         if (cancelFixture) await privacyModule.writePrivateJsonFile(modeConnection, { ...connection, url: cancelFixture.url });
         if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of ['terminal.private.ansi','result.json'])await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
-        try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json')],{cwd:repo,env,timeout:120000,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
+        try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json')],{cwd:repo,env,timeout:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
         if(process.platform==='win32'){for(const name of ['terminal.private.ansi','result.json'])await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
         const {screenTail, ...result}=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));
         stages.push(result);
@@ -160,7 +165,7 @@ export async function run(options){
     summary.status=stages.some(row=>row.status==='failed')?'failed':suitePassed(options.suite,stages)?'passed':'blocked';
   }catch{summary.status='failed';summary.reason='stage-failed-see-private-evidence';}
   finally{
-    if(backend){backend.stdin.end('stop\n');try{const outcome=await stopBound(backend,stopPromise);await privacyModule.writePrivateFile(path.join(output,'backend-stderr.private.log'),Buffer.concat(stderr));const closed=JSON.parse(await readFile(coreReceipt??path.join(output,'backend','receipt.json'),'utf8'));assertSourceReceipt(closed,options['expected-core-revision']);assertSelectedTools(closed,toolIdentity);assertSelectedTools(closed,await selectedTools(npmCLI));const sourceFields=['schemaVersion','coreRevision','coreTree','coreArtifactSHA256','sourceInputSHA256','artifactInventorySHA256','classification','privacy','cleanSource','initializationAPI','build','tools','installedDependencies','url'];if(sourceFields.some(field=>JSON.stringify(closed[field])!==JSON.stringify(readyReceipt?.[field])))throw new Error('Core source identity changed across attempt');const cleanup=closed.cleanup;const verified=outcome.code===0&&!outcome.signal&&!outcome.error&&!outcome.forced&&closed.status==='passed'&&closed.stage==='closed'&&cleanup?.status==='complete'&&cleanup.serverClosed===true&&cleanup.portClosed===true&&cleanup.parentPortClosed===true&&cleanup.credentialRemoved===true&&cleanup.parentCredentialRemoved===true&&cleanup.forcedTermination===false&&(!connection||await portClosed(connection.url));stages.push({stage:'backend-stop',status:verified?'passed':'failed'});if(!verified)summary.status='failed';}catch{stages.push({stage:'backend-stop',status:'failed'});summary.status='failed';}}
+    if(backend){backend.stdin.end('stop\n');try{const outcome=await stopBound(backend,stopPromise);await privacyModule.writePrivateFile(path.join(output,'backend-stderr.private.log'),Buffer.concat(stderr));const closed=JSON.parse(await readFile(coreReceipt??path.join(output,'backend','receipt.json'),'utf8'));assertSourceReceipt(closed,options['expected-core-revision']);assertSelectedTools(closed,toolIdentity);assertSelectedTools(closed,await selectedTools(npmCLI));const sourceFields=['schemaVersion','coreRevision','coreTree','coreArtifactSHA256','sourceInputSHA256','artifactInventorySHA256','classification','privacy','cleanSource','initializationAPI','build','tools','installedDependencies','url'];if(sourceFields.some(field=>JSON.stringify(closed[field])!==JSON.stringify(readyReceipt?.[field])))throw new Error('Core source identity changed across attempt');const cleanup=closed.cleanup;const verified=outcome.code===0&&!outcome.signal&&!outcome.error&&!outcome.forced&&closed.status==='passed'&&closed.stage==='closed'&&cleanup?.status==='complete'&&cleanup.serverClosed===true&&cleanup.portClosed===true&&cleanup.parentPortClosed===true&&cleanup.credentialRemoved===true&&cleanup.parentCredentialRemoved===true&&cleanup.forcedTermination===false&&(!connection||await portClosed(connection.url));stages.push({stage:'backend-stop',status:verified?'passed':'failed',reason:closed.timedOut===true?'fixture-deadline':null});if(!verified)summary.status='failed';}catch{stages.push({stage:'backend-stop',status:'failed'});summary.status='failed';}}
     if(connectionFile){try{await stat(connectionFile);summary.credentialRemoved=false;summary.status='failed';}catch(e){summary.credentialRemoved=e.code==='ENOENT';if(!summary.credentialRemoved)summary.status='failed';}}
     // Defend against accidental token inclusion in any public projection.
     if(connection&&JSON.stringify(summary).includes(connection.token))throw new Error('private token entered summary');

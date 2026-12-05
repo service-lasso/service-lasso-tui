@@ -185,14 +185,14 @@ def main():
         rows = observation_rows(required=True)
         return sum(row.get('method') == 'POST' and str(row.get('pathname', '')).endswith('/execute') for row in rows)
 
-    def observations_count(method, resource, successful=True):
-        observations = observation_rows(required=method != 'GET')
+    def observations_count(method, resource, successful=True, required=False):
+        observations = observation_rows(required=required or method != 'GET')
         return sum(row.get('method') == method and row.get('pathname') == resource
                    and (not successful or row.get('statusCode') == 200) for row in observations)
 
-    def reads(suffix):
+    def reads(suffix, required=False):
         resource = suffix if suffix.startswith('/') else '/services/' + selected_service + ('/' + suffix if suffix else '')
-        return observations_count('GET', '/api/operator/v2' + resource)
+        return observations_count('GET', '/api/operator/v2' + resource, required=required)
 
     def journey(index, suffix, marker):
         before = reads(suffix)
@@ -203,15 +203,19 @@ def main():
             key(b'\x1b[B')
         key(b'\r')
         wait(lambda: reads(suffix) > before)
-        # Force a complete frame so unchanged empty-form text is observed from
-        # this journey, not borrowed from preceding terminal scrollback.
+        frame = redraw_with(marker)
+        if 'Form: current read unavailable' in frame:
+            raise RuntimeError('typed form response rejected')
+
+    def redraw_with(marker):
+        # The terminal may omit an unchanged row in an incremental render.
+        # Resize and examine only bytes emitted by this complete frame.
         offset = len(decoded)
         resize(viewport[0] + 1, viewport[1])
         pump(.16)
         resize(*viewport)
         wait(lambda: marker in ANSI.sub('', decoded[offset:]))
-        if 'Form: current read unavailable' in ANSI.sub('', decoded[offset:]):
-            raise RuntimeError('typed form response rejected')
+        return ANSI.sub('', decoded[offset:])
 
     def run_parity():
         nonlocal selected_service, stage
@@ -247,40 +251,52 @@ def main():
             journey(index, suffix, marker)
             checks.append({'journey': name, 'realRowRendered': True})
 
-        stage = 'projection history'
+        stage = 'projection history page'
         journey(12, 'history', 'history')
-        offset = len(decoded)
-        before = reads('history')
+        stage = 'projection history filter GET'
+        before = reads('history', required=True)
         key(b'f')
-        wait(lambda: reads('history') > before and 'setup succeeded' in ANSI.sub('', decoded[offset:]))
+        wait(lambda: reads('history', required=True) > before)
+        stage = 'projection history filtered row'
+        redraw_with('setup succeeded')
         checks.append({'journey': 'history', 'realRowRendered': True})
 
-        stage = 'favorite compare-and-swap'
+        stage = 'favorite metadata read'
         meta_path = '/services/' + selected_service + '/meta'
         journey(6, 'meta', 'favorite=false')
         old = api(meta_path)
         resource = '/api/operator/v2' + meta_path
         before = observations_count('PATCH', resource, successful=False)
         successes = observations_count('PATCH', resource)
+        stage = 'favorite draft'
         offset = len(decoded)
         key(b'\x1b[H')
         key(b'\r')
         wait(lambda: 'Draft: service_meta_patch' in ANSI.sub('', decoded[offset:]))
         key(b'\r')
+        stage = 'favorite review'
         if api(meta_path) != old or observations_count('PATCH', resource, successful=False) != before:
             raise RuntimeError('Favorite write was dispatched before review confirmation')
         key(b'\r')
+        stage = 'favorite PATCH'
         wait(lambda: observations_count('PATCH', resource) == successes + 1)
         current = api(meta_path)
         if (old['favorite'] or not current['favorite'] or current['sourceRevision'] == old['sourceRevision']
                 or observations_count('PATCH', resource, successful=False) != before + 1):
             raise RuntimeError('Favorite compare-and-swap readback failed')
-        offset = len(decoded)
+        stage = 'favorite saved row'
+        redraw_with('favorite=true')
+        stage = 'favorite fresh GET'
+        before_refresh = reads('meta', required=True)
         key(b'r')
-        wait(lambda: 'favorite=true' in ANSI.sub('', decoded[offset:]))
+        wait(lambda: reads('meta', required=True) > before_refresh)
+        stage = 'favorite refreshed row'
+        redraw_with('favorite=true')
+        if observations_count('PATCH', resource, successful=False) != before + 1:
+            raise RuntimeError('Favorite refresh dispatched an additional write')
         if 'fixture-projection-private-sentinel' in text():
             raise RuntimeError('Secret value entered the terminal')
-        checks.append({'journey': 'metadata', 'favoritePersisted': True, 'singlePatch': True})
+        checks.append({'journey': 'metadata', 'favoritePersisted': True, 'singlePatch': True, 'freshGet': True})
 
     def get_document(resource, method='GET'):
         request = urllib.request.Request(connection['url'] + resource, method=method,

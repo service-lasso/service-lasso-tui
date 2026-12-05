@@ -58,3 +58,15 @@ managed service and is never autostarted.
   graph, variables, endpoints, health history, history, inbox, queue and audit
   routes return and render fixture-backed rows. Confirm a favorite change in
   the terminal and verify it through API readback and a fresh screen load.
+
+KRT-159F (#159): After the favorite PATCH round trip, the real Windows and
+POSIX terminal suite must verify a fresh Core GET and a complete rendered
+updated favorite row. The proof begins each wait after the corresponding
+input, forces a full redraw when the row is already rendered, and preserves
+zero PATCH before confirmation and exactly one PATCH after it. Closed step
+names identify any failing wait without publishing raw terminal data.
+
+KRT-159F also budgets the isolated Core fixture for all sequential terminal
+modes and one allowance for setup and cleanup, within its ten-minute maximum.
+Individual terminal and readiness waits remain bounded. Publish only the
+closed fixture-deadline reason if the controller expires.

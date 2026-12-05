@@ -15,3 +15,6 @@ for terminal cancellation under KRT-004.
 
 Operator parity #159 uses Core #2065 source-backed operator/v2 projections and
 proves each page and the scoped favorite CAS in ordinary terminal E2E.
+
+Operator parity #159 uses an explicit fresh Core GET and complete redraw to
+verify the same favorite state in Windows ConPTY and POSIX terminal proof.

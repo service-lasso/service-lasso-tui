@@ -29,7 +29,7 @@ def main():
     parser.add_argument('--binary', required=True, type=pathlib.Path)
     parser.add_argument('--connection-file', required=True, type=pathlib.Path)
     parser.add_argument('--output', required=True, type=pathlib.Path)
-    parser.add_argument('--mode', choices=['forms'], required=True)
+    parser.add_argument('--mode', choices=['forms', 'parity'], required=True)
     parser.add_argument('--observations', required=True, type=pathlib.Path)
     args = parser.parse_args()
     args.output.mkdir(mode=0o700, parents=True, exist_ok=os.name == 'nt')
@@ -173,13 +173,17 @@ def main():
         rows = json.loads(args.observations.read_text())
         return sum(row.get('method') == 'POST' and str(row.get('pathname', '')).endswith('/execute') for row in rows)
 
-    def reads(suffix):
+    def observations_count(method, resource):
         try:
             observations = json.loads(args.observations.read_text())
         except (OSError, ValueError):
             return 0
-        return sum(row.get('method') == 'GET' and row.get('pathname') == '/api/operator/v2/services/' + selected_service + '/' + suffix
+        return sum(row.get('method') == method and row.get('pathname') == resource
                    and row.get('statusCode') == 200 for row in observations)
+
+    def reads(suffix):
+        resource = suffix if suffix.startswith('/') else '/services/' + selected_service + '/' + suffix
+        return observations_count('GET', '/api/operator/v2' + resource)
 
     def journey(index, suffix, marker):
         before = reads(suffix)
@@ -200,57 +204,126 @@ def main():
         if 'Form: current read unavailable' in ANSI.sub('', decoded[offset:]):
             raise RuntimeError('typed form response rejected')
 
-    try:
-        wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
-        stage = 'service details'
+    def run_parity():
+        nonlocal selected_service, stage
+
+        def api(resource):
+            request = urllib.request.Request(connection['url'] + '/api/operator/v2' + resource,
+                                             headers={'x-service-lasso-admin-token': connection['token']})
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return json.load(response)['data']
+
+        stage = 'select projection fixture'
+        selected_service = 'operator-parity'
+        wait(lambda: selected_service in text() and 'RUN UPTIME' in text())
+        rows = api('/services?limit=25')['rows']
+        index = next(i for i, row in enumerate(rows) if row['serviceId'] == selected_service)
+        key(b'\x1b[H')
+        for _ in range(index):
+            key(b'\x1b[B')
         key(b'\r')
         wait(lambda: 'Service details' in text())
-        for width, height in [(120, 32), (80, 24)]:
-            viewport = (width, height)
-            stage = 'forms %dx%d' % (width, height)
-            resize(*viewport)
-            for name, index, suffix, marker in FORMS:
-                journey(index, suffix, marker)
-                checks.append({'journey': name, 'columns': width, 'rows': height, 'typedRead': True, 'renderedData': True})
-        viewport = (120, 32)
-        resize(*viewport)
-        stage = 'setup operation'
-        journey(8, 'setup-form', 'write-marker')
-        executions_before = execute_count()
+
+        journeys = [
+            ('graph', 2, '/graph', 'parity-dependency -> operator-parity'),
+            ('variables', 3, 'variables', 'PARITY_API_TOKEN [manifest] masked'),
+            ('endpoints', 4, 'endpoints', 'Parity Web http port=43219'),
+            ('health', 11, 'health-history', 'healthy Health healthy'),
+            ('inbox', 13, '/inbox', 'Parity Inbox row'),
+            ('queue', 14, '/queue', 'Parity Queue row'),
+            ('audit', 15, '/audit', 'Parity Audit row'),
+        ]
+        for name, index, suffix, marker in journeys:
+            stage = 'projection ' + name
+            journey(index, suffix, marker)
+            checks.append({'journey': name, 'realRowRendered': True})
+
+        stage = 'projection history'
+        journey(12, 'history', 'history')
+        offset = len(decoded)
+        before = reads('history')
+        key(b'f')
+        wait(lambda: reads('history') > before and 'setup succeeded' in ANSI.sub('', decoded[offset:]))
+        checks.append({'journey': 'history', 'realRowRendered': True})
+
+        stage = 'favorite compare-and-swap'
+        meta_path = '/services/' + selected_service + '/meta'
+        journey(6, 'meta', 'favorite=false')
+        old = api(meta_path)
+        before = observations_count('PATCH', '/api/operator/v2' + meta_path)
+        offset = len(decoded)
+        key(b'\x1b[H')
         key(b'\r')
-        wait(lambda: 'Draft: setup_step_run' in text())
+        wait(lambda: 'Draft: service_meta_patch' in ANSI.sub('', decoded[offset:]))
         key(b'\r')
-        wait(lambda: 'Confirmation phrase:' in text())
-        key(b'\x1b')
-        if execute_count() != executions_before:
-            raise RuntimeError('cancelled preview dispatched an operation')
-        cancel_offset = len(decoded)
+        if observations_count('PATCH', '/api/operator/v2' + meta_path) != before:
+            raise RuntimeError('Favorite write was dispatched before review confirmation')
         key(b'\r')
-        key(b'\r')
-        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[cancel_offset:]))
-        phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
-        key(b'\x15')
-        key(phrase.encode('utf-8'))
-        key(b'\r')
-        wait(lambda: 'setup_step_run succeeded/' in text(), 30)
-        if execute_count() != executions_before + 1:
-            raise RuntimeError('setup operation was not submitted exactly once')
-        checks.append({'journey': 'setup', 'previewCancelled': True, 'confirmedOperationReadback': True})
-        lifecycle('service_start')
-        lifecycle('service_stop')
-        stage = 'empty declaration'
-        key(b'x')
-        key(b'g')
+        wait(lambda: observations_count('PATCH', '/api/operator/v2' + meta_path) == before + 1)
+        current = api(meta_path)
+        if old['favorite'] or not current['favorite'] or current['sourceRevision'] == old['sourceRevision']:
+            raise RuntimeError('Favorite compare-and-swap readback failed')
         offset = len(decoded)
         key(b'r')
-        wait(lambda: 'operator-empty' in ANSI.sub('', decoded[offset:]))
-        key(b'\x1b[F')
-        key(b'\r')
-        selected_service = 'operator-empty'
-        empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
-        for name, index, suffix, marker in FORMS:
-            journey(index, suffix, empty_markers.get(name, marker))
-            checks.append({'journey': name, 'service': selected_service, 'emptyDeclaration': True, 'typedRead': True})
+        wait(lambda: 'favorite=true' in ANSI.sub('', decoded[offset:]))
+        if 'fixture-projection-private-sentinel' in text():
+            raise RuntimeError('Secret value entered the terminal')
+        checks.append({'journey': 'metadata', 'favoritePersisted': True, 'singlePatch': True})
+
+    try:
+        if args.mode == 'parity':
+            run_parity()
+        else:
+            wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
+            stage = 'service details'
+            key(b'\r')
+            wait(lambda: 'Service details' in text())
+            for width, height in [(120, 32), (80, 24)]:
+                viewport = (width, height)
+                stage = 'forms %dx%d' % (width, height)
+                resize(*viewport)
+                for name, index, suffix, marker in FORMS:
+                    journey(index, suffix, marker)
+                    checks.append({'journey': name, 'columns': width, 'rows': height, 'typedRead': True, 'renderedData': True})
+            viewport = (120, 32)
+            resize(*viewport)
+            stage = 'setup operation'
+            journey(8, 'setup-form', 'write-marker')
+            executions_before = execute_count()
+            key(b'\r')
+            wait(lambda: 'Draft: setup_step_run' in text())
+            key(b'\r')
+            wait(lambda: 'Confirmation phrase:' in text())
+            key(b'\x1b')
+            if execute_count() != executions_before:
+                raise RuntimeError('cancelled preview dispatched an operation')
+            cancel_offset = len(decoded)
+            key(b'\r')
+            key(b'\r')
+            wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[cancel_offset:]))
+            phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
+            key(b'\x15')
+            key(phrase.encode('utf-8'))
+            key(b'\r')
+            wait(lambda: 'setup_step_run succeeded/' in text(), 30)
+            if execute_count() != executions_before + 1:
+                raise RuntimeError('setup operation was not submitted exactly once')
+            checks.append({'journey': 'setup', 'previewCancelled': True, 'confirmedOperationReadback': True})
+            lifecycle('service_start')
+            lifecycle('service_stop')
+            stage = 'empty declaration'
+            key(b'x')
+            key(b'g')
+            offset = len(decoded)
+            key(b'r')
+            wait(lambda: 'operator-empty' in ANSI.sub('', decoded[offset:]))
+            key(b'\x1b[F')
+            key(b'\r')
+            selected_service = 'operator-empty'
+            empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
+            for name, index, suffix, marker in FORMS:
+                journey(index, suffix, empty_markers.get(name, marker))
+                checks.append({'journey': name, 'service': selected_service, 'emptyDeclaration': True, 'typedRead': True})
         key(b'q')
         until = time.monotonic() + 8
         while poll() is None and time.monotonic() < until:
@@ -291,7 +364,7 @@ def main():
         capture.write_bytes(raw)
         capture.chmod(0o600)
     leaked = connection['token'].encode() in raw
-    result = {'mode': 'forms', 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
+    result = {'mode': args.mode, 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
               'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
               'screenTail': screen_tail if failure is not None else None}
     (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')

@@ -8,7 +8,7 @@ on:
         description: Exact reviewed Core develop revision
         required: true
 env:
-  CORE_REVISION: ${{ inputs.core_revision || 'dd97fe749d717a291dd09f93afd279c3aec5ba40' }}
+  CORE_REVISION: ${{ inputs.core_revision || 'b637eee9491b97f968c0c1d76e572b8a783632ba' }}
 jobs:
   source-contracts:
     runs-on: ubuntu-latest

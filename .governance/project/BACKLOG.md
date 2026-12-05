@@ -21,7 +21,7 @@ Parent tracker: #159.
 2. `--version` flag: #183 → SPEC-001 KRT-008 (implemented; PR #194 verifies source and stamped binaries).
 3. `?` help overlay and sidebar placeholder clean-up: #184.
 4. Command palette: #185.
-5. Lifecycle cancel real-Core E2E: #186. Windows ConPTY lane stability: #187.
+5. Lifecycle cancel confirmation and real-Core E2E: #186 (KRT-004). Windows ConPTY lane stability: #187.
 6. Themes and high contrast: #188.
 7. Admin parity screens: Security, MCP, Telemetry, Network, Installed #190; fleet actions and recovery #191; terminal attach #189.
 8. Phase 4 (Secrets Broker read-only, catalog install, instance picker): #192.

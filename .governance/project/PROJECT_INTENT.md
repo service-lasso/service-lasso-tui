@@ -9,3 +9,6 @@ operation contract.
 - Speaks only Core's operator/v2 API; Core owns authorization.
 - Never stores credentials.
 - Ships as a release-native `@tui` provider that Core launches on demand.
+
+TUI #186 adds explicit confirmation and real Core readback and audit evidence
+for terminal cancellation under KRT-004.

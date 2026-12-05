@@ -37,3 +37,9 @@ managed service and is never autostarted.
   builds (`go run`) print `dev`. Stable and candidate release builds inject
   both values via linker flags; matching-host CI smokes the stamped executable
   without a terminal and verifies the exact output.
+
+- KRT-004 cancellation proof (#186): `c` opens a confirmation only for an
+  eligible server-advertised operation. `y` confirms that same operation and
+  Esc dismisses. An ordinary terminal E2E uses the real Core durable operation
+  and audit APIs to verify requested and too-late cancellation and refusal
+  without a cancel request when Core does not advertise support.

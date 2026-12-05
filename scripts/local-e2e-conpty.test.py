@@ -163,6 +163,13 @@ class Tests(unittest.TestCase):
         self.assertTrue(result['actualOwnedWait'])
         self.assertTrue(result['readerJoined'])
 
+    def test_continuous_socket_timeouts_do_not_extend_startup_deadline(self):
+        result, terminal = self.run_probe(poll_timeouts=1000)
+        self.assertEqual(result['status'], 'failed')
+        self.assertEqual(result['failedExpectation'], 'startup-visible-marker')
+        self.assertFalse(result['readyBeforeKeys'])
+        self.assertLessEqual(terminal.keys[0][1], 20.1)
+
     def test_startup_marker_accepts_visible_vt_controls_and_physical_wraps(self):
         result, _ = self.run_probe(startup_output=b'Runtime: \x1b[32mok (API\r\n up)\x1b[0m\nServices\n')
         self.assertEqual(result['status'], 'passed')
@@ -173,6 +180,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(result['status'], 'passed')
         self.assertTrue(result['readyBeforeKeys'])
         self.assertEqual(sum(key == '\x1b[C' for key, _ in terminal.keys), 4)
+        self.assertTrue(result['helpStateObserved'])
+        self.assertTrue(result['dashboardRestored'])
 
     def test_missing_startup_fails_with_closed_stage_without_leaking_capture(self):
         result, _ = self.run_probe(startup_output=b'private-terminal-fixture')

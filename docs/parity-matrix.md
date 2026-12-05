@@ -54,7 +54,7 @@ preview, execute, operation readback and cancel, and reconciliation context.
 | History, inbox, queue, audit | Done | Partial (Core empty) | Missing | v2 `history`, `inbox`, `queue`, `audit` (empty); v1 `/api/operator/inbox`, `/api/audit` exist | Core #2065; Core #1544 (CLI inbox contract) |
 | Logs: read, search, stream | Done | Done (`l`, `/`, `f`, `n`) | Missing | v2 `logs` (real, `service:diagnose`) | `operator_logs_view.go`, `operator_log_search.go`, `docs/operator-log-search.md`; CLI [#93](https://github.com/service-lasso/service-lasso-cli/issues/93) |
 | Telemetry, metrics | Done | Partial (Stack tiles only) | Missing | v1 `/api/telemetry`, `/api/metrics` | TUI [#190](https://github.com/service-lasso/service-lasso-tui/issues/190); Core #1973 |
-| Security, MCP, Installed, Routes screens | Done | Missing (sidebar placeholders only) | Missing | v1 `/api/security`, `/api/mcp` | TUI [#184](https://github.com/service-lasso/service-lasso-tui/issues/184), [#190](https://github.com/service-lasso/service-lasso-tui/issues/190) |
+| Security, MCP, Installed, Routes screens | Done | Missing (unsupported sidebar placeholders removed on develop) | Missing | v1 `/api/security`, `/api/mcp` | TUI [#184](https://github.com/service-lasso/service-lasso-tui/issues/184), [#190](https://github.com/service-lasso/service-lasso-tui/issues/190) |
 | Favorites / layout metadata | Done | Partial: client with CAS; Core meta is a stub | Missing | v2 `meta` (always `favorite:false`) | `docs/operator-metadata.md`; Core #2065 |
 
 ### Lifecycle and guarded writes
@@ -88,7 +88,7 @@ preview, execute, operation readback and cancel, and reconciliation context.
 
 | Capability | Service Admin | TUI | CLI | Evidence / issue |
 |---|---|---|---|---|
-| Help overlay | Done (Help Center) | Missing: footer advertises `?` but nothing handles it | n/a (generated `--help`) | `operator_dashboard.go` footer; TUI [#184](https://github.com/service-lasso/service-lasso-tui/issues/184) |
+| Help overlay | Done (Help Center) | Implemented on develop: contextual `?` help; Esc closes | n/a (generated `--help`) | Reducer and ordinary terminal E2E; TUI [#184](https://github.com/service-lasso/service-lasso-tui/issues/184) |
 | Command palette | Done (cmdk) | Missing | n/a (shell completion Done) | TUI [#185](https://github.com/service-lasso/service-lasso-tui/issues/185) |
 | Themes, high contrast | Done | Partial: one palette, `NO_COLOR` | n/a | `operator_theme.go`; TUI [#188](https://github.com/service-lasso/service-lasso-tui/issues/188) |
 | Scriptable output (`--json`, exit codes) | n/a | n/a | Done | CLI README |

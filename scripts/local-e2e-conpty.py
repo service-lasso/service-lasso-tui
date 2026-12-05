@@ -187,6 +187,15 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
         ready = True
         events.append({'readyAtSeconds': clock() - started, 'inputMode': 'ConPTY',
                        'posixICANONApplicable': False})
+        if mode == 'v2':
+            before = len(data)
+            key('?')
+            wait_for(lambda: b'Keyboard help' in terminal_text(data[before:]) and b'Esc / ?' in terminal_text(data[before:]), 3, 'help-visible')
+            help_state = True
+            before = len(data)
+            key('\x1b')
+            wait_for(lambda: b'Service Lasso' in terminal_text(data[before:]), 3, 'dashboard-restored')
+            dashboard_returned = True
         if mode == 'compat':
             before = len(data)
             key('?')

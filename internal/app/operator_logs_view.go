@@ -112,7 +112,7 @@ func (m operatorModel) operatorLogsView() string {
 		}
 		lines = append(lines, operatorRender(style, padLine(line, width)))
 	}
-	lines = append(lines, padLine(stackKeycaps(width, [][2]string{{"↑↓", "Select"}, {"f", "Stream"}, {"/", "Search"}, {"r", "Refresh"}, {"n", "Next"}, {"q", "Quit"}}), width))
+	lines = append(lines, padLine(stackKeycaps(width, [][2]string{{"↑↓", "Select"}, {"f", "Stream"}, {"/", "Search"}, {"r", "Refresh"}, {"n", "Next"}, {"?", "Help"}, {"q", "Quit"}}), width))
 	lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" Tab Views · ←/→ Change view · g Stack", width)))
 	for index, line := range lines {
 		lines[index] = operatorRender(operatorCanvasStyle, strings.Repeat(" ", gutter)) + line + operatorRender(operatorCanvasStyle, strings.Repeat(" ", gutter))

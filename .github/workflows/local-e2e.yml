@@ -7,6 +7,10 @@ on:
       core_revision:
         description: Exact reviewed Core develop revision
         required: true
+      windows_only:
+        description: Run only Windows for consecutive ConPTY stability evidence
+        type: boolean
+        default: false
 env:
   CORE_REVISION: ${{ inputs.core_revision || 'dd97fe749d717a291dd09f93afd279c3aec5ba40' }}
 jobs:
@@ -28,13 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Linux
-            os: ubuntu-latest
-          - name: Windows ConPTY
-            os: windows-latest
-          - name: macOS exploratory deferred
-            os: macos-latest
+        include: ${{ fromJSON(inputs.windows_only && '[{"name":"Windows ConPTY","os":"windows-latest"}]' || '[{"name":"Linux","os":"ubuntu-latest"},{"name":"Windows ConPTY","os":"windows-latest"},{"name":"macOS exploratory deferred","os":"macos-latest"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:

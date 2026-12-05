@@ -581,14 +581,18 @@ func (m operatorModel) View() string {
 	footer := "←/→ view  ↑/↓ select  Enter/e edit  r refresh  n next"
 	editingDraft := !m.draft.Sent && !m.draft.Retired && (m.draft.Dirty || m.draft.Preview != nil)
 	if m.operation != nil && !m.mutationBlocked() && !editingDraft && m.logSearchDraft == nil && !m.declaredReadReview {
-		if m.operation.Operation.CancellationSupported && m.operation.Operation.Outcome == nil && !m.cancelInFlight && !m.cancelAttempted {
+		if m.canReviewCancellation() {
 			footer += "  c cancel"
 		}
 		if m.operation.Operation.CanClear() && !m.legacyRecord {
 			footer += "  x clear settled"
 		}
 	}
-	lines = append(lines, footer+"  : palette  ? help  q quit")
+	if m.cancelReviewID != "" {
+		lines = append(lines, "Cancel operation?  y confirm · Esc dismiss")
+	} else {
+		lines = append(lines, footer+"  : palette  ? help  q quit")
+	}
 	lines = operatorViewport(lines, m.height, focusLine, []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 1})
 	contentWidth := m.width
 	margin := 0

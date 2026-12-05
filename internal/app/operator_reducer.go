@@ -423,9 +423,28 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case operatorPinnedReleaseResult:
 		return m.acceptPinnedRelease(msg)
 	case tea.KeyMsg:
+		if m.cancelReviewID != "" {
+			switch msg.String() {
+			case "esc":
+				m.cancelReviewID = ""
+			case "y":
+				id := m.cancelReviewID
+				m.cancelReviewID = ""
+				if m.canReviewCancellation() && m.operation.Operation.OperationID == id {
+					cmd := m.cancelOperation()
+					return m, cmd
+				}
+				m.warning = "The selected operation is no longer available for cancellation."
+			case "ctrl+c":
+				m.invalidate()
+				return m, tea.Quit
+			}
+			return m, nil
+		}
 		if m.palette != nil {
 			cmd := m.paletteKey(msg)
 			return m, cmd
+
 		}
 		if m.helpOpen {
 			switch msg.String() {
@@ -723,8 +742,9 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 		case "c":
-			cmd := m.cancelOperation()
-			return m, cmd
+			if m.canReviewCancellation() {
+				m.cancelReviewID = m.operation.Operation.OperationID
+			}
 		case "x":
 			if !m.mutationBlocked() && m.operation != nil && m.operation.Operation.CanClear() && !m.legacyRecord {
 				if err := clearOperator(m.store, m.saved, m.operation.Operation); err != nil {

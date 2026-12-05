@@ -93,6 +93,15 @@ def probe(binary, connection, output, mode, observations=None):
         events.append({'readyAtSeconds': time.monotonic() - started, 'ICANON': canonical})
         if canonical:
             raise RuntimeError('terminal remains canonical after rendering')
+        if mode == 'v2':
+            before = len(data)
+            key(b'?')
+            wait_for(lambda: b'Keyboard help' in data[before:] and b'Esc / ?' in data[before:], 3)
+            help_state = True
+            before = len(data)
+            key(b'\x1b')
+            wait_for(lambda: b'Service Lasso' in data[before:], 3)
+            dashboard_returned = True
         if mode == 'compat':
             before = len(data)
             key(b'?')

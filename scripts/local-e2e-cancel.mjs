@@ -1,17 +1,15 @@
 import { once } from 'node:events';
+import { createHash } from 'node:crypto';
 import { createServer, request as relayRequest } from 'node:http';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const releasePath = '/repos/service-lasso/cancel-fixture/releases/latest';
-const updateExecutionPath = '/api/operator/v2/services/operator-cancel/execute';
+const assetPath = '/downloads/cancel.zip';
 const cancelPath = /^\/api\/operator\/v2\/operations\/([^/]+)\/cancel$/;
-
-function answerRelease(res) {
-  res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
-    tag_name: '2026.12.3-test', assets: [{ name: 'cancel.zip' }],
-  }));
-}
+// A single README.txt in a deterministic ZIP. Core downloads and validates it.
+const archive = Buffer.from('UEsDBBQAAAAAAAAAIQCCXs/fHAAAABwAAAAKAAAAUkVBRE1FLnR4dE93bmVkIGNhbmNlbGxhdGlvbiBmaXh0dXJlLgpQSwECFAMUAAAAAAAAACEAgl7P3xwAAAAcAAAACgAAAAAAAAAAAAAAgAEAAAAAUkVBRE1FLnR4dFBLBQYAAAAAAQABADgAAABEAAAAAAA=', 'base64');
+const archiveDigest = 'sha256:' + createHash('sha256').update(archive).digest('hex');
 
 async function listen(server) {
   server.listen(0, '127.0.0.1');
@@ -29,20 +27,20 @@ async function close(server) {
 
 export async function startCancelFixture(backendRoot, connection, privacy) {
   const { createPrivateDirectory, writePrivateFile } = privacy;
-  const metadata = [];
-  let holdNextCheck = false;
+  const downloads = [];
+  let releaseUrl;
   let setupResponse;
   const cancellations = [];
   const release = createServer((req, res) => {
     if (req.url === releasePath && req.method === 'GET') {
-      if (!holdNextCheck) {
-        answerRelease(res);
-        return;
-      }
-      holdNextCheck = false;
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
+        tag_name: '2026.12.3-test',
+        assets: [{ name: 'cancel.zip', browser_download_url: releaseUrl + assetPath, size: archive.length, digest: archiveDigest }],
+      }));
+    } else if (req.url === assetPath && req.method === 'GET') {
       const read = { finished: false, aborted: false, res };
       res.once('close', () => { read.aborted = !read.finished; });
-      metadata.push(read);
+      downloads.push(read);
     } else if (req.url === '/hold-setup' && req.method === 'GET') {
       setupResponse = res;
     } else {
@@ -60,7 +58,7 @@ export async function startCancelFixture(backendRoot, connection, privacy) {
     try {
       if (req.url === '/fixture/ready' && req.method === 'GET' && req.headers['x-service-lasso-admin-token'] === connection.token) {
         res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
-          checksStarted: metadata.length, setupStarted: Boolean(setupResponse),
+          downloadsStarted: downloads.length, setupStarted: Boolean(setupResponse),
         }));
         return;
       }
@@ -72,17 +70,16 @@ export async function startCancelFixture(backendRoot, connection, privacy) {
       }
       const match = req.method === 'POST' ? cancelPath.exec(req.url) : null;
       if (match && cancellations.length === 1) {
-        const second = metadata[1];
-        if (!second || second.aborted || second.finished) throw new Error('Second check was not held');
+        const second = downloads[1];
+        if (!second || second.aborted || second.finished) throw new Error('Second download was not held');
         second.finished = true;
-        answerRelease(second.res);
+        second.res.writeHead(200, { 'content-type': 'application/zip', 'content-length': archive.length }).end(archive);
         const deadline = Date.now() + 10000;
         while (!(await readOperation('/api/operator/v2/operations/' + match[1])).outcome) {
           if (Date.now() >= deadline) throw new Error('Held Core operation did not settle');
           await delay(40);
         }
       }
-      if (req.method === 'POST' && req.url === updateExecutionPath) holdNextCheck = true;
       const forwarded = relayRequest({
         hostname: backend.hostname, port: backend.port, method: req.method, path: req.url,
         headers: { ...req.headers, host: backend.host }, timeout: 30000,
@@ -116,13 +113,13 @@ export async function startCancelFixture(backendRoot, connection, privacy) {
     }
   });
   try {
-    const releaseUrl = await listen(release);
+    releaseUrl = await listen(release);
     const relayUrl = await listen(relay);
     const base = {
       enabled: true, autostart: false, executable: process.execPath, args: ['-e', 'process.exit(0)'],
     };
     const manifests = [{
-      ...base, id: 'operator-cancel', name: 'Operator Cancel', description: 'Held release metadata check',
+      ...base, id: 'operator-cancel', name: 'Operator Cancel', description: 'Held release archive download',
       artifact: {
         kind: 'archive', source: {
           type: 'github-release', repo: 'service-lasso/cancel-fixture', tag: '2026.12.2-test', api_base_url: releaseUrl,
@@ -151,8 +148,8 @@ export async function startCancelFixture(backendRoot, connection, privacy) {
     return {
       url: relayUrl,
       verify() {
-        if (cancellations.join(',') !== 'requested,too_late' || metadata.length !== 2 ||
-            !metadata[0].aborted || !metadata[1].finished || !setupResponse?.writableEnded) {
+        if (cancellations.join(',') !== 'requested,too_late' || downloads.length !== 2 ||
+            !downloads[0].aborted || !downloads[1].finished || !setupResponse?.writableEnded) {
           throw new Error('Real Core cancellation evidence incomplete');
         }
       },

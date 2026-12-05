@@ -244,9 +244,11 @@ def main():
             binding_before = completed_binding()
             offset = len(decoded)
             key(b'\x1b[H')
+            if action == 'update_download':
+                key(b'\x1b[B')
             key(b'\r')
             wait(lambda: 'Draft: ' + action in frame(offset))
-            if action == 'update_check':
+            if action == 'update_download':
                 wait(lambda: completed_binding() > binding_before)
                 resize(121, 32)
                 pump(.16)
@@ -264,14 +266,18 @@ def main():
                 raise RuntimeError('Operation was not executed exactly once')
             return '/api/operator/v2/operations/' + label.search(frame(offset)).group(1)
 
+        def cancellation_audit(operation_id):
+            events = get_document('/api/audit?action=mcp.operation.cancellation')['events']
+            return [event['reason'] for event in events if event['subject'] == operation_id]
+
         stage = 'select cancellation fixture'
         wait(lambda: 'operator-cancel' in text() and 'RUN UPTIME' in text())
         select_service('operator-cancel', from_overview=True)
         for number, (result, outcome) in enumerate([('requested', 'cancelled'), ('too_late', 'succeeded')], 1):
             stage = 'cancellation ' + result
             journey(10, 'update-form', 'mode: notify')
-            resource = submit('update_check')
-            wait(lambda: get_document('/fixture/ready')['checksStarted'] == number)
+            resource = submit('update_download')
+            wait(lambda: get_document('/fixture/ready')['downloadsStarted'] == number)
             running = get_document(resource)['data']['operation']
             if running['outcome'] is not None or not running['cancellationSupported']:
                 raise RuntimeError('Active cancellation was not advertised')
@@ -283,11 +289,14 @@ def main():
                 raise RuntimeError('Cancellation dispatched before confirmation')
             key(b'y')
             wait(lambda: 'Cancellation ' + result in frame(offset))
-            wait(lambda: 'update_check ' + outcome + '/' in frame(offset), 20)
+            wait(lambda: 'update_download ' + outcome + '/' in frame(offset), 20)
             operation = get_document(resource)['data']['operation']
             if operation['outcome'] != outcome or operation['status'] != outcome or cancellation_count() != before + 1:
                 raise RuntimeError('Cancellation readback or request count mismatch')
-            checks.append({'journey': 'cancel', 'result': result, 'outcome': outcome, 'cancelPosts': 1})
+            audit_reason = 'operator_requested' if result == 'requested' else result
+            if cancellation_audit(operation['operationId']) != [audit_reason]:
+                raise RuntimeError('Cancellation audit does not match observed operation')
+            checks.append({'journey': 'cancel', 'result': result, 'outcome': outcome, 'cancelPosts': 1, 'auditVerified': True})
             key(b'x')
 
         stage = 'cancellation not advertised'
@@ -303,9 +312,9 @@ def main():
         key(b'cy')
         get_document('/fixture/finish-setup', method='POST')
         wait(lambda: 'setup_step_run succeeded/' in frame(offset), 20)
-        if 'Cancel operation?' in frame(offset) or cancellation_count() != before:
+        if 'Cancel operation?' in frame(offset) or cancellation_count() != before or cancellation_audit(operation['operationId']):
             raise RuntimeError('Non-advertised cancellation was admitted')
-        checks.append({'journey': 'cancel', 'result': 'not_advertised', 'outcome': 'succeeded', 'cancelPosts': 0})
+        checks.append({'journey': 'cancel', 'result': 'not_advertised', 'outcome': 'succeeded', 'cancelPosts': 0, 'auditVerified': True})
 
     try:
         if args.mode == 'cancel':

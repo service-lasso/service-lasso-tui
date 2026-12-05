@@ -73,11 +73,14 @@ jobs:
         env:
           GOFLAGS: ""
           GOWORK: "off"
+          RELEASE_VERSION: ${{ needs.validate-source.outputs.version }}
+          RELEASE_SHA: ${{ needs.validate-source.outputs.sha }}
         run: |
           set -euo pipefail
           binary="$RUNNER_TEMP/service-lasso-tui"
           if [ "$RUNNER_OS" = Windows ]; then binary="${binary}.exe"; fi
-          go build -mod=readonly -buildvcs=true -trimpath -ldflags='-s -w' -o "$binary" ./cmd/service-lasso-tui
+          go build -mod=readonly -buildvcs=true -trimpath -ldflags="-s -w -X main.releaseVersion=$RELEASE_VERSION -X main.releaseCommit=$RELEASE_SHA" -o "$binary" ./cmd/service-lasso-tui
+          test "$("$binary" --version </dev/null)" = "$RELEASE_VERSION $RELEASE_SHA"
           help_status=0
           "$binary" --help > "$RUNNER_TEMP/tui-help.txt" 2>&1 || help_status=$?
           cat "$RUNNER_TEMP/tui-help.txt"
@@ -132,7 +135,7 @@ jobs:
             read -r goos goarch kind executable suffix <<< "$target"
             staged="$ASSET_DIR/stage/$executable"
             asset_base="service-lasso-tui-${RELEASE_VERSION}-${suffix}"
-            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -mod=readonly -buildvcs=true -trimpath -ldflags='-s -w' -o "$staged" ./cmd/service-lasso-tui
+            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -mod=readonly -buildvcs=true -trimpath -ldflags="-s -w -X main.releaseVersion=$RELEASE_VERSION -X main.releaseCommit=$RELEASE_SHA" -o "$staged" ./cmd/service-lasso-tui
             test -s "$staged"
             go version -m "$staged" | grep -F "vcs.revision=$RELEASE_SHA" >/dev/null
             if [ "$kind" = zip ]; then (cd "$ASSET_DIR/stage" && zip -q "../${asset_base}.zip" "$executable"); else (cd "$ASSET_DIR/stage" && tar -czf "../${asset_base}.tar.gz" "$executable"); fi

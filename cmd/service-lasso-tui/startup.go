@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"github.com/charmbracelet/x/term"
+	"io"
 	"os"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -13,7 +15,18 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/lifetime"
 )
 
+var releaseVersion = "dev"
+var releaseCommit = ""
+
+func versionString() string {
+	if releaseCommit == "" {
+		return releaseVersion
+	}
+	return releaseVersion + " " + releaseCommit
+}
+
 type startupOccurrence struct {
+	Output                                            io.Writer
 	Original                                          lifetime.Original
 	Receiver                                          *lifetime.Receiver
 	PublicZero                                        string
@@ -61,6 +74,7 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 	}
 	startup.Flags.SetOutput(&startup.ParserDiagnostic)
 	startup.Context = lifetime.WithReceiver(context.Background(), receiver)
+	version := startup.Flags.Bool("version", false, "print release version and commit")
 	connect := startup.Flags.Bool("connect", false, "confirm a runtime target and log in interactively")
 	apiURL := startup.Flags.String("api", "", "Service Lasso runtime API base URL")
 	configPath := startup.Flags.String("connections", "", "connection profile configuration file")
@@ -70,6 +84,19 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 	if startup.ParseFailure != nil {
 		startup.Failure = startup.ParseFailure
 		startup.Status = 2
+		startup.Returned = true
+		return startup.Status
+	}
+	if *version {
+		output := startup.Output
+		if output == nil {
+			output = os.Stdout
+		}
+		_, startup.Failure = fmt.Fprintln(output, versionString())
+		startup.Status = 0
+		if startup.Failure != nil {
+			startup.Status = 1
+		}
 		startup.Returned = true
 		return startup.Status
 	}

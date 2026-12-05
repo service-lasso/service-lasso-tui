@@ -1,8 +1,16 @@
 # TUI capability matrix
 
-For the comparison with the CLI, Service Admin and Core, and the open gaps, see [`parity-matrix.md`](parity-matrix.md). The develop checkpoint uses Core `b637eee9491b97f968c0c1d76e572b8a783632ba`: real terminal E2E renders graph, variables, endpoints, health history, history, inbox, queue and audit rows and verifies a persisted favorite. See the parity matrix for exact client revisions, evidence and the unchanged GA baseline.
+For the comparison with the CLI, Service Admin and Core, and the open gaps,
+see [`parity-matrix.md`](parity-matrix.md). Published TUI `2026.12.5-f1e17ad`
+contains the verified operator reads. Its source-built E2E against Core
+`b637eee9491b97f968c0c1d76e572b8a783632ba` renders graph, variables, endpoints,
+health history, history, inbox, queue and audit rows and verifies a persisted
+favorite. The parity matrix retains that source evidence separately from the
+published GA tags and downloaded-asset identity proofs.
 
-The command speaks only Core's operator/v2 contract. Rows below describe the TUI contract, including the explicitly documented develop checkpoint; there is no separate native-owner or release-qualification track.
+The command speaks only Core's operator/v2 contract. Rows below describe the
+TUI contract, including the published GA receipt; there is no separate
+native-owner or release-qualification track.
 
 | Journey | Behavior |
 | --- | --- |

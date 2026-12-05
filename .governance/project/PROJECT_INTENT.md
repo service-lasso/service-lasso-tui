@@ -10,5 +10,8 @@ operation contract.
 - Never stores credentials.
 - Ships as a release-native `@tui` provider that Core launches on demand.
 
+TUI #186 adds explicit confirmation and real Core readback and audit evidence
+for terminal cancellation under KRT-004.
+
 Operator parity #159 uses Core #2065 source-backed operator/v2 projections and
 proves each page and the scoped favorite CAS in ordinary terminal E2E.

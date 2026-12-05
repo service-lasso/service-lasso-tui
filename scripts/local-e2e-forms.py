@@ -173,13 +173,13 @@ def main():
         rows = json.loads(args.observations.read_text())
         return sum(row.get('method') == 'POST' and str(row.get('pathname', '')).endswith('/execute') for row in rows)
 
-    def observations_count(method, resource):
+    def observations_count(method, resource, successful=True):
         try:
             observations = json.loads(args.observations.read_text())
         except (OSError, ValueError):
             return 0
         return sum(row.get('method') == method and row.get('pathname') == resource
-                   and row.get('statusCode') == 200 for row in observations)
+                   and (not successful or row.get('statusCode') == 200) for row in observations)
 
     def reads(suffix):
         resource = suffix if suffix.startswith('/') else '/services/' + selected_service + '/' + suffix
@@ -250,18 +250,21 @@ def main():
         meta_path = '/services/' + selected_service + '/meta'
         journey(6, 'meta', 'favorite=false')
         old = api(meta_path)
-        before = observations_count('PATCH', '/api/operator/v2' + meta_path)
+        resource = '/api/operator/v2' + meta_path
+        before = observations_count('PATCH', resource, successful=False)
+        successes = observations_count('PATCH', resource)
         offset = len(decoded)
         key(b'\x1b[H')
         key(b'\r')
         wait(lambda: 'Draft: service_meta_patch' in ANSI.sub('', decoded[offset:]))
         key(b'\r')
-        if observations_count('PATCH', '/api/operator/v2' + meta_path) != before:
+        if api(meta_path) != old or observations_count('PATCH', resource, successful=False) != before:
             raise RuntimeError('Favorite write was dispatched before review confirmation')
         key(b'\r')
-        wait(lambda: observations_count('PATCH', '/api/operator/v2' + meta_path) == before + 1)
+        wait(lambda: observations_count('PATCH', resource) == successes + 1)
         current = api(meta_path)
-        if old['favorite'] or not current['favorite'] or current['sourceRevision'] == old['sourceRevision']:
+        if (old['favorite'] or not current['favorite'] or current['sourceRevision'] == old['sourceRevision']
+                or observations_count('PATCH', resource, successful=False) != before + 1):
             raise RuntimeError('Favorite compare-and-swap readback failed')
         offset = len(decoded)
         key(b'r')

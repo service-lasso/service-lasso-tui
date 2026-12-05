@@ -20,7 +20,7 @@ Parent tracker: #159.
 1. Real TUI projection rows and favorite CAS: #159 → SPEC-001 KRT-010, using Core service-lasso#2065.
 2. `--version` flag: #183 → SPEC-001 KRT-008 (implemented; PR #194 verifies source and stamped binaries).
 3. `?` help overlay and sidebar placeholder clean-up: #184 → SPEC-001 KRT-009.
-4. Command palette: #185.
+4. Command palette: #185 → SPEC-185 PAL-1..4.
 5. Lifecycle cancel confirmation and real-Core E2E: #186 (KRT-004). Windows ConPTY lane stability: #187 → SPEC-187 CONPTY-1..4.
 6. Themes and high contrast: #188.
 7. Admin parity screens: Security, MCP, Telemetry, Network, Installed #190; fleet actions and recovery #191; terminal attach #189.

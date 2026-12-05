@@ -3,7 +3,7 @@
 Last reviewed 2026-12-05 (Australia/Melbourne) against TUI `2026.12.4-e107d21`
 (GA), CLI `2026.12.4-5ecd827` (GA), Core `2026.12.4-3362a42` (GA) and
 `lasso-serviceadmin` `1.0.0-rc.1` (`develop` dd4aa4b). Parent tracker: #159.
-Projection rows below include the 2026-12-06 development verification.
+Rows marked on develop include the 2026-12-06 verification.
 
 This is the single place to see what each client can do against Core. It
 supersedes the "nothing is implemented" banner in
@@ -31,7 +31,7 @@ verifies it by reading the API and refreshing the screen. [Core #2065](https://g
 | Choose a runtime (URL, profile) | Done (proxy to one Core) | Done: `--api`, `--profile`, `--connections`, `--connect`, `p` selector | Done: `--core-url`, named `connection`, `config` | `/api/health`, `/api/operator/v2/discovery` | TUI `docs/capability-matrix.md` TUI-CONNECTION-001..006; CLI README. Not shared between clients: CLI [#95](https://github.com/service-lasso/service-lasso-cli/issues/95) |
 | Authenticate (local token, OAuth bearer) | Done (sign-in, first-run) | Done: local-admin token env, masked login, `oauth-bearer` profiles | Done: `SERVICE_LASSO_CORE_TOKEN` env, never saved | `x-service-lasso-admin-token`, Bearer | `internal/api/admission.go`, `internal/api/connections.go`; CLI `src/core-client.ts` |
 | First-run setup / break-glass | Done | Missing | n/a | `/api/runtime/auth/first-run*` | Low priority; Admin owns onboarding |
-| Show client version | Done | Implemented on develop (`--version`; release stamping pending next release) | Partial (native correct; portable prints `0.1.0`) | n/a | TUI [#183](https://github.com/service-lasso/service-lasso-tui/issues/183); CLI [#94](https://github.com/service-lasso/service-lasso-cli/issues/94) |
+| Show client version | Done | Implemented on develop (`--version`; release stamping pending next release) | On develop: native and extracted portable versions agree | n/a | TUI [#183](https://github.com/service-lasso/service-lasso-tui/issues/183); CLI [#94](https://github.com/service-lasso/service-lasso-cli/issues/94) |
 | Local multi-instance picker | Partial | Partial (profiles only) | Partial (named connections) | `~/.service-lasso/instances.json` (no route) | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
 
 ### Reads
@@ -56,8 +56,8 @@ verifies it by reading the API and refreshing the screen. [Core #2065](https://g
 |---|---|---|---|---|---|
 | Install, config, start, stop, restart | Done (direct routes) | Done: availability, preview, `y` confirm, execute, readback | Done, manual: `operator availability|preview|execute|operation` | v2 lifecycle (durable) | TUI `scripts/local-e2e-lifecycle.mjs` (Linux, Windows ConPTY, macOS); CLI `tests/real-core-durable-acceptance.test.js`. Ergonomics: CLI [#92](https://github.com/service-lasso/service-lasso-cli/issues/92) |
 | Operation readback after reconnect, no replay | n/a | Done | Done (`operator operation`) | v2 `operations/{id}` | TUI `operator_restore.go`; CLI README |
-| Bounded wait on an operation | n/a | Done (polls readback) | Missing | v2 readback | CLI [#92](https://github.com/service-lasso/service-lasso-cli/issues/92) |
-| Cancel | n/a | Done (`c`, only when advertised); E2E missing | Done (`operator cancel`, `too_late` verified) | v2 `operations/{id}/cancel` | TUI [#186](https://github.com/service-lasso/service-lasso-tui/issues/186) |
+| Bounded wait on an operation | n/a | Done (polls readback) | On develop: `execute --wait`, `run --confirm --wait` | v2 readback | CLI [#92](https://github.com/service-lasso/service-lasso-cli/issues/92) |
+| Cancel | n/a | On develop: `c` opens confirmation for advertised cancellation; real Core E2E | Done (`operator cancel`, `too_late` verified) | v2 `operations/{id}/cancel` | TUI [#186](https://github.com/service-lasso/service-lasso-tui/issues/186) |
 | Reload | Done | Partial: shown unavailable | n/a | `unsupported_capability` in v2 availability | Core limitation; revisit when Core supports it |
 | Start all / stop all | Done | Missing | Missing | v1 `/api/runtime/actions/startAll|stopAll`, no v2 | TUI [#191](https://github.com/service-lasso/service-lasso-tui/issues/191) |
 | Config edit | Done (Monaco, backups, drift) | Done: typed fields; Partial: no backups, drift, `$EDITOR` | Partial (`service_configure` via preview/execute) | v2 `config-form` | `operator_config_batch.go`, issue #157/#158 |
@@ -82,12 +82,12 @@ verifies it by reading the API and refreshing the screen. [Core #2065](https://g
 | Capability | Service Admin | TUI | CLI | Evidence / issue |
 |---|---|---|---|---|
 | Help overlay | Done (Help Center) | Implemented on develop: contextual `?` help; Esc closes | n/a (generated `--help`) | Reducer and ordinary terminal E2E; TUI [#184](https://github.com/service-lasso/service-lasso-tui/issues/184) |
-| Command palette | Done (cmdk) | Missing | n/a (shell completion Done) | TUI [#185](https://github.com/service-lasso/service-lasso-tui/issues/185) |
+| Command palette | Done (cmdk) | On develop: `Ctrl+K` / `:` navigates to views and services | n/a (shell completion Done) | TUI [#185](https://github.com/service-lasso/service-lasso-tui/issues/185) |
 | Themes, high contrast | Done | Partial: one palette, `NO_COLOR` | n/a | `operator_theme.go`; TUI [#188](https://github.com/service-lasso/service-lasso-tui/issues/188) |
 | Scriptable output (`--json`, exit codes) | n/a | n/a | Done | CLI README |
 | `service.json` provider manifest, stamped at release | Done | Done | Done | TUI `scripts/stamp-service-json.mjs`; CLI `scripts/` |
 | Platforms | web | win32-x64, linux-x64/arm64, darwin-x64/arm64 (macOS 12+ only, Go 1.26) | same five, native SEA; no Windows arm64 | `service.json`, release notes |
-| Real-Core E2E | Cypress, Playwright | Linux, Windows ConPTY (flaky once), macOS exploratory; start/stop only | Linux real-Core suite, plus GA smoke | `.github/workflows/local-e2e.yml`; TUI [#186](https://github.com/service-lasso/service-lasso-tui/issues/186), [#187](https://github.com/service-lasso/service-lasso-tui/issues/187) |
+| Real-Core E2E | Cypress, Playwright | On develop: Linux, Windows ConPTY and exploratory macOS cover v2 navigation, forms, cancellation and live projection rows | Linux real-Core suite, plus GA smoke | `.github/workflows/local-e2e.yml`; TUI [#186](https://github.com/service-lasso/service-lasso-tui/issues/186), [#187](https://github.com/service-lasso/service-lasso-tui/issues/187) |
 
 ## What the TUI can do that the CLI cannot
 
@@ -104,20 +104,12 @@ reading `instance inspect` identity and capability detail.
 
 ## Prioritised gaps
 
-1. **TUI basics**: release `--version` [#183](https://github.com/service-lasso/service-lasso-tui/issues/183);
-   `?` help overlay and sidebar clean-up [#184](https://github.com/service-lasso/service-lasso-tui/issues/184).
-2. **TUI navigation**: command palette [#185](https://github.com/service-lasso/service-lasso-tui/issues/185).
-3. **Test coverage**: lifecycle cancel E2E [#186](https://github.com/service-lasso/service-lasso-tui/issues/186);
-   stabilise Windows ConPTY [#187](https://github.com/service-lasso/service-lasso-tui/issues/187).
-4. **CLI parity with Core v2**: one-step lifecycle and `--wait` [#92](https://github.com/service-lasso/service-lasso-cli/issues/92);
-   read commands (logs, forms, graph, stack-runtime) [#93](https://github.com/service-lasso/service-lasso-cli/issues/93);
-   portable `--version` [#94](https://github.com/service-lasso/service-lasso-cli/issues/94);
-   shared profiles [#95](https://github.com/service-lasso/service-lasso-cli/issues/95).
-5. **TUI appearance**: themes and high contrast [#188](https://github.com/service-lasso/service-lasso-tui/issues/188).
-6. **Admin parity screens**: Security, MCP, Telemetry, Network, Installed [#190](https://github.com/service-lasso/service-lasso-tui/issues/190);
+1. **CLI parity with Core v2**: read commands [#93](https://github.com/service-lasso/service-lasso-cli/issues/93) and shared profiles [#95](https://github.com/service-lasso/service-lasso-cli/issues/95).
+2. **TUI appearance**: themes and high contrast [#188](https://github.com/service-lasso/service-lasso-tui/issues/188).
+3. **Admin parity screens**: Security, MCP, Telemetry, Network, Installed [#190](https://github.com/service-lasso/service-lasso-tui/issues/190);
    fleet actions and recovery [#191](https://github.com/service-lasso/service-lasso-tui/issues/191);
    terminal attach [#189](https://github.com/service-lasso/service-lasso-tui/issues/189).
-7. **Later parity**: Secrets Broker read-only, catalog install, instance picker [#192](https://github.com/service-lasso/service-lasso-tui/issues/192).
+4. **Later parity**: Secrets Broker read-only, catalog install, instance picker [#192](https://github.com/service-lasso/service-lasso-tui/issues/192).
 
 ## Out of scope for the TUI
 

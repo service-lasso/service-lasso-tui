@@ -116,6 +116,7 @@ type operatorModel struct {
 	service, journey                          string
 	detailTab                                 int
 	helpOpen                                  bool
+	palette                                   *operatorPalette
 	filters                                   map[string]string
 	logSearch                                 string
 	logSearchDraft                            *operatorDraft

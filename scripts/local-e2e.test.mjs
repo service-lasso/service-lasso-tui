@@ -35,14 +35,26 @@ test('actual synthetic terminal waits readiness and reaps after stream EOF befor
   const observations=path.join(root,'observations.json');
   await writeFile(executable,`#!/usr/bin/env python3
 import os,sys,time,tty,json
+assert os.path.isdir(os.environ["HOME"]) and os.path.isdir(os.environ["TMPDIR"])
+assert os.get_terminal_size(0).columns==120 and os.get_terminal_size(0).lines==32
+if sys.platform=="darwin":assert os.path.isdir(os.path.join(os.environ["HOME"],"Library","Application Support"))
 observations=${JSON.stringify(observations)}
 routes=iter(['/graph','/inbox','/queue','/audit'])
 help_open=False
+palette_open=False
 tty.setraw(0)
 time.sleep(.25)
-print('Service Lasso  operator/v2\\nError: 404 Not Found',flush=True)
+print('Service\\x1b[32m Lasso\\x1b[0m  operator/v2\\n● LIVE · now',flush=True)
 while True:
  b=os.read(0,1)
+ if b==b':':
+  palette_open=True
+  print('Command palette',flush=True)
+ if b==bytes([13]) and palette_open:
+  palette_open=False
+  with open(observations) as source:rows=json.load(source)
+  rows.append({'method':'GET','pathname':'/api/operator/v2/graph','statusCode':200})
+  with open(observations,'w') as target:json.dump(rows,target)
  if b==b'?':
   help_open=True
   print('Keyboard help - Esc / ?',flush=True)
@@ -62,11 +74,11 @@ while True:
   os._exit(0)
 `,{mode:0o700});
   const connection=path.join(root,'connection.json');await writeFile(connection,JSON.stringify({url:'http://127.0.0.1:12345',token:'synthetic-terminal-fixture-only'}),{mode:0o600});
-  const output=path.join(root,'proof');await writeFile(observations,JSON.stringify([{method:'GET',pathname:'/api/operator/v2/services',statusCode:200}]));const driver=path.resolve('scripts/local-e2e-pty.py');
+  const output=path.join(root,'proof');await writeFile(observations,JSON.stringify([{method:'GET',pathname:'/api/operator/v2/discovery',statusCode:200},{method:'GET',pathname:'/api/operator/v2/services',statusCode:200}]));const driver=path.resolve('scripts/local-e2e-pty.py');
   const exit=await new Promise((resolve,reject)=>{const child=spawn(process.env.TUI_E2E_TEST_PYTHON??(process.platform==='win32'?'python':'python3'),['-B',driver,'--binary',executable,'--connection-file',connection,'--output',output,'--mode','v2','--observations',observations],{stdio:['ignore','pipe','pipe']});child.on('error',reject);child.on('close',resolve);});
-  assert.equal(exit,0);assert.deepEqual(JSON.parse(await readFile(observations)).map(row=>row.pathname),['/api/operator/v2/services','/api/operator/v2/graph','/api/operator/v2/inbox','/api/operator/v2/queue','/api/operator/v2/audit']);const result=JSON.parse(await readFile(path.join(output,'result.json')));
+  assert.equal(exit,0);assert.deepEqual(JSON.parse(await readFile(observations)).map(row=>row.pathname),['/api/operator/v2/discovery','/api/operator/v2/services','/api/operator/v2/graph','/api/operator/v2/inbox','/api/operator/v2/queue','/api/operator/v2/audit','/api/operator/v2/graph']);const result=JSON.parse(await readFile(path.join(output,'result.json')));
   assert.equal(result.status,'passed');assert.equal(result.reason,null);assert.equal(result.exitCode,0);assert.equal(result.actualWaitpid,true);assert.equal(result.interruptedForCleanup,false);
-  assert.equal(result.helpStateObserved,true);assert.equal(result.dashboardRestored,true);assert.equal(result.readyBeforeKeys,true);assert.equal(result.tokenLeaked,false);assert.ok(result.qToReapSeconds>=.2);assert.ok(result.qToReapSeconds<2);
+  assert.equal(result.failedExpectation,null);assert.ok(result.capturedBytes>0);assert.deepEqual(result.operatorReadStatusCounts,{discovery:{'200':1},services:{'200':1}});assert.equal(result.paletteOpened,true);assert.equal(result.paletteNavigationReadObserved,true);assert.equal(result.helpStateObserved,true);assert.equal(result.dashboardRestored,true);assert.equal(result.readyBeforeKeys,true);assert.equal(result.tokenLeaked,false);assert.ok(result.qToReapSeconds>=.2);assert.ok(result.qToReapSeconds<2);
   const ready=result.events.find(row=>Object.hasOwn(row,'readyAtSeconds'));const key=result.events.find(row=>row.key==='q');assert.ok(key.atSeconds>=ready.readyAtSeconds);
  }finally{await rm(root,{recursive:true});}
 });

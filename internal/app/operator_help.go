@@ -9,7 +9,7 @@ func (m operatorModel) operatorHelpView() string {
 		focus = "Views"
 	}
 	lines := []string{"Keyboard help", "View: " + m.journey + " · Focus: " + focus,
-		"Esc / ?  Close help", "Tab / Shift+Tab  Switch focus", "←/→  Change view",
+		"Esc / ?  Close help", "Ctrl+K / :  Open command palette after closing help", "Tab / Shift+Tab  Switch focus", "←/→  Change view",
 		"↑/↓ / j/k  Select row", "PgUp/PgDn / Home/End  Move selection",
 		"r  Refresh authoritative state", "q  Quit after closing help · Ctrl+C  Quit now"}
 	if m.focus == 0 {

@@ -30,6 +30,23 @@ def terminal_text(body):
     return value.replace(b'\r', b'').replace(b'\n', b'')
 
 
+def operator_status_counts(observations):
+    counts = {'discovery': {}, 'services': {}}
+    try:
+        rows = json.loads(observations.read_text()) if observations else []
+    except (OSError, ValueError):
+        rows = []
+    names = {'/api/operator/v2/discovery': 'discovery', '/api/operator/v2/services': 'services'}
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict) or row.get('method') != 'GET' or row.get('pathname') not in names:
+            continue
+        status = row.get('statusCode')
+        if type(status) is int and 100 <= status <= 599:
+            bucket = counts[names[row['pathname']]]
+            bucket[str(status)] = bucket.get(str(status), 0) + 1
+    return counts
+
+
 def exact_helper():
     return (os.name == 'nt' and sys.version_info[:2] == (3, 12)
             and ctypes.sizeof(ctypes.c_void_p) == 8
@@ -177,8 +194,8 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
                     rows = json.loads(observations.read_text())
                 except (OSError, ValueError):
                     return []
-                return [row for row in rows if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
-            wait_for(lambda: len(operator_reads()) >= 1, 10, "initial-operator-read")
+                return [row for row in rows if isinstance(row, dict) and row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
+            wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and any(b'\xe2\x97\x8f ' + state + b' \xc2\xb7' in terminal_text(data) for state in [b'API CONNECTED', b'OBSERVED', b'LIVE']), 10, "initial-operator-read")
             key('\x1b[C')
             wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
             for suffix in ['/inbox', '/queue', '/audit']:
@@ -281,7 +298,7 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
     result = {'schemaVersion': 1, 'stage': 'terminal', 'mode': mode, 'transport': 'ConPTY',
               'status': 'failed' if failure or overflow or leaked or not reaped or status != 0 or forced else 'passed',
               'reason': failure, 'failedExpectation': expectation if failure else None,
-              'capturedBytes': len(data),
+              'capturedBytes': len(data), 'operatorReadStatusCounts': operator_status_counts(observations),
               'apiUnavailable': b'404 Not Found' in data, 'readyBeforeKeys': ready,
               'helpStateObserved': help_state, 'dashboardRestored': dashboard_returned,
               'actualOwnedWait': reaped, 'readerCancellation': reader_cancel, 'socketCleanup': sockets_closed, 'readerJoined': reader_joined, 'exitCode': status, 'forcedCleanup': forced,

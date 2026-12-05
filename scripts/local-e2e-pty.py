@@ -1,20 +1,52 @@
 #!/usr/bin/env python3
 """Ordinary POSIX terminal proof; neither native custody nor release qualification."""
-import argparse, base64, errno, fcntl, json, os, pathlib, pty, select, signal, struct, termios, time
+import argparse, base64, errno, fcntl, json, os, pathlib, pty, select, signal, struct, termios, time, re, sys
+
+
+def terminal_text(body):
+    value = re.sub(rb'\x1b\[[0-?]*[ -/]*[@-~]', b'', bytes(body))
+    value = re.sub(rb'\x1b\][^\x07]*?(?:\x07|\x1b\\)', b'', value)
+    return value.replace(b'\r', b'').replace(b'\n', b'')
+
+
+def operator_status_counts(observations):
+    counts = {'discovery': {}, 'services': {}}
+    try:
+        rows = json.loads(observations.read_text()) if observations else []
+    except (OSError, ValueError):
+        rows = []
+    names = {'/api/operator/v2/discovery': 'discovery', '/api/operator/v2/services': 'services'}
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict) or row.get('method') != 'GET' or row.get('pathname') not in names:
+            continue
+        status = row.get('statusCode')
+        if type(status) is int and 100 <= status <= 599:
+            bucket = counts[names[row['pathname']]]
+            bucket[str(status)] = bucket.get(str(status), 0) + 1
+    return counts
 
 
 def probe(binary, connection, output, mode, observations=None):
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
     config = output / 'config'
     config.mkdir(mode=0o700)
+    temporary = output / 'tmp'
+    temporary.mkdir(mode=0o700)
+    if sys.platform == 'darwin':
+        (output / 'Library').mkdir(mode=0o700)
+        (output / 'Library' / 'Application Support').mkdir(mode=0o700)
     argv = [str(binary), '--api', connection['url']]
     if mode == 'compat':
         argv.append('--compat-v1')
     started = time.monotonic()
     pid, master = pty.fork()
     if pid == 0:
+        # Establish size before exec; parent resize/signals may arrive too late
+        # for the application's first terminal-size observation.
+        fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 32, 120, 0, 0))
         os.execve(argv[0], argv, {'PATH': '/usr/bin:/bin', 'TERM': 'xterm-256color',
-            'LANG': 'C.UTF-8', 'XDG_CONFIG_HOME': str(config),
+            'LANG': 'C.UTF-8', 'HOME': str(output), 'TMPDIR': str(temporary),
+            'XDG_CONFIG_HOME': str(config),
             'SERVICE_LASSO_API_TOKEN': connection['token']})
     data, chunks, events = bytearray(), [], []
     stream_closed, reaped, status, reaped_at = False, False, None, None
@@ -50,7 +82,11 @@ def probe(binary, connection, output, mode, observations=None):
                     chunks.append({'t': time.monotonic() - started, 'data': base64.b64encode(chunk).decode('ascii')})
                     data.extend(chunk)
 
-    def wait_for(predicate, seconds):
+    expectation = None
+
+    def wait_for(predicate, seconds, label):
+        nonlocal expectation
+        expectation = label
         deadline = time.monotonic() + seconds
         while not reaped and not predicate() and time.monotonic() < deadline:
             collect(min(deadline, time.monotonic() + .05))
@@ -72,7 +108,7 @@ def probe(binary, connection, output, mode, observations=None):
     try:
         resize(120, 32)
         marker = b'Runtime: ok (API up)' if mode == 'compat' else b'Service Lasso'
-        wait_for(lambda: marker in data, 20)
+        wait_for(lambda: marker in terminal_text(data), 20, 'startup-visible-marker')
         if mode == 'v2':
             def operator_reads():
                 if observations is None:
@@ -81,13 +117,14 @@ def probe(binary, connection, output, mode, observations=None):
                     rows = json.loads(observations.read_text())
                 except (OSError, ValueError):
                     return []
-                return [row for row in rows if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
-            wait_for(lambda: len(operator_reads()) >= 1, 10)
+                return [row for row in rows if isinstance(row, dict) and row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
+            wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and b'API CONNECTED' in terminal_text(data), 10, 'initial-operator-read')
             key(b'\x1b[C')
-            wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10)
+            wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
             for suffix in ['/inbox', '/queue', '/audit']:
                 key(b'\x1b[C')
-                wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10)
+                wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10, suffix[1:] + '-read')
+        expectation = 'terminal-raw-mode'
         ready = True
         canonical = bool(termios.tcgetattr(master)[3] & termios.ICANON)
         events.append({'readyAtSeconds': time.monotonic() - started, 'ICANON': canonical})
@@ -96,30 +133,30 @@ def probe(binary, connection, output, mode, observations=None):
         if mode == 'v2':
             before = len(data)
             key(b'?')
-            wait_for(lambda: b'Keyboard help' in data[before:] and b'Esc / ?' in data[before:], 3)
+            wait_for(lambda: b'Keyboard help' in terminal_text(data[before:]) and b'Esc / ?' in terminal_text(data[before:]), 3, 'help-visible')
             help_state = True
             before = len(data)
             key(b'\x1b')
-            wait_for(lambda: b'Service Lasso' in data[before:], 3)
+            wait_for(lambda: b'Service Lasso' in terminal_text(data[before:]), 3, 'view-restored')
             dashboard_returned = True
             before = len(data)
             key(b':')
-            wait_for(lambda: b'Command palette' in data[before:], 3)
+            wait_for(lambda: b'Command palette' in terminal_text(data[before:]), 3, 'palette-visible')
             palette_opened = True
             prior_graph = sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads())
             key(b'gph')
             key(b'\r')
-            wait_for(lambda: sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) > prior_graph, 10)
+            wait_for(lambda: sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) > prior_graph, 10, 'palette-graph-read')
             palette_navigated = True
         if mode == 'compat':
             before = len(data)
             key(b'?')
             help_line = 'd dashboard • v services • i inbox • p connections • / search • n narrow • r reconnect • esc back • q quit'.encode()
-            wait_for(lambda: help_line in data[before:], 3)
+            wait_for(lambda: help_line in terminal_text(data[before:]), 3, 'compat-help-visible')
             help_state = True
             before = len(data)
             key(b'\x1b')
-            wait_for(lambda: b'Services' in data[before:], 3)
+            wait_for(lambda: b'Services' in terminal_text(data[before:]), 3, 'compat-view-restored')
             dashboard_returned = True
             for value in [b'n', b'n', b'j', b'k']:
                 key(value)
@@ -132,16 +169,17 @@ def probe(binary, connection, output, mode, observations=None):
                 except (OSError, ValueError):
                     return None
                 return tuple(sum(1 for row in rows if row.get('method') == 'GET' and row.get('pathname') == route and row.get('statusCode') == 200) for route in ['/api/health', '/api/services'])
-            wait_for(lambda: counts() is not None and all(value > 0 for value in counts()), 3)
+            wait_for(lambda: counts() is not None and all(value > 0 for value in counts()), 3, 'compat-initial-reads')
             prior = counts()
             if prior is None:
                 raise RuntimeError('request snapshot changed before reconnect')
             key(b'r')
-            wait_for(lambda: counts() is not None and all(after > before for after, before in zip(counts(), prior)), 8)
+            wait_for(lambda: counts() is not None and all(after > before for after, before in zip(counts(), prior)), 8, 'compat-reconnect-reads')
             events.append({'reconnectReadCountsBefore': prior, 'reconnectReadCountsAfter': counts()})
         if os.environ.get('TUI_E2E_NO_SHRINK') != '1':
             resize(80, 24)
         collect(time.monotonic() + .2)
+        expectation = 'quit-owned-exit'
         q_at = time.monotonic()
         key(b'q')
         collect(q_at + 8)
@@ -174,6 +212,8 @@ def probe(binary, connection, output, mode, observations=None):
     result = {'schemaVersion': 1, 'stage': 'terminal', 'mode': mode,
         'status': 'failed' if failure or overflow or leaked or (not reaped or os.waitstatus_to_exitcode(status) != 0) else 'passed',
         'captureOverflow': overflow, 'reason': failure,
+        'failedExpectation': expectation if failure else None, 'capturedBytes': len(data),
+        'operatorReadStatusCounts': operator_status_counts(observations),
         'apiUnavailable': unavailable, 'readyBeforeKeys': ready,
         'helpStateObserved': help_state, 'dashboardRestored': dashboard_returned,
         'paletteOpened': palette_opened, 'paletteNavigationReadObserved': palette_navigated,

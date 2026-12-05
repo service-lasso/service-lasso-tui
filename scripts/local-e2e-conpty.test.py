@@ -118,7 +118,7 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             observations = root / 'observations.json'
-            observations.write_text(json.dumps([{'method': 'GET', 'pathname': route, 'statusCode': 200} for route in ['/api/health', '/api/services', '/api/operator/v2/services']]))
+            observations.write_text(json.dumps([{'method': 'GET', 'pathname': route, 'statusCode': 200} for route in ['/api/health', '/api/services', '/api/operator/v2/services', '/api/operator/v2/discovery']]))
             clock = Clock()
             terminal = Terminal(clock, observations, **options)
             environment = {}
@@ -139,6 +139,18 @@ class Tests(unittest.TestCase):
             self.assertNotIn('private-token-only', json.dumps(result))
             self.assertTrue(environment['APPDATA'].startswith(str(root / 'proof')))
             return result, terminal
+
+    def test_status_diagnostics_allow_only_known_routes_and_numeric_codes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            observations = pathlib.Path(directory) / 'observations.json'
+            observations.write_text(json.dumps([
+                {'method': 'GET', 'pathname': '/api/operator/v2/discovery', 'statusCode': 401},
+                {'method': 'GET', 'pathname': '/api/operator/v2/services', 'statusCode': 503},
+                {'method': 'GET', 'pathname': '/private-secret', 'statusCode': 200},
+                {'method': 'GET', 'pathname': '/api/operator/v2/services', 'statusCode': 'private-secret'},
+                {'method': 'POST', 'pathname': '/api/operator/v2/services', 'statusCode': 200}, None]))
+            self.assertEqual(module.operator_status_counts(observations),
+                             {'discovery': {'401': 1}, 'services': {'503': 1}})
 
     def test_actual_wait_follows_eof_and_readiness_precedes_first_key(self):
         result, terminal = self.run_probe()
@@ -176,7 +188,7 @@ class Tests(unittest.TestCase):
         self.assertTrue(result['readyBeforeKeys'])
 
     def test_v2_wrapped_visible_marker_requires_real_request_observations(self):
-        result, terminal = self.run_probe(mode='v2', startup_output=b'Service \x1b[32mLasso  operator/\r\nv2\x1b[0m')
+        result, terminal = self.run_probe(mode='v2', startup_output=b'Service \x1b[32mLasso  operator/\r\nv2\x1b[0m API CONNECTED')
         self.assertEqual(result['status'], 'passed')
         self.assertTrue(result['readyBeforeKeys'])
         self.assertEqual(sum(key == '\x1b[C' for key, _ in terminal.keys), 4)

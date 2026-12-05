@@ -28,7 +28,6 @@ function assertClosedOperation(record, expected) {
   if (record.action !== expected.operation) throw new Error(`durable action mismatch for ${expected.name}`);
   if (!Array.isArray(record.targetIds) || record.targetIds.length !== 1 || record.targetIds[0] !== TARGET_SERVICE) throw new Error(`durable target mismatch for ${expected.name}`);
   if (record.status !== "succeeded" || record.outcome !== "succeeded") throw new Error(`durable status mismatch for ${expected.name}`);
-  if (record.cancellationSupported !== false) throw new Error(`unsupported cancellation advertising for ${expected.name}`);
 }
 
 export async function runLifecycle(adapter) {

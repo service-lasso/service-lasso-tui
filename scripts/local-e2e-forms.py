@@ -29,7 +29,7 @@ def main():
     parser.add_argument('--binary', required=True, type=pathlib.Path)
     parser.add_argument('--connection-file', required=True, type=pathlib.Path)
     parser.add_argument('--output', required=True, type=pathlib.Path)
-    parser.add_argument('--mode', choices=['forms'], required=True)
+    parser.add_argument('--mode', choices=['forms', 'cancel'], required=True)
     parser.add_argument('--observations', required=True, type=pathlib.Path)
     args = parser.parse_args()
     args.output.mkdir(mode=0o700, parents=True, exist_ok=os.name == 'nt')
@@ -178,7 +178,7 @@ def main():
             observations = json.loads(args.observations.read_text())
         except (OSError, ValueError):
             return 0
-        return sum(row.get('method') == 'GET' and row.get('pathname') == '/api/operator/v2/services/' + selected_service + '/' + suffix
+        return sum(row.get('method') == 'GET' and row.get('pathname') == '/api/operator/v2/services/' + selected_service + ('/' + suffix if suffix else '')
                    and row.get('statusCode') == 200 for row in observations)
 
     def journey(index, suffix, marker):
@@ -200,57 +200,150 @@ def main():
         if 'Form: current read unavailable' in ANSI.sub('', decoded[offset:]):
             raise RuntimeError('typed form response rejected')
 
-    try:
-        wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
-        stage = 'service details'
-        key(b'\r')
-        wait(lambda: 'Service details' in text())
-        for width, height in [(120, 32), (80, 24)]:
-            viewport = (width, height)
-            stage = 'forms %dx%d' % (width, height)
-            resize(*viewport)
-            for name, index, suffix, marker in FORMS:
-                journey(index, suffix, marker)
-                checks.append({'journey': name, 'columns': width, 'rows': height, 'typedRead': True, 'renderedData': True})
-        viewport = (120, 32)
-        resize(*viewport)
-        stage = 'setup operation'
-        journey(8, 'setup-form', 'write-marker')
-        executions_before = execute_count()
-        key(b'\r')
-        wait(lambda: 'Draft: setup_step_run' in text())
-        key(b'\r')
-        wait(lambda: 'Confirmation phrase:' in text())
-        key(b'\x1b')
-        if execute_count() != executions_before:
-            raise RuntimeError('cancelled preview dispatched an operation')
-        cancel_offset = len(decoded)
-        key(b'\r')
-        key(b'\r')
-        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[cancel_offset:]))
-        phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
-        key(b'\x15')
-        key(phrase.encode('utf-8'))
-        key(b'\r')
-        wait(lambda: 'setup_step_run succeeded/' in text(), 30)
-        if execute_count() != executions_before + 1:
-            raise RuntimeError('setup operation was not submitted exactly once')
-        checks.append({'journey': 'setup', 'previewCancelled': True, 'confirmedOperationReadback': True})
-        lifecycle('service_start')
-        lifecycle('service_stop')
-        stage = 'empty declaration'
-        key(b'x')
-        key(b'g')
+    def get_document(resource, method='GET'):
+        request = urllib.request.Request(connection['url'] + resource, method=method,
+                                         headers={'x-service-lasso-admin-token': connection['token']})
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return json.load(response) if response.status != 204 else None
+
+    def cancellation_count():
+        rows = json.loads(args.observations.read_text())
+        return sum(row.get('method') == 'POST' and row.get('pathname', '').endswith('/cancel') for row in rows)
+
+    def run_cancel():
+        nonlocal selected_service, stage
+
+        def select_service(service_id, from_overview=False):
+            nonlocal selected_service
+            if not from_overview:
+                key(b'g')
+            rows = get_document('/api/operator/v2/services?limit=25')['data']['rows']
+            index = next(i for i, row in enumerate(rows) if row['serviceId'] == service_id)
+            key(b'\x1b[H')
+            for _ in range(index):
+                key(b'\x1b[B')
+            selected_service = service_id
+            key(b'\r')
+            wait(lambda: reads('') > 0)
+
+        def frame(offset):
+            return ANSI.sub('', decoded[offset:]).replace('\r', '')
+
+        def submit(action):
+            before = execute_count()
+            offset = len(decoded)
+            key(b'\x1b[H')
+            key(b'\r')
+            wait(lambda: 'Draft: ' + action in frame(offset))
+            key(b'\r')
+            wait(lambda: 'Confirmation phrase:' in frame(offset))
+            phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', frame(offset))[-1]
+            key(b'\x15')
+            key(phrase.encode('utf-8'))
+            key(b'\r')
+            label = re.compile(r'Operation ([^\s]+) ' + action + r' (?:queued|running)/')
+            wait(lambda: label.search(frame(offset)) is not None)
+            if execute_count() != before + 1:
+                raise RuntimeError('Operation was not executed exactly once')
+            return '/api/operator/v2/operations/' + label.search(frame(offset)).group(1)
+
+        stage = 'select cancellation fixture'
+        wait(lambda: 'operator-cancel' in text() and 'RUN UPTIME' in text())
+        select_service('operator-cancel', from_overview=True)
+        for number, (result, outcome) in enumerate([('requested', 'cancelled'), ('too_late', 'succeeded')], 1):
+            stage = 'cancellation ' + result
+            journey(10, 'update-form', 'mode: notify')
+            resource = submit('update_check')
+            wait(lambda: get_document('/fixture/ready')['checksStarted'] == number)
+            running = get_document(resource)['data']['operation']
+            if running['outcome'] is not None or not running['cancellationSupported']:
+                raise RuntimeError('Active cancellation was not advertised')
+            before = cancellation_count()
+            offset = len(decoded)
+            key(b'c')
+            wait(lambda: 'Cancel operation?' in frame(offset))
+            if cancellation_count() != before:
+                raise RuntimeError('Cancellation dispatched before confirmation')
+            key(b'y')
+            wait(lambda: 'Cancellation ' + result in frame(offset))
+            wait(lambda: 'update_check ' + outcome + '/' in frame(offset), 20)
+            operation = get_document(resource)['data']['operation']
+            if operation['outcome'] != outcome or operation['status'] != outcome or cancellation_count() != before + 1:
+                raise RuntimeError('Cancellation readback or request count mismatch')
+            checks.append({'journey': 'cancel', 'result': result, 'outcome': outcome, 'cancelPosts': 1})
+            key(b'x')
+
+        stage = 'cancellation not advertised'
+        select_service('operator-no-cancel')
+        journey(8, 'setup-form', 'Wait for the owned test gate')
+        resource = submit('setup_step_run')
+        wait(lambda: get_document('/fixture/ready')['setupStarted'])
+        operation = get_document(resource)['data']['operation']
+        if operation['outcome'] is not None or operation['cancellationSupported']:
+            raise RuntimeError('Non-cancellable operation was not active')
+        before = cancellation_count()
         offset = len(decoded)
-        key(b'r')
-        wait(lambda: 'operator-empty' in ANSI.sub('', decoded[offset:]))
-        key(b'\x1b[F')
-        key(b'\r')
-        selected_service = 'operator-empty'
-        empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
-        for name, index, suffix, marker in FORMS:
-            journey(index, suffix, empty_markers.get(name, marker))
-            checks.append({'journey': name, 'service': selected_service, 'emptyDeclaration': True, 'typedRead': True})
+        key(b'cy')
+        get_document('/fixture/finish-setup', method='POST')
+        wait(lambda: 'setup_step_run succeeded/' in frame(offset), 20)
+        if 'Cancel operation?' in frame(offset) or cancellation_count() != before:
+            raise RuntimeError('Non-advertised cancellation was admitted')
+        checks.append({'journey': 'cancel', 'result': 'not_advertised', 'outcome': 'succeeded', 'cancelPosts': 0})
+
+    try:
+        if args.mode == 'cancel':
+            run_cancel()
+        else:
+            wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
+            stage = 'service details'
+            key(b'\r')
+            wait(lambda: 'Service details' in text())
+            for width, height in [(120, 32), (80, 24)]:
+                viewport = (width, height)
+                stage = 'forms %dx%d' % (width, height)
+                resize(*viewport)
+                for name, index, suffix, marker in FORMS:
+                    journey(index, suffix, marker)
+                    checks.append({'journey': name, 'columns': width, 'rows': height, 'typedRead': True, 'renderedData': True})
+            viewport = (120, 32)
+            resize(*viewport)
+            stage = 'setup operation'
+            journey(8, 'setup-form', 'write-marker')
+            executions_before = execute_count()
+            key(b'\r')
+            wait(lambda: 'Draft: setup_step_run' in text())
+            key(b'\r')
+            wait(lambda: 'Confirmation phrase:' in text())
+            key(b'\x1b')
+            if execute_count() != executions_before:
+                raise RuntimeError('cancelled preview dispatched an operation')
+            cancel_offset = len(decoded)
+            key(b'\r')
+            key(b'\r')
+            wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[cancel_offset:]))
+            phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
+            key(b'\x15')
+            key(phrase.encode('utf-8'))
+            key(b'\r')
+            wait(lambda: 'setup_step_run succeeded/' in text(), 30)
+            if execute_count() != executions_before + 1:
+                raise RuntimeError('setup operation was not submitted exactly once')
+            checks.append({'journey': 'setup', 'previewCancelled': True, 'confirmedOperationReadback': True})
+            lifecycle('service_start')
+            lifecycle('service_stop')
+            stage = 'empty declaration'
+            key(b'x')
+            key(b'g')
+            offset = len(decoded)
+            key(b'r')
+            wait(lambda: 'operator-empty' in ANSI.sub('', decoded[offset:]))
+            key(b'\x1b[F')
+            key(b'\r')
+            selected_service = 'operator-empty'
+            empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
+            for name, index, suffix, marker in FORMS:
+                journey(index, suffix, empty_markers.get(name, marker))
+                checks.append({'journey': name, 'service': selected_service, 'emptyDeclaration': True, 'typedRead': True})
         key(b'q')
         until = time.monotonic() + 8
         while poll() is None and time.monotonic() < until:
@@ -291,7 +384,7 @@ def main():
         capture.write_bytes(raw)
         capture.chmod(0o600)
     leaked = connection['token'].encode() in raw
-    result = {'mode': 'forms', 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
+    result = {'mode': args.mode, 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
               'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
               'screenTail': screen_tail if failure is not None else None}
     (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')

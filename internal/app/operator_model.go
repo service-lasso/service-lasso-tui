@@ -102,6 +102,7 @@ type operatorModel struct {
 	pollScheduled, pollInFlight               bool
 	cancelSequence                            uint64
 	cancelInFlight, cancelAttempted           bool
+	cancelReviewID                            string
 	terminalRefreshID, terminalRefreshWarning string
 	terminalRefreshSequence                   uint64
 	terminalRefreshInFlight                   bool
@@ -191,6 +192,13 @@ func (m operatorModel) Init() tea.Cmd { return m.bootstrap() }
 func (m operatorModel) mutationBlocked() bool {
 	return m.custodyBlocked || m.restorationBlocked || len(m.saved) > 0 && (m.legacyRecord || m.operation == nil)
 }
+
+func (m operatorModel) canReviewCancellation() bool {
+	return !m.mutationBlocked() && m.operation != nil &&
+		m.operation.Operation.CancellationSupported && m.operation.Operation.Outcome == nil &&
+		!m.cancelInFlight && !m.cancelAttempted
+}
+
 func (m operatorModel) bootstrap() tea.Cmd {
 	epoch, client, ctx, connection, store := m.epoch, m.client, m.ctx, m.connection, m.store
 	return func() tea.Msg {

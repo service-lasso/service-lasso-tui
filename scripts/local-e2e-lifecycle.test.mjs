@@ -99,12 +99,11 @@ const mutations = [
   ["wrong action", record => ({ ...record, action: "service_stop" })],
   ["wrong target", record => ({ ...record, targetIds: ["foreign"] })],
   ["failed status", record => ({ ...record, status: "failed" })],
-  ["cancellation advertised", record => ({ ...record, cancellationSupported: true })],
 ];
 for (const [label, mutate] of mutations) {
   test(`durable readback rejects ${label}`, async () => {
     const controls = fake(controls => { controls.mutateRecord = mutate; });
-    await reject(controls, /durable (action|target|status) mismatch|unsupported cancellation/u);
+    await reject(controls, /durable (action|target|status) mismatch/u);
   });
 }
 

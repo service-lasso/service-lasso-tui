@@ -23,7 +23,10 @@ func (m operatorModel) operatorHelpView() string {
 		case "logs":
 			lines = append(lines, "f  Cycle stream · /  Search", "n  Next page · g  Return to stack")
 		default:
-			lines = append(lines, "Enter/e  Inspect or edit selected row", "f  Cycle available filter · n  Next page", "g  Return to stack")
+			lines = append(lines, "Enter/e  Inspect or edit selected row", "f  Cycle available filter · n  Next page")
+			if operatorJourneyNeedsService(m.journey) {
+				lines = append(lines, "g  Return to stack")
+			}
 		}
 	}
 	if m.operation != nil {

@@ -43,3 +43,10 @@ managed service and is never autostarted.
   Esc dismisses. An ordinary terminal E2E uses the real Core durable operation
   and audit APIs to verify requested and too-late cancellation and refusal
   without a cancel request when Core does not advertise support.
+
+- KRT-009 Help (#184): in read navigation, `?` opens a modal keymap for
+  the current view and focus; Esc closes without changing the selection, draft
+  or operation. Modal keys cannot navigate or dispatch mutations. Literal
+  editor/search input retains `?` as text. Footers advertise actual shortcuts;
+  sidebar labels name real journeys, with unsupported placeholders removed.
+  Reducer tests and ordinary real-Core terminal E2E open and close help.

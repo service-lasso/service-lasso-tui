@@ -449,9 +449,9 @@ func (m operatorModel) operatorStackView() string {
 		keys = append(keys, [2]string{"Space", label})
 	}
 	lines = append(lines, stackKeycaps(inner, keys))
-	recovery := " Focus: " + focus + " · filter: " + m.filter() + " · n next · f filter · q Quit"
+	recovery := " ? Help · Focus: " + focus + " · filter: " + m.filter() + " · n next · f filter · q Quit"
 	if w < 80 {
-		recovery = " " + focus + " · " + m.filter() + " · n Next · f Filter · q Quit"
+		recovery = " ? Help · " + focus + " · " + m.filter() + " · n Next · f Filter · q Quit"
 	}
 	lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(recovery, inner)))
 	if len(lines) > m.height {

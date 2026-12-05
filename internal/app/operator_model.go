@@ -115,6 +115,7 @@ type operatorModel struct {
 	binding                                   api.OperatorContext
 	service, journey                          string
 	detailTab                                 int
+	helpOpen                                  bool
 	filters                                   map[string]string
 	logSearch                                 string
 	logSearchDraft                            *operatorDraft

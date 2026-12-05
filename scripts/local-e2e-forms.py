@@ -169,15 +169,24 @@ def main():
             os.write(master, value)
         pump()
 
+    def observation_rows(required=False):
+        deadline = time.monotonic() + .5
+        while True:
+            try:
+                return json.loads(args.observations.read_text())
+            except (OSError, ValueError):
+                if not required:
+                    return []
+                if time.monotonic() >= deadline:
+                    raise RuntimeError('Core request observation unavailable')
+                time.sleep(.015)
+
     def execute_count():
-        rows = json.loads(args.observations.read_text())
+        rows = observation_rows(required=True)
         return sum(row.get('method') == 'POST' and str(row.get('pathname', '')).endswith('/execute') for row in rows)
 
     def reads(suffix):
-        try:
-            observations = json.loads(args.observations.read_text())
-        except (OSError, ValueError):
-            return 0
+        observations = observation_rows()
         return sum(row.get('method') == 'GET' and row.get('pathname') == '/api/operator/v2/services/' + selected_service + ('/' + suffix if suffix else '')
                    and row.get('statusCode') == 200 for row in observations)
 
@@ -207,14 +216,11 @@ def main():
             return json.load(response) if response.status != 204 else None
 
     def cancellation_count():
-        rows = json.loads(args.observations.read_text())
+        rows = observation_rows(required=True)
         return sum(row.get('method') == 'POST' and row.get('pathname', '').endswith('/cancel') for row in rows)
 
     def completed_binding():
-        try:
-            rows = json.loads(args.observations.read_text())
-        except (OSError, ValueError):
-            return 0
+        rows = observation_rows()
         availability = '/api/operator/v2/services/' + selected_service + '/lifecycle-availability'
         return sum(row.get('pathname') == availability and row.get('statusCode') == 200
                    and following.get('pathname') == '/api/operator/v2/reconciliation-context'
@@ -412,6 +418,7 @@ def main():
     leaked = connection['token'].encode() in raw
     result = {'mode': args.mode, 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
               'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
+              'failureStage': stage if failure is not None else None,
               'screenTail': screen_tail if failure is not None else None}
     (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
     return 0 if result['status'] == 'passed' else 2

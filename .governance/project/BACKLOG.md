@@ -18,7 +18,7 @@ Parent tracker: #159.
 ## Open, in priority order
 
 1. Core: populate the empty operator/v2 projections (graph, variables, endpoints, health history, history, inbox, queue, audit): service-lasso#2065.
-2. `--version` flag: #183.
+2. `--version` flag: #183 → SPEC-001 KRT-008 (in progress).
 3. `?` help overlay and sidebar placeholder clean-up: #184.
 4. Command palette: #185.
 5. Lifecycle cancel real-Core E2E: #186. Windows ConPTY lane stability: #187.

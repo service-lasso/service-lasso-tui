@@ -31,3 +31,9 @@ managed service and is never autostarted.
   Every push to `main` publishes a stable release (marked Latest) with
   win32-amd64, linux-amd64/arm64 and darwin-amd64/arm64 archives,
   `SHA256SUMS.txt` and `service.json`.
+
+- KRT-008 Version (#183): `--version` prints `<release> <full commit>` and
+  exits 0 before connection resolution or terminal startup. Unstamped source
+  builds (`go run`) print `dev`. Stable and candidate release builds inject
+  both values via linker flags; matching-host CI smokes the stamped executable
+  without a terminal and verifies the exact output.

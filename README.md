@@ -28,6 +28,7 @@ The TUI speaks only Core's operator/v2 contract. The command-line flags are:
 
 | Flag | Meaning |
 |---|---|
+| `--version` | Print release version and full commit, then exit without Core or a terminal (`dev` for source builds). |
 | `--api <url>` | Service Lasso runtime API base URL (HTTP or HTTPS). |
 | `--connect` | Confirm a runtime target and log in interactively. Needs a terminal. |
 | `--connections <file>` | Connection profile configuration file. |

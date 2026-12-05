@@ -185,14 +185,14 @@ def main():
         rows = observation_rows(required=True)
         return sum(row.get('method') == 'POST' and str(row.get('pathname', '')).endswith('/execute') for row in rows)
 
-    def observations_count(method, resource, successful=True):
-        observations = observation_rows(required=method != 'GET')
+    def observations_count(method, resource, successful=True, required=False):
+        observations = observation_rows(required=required or method != 'GET')
         return sum(row.get('method') == method and row.get('pathname') == resource
                    and (not successful or row.get('statusCode') == 200) for row in observations)
 
-    def reads(suffix):
+    def reads(suffix, required=False):
         resource = suffix if suffix.startswith('/') else '/services/' + selected_service + ('/' + suffix if suffix else '')
-        return observations_count('GET', '/api/operator/v2' + resource)
+        return observations_count('GET', '/api/operator/v2' + resource, required=required)
 
     def journey(index, suffix, marker):
         before = reads(suffix)
@@ -282,9 +282,9 @@ def main():
         stage = 'favorite saved row'
         redraw_with('favorite=true')
         stage = 'favorite fresh GET'
-        before_refresh = reads('meta')
+        before_refresh = reads('meta', required=True)
         key(b'r')
-        wait(lambda: reads('meta') > before_refresh)
+        wait(lambda: reads('meta', required=True) > before_refresh)
         stage = 'favorite refreshed row'
         redraw_with('favorite=true')
         if observations_count('PATCH', resource, successful=False) != before + 1:

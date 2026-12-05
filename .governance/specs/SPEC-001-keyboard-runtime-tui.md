@@ -31,3 +31,42 @@ managed service and is never autostarted.
   Every push to `main` publishes a stable release (marked Latest) with
   win32-amd64, linux-amd64/arm64 and darwin-amd64/arm64 archives,
   `SHA256SUMS.txt` and `service.json`.
+
+- KRT-008 Version (#183): `--version` prints `<release> <full commit>` and
+  exits 0 before connection resolution or terminal startup. Unstamped source
+  builds (`go run`) print `dev`. Stable and candidate release builds inject
+  both values via linker flags; matching-host CI smokes the stamped executable
+  without a terminal and verifies the exact output.
+
+- KRT-004 cancellation proof (#186): `c` opens a confirmation only for an
+  eligible server-advertised operation. `y` confirms that same operation and
+  Esc dismisses. An ordinary terminal E2E uses the real Core durable operation
+  and audit APIs to verify requested and too-late cancellation and refusal
+  without a cancel request when Core does not advertise support.
+
+- KRT-009 Help (#184): in read navigation, `?` opens a modal keymap for
+  the current view and focus; Esc closes without changing the selection, draft
+  or operation. Modal keys cannot navigate or dispatch mutations. Literal
+  editor/search input retains `?` as text. Footers advertise actual shortcuts;
+  sidebar labels name real journeys, with unsupported placeholders removed.
+  Reducer tests and ordinary real-Core terminal E2E open and close help.
+
+- KRT-010 Real operator reads (#159, Core #2065): opt into discovery's scoped
+  metadata compare-and-swap without granting other mutation capabilities.
+  Decode Core's closed variable resolution vocabulary without rendering values.
+  Run the terminal E2E against an exact Core develop revision whose real v2
+  graph, variables, endpoints, health history, history, inbox, queue and audit
+  routes return and render fixture-backed rows. Confirm a favorite change in
+  the terminal and verify it through API readback and a fresh screen load.
+
+KRT-159F (#159): After the favorite PATCH round trip, the real Windows and
+POSIX terminal suite must verify a fresh Core GET and a complete rendered
+updated favorite row. The proof begins each wait after the corresponding
+input, forces a full redraw when the row is already rendered, and preserves
+zero PATCH before confirmation and exactly one PATCH after it. Closed step
+names identify any failing wait without publishing raw terminal data.
+
+KRT-159F also budgets the isolated Core fixture for all sequential terminal
+modes and one allowance for setup and cleanup, within its ten-minute maximum.
+Individual terminal and readiness waits remain bounded. Publish only the
+closed fixture-deadline reason if the controller expires.

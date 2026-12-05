@@ -24,7 +24,8 @@ export async function seedOperatorForms(backendRoot, connection, privacy) {
   const headers = {'x-service-lasso-admin-token': connection.token};
   for (const action of ['install', 'config']) {
     const response = await fetch(new URL(`/api/services/operator-e2e/${action}`, connection.url), {
-      method: 'POST', headers, signal: AbortSignal.timeout(15000),
+      method: 'POST', headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ confirm: true }), signal: AbortSignal.timeout(15000),
     });
     const result = await response.json();
     if (!response.ok || result.ok !== true) throw new Error('owned form fixture preparation failed');

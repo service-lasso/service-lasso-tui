@@ -37,7 +37,15 @@ jobs:
         run: go test -mod=readonly ./...
       - name: Build
         shell: bash
-        run: go build -mod=readonly -buildvcs=true -trimpath -o "$RUNNER_TEMP/service-lasso-tui-check" ./cmd/service-lasso-tui
+        run: |
+          set -euo pipefail
+          binary="$RUNNER_TEMP/service-lasso-tui-check"
+          if [ "$RUNNER_OS" = Windows ]; then binary="${binary}.exe"; fi
+          go build -mod=readonly -buildvcs=true -trimpath -o "$binary" ./cmd/service-lasso-tui
+          test "$("$binary" --version </dev/null)" = dev
+          version="2026.12.6-${GITHUB_SHA::7}"
+          go build -mod=readonly -buildvcs=true -trimpath -ldflags="-s -w -X main.releaseVersion=$version -X main.releaseCommit=$GITHUB_SHA" -o "$binary" ./cmd/service-lasso-tui
+          test "$("$binary" --version </dev/null)" = "$version $GITHUB_SHA"
 
   release-asset-compile:
     name: Release asset cross-compilation

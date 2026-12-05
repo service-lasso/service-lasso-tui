@@ -25,6 +25,9 @@ class Socket:
     def settimeout(self, seconds):
         self.timeout = seconds
     def recv(self, size):
+        if self.terminal.poll_timeouts > 0:
+            self.terminal.poll_timeouts -= 1
+            raise module.socket.timeout("controlled poll timeout")
         if self.terminal.chunks:
             return self.terminal.chunks.pop(0)
         return b''
@@ -57,8 +60,9 @@ class NativeIO:
 
 
 class Terminal:
-    def __init__(self, clock, observations, fail_quit=False, leak=False, stuck_reader=False, missing_cleanup=False, pending_reader=False, cancel_race=False):
+    def __init__(self, clock, observations, fail_quit=False, leak=False, stuck_reader=False, missing_cleanup=False, pending_reader=False, cancel_race=False, poll_timeouts=0, startup_output=None):
         self.clock, self.observations = clock, observations
+        self.poll_timeouts = poll_timeouts
         self.fail_quit = fail_quit
         self.fileobj = Socket(self)
         self._server = Socket(self)
@@ -66,7 +70,8 @@ class Terminal:
         self.pty = NativeIO(self, raises=cancel_race) if pending_reader else None
         if missing_cleanup:
             del self._server
-        self.chunks = [b'Runtime: ok (API up)\nServices\n' + (b'private-token-only' if leak else b'')]
+        self.routes = iter(['/graph', '/inbox', '/queue', '/audit'])
+        self.chunks = [(b'Runtime: ok (API up)\nServices\n' if startup_output is None else startup_output) + (b'private-token-only' if leak else b'')]
         self.exit_at = None
         self.exitstatus = 0
         self.signalstatus = None
@@ -83,10 +88,15 @@ class Terminal:
         return self.exitstatus
     def write(self, value):
         self.keys.append((value, self.clock.now()))
-        if value == '?':
+        if value == '\x1b[C':
+            rows = json.loads(self.observations.read_text())
+            rows.append({'method': 'GET', 'pathname': '/api/operator/v2' + next(self.routes), 'statusCode': 200})
+            self.observations.write_text(json.dumps(rows))
+        elif value == '?':
+            self.chunks.append(b'Keyboard help - Esc / ?\n')
             self.chunks.append('d dashboard • v services • i inbox • p connections • / search • n narrow • r reconnect • esc back • q quit'.encode())
         elif value == '\x1b':
-            self.chunks.append(b'Services\nRuntime: ok (API up)')
+            self.chunks.append(b'Service Lasso  operator/v2\nServices\nRuntime: ok (API up)')
         elif value == 'r':
             rows = json.loads(self.observations.read_text())
             rows += [dict(row) for row in rows]
@@ -104,10 +114,11 @@ class Terminal:
 
 class Tests(unittest.TestCase):
     def run_probe(self, **options):
+        mode = options.pop("mode", "compat")
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             observations = root / 'observations.json'
-            observations.write_text(json.dumps([{'method': 'GET', 'pathname': route, 'statusCode': 200} for route in ['/api/health', '/api/services']]))
+            observations.write_text(json.dumps([{'method': 'GET', 'pathname': route, 'statusCode': 200} for route in ['/api/health', '/api/services', '/api/operator/v2/services', '/api/operator/v2/discovery']]))
             clock = Clock()
             terminal = Terminal(clock, observations, **options)
             environment = {}
@@ -120,7 +131,7 @@ class Tests(unittest.TestCase):
             (root / 'proof').mkdir(mode=0o700)
             (root / 'proof' / 'terminal.private.ansi').write_bytes(b'')
             (root / 'proof' / 'result.json').write_bytes(b'')
-            result = module.probe(root / 'tui.exe', {'url': 'http://127.0.0.1:12345', 'token': 'private-token-only'}, root / 'proof', 'compat', observations,
+            result = module.probe(root / 'tui.exe', {'url': 'http://127.0.0.1:12345', 'token': 'private-token-only'}, root / 'proof', mode, observations,
                                   factory=factory, select_fn=selected, clock=clock.now, sleep=clock.sleep)
             self.assertTrue(terminal.fileobj.closed)
             if hasattr(terminal, '_server'):
@@ -128,6 +139,18 @@ class Tests(unittest.TestCase):
             self.assertNotIn('private-token-only', json.dumps(result))
             self.assertTrue(environment['APPDATA'].startswith(str(root / 'proof')))
             return result, terminal
+
+    def test_status_diagnostics_allow_only_known_routes_and_numeric_codes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            observations = pathlib.Path(directory) / 'observations.json'
+            observations.write_text(json.dumps([
+                {'method': 'GET', 'pathname': '/api/operator/v2/discovery', 'statusCode': 401},
+                {'method': 'GET', 'pathname': '/api/operator/v2/services', 'statusCode': 503},
+                {'method': 'GET', 'pathname': '/private-secret', 'statusCode': 200},
+                {'method': 'GET', 'pathname': '/api/operator/v2/services', 'statusCode': 'private-secret'},
+                {'method': 'POST', 'pathname': '/api/operator/v2/services', 'statusCode': 200}, None]))
+            self.assertEqual(module.operator_status_counts(observations),
+                             {'discovery': {'401': 1}, 'services': {'503': 1}})
 
     def test_actual_wait_follows_eof_and_readiness_precedes_first_key(self):
         result, terminal = self.run_probe()
@@ -143,6 +166,43 @@ class Tests(unittest.TestCase):
         self.assertGreaterEqual(terminal.keys[0][1], ready)
         self.assertEqual(terminal.sizes, [(24, 80)])
         self.assertTrue(result['readerJoined'])
+
+    def test_socket_poll_timeouts_retain_original_deadline_and_then_pass(self):
+        result, terminal = self.run_probe(poll_timeouts=4)
+        self.assertEqual(result['status'], 'passed')
+        self.assertEqual(result['failedExpectation'], None)
+        self.assertEqual(terminal.poll_timeouts, 0)
+        self.assertTrue(result['actualOwnedWait'])
+        self.assertTrue(result['readerJoined'])
+
+    def test_continuous_socket_timeouts_do_not_extend_startup_deadline(self):
+        result, terminal = self.run_probe(poll_timeouts=1000)
+        self.assertEqual(result['status'], 'failed')
+        self.assertEqual(result['failedExpectation'], 'startup-visible-marker')
+        self.assertFalse(result['readyBeforeKeys'])
+        self.assertLessEqual(terminal.keys[0][1], 20.1)
+
+    def test_startup_marker_accepts_visible_vt_controls_and_physical_wraps(self):
+        result, _ = self.run_probe(startup_output=b'Runtime: \x1b[32mok (API\r\n up)\x1b[0m\nServices\n')
+        self.assertEqual(result['status'], 'passed')
+        self.assertTrue(result['readyBeforeKeys'])
+
+    def test_v2_wrapped_visible_marker_requires_real_request_observations(self):
+        result, terminal = self.run_probe(mode='v2', startup_output=b'Service \x1b[32mLasso  operator/\r\nv2\x1b[0m \xe2\x97\x8f OBSERVED \xc2\xb7 now')
+        self.assertEqual(result['status'], 'passed')
+        self.assertTrue(result['readyBeforeKeys'])
+        self.assertEqual(sum(key == '\x1b[C' for key, _ in terminal.keys), 4)
+        self.assertTrue(result['helpStateObserved'])
+        self.assertTrue(result['dashboardRestored'])
+
+    def test_missing_startup_fails_with_closed_stage_without_leaking_capture(self):
+        result, _ = self.run_probe(startup_output=b'private-terminal-fixture')
+        self.assertEqual(result['status'], 'failed')
+        self.assertEqual(result['failedExpectation'], 'startup-visible-marker')
+        self.assertEqual(result['reason'], 'RuntimeError')
+        self.assertEqual(result['capturedBytes'], len(b'private-terminal-fixture'))
+        self.assertNotIn('private-terminal-fixture', json.dumps(result))
+        self.assertFalse(result['readyBeforeKeys'])
 
     def test_nonresponsive_quit_is_failed_even_after_forced_exit(self):
         result, terminal = self.run_probe(fail_quit=True)

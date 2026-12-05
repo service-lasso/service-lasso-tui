@@ -1,6 +1,17 @@
 # CLI/TUI ↔ Core connectivity review
 
-Status: review only. This does not declare GA or change runtime behavior.
+Status: **historical (written before Core shipped operator/v2).** Superseded by [`parity-matrix.md`](parity-matrix.md). Resolution of its findings as of GA (2026-12-05):
+
+| Finding | Now |
+|---|---|
+| 1. TUI default API not served by Core | Resolved: Core serves `/api/operator/v2` and the TUI is v2-only (v1 client removed, #78-#82, #161). |
+| 2. CLI and TUI use different lifecycle contracts | Resolved: both use operator/v2 availability, preview, execute, readback and cancel. |
+| 3. CLI exposes a direct lifecycle mutation path | Resolved: the CLI has no `service start|stop|restart`; lifecycle goes through `operator preview|execute`. |
+| 4. Authentication and connection config are split | Open: CLI [#95](https://github.com/service-lasso/service-lasso-cli/issues/95). |
+| 5. Core entry boundary | Resolved: removed in #174. |
+| 6. Cross-client acceptance test | Largely done: Core `scripts/verify-v2-clients.mjs`, `verify-v2-mutable-clients.mjs` and the TUI/CLI real-Core suites. |
+
+The original review follows unchanged for history.
 
 ## Scope
 

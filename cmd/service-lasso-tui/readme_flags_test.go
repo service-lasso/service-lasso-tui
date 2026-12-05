@@ -47,7 +47,7 @@ func TestReadmeDocumentsOnlyDefinedFlags(t *testing.T) {
 			checked++
 		}
 	}
-	for _, name := range []string{"api", "connect", "connections", "profile", "token-env"} {
+	for _, name := range []string{"api", "connect", "connections", "profile", "token-env", "version"} {
 		if !strings.Contains(text, "`--"+name) {
 			t.Errorf("README does not document defined flag --%s", name)
 		}

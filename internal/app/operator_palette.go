@@ -1,0 +1,181 @@
+package app
+
+import (
+	"sort"
+	"strings"
+	"unicode/utf8"
+
+	tea "github.com/charmbracelet/bubbletea"
+)
+
+type operatorPaletteItem struct{ Label, Search, Journey, Service string }
+type operatorPalette struct {
+	Query    string
+	Selected int
+	Items    []operatorPaletteItem
+}
+
+// Subsequence matching permits abbreviated service IDs without inventing actions.
+func paletteScore(query, target string) (int, bool) {
+	wanted, candidate := []rune(strings.ToLower(query)), []rune(strings.ToLower(target))
+	if len(wanted) == 0 {
+		return 0, true
+	}
+	at, score, previous := 0, 0, -1
+	for _, letter := range wanted {
+		for at < len(candidate) && candidate[at] != letter {
+			at++
+		}
+		if at == len(candidate) {
+			return 0, false
+		}
+		if previous < 0 {
+			score += at * 4
+		} else {
+			score += at - previous - 1
+		}
+		previous = at
+		at++
+	}
+	return score, true
+}
+func (p *operatorPalette) matches() []operatorPaletteItem {
+	type ranked struct {
+		item  operatorPaletteItem
+		score int
+	}
+	found := []ranked{}
+	for _, item := range p.Items {
+		if score, ok := paletteScore(p.Query, item.Search); ok {
+			found = append(found, ranked{item, score})
+		}
+	}
+	sort.SliceStable(found, func(i, j int) bool { return found[i].score < found[j].score })
+	items := make([]operatorPaletteItem, len(found))
+	for i, item := range found {
+		items[i] = item.item
+	}
+	return items
+}
+func (m *operatorModel) openPalette() {
+	selected := m.service
+	if m.journey == "overview" && m.focus == 1 && m.pageSelectionCurrent() {
+		rows := m.overviewServices()
+		if m.row >= 0 && m.row < len(rows) {
+			selected = rows[m.row].ServiceID
+		}
+	}
+	p := &operatorPalette{}
+	for _, journey := range operatorViews {
+		service := ""
+		if operatorJourneyNeedsService(journey) {
+			if selected == "" {
+				continue
+			}
+			service = selected
+		}
+		label := "View " + operatorViewLabel(journey)
+		p.Items = append(p.Items, operatorPaletteItem{label, label + " " + journey, journey, service})
+	}
+	seen := map[string]bool{}
+	for _, service := range m.services.Rows {
+		if service.ServiceID == "" || seen[service.ServiceID] {
+			continue
+		}
+		seen[service.ServiceID] = true
+		label := "Service " + service.ServiceID + " · details"
+		p.Items = append(p.Items, operatorPaletteItem{label, service.ServiceID + " " + service.DisplayName, "detail", service.ServiceID})
+	}
+	m.palette = p
+}
+func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
+	p := m.palette
+	// Text batches must never be interpreted as control-key names.
+	if key.Type == tea.KeyRunes {
+		if !key.Alt && utf8.RuneCountInString(p.Query)+len(key.Runes) <= 128 {
+			p.Query += string(key.Runes)
+			p.Selected = 0
+		}
+		return nil
+	}
+	if key.Type == tea.KeySpace {
+		if !key.Alt && utf8.RuneCountInString(p.Query) < 128 {
+			p.Query += " "
+			p.Selected = 0
+		}
+		return nil
+	}
+	switch key.Type {
+	case tea.KeyEsc, tea.KeyCtrlK:
+		m.palette = nil
+	case tea.KeyCtrlC:
+		m.invalidate()
+		return tea.Quit
+	case tea.KeyUp:
+		if p.Selected > 0 {
+			p.Selected--
+		}
+	case tea.KeyDown:
+		if p.Selected+1 < len(p.matches()) {
+			p.Selected++
+		}
+	case tea.KeyBackspace, tea.KeyCtrlH:
+		value := []rune(p.Query)
+		if len(value) > 0 {
+			p.Query = string(value[:len(value)-1])
+			p.Selected = 0
+		}
+	case tea.KeyEnter:
+		items := p.matches()
+		if p.Selected < 0 || p.Selected >= len(items) {
+			return nil
+		}
+		target := items[p.Selected]
+		m.palette = nil
+		m.rememberJourneyPosition()
+		m.invalidate()
+		m.journey, m.service, m.focus = target.Journey, target.Service, 1
+		if target.Journey == "detail" {
+			m.detailTab = 0
+		}
+		m.restoreJourneyPosition()
+		// Only the existing read loader is reachable. No editor/preview/submit call.
+		return m.load(nil)
+	}
+	return nil
+}
+func (m operatorModel) paletteView() string {
+	p := m.palette
+	items := p.matches()
+	lines := []string{"Command palette", "> " + operatorText(p.Query) + "▏", "Views and loaded services · read navigation"}
+	visible := m.height - 5
+	if visible < 1 {
+		visible = 1
+	}
+	if m.height == 0 {
+		visible = 12
+	}
+	start := operatorVisibleStart(p.Selected, len(items), visible)
+	for i := start; i < len(items) && i < start+visible; i++ {
+		marker := "  "
+		if i == p.Selected {
+			marker = "> "
+		}
+		lines = append(lines, marker+operatorText(items[i].Label))
+	}
+	if len(items) == 0 {
+		lines = append(lines, "No matching views or observed services.")
+	}
+	lines = append(lines, "↑↓ select · Enter open · Esc cancel")
+	width := m.width
+	if width < 1 {
+		width = 80
+	}
+	for i := range lines {
+		lines[i] = padLine(lines[i], width)
+	}
+	if m.height > 0 && len(lines) > m.height {
+		lines = lines[:m.height]
+	}
+	return strings.Join(lines, "\n")
+}

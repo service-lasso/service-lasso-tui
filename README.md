@@ -2,6 +2,25 @@
 
 Keyboard-first terminal operator interface for the Service Lasso runtime API.
 
+## Status
+
+The GA release is an early operator TUI: Stack Monitor, service details, logs,
+lifecycle with preview/confirm/readback, and typed Config, Setup, Declared
+Actions, Updates and Removal forms. It does not yet have a command palette,
+themes or terminal attach, and several read views
+(graph, variables, endpoints, history, inbox, queue, audit) show data only when
+Core populates them. See the [parity matrix](docs/parity-matrix.md) for the
+full comparison with the CLI and Service Admin and the prioritised gap list.
+
+On develop, `?` opens contextual keyboard help in read views; `Esc` closes it.
+`Ctrl+K` or `:` opens fuzzy view/service navigation: type to filter, use arrows
+and Enter to open a read view, or Esc to cancel. Services come from the loaded
+service list; the palette never runs an action directly.
+Source and future release builds also support `--version`.
+
+Platforms: Windows x64, Linux x64/arm64, macOS x64/arm64. The binaries are built
+with Go 1.26, which requires **macOS 12 or later**.
+
 ## Run
 
 ```powershell
@@ -15,6 +34,7 @@ The TUI speaks only Core's operator/v2 contract. The command-line flags are:
 
 | Flag | Meaning |
 |---|---|
+| `--version` | Print release version and full commit, then exit without Core or a terminal (`dev` for source builds). |
 | `--api <url>` | Service Lasso runtime API base URL (HTTP or HTTPS). |
 | `--connect` | Confirm a runtime target and log in interactively. Needs a terminal. |
 | `--connections <file>` | Connection profile configuration file. |

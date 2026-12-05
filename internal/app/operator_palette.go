@@ -90,27 +90,42 @@ func (m *operatorModel) openPalette() {
 }
 func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
 	p := m.palette
-	switch key.String() {
-	case "esc", "ctrl+k":
+	// Text batches must never be interpreted as control-key names.
+	if key.Type == tea.KeyRunes {
+		if !key.Alt && utf8.RuneCountInString(p.Query)+len(key.Runes) <= 128 {
+			p.Query += string(key.Runes)
+			p.Selected = 0
+		}
+		return nil
+	}
+	if key.Type == tea.KeySpace {
+		if !key.Alt && utf8.RuneCountInString(p.Query) < 128 {
+			p.Query += " "
+			p.Selected = 0
+		}
+		return nil
+	}
+	switch key.Type {
+	case tea.KeyEsc, tea.KeyCtrlK:
 		m.palette = nil
-	case "ctrl+c":
+	case tea.KeyCtrlC:
 		m.invalidate()
 		return tea.Quit
-	case "up":
+	case tea.KeyUp:
 		if p.Selected > 0 {
 			p.Selected--
 		}
-	case "down":
+	case tea.KeyDown:
 		if p.Selected+1 < len(p.matches()) {
 			p.Selected++
 		}
-	case "backspace", "ctrl+h":
+	case tea.KeyBackspace, tea.KeyCtrlH:
 		value := []rune(p.Query)
 		if len(value) > 0 {
 			p.Query = string(value[:len(value)-1])
 			p.Selected = 0
 		}
-	case "enter":
+	case tea.KeyEnter:
 		items := p.matches()
 		if p.Selected < 0 || p.Selected >= len(items) {
 			return nil
@@ -126,14 +141,6 @@ func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
 		m.restoreJourneyPosition()
 		// Only the existing read loader is reachable. No editor/preview/submit call.
 		return m.load(nil)
-	default:
-		if key.Type == tea.KeyRunes && utf8.RuneCountInString(p.Query)+len(key.Runes) <= 128 {
-			p.Query += string(key.Runes)
-			p.Selected = 0
-		} else if key.Type == tea.KeySpace && !key.Alt && utf8.RuneCountInString(p.Query) < 128 {
-			p.Query += " "
-			p.Selected = 0
-		}
 	}
 	return nil
 }

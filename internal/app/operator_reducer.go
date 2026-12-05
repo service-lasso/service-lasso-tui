@@ -457,7 +457,7 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			cmd := m.editKey(msg)
 			return m, cmd
 		}
-		if msg.String() == "ctrl+k" || msg.String() == ":" {
+		if msg.Type == tea.KeyCtrlK || msg.Type == tea.KeyRunes && !msg.Alt && string(msg.Runes) == ":" {
 			m.openPalette()
 			return m, nil
 		}

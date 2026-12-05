@@ -137,3 +137,20 @@ func TestPaletteKeyboardSelectionAndUnicodeEditing(t *testing.T) {
 		t.Fatal("backspace split Unicode query")
 	}
 }
+
+func TestPalettePastedKeyNamesRemainQueryText(t *testing.T) {
+	for _, text := range []string{"enter", "up", "esc", "ctrl+k", "q", "a", "y"} {
+		m := stackFixture()
+		m.openPalette()
+		next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(text)})
+		m = next.(operatorModel)
+		if cmd != nil || m.palette == nil || m.palette.Query != text || m.journey != "overview" {
+			t.Fatalf("pasted %q became a command", text)
+		}
+	}
+	m := stackFixture()
+	m = paletteType(m, "ctrl+k")
+	if m.palette != nil {
+		t.Fatal("pasted key name opened palette")
+	}
+}

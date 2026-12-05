@@ -315,7 +315,8 @@ def main():
             raise RuntimeError('Non-cancellable operation was not active')
         before = cancellation_count()
         offset = len(decoded)
-        key(b'cy')
+        key(b'c')
+        key(b'y')
         get_document('/fixture/finish-setup', method='POST')
         wait(lambda: 'setup_step_run succeeded/' in frame(offset), 20)
         if 'Cancel operation?' in frame(offset) or cancellation_count() != before or cancellation_audit(operation['operationId']):

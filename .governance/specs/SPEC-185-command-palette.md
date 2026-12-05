@@ -1,0 +1,17 @@
+# SPEC-185: Read navigation command palette
+
+Issue #185, parent #159; extends SPEC-001 KRT-002 after #184.
+
+- PAL-1: Ctrl+K or `:` opens a keyboard-only fuzzy subsequence list of real
+  views and observed service IDs. Typing filters, arrows select, Enter opens
+  the selected read destination, Esc cancels without changing the current view.
+  Service jumps open details; service-scoped views require a selected service.
+- PAL-2: the palette contains navigation only. It never creates an action draft,
+  preview or execution request. Existing lifecycle availability, preview and
+  confirmation remain mandatory. Literal editor/search input keeps `:` as text.
+- PAL-3: targets are frozen when opening; labels and query are escaped and
+  bounded at the terminal boundary. Empty results and narrow/short terminals
+  remain usable. Help and footers advertise the implemented shortcut.
+- PAL-4: reducer proofs cover both open keys, fuzzy matching, view/service jumps,
+  cancellation, empty results and mutation suppression. Ordinary POSIX real-Core
+  E2E opens the palette, selects a view and observes its actual GET.

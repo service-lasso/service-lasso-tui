@@ -423,6 +423,10 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case operatorPinnedReleaseResult:
 		return m.acceptPinnedRelease(msg)
 	case tea.KeyMsg:
+		if m.palette != nil {
+			cmd := m.paletteKey(msg)
+			return m, cmd
+		}
 		if m.helpOpen {
 			switch msg.String() {
 			case "esc", "?":
@@ -452,6 +456,10 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if !m.draft.Sent && !m.draft.Retired && (m.draft.Dirty || m.draft.Preview != nil) {
 			cmd := m.editKey(msg)
 			return m, cmd
+		}
+		if msg.String() == "ctrl+k" || msg.String() == ":" {
+			m.openPalette()
+			return m, nil
 		}
 		if msg.String() == "?" {
 			m.helpOpen = true

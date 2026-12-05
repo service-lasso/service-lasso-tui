@@ -13,6 +13,9 @@ Core populates them. See the [parity matrix](docs/parity-matrix.md) for the
 full comparison with the CLI and Service Admin and the prioritised gap list.
 
 On develop, `?` opens contextual keyboard help in read views; `Esc` closes it.
+`Ctrl+K` or `:` opens fuzzy view/service navigation: type to filter, use arrows
+and Enter to open a read view, or Esc to cancel. Services come from the loaded
+service list; the palette never runs an action directly.
 Source and future release builds also support `--version`.
 
 Platforms: Windows x64, Linux x64/arm64, macOS x64/arm64. The binaries are built

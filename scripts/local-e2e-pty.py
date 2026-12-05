@@ -67,7 +67,7 @@ def probe(binary, connection, output, mode, observations=None):
         events.append({'resize': [width, height], 'atSeconds': time.monotonic() - started})
 
     failure = None
-    ready, help_state, dashboard_returned = False, None, None
+    ready, help_state, dashboard_returned, palette_opened, palette_navigated = False, None, None, None, None
     q_at = None
     try:
         resize(120, 32)
@@ -102,6 +102,15 @@ def probe(binary, connection, output, mode, observations=None):
             key(b'\x1b')
             wait_for(lambda: b'Service Lasso' in data[before:], 3)
             dashboard_returned = True
+            before = len(data)
+            key(b':')
+            wait_for(lambda: b'Command palette' in data[before:], 3)
+            palette_opened = True
+            prior_graph = sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads())
+            key(b'gph')
+            key(b'\r')
+            wait_for(lambda: sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) > prior_graph, 10)
+            palette_navigated = True
         if mode == 'compat':
             before = len(data)
             key(b'?')
@@ -167,6 +176,7 @@ def probe(binary, connection, output, mode, observations=None):
         'captureOverflow': overflow, 'reason': failure,
         'apiUnavailable': unavailable, 'readyBeforeKeys': ready,
         'helpStateObserved': help_state, 'dashboardRestored': dashboard_returned,
+        'paletteOpened': palette_opened, 'paletteNavigationReadObserved': palette_navigated,
         'exitCode': os.waitstatus_to_exitcode(status) if reaped else None, 'interruptedForCleanup': interrupted,
         'actualWaitpid': reaped, 'forcedCleanup': forced, 'unresolvedPID': None if reaped else pid, 'tokenLeaked': leaked, 'events': events,
         'qToReapSeconds': reaped_at - q_at if reaped and q_at is not None else None}

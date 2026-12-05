@@ -10,6 +10,7 @@ import os
 import pathlib
 import platform
 import select
+import socket
 import re
 import sys
 import stat
@@ -125,6 +126,10 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
                 chunk = process.fileobj.recv(65536)
                 if not chunk:
                     raise EOFError()
+            except (socket.timeout, BlockingIOError):
+                # Readiness from select can race a socket poll. Keep the same
+                # expectation deadline; this is neither EOF nor completion.
+                continue
             except EOFError:
                 # EOF can precede owned process exit; retain the original deadline.
                 events.append({'streamEOFAtSeconds': clock() - started})
@@ -135,7 +140,11 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
             else:
                 data.extend(chunk)
 
-    def wait_for(predicate, seconds):
+    expectation = None
+
+    def wait_for(predicate, seconds, label):
+        nonlocal expectation
+        expectation = label
         deadline = clock() + seconds
         while not reaped and not predicate() and clock() < deadline:
             collect(min(deadline, clock() + .05))
@@ -161,7 +170,7 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
     try:
         process.fileobj.settimeout(.1)
         marker = b'Runtime: ok (API up)' if mode == 'compat' else b'Service Lasso  operator/v2'
-        wait_for(lambda: marker in data, 20)
+        wait_for(lambda: marker in terminal_text(data), 20, "startup-visible-marker")
         if mode == 'v2':
             def operator_reads():
                 try:
@@ -169,34 +178,35 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
                 except (OSError, ValueError):
                     return []
                 return [row for row in rows if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
-            wait_for(lambda: len(operator_reads()) >= 1, 10)
+            wait_for(lambda: len(operator_reads()) >= 1, 10, "initial-operator-read")
             key('\x1b[C')
-            wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10)
+            wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
             for suffix in ['/inbox', '/queue', '/audit']:
                 key('\x1b[C')
-                wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10)
+                wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10, suffix[1:] + '-read')
         ready = True
         events.append({'readyAtSeconds': clock() - started, 'inputMode': 'ConPTY',
                        'posixICANONApplicable': False})
         if mode == 'compat':
             before = len(data)
             key('?')
-            wait_for(lambda: all(phrase in terminal_text(data[before:]) for phrase in [b'n narrow', b'esc back']), 3)
+            wait_for(lambda: all(phrase in terminal_text(data[before:]) for phrase in [b'n narrow', b'esc back']), 3, 'help-visible')
             help_state = True
             before = len(data)
             key('\x1b')
-            wait_for(lambda: b'Services' in data[before:], 3)
+            wait_for(lambda: b'Services' in terminal_text(data[before:]), 3, 'dashboard-restored')
             dashboard_returned = True
             for value in ['n', 'n', 'j', 'k']:
                 key(value)
                 collect(clock() + .15)
-            wait_for(lambda: counts() is not None and all(value > 0 for value in counts()), 3)
+            wait_for(lambda: counts() is not None and all(value > 0 for value in counts()), 3, 'initial-compat-reads')
             prior = counts()
             if prior is None:
                 raise RuntimeError('request snapshot changed')
             key('r')
-            wait_for(lambda: counts() is not None and all(after > before for after, before in zip(counts(), prior)), 8)
+            wait_for(lambda: counts() is not None and all(after > before for after, before in zip(counts(), prior)), 8, 'reconnect-reads')
             events.append({'reconnectReadCountsBefore': prior, 'reconnectReadCountsAfter': counts()})
+        expectation = 'resize-and-quit'
         process.setwinsize(24, 80)
         events.append({'resize': [80, 24], 'atSeconds': clock() - started})
         collect(clock() + .2)
@@ -261,7 +271,8 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
     leaked = connection['token'].encode() in data or connection['token'].encode() in terminal_text(data)
     result = {'schemaVersion': 1, 'stage': 'terminal', 'mode': mode, 'transport': 'ConPTY',
               'status': 'failed' if failure or overflow or leaked or not reaped or status != 0 or forced else 'passed',
-              'reason': failure,
+              'reason': failure, 'failedExpectation': expectation if failure else None,
+              'capturedBytes': len(data),
               'apiUnavailable': b'404 Not Found' in data, 'readyBeforeKeys': ready,
               'helpStateObserved': help_state, 'dashboardRestored': dashboard_returned,
               'actualOwnedWait': reaped, 'readerCancellation': reader_cancel, 'socketCleanup': sockets_closed, 'readerJoined': reader_joined, 'exitCode': status, 'forcedCleanup': forced,

@@ -34,12 +34,20 @@ test('actual synthetic terminal waits readiness and reaps after stream EOF befor
 import os,sys,time,tty,json
 observations=${JSON.stringify(observations)}
 routes=iter(['/graph','/inbox','/queue','/audit'])
+help_open=False
 tty.setraw(0)
 time.sleep(.25)
 print('Service Lasso  operator/v2\\nError: 404 Not Found',flush=True)
 while True:
  b=os.read(0,1)
+ if b==b'?':
+  help_open=True
+  print('Keyboard help - Esc / ?',flush=True)
  if b==bytes([27]):
+  if help_open:
+   help_open=False
+   print('Service Lasso  operator/v2',flush=True)
+   continue
   if os.read(0,1)+os.read(0,1)!=b'[C':raise RuntimeError('unexpected synthetic key')
   route=next(routes)
   with open(observations) as source:rows=json.load(source)
@@ -55,7 +63,7 @@ while True:
   const exit=await new Promise((resolve,reject)=>{const child=spawn(process.env.TUI_E2E_TEST_PYTHON??(process.platform==='win32'?'python':'python3'),['-B',driver,'--binary',executable,'--connection-file',connection,'--output',output,'--mode','v2','--observations',observations],{stdio:['ignore','pipe','pipe']});child.on('error',reject);child.on('close',resolve);});
   assert.equal(exit,0);assert.deepEqual(JSON.parse(await readFile(observations)).map(row=>row.pathname),['/api/operator/v2/services','/api/operator/v2/graph','/api/operator/v2/inbox','/api/operator/v2/queue','/api/operator/v2/audit']);const result=JSON.parse(await readFile(path.join(output,'result.json')));
   assert.equal(result.status,'passed');assert.equal(result.reason,null);assert.equal(result.exitCode,0);assert.equal(result.actualWaitpid,true);assert.equal(result.interruptedForCleanup,false);
-  assert.equal(result.readyBeforeKeys,true);assert.equal(result.tokenLeaked,false);assert.ok(result.qToReapSeconds>=.2);assert.ok(result.qToReapSeconds<2);
+  assert.equal(result.helpStateObserved,true);assert.equal(result.dashboardRestored,true);assert.equal(result.readyBeforeKeys,true);assert.equal(result.tokenLeaked,false);assert.ok(result.qToReapSeconds>=.2);assert.ok(result.qToReapSeconds<2);
   const ready=result.events.find(row=>Object.hasOwn(row,'readyAtSeconds'));const key=result.events.find(row=>row.key==='q');assert.ok(key.atSeconds>=ready.readyAtSeconds);
  }finally{await rm(root,{recursive:true});}
 });

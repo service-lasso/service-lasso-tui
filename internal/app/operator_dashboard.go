@@ -49,11 +49,11 @@ func (m operatorModel) dashboardHeader() string {
 
 func (m operatorModel) dashboardSidebar(width, height int) []string {
 	items := []struct{ label, journey string }{
-		{"Dashboard", "overview"}, {"Services", "overview"}, {"Dependencies", "graph"},
-		{"Logs", "logs"}, {"Inbox", "inbox"}, {"Lifecycle", "lifecycle"}, {"Runtime", "detail"},
-		{"Installed", "detail"}, {"Variables", "variables"}, {"Network", "endpoints"},
-		{"Security", "metadata"}, {"Settings", "metadata"}, {"Help Center", "overview"},
+		{"Dashboard", "overview"}, {"Service details", "detail"}, {"Dependencies", "graph"},
+		{"Logs", "logs"}, {"Inbox", "inbox"}, {"Lifecycle", "lifecycle"},
+		{"Variables", "variables"}, {"Endpoints", "endpoints"}, {"Metadata", "metadata"},
 	}
+
 	lines := []string{dashboardMeta.Render(" SERVICE ADMIN"), ""}
 	selected := -1
 	for i, item := range items {
@@ -268,7 +268,7 @@ func (m operatorModel) dashboardView() string {
 	for i := 0; i < bodyHeight; i++ {
 		out = append(out, padLine(sidebar[i], sidebarWidth)+" "+padLine(main[i], mainWidth))
 	}
-	footer := " ←/→ views   ↑/↓ select   enter open   r refresh   / filter   ? help   q quit"
+	footer := " ←/→ views   ↑/↓ select   enter open   r refresh   f filter   ? help   q quit"
 	out = append(out, dashboardBar.Render(padLine(footer, m.width)))
 	return strings.Join(out, "\n")
 }

@@ -423,6 +423,16 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case operatorPinnedReleaseResult:
 		return m.acceptPinnedRelease(msg)
 	case tea.KeyMsg:
+		if m.helpOpen {
+			switch msg.String() {
+			case "esc", "?":
+				m.helpOpen = false
+			case "ctrl+c":
+				m.invalidate()
+				return m, tea.Quit
+			}
+			return m, nil
+		}
 		if m.pinnedRelease != nil {
 			return m.pinnedReleaseKey(msg)
 		}
@@ -442,6 +452,10 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if !m.draft.Sent && !m.draft.Retired && (m.draft.Dirty || m.draft.Preview != nil) {
 			cmd := m.editKey(msg)
 			return m, cmd
+		}
+		if msg.String() == "?" {
+			m.helpOpen = true
+			return m, nil
 		}
 		if m.declaredReadReview {
 			if !m.declaredInspectionCurrent() {

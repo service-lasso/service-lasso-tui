@@ -37,3 +37,10 @@ managed service and is never autostarted.
   builds (`go run`) print `dev`. Stable and candidate release builds inject
   both values via linker flags; matching-host CI smokes the stamped executable
   without a terminal and verifies the exact output.
+
+- KRT-009 Help (#184): in read navigation, `?` opens a modal keymap for
+  the current view and focus; Esc closes without changing the selection, draft
+  or operation. Modal keys cannot navigate or dispatch mutations. Literal
+  editor/search input retains `?` as text. Footers advertise actual shortcuts;
+  sidebar labels name real journeys, with unsupported placeholders removed.
+  Reducer tests and ordinary real-Core terminal E2E open and close help.

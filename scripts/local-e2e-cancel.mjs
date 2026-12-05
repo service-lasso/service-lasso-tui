@@ -4,7 +4,14 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const releasePath = '/repos/service-lasso/cancel-fixture/releases/latest';
+const updateExecutionPath = '/api/operator/v2/services/operator-cancel/execute';
 const cancelPath = /^\/api\/operator\/v2\/operations\/([^/]+)\/cancel$/;
+
+function answerRelease(res) {
+  res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
+    tag_name: '2026.12.3-test', assets: [{ name: 'cancel.zip' }],
+  }));
+}
 
 async function listen(server) {
   server.listen(0, '127.0.0.1');
@@ -23,10 +30,16 @@ async function close(server) {
 export async function startCancelFixture(backendRoot, connection, privacy) {
   const { createPrivateDirectory, writePrivateFile } = privacy;
   const metadata = [];
+  let holdNextCheck = false;
   let setupResponse;
   const cancellations = [];
   const release = createServer((req, res) => {
     if (req.url === releasePath && req.method === 'GET') {
+      if (!holdNextCheck) {
+        answerRelease(res);
+        return;
+      }
+      holdNextCheck = false;
       const read = { finished: false, aborted: false, res };
       res.once('close', () => { read.aborted = !read.finished; });
       metadata.push(read);
@@ -62,15 +75,14 @@ export async function startCancelFixture(backendRoot, connection, privacy) {
         const second = metadata[1];
         if (!second || second.aborted || second.finished) throw new Error('Second check was not held');
         second.finished = true;
-        second.res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
-          tag_name: '2026.12.3-test', assets: [{ name: 'cancel.zip' }],
-        }));
+        answerRelease(second.res);
         const deadline = Date.now() + 10000;
         while (!(await readOperation('/api/operator/v2/operations/' + match[1])).outcome) {
           if (Date.now() >= deadline) throw new Error('Held Core operation did not settle');
           await delay(40);
         }
       }
+      if (req.method === 'POST' && req.url === updateExecutionPath) holdNextCheck = true;
       const forwarded = relayRequest({
         hostname: backend.hostname, port: backend.port, method: req.method, path: req.url,
         headers: { ...req.headers, host: backend.host }, timeout: 30000,

@@ -65,3 +65,8 @@ updated favorite row. The proof begins each wait after the corresponding
 input, forces a full redraw when the row is already rendered, and preserves
 zero PATCH before confirmation and exactly one PATCH after it. Closed step
 names identify any failing wait without publishing raw terminal data.
+
+KRT-159F also budgets the isolated Core fixture for all sequential terminal
+modes and one allowance for setup and cleanup, within its ten-minute maximum.
+Individual terminal and readiness waits remain bounded. Publish only the
+closed fixture-deadline reason if the controller expires.

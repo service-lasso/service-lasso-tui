@@ -9,7 +9,8 @@ import {parseOptions,validateConnection,suitePassed,assertSourceReceipt,assertSe
 test('all requires both current v2 terminal and form journeys',()=>{
  assert.equal(suitePassed('all',[{mode:'compat',status:'passed'},{mode:'v2',status:'blocked'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'}]),false);
- assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'}]),true);
+ assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'}]),false);
+ assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'}]),true);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'failed'}]),false);
  assert.equal(suitePassed('v2',[{mode:'v2',status:'blocked'}]),false);
 });

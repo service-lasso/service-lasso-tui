@@ -2,13 +2,14 @@
 // Ordinary source/backend E2E. Never a native profile or publication receipt.
 import {spawn,spawnSync} from 'node:child_process';
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
-import {mkdtemp, mkdir, readFile, writeFile, stat, lstat, realpath} from 'node:fs/promises';
+import {mkdtemp, mkdir, readFile, writeFile, stat, lstat, realpath, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createInterface} from 'node:readline';
 import {seedOperatorForms, verifyOperatorForms} from './local-e2e-forms.mjs';
+import {startCancelFixture} from './local-e2e-cancel.mjs';
 
 export function parseOptions(argv) {
   const options={};
@@ -26,7 +27,8 @@ export async function validateConnection(file,verifyPrivacy) {
   if(url.protocol!=='http:'||url.hostname!=='127.0.0.1'||url.username||url.password||url.search||url.hash||url.pathname!=='/'||typeof value.token!=='string'||value.token.length<24)throw new Error('invalid isolated backend connection');
   return value;
 }
-export function suitePassed(suite,results){return (suite==='v2'?['v2']:suite==='all'?['v2','forms']:[]).length>0 && (suite==='v2'?['v2']:['v2','forms']).every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
+const suiteModes = {v2: ['v2'], all: ['v2', 'forms', 'cancel']};
+export function suitePassed(suite,results){return (suiteModes[suite] ?? []).length>0 && suiteModes[suite].every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
 function digest(bytes){return createHash('sha256').update(bytes).digest('hex');}
 export function assertSourceReceipt(receipt,revision){
  const hex=x=>/^[a-f0-9]{64}$/.test(x??'');
@@ -121,7 +123,7 @@ export async function run(options){
     if(identities[0].status!==200||identities[0].kind!=='local-token'||identities[0].authenticated!==true||identities[0].configured!==true||identities[1].kind==='local-token')throw new Error('token identity expectation failed');
     stages.push({stage:'token-identity',status:'passed',validKind:identities[0].kind,invalidKind:identities[1].kind??'denied'});
     stages.push({stage:'permission-denial',status:'blocked',reason:'guarded OAuth lifecycle fixture required; loopback local-root fallback is not access denial'});
-    const modes=options.suite==='all'?['v2','forms']:['v2'];
+    const modes=suiteModes[options.suite];
     if(options.suite==='all') {
       try { await seedOperatorForms(backendOutput,connection,privacyModule); }
       catch(error) {
@@ -132,11 +134,26 @@ export async function run(options){
       stages.push(await verifyOperatorForms(connection));
     }
     for(const mode of modes){
-      if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of ['terminal.private.ansi','result.json'])await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
-      try{await runCommand([python,'-B',path.join(repo,mode==='forms'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',connectionFile,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json')],{cwd:repo,env,timeout:120000,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
-      if(process.platform==='win32'){for(const name of ['terminal.private.ansi','result.json'])await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
-      const result=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));stages.push(result);
-      if(mode==='forms' && result.status==='passed' && (await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');
+      let cancelFixture, modeConnection = connectionFile;
+      if (mode === 'cancel') {
+        cancelFixture = await startCancelFixture(backendOutput, connection, privacyModule);
+        modeConnection = path.join(output, 'cancel-connection.private.json');
+      }
+      try {
+        if (cancelFixture) await privacyModule.writePrivateJsonFile(modeConnection, { ...connection, url: cancelFixture.url });
+        if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of ['terminal.private.ansi','result.json'])await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
+        try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json')],{cwd:repo,env,timeout:120000,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
+        if(process.platform==='win32'){for(const name of ['terminal.private.ansi','result.json'])await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
+        const {screenTail, ...result}=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));
+        stages.push(result);
+        if(mode==='forms' && result.status==='passed' && (await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');
+        if (cancelFixture && result.status === 'passed') cancelFixture.verify();
+      } finally {
+        if (cancelFixture) {
+          await cancelFixture.stop();
+          await rm(modeConnection, {force: true});
+        }
+      }
     }
     summary.status=stages.some(row=>row.status==='failed')?'failed':suitePassed(options.suite,stages)?'passed':'blocked';
   }catch{summary.status='failed';summary.reason='stage-failed-see-private-evidence';}

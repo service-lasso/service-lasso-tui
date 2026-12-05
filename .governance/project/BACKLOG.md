@@ -17,7 +17,7 @@ Parent tracker: #159.
 
 ## Open, in priority order
 
-1. Core: populate the empty operator/v2 projections (graph, variables, endpoints, health history, history, inbox, queue, audit): service-lasso#2065.
+1. Real TUI projection rows and favorite CAS: #159 → SPEC-001 KRT-010, using Core service-lasso#2065.
 2. `--version` flag: #183 → SPEC-001 KRT-008 (implemented; PR #194 verifies source and stamped binaries).
 3. `?` help overlay and sidebar placeholder clean-up: #184 → SPEC-001 KRT-009.
 4. Command palette: #185 → SPEC-185 PAL-1..4.

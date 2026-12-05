@@ -3,6 +3,7 @@
 Last reviewed 2026-12-05 (Australia/Melbourne) against TUI `2026.12.4-e107d21`
 (GA), CLI `2026.12.4-5ecd827` (GA), Core `2026.12.4-3362a42` (GA) and
 `lasso-serviceadmin` `1.0.0-rc.1` (`develop` dd4aa4b). Parent tracker: #159.
+Projection rows below include the 2026-12-06 development verification.
 
 This is the single place to see what each client can do against Core. It
 supersedes the "nothing is implemented" banner in
@@ -10,24 +11,16 @@ supersedes the "nothing is implemented" banner in
 the design reference (screen map, mockups, keymap).
 
 **Legend:** Done = shipped and exercised against a real Core or covered by tests ·
-Partial = shipped but limited, or the client side is done and Core returns no
-data · Missing = not built · n/a = not meant for that client.
+Partial = shipped with limitations · Missing = not built · n/a = not meant for
+that client. Development results name their Core revision.
 
-## The most important finding
+## Live operator reads on develop
 
-Core's operator/v2 contract advertises `graph`, `variables`, `endpoints`,
-`health_history`, `inbox`, `queue` and `audit` in discovery, but
-`service-lasso/src/server/index.ts` answers all of them (and `history`) with
-`buildOperatorV2EmptyPage()`, and `services/{id}/meta` always reports
-`favorite: false`. The TUI has a view for each (`operatorViews` in
-`internal/app/operator_reducer.go`), so those screens exist but can only show
-"empty" until Core populates them: Core
-[#2065](https://github.com/service-lasso/service-lasso/issues/2065). Rows
-below marked "Partial (Core empty)" are this case.
-
-Real v2 data today: discovery, services, detail, `stack-runtime`,
-`health-check-samples`, `logs`, the five forms, lifecycle availability,
-preview, execute, operation readback and cancel, and reconciliation context.
+Core `b637eee9491b97f968c0c1d76e572b8a783632ba` supplies records for Graph,
+Variables, Endpoints, Health History, History, Inbox, Queue and Audit. The
+ordinary terminal suite opens each view, reads through the real Core router,
+and observes a rendered row. It also makes one confirmed favorite change and
+verifies it by reading the API and refreshing the screen. [Core #2065](https://github.com/service-lasso/service-lasso/issues/2065) and [TUI #159](https://github.com/service-lasso/service-lasso-tui/issues/159).
 
 ## Matrix
 
@@ -48,14 +41,14 @@ preview, execute, operation readback and cancel, and reconciliation context.
 | Fleet dashboard / Stack Monitor | Done | Done: themed Stack, check charts, uptime, restarts, incidents | Missing | v2 `stack-runtime`, `health-check-samples` | `internal/app/operator_home.go`, `operator_checks.go`; PRs #113-#144; Core #1973 |
 | Service list, filter, paging, favorites filter | Done | Done (`f`, `n`, `F`) | Done: `operator services`, `service list` | v2 `services` | `operator_filters.go`, `operator_pages.go`; CLI `src/index.ts` |
 | Service detail | Done | Done | Done: `operator detail` | v2 `services/{id}` | `operator_service_details_view.go`, SPEC-152 |
-| Dependency graph | Done | Partial (Core empty) | Missing | v2 `graph` (empty page) | `operator_dashboard.go` graph view; Core [#2065](https://github.com/service-lasso/service-lasso/issues/2065) |
-| Variables, endpoints / network / routes | Done | Partial (Core empty) | Missing | v2 `variables`, `endpoints` (empty); v1 `/api/variables`, `/api/network` | Core #2065 |
-| Health and health history | Done | Partial: check samples real; Health view empty | Missing | v2 `health-history` (empty) | Core #2065 |
-| History, inbox, queue, audit | Done | Partial (Core empty) | Missing | v2 `history`, `inbox`, `queue`, `audit` (empty); v1 `/api/operator/inbox`, `/api/audit` exist | Core #2065; Core #1544 (CLI inbox contract) |
+| Dependency graph | Done | Development E2E shows a declared edge | Missing | v2 `graph` | Core #2065, TUI #159 |
+| Variables, endpoints / network / routes | Done | Development E2E shows resolution and endpoint rows | Missing | v2 `variables`, `endpoints`; v1 `/api/variables`, `/api/network` | Core #2065, TUI #159 |
+| Health and health history | Done | Check samples and development E2E transition history | Missing | v2 `health-check-samples`, `health-history` | Core #2065, TUI #159 |
+| History, inbox, queue, audit | Done | Development E2E renders rows from each route | Missing | v2 `history`, `inbox`, `queue`, `audit` | Core #2065, TUI #159 |
 | Logs: read, search, stream | Done | Done (`l`, `/`, `f`, `n`) | Missing | v2 `logs` (real, `service:diagnose`) | `operator_logs_view.go`, `operator_log_search.go`, `docs/operator-log-search.md`; CLI [#93](https://github.com/service-lasso/service-lasso-cli/issues/93) |
 | Telemetry, metrics | Done | Partial (Stack tiles only) | Missing | v1 `/api/telemetry`, `/api/metrics` | TUI [#190](https://github.com/service-lasso/service-lasso-tui/issues/190); Core #1973 |
 | Security, MCP, Installed, Routes screens | Done | Missing (unsupported sidebar placeholders removed on develop) | Missing | v1 `/api/security`, `/api/mcp` | TUI [#184](https://github.com/service-lasso/service-lasso-tui/issues/184), [#190](https://github.com/service-lasso/service-lasso-tui/issues/190) |
-| Favorites / layout metadata | Done | Partial: client with CAS; Core meta is a stub | Missing | v2 `meta` (always `favorite:false`) | `docs/operator-metadata.md`; Core #2065 |
+| Favorites / layout metadata | Done | Development E2E confirms favorite and reads it back | Missing | v2 `meta`, scoped CAS through discovery | `docs/operator-metadata.md`; Core #2065, TUI #159 |
 
 ### Lifecycle and guarded writes
 
@@ -111,23 +104,20 @@ reading `instance inspect` identity and capability detail.
 
 ## Prioritised gaps
 
-1. **Core**: populate or stop advertising the empty v2 projections. Without it
-   the TUI Graph, Variables, Endpoints, Health, History, Inbox, Queue and Audit
-   screens cannot show data. Core [#2065](https://github.com/service-lasso/service-lasso/issues/2065).
-2. **TUI honesty and basics** (small): `--version` [#183](https://github.com/service-lasso/service-lasso-tui/issues/183);
+1. **TUI basics**: release `--version` [#183](https://github.com/service-lasso/service-lasso-tui/issues/183);
    `?` help overlay and sidebar clean-up [#184](https://github.com/service-lasso/service-lasso-tui/issues/184).
-3. **TUI navigation**: command palette [#185](https://github.com/service-lasso/service-lasso-tui/issues/185).
-4. **Test coverage**: lifecycle cancel E2E [#186](https://github.com/service-lasso/service-lasso-tui/issues/186);
+2. **TUI navigation**: command palette [#185](https://github.com/service-lasso/service-lasso-tui/issues/185).
+3. **Test coverage**: lifecycle cancel E2E [#186](https://github.com/service-lasso/service-lasso-tui/issues/186);
    stabilise Windows ConPTY [#187](https://github.com/service-lasso/service-lasso-tui/issues/187).
-5. **CLI parity with Core v2**: one-step lifecycle and `--wait` [#92](https://github.com/service-lasso/service-lasso-cli/issues/92);
+4. **CLI parity with Core v2**: one-step lifecycle and `--wait` [#92](https://github.com/service-lasso/service-lasso-cli/issues/92);
    read commands (logs, forms, graph, stack-runtime) [#93](https://github.com/service-lasso/service-lasso-cli/issues/93);
    portable `--version` [#94](https://github.com/service-lasso/service-lasso-cli/issues/94);
    shared profiles [#95](https://github.com/service-lasso/service-lasso-cli/issues/95).
-6. **TUI appearance**: themes and high contrast [#188](https://github.com/service-lasso/service-lasso-tui/issues/188).
-7. **Admin parity screens**: Security, MCP, Telemetry, Network, Installed [#190](https://github.com/service-lasso/service-lasso-tui/issues/190);
+5. **TUI appearance**: themes and high contrast [#188](https://github.com/service-lasso/service-lasso-tui/issues/188).
+6. **Admin parity screens**: Security, MCP, Telemetry, Network, Installed [#190](https://github.com/service-lasso/service-lasso-tui/issues/190);
    fleet actions and recovery [#191](https://github.com/service-lasso/service-lasso-tui/issues/191);
    terminal attach [#189](https://github.com/service-lasso/service-lasso-tui/issues/189).
-8. **Phase 4**: Secrets Broker read-only, catalog install, instance picker [#192](https://github.com/service-lasso/service-lasso-tui/issues/192).
+7. **Later parity**: Secrets Broker read-only, catalog install, instance picker [#192](https://github.com/service-lasso/service-lasso-tui/issues/192).
 
 ## Out of scope for the TUI
 

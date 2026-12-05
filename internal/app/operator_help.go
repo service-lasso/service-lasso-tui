@@ -17,17 +17,30 @@ func (m operatorModel) operatorHelpView() string {
 	} else {
 		switch m.journey {
 		case "overview":
-			lines = append(lines, "Enter  Inspect selected service", "a  Open lifecycle actions", "f  Cycle filter · F  Favorites", "Space  Pause/resume stack refresh")
-		case "detail":
-			lines = append(lines, "1/2/3  Detail tabs", "a  Lifecycle actions · l  Logs", "Enter/e  Inspect or edit selected row")
-		case "logs":
-			lines = append(lines, "f  Cycle stream · /  Search", "n  Next page · g  Return to stack")
-		default:
-			lines = append(lines, "Enter/e  Inspect or edit selected row", "f  Cycle available filter · n  Next page")
-			if operatorJourneyNeedsService(m.journey) {
-				lines = append(lines, "g  Return to stack")
+			lines = append(lines, "Enter  Inspect selected service", "a  Open lifecycle actions", "F  Favorites filter")
+			if m.operation == nil {
+				lines = append(lines, "Space  Pause/resume stack refresh")
 			}
+		case "detail":
+			lines = append(lines, "1/2/3  Detail tabs", "a  Lifecycle actions · l  Logs")
+			if m.pinnedReleaseRow() {
+				lines = append(lines, "Enter/e  Open pinned release")
+			}
+		case "logs":
+			lines = append(lines, "/  Search logs")
+		case "lifecycle", "config", "setup", "declared_actions", "updates", "removal", "metadata", "inbox", "queue":
+			lines = append(lines, "Enter/e  Inspect or edit available selected row")
 		}
+		if len(operatorFilterValues(m.journey)) > 1 {
+			lines = append(lines, "f  Cycle filter")
+		}
+		if operatorPagedJourney(m.journey) {
+			lines = append(lines, "n  Next page when available")
+		}
+		if operatorJourneyNeedsService(m.journey) {
+			lines = append(lines, "g  Return to stack")
+		}
+
 	}
 	if m.operation != nil {
 		lines = append(lines, "c  Cancel only when Core advertises cancellation", "x  Clear only a settled operation")

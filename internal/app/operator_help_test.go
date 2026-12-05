@@ -70,3 +70,25 @@ func TestDashboardSidebarHasNoPlaceholderDestinations(t *testing.T) {
 		}
 	}
 }
+
+func TestOperatorHelpOnlyAdvertisesCurrentViewBindings(t *testing.T) {
+	for _, journey := range operatorViews {
+		m := dashboardTestModel()
+		m.journey, m.helpOpen = journey, true
+		view := m.View()
+		edit := false
+		switch journey {
+		case "lifecycle", "config", "setup", "declared_actions", "updates", "removal", "metadata", "inbox", "queue":
+			edit = true
+		}
+		if strings.Contains(view, "Enter/e") != edit {
+			t.Errorf("%s editor hint mismatch", journey)
+		}
+		if strings.Contains(view, "f  Cycle filter") != (len(operatorFilterValues(journey)) > 1) {
+			t.Errorf("%s filter hint mismatch", journey)
+		}
+		if strings.Contains(view, "n  Next page") != operatorPagedJourney(journey) {
+			t.Errorf("%s pagination hint mismatch", journey)
+		}
+	}
+}

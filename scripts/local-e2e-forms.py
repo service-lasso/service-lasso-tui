@@ -29,7 +29,7 @@ def main():
     parser.add_argument('--binary', required=True, type=pathlib.Path)
     parser.add_argument('--connection-file', required=True, type=pathlib.Path)
     parser.add_argument('--output', required=True, type=pathlib.Path)
-    parser.add_argument('--mode', choices=['forms', 'cancel'], required=True)
+    parser.add_argument('--mode', choices=['forms', 'cancel', 'parity'], required=True)
     parser.add_argument('--observations', required=True, type=pathlib.Path)
     args = parser.parse_args()
     args.output.mkdir(mode=0o700, parents=True, exist_ok=os.name == 'nt')
@@ -185,10 +185,14 @@ def main():
         rows = observation_rows(required=True)
         return sum(row.get('method') == 'POST' and str(row.get('pathname', '')).endswith('/execute') for row in rows)
 
+    def observations_count(method, resource, successful=True):
+        observations = observation_rows(required=method != 'GET')
+        return sum(row.get('method') == method and row.get('pathname') == resource
+                   and (not successful or row.get('statusCode') == 200) for row in observations)
+
     def reads(suffix):
-        observations = observation_rows()
-        return sum(row.get('method') == 'GET' and row.get('pathname') == '/api/operator/v2/services/' + selected_service + ('/' + suffix if suffix else '')
-                   and row.get('statusCode') == 200 for row in observations)
+        resource = suffix if suffix.startswith('/') else '/services/' + selected_service + ('/' + suffix if suffix else '')
+        return observations_count('GET', '/api/operator/v2' + resource)
 
     def journey(index, suffix, marker):
         before = reads(suffix)
@@ -208,6 +212,75 @@ def main():
         wait(lambda: marker in ANSI.sub('', decoded[offset:]))
         if 'Form: current read unavailable' in ANSI.sub('', decoded[offset:]):
             raise RuntimeError('typed form response rejected')
+
+    def run_parity():
+        nonlocal selected_service, stage
+
+        def api(resource):
+            request = urllib.request.Request(connection['url'] + '/api/operator/v2' + resource,
+                                             headers={'x-service-lasso-admin-token': connection['token']})
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return json.load(response)['data']
+
+        stage = 'select projection fixture'
+        selected_service = 'operator-parity'
+        wait(lambda: selected_service in text() and 'RUN UPTIME' in text())
+        rows = api('/services?limit=25')['rows']
+        index = next(i for i, row in enumerate(rows) if row['serviceId'] == selected_service)
+        key(b'\x1b[H')
+        for _ in range(index):
+            key(b'\x1b[B')
+        key(b'\r')
+        wait(lambda: 'Service details' in text())
+
+        journeys = [
+            ('graph', 2, '/graph', 'parity-dependency -> operator-parity'),
+            ('variables', 3, 'variables', 'PARITY_API_TOKEN [manifest] masked'),
+            ('endpoints', 4, 'endpoints', 'Parity Web http port=43219'),
+            ('health', 11, 'health-history', 'healthy Health healthy'),
+            ('inbox', 13, '/inbox', 'Parity Inbox row'),
+            ('queue', 14, '/queue', 'Parity Queue row'),
+            ('audit', 15, '/audit', 'Parity Audit row'),
+        ]
+        for name, index, suffix, marker in journeys:
+            stage = 'projection ' + name
+            journey(index, suffix, marker)
+            checks.append({'journey': name, 'realRowRendered': True})
+
+        stage = 'projection history'
+        journey(12, 'history', 'history')
+        offset = len(decoded)
+        before = reads('history')
+        key(b'f')
+        wait(lambda: reads('history') > before and 'setup succeeded' in ANSI.sub('', decoded[offset:]))
+        checks.append({'journey': 'history', 'realRowRendered': True})
+
+        stage = 'favorite compare-and-swap'
+        meta_path = '/services/' + selected_service + '/meta'
+        journey(6, 'meta', 'favorite=false')
+        old = api(meta_path)
+        resource = '/api/operator/v2' + meta_path
+        before = observations_count('PATCH', resource, successful=False)
+        successes = observations_count('PATCH', resource)
+        offset = len(decoded)
+        key(b'\x1b[H')
+        key(b'\r')
+        wait(lambda: 'Draft: service_meta_patch' in ANSI.sub('', decoded[offset:]))
+        key(b'\r')
+        if api(meta_path) != old or observations_count('PATCH', resource, successful=False) != before:
+            raise RuntimeError('Favorite write was dispatched before review confirmation')
+        key(b'\r')
+        wait(lambda: observations_count('PATCH', resource) == successes + 1)
+        current = api(meta_path)
+        if (old['favorite'] or not current['favorite'] or current['sourceRevision'] == old['sourceRevision']
+                or observations_count('PATCH', resource, successful=False) != before + 1):
+            raise RuntimeError('Favorite compare-and-swap readback failed')
+        offset = len(decoded)
+        key(b'r')
+        wait(lambda: 'favorite=true' in ANSI.sub('', decoded[offset:]))
+        if 'fixture-projection-private-sentinel' in text():
+            raise RuntimeError('Secret value entered the terminal')
+        checks.append({'journey': 'metadata', 'favoritePersisted': True, 'singlePatch': True})
 
     def get_document(resource, method='GET'):
         request = urllib.request.Request(connection['url'] + resource, method=method,
@@ -326,6 +399,8 @@ def main():
     try:
         if args.mode == 'cancel':
             run_cancel()
+        elif args.mode == 'parity':
+            run_parity()
         else:
             wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
             stage = 'service details'

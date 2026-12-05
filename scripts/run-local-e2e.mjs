@@ -9,6 +9,7 @@ import net from 'node:net';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createInterface} from 'node:readline';
 import {seedOperatorForms, verifyOperatorForms} from './local-e2e-forms.mjs';
+import {seedOperatorParity} from './local-e2e-parity.mjs';
 import {startCancelFixture} from './local-e2e-cancel.mjs';
 
 export function parseOptions(argv) {
@@ -27,7 +28,7 @@ export async function validateConnection(file,verifyPrivacy) {
   if(url.protocol!=='http:'||url.hostname!=='127.0.0.1'||url.username||url.password||url.search||url.hash||url.pathname!=='/'||typeof value.token!=='string'||value.token.length<24)throw new Error('invalid isolated backend connection');
   return value;
 }
-const suiteModes = {v2: ['v2'], all: ['v2', 'forms', 'cancel']};
+const suiteModes = {v2: ['v2'], all: ['v2', 'forms', 'cancel', 'parity']};
 export function suitePassed(suite,results){return (suiteModes[suite] ?? []).length>0 && suiteModes[suite].every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
 function digest(bytes){return createHash('sha256').update(bytes).digest('hex');}
 export function assertSourceReceipt(receipt,revision){
@@ -134,6 +135,7 @@ export async function run(options){
       stages.push(await verifyOperatorForms(connection));
     }
     for(const mode of modes){
+      if (mode === 'parity') await seedOperatorParity(coreDir, backendOutput, connection, privacyModule);
       let cancelFixture, modeConnection = connectionFile;
       if (mode === 'cancel') {
         cancelFixture = await startCancelFixture(backendOutput, connection, privacyModule);

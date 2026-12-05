@@ -93,7 +93,9 @@ func operatorRequest[T any](ctx context.Context,c *Client,method,path string,bod
 }
 func operatorServicePath(id string)(string,error){if !OperatorServiceID(id){return "",&OperatorPublicError{Code:"invalid_request"}};return "/services/"+url.PathEscape(id),nil}
 func operatorPaging(cursor *string,limit int,filterKey,filter string)string{q:=url.Values{};q.Set("limit",strconv.Itoa(limit));if cursor!=nil{q.Set("cursor",*cursor)};if filterKey!=""{q.Set(filterKey,filter)};return "?"+q.Encode()}
-func (c *Client) OperatorDiscovery(ctx context.Context)(OperatorDiscovery,error){return operatorRequest(ctx,c,"GET","/discovery",nil,func(d OperatorDiscovery)bool{return d.Valid()},200)}
+func (c *Client) OperatorDiscovery(ctx context.Context) (OperatorDiscovery, error) {
+	return operatorRequest(ctx, c, "GET", "/discovery?metadata=cas", nil, OperatorDiscovery.Valid, 200)
+}
 func (c *Client) OperatorServices(ctx context.Context,cursor *string,filter string)(OperatorPage[OperatorService],error){
 	if !operatorEnum(filter,"all","installed","running","unavailable"){return OperatorPage[OperatorService]{},&OperatorPublicError{Code:"invalid_request"}}
 	return operatorRequest(ctx,c,"GET","/services"+operatorPaging(cursor,25,"filter",filter),nil,func(p OperatorPage[OperatorService])bool{if !p.ValidHeader(25){return false};seen:=map[string]bool{};for _,s:=range p.Rows{if !s.Valid()||seen[s.ServiceID]{return false};seen[s.ServiceID]=true};return true},200)

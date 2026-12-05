@@ -19,7 +19,8 @@ Issue #185, parent #159; extends SPEC-001 KRT-002 after #184.
 The ordinary v2 terminal proof must establish initial terminal dimensions before
 exec and provide an owned HOME/config/temp layout on POSIX, including macOS
 Library/Application Support. Before navigation keys, the original bounded wait
-requires an exact successful discovery GET and the visible API CONNECTED state;
+requires an exact successful discovery GET and a visible healthy header state
+(API CONNECTED, OBSERVED or LIVE, including coalesced discovery/services render);
 a preflight service GET cannot satisfy readiness. A failed wait records a closed expectation name,
 captured byte count and known discovery/services HTTP status counts without
 terminal text, credentials or arbitrary request paths. Original deadlines and

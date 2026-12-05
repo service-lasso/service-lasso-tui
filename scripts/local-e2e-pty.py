@@ -118,7 +118,7 @@ def probe(binary, connection, output, mode, observations=None):
                 except (OSError, ValueError):
                     return []
                 return [row for row in rows if isinstance(row, dict) and row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
-            wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and b'API CONNECTED' in terminal_text(data), 10, 'initial-operator-read')
+            wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and any(b'\xe2\x97\x8f ' + state + b' \xc2\xb7' in terminal_text(data) for state in [b'API CONNECTED', b'OBSERVED', b'LIVE']), 10, 'initial-operator-read')
             key(b'\x1b[C')
             wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
             for suffix in ['/inbox', '/queue', '/audit']:

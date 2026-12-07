@@ -18,7 +18,7 @@ cannot dispatch, actual dependency-ordered start and reverse stop, persistent
 operation readback in a fresh terminal with no replay, and one confirmed doctor
 run with redacted history. It records fleet process state at 120×32 and 80×24.
 
-The forms and fleet terminal adapter uses POSIX PTYs on Linux and macOS and the same pinned ConPTY helper as the v2 smoke on Windows. Each retains the actual child exit and transport cleanup observations.
+The terminal adapter for forms and fleet operations uses POSIX PTYs on Linux and macOS and the same pinned ConPTY helper as the v2 smoke on Windows. Each retains the actual child exit and transport cleanup observations.
 
 Windows selects the ordinary ConPTY adapter with explicit Python3.12 AMD64 and hash-pinned pywinpty3.0.5. Supply `--python` for that environment and `--npm-cli` for the actual npm-cli.js file. The automatic platform workflow prepares both with the shared Core privacy bootstrap. macOS uses the unchanged POSIX adapter as separately named exploratory/deferred evidence. See [platform setup and evidence](local-e2e-platforms.md). Source fixture tests run with `node --test scripts/local-e2e.test.mjs`.
 

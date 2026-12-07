@@ -497,9 +497,11 @@ def main():
             redraw_with('> ' + label + ' · available')
 
         def settled(action, expected, scope, offset):
-            pattern = r'Operation ([A-Za-z0-9_-]+)\s+' + re.escape(action) + r' succeeded/'
+            pattern = r'Operation ([A-Za-z0-9_-]+)\s+' + re.escape(action) + r' (succeeded|failed|skipped|cancelled|unknown_after_crash)/'
             wait(lambda: re.search(pattern, frame(offset)) is not None, 30)
-            operation_id = re.findall(pattern, frame(offset))[-1]
+            operation_id, status = re.findall(pattern, frame(offset))[-1]
+            if status != 'succeeded':
+                raise RuntimeError('Core reported ' + status + ' for ' + action)
             operation = get_document('/api/operator/v2/operations/' + operation_id)['data']['operation']
             if (operation['targets'] != expected or operation.get('scope') != scope
                     or operation['status'] != 'succeeded' or operation['cancellationSupported']

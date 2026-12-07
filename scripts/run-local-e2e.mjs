@@ -164,6 +164,7 @@ export async function run(options){
         if(process.platform==='win32'){for(const name of ['terminal.private.ansi','result.json'])await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
         const {screenTail, ...result}=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));
         stages.push(result);
+        if (mode === 'fleet' && result.status === 'passed') fleetFixture = undefined;
         if(mode==='forms' && result.status==='passed' && (await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');
         if (cancelFixture && result.status === 'passed') cancelFixture.verify();
       } finally {

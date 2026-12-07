@@ -19,10 +19,10 @@ test('all requires v2, forms, cancellation, live parity, fleet and managed termi
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'failed'}]),false);
  assert.equal(suitePassed('v2',[{mode:'v2',status:'blocked'}]),false);
 });
-test('the bounded Core fixture lease covers every sequential terminal mode',()=>{
+test('the bounded ordinary Core fixture lease excludes the separate generational terminal mode',()=>{
  assert.equal(backendFixtureTimeout('v2'),180_000);
- assert.equal(backendFixtureTimeout('all'),720_000);
- assert.equal(backendFixtureTimeout('terminal'),180_000);
+ assert.equal(backendFixtureTimeout('all'),600_000);
+ assert.equal(backendFixtureTimeout('terminal'),60_000);
 });
 
 test('explicit source revision and supported suites are mandatory',()=>{

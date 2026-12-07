@@ -35,7 +35,9 @@ const terminalModeTimeoutMs = 120_000;
 const terminalFleetTimeoutMs = 60_000;
 const backendFixtureAllowanceMs = 60_000;
 export function backendFixtureTimeout(suite) {
-  return backendFixtureAllowanceMs + suiteModes[suite].reduce((budget, mode) =>
+  // The ordinary server closes before terminal mode starts its own Core
+  // generation. That mode is not part of the ordinary fixture's time budget.
+  return backendFixtureAllowanceMs + suiteModes[suite].filter(mode => mode !== 'terminal').reduce((budget, mode) =>
     budget + (mode === 'fleet' ? terminalFleetTimeoutMs : terminalModeTimeoutMs), 0);
 }
 export function suitePassed(suite,results){return (suiteModes[suite] ?? []).length>0 && suiteModes[suite].every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
@@ -163,6 +165,35 @@ export async function run(options){
   const env={PATH:[path.dirname(process.execPath),process.env.PATH??''].join(path.delimiter),LANG:'C.UTF-8',...(process.env.SystemRoot?{SystemRoot:process.env.SystemRoot,WINDIR:process.env.SystemRoot}:{}),HOME:privateHome,USERPROFILE:privateHome,APPDATA:path.join(privateHome,'roaming'),LOCALAPPDATA:path.join(privateHome,'local'),XDG_CONFIG_HOME:path.join(privateHome,'config'),XDG_CACHE_HOME:path.join(privateHome,'cache'),GOCACHE:path.join(output,'go-cache'),GOMODCACHE:path.join(output,'go-mod'),GOPATH:path.join(output,'go'),TMPDIR:privateTmp,TEMP:privateTmp,TMP:privateTmp,GOWORK:'off',GOFLAGS:'',GOTOOLCHAIN:'local',PYTHONDONTWRITEBYTECODE:'1',...(process.env.TUI_E2E_NO_SHRINK?{TUI_E2E_NO_SHRINK:process.env.TUI_E2E_NO_SHRINK}:{})};
   const go=options.go??'go';const stages=[];let backend,connectionFile,connection,stopPromise,coreReceipt,readyReceipt,toolIdentity,npmCLI,terminalHelper;let stderr=[];
   const summary={schemaVersion:1,suite:options.suite,scope:'ordinary-source-real-backend',status:'failed',stages,platform:process.platform,nativeQualified:false,platformApplicability:process.platform==='darwin'?'exploratory-deferred':'ordinary-required',privacy:publicPrivacy};
+  async function stopOrdinaryBackend() {
+    if (!backend) return;
+    const child = backend;
+    backend = undefined;
+    child.stdin.end('stop\n');
+    try {
+      const outcome = await stopBound(child, stopPromise);
+      await privacyModule.writePrivateFile(path.join(output,'backend-stderr.private.log'),Buffer.concat(stderr));
+      const closed = JSON.parse(await readFile(coreReceipt ?? path.join(output,'backend','receipt.json'),'utf8'));
+      assertSourceReceipt(closed, options['expected-core-revision']);
+      assertSelectedTools(closed,toolIdentity);
+      assertSelectedTools(closed,await selectedTools(npmCLI));
+      const sourceFields=['schemaVersion','coreRevision','coreTree','coreArtifactSHA256','sourceInputSHA256','artifactInventorySHA256','classification','privacy','cleanSource','initializationAPI','build','tools','installedDependencies','url'];
+      if (sourceFields.some(field=>JSON.stringify(closed[field])!==JSON.stringify(readyReceipt?.[field]))) {
+        throw new Error('Core source identity changed across attempt');
+      }
+      const cleanup = closed.cleanup;
+      const verified = outcome.code === 0 && !outcome.signal && !outcome.error && !outcome.forced &&
+        closed.status === 'passed' && closed.stage === 'closed' && cleanup?.status === 'complete' &&
+        cleanup.serverClosed === true && cleanup.portClosed === true && cleanup.parentPortClosed === true &&
+        cleanup.credentialRemoved === true && cleanup.parentCredentialRemoved === true && cleanup.forcedTermination === false &&
+        (!connection || await portClosed(connection.url));
+      if (!verified) throw new Error(closed.timedOut === true ? 'fixture-deadline' : 'fixture-cleanup');
+      stages.push({stage:'backend-stop',status:'passed',reason:null});
+    } catch (error) {
+      stages.push({stage:'backend-stop',status:'failed',reason:error.message === 'fixture-deadline' ? 'fixture-deadline' : null});
+      throw error;
+    }
+  }
   try{
     const python=options.python??(process.platform==='win32'?'python':'python3');
     summary.pythonVersion=(await runCommand([python,'--version'],{cwd:repo,env,log:path.join(output,'python-version.private.log')})).trim();
@@ -191,6 +222,7 @@ export async function run(options){
       backend.on('close',()=>{clearTimeout(timer);reject(new Error('backend closed before ready'));});
       backend.on('error',()=>{clearTimeout(timer);reject(new Error('backend spawn failed'));});
     });
+    lines.close();
     await assertReadyPaths(ready,backendOutput);coreReceipt=ready.receiptFile;
     const receipt=JSON.parse(await readFile(coreReceipt,'utf8'));readyReceipt=receipt;assertSourceReceipt(receipt,options['expected-core-revision']);assertSelectedTools(receipt,toolIdentity);assertSelectedTools(receipt,await selectedTools(npmCLI));
     for(const [file,field] of [['source-inputs.json','sourceInputSHA256'],['artifact-inventory.json','artifactInventorySHA256']]){const bytes=await readFile(path.join(backendOutput,file),'utf8');const rows=JSON.parse(bytes);if(digest(JSON.stringify(rows))!==receipt[field]||!Array.isArray(rows)||!rows.length)throw new Error('backend inventory correspondence failed');if(file==='artifact-inventory.json'&&!rows.some(row=>row.path==='dist/server/index.js'&&row.sha256===receipt.coreArtifactSHA256))throw new Error('actual Core artifact not in inventory');}
@@ -230,6 +262,7 @@ export async function run(options){
           }
         }
         if (mode === 'terminal') {
+          await stopOrdinaryBackend();
           try {
             generational = await startGenerationalTerminalCore(repo, coreDir, output, receipt.coreArtifactSHA256, env, privacyModule);
             modeConnection = generational.connectionFile;
@@ -275,7 +308,7 @@ export async function run(options){
     summary.status=stages.some(row=>row.status==='failed')?'failed':suitePassed(options.suite,stages)?'passed':'blocked';
   }catch{summary.status='failed';summary.reason='stage-failed-see-private-evidence';}
   finally{
-    if(backend){backend.stdin.end('stop\n');try{const outcome=await stopBound(backend,stopPromise);await privacyModule.writePrivateFile(path.join(output,'backend-stderr.private.log'),Buffer.concat(stderr));const closed=JSON.parse(await readFile(coreReceipt??path.join(output,'backend','receipt.json'),'utf8'));assertSourceReceipt(closed,options['expected-core-revision']);assertSelectedTools(closed,toolIdentity);assertSelectedTools(closed,await selectedTools(npmCLI));const sourceFields=['schemaVersion','coreRevision','coreTree','coreArtifactSHA256','sourceInputSHA256','artifactInventorySHA256','classification','privacy','cleanSource','initializationAPI','build','tools','installedDependencies','url'];if(sourceFields.some(field=>JSON.stringify(closed[field])!==JSON.stringify(readyReceipt?.[field])))throw new Error('Core source identity changed across attempt');const cleanup=closed.cleanup;const verified=outcome.code===0&&!outcome.signal&&!outcome.error&&!outcome.forced&&closed.status==='passed'&&closed.stage==='closed'&&cleanup?.status==='complete'&&cleanup.serverClosed===true&&cleanup.portClosed===true&&cleanup.parentPortClosed===true&&cleanup.credentialRemoved===true&&cleanup.parentCredentialRemoved===true&&cleanup.forcedTermination===false&&(!connection||await portClosed(connection.url));stages.push({stage:'backend-stop',status:verified?'passed':'failed',reason:closed.timedOut===true?'fixture-deadline':null});if(!verified)summary.status='failed';}catch{stages.push({stage:'backend-stop',status:'failed'});summary.status='failed';}}
+    try { await stopOrdinaryBackend(); } catch { summary.status='failed'; }
     if (terminalHelper) {
       try { await terminalHelper.cleanup(); stages.push({stage:'terminal-helper-cleanup',status:'passed'}); }
       catch { stages.push({stage:'terminal-helper-cleanup',status:'failed'}); summary.status='failed'; }

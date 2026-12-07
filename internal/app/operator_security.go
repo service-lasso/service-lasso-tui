@@ -84,7 +84,7 @@ func operatorSecurityReadFailure(err error) string {
 			return "Security access denied."
 		case "not_found", "unsupported_version", "unsupported_capability", "unsupported_selector":
 			return "This Core does not expose the Security projection."
-		case "snapshot_expired", "source_replaced":
+		case "snapshot_expired", "source_replaced", "binding_stale":
 			return "Security snapshot is stale. Press r to refresh."
 		case "source_unavailable":
 			return "Core Security source unavailable. Press r to retry."

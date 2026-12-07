@@ -114,3 +114,43 @@ func TestOperatorSecurityReadsBoundedPages(t *testing.T) {
 		}
 	}
 }
+
+func TestOperatorSecurityRecognizesCanonicalCoreErrors(t *testing.T) {
+	cases := []struct {
+		name   string
+		field  string
+		status int
+		code   string
+		retry  string
+		typed  bool
+	}{
+		{"authorization", `,"generatedAt":"2026-12-07T00:00:00.000Z"`, 403, "permission_denied", "never", true},
+		{"authentication", `,"generatedAt":"2026-12-07T00:00:00.000Z"`, 401, "authentication_required", "never", true},
+		{"stale cursor", `,"generatedAt":"2026-12-07T00:00:00.000Z"`, 409, "binding_stale", "new_preview", true},
+		{"unavailable source", `,"generatedAt":"2026-12-07T00:00:00.000Z"`, 503, "source_unavailable", "read_retry", true},
+		{"legacy without timestamp", "", 503, "source_unavailable", "read_retry", true},
+		{"invalid timestamp", `,"generatedAt":"private-sentinel"`, 503, "source_unavailable", "read_retry", false},
+		{"null timestamp", `,"generatedAt":null`, 503, "source_unavailable", "read_retry", false},
+		{"extra field", `,"generatedAt":"2026-12-07T00:00:00.000Z","private":"private-sentinel"`, 503, "source_unavailable", "read_retry", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(`{"contractVersion":"service-lasso-operator.v2","requestId":"request"` + tc.field +
+					`,"error":{"code":"` + tc.code + `","messageKey":"operator.error.` + tc.code +
+					`","retryability":"` + tc.retry + `","fieldErrors":[]}}`))
+			}))
+			defer server.Close()
+			client := &Client{baseURL: server.URL, http: server.Client()}
+			_, err := client.OperatorSecurity(context.Background(), nil)
+			var public *OperatorPublicError
+			if errors.As(err, &public) != tc.typed || tc.typed && public.Code != tc.code {
+				t.Fatalf("Core error classification did not match: %v", err)
+			}
+			if err == nil || strings.Contains(err.Error(), "private-sentinel") {
+				t.Fatal("private error data was exposed")
+			}
+		})
+	}
+}

@@ -45,6 +45,7 @@ func TestOperatorSecurityReadFailureIsFinite(t *testing.T) {
 		{&api.OperatorPublicError{Code: "not_found"}, "This Core does not expose the Security projection."},
 		{&api.OperatorError{Stage: "http", Status: http.StatusNotFound, Route: "private-sentinel"}, "This Core does not expose the Security projection."},
 		{&api.OperatorPublicError{Code: "snapshot_expired"}, "Security snapshot is stale. Press r to refresh."},
+		{&api.OperatorPublicError{Code: "binding_stale"}, "Security snapshot is stale. Press r to refresh."},
 		{&api.OperatorPublicError{Code: "source_replaced"}, "Security snapshot is stale. Press r to refresh."},
 		{&api.OperatorPublicError{Code: "source_unavailable"}, "Core Security source unavailable. Press r to retry."},
 		{&api.OperatorError{Stage: "transport"}, "Core connection unavailable. Press r to retry."},

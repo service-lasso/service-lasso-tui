@@ -89,7 +89,17 @@ func (m operatorModel) recoveryRows() []string {
 	if m.recovery == nil {
 		return nil
 	}
-	rows := []string{"Run doctor · " + operatorReason(m.recovery.Doctor.Availability)}
+	status := operatorReason(m.recovery.Doctor.Availability)
+	if m.recoveryHistory.Stale {
+		status = "refresh required"
+	}
+	rows := []string{"Run doctor · " + status}
+	if m.recoveryHistory.Stale {
+		rows = append(rows, "Recovery history is stale.")
+	}
+	if m.recoveryHistory.Truncated {
+		rows = append(rows, "Core reported a truncated recovery history.")
+	}
 	if len(m.recoveryHistory.Rows) == 0 {
 		return append(rows, "No recovery events reported.")
 	}

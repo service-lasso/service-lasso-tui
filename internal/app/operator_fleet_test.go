@@ -76,3 +76,19 @@ func TestFleetStopReadbackFitsTerminalGutters(t *testing.T) {
 		}
 	}
 }
+
+func TestStaleRecoveryDoesNotOfferReadyDoctor(t *testing.T) {
+	revision := "definition"
+	m := operatorModel{
+		recovery: &api.OperatorRecovery{Doctor: api.OperatorDoctorCapability{
+			Availability: api.OperatorAvailability{Supported: true, Available: true}, ExpectedRevision: &revision,
+		}},
+		recoveryHistory: operatorPageState[api.OperatorRecoveryRow]{Stale: true},
+	}
+	if view := strings.Join(m.recoveryRows(), "\n"); strings.Contains(view, "Run doctor · available") || !strings.Contains(view, "Run doctor · refresh required") {
+		t.Fatal("stale recovery history advertised a ready doctor")
+	}
+	if m.bindDoctorDraft(&operatorDraft{}) {
+		t.Fatal("stale recovery history could create a doctor draft")
+	}
+}

@@ -150,7 +150,14 @@ export async function run(options){
         modeConnection = path.join(output, 'cancel-connection.private.json');
       }
       try {
-        if (mode === 'fleet') fleetFixture = await seedOperatorFleet(backendOutput, connection, privacyModule);
+        if (mode === 'fleet') {
+          try { fleetFixture = await seedOperatorFleet(backendOutput, connection, privacyModule); }
+          catch(error) {
+            await privacyModule.writePrivateFile(path.join(output,'fleet-fixture.private.log'),String(error.stack??error));
+            stages.push({stage:'fleet-fixture',status:'failed',reason:'private-fixture-preparation'});
+            throw error;
+          }
+        }
         if (cancelFixture) await privacyModule.writePrivateJsonFile(modeConnection, { ...connection, url: cancelFixture.url });
         if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of ['terminal.private.ansi','result.json'])await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
         try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json'),...(fleetFixture?['--fleet-order',fleetFixture.orderFile,'--fleet-doctor',fleetFixture.doctorFile,'--fleet-executable',fleetFixture.staleExecutable]:[])],{cwd:repo,env,timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
@@ -160,7 +167,7 @@ export async function run(options){
         if(mode==='forms' && result.status==='passed' && (await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');
         if (cancelFixture && result.status === 'passed') cancelFixture.verify();
       } finally {
-        if (mode === 'fleet') await stopOwnedFleet(connection);
+        if (fleetFixture) await stopOwnedFleet(connection);
         if (cancelFixture) {
           await cancelFixture.stop();
           await rm(modeConnection, {force: true});

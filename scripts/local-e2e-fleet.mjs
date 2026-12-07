@@ -2,7 +2,7 @@ import { lstat, readdir, readFile, realpath, rename } from 'node:fs/promises';
 import path from 'node:path';
 
 const ids = ['z-fleet-dependency', 'a-fleet-dependent'];
-const previousFixtures = new Set(['operator-e2e', 'operator-empty', 'operator-parity', 'parity-dependency']);
+const previousFixtures = new Set(['operator-e2e', 'operator-empty', 'operator-cancel', 'operator-no-cancel', 'operator-parity', 'parity-dependency']);
 
 async function ownedDirectory(directory) {
   const info = await lstat(directory);

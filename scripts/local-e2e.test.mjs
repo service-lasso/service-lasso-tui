@@ -19,7 +19,7 @@ test('all requires v2, forms, cancellation, live parity and fleet journeys',()=>
 });
 test('the bounded Core fixture lease covers every sequential terminal mode',()=>{
  assert.equal(backendFixtureTimeout('v2'),180_000);
- assert.equal(backendFixtureTimeout('all'),660_000);
+ assert.equal(backendFixtureTimeout('all'),600_000);
 });
 
 test('explicit source revision and supported suites are mandatory',()=>{

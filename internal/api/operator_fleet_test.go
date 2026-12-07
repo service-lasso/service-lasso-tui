@@ -1,0 +1,117 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+)
+
+func fleetWireFixture() (OperatorFleetAvailability, OperatorPreview, OperatorOperation) {
+	now := time.Now().UTC().Format(operatorUTC)
+	soon := time.Now().Add(time.Minute).UTC().Format(operatorUTC)
+	phrase := "confirm runtime-start-all " + strings.Repeat("a", 32)
+	revision, confirmation, unavailable := "runtime-revision", "confirm-id", "no_mutation_required"
+	ready := OperatorAvailability{Supported: true, Available: true}
+	blocked := OperatorAvailability{Supported: true, ReasonCode: &unavailable}
+	capability := func(action string, a OperatorAvailability) OperatorCapability {
+		return OperatorCapability{ID: action, Availability: a, RequiredProfile: "administrator", ConfirmationPolicy: "required",
+			RequiredScopes: []string{"service-lasso:read", "service-lasso:runtime:admin"}, BindingRequirements: []string{"runtime_generation"}}
+	}
+	availability := OperatorFleetAvailability{RuntimeRevision: revision, Generation: "generation", ModelEpoch: "epoch", Availability: ready,
+		Capabilities:     []OperatorCapability{capability(OperatorStartAll, ready), capability(OperatorStopAll, blocked)},
+		MutationBindings: []OperatorMutationBinding{{OperatorStartAll, &revision, ready}, {OperatorStopAll, nil, blocked}}}
+	preview := OperatorPreview{Scope: OperatorRuntimeScope, PlanID: "plan", ActionID: OperatorStartAll, ExpectedRevision: revision,
+		Generation: "generation", ModelEpoch: "epoch", Targets: []string{"dependency", "dependent"}, Effects: []string{"start_runtime"},
+		Availability: ready, Confirmation: OperatorConfirmation{Required: true, ID: &confirmation, PhraseKey: &phrase, ExpiresAt: &soon}, ExpiresAt: soon}
+	op := OperatorOperation{Scope: OperatorRuntimeScope, OperationID: "operation", ActionID: OperatorStartAll,
+		Targets: preview.Targets, Status: "running", Phase: "executing", CorrelationID: "correlation",
+		CreatedAt: now, UpdatedAt: now, ExpiresAt: soon}
+	return availability, preview, op
+}
+
+func TestFleetScopeRejectsMixedServiceAndRuntimeAuthority(t *testing.T) {
+	availability, preview, op := fleetWireFixture()
+	if !availability.Admits(preview) || !operatorPreviewValid(preview) || !op.Valid() {
+		t.Fatal("closed runtime fixtures rejected")
+	}
+	raw, err := json.Marshal(preview)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, illegal := range []string{`"serviceId":""`, `"definitionRevision":""`, `"token":"private"`} {
+		mixed := []byte("{" + illegal + "," + string(raw[1:]))
+		if err := decodeOperator(mixed, &OperatorPreview{}, OperatorResponseBytes); err == nil {
+			t.Fatalf("unexpected fleet preview field admitted: %s", illegal)
+		}
+	}
+	if other := op; func() bool { other.Scope = ""; return other.Valid() || other.SameRoot(op) }() {
+		t.Fatal("service-less service operation was admitted")
+	}
+	op.ServiceID = "dependency"
+	if op.Valid() {
+		t.Fatal("runtime operation admitted a service ID")
+	}
+}
+
+func TestFleetExecuteRechecksBindingAndUsesExactRuntimeBody(t *testing.T) {
+	availability, preview, op := fleetWireFixture()
+	binding := OperatorContext{
+		InstanceBinding: "slrc_" + strings.Repeat("a", 64), WorkspaceBinding: "slrc_" + strings.Repeat("b", 64),
+		ActorBinding: "slrc_" + strings.Repeat("c", 64), ClientBinding: "slrc_" + strings.Repeat("d", 64),
+	}
+	ctx := context.Background()
+	request := OperatorExecuteRequest{PlanID: preview.PlanID, ExpectedRevision: preview.ExpectedRevision,
+		IdempotencyKey: strings.Repeat("k", 24), ConfirmationID: preview.Confirmation.ID, ConfirmationResponse: preview.Confirmation.PhraseKey}
+	var posted int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var data any
+		switch r.URL.Path {
+		case "/api/operator/v2/reconciliation-context":
+			json.NewEncoder(w).Encode(map[string]any{"contractVersion": "service-lasso-durable-reconciliation-context.v1", "context": binding})
+			return
+		case "/api/operator/v2/runtime/availability":
+			data = availability
+		case "/api/operator/v2/runtime/execute":
+			posted++
+			body, _ := io.ReadAll(r.Body)
+			var got map[string]string
+			if err := json.Unmarshal(body, &got); err != nil {
+				t.Error(err)
+			}
+			want := map[string]string{"actionId": preview.ActionID, "planId": request.PlanID, "expectedRevision": request.ExpectedRevision,
+				"idempotencyKey": request.IdempotencyKey, "confirmationId": *request.ConfirmationID, "confirmationResponse": *request.ConfirmationResponse}
+			if !reflect.DeepEqual(want, got) || r.Method != http.MethodPost {
+				t.Error("runtime execute request fields or method changed")
+			}
+			data = OperatorSubmission{Kind: "accepted", Operation: op}
+		default:
+			t.Error("unexpected request to " + r.URL.Path)
+			http.NotFound(w, r)
+			return
+		}
+		json.NewEncoder(w).Encode(OperatorEnvelope[any]{ContractVersion: OperatorContract, RequestID: "request", GeneratedAt: time.Now().UTC().Format(operatorUTC), Data: data})
+	}))
+	defer server.Close()
+	client := &Client{baseURL: server.URL, http: server.Client()}
+	stale := preview
+	stale.Generation = "stale"
+	if _, err := client.OperatorExecute(ctx, request, stale, binding, OperatorExecutionSource{}); err == nil || posted != 0 {
+		t.Fatal("stale generation dispatched a fleet mutation")
+	}
+	wrongConfirmation := request
+	wrong := "wrong phrase"
+	wrongConfirmation.ConfirmationResponse = &wrong
+	if _, err := client.OperatorExecute(ctx, wrongConfirmation, preview, binding, OperatorExecutionSource{}); err == nil || posted != 0 {
+		t.Fatal("incorrect confirmation dispatched a fleet mutation")
+	}
+	accepted, err := client.OperatorExecute(ctx, request, preview, binding, OperatorExecutionSource{})
+	if err != nil || accepted.Operation.Scope != OperatorRuntimeScope || posted != 1 {
+		t.Fatalf("valid fleet execution failed: %v", err)
+	}
+}

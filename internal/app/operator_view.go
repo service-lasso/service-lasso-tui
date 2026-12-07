@@ -97,6 +97,8 @@ func operatorReason(value api.OperatorAvailability) string {
 		return "ownership needs reconciliation"
 	case "storage_unavailable":
 		return "storage unavailable"
+	case "not_configured":
+		return "not configured"
 	case "no_mutation_required":
 		return "already in requested state"
 	default:
@@ -193,6 +195,10 @@ func (m operatorModel) rowLines() []string {
 			}
 			rows = append(rows, fmt.Sprintf("%s %s port=%s %s", r.Label, r.Protocol, port, operatorReason(r.Availability)))
 		}
+	case "fleet":
+		return m.fleetRows()
+	case "recovery":
+		return m.recoveryRows()
 	case "lifecycle":
 		if m.lifecycle != nil {
 			for _, r := range m.lifecycle.Capabilities {

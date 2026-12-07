@@ -39,7 +39,7 @@ func operatorPreviewInput(action string, raw []byte) bool {
 }
 func operatorPreviewInputCause(action string,raw []byte)(bool,error){
 	switch action {
-	case "service_start","service_stop","service_restart","service_install","service_configure","update_check","update_download":
+	case "service_start","service_stop","service_restart","service_install","service_configure","update_check","update_download",OperatorDoctor:
 		var input OperatorLifecycleInput;err:=decodeOperator(raw,&input,OperatorRequestBytes);return err==nil,err
 	case "setup_step_run":
 		input,err:=decodeOperatorSetupInput(raw);return err==nil&&OperatorID(input.StepID),err
@@ -52,7 +52,7 @@ func operatorPreviewInputCause(action string,raw []byte)(bool,error){
 	};return false,nil
 }
 func operatorResultValid(result OperatorResult,operation OperatorOperation)bool {
-	if result.OperationID!=operation.OperationID||result.ActionID!=operation.ActionID||result.ServiceID!=operation.ServiceID||operation.Outcome==nil||!operatorServiceIDs(result.Targets,256)||!operatorUniqueEnum(result.Effects,128,OperatorEffects)||!operatorDisplay(result.Summary,512)||result.ResultingState==nil||len(result.ResultingState)>256{return false}
+	if operation.Scope!=""||result.OperationID!=operation.OperationID||result.ActionID!=operation.ActionID||result.ServiceID!=operation.ServiceID||operation.Outcome==nil||!operatorServiceIDs(result.Targets,256)||!operatorUniqueEnum(result.Effects,128,OperatorEffects)||!operatorDisplay(result.Summary,512)||result.ResultingState==nil||len(result.ResultingState)>256{return false}
 	seen:=map[string]bool{};for _,state:=range result.ResultingState{if !OperatorServiceID(state.ServiceID)||seen[state.ServiceID]{return false};seen[state.ServiceID]=true};return true
 }
 func operatorExecuteRequestValid(request OperatorExecuteRequest,preview OperatorPreview)error{
@@ -61,8 +61,9 @@ func operatorExecuteRequestValid(request OperatorExecuteRequest,preview Operator
 }
 func (c *Client) operatorExecute(ctx context.Context,request OperatorExecuteRequest,preview OperatorPreview)(OperatorSubmission,error) {
 	if err:=operatorExecuteRequestValid(request,preview);err!=nil{return OperatorSubmission{},err}
+	if preview.Scope==OperatorRuntimeScope{return c.operatorFleetExecute(ctx,request,preview)}
 	return operatorRequest(ctx,c,"POST","/services/"+preview.ServiceID+"/execute",request,func(s OperatorSubmission)bool{
-		if !s.Operation.Valid()||s.Operation.ServiceID!=preview.ServiceID||s.Operation.ActionID!=preview.ActionID{return false}
+		if !s.Operation.Valid()||s.Operation.Scope!=""||s.Operation.ServiceID!=preview.ServiceID||s.Operation.ActionID!=preview.ActionID{return false}
 		if s.Kind=="accepted"{return s.Result==nil};return s.Kind=="completed"&&s.Operation.Outcome!=nil&&s.Result!=nil&&operatorResultValid(*s.Result,s.Operation)
 	},200,202)
 }

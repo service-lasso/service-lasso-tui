@@ -448,6 +448,12 @@ func (m operatorModel) operatorStackView() string {
 		}
 		keys = append(keys, [2]string{"Space", label})
 	}
+	for _, hint := range [][2]string{{"A/Z", "Fleet"}, {"R", "Recovery"}} {
+		keys = append(keys, hint)
+		if ansi.StringWidth(stackKeycaps(inner, keys)) > inner {
+			keys = keys[:len(keys)-1]
+		}
+	}
 	lines = append(lines, stackKeycaps(inner, keys))
 	recovery := " : Palette · ? Help · q Quit · Focus: " + focus + " · filter: " + m.filter() + " · n next · f filter"
 	if w < 80 {

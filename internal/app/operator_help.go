@@ -17,18 +17,18 @@ func (m operatorModel) operatorHelpView() string {
 	} else {
 		switch m.journey {
 		case "overview":
-			lines = append(lines, "Enter  Inspect selected service", "a  Open lifecycle actions", "F  Favorites filter")
+			lines = append(lines, "Enter  Inspect selected service", "a  Open lifecycle actions", "A/Z  Start all / Stop all · R  Recovery", "F  Favorites filter")
 			if m.operation == nil {
 				lines = append(lines, "Space  Pause/resume stack refresh")
 			}
 		case "detail":
-			lines = append(lines, "1/2/3  Detail tabs", "a  Lifecycle actions · l  Logs")
+			lines = append(lines, "1/2/3  Detail tabs", "a  Lifecycle actions · l  Logs · R  Recovery")
 			if m.pinnedReleaseRow() {
 				lines = append(lines, "Enter/e  Open pinned release")
 			}
 		case "logs":
 			lines = append(lines, "/  Search logs")
-		case "lifecycle", "config", "setup", "declared_actions", "updates", "removal", "metadata", "inbox", "queue":
+		case "lifecycle", "config", "setup", "declared_actions", "updates", "removal", "metadata", "inbox", "queue", "fleet", "recovery":
 			lines = append(lines, "Enter/e  Inspect or edit available selected row")
 		}
 		if len(operatorFilterValues(m.journey)) > 1 {
@@ -37,7 +37,7 @@ func (m operatorModel) operatorHelpView() string {
 		if operatorPagedJourney(m.journey) {
 			lines = append(lines, "n  Next page when available")
 		}
-		if operatorJourneyNeedsService(m.journey) {
+		if operatorJourneyNeedsService(m.journey) || m.journey == "fleet" {
 			lines = append(lines, "g  Return to stack")
 		}
 

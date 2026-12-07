@@ -37,9 +37,9 @@ func restoreOperator(ctx context.Context,client *api.Client,connection string,st
 	readback,err:=client.OperatorOperation(ctx,id);if err!=nil{return result,err}
 	result.Readback=&readback
 	after,err:=client.OperatorContext(ctx);if err!=nil||after!=fresh{return result,api.OperatorContextCause(err)}
-	if threeErr==nil&&(readback.Operation.ServiceID!=three.ServiceID||readback.Operation.ActionID!=three.ActionID){return result,&api.OperatorError{Stage:"response"}}
+	if threeErr==nil&&!three.Matches(readback.Operation){return result,&api.OperatorError{Stage:"response"}}
 	if threeErr==nil{result.Record=three;return result,nil}
-	three=api.OperatorSavedV3{Version:3,OperationID:id,ServiceID:readback.Operation.ServiceID,ActionID:readback.Operation.ActionID,Context:fresh}
+	three=api.OperatorSavedV3{Version:3,OperationID:id,ServiceID:readback.Operation.ServiceID,Scope:readback.Operation.Scope,ActionID:readback.Operation.ActionID,Context:fresh}
 	replacement,err:=savedV3Bytes(three);if err!=nil{result.Warning=err;return result,nil}
 	// Return a proposal. Only the current reducer ticket may publish it after
 	// confirming the connection epoch; a cancelled old worker never migrates.
@@ -48,13 +48,13 @@ func restoreOperator(ctx context.Context,client *api.Client,connection string,st
 
 func persistOperator(store fileOperationStore,expected []byte,operation api.OperatorOperation,binding api.OperatorContext)([]byte,error){
 	if !operation.Valid()||!binding.Valid(){return nil,storageError()}
-	record:=api.OperatorSavedV3{Version:3,OperationID:operation.OperationID,ServiceID:operation.ServiceID,ActionID:operation.ActionID,Context:binding}
+	record:=api.OperatorSavedV3{Version:3,OperationID:operation.OperationID,ServiceID:operation.ServiceID,Scope:operation.Scope,ActionID:operation.ActionID,Context:binding}
 	raw,err:=savedV3Bytes(record);if err!=nil{return nil,err};if err=store.replaceRaw(expected,raw);err!=nil{if outcome,ok:=recordOutcome(err);ok&&outcome.replacementApplied(raw){return append([]byte(nil),raw...),err};return nil,err};return raw,nil
 }
 func clearOperator(store fileOperationStore,expected []byte,operation api.OperatorOperation)error{
 	if !operation.CanClear(){return storageError()};record,err:=api.DecodeOperatorSavedV3(expected)
 	if err!=nil{return recordJoinedErrors(storageError(),err)}
-	if record.OperationID!=operation.OperationID||record.ServiceID!=operation.ServiceID||record.ActionID!=operation.ActionID{return storageError()}
+	if !record.Matches(operation){return storageError()}
 	return store.clearRaw(expected)
 }
 

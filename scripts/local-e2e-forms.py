@@ -735,6 +735,22 @@ def main():
         checks.append({'journey': 'terminal', 'splitUnicode': True, 'hostControlContained': True,
                        'finalOutput': True, 'cleanServiceExit': True})
 
+    def verify_terminal_local_state():
+        forbidden = [b'TERMINAL_FIXTURE_READY', b'TERMINAL_FIXTURE_FINAL', b'tui-echo',
+                     connection['token'].encode(), child_credential.encode()]
+        for directory in ['config', 'roaming', 'local', 'Library']:
+            for file in (args.output / directory).rglob('*'):
+                if file.is_symlink():
+                    raise RuntimeError('Unexpected link under owned terminal configuration')
+                if not file.is_file():
+                    continue
+                with file.open('rb') as stored:
+                    content = stored.read(1024 * 1024 + 1)
+                if (file.name == 'operation-reconciliation.json' or len(content) > 1024 * 1024
+                        or any(marker in content for marker in forbidden)):
+                    raise RuntimeError('Managed terminal data or an operation entered persistent local state')
+        checks.append({'journey': 'terminal', 'localStateRedacted': True})
+
     try:
         if args.mode == 'cancel':
             run_cancel()
@@ -796,6 +812,9 @@ def main():
                 journey(index, suffix, empty_markers.get(name, marker))
                 checks.append({'journey': name, 'service': selected_service, 'emptyDeclaration': True, 'typedRead': True})
         quit_terminal()
+        if args.mode == 'terminal':
+            stage = 'terminal local state redaction'
+            verify_terminal_local_state()
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
         if args.mode != 'terminal':

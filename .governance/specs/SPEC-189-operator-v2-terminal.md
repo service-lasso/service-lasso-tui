@@ -10,8 +10,8 @@ authority without stopping the service. A closed terminal drains retained data
 before reporting completion.
 
 TER-2. Require an explicit input request and a fresh, bound confirmation for
-each controller grant. Display its short-lived challenge inside TUI. Display
-the active input mode. Forward only supported keys and bounded paste. Resize
+each controller grant. Show the exact operation and its effects before a separate confirmation.
+Keep its short-lived challenge inside the viewer and display the active input mode. Forward only supported keys and bounded paste. Resize
 the process only while the confirmed controller is active. Cancel, disable,
 detach, stale selection, expiry and generation changes prevent further input.
 

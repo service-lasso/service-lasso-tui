@@ -123,3 +123,25 @@ func TestFleetExecuteRechecksBindingAndUsesExactRuntimeBody(t *testing.T) {
 		t.Fatalf("valid fleet execution failed: %v", err)
 	}
 }
+
+func TestRecoveryRowsRejectPrivateFieldsAndInventedPhases(t *testing.T) {
+	const observed = `{"kind":"doctor","at":"2026-12-07T04:50:59.002Z","status":"succeeded","phase":null,"stepCount":1,"failedSteps":0,"blocked":false}`
+	var row OperatorRecoveryRow
+	if err := decodeOperator([]byte(observed), &row, OperatorResponseBytes); err != nil || !row.valid() {
+		t.Fatal("redacted doctor event was unavailable")
+	}
+	leaked := []byte(`{"stdout":"private value",` + observed[1:])
+	if err := decodeOperator(leaked, &row, OperatorResponseBytes); err == nil {
+		t.Fatal("recovery row accepted a private payload")
+	}
+	row.Kind = "hook"
+	phase := "postRestart"
+	row.Phase = &phase
+	if !row.valid() {
+		t.Fatal("actual recovery hook phase rejected")
+	}
+	phase = "postStop"
+	if row.valid() {
+		t.Fatal("invented recovery phase was accepted")
+	}
+}

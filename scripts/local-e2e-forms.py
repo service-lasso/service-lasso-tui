@@ -630,32 +630,50 @@ def main():
         def frame(offset):
             return ANSI.sub('', decoded[offset:]).replace('\r', '')
 
-        def select_service(service):
-            before = observations_count('GET', '/api/operator/v2/services/' + service)
-            key(b'g')
-            wait(lambda: service in text() and 'RUN UPTIME' in text())
-            ordered = [item['serviceId'] for item in api('/services?limit=25&filter=all')['rows']]
+        def select_service(service, from_overview=False):
+            nonlocal stage
+            if not from_overview:
+                stage = 'terminal fresh stack after detach'
+                before = observations_count('GET', '/api/operator/v2/services')
+                key(b'g')
+                wait(lambda: observations_count('GET', '/api/operator/v2/services') > before)
+                redraw_with('RUN UPTIME')
+            stage = 'terminal service row selection'
+            ordered = api('/services?limit=25&filter=all')['rows']
+            index = next(i for i, item in enumerate(ordered) if item['serviceId'] == service)
+            target = ordered[index]
+            detail_title = target['displayName'] + '  ·  ' + service
+            if target['displayName'] in ['', service]:
+                detail_title = service
             key(b'\x1b[H')
-            for _ in range(ordered.index(service)):
+            for _ in range(index):
                 key(b'\x1b[B')
-            offset = len(decoded)
+            before = observations_count('GET', '/api/operator/v2/services/' + service)
             key(b'\r')
-            wait(lambda: observations_count('GET', '/api/operator/v2/services/' + service) > before
-                 and 'Service details' in frame(offset))
+            wait(lambda: observations_count('GET', '/api/operator/v2/services/' + service) > before)
+            stage = 'terminal selected service detail redraw'
+            view = redraw_with(detail_title)
+            if 'Service details' not in view:
+                raise RuntimeError('Terminal fixture detail screen was not selected')
 
         def attach(service, marker):
+            nonlocal stage
+            stage = 'terminal owned generation metadata'
             metadata = api('/services/' + service + '/terminal')
             if metadata['generation'] != args.terminal_generation or not metadata['availability']['available']:
                 raise RuntimeError('Service terminal was not admitted by the owned generation')
-            before = routes(service, 'attach')
+            stage = 'terminal read-only attach request'
+            before = routes(service, 'attach', success=False)
+            successes = routes(service, 'attach')
             offset = len(decoded)
             key(b't')
-            wait(lambda: routes(service, 'attach') == before + 1 and 'Read-only' in frame(offset), 20)
-            stage_before_output = stage
-            try:
-                wait(lambda: marker in frame(offset), 20)
-            except RuntimeError as error:
-                raise RuntimeError('Attached read-only but expected fixture output was not rendered at ' + stage_before_output) from error
+            wait(lambda: routes(service, 'attach', success=False) == before + 1, 20)
+            stage = 'terminal read-only attach success'
+            wait(lambda: routes(service, 'attach') == successes + 1, 20)
+            stage = 'terminal read-only mode redraw'
+            wait(lambda: 'Read-only' in frame(offset), 20)
+            stage = 'terminal actual child output'
+            wait(lambda: marker in frame(offset), 20)
 
         def confirm_input(service):
             previews, grants = routes(service, 'input/preview'), routes(service, 'input/enable', success=False)
@@ -676,8 +694,11 @@ def main():
                 raise RuntimeError('Terminal detach changed service running state')
 
         echo = 'echo-tui'
-        stage = 'published echo read-only attach'
-        select_service(echo)
+        stage = 'terminal stack readiness before keys'
+        wait(lambda: 'RUN UPTIME' in text() and echo in text()
+             and observations_count('GET', '/api/operator/v2/discovery') > 0
+             and observations_count('GET', '/api/operator/v2/services') > 0)
+        select_service(echo, from_overview=True)
         attach(echo, 'Echo Service TUI')
         inputs, resizes = routes(echo, 'input', success=False), routes(echo, 'resize', success=False)
         key(b'e')
@@ -839,6 +860,26 @@ def main():
               'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
               'failureStage': stage if failure is not None else None,
               'screenTail': screen_tail if failure is not None else None}
+    if args.mode == 'terminal' and failure is not None:
+        # Closed counts distinguish navigation, authorization and presentation
+        # failures without preserving a managed terminal frame.
+        counts = {}
+        for row in observation_rows():
+            method, route, status_code = row.get('method'), row.get('pathname'), row.get('statusCode')
+            if (route == '/api/operator/v2/discovery' or route == '/api/operator/v2/services'
+                    or isinstance(route, str) and re.fullmatch(
+                        r'/api/operator/v2/services/(echo-tui|terminal-geometry-proof)'
+                        r'(/terminal(/(attach|output|input(/(preview|enable|disable))?|resize|detach))?)?', route)):
+                if method in ['GET', 'POST'] and isinstance(status_code, int) and 100 <= status_code <= 599:
+                    label = method + ' ' + route + ' ' + str(status_code)
+                    counts[label] = counts.get(label, 0) + 1
+        result['terminalCheckpoints'] = {
+            'requests': counts,
+            'stackVisible': 'RUN UPTIME' in text(),
+            'detailVisible': 'Service details' in text(),
+            'readOnlyVisible': 'Read-only' in text(),
+            'echoVisible': 'Echo Service TUI' in text(),
+        }
     (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
     return 0 if result['status'] == 'passed' else 2
 

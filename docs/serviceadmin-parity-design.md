@@ -243,7 +243,6 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
                 │ ▸ @restapi                         open details     │
                 │ ACTIONS                                             │
                 │   Restart @secretsbroker           r                │
-                │   Recovery uses separate stop and start previews    │
                 │ NAVIGATE                                            │
                 │   Runtime                          g u              │
                 │ THEME                                               │
@@ -374,6 +373,7 @@ substituted with client-side state.
 | `o` / `y` | Open URL in browser / copy URL |
 | `1`–`0` or `Alt+1`–`Alt+0` | Detail tabs (Admin uses Ctrl+1..0, which most terminals don't deliver) |
 | `A` / `Z` / `Shift+L` | Start all / Stop all / Reload runtime |
+| `Shift+R` | Selected service recovery |
 
 **Logs**: `f` follow, `t` type, `/` search, `n N` next/prev, `PgUp` older, `w` wrap, `>` send stdin line, `e` export to file.
 **Terminal**: `Enter` attach, `Ctrl+]` detach.

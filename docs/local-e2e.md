@@ -23,8 +23,9 @@ starts an isolated production Core generation from the same source-built
 artifact and stages the digest-verified native helper and Echo service. The
 driver verifies read-only and confirmed input, native viewport sizes at
 120×32 and 80×24, detach with the service still running, sanitized rendering,
-and final output after the child exits. It checks both runtime and credential
-cleanup. The driver retains only finite assertions, and discards the captured
+and final output after the child exits. Linux uses the session that Core
+issues through the private launcher socket after fixture acknowledgement. No
+manual token entry is required. It checks both runtime and credential cleanup. The driver retains only finite assertions, and discards the captured
 terminal text in memory. The TUI's private frame writer similarly keeps only
 write counts and a fixed error status for managed-terminal frames. Existing
 local keyboard events retain their ordinary in-memory input provenance.

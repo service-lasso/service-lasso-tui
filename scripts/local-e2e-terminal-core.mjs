@@ -41,6 +41,22 @@ try {
       !/^http:\/\/127\.0\.0\.1:[1-9][0-9]*$/.test(runtime.url)) {
     throw new Error('Production startup did not return an owned runtime');
   }
+  if (process.platform === 'linux') {
+    const { ensureTestSecretsBrokerReady } = await import(pathToFileURL(path.join(coreDir, 'tests/test-helpers.js')).href);
+    const { writeLocalOperatorAuthState, acknowledgeLocalOperatorFirstRun } =
+      await import(pathToFileURL(path.join(coreDir, 'dist/runtime/auth/local-auth-store.js')).href);
+    const { requestLocalTuiSession } =
+      await import(pathToFileURL(path.join(coreDir, 'dist/runtime/auth/local-tui-session.js')).href);
+    const binding = {workspaceRoot: workspace, servicesRoot: services, generationId: generation, origin: runtime.url};
+    let refused = false;
+    try { await requestLocalTuiSession(binding); } catch { refused = true; }
+    if (!refused) throw new Error('A session was issued before fixture acknowledgement');
+    await ensureTestSecretsBrokerReady(workspace);
+    await writeLocalOperatorAuthState(workspace, {
+      token, password: randomBytes(24).toString('hex'), credentialsAcknowledged: false,
+    });
+    await acknowledgeLocalOperatorFirstRun(workspace);
+  }
   await privacy.writePrivateJsonFile(observationsFile, []);
   runtime.server.on('request', (request, response) => {
     if (observations.length >= 1500) {

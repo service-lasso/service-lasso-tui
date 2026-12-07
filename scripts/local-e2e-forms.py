@@ -65,6 +65,13 @@ def main():
         if re.fullmatch(r'[A-Za-z0-9_-]{43}', child_credential) is None or child_credential == connection['token']:
             raise RuntimeError('Expected a distinct private Core launcher session')
         env['SERVICE_LASSO_API_TOKEN'] = child_credential
+    local_launcher = False
+    if args.mode == 'terminal' and sys.platform.startswith('linux'):
+        child_credential = os.environ.pop('TUI_E2E_TERMINAL_LAUNCHER', '')
+        if re.fullmatch(r'[A-Za-z0-9_-]{43}', child_credential) is None or child_credential == connection['token']:
+            raise RuntimeError('Expected a distinct private Core launcher session')
+        env['SERVICE_LASSO_API_TOKEN'] = child_credential
+        local_launcher = True
     argv = [str(args.binary.resolve()), '--api', connection['url']]
     conpty = child = transport = master = status = None
 
@@ -680,7 +687,7 @@ def main():
         if routes(echo, 'input', success=False) != inputs or routes(echo, 'resize', success=False) != resizes:
             raise RuntimeError('Read-only operator sent input or resize')
         viewport = (80, 24)
-        checks.append({'journey': 'terminal', 'publishedEcho': True, 'readOnly': True, 'readOnlyInputPosts': 0, 'readOnlyResizePosts': 0})
+        checks.append({'journey': 'terminal', 'publishedEcho': True, 'readOnly': True, 'readOnlyInputPosts': 0, 'readOnlyResizePosts': 0, 'privateLauncherSession': local_launcher})
 
         stage = 'published echo confirmed input'
         confirm_input(echo)

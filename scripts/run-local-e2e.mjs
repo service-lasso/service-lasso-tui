@@ -114,8 +114,22 @@ async function startGenerationalTerminalCore(repo, coreDir, output, artifactSHA2
     }), 60_000);
     const connectionFile = path.join(root, 'connection.json');
     connection = await validateConnection(connectionFile, privacy.verifyPrivateFile);
+    let launcherToken;
+    if (process.platform === 'linux') {
+      const { requestLocalTuiSession } =
+        await import(pathToFileURL(path.join(coreDir, 'dist/runtime/auth/local-tui-session.js')).href);
+      launcherToken = await requestLocalTuiSession({workspaceRoot: path.join(root, 'workspace'),
+        servicesRoot: path.join(root, 'services'), generationId: ready.generation, origin: connection.url});
+      const security = await fetch(new URL('/api/runtime/security', connection.url), {
+        headers: {'x-service-lasso-admin-token': launcherToken}, signal: AbortSignal.timeout(5_000),
+      });
+      const identity = (await security.json()).auth?.actor;
+      if (!security.ok || identity?.authenticated !== true || identity.kind !== 'local-token' || launcherToken === connection.token) {
+        throw new Error('The distinct Core launcher credential was not admitted');
+      }
+    }
     return {connection, connectionFile, observations: path.join(root, 'request-observations.json'),
-      generation: ready.generation, fixture, stop: async () => {
+      generation: ready.generation, launcherToken, fixture, stop: async () => {
         const outcome = await stop();
         const receipt = JSON.parse(await readFile(path.join(root, 'closed.json'), 'utf8'));
         if (outcome.code !== 0 || outcome.signal || outcome.forced || receipt.generation !== ready.generation ||
@@ -230,7 +244,7 @@ export async function run(options){
         const terminalFiles = mode === 'terminal' ? ['result.json'] : ['terminal.private.ansi','result.json'];
         if (cancelFixture) await privacyModule.writePrivateJsonFile(modeConnection, { ...connection, url: cancelFixture.url });
         if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of terminalFiles)await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
-        try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',generational?.observations??path.join(backendOutput,'request-observations.json'),...(generational?['--terminal-generation',generational.generation]:[]),...(fleetFixture?['--fleet-order',fleetFixture.orderFile,'--fleet-doctor',fleetFixture.doctorFile,'--fleet-executable',fleetFixture.staleExecutable]:[])],{cwd:repo,env,timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
+        try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',generational?.observations??path.join(backendOutput,'request-observations.json'),...(generational?['--terminal-generation',generational.generation]:[]),...(fleetFixture?['--fleet-order',fleetFixture.orderFile,'--fleet-doctor',fleetFixture.doctorFile,'--fleet-executable',fleetFixture.staleExecutable]:[])],{cwd:repo,env:generational?.launcherToken ? {...env,TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken} : env,timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
         if(process.platform==='win32'){for(const name of terminalFiles)await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
         const {screenTail, ...result}=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));
         stages.push(result);
@@ -239,8 +253,17 @@ export async function run(options){
         if (cancelFixture && result.status === 'passed') cancelFixture.verify();
       } finally {
         if (generational) {
-          try { if (terminalFixtures.length) await stopTerminalFixtures(generational.connection, terminalFixtures); }
-          finally { await generational.stop(); stages.push({stage:'terminal-runtime-stop',status:'passed'}); }
+          try {
+            if (terminalFixtures.length) await stopTerminalFixtures(generational.connection, terminalFixtures);
+            stages.push({stage:'terminal-services-stop',status:'passed'});
+          } catch (error) {
+            stages.push({stage:'terminal-services-stop',status:'failed'});
+            throw error;
+          } finally {
+            generational.launcherToken = undefined;
+            await generational.stop();
+            stages.push({stage:'terminal-runtime-stop',status:'passed'});
+          }
         }
         if (fleetFixture) await stopOwnedFleet(connection);
         if (cancelFixture) {

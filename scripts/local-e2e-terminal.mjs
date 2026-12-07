@@ -114,9 +114,24 @@ async function terminalLifecycle(connection, service, action) {
   if (result.ok !== true || result.result?.ok === false) throw new Error(`Owned terminal fixture ${action} failed`);
 }
 
+async function fixtureRunning(connection, service) {
+  const response = await fetch(new URL(`/api/operator/v2/services/${service}`, connection.url), {
+    headers: {'x-service-lasso-admin-token': connection.token},
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!response.ok) throw new Error('Owned terminal fixture readback failed');
+  const value = (await response.json()).data?.summary;
+  if (value?.serviceId !== service || !['yes', 'no'].includes(value.running)) {
+    throw new Error('Owned terminal fixture running state was inconclusive');
+  }
+  return value.running === 'yes';
+}
+
 export async function stopTerminalFixtures(connection, started) {
-  const outcomes = await Promise.allSettled(started.map(id => terminalLifecycle(connection, id, 'stop')));
-  if (outcomes.some(outcome => outcome.status === 'rejected')) throw new Error('Owned terminal fixture cleanup failed');
+  for (const id of started) {
+    if (await fixtureRunning(connection, id)) await terminalLifecycle(connection, id, 'stop');
+    if (await fixtureRunning(connection, id)) throw new Error('Owned terminal fixture cleanup failed');
+  }
 }
 
 export async function prepareTerminalFixtures(coreDir, backendOutput, privacy) {

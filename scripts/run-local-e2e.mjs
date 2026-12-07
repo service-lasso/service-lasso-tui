@@ -280,6 +280,14 @@ export async function run(options){
         try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',generational?.observations??path.join(backendOutput,'request-observations.json'),...(generational?['--terminal-generation',generational.generation]:[]),...(fleetFixture?['--fleet-order',fleetFixture.orderFile,'--fleet-doctor',fleetFixture.doctorFile,'--fleet-executable',fleetFixture.staleExecutable]:[])],{cwd:repo,env:generational?.launcherToken ? {...env,TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken} : env,timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
         if(process.platform==='win32'){for(const name of terminalFiles)await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
         const {screenTail, ...result}=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));
+        if (generational) {
+          const candidateSummary = JSON.stringify({summary, result});
+          const credentials = [generational.connection.token, generational.launcherToken].filter(Boolean);
+          if (credentials.some(credential => candidateSummary.includes(credential))) {
+            stages.push({mode,status:'failed',reason:'credential-detected-before-summary'});
+            throw new Error('Terminal credential entered the result');
+          }
+        }
         stages.push(result);
         if (mode === 'fleet' && result.status === 'passed') fleetFixture = undefined;
         if(mode==='forms' && result.status==='passed' && (await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');

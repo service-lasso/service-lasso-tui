@@ -72,29 +72,32 @@ export async function prepareTerminalHelper(coreDir, privacy) {
   if (!response.ok) throw new Error('Pinned native helper download failed');
   const data = Buffer.from(await response.arrayBuffer());
   if (digest(data) !== asset.sha256) throw new Error('Pinned native helper checksum mismatch');
-  let wroteExecutable = false, wroteManifest = false;
+  const exactManifest = JSON.stringify({ [entry]: asset.sha256 }) + '\n';
+  const ownedFiles = [];
+  async function remember(file, sha256) {
+    const identity = await lstat(file, {bigint: true});
+    if (identity.isSymbolicLink() || !identity.isFile()) throw new Error('Native helper output changed');
+    ownedFiles.push({ file, sha256, dev: identity.dev, ino: identity.ino });
+  }
   const cleanup = async () => {
-    if (wroteManifest) {
-      const bytes = await existingFile(manifest);
-      if (!bytes || JSON.stringify(JSON.parse(bytes)) !== JSON.stringify({ [entry]: asset.sha256 })) {
-        throw new Error('Native helper checksum file changed');
+    while (ownedFiles.length > 0) {
+      const owned = ownedFiles.at(-1);
+      const bytes = await existingFile(owned.file);
+      const identity = await lstat(owned.file, {bigint: true});
+      if (!bytes || digest(bytes) !== owned.sha256 || !identity.isFile() ||
+          identity.dev !== owned.dev || identity.ino !== owned.ino) {
+        throw new Error('Owned native helper output changed');
       }
-      await unlink(manifest);
-      wroteManifest = false;
-    }
-    if (wroteExecutable) {
-      const bytes = await existingFile(executable);
-      if (!bytes || digest(bytes) !== asset.sha256) throw new Error('Native helper executable changed');
-      await unlink(executable);
-      wroteExecutable = false;
+      await unlink(owned.file);
+      ownedFiles.pop();
     }
   };
   try {
     await privacy.writePrivateFile(executable, data);
-    wroteExecutable = true;
+    await remember(executable, asset.sha256);
     if (process.platform !== 'win32') await chmod(executable, 0o700);
-    await privacy.writePrivateJsonFile(manifest, { [entry]: asset.sha256 });
-    wroteManifest = true;
+    await privacy.writePrivateFile(manifest, exactManifest);
+    await remember(manifest, digest(exactManifest));
   } catch (error) {
     await cleanup();
     throw error;

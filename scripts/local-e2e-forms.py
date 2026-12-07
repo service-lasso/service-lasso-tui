@@ -643,8 +643,12 @@ def main():
             before = routes(service, 'attach')
             offset = len(decoded)
             key(b't')
-            wait(lambda: routes(service, 'attach') == before + 1 and 'Read-only' in frame(offset)
-                 and marker in frame(offset), 20)
+            wait(lambda: routes(service, 'attach') == before + 1 and 'Read-only' in frame(offset), 20)
+            stage_before_output = stage
+            try:
+                wait(lambda: marker in frame(offset), 20)
+            except RuntimeError as error:
+                raise RuntimeError('Attached read-only but expected fixture output was not rendered at ' + stage_before_output) from error
 
         def confirm_input(service):
             previews, grants = routes(service, 'input/preview'), routes(service, 'input/enable', success=False)

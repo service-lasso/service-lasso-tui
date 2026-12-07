@@ -18,6 +18,12 @@ and Enter to open a read view, or Esc to cancel. Services come from the loaded
 service list; the palette never runs an action directly.
 Source and future release builds also support `--version`.
 
+With a Core runtime that provides the operator/v2 terminal contract, open
+Service Details and press `t` to attach read-only. Press `F2` to review enabling
+input and process resize, then press Enter to confirm. `F2` returns to
+read-only mode. `Ctrl+]` detaches without stopping the service. Terminal
+attachment requires a local Core connection.
+
 Platforms: Windows x64, Linux x64/arm64, macOS x64/arm64. The binaries are built
 with Go 1.26, which requires **macOS 12 or later**.
 

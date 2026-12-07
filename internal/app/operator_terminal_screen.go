@@ -32,13 +32,14 @@ type terminalCell struct {
 // terminalScreen owns local cells. The parser never writes to the host or
 // originates responses to application queries.
 type terminalScreen struct {
-	parser *ansi.Parser
-	cells  [][]terminalCell
-	rows   int
-	cols   int
-	row    int
-	col    int
-	style  terminalCellStyle
+	parser     *ansi.Parser
+	cells      [][]terminalCell
+	rows       int
+	cols       int
+	row        int
+	col        int
+	style      terminalCellStyle
+	positioned bool
 
 	pending    [utf8.UTFMax]byte
 	pendingLen int
@@ -93,6 +94,7 @@ func (s *terminalScreen) reset() {
 	}
 	s.row, s.col = 0, 0
 	s.style = terminalCellStyle{}
+	s.positioned = false
 	s.parser.Reset()
 	clear(s.pending[:])
 	s.pendingLen = 0
@@ -244,6 +246,7 @@ func (s *terminalScreen) csi(cmd ansi.Cmd, params ansi.Params) {
 	case 'G':
 		s.col = min(s.cols-1, count-1)
 	case 'H', 'f':
+		s.positioned = true
 		col, _, _ := params.Param(1, 1)
 		s.row, s.col = min(s.rows-1, count-1), min(s.cols-1, max(0, col-1))
 	case 'J':
@@ -351,7 +354,12 @@ func (style terminalCellStyle) render(text string) string {
 
 func (s *terminalScreen) render(width, height int) []string {
 	width, height = max(0, min(width, s.cols)), max(0, min(height, s.rows))
-	first := min(s.rows-height, max(0, s.row-height+1))
+	first := 0
+	if !s.positioned {
+		// A line-oriented program follows its cursor. Full-screen applications
+		// address a fixed viewport, including a cursor parked below its header.
+		first = min(s.rows-height, max(0, s.row-height+1))
+	}
 	lines := make([]string, height)
 	for i, row := range s.cells[first : first+height] {
 		var line, run strings.Builder

@@ -73,3 +73,11 @@ func TestTerminalScreenLocalControlAndViewportBounds(t *testing.T) {
 		t.Fatalf("gap did not discard previous screen: %q", got)
 	}
 }
+
+func TestTerminalScreenKeepsAddressedApplicationHeaderInSmallerViewport(t *testing.T) {
+	screen := newTerminalScreen(32, 120)
+	screen.feed([]byte("\x1b[HService header\x1b[32;1H"))
+	if got := screen.render(78, 18)[0]; got != "Service header" {
+		t.Fatalf("cursor parking clipped the application header: %q", got)
+	}
+}

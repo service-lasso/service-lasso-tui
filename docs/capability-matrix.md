@@ -19,6 +19,7 @@ native-owner or release-qualification track.
 | Variables/endpoints | Typed scopes/transports and bounded pages; logical data is escaped at the terminal boundary. |
 | Lifecycle | Service-scoped availability plus eight family bindings; original immutable preview, immediate current availability and final fresh trusted context before one POST. |
 | Fleet and recovery (develop) | Runtime-scoped start-all and stop-all with ordered preview targets, exact confirmation and durable readback. Selected-service recovery shows redacted history and a guarded doctor action. |
+| Managed terminal (develop) | Local service-scoped read-only attachment from Service Details, confirmation-bound input and process resize, reserved detach, bounded output and closed-tail readback. |
 | Config | Typed scalar/structured fields; useful files/templates/roots/logical handles; issued catalogs, insertion slots and separate own-entry replacement rosters; exact revision, batch retention and backup policy. |
 | Setup/declared actions | Declaration-bound input and family revision; full flat schema table preserving recursive union/object/array/enum semantics, original Unicode payload scalars and finite draft budgets. |
 | Updates/removal | Explicit check/download/install controls with exact family tokens; removal retains data and never invents dependent/member authority. |

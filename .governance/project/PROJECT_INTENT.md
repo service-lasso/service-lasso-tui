@@ -21,3 +21,7 @@ verify the same favorite state in Windows ConPTY and POSIX terminal proof.
 
 TUI #191 adds Core-owned fleet lifecycle and service recovery to the terminal
 operator, including explicit confirmation and durable readback.
+
+TUI #189 adds a read-only managed terminal attachment from Service Details.
+Terminal input and process resize require an explicit Core confirmation scoped
+to that attachment under SPEC-189 TER-1 through TER-4.

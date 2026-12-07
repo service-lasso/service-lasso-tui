@@ -37,23 +37,24 @@ func TestOperatorSecurityRowsUseObservedPolicyAndPublicGrants(t *testing.T) {
 
 func TestOperatorSecurityReadFailureIsFinite(t *testing.T) {
 	cases := []struct {
-		err  error
-		want string
+		err   error
+		want  string
+		clear bool
 	}{
-		{&api.OperatorPublicError{Code: "authentication_required", RequestID: "private-sentinel"}, "Security sign-in required."},
-		{&api.OperatorPublicError{Code: "permission_denied", RequestID: "private-sentinel"}, "Security access denied."},
-		{&api.OperatorPublicError{Code: "not_found"}, "This Core does not expose the Security projection."},
-		{&api.OperatorError{Stage: "http", Status: http.StatusNotFound, Route: "private-sentinel"}, "This Core does not expose the Security projection."},
-		{&api.OperatorPublicError{Code: "snapshot_expired"}, "Security snapshot is stale. Press r to refresh."},
-		{&api.OperatorPublicError{Code: "binding_stale"}, "Security snapshot is stale. Press r to refresh."},
-		{&api.OperatorPublicError{Code: "source_replaced"}, "Security snapshot is stale. Press r to refresh."},
-		{&api.OperatorPublicError{Code: "source_unavailable"}, "Core Security source unavailable. Press r to retry."},
-		{&api.OperatorError{Stage: "transport"}, "Core connection unavailable. Press r to retry."},
-		{errors.New("private-sentinel"), "Security read failed. Press r to retry."},
+		{&api.OperatorPublicError{Code: "authentication_required", RequestID: "private-sentinel"}, "Security sign-in required.", true},
+		{&api.OperatorPublicError{Code: "permission_denied", RequestID: "private-sentinel"}, "Security access denied.", true},
+		{&api.OperatorPublicError{Code: "not_found"}, "This Core does not expose the Security projection.", true},
+		{&api.OperatorError{Stage: "http", Status: http.StatusNotFound, Route: "private-sentinel"}, "This Core does not expose the Security projection.", true},
+		{&api.OperatorPublicError{Code: "snapshot_expired"}, "Security snapshot is stale. Press r to refresh.", false},
+		{&api.OperatorPublicError{Code: "binding_stale"}, "Security snapshot is stale. Press r to refresh.", true},
+		{&api.OperatorPublicError{Code: "source_replaced"}, "Security snapshot is stale. Press r to refresh.", false},
+		{&api.OperatorPublicError{Code: "source_unavailable"}, "Core Security source unavailable. Press r to retry.", false},
+		{&api.OperatorError{Stage: "transport"}, "Core connection unavailable. Press r to retry.", false},
+		{errors.New("private-sentinel"), "Security read failed. Press r to retry.", false},
 	}
 	for _, tc := range cases {
-		if got := operatorSecurityReadFailure(tc.err); got != tc.want {
-			t.Errorf("classified Security failure = %q, want %q", got, tc.want)
+		if got, clear := operatorSecurityReadFailure(tc.err); got != tc.want || clear != tc.clear {
+			t.Errorf("classified Security failure = %q, clear %t, want %q, clear %t", got, clear, tc.want, tc.clear)
 		}
 	}
 }

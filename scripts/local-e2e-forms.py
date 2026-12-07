@@ -494,9 +494,7 @@ def main():
             before = reads('/runtime/availability', required=True)
             key(keycap)
             wait(lambda: reads('/runtime/availability', required=True) > before)
-            observed = redraw_with('> ' + label + ' · available')
-            if '> ' + label + ' · available' not in observed:
-                raise RuntimeError('Fleet shortcut did not select the available action')
+            redraw_with('> ' + label + ' · available')
 
         def settled(action, expected, scope, offset):
             pattern = r'Operation ([A-Za-z0-9_-]+)\s+' + re.escape(action) + r' succeeded/'
@@ -579,10 +577,15 @@ def main():
 
         stage = 'doctor'
         key(b'x')
+        redraw_with('a-fleet-dependent')
+        offset = len(decoded)
         key(b':')
         key(b'a-fleet-dependent')
+        wait(lambda: 'Service a-fleet-dependent · details' in frame(offset))
+        before = reads('/services/a-fleet-dependent', required=True)
+        offset = len(decoded)
         key(b'\r')
-        wait(lambda: reads('/services/a-fleet-dependent', required=True) > 0)
+        wait(lambda: reads('/services/a-fleet-dependent', required=True) > before and 'Service details' in frame(offset))
         key(b'R')
         redraw_with('Run doctor · available')
         phrase = open_preview('service_recovery_doctor')

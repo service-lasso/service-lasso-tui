@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {prepareTerminalHelper, seedTerminalFixtures, stopTerminalFixtures} from './local-e2e-terminal.mjs';
 import {seedOperatorFleet, stopOwnedFleet} from './local-e2e-fleet.mjs';
 // Ordinary source/backend E2E. Never a native profile or publication receipt.
 import {spawn,spawnSync} from 'node:child_process';
@@ -18,7 +19,7 @@ export function parseOptions(argv) {
   const names=new Set(['core-dir','expected-core-revision','core-fixture-helper','output-dir','go','suite','python','npm-cli']);
   for(let i=0;i<argv.length;i+=2){const name=argv[i]?.replace(/^--/,'');if(!names.has(name)||!argv[i+1]||Object.hasOwn(options,name))throw new Error('invalid E2E arguments');options[name]=argv[i+1];}
   options.suite??='all';
-  if(!options['core-dir']||!/^[a-f0-9]{40}$/.test(options['expected-core-revision']??'')||!['v2','all'].includes(options.suite))throw new Error('explicit Core checkout/revision and supported v2 or all suite required; compat entrypoint was removed');
+  if(!options['core-dir']||!/^[a-f0-9]{40}$/.test(options['expected-core-revision']??'')||!['v2','all','terminal'].includes(options.suite))throw new Error('explicit Core checkout/revision and supported v2, terminal or all suite required; compat entrypoint was removed');
   return options;
 }
 export async function validateConnection(file,verifyPrivacy) {
@@ -29,7 +30,7 @@ export async function validateConnection(file,verifyPrivacy) {
   if(url.protocol!=='http:'||url.hostname!=='127.0.0.1'||url.username||url.password||url.search||url.hash||url.pathname!=='/'||typeof value.token!=='string'||value.token.length<24)throw new Error('invalid isolated backend connection');
   return value;
 }
-const suiteModes = {v2: ['v2'], all: ['v2', 'forms', 'cancel', 'parity', 'fleet']};
+const suiteModes = {v2: ['v2'], terminal: ['terminal'], all: ['v2', 'forms', 'cancel', 'parity', 'fleet', 'terminal']};
 const terminalModeTimeoutMs = 120_000;
 const terminalFleetTimeoutMs = 60_000;
 const backendFixtureAllowanceMs = 60_000;
@@ -95,7 +96,7 @@ export async function run(options){
   const runCommand=(argv,settings)=>command(argv,{...settings,writePrivate:privacyModule.writePrivateFile});
   const privateHome=path.join(output,'home'),privateTmp=path.join(output,'tmp');await mkdir(privateHome,{mode:0o700});await mkdir(privateTmp,{mode:0o700});
   const env={PATH:[path.dirname(process.execPath),process.env.PATH??''].join(path.delimiter),LANG:'C.UTF-8',...(process.env.SystemRoot?{SystemRoot:process.env.SystemRoot,WINDIR:process.env.SystemRoot}:{}),HOME:privateHome,USERPROFILE:privateHome,APPDATA:path.join(privateHome,'roaming'),LOCALAPPDATA:path.join(privateHome,'local'),XDG_CONFIG_HOME:path.join(privateHome,'config'),XDG_CACHE_HOME:path.join(privateHome,'cache'),GOCACHE:path.join(output,'go-cache'),GOMODCACHE:path.join(output,'go-mod'),GOPATH:path.join(output,'go'),TMPDIR:privateTmp,TEMP:privateTmp,TMP:privateTmp,GOWORK:'off',GOFLAGS:'',GOTOOLCHAIN:'local',PYTHONDONTWRITEBYTECODE:'1',...(process.env.TUI_E2E_NO_SHRINK?{TUI_E2E_NO_SHRINK:process.env.TUI_E2E_NO_SHRINK}:{})};
-  const go=options.go??'go';const stages=[];let backend,connectionFile,connection,stopPromise,coreReceipt,readyReceipt,toolIdentity,npmCLI;let stderr=[];
+  const go=options.go??'go';const stages=[];let backend,connectionFile,connection,stopPromise,coreReceipt,readyReceipt,toolIdentity,npmCLI,terminalHelper;let stderr=[];
   const summary={schemaVersion:1,suite:options.suite,scope:'ordinary-source-real-backend',status:'failed',stages,platform:process.platform,nativeQualified:false,platformApplicability:process.platform==='darwin'?'exploratory-deferred':'ordinary-required',privacy:publicPrivacy};
   try{
     const python=options.python??(process.platform==='win32'?'python':'python3');
@@ -107,6 +108,10 @@ export async function run(options){
     const binary=path.join(output,process.platform==='win32'?'service-lasso-tui.exe':'service-lasso-tui');await runCommand([go,'build','-mod=readonly','-buildvcs=true','-o',binary,'./cmd/service-lasso-tui'],{cwd:repo,env,log:path.join(output,'build.private.log')});
     const metadata=await runCommand([go,'version','-m',binary],{cwd:repo,env,log:path.join(output,'build-metadata.private.log')});if(!metadata.includes(`vcs.revision=${revision}`)||!metadata.includes('vcs.modified=false'))throw new Error('source provenance mismatch');
     summary.tuiRevision=revision;summary.tuiArtifactSHA256=digest(await readFile(binary));stages.push({stage:'source-build',status:'passed'});
+    if (suiteModes[options.suite].includes('terminal')) {
+      terminalHelper = await prepareTerminalHelper(coreDir, privacyModule);
+      stages.push({stage:'terminal-helper',status:'passed',assetSHA256:terminalHelper.sha256});
+    }
     const helper=path.resolve(options['core-fixture-helper']??path.join(options['core-dir'],'scripts/operator-e2e-fixture.mjs'));
     const backendOutput=path.join(output,'backend');
     backend=spawn(process.execPath,[helper,'--core-dir',path.resolve(options['core-dir']),'--expected-core-revision',options['expected-core-revision'],'--output-dir',backendOutput,'--build-core','--npm-cli',npmCLI,'--timeout-ms',String(backendFixtureTimeout(options.suite))],{env,stdio:['pipe','pipe','pipe']});
@@ -145,6 +150,7 @@ export async function run(options){
     for(const mode of modes){
       if (mode === 'parity') await seedOperatorParity(coreDir, backendOutput, connection, privacyModule);
       let cancelFixture, fleetFixture, modeConnection = connectionFile;
+      const terminalFixtures = [];
       if (mode === 'cancel') {
         cancelFixture = await startCancelFixture(backendOutput, connection, privacyModule);
         modeConnection = path.join(output, 'cancel-connection.private.json');
@@ -158,16 +164,28 @@ export async function run(options){
             throw error;
           }
         }
+        if (mode === 'terminal') {
+          try {
+            const proof = await seedTerminalFixtures(coreDir, backendOutput, connection, privacyModule, terminalFixtures);
+            stages.push({stage:'terminal-fixtures', status:'passed', ...proof});
+          } catch (error) {
+            await privacyModule.writePrivateFile(path.join(output,'terminal-fixture.private.log'),String(error.stack??error));
+            stages.push({stage:'terminal-fixtures',status:'failed',reason:'private-fixture-preparation'});
+            throw error;
+          }
+        }
+        const terminalFiles = mode === 'terminal' ? ['result.json'] : ['terminal.private.ansi','result.json'];
         if (cancelFixture) await privacyModule.writePrivateJsonFile(modeConnection, { ...connection, url: cancelFixture.url });
-        if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of ['terminal.private.ansi','result.json'])await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
+        if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of terminalFiles)await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
         try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json'),...(fleetFixture?['--fleet-order',fleetFixture.orderFile,'--fleet-doctor',fleetFixture.doctorFile,'--fleet-executable',fleetFixture.staleExecutable]:[])],{cwd:repo,env,timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
-        if(process.platform==='win32'){for(const name of ['terminal.private.ansi','result.json'])await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
+        if(process.platform==='win32'){for(const name of terminalFiles)await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
         const {screenTail, ...result}=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));
         stages.push(result);
         if (mode === 'fleet' && result.status === 'passed') fleetFixture = undefined;
         if(mode==='forms' && result.status==='passed' && (await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');
         if (cancelFixture && result.status === 'passed') cancelFixture.verify();
       } finally {
+        if (terminalFixtures.length) await stopTerminalFixtures(connection, terminalFixtures);
         if (fleetFixture) await stopOwnedFleet(connection);
         if (cancelFixture) {
           await cancelFixture.stop();
@@ -179,6 +197,10 @@ export async function run(options){
   }catch{summary.status='failed';summary.reason='stage-failed-see-private-evidence';}
   finally{
     if(backend){backend.stdin.end('stop\n');try{const outcome=await stopBound(backend,stopPromise);await privacyModule.writePrivateFile(path.join(output,'backend-stderr.private.log'),Buffer.concat(stderr));const closed=JSON.parse(await readFile(coreReceipt??path.join(output,'backend','receipt.json'),'utf8'));assertSourceReceipt(closed,options['expected-core-revision']);assertSelectedTools(closed,toolIdentity);assertSelectedTools(closed,await selectedTools(npmCLI));const sourceFields=['schemaVersion','coreRevision','coreTree','coreArtifactSHA256','sourceInputSHA256','artifactInventorySHA256','classification','privacy','cleanSource','initializationAPI','build','tools','installedDependencies','url'];if(sourceFields.some(field=>JSON.stringify(closed[field])!==JSON.stringify(readyReceipt?.[field])))throw new Error('Core source identity changed across attempt');const cleanup=closed.cleanup;const verified=outcome.code===0&&!outcome.signal&&!outcome.error&&!outcome.forced&&closed.status==='passed'&&closed.stage==='closed'&&cleanup?.status==='complete'&&cleanup.serverClosed===true&&cleanup.portClosed===true&&cleanup.parentPortClosed===true&&cleanup.credentialRemoved===true&&cleanup.parentCredentialRemoved===true&&cleanup.forcedTermination===false&&(!connection||await portClosed(connection.url));stages.push({stage:'backend-stop',status:verified?'passed':'failed',reason:closed.timedOut===true?'fixture-deadline':null});if(!verified)summary.status='failed';}catch{stages.push({stage:'backend-stop',status:'failed'});summary.status='failed';}}
+    if (terminalHelper) {
+      try { await terminalHelper.cleanup(); stages.push({stage:'terminal-helper-cleanup',status:'passed'}); }
+      catch { stages.push({stage:'terminal-helper-cleanup',status:'failed'}); summary.status='failed'; }
+    }
     if(connectionFile){try{await stat(connectionFile);summary.credentialRemoved=false;summary.status='failed';}catch(e){summary.credentialRemoved=e.code==='ENOENT';if(!summary.credentialRemoved)summary.status='failed';}}
     // Defend against accidental token inclusion in any public projection.
     if(connection&&JSON.stringify(summary).includes(connection.token))throw new Error('private token entered summary');

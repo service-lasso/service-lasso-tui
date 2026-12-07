@@ -63,6 +63,40 @@ func(w sourceWriter)Write(input []byte)(int,error){
  return operation.Count,operation.Failure
 }
 
+// Private frames still reach the real terminal, but no prior frame buffer is
+// retained. One occurrence records aggregate results without writer details.
+type ephemeralFrameStats struct {
+	writes, bytes uint64
+}
+
+var errEphemeralFrameWrite = errors.New("private terminal frame write failed")
+
+func (r *standardRenderer) writeEphemeralFrame(input []byte) {
+	writer := r.out
+	if r.owner != nil {
+		// Bypass sourceWriter and the optional ANSI compressor. Neither may
+		// retain a copy of a private frame in its normal owned path.
+		writer = r.owner.output
+		if r.ephemeralWrite == nil {
+			r.ephemeralWrite = r.owner.sourceStart("output.ephemeral-frames", nil, &r.frameStats)
+		}
+	}
+
+	count, err := writer.Write(input)
+	r.frameStats.writes++
+	if count >= 0 && count <= len(input) {
+		r.frameStats.bytes += uint64(count)
+	}
+	if r.ephemeralWrite == nil {
+		return
+	}
+	r.ephemeralWrite.Returned = true
+	if err != nil || count != len(input) {
+		r.ephemeralWrite.Failure = errEphemeralFrameWrite
+		r.ephemeralWrite.ReturnedError = errEphemeralFrameWrite
+	}
+}
+
 type sourceMessage struct{occurrence *SourceOccurrence;message Msg;completed func(*SourceOccurrence)}
 type sourceMessageOriginal struct{Owner any;Message Msg;Before,After Model;Command Cmd;BorrowError error;SendAttempted,SendReturned,Accepted,ConsumerStarted,ConsumerReturned bool;ContextError error}
 // SendOwned links an existing producer to the genuine event-loop consumer while

@@ -24,6 +24,7 @@ const (
 // operatorTerminalEvent is the entire completion visible to the message
 // lifecycle. It contains no attachment, frame, lease, input or approval.
 type operatorTerminalEvent struct {
+	id               uint64
 	ticket           operatorTicket
 	action           operatorTerminalAction
 	inputAllowed     bool
@@ -64,6 +65,9 @@ func (a *operatorTerminalAttachment) queueInput(data []byte) bool {
 	defer a.mu.Unlock()
 	if a.retired || len(data) == 0 || len(data) > terminalQueueBytes-len(a.input) {
 		return false
+	}
+	if a.input == nil {
+		a.input = make([]byte, 0, terminalQueueBytes)
 	}
 	a.input = append(a.input, data...)
 	return true

@@ -48,7 +48,7 @@ type operatorReceivedFailure struct {
 	Err     error `json:"-"`
 }
 type operatorDraft struct {
-	Scope, Generation, ModelEpoch string
+	Scope, Generation, ModelEpoch                                                 string
 	ReadConnection, ReadSelection                                                 uint64
 	Service, ReadService, ReadJourney, ReadFilter                                 string
 	MetadataGeneration                                                            string
@@ -159,6 +159,9 @@ type operatorModel struct {
 	metadataCurrent                           map[string]operatorMetaObservation
 	favoritesOnly                             bool
 	meta                                      *api.OperatorMeta
+	terminal                                  *operatorTerminalViewState
+	terminalSerial                            uint64
+	terminalCleanup                           *operatorTerminalViewState
 	pinnedRelease                             *operatorPinnedRelease
 	lifecycle                                 *api.OperatorLifecycleAvailability
 	fleet                                     *api.OperatorFleetAvailability
@@ -232,6 +235,7 @@ func (m operatorModel) bootstrap() tea.Cmd {
 	}
 }
 func (m *operatorModel) invalidate() {
+	m.terminal = nil
 	m.pinnedRelease = nil
 	m.stackChecks = nil
 	m.stackChecksPending = false

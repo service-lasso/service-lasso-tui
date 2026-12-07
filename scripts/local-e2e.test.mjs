@@ -6,19 +6,20 @@ import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
 import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command} from './run-local-e2e.mjs';
 
-test('all requires v2, forms, cancellation and live parity journeys',()=>{
+test('all requires v2, forms, cancellation, live parity and fleet journeys',()=>{
  assert.equal(suitePassed('all',[{mode:'compat',status:'passed'},{mode:'v2',status:'blocked'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'parity',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'}]),false);
- assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'}]),true);
+ assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'}]),false);
+ assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'},{mode:'fleet',status:'passed'}]),true);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'failed'}]),false);
  assert.equal(suitePassed('v2',[{mode:'v2',status:'blocked'}]),false);
 });
 test('the bounded Core fixture lease covers every sequential terminal mode',()=>{
  assert.equal(backendFixtureTimeout('v2'),180_000);
- assert.equal(backendFixtureTimeout('all'),540_000);
+ assert.equal(backendFixtureTimeout('all'),660_000);
 });
 
 test('explicit source revision and supported suites are mandatory',()=>{

@@ -107,7 +107,7 @@ type OperatorRecoveryRow struct {
 func (r OperatorRecoveryRow) valid() bool {
 	if !operatorEnum(r.Kind, "monitor", "doctor", "restart", "hook") || !OperatorTime(r.At) ||
 		!operatorEnum(r.Status, "observed", "succeeded", "failed") || (r.Kind == "monitor") != (r.Status == "observed") ||
-		(r.Kind == "hook") != (r.Phase != nil) || r.Phase != nil && !operatorEnum(*r.Phase, "preStart", "postStart", "preStop", "postStop", "hook") ||
+		(r.Kind == "hook") != (r.Phase != nil) || r.Phase != nil && !operatorEnum(*r.Phase, "preRestart", "postRestart", "preUpgrade", "postUpgrade", "rollback", "onFailure", "hook") ||
 		r.StepCount < 0 || r.StepCount > 100 || r.FailedSteps < 0 || r.FailedSteps > r.StepCount {
 		return false
 	}

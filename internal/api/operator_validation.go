@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"math"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -138,7 +139,7 @@ func operatorLegalOperationState(status,phase string,outcome *string) bool {
 	switch status{case "succeeded":return operatorEnum(phase,"completed","guarded_result_reconciled");case "failed":return operatorEnum(phase,"failed","interrupted","guarded_result_reconciled");case "cancelled":return phase=="cancelled";case "skipped":return operatorEnum(phase,"skipped","replayed","guarded_result_reconciled");case "unknown_after_crash":return phase=="unknown_after_crash"};return false
 }
 func (o OperatorOperation) CanClear() bool { return o.Valid() && o.Outcome != nil && o.Status != "unknown_after_crash" && o.Phase != "interrupted" }
-func (o OperatorOperation) SameRoot(other OperatorOperation) bool { return o.OperationID==other.OperationID && o.Scope==other.Scope && o.ActionID==other.ActionID && o.ServiceID==other.ServiceID && o.CorrelationID==other.CorrelationID }
+func (o OperatorOperation) SameRoot(other OperatorOperation) bool { return o.OperationID==other.OperationID && o.Scope==other.Scope && o.ActionID==other.ActionID && o.ServiceID==other.ServiceID && o.CorrelationID==other.CorrelationID && (o.Scope!=OperatorRuntimeScope||slices.Equal(o.Targets,other.Targets)) }
 func operatorPreviewValid(p OperatorPreview) bool {
 	if !OperatorID(p.PlanID)||!operatorMutationScopeValid(p.Scope,p.ServiceID,p.ActionID)||!operatorEnum(p.ActionID,"service_start","service_stop","service_restart","service_install","service_configure","update_check","update_download","setup_step_run","update_install","declared_action_run","service_remove_retain_data","queue_plan_execute","config_patch",OperatorDoctor,OperatorStartAll,OperatorStopAll)||p.Scope==""&&!OperatorID(p.DefinitionRevision)||p.Scope==OperatorRuntimeScope&&p.DefinitionRevision!=""||!OperatorID(p.ExpectedRevision)||!OperatorID(p.Generation)||!OperatorID(p.ModelEpoch)||!operatorServiceIDs(p.Targets,256)||!operatorUniqueEnum(p.Effects,128,OperatorEffects)||!p.Availability.Valid()||!OperatorTime(p.ExpiresAt){return false}
 	if p.Scope==OperatorRuntimeScope {

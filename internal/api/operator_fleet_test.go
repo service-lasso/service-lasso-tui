@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -50,8 +51,15 @@ func TestFleetScopeRejectsMixedServiceAndRuntimeAuthority(t *testing.T) {
 			t.Fatalf("unexpected fleet preview field admitted: %s", illegal)
 		}
 	}
-	if other := op; func() bool { other.Scope = ""; return other.Valid() || other.SameRoot(op) }() {
+	other := op
+	other.Scope = ""
+	if other.Valid() || other.SameRoot(op) {
 		t.Fatal("service-less service operation was admitted")
+	}
+	other = op
+	other.Targets = []string{"dependent", "dependency"}
+	if other.SameRoot(op) {
+		t.Fatal("fleet readback admitted a reordered target roster")
 	}
 	op.ServiceID = "dependency"
 	if op.Valid() {
@@ -68,7 +76,7 @@ func TestFleetExecuteRechecksBindingAndUsesExactRuntimeBody(t *testing.T) {
 	ctx := context.Background()
 	request := OperatorExecuteRequest{PlanID: preview.PlanID, ExpectedRevision: preview.ExpectedRevision,
 		IdempotencyKey: strings.Repeat("k", 24), ConfirmationID: preview.Confirmation.ID, ConfirmationResponse: preview.Confirmation.PhraseKey}
-	var posted int
+	var posted atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var data any
 		switch r.URL.Path {
@@ -78,7 +86,7 @@ func TestFleetExecuteRechecksBindingAndUsesExactRuntimeBody(t *testing.T) {
 		case "/api/operator/v2/runtime/availability":
 			data = availability
 		case "/api/operator/v2/runtime/execute":
-			posted++
+			posted.Add(1)
 			body, _ := io.ReadAll(r.Body)
 			var got map[string]string
 			if err := json.Unmarshal(body, &got); err != nil {
@@ -101,17 +109,17 @@ func TestFleetExecuteRechecksBindingAndUsesExactRuntimeBody(t *testing.T) {
 	client := &Client{baseURL: server.URL, http: server.Client()}
 	stale := preview
 	stale.Generation = "stale"
-	if _, err := client.OperatorExecute(ctx, request, stale, binding, OperatorExecutionSource{}); err == nil || posted != 0 {
+	if _, err := client.OperatorExecute(ctx, request, stale, binding, OperatorExecutionSource{}); err == nil || posted.Load() != 0 {
 		t.Fatal("stale generation dispatched a fleet mutation")
 	}
 	wrongConfirmation := request
 	wrong := "wrong phrase"
 	wrongConfirmation.ConfirmationResponse = &wrong
-	if _, err := client.OperatorExecute(ctx, wrongConfirmation, preview, binding, OperatorExecutionSource{}); err == nil || posted != 0 {
+	if _, err := client.OperatorExecute(ctx, wrongConfirmation, preview, binding, OperatorExecutionSource{}); err == nil || posted.Load() != 0 {
 		t.Fatal("incorrect confirmation dispatched a fleet mutation")
 	}
 	accepted, err := client.OperatorExecute(ctx, request, preview, binding, OperatorExecutionSource{})
-	if err != nil || accepted.Operation.Scope != OperatorRuntimeScope || posted != 1 {
+	if err != nil || accepted.Operation.Scope != OperatorRuntimeScope || posted.Load() != 1 {
 		t.Fatalf("valid fleet execution failed: %v", err)
 	}
 }

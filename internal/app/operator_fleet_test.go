@@ -49,3 +49,15 @@ func TestBoundRuntimeRecordHasNoSyntheticServiceID(t *testing.T) {
 		t.Fatal("service-scoped readback could replace a saved runtime operation")
 	}
 }
+
+func TestFleetStopConfirmationFitsTerminalGutters(t *testing.T) {
+	phrase := "confirm runtime-stop-all " + strings.Repeat("a", 32)
+	m := operatorModel{width: 80, height: 24, draft: operatorDraft{
+		Dirty: true,
+		Preview: &api.OperatorPreview{Scope: api.OperatorRuntimeScope, ActionID: api.OperatorStopAll,
+			Confirmation: api.OperatorConfirmation{Required: true, PhraseKey: &phrase}},
+	}}
+	if !strings.Contains(m.View(), phrase) {
+		t.Fatal("80-column review lost part of the exact fleet confirmation phrase")
+	}
+}

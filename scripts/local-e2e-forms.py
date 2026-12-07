@@ -477,7 +477,7 @@ def main():
             wait(lambda: 'Draft: ' + action in frame(offset))
             key(b'\r')
             prefix = 'confirm ' + action.replace('_', '-') + ' '
-            pattern = r'Confirmation phrase: (' + re.escape(prefix) + r'[a-f0-9]{32})'
+            pattern = r'Confirmation phrase:\s+(' + re.escape(prefix) + r'[a-f0-9]{32})'
             wait(lambda: re.search(pattern, frame(offset)) is not None, 15)
             return re.findall(pattern, frame(offset))[-1]
 
@@ -580,7 +580,7 @@ def main():
         stage = 'doctor'
         key(b'x')
         key(b':')
-        key(b'service a-fleet-dependent')
+        key(b'a-fleet-dependent')
         key(b'\r')
         wait(lambda: reads('/services/a-fleet-dependent', required=True) > 0)
         key(b'R')
@@ -659,7 +659,7 @@ def main():
         quit_terminal()
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
-        screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{32}', 'confirm [REDACTED]',
+        screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
                              text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
     finally:
         if poll() is None:

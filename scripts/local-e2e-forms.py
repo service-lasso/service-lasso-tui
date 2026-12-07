@@ -771,19 +771,25 @@ def main():
         redraw_with('Read-only')
         stage = 'managed geometry confirmed native baseline'
         confirm_input(fixture)
-        wait(lambda: native_viewport(fixture, (80, 24)))
-        for size in [(120, 32), (80, 24)]:
-            stage = 'observed managed terminal geometry %dx%d' % size
+
+        def child_geometry_reply(outer, reply):
+            wait(lambda: native_viewport(fixture, outer))
+            posts = routes(fixture, 'input')
             offset = len(decoded)
+            key(b'g')
+            expected = 'GEOMETRY_REPLY_%d:%dx%d;' % (reply, outer[0]-2, outer[1]-6)
+            wait(lambda: routes(fixture, 'input') == posts + 1 and expected in frame(offset))
+
+        child_geometry_reply((80, 24), 1)
+        for reply, size in enumerate([(120, 32), (80, 24)], 2):
+            stage = 'observed managed terminal geometry %dx%d' % size
             before = routes(fixture, 'resize')
             resize(*size)
             viewport = size
             wait(lambda: routes(fixture, 'resize') > before)
-            key(b'g')
-            expected = 'GEOMETRY:%dx%d;' % (size[0]-2, size[1]-6)
-            wait(lambda: expected in frame(offset))
+            child_geometry_reply(size, reply)
             checks.append({'journey': 'terminal', 'outerColumns': size[0], 'outerRows': size[1],
-                           'nativeColumns': size[0]-2, 'nativeRows': size[1]-6})
+                           'nativeColumns': size[0]-2, 'nativeRows': size[1]-6, 'childReply': reply})
 
         stage = 'native terminal final frames'
         offset = len(decoded)

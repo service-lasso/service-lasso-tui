@@ -231,3 +231,40 @@ func TestOperatorTerminalDoesNotFollowCredentialRedirect(t *testing.T) {
 		t.Fatal("redirect failure retained unsafe details or was accepted", err)
 	}
 }
+
+func TestOperatorTerminalAdmitsFiniteCoreErrorWithoutItsOriginal(t *testing.T) {
+	for name, unknownField := range map[string]bool{"Core envelope": false, "unknown field": true} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusConflict)
+				envelope := map[string]any{
+					"contractVersion": OperatorContract,
+					"requestId":       "terminal-test",
+					"generatedAt":     time.Now().UTC().Format(operatorUTC),
+					"error": operatorErrorBody{Code: "binding_stale", MessageKey: "operator.error.binding_stale",
+						Retryability: "new_preview", FieldErrors: []OperatorFieldError{}},
+				}
+				if unknownField {
+					envelope["unsafe"] = "private-fixture-marker"
+				}
+				_ = json.NewEncoder(w).Encode(envelope)
+			}))
+			defer server.Close()
+			client, err := NewClient(server.URL, server.Client(), "test-admin")
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = client.OperatorTerminalMetadata(context.Background(), "echo")
+			var refusal *OperatorPublicError
+			var fallback *OperatorError
+			if !unknownField {
+				if !errors.As(err, &refusal) || refusal.Code != "binding_stale" || refusal.RequestID != "" || refusal.response != nil {
+					t.Fatal("closed Core error was not admitted without private details")
+				}
+			} else if !errors.As(err, &fallback) || fallback.Unwrap() != nil || fallback.response != nil ||
+				strings.Contains(fallback.Error(), "private-fixture-marker") {
+				t.Fatal("unrecognized content escaped the private transport")
+			}
+		})
+	}
+}

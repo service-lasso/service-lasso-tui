@@ -77,6 +77,13 @@ func terminalResponseError() error {
 	return &OperatorError{Stage: "response"}
 }
 
+type terminalErrorEnvelope struct {
+	ContractVersion string            `json:"contractVersion"`
+	RequestID       string            `json:"requestId"`
+	GeneratedAt     string            `json:"generatedAt"`
+	Error           operatorErrorBody `json:"error"`
+}
+
 type terminalHeaders struct {
 	viewer     string
 	controller string
@@ -141,10 +148,10 @@ func terminalRequest[T any](ctx context.Context, client *Client, method, path st
 		return zero, terminalResponseError()
 	}
 	if response.StatusCode != http.StatusOK {
-		var envelope operatorErrorEnvelope
+		var envelope terminalErrorEnvelope
 		if decodeOperator(raw, &envelope, limit) == nil &&
 			envelope.ContractVersion == OperatorContract && OperatorID(envelope.RequestID) &&
-			operatorEnum(envelope.Error.Code, operatorErrorCodes...) &&
+			OperatorTime(envelope.GeneratedAt) && operatorEnum(envelope.Error.Code, operatorErrorCodes...) &&
 			operatorErrorPolicyValid(envelope.Error, response.StatusCode) && len(envelope.Error.FieldErrors) == 0 {
 			return zero, terminalError(envelope.Error.Code)
 		}

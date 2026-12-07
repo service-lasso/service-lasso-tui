@@ -624,6 +624,10 @@ def main():
             with urllib.request.urlopen(request, timeout=5) as response:
                 return json.load(response)['data']
 
+        def native_viewport(service, outer):
+            metadata = api('/services/' + service + '/terminal')
+            return metadata['cols'] == outer[0]-2 and metadata['rows'] == outer[1]-6
+
         def routes(service, operation, success=True):
             return observations_count('POST', '/api/operator/v2/services/' + service + '/terminal/' + operation,
                                       successful=success)
@@ -725,18 +729,12 @@ def main():
 
         stage = 'published echo explicit input confirmation'
         confirm_input(echo)
-        echo_terminal_path = '/services/' + echo + '/terminal'
         for event_index, size in enumerate([(80, 24), (120, 32)], 1):
             stage = 'published echo confirmed native viewport %dx%d' % size
             if viewport != size:
                 viewport = size
                 resize(*viewport)
-
-            def echo_geometry_observed():
-                metadata = api(echo_terminal_path)
-                return metadata['rows'] == size[1]-6 and metadata['cols'] == size[0]-2
-
-            wait(echo_geometry_observed)
+            wait(lambda: native_viewport(echo, size))
             stage = 'published echo child input %dx%d' % size
             before_events = published_echo_events()
             offset = len(decoded)
@@ -767,7 +765,13 @@ def main():
         wait(lambda: '界' in text())
         if any(marker in text() for marker in ['HOST_CLIPBOARD_CANARY', 'HOST_LINK_CANARY']):
             raise RuntimeError('Managed terminal control payload reached the host')
+        stage = 'managed geometry read-only baseline at 80x24'
+        viewport = (80, 24)
+        resize(*viewport)
+        redraw_with('Read-only')
+        stage = 'managed geometry confirmed native baseline'
         confirm_input(fixture)
+        wait(lambda: native_viewport(fixture, (80, 24)))
         for size in [(120, 32), (80, 24)]:
             stage = 'observed managed terminal geometry %dx%d' % size
             offset = len(decoded)

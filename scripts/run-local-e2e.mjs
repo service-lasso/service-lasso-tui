@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {prepareTerminalHelper, seedTerminalFixtures, stopTerminalFixtures} from './local-e2e-terminal.mjs';
+import {prepareTerminalHelper, prepareTerminalFixtures, startTerminalFixtures, stopTerminalFixtures} from './local-e2e-terminal.mjs';
 import {seedOperatorFleet, stopOwnedFleet} from './local-e2e-fleet.mjs';
 // Ordinary source/backend E2E. Never a native profile or publication receipt.
 import {spawn,spawnSync} from 'node:child_process';
@@ -82,6 +82,57 @@ export async function resolveNpmCLI(provided){
  for(const directory of (process.env.PATH??'').split(path.delimiter)){try{const candidate=await realpath(path.join(directory,'npm'));if(path.basename(candidate)==='npm-cli.js')return candidate;}catch{}}
  throw new Error('actual npm CLI unavailable');
 }
+async function startGenerationalTerminalCore(repo, coreDir, output, artifactSHA256, env, privacy) {
+  const root = path.join(output, 'terminal-runtime');
+  await privacy.createPrivateDirectory(root);
+  const fixture = await prepareTerminalFixtures(coreDir, root, privacy);
+  const child = spawn(process.execPath, [path.join(repo, 'scripts/local-e2e-terminal-core.mjs'), coreDir, root, artifactSHA256],
+    {cwd: root, env, stdio: ['pipe', 'pipe', 'pipe']});
+  const closed = new Promise(resolve => child.once('close', (code, signal) => resolve({code, signal})));
+  child.stdin.on('error', () => {});
+  const diagnostics = [];
+  child.stderr.on('data', bytes => { if (diagnostics.length < 16) diagnostics.push(bytes.subarray(0, 512)); });
+  const lines = createInterface({input: child.stdout});
+  let connection;
+  function stop() {
+    child.stdin.end('stop\n');
+    return stopBound(child, closed);
+  }
+  try {
+    const ready = await waitBound(new Promise((resolve, reject) => {
+      child.once('error', reject);
+      child.once('close', () => reject(new Error('Generational Core closed before readiness')));
+      lines.once('line', line => {
+        try {
+          const value = JSON.parse(line);
+          if (value.ready !== true || typeof value.generation !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(value.generation)) {
+            throw new Error('Invalid generational Core readiness');
+          }
+          resolve(value);
+        } catch (error) { reject(error); }
+      });
+    }), 60_000);
+    const connectionFile = path.join(root, 'connection.json');
+    connection = await validateConnection(connectionFile, privacy.verifyPrivateFile);
+    return {connection, connectionFile, observations: path.join(root, 'request-observations.json'),
+      generation: ready.generation, fixture, stop: async () => {
+        const outcome = await stop();
+        const receipt = JSON.parse(await readFile(path.join(root, 'closed.json'), 'utf8'));
+        if (outcome.code !== 0 || outcome.signal || outcome.forced || receipt.generation !== ready.generation ||
+            receipt.runtimeClosed !== true || receipt.credentialRemoved !== true || !await portClosed(connection.url)) {
+          throw new Error('Generational Core teardown did not complete');
+        }
+        try { await lstat(connectionFile); }
+        catch (error) { if (error.code === 'ENOENT') return; throw error; }
+        throw new Error('Generational Core credential was retained');
+      }};
+  } catch (error) {
+    await stop();
+    await privacy.writePrivateFile(path.join(root, 'startup.private.log'), Buffer.concat(diagnostics));
+    throw error;
+  } finally { lines.close(); }
+}
+
 export async function run(options){
   const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
   const coreDir=await realpath(path.resolve(options['core-dir']));
@@ -149,7 +200,7 @@ export async function run(options){
     }
     for(const mode of modes){
       if (mode === 'parity') await seedOperatorParity(coreDir, backendOutput, connection, privacyModule);
-      let cancelFixture, fleetFixture, modeConnection = connectionFile;
+      let cancelFixture, fleetFixture, generational, modeConnection = connectionFile;
       const terminalFixtures = [];
       if (mode === 'cancel') {
         cancelFixture = await startCancelFixture(backendOutput, connection, privacyModule);
@@ -166,8 +217,10 @@ export async function run(options){
         }
         if (mode === 'terminal') {
           try {
-            const proof = await seedTerminalFixtures(coreDir, backendOutput, connection, privacyModule, terminalFixtures);
-            stages.push({stage:'terminal-fixtures', status:'passed', ...proof});
+            generational = await startGenerationalTerminalCore(repo, coreDir, output, receipt.coreArtifactSHA256, env, privacyModule);
+            modeConnection = generational.connectionFile;
+            await startTerminalFixtures(generational.connection, terminalFixtures);
+            stages.push({stage:'terminal-fixtures', status:'passed', generation:generational.generation, ...generational.fixture});
           } catch (error) {
             await privacyModule.writePrivateFile(path.join(output,'terminal-fixture.private.log'),String(error.stack??error));
             stages.push({stage:'terminal-fixtures',status:'failed',reason:'private-fixture-preparation'});
@@ -177,7 +230,7 @@ export async function run(options){
         const terminalFiles = mode === 'terminal' ? ['result.json'] : ['terminal.private.ansi','result.json'];
         if (cancelFixture) await privacyModule.writePrivateJsonFile(modeConnection, { ...connection, url: cancelFixture.url });
         if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of terminalFiles)await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
-        try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json'),...(fleetFixture?['--fleet-order',fleetFixture.orderFile,'--fleet-doctor',fleetFixture.doctorFile,'--fleet-executable',fleetFixture.staleExecutable]:[])],{cwd:repo,env,timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
+        try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',generational?.observations??path.join(backendOutput,'request-observations.json'),...(generational?['--terminal-generation',generational.generation]:[]),...(fleetFixture?['--fleet-order',fleetFixture.orderFile,'--fleet-doctor',fleetFixture.doctorFile,'--fleet-executable',fleetFixture.staleExecutable]:[])],{cwd:repo,env,timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
         if(process.platform==='win32'){for(const name of terminalFiles)await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
         const {screenTail, ...result}=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));
         stages.push(result);
@@ -185,7 +238,10 @@ export async function run(options){
         if(mode==='forms' && result.status==='passed' && (await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');
         if (cancelFixture && result.status === 'passed') cancelFixture.verify();
       } finally {
-        if (terminalFixtures.length) await stopTerminalFixtures(connection, terminalFixtures);
+        if (generational) {
+          try { if (terminalFixtures.length) await stopTerminalFixtures(generational.connection, terminalFixtures); }
+          finally { await generational.stop(); stages.push({stage:'terminal-runtime-stop',status:'passed'}); }
+        }
         if (fleetFixture) await stopOwnedFleet(connection);
         if (cancelFixture) {
           await cancelFixture.stop();

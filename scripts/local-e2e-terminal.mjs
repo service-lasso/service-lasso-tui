@@ -119,9 +119,9 @@ export async function stopTerminalFixtures(connection, started) {
   if (outcomes.some(outcome => outcome.status === 'rejected')) throw new Error('Owned terminal fixture cleanup failed');
 }
 
-export async function seedTerminalFixtures(coreDir, backendOutput, connection, privacy, started) {
+export async function prepareTerminalFixtures(coreDir, backendOutput, privacy) {
   const services = path.join(backendOutput, 'services');
-  await ownedDirectory(services, privacy);
+  await ownedDirectory(services, privacy, 'create');
   const echo = JSON.parse(await readFile(path.join(coreDir, 'services', echoId, 'service.json'), 'utf8'));
   const echoPlatform = echo.artifact.platforms[process.platform];
   if (echo.id !== echoId || echo.artifact.source.repo !== 'service-lasso/lasso-echoservice' ||
@@ -162,11 +162,14 @@ export async function seedTerminalFixtures(coreDir, backendOutput, connection, p
     terminal: { enabled: true, rows: 32, cols: 120 },
     healthcheck: { type: 'process' },
   });
+  return { echoTag, echoAssetSHA256: echoAssets[process.platform] };
+}
+
+export async function startTerminalFixtures(connection, started) {
   for (const id of [echoId, fixtureId]) {
     for (const action of ['install', 'config', 'start']) {
       if (action === 'start') started.push(id);
       await terminalLifecycle(connection, id, action);
     }
   }
-  return { echoTag, echoAssetSHA256: echoAssets[process.platform] };
 }

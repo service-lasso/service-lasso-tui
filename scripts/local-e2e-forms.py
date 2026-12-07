@@ -35,9 +35,12 @@ def main():
     parser.add_argument('--fleet-doctor', type=pathlib.Path)
     parser.add_argument('--fleet-executable', type=pathlib.Path)
     parser.add_argument('--private-session-file', type=pathlib.Path)
+    parser.add_argument('--terminal-generation')
     args = parser.parse_args()
     if args.mode == 'fleet' and not all((args.fleet_order, args.fleet_doctor, args.fleet_executable)):
         parser.error('fleet process evidence paths are required')
+    if args.mode == 'terminal' and not args.terminal_generation:
+        parser.error('an owned Core terminal generation is required')
     args.output.mkdir(mode=0o700, parents=True, exist_ok=os.name == 'nt')
     connection = json.loads(args.connection_file.read_text())
     env = {name: os.environ[name] for name in ('PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT') if name in os.environ}
@@ -634,6 +637,9 @@ def main():
                  and 'Service details' in frame(offset))
 
         def attach(service, marker):
+            metadata = api('/services/' + service + '/terminal')
+            if metadata['generation'] != args.terminal_generation or not metadata['availability']['available']:
+                raise RuntimeError('Service terminal was not admitted by the owned generation')
             before = routes(service, 'attach')
             offset = len(decoded)
             key(b't')

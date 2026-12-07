@@ -18,3 +18,6 @@ proves each page and the scoped favorite CAS in ordinary terminal E2E.
 
 Operator parity #159 uses an explicit fresh Core GET and complete redraw to
 verify the same favorite state in Windows ConPTY and POSIX terminal proof.
+
+TUI #191 adds Core-owned fleet lifecycle and service recovery to the terminal
+operator, including explicit confirmation and durable readback.

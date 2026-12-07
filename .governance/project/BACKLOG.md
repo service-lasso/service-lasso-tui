@@ -23,6 +23,6 @@ Parent tracker: #159.
 4. Command palette: #185 → SPEC-185 PAL-1..4.
 5. Lifecycle cancel confirmation and real-Core E2E: #186 (KRT-004). Windows ConPTY lane stability: #187 → SPEC-187 CONPTY-1..4.
 6. Themes and high contrast: #188.
-7. Admin parity screens: Security, MCP, Telemetry, Network, Installed #190; fleet actions and recovery #191; terminal attach #189.
+7. Admin parity screens: Security, MCP, Telemetry, Network, Installed #190; fleet actions and recovery #191 (SPEC-191 FR-TUI-1..5, Core SPEC-2066); terminal attach #189.
 8. Phase 4 (Secrets Broker read-only, catalog install, instance picker): #192.
 9. Keep the local Core E2E lanes (`docs/local-e2e.md`) green on Windows and macOS; follow Core operator/v2 additions as they ship.

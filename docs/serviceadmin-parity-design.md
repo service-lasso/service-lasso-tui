@@ -243,7 +243,7 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
                 │ ▸ @restapi                         open details     │
                 │ ACTIONS                                             │
                 │   Restart @secretsbroker           r                │
-                │   Restart all services             ⇧R               │
+                │   Recovery uses separate stop and start previews    │
                 │ NAVIGATE                                            │
                 │   Runtime                          g u              │
                 │ THEME                                               │
@@ -373,7 +373,7 @@ substituted with client-side state.
 | `f` | Toggle favourite |
 | `o` / `y` | Open URL in browser / copy URL |
 | `1`–`0` or `Alt+1`–`Alt+0` | Detail tabs (Admin uses Ctrl+1..0, which most terminals don't deliver) |
-| `A` / `Z` / `Shift+R` / `Shift+L` | Start all / Stop all / Restart all / Reload runtime |
+| `A` / `Z` / `Shift+L` | Start all / Stop all / Reload runtime |
 
 **Logs**: `f` follow, `t` type, `/` search, `n N` next/prev, `PgUp` older, `w` wrap, `>` send stdin line, `e` export to file.
 **Terminal**: `Enter` attach, `Ctrl+]` detach.
@@ -473,7 +473,9 @@ contract until Section 5.1's unverified Admin routes have contracts and the Phas
 1. No push channel in Core (no SSE/WebSocket); all live data is polling. A `GET /api/events` SSE stream would make the TUI and Admin cheaper and snappier.
 2. `/api/logs/read` pages backwards only (`before`/`cursor`); a forward `after` cursor would make tailing exact instead of diffing `totalLines`.
 3. Loopback clients get implicit `local-root`; Admin gates this behind an explicit break-glass step. Should the TUI require `--token` or a confirm, or accept local-root silently?
-4. "Restart all" isn't a Core action; Admin calls stopAll then startAll. Keep that or add `restartAll` in Core?
+4. Resolved in #191: fleet restart uses separately previewed and confirmed
+   stop-all and start-all operations. The second action requires a fresh live
+   preview. There is no compound action or automatic second mutation.
 5. Admin calls `/api/service-archives/upload|import`, `/api/logs/content`, `/api/inbox/messages/:id` and `/api/services/@secretsbroker/{lifecycle,operations,providers,secrets,sources}/*`; I could not find the first two in Core's `src` on origin/develop (Core has `/api/v1/service-transfers`). Some are stub-only paths; confirm which are live before mapping them.
 6. The TUI lives in this repository. A future Core `service-lasso tui` launcher would be an integration decision, not a new `packages/tui` implementation.
 7. Which Secrets Broker actions are acceptable in a terminal (scrollback and recording risk)? The proposal is read-only with no reveal.

@@ -36,11 +36,12 @@ def main():
     parser.add_argument('--fleet-executable', type=pathlib.Path)
     parser.add_argument('--private-session-file', type=pathlib.Path)
     parser.add_argument('--terminal-generation')
+    parser.add_argument('--terminal-echo-log', type=pathlib.Path)
     args = parser.parse_args()
     if args.mode == 'fleet' and not all((args.fleet_order, args.fleet_doctor, args.fleet_executable)):
         parser.error('fleet process evidence paths are required')
-    if args.mode == 'terminal' and not args.terminal_generation:
-        parser.error('an owned Core terminal generation is required')
+    if args.mode == 'terminal' and (not args.terminal_generation or not args.terminal_echo_log):
+        parser.error('an owned Core terminal generation and Echo log are required')
     args.output.mkdir(mode=0o700, parents=True, exist_ok=os.name == 'nt')
     connection = json.loads(args.connection_file.read_text())
     env = {name: os.environ[name] for name in ('PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT') if name in os.environ}
@@ -710,36 +711,54 @@ def main():
         viewport = (80, 24)
         checks.append({'journey': 'terminal', 'publishedEcho': True, 'readOnly': True, 'readOnlyInputPosts': 0, 'readOnlyResizePosts': 0, 'privateLauncherSession': local_launcher})
 
-        # The published Echo UI can hide its recent-event rows in a short
-        # child viewport. Drive its visible e event at the larger proven size.
-        stage = 'published echo outer viewport restored'
-        viewport = (120, 32)
-        resize(*viewport)
-        redraw_with('Read-only')
+        def published_echo_events():
+            # This path belongs to the native fixture. Keep only the count of
+            # Echo's fixed event kind and never retain its log contents.
+            file = args.terminal_echo_log
+            if file.is_symlink() or not file.is_file():
+                raise RuntimeError('Owned published Echo event log unavailable')
+            with file.open('rb') as handle:
+                content = handle.read(1024 * 1024 + 1)
+            if len(content) > 1024 * 1024:
+                raise RuntimeError('Owned published Echo event log exceeded its bound')
+            return len(re.findall(rb'^\S+ \[tui-echo\] ', content, flags=re.MULTILINE))
+
         stage = 'published echo explicit input confirmation'
         confirm_input(echo)
-        stage = 'published echo confirmed native viewport'
         echo_terminal_path = '/services/' + echo + '/terminal'
+        for event_index, size in enumerate([(80, 24), (120, 32)], 1):
+            stage = 'published echo confirmed native viewport %dx%d' % size
+            if viewport != size:
+                viewport = size
+                resize(*viewport)
 
-        def echo_has_event_room():
-            metadata = api(echo_terminal_path)
-            return metadata['rows'] == 26 and metadata['cols'] == 118
+            def echo_geometry_observed():
+                metadata = api(echo_terminal_path)
+                return metadata['rows'] == size[1]-6 and metadata['cols'] == size[0]-2
 
-        wait(echo_has_event_room)
-        stage = 'published echo child e output'
-        offset = len(decoded)
-        key(b'e')
-        wait(lambda: routes(echo, 'input') == inputs + 1 and 'tui-echo' in frame(offset), 20)
+            wait(echo_geometry_observed)
+            stage = 'published echo child input %dx%d' % size
+            before_events = published_echo_events()
+            offset = len(decoded)
+            key(b'e')
+            wait(lambda: routes(echo, 'input') == inputs + event_index
+                 and published_echo_events() == before_events + 1, 20)
+            if size == (120, 32):
+                # Echo falls back to a wider frame when it cannot inspect the
+                # child console. Check visible output in the wide attachment.
+                stage = 'published echo child e output'
+                wait(lambda: 'tui-echo' in frame(offset), 20)
+
         stage = 'published echo disable and detach'
         disabled = routes(echo, 'input/disable')
         key(b'\x1bOQ')
         wait(lambda: routes(echo, 'input/disable') == disabled + 1)
         key(b'e')
-        if routes(echo, 'input', success=False) != inputs + 1:
+        if routes(echo, 'input', success=False) != inputs + 2:
             raise RuntimeError('Disabled terminal still dispatched input')
         detach(echo, 'yes')
         checks.append({'journey': 'terminal', 'separateConfirmation': True, 'echoInput': True,
-                       'disabledInput': True, 'detachLeavesServiceRunning': True})
+                       'realChildEventAtBothSizes': True, 'disabledInput': True, 'detachLeavesServiceRunning': True})
 
         stage = 'native geometry and terminal sanitization'
         fixture = 'terminal-geometry-proof'

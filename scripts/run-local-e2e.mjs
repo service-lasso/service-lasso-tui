@@ -131,6 +131,7 @@ async function startGenerationalTerminalCore(repo, coreDir, output, artifactSHA2
       }
     }
     return {connection, connectionFile, observations: path.join(root, 'request-observations.json'),
+      echoLog: path.join(root, 'services', 'echo-tui', 'runtime', 'echo.log'),
       generation: ready.generation, launcherToken, fixture, stop: async () => {
         const outcome = await stop();
         const receipt = JSON.parse(await readFile(path.join(root, 'closed.json'), 'utf8'));
@@ -277,7 +278,7 @@ export async function run(options){
         const terminalFiles = mode === 'terminal' ? ['result.json'] : ['terminal.private.ansi','result.json'];
         if (cancelFixture) await privacyModule.writePrivateJsonFile(modeConnection, { ...connection, url: cancelFixture.url });
         if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of terminalFiles)await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
-        try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',generational?.observations??path.join(backendOutput,'request-observations.json'),...(generational?['--terminal-generation',generational.generation]:[]),...(fleetFixture?['--fleet-order',fleetFixture.orderFile,'--fleet-doctor',fleetFixture.doctorFile,'--fleet-executable',fleetFixture.staleExecutable]:[])],{cwd:repo,env:generational?.launcherToken ? {...env,TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken} : env,timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
+        try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',generational?.observations??path.join(backendOutput,'request-observations.json'),...(generational?['--terminal-generation',generational.generation,'--terminal-echo-log',generational.echoLog]:[]),...(fleetFixture?['--fleet-order',fleetFixture.orderFile,'--fleet-doctor',fleetFixture.doctorFile,'--fleet-executable',fleetFixture.staleExecutable]:[])],{cwd:repo,env:generational?.launcherToken ? {...env,TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken} : env,timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
         if(process.platform==='win32'){for(const name of terminalFiles)await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
         const {screenTail, ...result}=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));
         if (generational) {

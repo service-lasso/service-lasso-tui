@@ -25,3 +25,6 @@ operator, including explicit confirmation and durable readback.
 TUI #189 adds a read-only managed terminal attachment from Service Details.
 Terminal input and process resize require an explicit Core confirmation scoped
 to that attachment under SPEC-189 TER-1 through TER-4.
+
+The Security screen in TUI #190 presents Core's read-only runtime policy,
+current actor grants and security catalogue under SPEC-190 SEC-1 through SEC-3.

@@ -14,7 +14,13 @@ var operatorErrorPolicies=map[string]operatorErrorPolicy{
  "operation_unknown":{503,"never"},"source_unavailable":{503,"read_retry"},"source_corrupt":{503,"read_retry"},"snapshot_expired":{410,"read_retry"},"source_replaced":{409,"read_retry"},
  "storage_unavailable":{503,"read_retry"},"dependency_blocked":{422,"new_preview"},"ownership_unknown":{503,"never"},"not_found":{404,"never"},"internal_error":{500,"never"},
 }
-func operatorErrorPolicyValid(body operatorErrorBody,status int)bool{policy,ok:=operatorErrorPolicies[body.Code];return ok&&status==policy.Status&&body.MessageKey=="operator.error."+body.Code&&body.Retryability==policy.Retry}
+func operatorErrorPolicyValid(body operatorErrorBody, status int) bool {
+	policy, ok := operatorErrorPolicies[body.Code]
+	if body.Code == "limit_exceeded" && status == 429 {
+		policy = operatorErrorPolicy{429, "read_retry"}
+	}
+	return ok && status == policy.Status && body.MessageKey == "operator.error."+body.Code && body.Retryability == policy.Retry
+}
 type operatorErrorSelectorOwner interface{operatorErrorSelectors()[]string}
 func operatorErrorSelectorAllowed(selector,path string,body any)bool{
  if !operatorDisplay(selector,128)||selector==""{return false}

@@ -151,3 +151,16 @@ func TestDoctorPreviewDeclinesEvenAnEmptyInputObject(t *testing.T) {
 		t.Fatal("doctor preview must omit the input field")
 	}
 }
+
+func TestFleetRateRefusalUsesClosedRetryableResponse(t *testing.T) {
+	raw := []byte(`{"contractVersion":"service-lasso-operator.v2","requestId":"request","error":{"code":"limit_exceeded","messageKey":"operator.error.limit_exceeded","retryability":"read_retry","fieldErrors":[]}}`)
+	err := operatorResponseError(raw, http.StatusTooManyRequests, http.MethodGet, "/runtime/availability", nil)
+	public, ok := err.(*OperatorPublicError)
+	if !ok || public.Code != "limit_exceeded" || !strings.Contains(public.Error(), "request limit") {
+		t.Fatal("Core's 429 refusal was not recognized")
+	}
+	raw = []byte(strings.ReplaceAll(string(raw), "read_retry", "new_preview"))
+	if _, ok := operatorResponseError(raw, http.StatusTooManyRequests, http.MethodGet, "/runtime/availability", nil).(*OperatorPublicError); ok {
+		t.Fatal("a different retry contract was admitted as a rate refusal")
+	}
+}

@@ -443,7 +443,18 @@ func (m operatorModel) View() string {
 	if m.operation != nil {
 		op := m.operation.Operation
 		operationLine = len(lines)
-		lines = append(lines, "Operation "+op.OperationID+" "+op.ActionID+" "+op.Status+"/"+op.Phase, "Targets: "+strings.Join(op.Targets, ", "))
+		id := "Operation " + op.OperationID
+		status := op.ActionID + " " + op.Status + "/" + op.Phase
+		width := m.width
+		if width >= 80 {
+			width -= 4
+		}
+		if (op.Scope == api.OperatorRuntimeScope || op.ActionID == api.OperatorDoctor) && ansi.StringWidth(id+" "+status) > width {
+			lines = append(lines, id, "  "+status)
+		} else {
+			lines = append(lines, id+" "+status)
+		}
+		lines = append(lines, "Targets: "+strings.Join(op.Targets, ", "))
 		if m.operation.Result != nil {
 			lines = append(lines, m.operation.Result.Summary)
 		}

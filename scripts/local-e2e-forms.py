@@ -499,7 +499,7 @@ def main():
                 raise RuntimeError('Fleet shortcut did not select the available action')
 
         def settled(action, expected, scope, offset):
-            pattern = r'Operation ([A-Za-z0-9_-]+) ' + re.escape(action) + r' succeeded/'
+            pattern = r'Operation ([A-Za-z0-9_-]+)\s+' + re.escape(action) + r' succeeded/'
             wait(lambda: re.search(pattern, frame(offset)) is not None, 30)
             operation_id = re.findall(pattern, frame(offset))[-1]
             operation = get_document('/api/operator/v2/operations/' + operation_id)['data']['operation']

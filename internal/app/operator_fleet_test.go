@@ -61,3 +61,18 @@ func TestFleetStopConfirmationFitsTerminalGutters(t *testing.T) {
 		t.Fatal("80-column review lost part of the exact fleet confirmation phrase")
 	}
 }
+
+func TestFleetStopReadbackFitsTerminalGutters(t *testing.T) {
+	id := "mcp-operation-a1d20e0f-1da4-4ca1-8015-0a0e104bc30e"
+	outcome := "succeeded"
+	m := operatorModel{width: 80, height: 24, operation: &api.OperatorReadback{Operation: api.OperatorOperation{
+		Scope: api.OperatorRuntimeScope, OperationID: id, ActionID: api.OperatorStopAll,
+		Status: outcome, Phase: "completed", Outcome: &outcome, Targets: []string{"dependent", "dependency"},
+	}}}
+	view := m.View()
+	for _, line := range []string{id, api.OperatorStopAll + " succeeded/completed", "dependent, dependency"} {
+		if !strings.Contains(view, line) {
+			t.Fatalf("80-column readback lost %q", line)
+		}
+	}
+}

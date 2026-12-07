@@ -2,6 +2,7 @@
 
 Issue #191, parent #159. Active. Extends SPEC-001 KRT-004 using Core
 SPEC-2066 (FR-1 through FR-5) and the Core-owned operator/v2 API.
+The Core contract landed in [Core #2094](https://github.com/service-lasso/service-lasso/pull/2094).
 
 - FR-TUI-1: Start all and Stop all discover current runtime availability.
   Preview names the actual targets in execution order and discloses the

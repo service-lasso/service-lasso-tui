@@ -29,6 +29,19 @@ func(c *Client)OperatorExecute(ctx context.Context,request OperatorExecuteReques
 type operatorExecutionObservation struct{SnapshotExpiry string}
 func(c *Client)operatorExecutionAvailable(ctx context.Context,p OperatorPreview,source OperatorExecutionSource,observed *operatorExecutionObservation)error{
  stale:=func()error{return &OperatorPublicError{Code:"binding_stale"}}
+ if p.Scope==OperatorRuntimeScope {
+  current,err:=c.OperatorFleetAvailability(ctx)
+  if err!=nil{return err}
+  if !current.Admits(p){return stale()}
+  return nil
+ }
+ if p.ActionID==OperatorDoctor {
+  current,err:=c.OperatorRecovery(ctx,p.ServiceID,nil)
+  if err!=nil{return err}
+  if current.DefinitionRevision!=p.DefinitionRevision||current.Generation!=p.Generation||current.ModelEpoch!=p.ModelEpoch||
+   current.Doctor.ExpectedRevision==nil||*current.Doctor.ExpectedRevision!=p.ExpectedRevision||!current.Doctor.Availability.Available{return stale()}
+  return nil
+ }
  if !operatorEnum(p.ActionID,"service_install","service_configure","service_start","service_stop","service_restart","update_check","update_download"){
   detail,err:=c.OperatorDetail(ctx,p.ServiceID);if err!=nil{return err};if detail.Summary.DefinitionRevision!=p.DefinitionRevision||detail.Summary.Generation!=p.Generation||detail.Summary.ModelEpoch!=p.ModelEpoch{return stale()}
  }

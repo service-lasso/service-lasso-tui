@@ -48,6 +48,7 @@ type operatorReceivedFailure struct {
 	Err     error `json:"-"`
 }
 type operatorDraft struct {
+	Scope, Generation, ModelEpoch string
 	ReadConnection, ReadSelection                                                 uint64
 	Service, ReadService, ReadJourney, ReadFilter                                 string
 	MetadataGeneration                                                            string
@@ -160,6 +161,9 @@ type operatorModel struct {
 	meta                                      *api.OperatorMeta
 	pinnedRelease                             *operatorPinnedRelease
 	lifecycle                                 *api.OperatorLifecycleAvailability
+	fleet                                     *api.OperatorFleetAvailability
+	recovery                                  *api.OperatorRecovery
+	recoveryHistory                           operatorPageState[api.OperatorRecoveryRow]
 	config                                    *api.OperatorConfigForm
 	setup                                     *api.OperatorSetupForm
 	actions                                   *api.OperatorActionForm
@@ -250,6 +254,9 @@ func (m *operatorModel) invalidate() {
 	m.detail = nil
 	m.meta = nil
 	m.lifecycle = nil
+	m.fleet = nil
+	m.recovery = nil
+	m.recoveryHistory = operatorPageState[api.OperatorRecoveryRow]{}
 	m.config = nil
 	m.setup = nil
 	m.actions = nil
@@ -326,6 +333,10 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 			data, err = client.OperatorVariables(ctx, ticket.Service, ticket.Filter, savedCursor)
 		case "endpoints":
 			data, err = client.OperatorEndpoints(ctx, ticket.Service, savedCursor)
+		case "fleet":
+			data, err = client.OperatorFleetAvailability(ctx)
+		case "recovery":
+			data, err = client.OperatorRecovery(ctx, ticket.Service, savedCursor)
 		case "lifecycle":
 			data, err = client.OperatorLifecycleAvailability(ctx, ticket.Service)
 		case "config":
@@ -422,6 +433,10 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		m.detail = &value
 	case api.OperatorMeta:
 		return &api.OperatorError{Stage: "response"}
+	case api.OperatorFleetAvailability:
+		m.fleet = &value
+	case api.OperatorRecovery:
+		return m.appendRecovery(value, msg.Cursor)
 	case api.OperatorLifecycleAvailability:
 		m.lifecycle = &value
 	case api.OperatorConfigForm:

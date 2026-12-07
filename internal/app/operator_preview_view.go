@@ -8,11 +8,47 @@ import (
 )
 
 func (m operatorModel) previewRows() []string {
- p:=m.draft.Preview;if p==nil{return nil}
- original:=[]string{"Original preview targets:"};for _,target:=range p.Targets{original=append(original,"  "+target)};if len(p.Targets)==0{original=append(original,"  none")}
- original=append(original,"Original effects:");for _,effect:=range p.Effects{original=append(original,"  "+effect)};if len(p.Effects)==0{original=append(original,"  none")}
- original=append(original,"Confirmation required: "+strconv.FormatBool(p.Confirmation.Required));if p.Confirmation.PhraseKey!=nil{original=append(original,"Confirmation phrase: "+*p.Confirmation.PhraseKey)};if p.Confirmation.ExpiresAt!=nil{original=append(original,"Confirmation expires: "+*p.Confirmation.ExpiresAt)};original=append(original,"Preview expires: "+p.ExpiresAt,"Alt+PgUp/PgDn review; Alt+Home return to confirmation")
- rows:=[]string{};for _,line:=range original{rows=append(rows,operatorReviewWrap(line,m.width)...)};return rows
+	p := m.draft.Preview
+	if p == nil {
+		return nil
+	}
+	original := []string{"Original preview targets:"}
+	for _, target := range p.Targets {
+		original = append(original, "  "+target)
+	}
+	if len(p.Targets) == 0 {
+		original = append(original, "  none")
+	}
+	original = append(original, "Original effects:")
+	for _, effect := range p.Effects {
+		original = append(original, "  "+effect)
+	}
+	if len(p.Effects) == 0 {
+		original = append(original, "  none")
+	}
+	width := m.width
+	if width >= 80 {
+		width -= 4 // Match the operator view's two-cell gutters.
+	}
+	original = append(original, "Confirmation required: "+strconv.FormatBool(p.Confirmation.Required))
+	if p.Confirmation.PhraseKey != nil {
+		phrase := *p.Confirmation.PhraseKey
+		const title = "Confirmation phrase:"
+		if uniseg.StringWidth(title+" "+phrase) > width {
+			original = append(original, title, "  "+phrase)
+		} else {
+			original = append(original, title+" "+phrase)
+		}
+	}
+	if p.Confirmation.ExpiresAt != nil {
+		original = append(original, "Confirmation expires: "+*p.Confirmation.ExpiresAt)
+	}
+	original = append(original, "Preview expires: "+p.ExpiresAt, "Alt+PgUp/PgDn review; Alt+Home return to confirmation")
+	var rows []string
+	for _, line := range original {
+		rows = append(rows, operatorReviewWrap(line, width)...)
+	}
+	return rows
 }
 func operatorReviewWrap(original string,width int) []string {
  if width<1{width=1};text:=operatorText(original);rows:=[]string{};line:="";cells:=0;graphemes:=uniseg.NewGraphemes(text)

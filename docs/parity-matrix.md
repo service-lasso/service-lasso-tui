@@ -94,13 +94,13 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Bounded wait on an operation | n/a | Done (polls readback) | Done with `execute --wait` and `run --confirm --wait` | v2 readback | CLI [#92](https://github.com/service-lasso/service-lasso-cli/issues/92) |
 | Cancel | n/a | Done: `c` opens confirmation for advertised cancellation. Real Core E2E passed. | Done (`operator cancel`, `too_late` verified) | v2 `operations/{id}/cancel` | TUI [#186](https://github.com/service-lasso/service-lasso-tui/issues/186) |
 | Reload | Done | Partial: shown unavailable | n/a | `unsupported_capability` in v2 availability | Core limitation; revisit when Core supports it |
-| Start all / stop all | Done | Missing | Missing | v1 `/api/runtime/actions/startAll\|stopAll`, no v2 | TUI [#191](https://github.com/service-lasso/service-lasso-tui/issues/191) |
+| Start all / stop all | Done | Develop: `A` and `Z` open the Fleet action. Core previews the ordered targets and requires explicit confirmation. The TUI tracks the committed operation by its exact ID. | Missing | v2 `runtime/availability`, `runtime/preview`, `runtime/execute` | TUI [#191](https://github.com/service-lasso/service-lasso-tui/issues/191) |
 | Config edit | Done (Monaco, backups, drift) | Done: typed fields; Partial: no backups, drift, `$EDITOR` | Partial (`service_configure` via preview/execute); `operator forms <id> config` reads the form | v2 `config-form` | `operator_config_batch.go`, issue #157/#158 |
 | Setup steps | Done | Done (typed form, E2E marker file) | Partial: `operator forms <id> setup` read-only; guided execution remains follow-up | v2 `setup-form` | `scripts/local-e2e-forms.mjs` |
 | Declared actions | Done | Done (read-only inspection plus typed payload form) | Partial: `operator forms <id> action` read-only; typed form execution remains follow-up | v2 `action-form` | `docs/declared-action-inspection.md` |
 | Updates: check, download, install | Done | Done (forms, pinned-release check and install) | Partial (`update_check`, `update_download`); `operator forms <id> update` read-only | v2 `update-form`, pinned-release | `operator_pinned_release.go`, PRs #150, #154 |
 | Removal | Done | Done (form; explicit unavailable when disabled) | Partial: `operator forms <id> removal` read-only; removal execution remains follow-up | v2 `removal-form`; Core #1543 | `local-e2e-forms.mjs` |
-| Recovery, doctor, restart preflight | Done | Missing | Missing | v1 `/api/recovery`, `/api/services/{id}/recovery*` | TUI [#191](https://github.com/service-lasso/service-lasso-tui/issues/191) |
+| Recovery, doctor, restart preflight | Done | Develop: `R` opens the selected service’s redacted history. Doctor uses the guarded service preview and durable readback. Restart continues to use Core’s existing service restart preflight. | Missing | v2 `services/{id}/recovery`, service preview and execute | TUI [#191](https://github.com/service-lasso/service-lasso-tui/issues/191) |
 | Terminal attach, stdin | Done (xterm) | Missing | Missing | v1 terminal routes; Core #1869 | TUI [#189](https://github.com/service-lasso/service-lasso-tui/issues/189) |
 
 ### Authoring, registry, brokers
@@ -138,13 +138,16 @@ Scaffold (`service init`) and register (`service register`) services; scripted,
 non-interactive JSON output; named connection management; shell completion;
 reading `instance inspect` identity and capability detail.
 
+The #191 develop coverage is recorded separately from the published GA receipts
+above. Fleet restart is a confirmed stop-all followed by a newly previewed and
+separately confirmed start-all.
+
 ## Prioritised gaps
 
 1. **CLI follow-up** covers variables, endpoints, health history and service history reads, plus guided typed-form and removal execution.
 2. **TUI appearance** covers themes and high contrast [#188](https://github.com/service-lasso/service-lasso-tui/issues/188).
 3. **Admin parity screens** cover Security, MCP, Telemetry, Network and Installed [#190](https://github.com/service-lasso/service-lasso-tui/issues/190),
-   fleet actions and recovery [#191](https://github.com/service-lasso/service-lasso-tui/issues/191), and
-   terminal attach [#189](https://github.com/service-lasso/service-lasso-tui/issues/189).
+   and terminal attach [#189](https://github.com/service-lasso/service-lasso-tui/issues/189).
 4. **Later parity** covers read-only Secrets Broker, catalog install and the instance picker [#192](https://github.com/service-lasso/service-lasso-tui/issues/192).
 
 ## Out of scope for the TUI

@@ -121,6 +121,14 @@ func operatorShapeCause(value any, typ reflect.Type)(bool,error) {
 	switch typ.Kind() {
 	case reflect.Struct:
 		object, ok := value.(map[string]any); if !ok { return false,nil }
+		switch typ {
+		case reflect.TypeFor[OperatorPreview](), reflect.TypeFor[OperatorOperation](), reflect.TypeFor[OperatorSavedV3]():
+			if scope, scoped := object["scope"]; scoped {
+				_, hasService := object["serviceId"]
+				_, hasDefinition := object["definitionRevision"]
+				if scope != OperatorRuntimeScope || hasService || hasDefinition { return false,nil }
+			} else if _, hasService := object["serviceId"]; !hasService { return false,nil }
+		}
 		fields := map[string]reflect.StructField{}
 		for i := 0; i < typ.NumField(); i++ {
 			field := typ.Field(i); tag := strings.Split(field.Tag.Get("json"), ",")[0]

@@ -27,6 +27,7 @@ func OperatorMessage(code string) string {
 	case "storage_unavailable":return "Recovery storage unavailable. Live tracking continues; restart restoration is unavailable."
 	case "ownership_unknown":return "Ownership could not be proved. Core retains the original recovery state."
 	case "dependency_blocked":return "A required dependency is blocked."
+	case "limit_exceeded":return "Core request limit reached. Wait before refreshing reads."
 	case "unsupported_capability","unsupported_version","unsupported_selector":return "This runtime does not support the requested operator contract."
 	case "validation_failed","invalid_request":return "The submitted fields are invalid. Review the typed form."
 	case "source_corrupt":return "Source integrity failed. Original private evidence remains retained."

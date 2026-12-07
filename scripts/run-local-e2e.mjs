@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {seedOperatorFleet, stopOwnedFleet} from './local-e2e-fleet.mjs';
 // Ordinary source/backend E2E. Never a native profile or publication receipt.
 import {spawn,spawnSync} from 'node:child_process';
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
@@ -28,11 +29,13 @@ export async function validateConnection(file,verifyPrivacy) {
   if(url.protocol!=='http:'||url.hostname!=='127.0.0.1'||url.username||url.password||url.search||url.hash||url.pathname!=='/'||typeof value.token!=='string'||value.token.length<24)throw new Error('invalid isolated backend connection');
   return value;
 }
-const suiteModes = {v2: ['v2'], all: ['v2', 'forms', 'cancel', 'parity']};
+const suiteModes = {v2: ['v2'], all: ['v2', 'forms', 'cancel', 'parity', 'fleet']};
 const terminalModeTimeoutMs = 120_000;
+const terminalFleetTimeoutMs = 60_000;
 const backendFixtureAllowanceMs = 60_000;
 export function backendFixtureTimeout(suite) {
-  return backendFixtureAllowanceMs + terminalModeTimeoutMs * suiteModes[suite].length;
+  return backendFixtureAllowanceMs + suiteModes[suite].reduce((budget, mode) =>
+    budget + (mode === 'fleet' ? terminalFleetTimeoutMs : terminalModeTimeoutMs), 0);
 }
 export function suitePassed(suite,results){return (suiteModes[suite] ?? []).length>0 && suiteModes[suite].every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
 function digest(bytes){return createHash('sha256').update(bytes).digest('hex');}
@@ -141,21 +144,31 @@ export async function run(options){
     }
     for(const mode of modes){
       if (mode === 'parity') await seedOperatorParity(coreDir, backendOutput, connection, privacyModule);
-      let cancelFixture, modeConnection = connectionFile;
+      let cancelFixture, fleetFixture, modeConnection = connectionFile;
       if (mode === 'cancel') {
         cancelFixture = await startCancelFixture(backendOutput, connection, privacyModule);
         modeConnection = path.join(output, 'cancel-connection.private.json');
       }
       try {
+        if (mode === 'fleet') {
+          try { fleetFixture = await seedOperatorFleet(backendOutput, connection, privacyModule); }
+          catch(error) {
+            await privacyModule.writePrivateFile(path.join(output,'fleet-fixture.private.log'),String(error.stack??error));
+            stages.push({stage:'fleet-fixture',status:'failed',reason:'private-fixture-preparation'});
+            throw error;
+          }
+        }
         if (cancelFixture) await privacyModule.writePrivateJsonFile(modeConnection, { ...connection, url: cancelFixture.url });
         if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of ['terminal.private.ansi','result.json'])await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
-        try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json')],{cwd:repo,env,timeout:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
+        try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',path.join(backendOutput,'request-observations.json'),...(fleetFixture?['--fleet-order',fleetFixture.orderFile,'--fleet-doctor',fleetFixture.doctorFile,'--fleet-executable',fleetFixture.staleExecutable]:[])],{cwd:repo,env,timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
         if(process.platform==='win32'){for(const name of ['terminal.private.ansi','result.json'])await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
         const {screenTail, ...result}=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));
         stages.push(result);
+        if (mode === 'fleet' && result.status === 'passed') fleetFixture = undefined;
         if(mode==='forms' && result.status==='passed' && (await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');
         if (cancelFixture && result.status === 'passed') cancelFixture.verify();
       } finally {
+        if (fleetFixture) await stopOwnedFleet(connection);
         if (cancelFixture) {
           await cancelFixture.stop();
           await rm(modeConnection, {force: true});

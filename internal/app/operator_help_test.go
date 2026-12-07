@@ -78,7 +78,7 @@ func TestOperatorHelpOnlyAdvertisesCurrentViewBindings(t *testing.T) {
 		view := m.View()
 		edit := false
 		switch journey {
-		case "lifecycle", "config", "setup", "declared_actions", "updates", "removal", "metadata", "inbox", "queue":
+		case "lifecycle", "config", "setup", "declared_actions", "updates", "removal", "metadata", "inbox", "queue", "fleet", "recovery":
 			edit = true
 		}
 		if strings.Contains(view, "Enter/e") != edit {

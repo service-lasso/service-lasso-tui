@@ -29,9 +29,15 @@ def main():
     parser.add_argument('--binary', required=True, type=pathlib.Path)
     parser.add_argument('--connection-file', required=True, type=pathlib.Path)
     parser.add_argument('--output', required=True, type=pathlib.Path)
-    parser.add_argument('--mode', choices=['forms', 'cancel', 'parity'], required=True)
+    parser.add_argument('--mode', choices=['forms', 'cancel', 'parity', 'fleet'], required=True)
     parser.add_argument('--observations', required=True, type=pathlib.Path)
+    parser.add_argument('--fleet-order', type=pathlib.Path)
+    parser.add_argument('--fleet-doctor', type=pathlib.Path)
+    parser.add_argument('--fleet-executable', type=pathlib.Path)
+    parser.add_argument('--private-session-file', type=pathlib.Path)
     args = parser.parse_args()
+    if args.mode == 'fleet' and not all((args.fleet_order, args.fleet_doctor, args.fleet_executable)):
+        parser.error('fleet process evidence paths are required')
     args.output.mkdir(mode=0o700, parents=True, exist_ok=os.name == 'nt')
     connection = json.loads(args.connection_file.read_text())
     env = {name: os.environ[name] for name in ('PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT') if name in os.environ}
@@ -48,26 +54,41 @@ def main():
         # durable operation store needs it to exist like XDG/APPDATA elsewhere.
         (args.output / 'Library').mkdir(mode=0o700)
         (args.output / 'Library' / 'Application Support').mkdir(mode=0o700)
+    child_credential = connection['token']
+    if args.private_session_file:
+        if args.mode != 'fleet':
+            parser.error('a private session file is supported for the fleet proof')
+        child_credential = args.private_session_file.read_text().strip()
+        if re.fullmatch(r'[A-Za-z0-9_-]{43}', child_credential) is None or child_credential == connection['token']:
+            raise RuntimeError('Expected a distinct private Core launcher session')
+        env['SERVICE_LASSO_API_TOKEN'] = child_credential
     argv = [str(args.binary.resolve()), '--api', connection['url']]
-    conpty = None
-    status = None
-    if os.name == 'nt':
-        spec = importlib.util.spec_from_file_location('ordinary_conpty', pathlib.Path(__file__).with_name('local-e2e-conpty.py'))
-        transport = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(transport)
-        if not transport.exact_helper():
-            raise RuntimeError('matching pinned ConPTY helper required')
-        conpty = transport.PtyProcess.spawn(argv, cwd=str(args.binary.parent), env=env,
-                                            dimensions=(32, 120), backend=transport.Backend.ConPTY)
-        conpty.fileobj.settimeout(.1)
-    else:
-        import fcntl
-        import pty
-        import termios
-        master, slave = pty.openpty()
-        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 32, 120, 0, 0))
-        child = subprocess.Popen(argv, env=env, stdin=slave, stdout=slave, stderr=slave)
-        os.close(slave)
+    conpty = child = transport = master = status = None
+
+    def launch_terminal():
+        nonlocal conpty, child, transport, master, status
+        status = None
+        if os.name == 'nt':
+            spec = importlib.util.spec_from_file_location('ordinary_conpty', pathlib.Path(__file__).with_name('local-e2e-conpty.py'))
+            transport = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(transport)
+            if not transport.exact_helper():
+                raise RuntimeError('matching pinned ConPTY helper required')
+            conpty = transport.PtyProcess.spawn(argv, cwd=str(args.binary.parent), env=env,
+                                                dimensions=(32, 120), backend=transport.Backend.ConPTY)
+            conpty.fileobj.settimeout(.1)
+        else:
+            import fcntl
+            import pty
+            import termios
+            master, slave = pty.openpty()
+            try:
+                fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 32, 120, 0, 0))
+                child = subprocess.Popen(argv, env=env, stdin=slave, stdout=slave, stderr=slave)
+            finally:
+                os.close(slave)
+
+    launch_terminal()
 
     def poll():
         nonlocal status
@@ -81,6 +102,8 @@ def main():
         if conpty is not None:
             conpty.setwinsize(height, width)
         else:
+            import fcntl
+            import termios
             fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack('HHHH', height, width, 0, 0))
             os.kill(child.pid, signal.SIGWINCH)
 
@@ -412,11 +435,181 @@ def main():
             raise RuntimeError('Non-advertised cancellation was admitted')
         checks.append({'journey': 'cancel', 'result': 'not_advertised', 'outcome': 'succeeded', 'cancelPosts': 0, 'auditVerified': True})
 
+    def close_transport():
+        if conpty is not None:
+            exited = poll() is not None
+            conpty.close(force=not exited)
+            if exited and conpty._thread.is_alive():
+                try:
+                    conpty.pty.cancel_io()
+                except Exception:
+                    pass
+            for socket_name in ['fileobj', '_server']:
+                getattr(conpty, socket_name).close()
+            conpty._thread.join(timeout=2)
+            if conpty._thread.is_alive():
+                return 'ConPTY reader cleanup unresolved'
+        else:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+            os.close(master)
+        return None
+
+    def quit_terminal():
+        key(b'q')
+        until = time.monotonic() + 8
+        while poll() is None and time.monotonic() < until:
+            pump()
+        if poll() != 0:
+            raise RuntimeError('terminal exit failed')
+
+    def run_fleet():
+        nonlocal stage, viewport, decoder
+        dependencies = ['z-fleet-dependency', 'a-fleet-dependent']
+
+        def frame(offset):
+            return ANSI.sub('', decoded[offset:]).replace('\r', '')
+
+        def open_preview(action):
+            offset = len(decoded)
+            key(b'\r')
+            wait(lambda: 'Draft: ' + action in frame(offset))
+            key(b'\r')
+            prefix = 'confirm ' + action.replace('_', '-') + ' '
+            pattern = r'Confirmation phrase:\s+(' + re.escape(prefix) + r'[a-f0-9]{32})'
+            wait(lambda: re.search(pattern, frame(offset)) is not None, 15)
+            return re.findall(pattern, frame(offset))[-1]
+
+        def confirm(phrase):
+            key(b'\x15')
+            key(phrase.encode('ascii'))
+            key(b'\r')
+
+        def check_state(running):
+            return all(get_document('/api/operator/v2/services/' + service)['data']['summary']['running'] == running
+                       for service in dependencies)
+
+        def open_fleet(keycap, label):
+            before = reads('/runtime/availability', required=True)
+            key(keycap)
+            wait(lambda: reads('/runtime/availability', required=True) > before)
+            redraw_with('> ' + label + ' · available')
+
+        def settled(action, expected, scope, offset):
+            pattern = r'Operation ([A-Za-z0-9_-]+)\s+' + re.escape(action) + r' (succeeded|failed|skipped|cancelled|unknown_after_crash)/'
+            wait(lambda: re.search(pattern, frame(offset)) is not None, 30)
+            operation_id, status = re.findall(pattern, frame(offset))[-1]
+            if status != 'succeeded':
+                raise RuntimeError('Core reported ' + status + ' for ' + action)
+            operation = get_document('/api/operator/v2/operations/' + operation_id)['data']['operation']
+            if (operation['targets'] != expected or operation.get('scope') != scope
+                    or operation['status'] != 'succeeded' or operation['cancellationSupported']
+                    or scope == 'runtime' and 'serviceId' in operation):
+                raise RuntimeError('Actual durable operation did not match its scoped terminal preview')
+            return operation_id
+
+        stage = 'fleet startup'
+        wait(lambda: dependencies[1] in text() and 'RUN UPTIME' in text())
+        stage = 'fleet declined'
+        open_fleet(b'A', 'Start all')
+        original_executes = execute_count()
+        open_preview('runtime_start_all')
+        key(b'\x1b')
+        if execute_count() != original_executes or not check_state('no'):
+            raise RuntimeError('Declined fleet preview dispatched a mutation')
+
+        stage = 'fleet stale'
+        phrase = open_preview('runtime_start_all')
+        original = args.fleet_executable.read_bytes()
+        try:
+            args.fleet_executable.write_bytes(original + b'\n// Changes approved fixture bytes.\n')
+            offset = len(decoded)
+            confirm(phrase)
+            wait(lambda: 'preview is no longer current' in frame(offset) or 'source changed' in frame(offset))
+            if execute_count() != original_executes or not check_state('no'):
+                raise RuntimeError('A changed fleet executable admitted a stale command')
+        finally:
+            args.fleet_executable.write_bytes(original)
+        key(b'\x1b')
+
+        stage = 'fleet start'
+        open_fleet(b'A', 'Start all')
+        phrase = open_preview('runtime_start_all')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('runtime_start_all', dependencies, 'runtime', offset)
+        wait(lambda: check_state('yes'))
+        want_start = ['start:' + service for service in dependencies]
+        wait(lambda: args.fleet_order.read_text().splitlines() == want_start)
+        if execute_count() != original_executes + 1:
+            raise RuntimeError('Start all did not dispatch exactly once')
+        checks.append({'journey': 'fleet-start', 'declinedRefused': True, 'staleRefused': True,
+                       'runtimeScope': True, 'orderedStarts': True, 'oneExecute': True})
+
+        stage = 'fleet stop'
+        key(b'x')
+        viewport = (80, 24)
+        resize(*viewport)
+        open_fleet(b'Z', 'Stop all')
+        phrase = open_preview('runtime_stop_all')
+        offset = len(decoded)
+        confirm(phrase)
+        stop_id = settled('runtime_stop_all', list(reversed(dependencies)), 'runtime', offset)
+        wait(lambda: check_state('no'))
+        if os.name != 'nt':
+            want_stop = ['stop:' + service for service in reversed(dependencies)]
+            wait(lambda: args.fleet_order.read_text().splitlines() == want_start + want_stop)
+        if execute_count() != original_executes + 2:
+            raise RuntimeError('Stop all did not dispatch exactly once')
+
+        stage = 'fleet retained readback'
+        quit_terminal()
+        if close_transport() is not None:
+            raise RuntimeError('The first terminal did not release its reader')
+        decoder = codecs.getincrementaldecoder('utf-8')('replace')
+        offset = len(decoded)
+        launch_terminal()
+        viewport = (120, 32)
+        wait(lambda: 'Operation ' + stop_id + ' runtime_stop_all succeeded/' in frame(offset))
+        if execute_count() != original_executes + 2:
+            raise RuntimeError('Reconnecting replayed a fleet operation')
+        checks.append({'journey': 'fleet-stop', 'runtimeScope': True, 'reverseTargets': True,
+                       'processesStopped': True, 'freshTerminalReadback': True, 'noReplay': True})
+
+        stage = 'doctor'
+        key(b'x')
+        redraw_with('a-fleet-dependent')
+        offset = len(decoded)
+        key(b':')
+        key(b'a-fleet-dependent')
+        wait(lambda: 'Service a-fleet-dependent · details' in frame(offset))
+        before = reads('/services/a-fleet-dependent', required=True)
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: reads('/services/a-fleet-dependent', required=True) > before and 'Service details' in frame(offset))
+        key(b'R')
+        redraw_with('Run doctor · available')
+        phrase = open_preview('service_recovery_doctor')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('service_recovery_doctor', [dependencies[1]], None, offset)
+        redraw_with('doctor · succeeded · 1 steps, 0 failed')
+        history = get_document('/api/operator/v2/services/a-fleet-dependent/recovery')['data']['history']['rows']
+        if (args.fleet_doctor.read_text().splitlines() != ['ran'] or history[0]['kind'] != 'doctor'
+                or history[0]['stepCount'] != 1 or execute_count() != original_executes + 3
+                or 'FLEET_DOCTOR_PRIVATE_CANARY' in text()):
+            raise RuntimeError('Doctor did not report exactly one redacted Core result')
+        checks.append({'journey': 'doctor', 'actualProcess': True, 'redactedHistory': True,
+                       'oneExecute': True, 'privateLauncherSession': bool(args.private_session_file)})
+
     try:
         if args.mode == 'cancel':
             run_cancel()
         elif args.mode == 'parity':
             run_parity()
+        elif args.mode == 'fleet':
+            run_fleet()
         else:
             wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
             stage = 'service details'
@@ -468,16 +661,11 @@ def main():
             for name, index, suffix, marker in FORMS:
                 journey(index, suffix, empty_markers.get(name, marker))
                 checks.append({'journey': name, 'service': selected_service, 'emptyDeclaration': True, 'typedRead': True})
-        key(b'q')
-        until = time.monotonic() + 8
-        while poll() is None and time.monotonic() < until:
-            pump()
-        if poll() != 0:
-            raise RuntimeError('terminal exit failed')
+        quit_terminal()
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
-        screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{32}', 'confirm [REDACTED]',
-                             text().replace(connection['token'], '[REDACTED]'))[-2000:]
+        screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
+                             text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
     finally:
         if poll() is None:
             forced = True
@@ -485,30 +673,13 @@ def main():
             until = time.monotonic() + 8
             while poll() is None and time.monotonic() < until:
                 pump()
-        if conpty is not None:
-            if poll() is None:
-                conpty.close(force=True)
-            else:
-                conpty.close(force=False)
-            if poll() is not None and conpty._thread.is_alive():
-                try:
-                    conpty.pty.cancel_io()
-                except Exception:
-                    pass
-            for socket_name in ['fileobj', '_server']:
-                getattr(conpty, socket_name).close()
-            conpty._thread.join(timeout=2)
-            if conpty._thread.is_alive():
-                failure = failure or 'ConPTY reader cleanup unresolved'
-        else:
-            if child.poll() is None:
-                child.kill()
-                child.wait()
-            os.close(master)
+        cleanup_error = close_transport()
+        if cleanup_error:
+            failure = failure or cleanup_error
         capture = args.output / 'terminal.private.ansi'
         capture.write_bytes(raw)
         capture.chmod(0o600)
-    leaked = connection['token'].encode() in raw
+    leaked = any(value.encode() in raw for value in (connection['token'], child_credential))
     result = {'mode': args.mode, 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
               'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
               'failureStage': stage if failure is not None else None,

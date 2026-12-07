@@ -10,10 +10,10 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal"}
+var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery"}
 
 func operatorJourneyNeedsService(journey string) bool {
-	return journey != "overview" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit"
+	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit"
 }
 
 // Direct Stack navigation goes through the same selected observation and
@@ -269,7 +269,7 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		if msg.Binding != m.binding || m.draft.Preview == nil || msg.Submission.Operation.ServiceID != m.draft.Preview.ServiceID || msg.Submission.Operation.ActionID != m.draft.Preview.ActionID {
+		if msg.Binding != m.binding || m.draft.Preview == nil || msg.Submission.Operation.Scope != m.draft.Preview.Scope || msg.Submission.Operation.ServiceID != m.draft.Preview.ServiceID || msg.Submission.Operation.ActionID != m.draft.Preview.ActionID {
 			m.warning = "Submission requires reconciliation under its original trusted context."
 			return m, nil
 		}
@@ -688,6 +688,22 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		case "l":
 			cmd := m.openDetailJourney("logs")
 			return m, cmd
+		case "A", "Z":
+			if m.journey == "overview" || m.journey == "fleet" {
+				row := 0
+				if msg.String() == "Z" {
+					row = 1
+				}
+				cmd := m.openFleetRow(row)
+				return m, cmd
+			}
+		case "R":
+			if m.journey == "overview" {
+				cmd := m.openStackService("recovery")
+				return m, cmd
+			}
+			cmd := m.openDetailJourney("recovery")
+			return m, cmd
 		case "a":
 			if m.journey == "detail" {
 				cmd := m.openDetailJourney("lifecycle")
@@ -713,7 +729,7 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		case "g":
 			m.invalidate()
 			m.service = ""
-			if operatorJourneyNeedsService(m.journey) {
+			if operatorJourneyNeedsService(m.journey) || m.journey == "fleet" {
 				m.journey = "overview"
 			}
 			cmd := m.load(nil)
@@ -765,6 +781,8 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 }
 func (m *operatorModel) markPageStale() {
 	switch m.journey {
+	case "recovery":
+		m.recoveryHistory.Stale = true
 	case "overview":
 		m.services.Stale = true
 	case "graph":
@@ -797,6 +815,7 @@ func (m *operatorModel) expirePages(now time.Time) {
 	m.queue.expire(now)
 	m.audit.expire(now)
 	m.logs.expire(now)
+	m.recoveryHistory.expire(now)
 	if operatorSnapshotExpired(m.graph.Expiry, now) {
 		m.graph.Stale = true
 	}
@@ -842,6 +861,10 @@ func (m operatorModel) nextCursor() *string {
 		if !m.audit.Stale {
 			return m.audit.Next
 		}
+	case "recovery":
+		if !m.recoveryHistory.Stale {
+			return m.recoveryHistory.Next
+		}
 	case "logs":
 		if !m.logs.Stale {
 			return m.logs.Next
@@ -873,7 +896,7 @@ func (m *operatorModel) storageWarning(err error) {
 				if decodeErr != nil {
 					m.custodyErrors = append(m.custodyErrors, decodeErr)
 				}
-				if decodeErr == nil && record.Context == m.binding && m.operation != nil && record.OperationID == m.operation.Operation.OperationID && record.ServiceID == m.operation.Operation.ServiceID && record.ActionID == m.operation.Operation.ActionID {
+				if decodeErr == nil && record.Context == m.binding && m.operation != nil && record.OperationID == m.operation.Operation.OperationID && record.Matches(m.operation.Operation) {
 					m.saved = append([]byte(nil), outcome.Replacement...)
 					m.legacyRecord = false
 				}

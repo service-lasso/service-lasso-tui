@@ -97,6 +97,8 @@ func operatorReason(value api.OperatorAvailability) string {
 		return "ownership needs reconciliation"
 	case "storage_unavailable":
 		return "storage unavailable"
+	case "not_configured":
+		return "not configured"
 	case "no_mutation_required":
 		return "already in requested state"
 	default:
@@ -193,6 +195,10 @@ func (m operatorModel) rowLines() []string {
 			}
 			rows = append(rows, fmt.Sprintf("%s %s port=%s %s", r.Label, r.Protocol, port, operatorReason(r.Availability)))
 		}
+	case "fleet":
+		return m.fleetRows()
+	case "recovery":
+		return m.recoveryRows()
 	case "lifecycle":
 		if m.lifecycle != nil {
 			for _, r := range m.lifecycle.Capabilities {
@@ -437,7 +443,18 @@ func (m operatorModel) View() string {
 	if m.operation != nil {
 		op := m.operation.Operation
 		operationLine = len(lines)
-		lines = append(lines, "Operation "+op.OperationID+" "+op.ActionID+" "+op.Status+"/"+op.Phase, "Targets: "+strings.Join(op.Targets, ", "))
+		id := "Operation " + op.OperationID
+		status := op.ActionID + " " + op.Status + "/" + op.Phase
+		width := m.width
+		if width >= 80 {
+			width -= 4
+		}
+		if (op.Scope == api.OperatorRuntimeScope || op.ActionID == api.OperatorDoctor) && ansi.StringWidth(id+" "+status) > width {
+			lines = append(lines, id, "  "+status)
+		} else {
+			lines = append(lines, id+" "+status)
+		}
+		lines = append(lines, "Targets: "+strings.Join(op.Targets, ", "))
 		if m.operation.Result != nil {
 			lines = append(lines, m.operation.Result.Summary)
 		}

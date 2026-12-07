@@ -31,7 +31,7 @@ var operatorIdempotency = regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)
 func (c *Client) OperatorPreview(ctx context.Context, request OperatorPreviewRequest) (OperatorPreview,error) {
 	if !OperatorServiceID(request.ServiceID)||!OperatorID(request.ActionID)||!OperatorID(request.DefinitionRevision)||!OperatorID(request.ExpectedRevision){return OperatorPreview{},&OperatorPublicError{Code:"invalid_request"}}
 	admitted,err:=operatorPreviewInputCause(request.ActionID,request.Input);if err!=nil{return OperatorPreview{},OperatorInvalidRequestCause(err)};if !admitted{return OperatorPreview{},&OperatorPublicError{Code:"invalid_request"}}
-	body:=struct{ActionID string `json:"actionId"`;DefinitionRevision string `json:"definitionRevision"`;ExpectedRevision string `json:"expectedRevision"`;Input json.RawMessage `json:"input"`}{request.ActionID,request.DefinitionRevision,request.ExpectedRevision,request.Input}
+	body:=struct{ActionID string `json:"actionId"`;DefinitionRevision string `json:"definitionRevision"`;ExpectedRevision string `json:"expectedRevision"`;Input json.RawMessage `json:"input,omitempty"`}{request.ActionID,request.DefinitionRevision,request.ExpectedRevision,request.Input}
 	return operatorRequest(ctx,c,"POST","/services/"+request.ServiceID+"/preview",body,func(p OperatorPreview)bool{return operatorPreviewValid(p)&&p.ServiceID==request.ServiceID&&p.ActionID==request.ActionID&&p.DefinitionRevision==request.DefinitionRevision&&p.ExpectedRevision==request.ExpectedRevision},200)
 }
 func operatorPreviewInput(action string, raw []byte) bool {
@@ -41,6 +41,8 @@ func operatorPreviewInputCause(action string,raw []byte)(bool,error){
 	switch action {
 	case "service_start","service_stop","service_restart","service_install","service_configure","update_check","update_download":
 		var input OperatorLifecycleInput;err:=decodeOperator(raw,&input,OperatorRequestBytes);return err==nil,err
+	case OperatorDoctor:
+		return len(raw)==0,nil
 	case "setup_step_run":
 		input,err:=decodeOperatorSetupInput(raw);return err==nil&&OperatorID(input.StepID),err
 	case "declared_action_run":
@@ -52,7 +54,7 @@ func operatorPreviewInputCause(action string,raw []byte)(bool,error){
 	};return false,nil
 }
 func operatorResultValid(result OperatorResult,operation OperatorOperation)bool {
-	if result.OperationID!=operation.OperationID||result.ActionID!=operation.ActionID||result.ServiceID!=operation.ServiceID||operation.Outcome==nil||!operatorServiceIDs(result.Targets,256)||!operatorUniqueEnum(result.Effects,128,OperatorEffects)||!operatorDisplay(result.Summary,512)||result.ResultingState==nil||len(result.ResultingState)>256{return false}
+	if operation.Scope!=""||result.OperationID!=operation.OperationID||result.ActionID!=operation.ActionID||result.ServiceID!=operation.ServiceID||operation.Outcome==nil||!operatorServiceIDs(result.Targets,256)||!operatorUniqueEnum(result.Effects,128,OperatorEffects)||!operatorDisplay(result.Summary,512)||result.ResultingState==nil||len(result.ResultingState)>256{return false}
 	seen:=map[string]bool{};for _,state:=range result.ResultingState{if !OperatorServiceID(state.ServiceID)||seen[state.ServiceID]{return false};seen[state.ServiceID]=true};return true
 }
 func operatorExecuteRequestValid(request OperatorExecuteRequest,preview OperatorPreview)error{
@@ -61,8 +63,9 @@ func operatorExecuteRequestValid(request OperatorExecuteRequest,preview Operator
 }
 func (c *Client) operatorExecute(ctx context.Context,request OperatorExecuteRequest,preview OperatorPreview)(OperatorSubmission,error) {
 	if err:=operatorExecuteRequestValid(request,preview);err!=nil{return OperatorSubmission{},err}
+	if preview.Scope==OperatorRuntimeScope{return c.operatorFleetExecute(ctx,request,preview)}
 	return operatorRequest(ctx,c,"POST","/services/"+preview.ServiceID+"/execute",request,func(s OperatorSubmission)bool{
-		if !s.Operation.Valid()||s.Operation.ServiceID!=preview.ServiceID||s.Operation.ActionID!=preview.ActionID{return false}
+		if !s.Operation.Valid()||s.Operation.Scope!=""||s.Operation.ServiceID!=preview.ServiceID||s.Operation.ActionID!=preview.ActionID{return false}
 		if s.Kind=="accepted"{return s.Result==nil};return s.Kind=="completed"&&s.Operation.Outcome!=nil&&s.Result!=nil&&operatorResultValid(*s.Result,s.Operation)
 	},200,202)
 }

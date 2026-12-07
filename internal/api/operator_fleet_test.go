@@ -145,3 +145,9 @@ func TestRecoveryRowsRejectPrivateFieldsAndInventedPhases(t *testing.T) {
 		t.Fatal("invented recovery phase was accepted")
 	}
 }
+
+func TestDoctorPreviewDeclinesEvenAnEmptyInputObject(t *testing.T) {
+	if operatorPreviewInput(OperatorDoctor, []byte("{}")) || !operatorPreviewInput(OperatorDoctor, nil) {
+		t.Fatal("doctor preview must omit the input field")
+	}
+}

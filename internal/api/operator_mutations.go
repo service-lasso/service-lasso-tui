@@ -31,7 +31,7 @@ var operatorIdempotency = regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)
 func (c *Client) OperatorPreview(ctx context.Context, request OperatorPreviewRequest) (OperatorPreview,error) {
 	if !OperatorServiceID(request.ServiceID)||!OperatorID(request.ActionID)||!OperatorID(request.DefinitionRevision)||!OperatorID(request.ExpectedRevision){return OperatorPreview{},&OperatorPublicError{Code:"invalid_request"}}
 	admitted,err:=operatorPreviewInputCause(request.ActionID,request.Input);if err!=nil{return OperatorPreview{},OperatorInvalidRequestCause(err)};if !admitted{return OperatorPreview{},&OperatorPublicError{Code:"invalid_request"}}
-	body:=struct{ActionID string `json:"actionId"`;DefinitionRevision string `json:"definitionRevision"`;ExpectedRevision string `json:"expectedRevision"`;Input json.RawMessage `json:"input"`}{request.ActionID,request.DefinitionRevision,request.ExpectedRevision,request.Input}
+	body:=struct{ActionID string `json:"actionId"`;DefinitionRevision string `json:"definitionRevision"`;ExpectedRevision string `json:"expectedRevision"`;Input json.RawMessage `json:"input,omitempty"`}{request.ActionID,request.DefinitionRevision,request.ExpectedRevision,request.Input}
 	return operatorRequest(ctx,c,"POST","/services/"+request.ServiceID+"/preview",body,func(p OperatorPreview)bool{return operatorPreviewValid(p)&&p.ServiceID==request.ServiceID&&p.ActionID==request.ActionID&&p.DefinitionRevision==request.DefinitionRevision&&p.ExpectedRevision==request.ExpectedRevision},200)
 }
 func operatorPreviewInput(action string, raw []byte) bool {
@@ -39,8 +39,10 @@ func operatorPreviewInput(action string, raw []byte) bool {
 }
 func operatorPreviewInputCause(action string,raw []byte)(bool,error){
 	switch action {
-	case "service_start","service_stop","service_restart","service_install","service_configure","update_check","update_download",OperatorDoctor:
+	case "service_start","service_stop","service_restart","service_install","service_configure","update_check","update_download":
 		var input OperatorLifecycleInput;err:=decodeOperator(raw,&input,OperatorRequestBytes);return err==nil,err
+	case OperatorDoctor:
+		return len(raw)==0,nil
 	case "setup_step_run":
 		input,err:=decodeOperatorSetupInput(raw);return err==nil&&OperatorID(input.StepID),err
 	case "declared_action_run":

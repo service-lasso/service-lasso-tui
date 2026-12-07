@@ -46,7 +46,6 @@ func (m *operatorModel) bindDoctorDraft(d *operatorDraft) bool {
 	d.Action = api.OperatorDoctor
 	d.Definition = m.recovery.DefinitionRevision
 	d.Expected = *m.recovery.Doctor.ExpectedRevision
-	d.Input = []byte("{}")
 	return true
 }
 

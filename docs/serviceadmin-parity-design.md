@@ -183,7 +183,7 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
 │   Telemetry         │ All other services (8)                                         [/] filter        │
 │   Audit             │  ● @traefik  ● @postgres  ○ @mailpit  ● @worker  …                               │
 │ SECRETS BROKER      │                                                                                  │
-│   RAM files         │ Runtime actions:  [A] start all   [Z] stop all   [⇧R] restart all   [⇧L] reload  │
+│   RAM files         │ Runtime actions:  [A] start all   [Z] stop all   [⇧L] reload                    │
 │   Secrets           │                                                                                  │
 ├─────────────────────┴──────────────────────────────────────────────────────────────────────────────────┤
 │ ● connected local-root │ 9▶ 1▲ 2■ │ inbox 3 │ refreshed 2s ago │ ^K palette  ? help  q quit              │
@@ -292,7 +292,7 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
 
 | Admin screen | TUI screen | Data (Core endpoint) | Actions in TUI | Phase |
 |---|---|---|---|---|
-| Dashboard `/` | Dashboard | `/api/dashboard`, `/api/metrics`, `/api/runtime/instance`, `/api/network`, `/api/operator/inbox/counts` | start all, stop all, restart all, reload, open problem service | MVP |
+| Dashboard `/` | Dashboard | `/api/dashboard`, `/api/metrics`, `/api/runtime/instance`, `/api/network`, `/api/operator/inbox/counts` | start all, stop all, reload, open problem service | MVP |
 | Services `/services` | Services table | `/api/dashboard/services` | start/stop/restart/reload/install/config, favorite, open/copy URL | MVP |
 | Service detail · Overview | Detail › 1 | `/api/dashboard/services/:id`, `/start-trace`, `/health` | lifecycle, recovery doctor, updates | MVP |
 | · Dependencies | Detail › 2 | service `dependencies`/`dependents` | jump to service | MVP |

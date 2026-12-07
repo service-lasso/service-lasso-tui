@@ -710,8 +710,23 @@ def main():
         viewport = (80, 24)
         checks.append({'journey': 'terminal', 'publishedEcho': True, 'readOnly': True, 'readOnlyInputPosts': 0, 'readOnlyResizePosts': 0, 'privateLauncherSession': local_launcher})
 
-        stage = 'published echo confirmed input'
+        # The published Echo UI can hide its recent-event rows in a short
+        # child viewport. Drive its visible e event at the larger proven size.
+        stage = 'published echo outer viewport restored'
+        viewport = (120, 32)
+        resize(*viewport)
+        redraw_with('Read-only')
+        stage = 'published echo explicit input confirmation'
         confirm_input(echo)
+        stage = 'published echo confirmed native viewport'
+        echo_terminal_path = '/services/' + echo + '/terminal'
+
+        def echo_has_event_room():
+            metadata = api(echo_terminal_path)
+            return metadata['rows'] == 26 and metadata['cols'] == 118
+
+        wait(echo_has_event_room)
+        stage = 'published echo child e output'
         offset = len(decoded)
         key(b'e')
         wait(lambda: routes(echo, 'input') == inputs + 1 and 'tui-echo' in frame(offset), 20)

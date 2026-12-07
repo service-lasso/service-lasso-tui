@@ -122,7 +122,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Scriptable output (`--json`, exit codes) | n/a | n/a | Done | CLI README |
 | `service.json` provider manifest, stamped at release | Done | Done | Done | TUI `scripts/stamp-service-json.mjs`; CLI `scripts/` |
 | Platforms | web | win32-x64, linux-x64/arm64, darwin-x64/arm64 (macOS 12+ only, Go 1.26) | same five, native SEA; no Windows arm64 | `service.json`, release notes |
-| Real-Core E2E | Cypress, Playwright | Linux, Windows ConPTY and exploratory macOS cover v2 navigation, forms, cancellation and live projection rows in the released source | Linux real-Core suite, plus GA smoke | `.github/workflows/local-e2e.yml`; TUI [#186](https://github.com/service-lasso/service-lasso-tui/issues/186), [#187](https://github.com/service-lasso/service-lasso-tui/issues/187) |
+| Real-Core E2E | Cypress, Playwright | Development runs ordinary v2 navigation, forms, cancellation, live projections, fleet and managed terminals on Linux, macOS and Windows ConPTY | Linux real-Core suite, plus GA smoke | `.github/workflows/local-e2e.yml`; TUI [#186](https://github.com/service-lasso/service-lasso-tui/issues/186), [#187](https://github.com/service-lasso/service-lasso-tui/issues/187) |
 
 ## What the TUI can do that the CLI cannot
 

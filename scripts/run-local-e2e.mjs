@@ -164,7 +164,7 @@ export async function run(options){
   const privateHome=path.join(output,'home'),privateTmp=path.join(output,'tmp');await mkdir(privateHome,{mode:0o700});await mkdir(privateTmp,{mode:0o700});
   const env={PATH:[path.dirname(process.execPath),process.env.PATH??''].join(path.delimiter),LANG:'C.UTF-8',...(process.env.SystemRoot?{SystemRoot:process.env.SystemRoot,WINDIR:process.env.SystemRoot}:{}),HOME:privateHome,USERPROFILE:privateHome,APPDATA:path.join(privateHome,'roaming'),LOCALAPPDATA:path.join(privateHome,'local'),XDG_CONFIG_HOME:path.join(privateHome,'config'),XDG_CACHE_HOME:path.join(privateHome,'cache'),GOCACHE:path.join(output,'go-cache'),GOMODCACHE:path.join(output,'go-mod'),GOPATH:path.join(output,'go'),TMPDIR:privateTmp,TEMP:privateTmp,TMP:privateTmp,GOWORK:'off',GOFLAGS:'',GOTOOLCHAIN:'local',PYTHONDONTWRITEBYTECODE:'1',...(process.env.TUI_E2E_NO_SHRINK?{TUI_E2E_NO_SHRINK:process.env.TUI_E2E_NO_SHRINK}:{})};
   const go=options.go??'go';const stages=[];let backend,connectionFile,connection,stopPromise,coreReceipt,readyReceipt,toolIdentity,npmCLI,terminalHelper;let stderr=[];
-  const summary={schemaVersion:1,suite:options.suite,scope:'ordinary-source-real-backend',status:'failed',stages,platform:process.platform,nativeQualified:false,platformApplicability:process.platform==='darwin'?'exploratory-deferred':'ordinary-required',privacy:publicPrivacy};
+  const summary={schemaVersion:1,suite:options.suite,scope:'ordinary-source-real-backend',status:'failed',stages,platform:process.platform,nativeQualified:false,platformApplicability:'ordinary-required',privacy:publicPrivacy};
   let ordinaryBackendStopStarted = false;
   async function stopOrdinaryBackend() {
     if (!backend || ordinaryBackendStopStarted) return;

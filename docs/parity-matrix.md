@@ -101,7 +101,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Updates: check, download, install | Done | Done (forms, pinned-release check and install) | Partial (`update_check`, `update_download`); `operator forms <id> update` read-only | v2 `update-form`, pinned-release | `operator_pinned_release.go`, PRs #150, #154 |
 | Removal | Done | Done (form; explicit unavailable when disabled) | Partial: `operator forms <id> removal` read-only; removal execution remains follow-up | v2 `removal-form`; Core #1543 | `local-e2e-forms.mjs` |
 | Recovery, doctor, restart preflight | Done | Develop: `R` opens the selected service’s redacted history. Doctor uses the guarded service preview and durable readback. Restart continues to use Core’s existing service restart preflight. | Missing | v2 `services/{id}/recovery`, service preview and execute | TUI [#191](https://github.com/service-lasso/service-lasso-tui/issues/191) |
-| Terminal attach, stdin | Done (xterm) | Missing | Missing | v1 terminal routes; Core #1869 | TUI [#189](https://github.com/service-lasso/service-lasso-tui/issues/189) |
+| Terminal attach, stdin | Done (xterm) | Develop: `t` attaches read-only. `F2` and Enter confirm input and resize. `Ctrl+]` detaches. | Missing | v2 `services/{id}/terminal` | TUI [#189](https://github.com/service-lasso/service-lasso-tui/issues/189), Core [#1869](https://github.com/service-lasso/service-lasso/issues/1869) |
 
 ### Authoring, registry, brokers
 
@@ -122,13 +122,13 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Scriptable output (`--json`, exit codes) | n/a | n/a | Done | CLI README |
 | `service.json` provider manifest, stamped at release | Done | Done | Done | TUI `scripts/stamp-service-json.mjs`; CLI `scripts/` |
 | Platforms | web | win32-x64, linux-x64/arm64, darwin-x64/arm64 (macOS 12+ only, Go 1.26) | same five, native SEA; no Windows arm64 | `service.json`, release notes |
-| Real-Core E2E | Cypress, Playwright | Linux, Windows ConPTY and exploratory macOS cover v2 navigation, forms, cancellation and live projection rows in the released source | Linux real-Core suite, plus GA smoke | `.github/workflows/local-e2e.yml`; TUI [#186](https://github.com/service-lasso/service-lasso-tui/issues/186), [#187](https://github.com/service-lasso/service-lasso-tui/issues/187) |
+| Real-Core E2E | Cypress, Playwright | Development runs ordinary v2 navigation, forms, cancellation, live projections, fleet and managed terminals on Linux, macOS and Windows ConPTY | Linux real-Core suite, plus GA smoke | `.github/workflows/local-e2e.yml`; TUI [#186](https://github.com/service-lasso/service-lasso-tui/issues/186), [#187](https://github.com/service-lasso/service-lasso-tui/issues/187) |
 
 ## What the TUI can do that the CLI cannot
 
 Interactive Stack Monitor; logs view with search and streaming; typed Config,
 Setup, Declared Actions, Updates and Removal forms; pinned-release check and
-install; favorites; reconnect-safe confirmation flow with retained operation
+install; managed terminal attachment; favorites; reconnect-safe confirmation flow with retained operation
 records; masked login. Shared metadata-only profiles and credential environment
 selection are available in both published clients.
 
@@ -146,8 +146,7 @@ separately confirmed start-all.
 
 1. **CLI follow-up** covers variables, endpoints, health history and service history reads, plus guided typed-form and removal execution.
 2. **TUI appearance** covers themes and high contrast [#188](https://github.com/service-lasso/service-lasso-tui/issues/188).
-3. **Admin parity screens** cover Security, MCP, Telemetry, Network and Installed [#190](https://github.com/service-lasso/service-lasso-tui/issues/190),
-   and terminal attach [#189](https://github.com/service-lasso/service-lasso-tui/issues/189).
+3. **Admin parity screens** cover Security, MCP, Telemetry, Network and Installed [#190](https://github.com/service-lasso/service-lasso-tui/issues/190).
 4. **Later parity** covers read-only Secrets Broker, catalog install and the instance picker [#192](https://github.com/service-lasso/service-lasso-tui/issues/192).
 
 ## Out of scope for the TUI

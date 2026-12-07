@@ -1,25 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,writeFile,chmod,readFile,rm,realpath} from 'node:fs/promises';
+import {mkdtemp,writeFile,chmod,readFile,rm,realpath,utimes} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
 import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command} from './run-local-e2e.mjs';
 
-test('all requires v2, forms, cancellation, live parity and fleet journeys',()=>{
+test('all requires v2, forms, cancellation, live parity, fleet and managed terminal journeys',()=>{
  assert.equal(suitePassed('all',[{mode:'compat',status:'passed'},{mode:'v2',status:'blocked'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'parity',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'}]),false);
- assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'},{mode:'fleet',status:'passed'}]),true);
+ assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'},{mode:'fleet',status:'passed'}]),false);
+ assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'},{mode:'fleet',status:'passed'},{mode:'terminal',status:'passed'}]),true);
+ assert.equal(suitePassed('terminal',[{mode:'terminal',status:'passed'}]),true);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'failed'}]),false);
  assert.equal(suitePassed('v2',[{mode:'v2',status:'blocked'}]),false);
 });
-test('the bounded Core fixture lease covers every sequential terminal mode',()=>{
+test('the bounded ordinary Core fixture lease excludes the separate generational terminal mode',()=>{
  assert.equal(backendFixtureTimeout('v2'),180_000);
  assert.equal(backendFixtureTimeout('all'),600_000);
+ assert.equal(backendFixtureTimeout('terminal'),60_000);
 });
 
 test('explicit source revision and supported suites are mandatory',()=>{
@@ -131,7 +134,20 @@ test('checkout-scoped canonical LF bytes stay clean with isolated Git config',as
   const env={...process.env,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:process.platform==='win32'?'NUL':'/dev/null'};
   const git=(autocrlf,...args)=>{const row=spawnSync('git',['-c',`core.autocrlf=${autocrlf}`,'-c','commit.gpgsign=false',...args],{cwd:root,env,encoding:'utf8',timeout:5000,maxBuffer:65536});assert.equal(row.status,0,row.stderr);return row.stdout;};
   git('false','init','--initial-branch=develop','--quiet');await writeFile(path.join(root,'file.txt'),'line\n');git('false','add','file.txt');git('false','-c','user.name=source-fixture','-c','user.email=fixture@example.invalid','commit','--quiet','-m','synthetic LF original');
-  await writeFile(path.join(root,'file.txt'),'changed\n');git('true','reset','--hard','HEAD');assert.equal(await readFile(path.join(root,'file.txt'),'utf8'),'line\r\n');assert.equal(git('true','status','--porcelain'),'');assert.match(git('false','status','--porcelain'),/ M file.txt/);
-  await writeFile(path.join(root,'file.txt'),'changed\n');git('false','reset','--hard','HEAD');assert.equal(await readFile(path.join(root,'file.txt'),'utf8'),'line\n');assert.equal(git('false','status','--porcelain'),'');
+  const file = path.join(root, 'file.txt');
+  await writeFile(file, 'changed\n');
+  git('true', 'reset', '--hard', 'HEAD');
+  assert.equal(await readFile(file, 'utf8'), 'line\r\n');
+  assert.equal(git('true', 'status', '--porcelain'), '');
+  // Force Git to recheck the bytes after switching conversion policy. A recent
+  // checkout's stat sample can otherwise report clean under either policy.
+  const previousStamp = new Date('2000-01-01T00:00:00Z');
+  await utimes(file, previousStamp, previousStamp);
+  assert.match(git('false', 'status', '--porcelain'), / M file.txt/);
+
+  await writeFile(file, 'changed\n');
+  git('false', 'reset', '--hard', 'HEAD');
+  assert.equal(await readFile(file, 'utf8'), 'line\n');
+  assert.equal(git('false', 'status', '--porcelain'), '');
  }finally{await rm(root,{recursive:true});}
 });

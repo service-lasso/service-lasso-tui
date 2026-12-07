@@ -36,6 +36,25 @@ func (m *operatorModel) openStackService(journey string) tea.Cmd {
 }
 
 func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+	next, command := m.update(message)
+	updated := next.(operatorModel)
+	previous := m.terminal
+	if previous == nil || updated.terminal == previous && updated.current(previous.attachment.ticket) {
+		return updated, command
+	}
+	updated.terminal = nil
+	updated.terminalCleanup = previous
+	previous.attachment.retire()
+	detach := func() tea.Msg {
+		return operatorTerminalDetached{id: previous.id, warning: previous.attachment.detach()}
+	}
+	if key, ok := message.(tea.KeyMsg); ok && key.Type == tea.KeyCtrlC && command != nil {
+		return updated, tea.Sequence(detach, command)
+	}
+	return updated, tea.Batch(detach, command)
+}
+
+func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 	// Retain the actual original before ticket/context admission can reject it.
 	// The record never grants publication, settlement, replay or cancellation.
 	var receivedErr error
@@ -90,6 +109,10 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.height < 0 {
 			m.height = 0
+		}
+		if m.terminal != nil {
+			command := m.terminalResize()
+			return m, command
 		}
 		if m.draft.SetupReview {
 			m.draft.SetupOffset = 0
@@ -420,9 +443,31 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		refresh := m.refreshTerminalState(false)
 		next := m.nextPollTick()
 		return m, tea.Batch(refresh, next)
+	case operatorTerminalEvent:
+		command := m.acceptTerminalEvent(msg)
+		return m, command
+	case operatorTerminalPoll:
+		if m.terminal == nil || m.terminal.id != msg.id {
+			return m, nil
+		}
+		m.terminal.pollPending, m.terminal.pollDue = false, true
+		command := m.terminalNext()
+		return m, command
+	case operatorTerminalDetached:
+		if m.terminalCleanup != nil && m.terminalCleanup.id == msg.id {
+			m.terminalCleanup = nil
+			if msg.warning != "" {
+				m.warning = msg.warning
+			}
+		}
+		return m, nil
 	case operatorPinnedReleaseResult:
 		return m.acceptPinnedRelease(msg)
 	case tea.KeyMsg:
+		if m.terminal != nil {
+			command := m.handleTerminalKey(msg)
+			return m, command
+		}
 		if m.cancelReviewID != "" {
 			switch msg.String() {
 			case "esc":
@@ -685,6 +730,9 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			cmd := m.beginEdit()
 			return m, cmd
+		case "t":
+			command := m.beginTerminalView()
+			return m, command
 		case "l":
 			cmd := m.openDetailJourney("logs")
 			return m, cmd

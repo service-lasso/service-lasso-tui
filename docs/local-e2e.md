@@ -18,8 +18,20 @@ cannot dispatch, actual dependency-ordered start and reverse stop, persistent
 operation readback in a fresh terminal with no replay, and one confirmed doctor
 run with redacted history. It records fleet process state at 120×32 and 80×24.
 
+The managed terminal mode also runs on its own with `--suite terminal`. It
+starts an isolated production Core generation from the same source-built
+artifact and stages the digest-verified native helper and Echo service. The
+driver verifies read-only and confirmed input, native viewport sizes at
+120×32 and 80×24, detach with the service still running, sanitized rendering,
+and final output after the child exits. Linux uses the session that Core
+issues through the private launcher socket after fixture acknowledgement. No
+manual token entry is required. It checks both runtime and credential cleanup. The driver retains only finite assertions, and discards the captured
+terminal text in memory. The TUI's private frame writer similarly keeps only
+write counts and a fixed error status for managed-terminal frames. Existing
+local keyboard events retain their ordinary in-memory input provenance.
+
 The terminal adapter for forms and fleet operations uses POSIX PTYs on Linux and macOS and the same pinned ConPTY helper as the v2 smoke on Windows. Each retains the actual child exit and transport cleanup observations.
 
-Windows selects the ordinary ConPTY adapter with explicit Python3.12 AMD64 and hash-pinned pywinpty3.0.5. Supply `--python` for that environment and `--npm-cli` for the actual npm-cli.js file. The automatic platform workflow prepares both with the shared Core privacy bootstrap. macOS uses the unchanged POSIX adapter as separately named exploratory/deferred evidence. See [platform setup and evidence](local-e2e-platforms.md). Source fixture tests run with `node --test scripts/local-e2e.test.mjs`.
+Windows selects the ordinary ConPTY adapter with explicit Python3.12 AMD64 and hash-pinned pywinpty3.0.5. Supply `--python` for that environment and `--npm-cli` for the actual npm-cli.js file. The automatic platform workflow prepares both with the shared Core privacy bootstrap. macOS and Linux run the same ordinary journeys through the POSIX adapter. See [platform setup and evidence](local-e2e-platforms.md). Source fixture tests run with `node --test scripts/local-e2e.test.mjs`.
 
 Authentication-negative identity is distinct from access denial: local loopback fallback can remain local-root. Permission/lifecycle denial is visibly BLOCKED pending a genuinely guarded OAuth fixture. Reconnect is bound to increased actual successful health/services request counts in the Core owner’s request observations, rather than a possibly coalesced redraw.

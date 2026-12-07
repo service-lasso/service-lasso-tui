@@ -58,6 +58,7 @@ func(m *ownedProgram)Update(message tea.Msg)(tea.Model,tea.Cmd){
  m.model=occurrence.after;m.dispatch(occurrence.command);return m,nil
 }
 func(m *ownedProgram)View()string{return m.model.View()}
+func(m *ownedProgram)ViewEphemeral()bool{return operatorTerminalViewActive(m.model)}
 
 // RunOwned keeps the actual final wrapper, model and Run failure in the caller's
 // original occurrence. Return proves only actual application command joins.
@@ -69,6 +70,7 @@ func RunOwned(model tea.Model,receiver *lifetime.Receiver,options ...tea.Program
  ownedOptions:=make([]tea.ProgramOption,0,len(options)+2);ownedOptions=append(ownedOptions,tea.WithProgramOwner(func(program *tea.Program){owner.program=program}));ownedOptions=append(ownedOptions,tea.WithMessageSourceObserver(func(source *tea.SourceOccurrence){owner.activeSource=source}));ownedOptions=append(ownedOptions,options...)
  owner.program=tea.NewProgram(owner,ownedOptions...)
  final,err:=owner.program.Run()
+ closeOperatorTerminalModel(owner.model)
  receiver.Stop();receiver.Join()
  return final,errors.Join(err,owner.failure)
 }

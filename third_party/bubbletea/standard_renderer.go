@@ -30,6 +30,9 @@ type standardRenderer struct {
 	out io.Writer
 
 	buf                bytes.Buffer
+	ephemeral          bool
+	ephemeralWrite     *SourceOccurrence
+	frameStats         ephemeralFrameStats
 	queuedMessageLines []string
 	framerate          time.Duration
 	ticker             *time.Ticker
@@ -144,6 +147,9 @@ func (r *standardRenderer) kill() {
 	if r.loopDone!=nil&&(r.loopOriginal==nil||r.loopOriginal.WorkerLaunched){<-r.loopDone}
 	r.mtx.Lock()
 	defer r.mtx.Unlock()
+	if r.ephemeral {
+		r.clearEphemeralBytes()
+	}
 
 	r.execute(ansi.EraseEntireLine)
 	// Move the cursor back to the beginning of the line
@@ -169,7 +175,7 @@ func (r *standardRenderer) flush() {
 	r.mtx.Lock()
 	defer r.mtx.Unlock()
 
-	if r.buf.Len() == 0 || r.buf.String() == r.lastRender {
+	if r.buf.Len() == 0 || (!r.ephemeral && r.buf.String() == r.lastRender) {
 		// Nothing to do.
 		return
 	}
@@ -287,6 +293,12 @@ func (r *standardRenderer) flush() {
 		buf.WriteByte('\r')
 	}
 
+	if r.ephemeral {
+		defer clear(buf.Bytes())
+		defer r.clearEphemeralBytes()
+		r.writeEphemeralFrame(buf.Bytes())
+		return
+	}
 	_, _ = r.out.Write(buf.Bytes())
 	r.lastRender = r.buf.String()
 
@@ -308,9 +320,22 @@ func (r *standardRenderer) lastLinesRendered() int {
 // write writes to the internal buffer. The buffer will be outputted via the
 // ticker which calls flush().
 func (r *standardRenderer) write(s string) {
+	r.writeFrame(s, false)
+}
+
+func (r *standardRenderer) writeFrame(s string, ephemeral bool) {
 	r.mtx.Lock()
 	defer r.mtx.Unlock()
-	r.buf.Reset()
+	if r.ephemeral {
+		r.clearEphemeralBytes()
+	} else {
+		r.buf.Reset()
+	}
+	if ephemeral != r.ephemeral {
+		// Never compare an ordinary frame to the preceding private view.
+		r.repaint()
+	}
+	r.ephemeral = ephemeral
 
 	// If an empty string was passed we should clear existing output and
 	// rendering nothing. Rather than introduce additional state to manage
@@ -321,6 +346,11 @@ func (r *standardRenderer) write(s string) {
 	}
 
 	_, _ = r.buf.WriteString(s)
+}
+
+func (r *standardRenderer) clearEphemeralBytes() {
+	clear(r.buf.Bytes())
+	r.buf.Reset()
 }
 
 func (r *standardRenderer) repaint() {

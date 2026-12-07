@@ -29,15 +29,19 @@ def main():
     parser.add_argument('--binary', required=True, type=pathlib.Path)
     parser.add_argument('--connection-file', required=True, type=pathlib.Path)
     parser.add_argument('--output', required=True, type=pathlib.Path)
-    parser.add_argument('--mode', choices=['forms', 'cancel', 'parity', 'fleet'], required=True)
+    parser.add_argument('--mode', choices=['forms', 'cancel', 'parity', 'fleet', 'terminal'], required=True)
     parser.add_argument('--observations', required=True, type=pathlib.Path)
     parser.add_argument('--fleet-order', type=pathlib.Path)
     parser.add_argument('--fleet-doctor', type=pathlib.Path)
     parser.add_argument('--fleet-executable', type=pathlib.Path)
     parser.add_argument('--private-session-file', type=pathlib.Path)
+    parser.add_argument('--terminal-generation')
+    parser.add_argument('--terminal-echo-log', type=pathlib.Path)
     args = parser.parse_args()
     if args.mode == 'fleet' and not all((args.fleet_order, args.fleet_doctor, args.fleet_executable)):
         parser.error('fleet process evidence paths are required')
+    if args.mode == 'terminal' and (not args.terminal_generation or not args.terminal_echo_log):
+        parser.error('an owned Core terminal generation and Echo log are required')
     args.output.mkdir(mode=0o700, parents=True, exist_ok=os.name == 'nt')
     connection = json.loads(args.connection_file.read_text())
     env = {name: os.environ[name] for name in ('PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT') if name in os.environ}
@@ -62,6 +66,13 @@ def main():
         if re.fullmatch(r'[A-Za-z0-9_-]{43}', child_credential) is None or child_credential == connection['token']:
             raise RuntimeError('Expected a distinct private Core launcher session')
         env['SERVICE_LASSO_API_TOKEN'] = child_credential
+    local_launcher = False
+    if args.mode == 'terminal' and sys.platform.startswith('linux'):
+        child_credential = os.environ.pop('TUI_E2E_TERMINAL_LAUNCHER', '')
+        if re.fullmatch(r'[A-Za-z0-9_-]{43}', child_credential) is None or child_credential == connection['token']:
+            raise RuntimeError('Expected a distinct private Core launcher session')
+        env['SERVICE_LASSO_API_TOKEN'] = child_credential
+        local_launcher = True
     argv = [str(args.binary.resolve()), '--api', connection['url']]
     conpty = child = transport = master = status = None
 
@@ -603,6 +614,208 @@ def main():
         checks.append({'journey': 'doctor', 'actualProcess': True, 'redactedHistory': True,
                        'oneExecute': True, 'privateLauncherSession': bool(args.private_session_file)})
 
+
+    def run_terminal():
+        nonlocal stage, viewport
+
+        def api(resource):
+            request = urllib.request.Request(connection['url'] + '/api/operator/v2' + resource,
+                                             headers={'x-service-lasso-admin-token': connection['token']})
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return json.load(response)['data']
+
+        def native_viewport(service, outer):
+            metadata = api('/services/' + service + '/terminal')
+            return metadata['cols'] == outer[0]-2 and metadata['rows'] == outer[1]-6
+
+        def routes(service, operation, success=True):
+            return observations_count('POST', '/api/operator/v2/services/' + service + '/terminal/' + operation,
+                                      successful=success)
+
+        def frame(offset):
+            return ANSI.sub('', decoded[offset:]).replace('\r', '')
+
+        def select_service(service, from_overview=False):
+            nonlocal stage
+            if not from_overview:
+                stage = 'terminal fresh stack after detach'
+                before = observations_count('GET', '/api/operator/v2/services')
+                key(b'g')
+                wait(lambda: observations_count('GET', '/api/operator/v2/services') > before)
+                redraw_with('RUN UPTIME')
+            stage = 'terminal service row selection'
+            ordered = api('/services?limit=25&filter=all')['rows']
+            index = next(i for i, item in enumerate(ordered) if item['serviceId'] == service)
+            target = ordered[index]
+            detail_title = target['displayName'] + '  ·  ' + service
+            if target['displayName'] in ['', service]:
+                detail_title = service
+            key(b'\x1b[H')
+            for _ in range(index):
+                key(b'\x1b[B')
+            before = observations_count('GET', '/api/operator/v2/services/' + service)
+            key(b'\r')
+            wait(lambda: observations_count('GET', '/api/operator/v2/services/' + service) > before)
+            stage = 'terminal selected service detail redraw'
+            view = redraw_with(detail_title)
+            if 'Service details' not in view:
+                raise RuntimeError('Terminal fixture detail screen was not selected')
+
+        def attach(service, marker):
+            nonlocal stage
+            stage = 'terminal owned generation metadata'
+            metadata = api('/services/' + service + '/terminal')
+            if metadata['generation'] != args.terminal_generation or not metadata['availability']['available']:
+                raise RuntimeError('Service terminal was not admitted by the owned generation')
+            stage = 'terminal read-only attach request'
+            before = routes(service, 'attach', success=False)
+            successes = routes(service, 'attach')
+            offset = len(decoded)
+            key(b't')
+            wait(lambda: routes(service, 'attach', success=False) == before + 1, 20)
+            stage = 'terminal read-only attach success'
+            wait(lambda: routes(service, 'attach') == successes + 1, 20)
+            stage = 'terminal read-only mode redraw'
+            wait(lambda: 'Read-only' in frame(offset), 20)
+            stage = 'terminal actual child output'
+            wait(lambda: marker in frame(offset), 20)
+
+        def confirm_input(service):
+            previews, grants = routes(service, 'input/preview'), routes(service, 'input/enable', success=False)
+            offset = len(decoded)
+            key(b'\x1bOQ')
+            wait(lambda: routes(service, 'input/preview') == previews + 1 and 'Confirm terminal input' in frame(offset))
+            if routes(service, 'input/enable', success=False) != grants:
+                raise RuntimeError('Terminal input enabled before separate confirmation')
+            key(b'\r')
+            wait(lambda: routes(service, 'input/enable') == grants + 1 and 'Input enabled' in frame(offset))
+
+        def detach(service, running):
+            before = routes(service, 'detach')
+            offset = len(decoded)
+            key(b'\x1d')
+            wait(lambda: 'Service details' in frame(offset) and routes(service, 'detach') == before + 1)
+            if api('/services/' + service)['summary']['running'] != running:
+                raise RuntimeError('Terminal detach changed service running state')
+
+        echo = 'echo-tui'
+        stage = 'terminal stack readiness before keys'
+        wait(lambda: 'RUN UPTIME' in text() and echo in text()
+             and observations_count('GET', '/api/operator/v2/discovery') > 0
+             and observations_count('GET', '/api/operator/v2/services') > 0)
+        select_service(echo, from_overview=True)
+        attach(echo, 'Echo Service TUI')
+        inputs, resizes = routes(echo, 'input', success=False), routes(echo, 'resize', success=False)
+        key(b'e')
+        key(b'q')
+        resize(80, 24)
+        pump(.3)
+        if routes(echo, 'input', success=False) != inputs or routes(echo, 'resize', success=False) != resizes:
+            raise RuntimeError('Read-only operator sent input or resize')
+        viewport = (80, 24)
+        checks.append({'journey': 'terminal', 'publishedEcho': True, 'readOnly': True, 'readOnlyInputPosts': 0, 'readOnlyResizePosts': 0, 'privateLauncherSession': local_launcher})
+
+        def published_echo_events():
+            # This path belongs to the native fixture. Keep only the count of
+            # Echo's fixed event kind and never retain its log contents.
+            file = args.terminal_echo_log
+            if file.is_symlink() or not file.is_file():
+                raise RuntimeError('Owned published Echo event log unavailable')
+            with file.open('rb') as handle:
+                content = handle.read(1024 * 1024 + 1)
+            if len(content) > 1024 * 1024:
+                raise RuntimeError('Owned published Echo event log exceeded its bound')
+            return len(re.findall(rb'^\S+ \[tui-echo\] ', content, flags=re.MULTILINE))
+
+        stage = 'published echo explicit input confirmation'
+        confirm_input(echo)
+        for event_index, size in enumerate([(80, 24), (120, 32)], 1):
+            stage = 'published echo confirmed native viewport %dx%d' % size
+            if viewport != size:
+                viewport = size
+                resize(*viewport)
+            wait(lambda: native_viewport(echo, size))
+            stage = 'published echo child input %dx%d' % size
+            before_events = published_echo_events()
+            offset = len(decoded)
+            key(b'e')
+            wait(lambda: routes(echo, 'input') == inputs + event_index
+                 and published_echo_events() == before_events + 1, 20)
+            if size == (120, 32):
+                # Echo falls back to a wider frame when it cannot inspect the
+                # child console. Check visible output in the wide attachment.
+                stage = 'published echo child e output'
+                wait(lambda: 'tui-echo' in frame(offset), 20)
+
+        stage = 'published echo disable and detach'
+        disabled = routes(echo, 'input/disable')
+        key(b'\x1bOQ')
+        wait(lambda: routes(echo, 'input/disable') == disabled + 1)
+        key(b'e')
+        if routes(echo, 'input', success=False) != inputs + 2:
+            raise RuntimeError('Disabled terminal still dispatched input')
+        detach(echo, 'yes')
+        checks.append({'journey': 'terminal', 'separateConfirmation': True, 'echoInput': True,
+                       'realChildEventAtBothSizes': True, 'disabledInput': True, 'detachLeavesServiceRunning': True})
+
+        stage = 'native geometry and terminal sanitization'
+        fixture = 'terminal-geometry-proof'
+        select_service(fixture)
+        attach(fixture, 'TERMINAL_FIXTURE_READY')
+        wait(lambda: '界' in text())
+        if any(marker in text() for marker in ['HOST_CLIPBOARD_CANARY', 'HOST_LINK_CANARY']):
+            raise RuntimeError('Managed terminal control payload reached the host')
+        stage = 'managed geometry read-only baseline at 80x24'
+        viewport = (80, 24)
+        resize(*viewport)
+        redraw_with('Read-only')
+        stage = 'managed geometry confirmed native baseline'
+        confirm_input(fixture)
+
+        def child_geometry_reply(outer, reply):
+            wait(lambda: native_viewport(fixture, outer))
+            posts = routes(fixture, 'input')
+            offset = len(decoded)
+            key(b'g')
+            expected = 'GEOMETRY_REPLY_%d:%dx%d;' % (reply, outer[0]-2, outer[1]-6)
+            wait(lambda: routes(fixture, 'input') == posts + 1 and expected in frame(offset))
+
+        child_geometry_reply((80, 24), 1)
+        for reply, size in enumerate([(120, 32), (80, 24)], 2):
+            stage = 'observed managed terminal geometry %dx%d' % size
+            before = routes(fixture, 'resize')
+            resize(*size)
+            viewport = size
+            wait(lambda: routes(fixture, 'resize') > before)
+            child_geometry_reply(size, reply)
+            checks.append({'journey': 'terminal', 'outerColumns': size[0], 'outerRows': size[1],
+                           'nativeColumns': size[0]-2, 'nativeRows': size[1]-6, 'childReply': reply})
+
+        stage = 'native terminal final frames'
+        offset = len(decoded)
+        key(b'q')
+        wait(lambda: 'TERMINAL_FIXTURE_FINAL' in frame(offset) and 'Closed · final output' in frame(offset))
+        wait(lambda: api('/services/' + fixture)['summary']['running'] == 'no')
+        detach(fixture, 'no')
+        checks.append({'journey': 'terminal', 'splitUnicode': True, 'hostControlContained': True,
+                       'finalOutput': True, 'cleanServiceExit': True})
+
+    def verify_terminal_local_state():
+        forbidden = [b'TERMINAL_FIXTURE_READY', b'TERMINAL_FIXTURE_FINAL', b'tui-echo',
+                     connection['token'].encode(), child_credential.encode()]
+        for directory in ['config', 'roaming', 'local', 'Library']:
+            for file in (args.output / directory).rglob('*'):
+                if file.is_symlink():
+                    raise RuntimeError('Unexpected link under owned terminal configuration')
+                if not file.is_file():
+                    continue
+                with file.open('rb') as stored:
+                    content = stored.read(1024 * 1024 + 1)
+                if (file.name == 'operation-reconciliation.json' or len(content) > 1024 * 1024
+                        or any(marker in content for marker in forbidden)):
+                    raise RuntimeError('Managed terminal data or an operation entered persistent local state')
+        checks.append({'journey': 'terminal', 'localStateRedacted': True})
+
     try:
         if args.mode == 'cancel':
             run_cancel()
@@ -610,6 +823,8 @@ def main():
             run_parity()
         elif args.mode == 'fleet':
             run_fleet()
+        elif args.mode == 'terminal':
+            run_terminal()
         else:
             wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
             stage = 'service details'
@@ -662,10 +877,14 @@ def main():
                 journey(index, suffix, empty_markers.get(name, marker))
                 checks.append({'journey': name, 'service': selected_service, 'emptyDeclaration': True, 'typedRead': True})
         quit_terminal()
+        if args.mode == 'terminal':
+            stage = 'terminal local state redaction'
+            verify_terminal_local_state()
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
-        screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
-                             text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
+        if args.mode != 'terminal':
+            screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
+                                 text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
     finally:
         if poll() is None:
             forced = True
@@ -676,14 +895,35 @@ def main():
         cleanup_error = close_transport()
         if cleanup_error:
             failure = failure or cleanup_error
-        capture = args.output / 'terminal.private.ansi'
-        capture.write_bytes(raw)
-        capture.chmod(0o600)
+        if args.mode != 'terminal':
+            capture = args.output / 'terminal.private.ansi'
+            capture.write_bytes(raw)
+            capture.chmod(0o600)
     leaked = any(value.encode() in raw for value in (connection['token'], child_credential))
     result = {'mode': args.mode, 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
               'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
               'failureStage': stage if failure is not None else None,
               'screenTail': screen_tail if failure is not None else None}
+    if args.mode == 'terminal' and failure is not None:
+        # Closed counts distinguish navigation, authorization and presentation
+        # failures without preserving a managed terminal frame.
+        counts = {}
+        for row in observation_rows():
+            method, route, status_code = row.get('method'), row.get('pathname'), row.get('statusCode')
+            if (route == '/api/operator/v2/discovery' or route == '/api/operator/v2/services'
+                    or isinstance(route, str) and re.fullmatch(
+                        r'/api/operator/v2/services/(echo-tui|terminal-geometry-proof)'
+                        r'(/terminal(/(attach|output|input(/(preview|enable|disable))?|resize|detach))?)?', route)):
+                if method in ['GET', 'POST'] and isinstance(status_code, int) and 100 <= status_code <= 599:
+                    label = method + ' ' + route + ' ' + str(status_code)
+                    counts[label] = counts.get(label, 0) + 1
+        result['terminalCheckpoints'] = {
+            'requests': counts,
+            'stackVisible': 'RUN UPTIME' in text(),
+            'detailVisible': 'Service details' in text(),
+            'readOnlyVisible': 'Read-only' in text(),
+            'echoVisible': 'Echo Service TUI' in text(),
+        }
     (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
     return 0 if result['status'] == 'passed' else 2
 

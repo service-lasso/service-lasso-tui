@@ -22,7 +22,7 @@ func (m operatorModel) operatorHelpView() string {
 				lines = append(lines, "Space  Pause/resume stack refresh")
 			}
 		case "detail":
-			lines = append(lines, "1/2/3  Detail tabs", "a  Lifecycle actions · l  Logs · R  Recovery")
+			lines = append(lines, "1/2/3  Detail tabs", "a  Lifecycle actions · l  Logs · t  Terminal · R  Recovery")
 			if m.pinnedReleaseRow() {
 				lines = append(lines, "Enter/e  Open pinned release")
 			}

@@ -15,6 +15,8 @@ Parent tracker: #159.
 - #178/#179: Go 1.26.11, `golang.org/x/sys` v0.50.0 and Apache-2.0 LICENSE.
 - Operator/v2 only (#78-#82); Stack Monitor, Service Details, Logs, typed Config, Setup, Declared Actions, Updates and Removal forms, pinned-release update (#96-#158).
 
+- #189: read-only managed terminal, confirmed input and resize, and reserved detach (SPEC-189 TER-1 through TER-4, Core #1869).
+
 ## Open, in priority order
 
 1. Real TUI projection rows and favorite CAS: #159 → SPEC-001 KRT-010, using Core service-lasso#2065.
@@ -23,6 +25,6 @@ Parent tracker: #159.
 4. Command palette: #185 → SPEC-185 PAL-1..4.
 5. Lifecycle cancel confirmation and real-Core E2E: #186 (KRT-004). Windows ConPTY lane stability: #187 → SPEC-187 CONPTY-1..4.
 6. Themes and high contrast: #188.
-7. Admin parity screens: Security, MCP, Telemetry, Network, Installed #190; fleet actions and recovery #191 (SPEC-191 FR-TUI-1..5, Core SPEC-2066); terminal attach #189.
+7. Admin parity screens: Security, MCP, Telemetry, Network, Installed #190; fleet actions and recovery #191 (SPEC-191 FR-TUI-1..5, Core SPEC-2066).
 8. Phase 4 (Secrets Broker read-only, catalog install, instance picker): #192.
 9. Keep the local Core E2E lanes (`docs/local-e2e.md`) green on Windows and macOS; follow Core operator/v2 additions as they ship.

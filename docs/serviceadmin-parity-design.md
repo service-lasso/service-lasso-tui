@@ -279,9 +279,9 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
 └───────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 4.8 Terminal attach (full-screen passthrough)
+### 4.8 Managed terminal attachment
 ```
-┌ @worker · terminal attached (rw) · 120×32 ───────────────────── Ctrl+] detach ┐
+┌ @worker · Read-only · F2 Request input ──────────────────────── Ctrl+] detach ┐
 │ <the service's own TUI or shell, rendered byte-for-byte>                       │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -300,7 +300,7 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
 | · Variables | Detail › 4 | `/api/services/:id/variables` | copy (secrets masked) | MVP (read) |
 | · Logs | Detail › 6 | `/api/services/log-info`, `/api/logs/read`, `/api/logs/search` | follow, type, search, page older | MVP |
 | · Config | Detail › 5 | `GET/PUT /api/services/:id/config`, `/config/backups`, `/config-drift` | edit in `$EDITOR`, diff, save with reason | P2 |
-| · Terminal | Detail › 7 | `/terminal`, `/attach`, `/output`, `/input`, `/resize`, `/stdin` | attach, detach, send line | P2 |
+| · Terminal | Detail › t | operator/v2 `services/{id}/terminal` | Read-only attach, input preview and confirmation, resize through the controller, detach | P2 |
 | · Setup | Detail › 8 | `/api/services/:id/setup` | run all / run step / force | P2 |
 | · Access | Detail › 9 | service `access` | read | P3 |
 | · Secrets | Detail › 0 | broker proxy | read-only refs | P3 |
@@ -335,11 +335,13 @@ data; empty is not evidence of Admin parity.
 
 **Empty from Core today:** graph, variables, endpoints, health history, history, inbox, queue and audit are advertised but served as empty pages (Core #2065); `meta` always reports `favorite: false`.
 
-**Not available through operator/v2:** reload (`unsupported_capability`), start/stop all, recovery, terminal attach, true running-operation cancellation. These need Core work or explicit product decisions (TUI #189, #191).
+Core operator/v2 implements fleet actions, recovery, running-operation
+cancellation, and managed terminal attachment. Reload still reports
+`unsupported_capability`.
 
 **Admin-only candidates, not yet verified for this TUI:** `/api/dashboard*`, `/api/metrics`,
 `/api/network`, `/api/dependencies`, `/api/catalog*`, `/api/mcp*`, `/api/telemetry`,
-`/api/service-archives/*`, terminal attach, and Secrets Broker proxy routes. Each needs a route
+`/api/service-archives/*` and Secrets Broker proxy routes. Each needs a route
 contract and an owning Core dependency before it is placed in an MVP phase.
 
 **Rule:** direct `POST /api/services/:id/:action` is not used by this TUI. All lifecycle mutations
@@ -376,7 +378,9 @@ substituted with client-side state.
 | `Shift+R` | Selected service recovery |
 
 **Logs**: `f` follow, `t` type, `/` search, `n N` next/prev, `PgUp` older, `w` wrap, `>` send stdin line, `e` export to file.
-**Terminal**: `Enter` attach, `Ctrl+]` detach.
+**Terminal**: `t` in Service Details opens the read-only viewer. `F2` requests
+input, Enter confirms, and `F2` disables input and process resize again.
+`Ctrl+]` detaches independently of the service process.
 
 ---
 
@@ -456,7 +460,7 @@ a real Core.
 **Phase 2 — read-only parity (PARTIAL: views exist for graph, variables, endpoints, health, history, inbox, queue, audit; Core returns empty pages, Core #2065; Security/MCP/Telemetry/Network/Installed missing, #190):** variables, endpoints, dependencies, network, routes, installed,
 inbox, audit, history, and public graph. Only ship screens whose Core dependency is verified.
 
-**Phase 3 — guarded writes and advanced views (PARTIAL: config, setup, declared actions, updates, removal forms done; terminal attach #189 and fleet actions/recovery #191 missing):** config, setup, declared actions, updates, removal,
+**Phase 3 — guarded writes and advanced views (PARTIAL: config, setup, declared actions, updates, removal forms done; managed terminal and fleet actions/recovery implemented on develop):** config, setup, declared actions, updates, removal,
 terminal attach, MCP and security read-only views. Each mutation requires its own preview/confirm
 contract and failure/readback test.
 

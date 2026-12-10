@@ -39,6 +39,12 @@ jobs:
           test "${version##*-}" = "${GITHUB_SHA:0:7}"
           printf 'sha=%s\nversion=%s\n' "$GITHUB_SHA" "$version" >> "$GITHUB_OUTPUT"
 
+  release-binary-e2e:
+    needs: validate-source
+    uses: ./.github/workflows/release-binary-e2e.yml
+    with:
+      version: ${{ needs.validate-source.outputs.version }}
+
   platform-smoke:
     needs: validate-source
     name: ${{ matrix.name }} test and terminal smoke
@@ -135,8 +141,7 @@ jobs:
             read -r goos goarch kind executable suffix <<< "$target"
             staged="$ASSET_DIR/stage/$executable"
             asset_base="service-lasso-tui-${RELEASE_VERSION}-${suffix}"
-            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -mod=readonly -buildvcs=true -trimpath -ldflags="-s -w -X main.releaseVersion=$RELEASE_VERSION -X main.releaseCommit=$RELEASE_SHA" -o "$staged" ./cmd/service-lasso-tui
-            test -s "$staged"
+            bash scripts/build-release-binary.sh "$goos" "$goarch" "$staged"
             go version -m "$staged" | grep -F "vcs.revision=$RELEASE_SHA" >/dev/null
             if [ "$kind" = zip ]; then (cd "$ASSET_DIR/stage" && zip -q "../${asset_base}.zip" "$executable"); else (cd "$ASSET_DIR/stage" && tar -czf "../${asset_base}.tar.gz" "$executable"); fi
             rm -f "$staged"
@@ -175,7 +180,7 @@ jobs:
           retention-days: 90
 
   release:
-    needs: [validate-source, package]
+    needs: [validate-source, package, release-binary-e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: write

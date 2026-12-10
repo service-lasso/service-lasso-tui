@@ -27,7 +27,7 @@ func (m operatorModel) operatorHelpView() string {
 				lines = append(lines, "Enter/e  Open pinned release")
 			}
 		case "logs":
-			lines = append(lines, "/  Search logs")
+			lines = append(lines, "/  Search logs", "w  Follow logs")
 		case "catalog":
 			lines = append(lines, "Enter  Read availability and preview an install")
 		case "register":

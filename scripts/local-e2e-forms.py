@@ -721,8 +721,9 @@ def main():
         rows = get_document('/api/operator/v2/instances?limit=25')['data']['rows']
         distinct_index = next(index for index, row in enumerate(rows) if row['id'] == distinct_id)
         ambiguous_index = next(index for index, row in enumerate(rows) if row['id'] == ambiguous_id)
-        if not rows[distinct_index]['baseUrl'] or rows[ambiguous_index]['baseUrl'] is not None:
-            raise RuntimeError('Core instance projection did not preserve the fixture selectability')
+        if (rows[distinct_index]['baseUrl'] != shipped['relay2']['url']
+                or rows[ambiguous_index]['baseUrl'] != shipped['relay3']['url']):
+            raise RuntimeError('Core instance projection did not preserve the fixture endpoints')
         stage = 'shipped ambiguous instance refused'
         key(b'\x1b[H')
         for _ in range(ambiguous_index):

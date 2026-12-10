@@ -115,7 +115,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Capability | Service Admin | TUI | CLI | Core API | Evidence / issue |
 |---|---|---|---|---|---|
 | Scaffold a service (`service init`) | n/a | n/a | Done with `--template-root`; default gate blocked on a published template tag | none | CLI #8 |
-| Register a released service | Partial (catalog, archives) | Missing | Done (`service register`, `service operation`) | `POST /api/runtime/actions/importService` | CLI README, `src/core-client.ts` |
+| Register a released service | Partial (catalog, archives) | Develop: the Register view shows Core availability and the public allowlist; enter tag, expected commit and manifest SHA-256, preview the resolved target service, type the exact phrase, execute once and track the durable operation, then refresh Installed and Services. A malformed selection is refused locally; a Core without the routes reports registration unsupported. | Done (`service register`, `service operation`) | v2 `register/availability`, `register/preview`, `register/execute`, `operations/{id}` | TUI unit tests cover closed decoders, validation, decline, wrong phrase, single execute and operation readback. Real-Core E2E refuses malformed selections with zero execute; the positive path is blocked on unavailable release resolution. TUI [#227](https://github.com/service-lasso/service-lasso-tui/issues/227); Core #2122 |
 | Catalog install | Done | Develop: guarded install through the v2 catalog availability, preview, typed confirmation, execute and operation readback; no network install in E2E | Missing | v2 `catalog/{id}/install/*`, `operations/{id}` | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192), Core #2098 |
 | Secrets Broker screens | Done | Develop: read-only inventory references and consuming services; no reveal path | Missing | v2 `secrets-broker` | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192), Core #2098 |
 
@@ -141,7 +141,7 @@ selection are available in both published clients.
 
 ## What the CLI can do that the TUI cannot
 
-Scaffold (`service init`) and register (`service register`) services; scripted,
+Scaffold (`service init`) services; scripted,
 non-interactive JSON output; named connection management; shell completion;
 reading `instance inspect` identity and capability detail.
 
@@ -150,7 +150,9 @@ above. Fleet restart is a confirmed stop-all followed by a newly previewed and
 separately confirmed start-all.
 
 The #192 develop coverage adds read-only Secrets Broker, catalog install and the
-local instance picker. Catalog install requires a fresh bound preview and the
+local instance picker. The #227 develop coverage adds released-service
+registration through the same guarded preview, typed confirmation, one execute
+and durable readback, refreshing Installed and Services. Catalog install requires a fresh bound preview and the
 exact typed confirmation phrase; declining sends no execute. The instance picker
 switches the session only to an already-configured profile with the same
 normalised loopback origin, using that profile's own credential, and never

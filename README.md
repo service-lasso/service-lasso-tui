@@ -1,66 +1,66 @@
 # Service Lasso TUI
 
-Keyboard-first terminal operator interface for the Service Lasso runtime API.
+Keyboard-first terminal operator interface for the Service Lasso runtime HTTP
+APIs.
 
-## Status
+## Overview
 
-The GA release is an early operator TUI: Stack Monitor, service details, logs,
-lifecycle with preview/confirm/readback, guarded service reload and
-retain-data removal, and typed Config, Setup, Declared Actions, Updates and
-Removal forms. It does not yet have every planned read
-view, and several read views (graph, variables, endpoints, history, inbox,
-queue, audit) show data only when Core populates them. See the
-[parity matrix](docs/parity-matrix.md) for the full comparison with the CLI and
-Service Admin and the prioritised gap list.
+The TUI is a plain Go binary built from `cmd/service-lasso-tui` with a single
+Bubble Tea entry point. It is an attached operator tool: it is not a Core managed
+service and must not be autostarted by Core.
 
-On develop, `?` opens contextual keyboard help in read views; `Esc` closes it.
-`Ctrl+K` or `:` opens fuzzy view/service navigation: type to filter, use arrows
-and Enter to open a read view, or Esc to cancel. Services come from the loaded
-service list; the palette never runs an action directly.
-Source and future release builds also support `--version`.
-`--theme default|light|high-contrast` selects the operator palette; `NO_COLOR`
-always forces monochrome.
+The client speaks Core's operator/v2 contract for discovery, reads, mutations,
+reconciliation and managed terminal sessions. The only non-v2 routes it calls
+are the pinned-release check and install routes under
+`/api/services/<id>/pinned-release/`. There is no compatibility switch and no
+legacy operator path; for example, `--compat-v1` is not a defined flag and is
+rejected.
 
-On develop, the palette also opens read-only Secrets Broker, Catalog and
-Instances views. Secrets Broker lists managed references, providers,
-namespaces, status and consuming services; it never requests or renders a secret
-value. Catalog lists approved packages and their installed state. Select a
-package and press Enter to read availability, review the release, source,
-target service and archive SHA-256, then type the exact displayed phrase to
-execute once. Declining with Esc sends no execute; a confirmed install tracks
-Core's durable operation and refreshes Catalog and Installed after it settles.
-Instances lists local runtimes; selecting one switches the session only when an
-existing connection profile names that same loopback origin, and the switch uses
-that profile's own credential. A selectable row names the profile it will use.
-Rows without a loopback endpoint, without a matching configured profile, or
-with more than one matching profile (unless the current profile is one of them)
-stay visible and unselectable with the reason; no token or instance origin is
-saved.
-`--theme default|light|high-contrast` selects the operator palette; `NO_COLOR`
-always forces monochrome.
+Implemented views cover the stack, service details, graph, variables, endpoints,
+health history, history, inbox, queue, audit, logs, lifecycle, config, setup,
+declared actions, updates, removal, metadata, fleet, recovery, operational
+terminal sessions, themes, and the read-only Admin projections (Security, MCP,
+Network, Installed, Routes, Telemetry, Secrets Broker, Catalog, Register and Instances).
+Guarded lifecycle, config, setup, declared-action, update, removal, fleet,
+recovery and catalog mutations use Core's preview and confirmation contract.
+Direct metadata, inbox and queue review actions use a fresh Core read and an
+explicit in-app review step. See the
+[capability matrix](docs/capability-matrix.md) for the current per-capability
+routes and E2E coverage, and the [parity matrix](docs/parity-matrix.md) for the
+comparison with the CLI and Service Admin.
 
-With a Core runtime that provides the operator/v2 terminal contract, open
-Service Details and press `t` to attach read-only. Press `F2` to review enabling
-input and process resize, then press Enter to confirm. `F2` returns to
-read-only mode. `Ctrl+]` detaches without stopping the service. Terminal
-attachment requires a local Core connection.
+Platforms: Windows x64, Linux x64/arm64, macOS x64/arm64. Release binaries are
+built with Go 1.26, which requires **macOS 12 or later**.
 
-Platforms: Windows x64, Linux x64/arm64, macOS x64/arm64. The binaries are built
-with Go 1.26, which requires **macOS 12 or later**.
+## Quick start
 
-## Run
+Install a release from
+[GitHub Releases](https://github.com/service-lasso/service-lasso-tui/releases).
+Stable assets are named `service-lasso-tui-<version>-<platform>`, where
+`<platform>` is one of `win32-amd64` (zip with `service-lasso-tui.exe`),
+`linux-amd64`, `linux-arm64`, `darwin-amd64` or `darwin-arm64` (tar.gz with
+`service-lasso-tui`). Each release also publishes `SHA256SUMS.txt` and a stamped
+`service.json`.
+
+```sh
+# Linux/macOS release archive
+tar -xzf service-lasso-tui-<version>-linux-amd64.tar.gz
+./service-lasso-tui --version
+```
+
+On Windows, extract `service-lasso-tui-<version>-win32-amd64.zip` and run
+`service-lasso-tui.exe --version`.
+
+Connect to a local runtime, using an environment variable for the credential
+(never put a token in a command-line argument):
 
 ```powershell
 $env:SERVICE_LASSO_API_TOKEN = '<local operator token>'
-service-lasso-tui --api http://127.0.0.1:17883
-# from source:
-go run ./cmd/service-lasso-tui --api http://127.0.0.1:17883
+service-lasso-tui --api http://127.0.0.1:17883 --token-env SERVICE_LASSO_API_TOKEN
 ```
 
-The TUI speaks only Core's operator/v2 contract. The pinned-release check and
-install for `@tui`/`@cli` use Core's `/api/services/<id>/pinned-release` routes;
-installing a candidate requires typing the exact phrase
-`install <service> <candidateTag>` (for example `install @tui 2026.12.10-59b1a9b`).
+From source, use `go run ./cmd/service-lasso-tui --api http://127.0.0.1:17883`.
+
 The command-line flags are:
 
 | Flag | Meaning |
@@ -73,81 +73,238 @@ The command-line flags are:
 | `--token-env <name>` | Environment variable that holds the credential. |
 | `--theme <name>` | Colour theme: `default`, `light` or `high-contrast`. |
 
-There is no `--compat-v1` flag (or any other compatibility switch); passing it
-prints `flag provided but not defined: -compat-v1` and exits 2.
-`SERVICE_LASSO_API_URL` pre-fills the target for `--connect`,
-`SERVICE_LASSO_API_TOKEN` supplies the default local-admin credential, and
-`NO_COLOR` disables styling. Bad input exits 2 (for example
-`--api ftp://x` or `--theme purple`); an unreachable Core exits 1.
-
-The binary is the plain operator TUI: one Go entry point
-(`cmd/service-lasso-tui`) with no native-owner or Core-entry build variant.
-See the [capability matrix](docs/capability-matrix.md) and
-[read-only declared action inspection](docs/declared-action-inspection.md).
-
-Use `j`/`k` or the arrow keys to select a service, `Enter` for details, `r` to
-refresh, and `q` to quit. On the Stack or service detail screen, `a` opens the
-lifecycle actions: install, config, start, stop, restart and reload when Core
-advertises them. `L` opens lifecycle with the Reload row selected, and `d` opens
-the removal form for the selected service. `R` opens recovery, `l` opens logs
-and `t` attaches the managed terminal.
-
-The TUI first reads Core availability and a server-issued preview showing the
-reported targets and effects. It then requires the operator to type the exact
-Core confirmation phrase; the phrase is never pre-filled or weakened. Esc
-declines and sends no execute. A confirmed action sends one frozen, idempotent
-request and follows the durable operation readback without replaying after
-reconnect, refresh, navigation, or profile switching. Reload requires a declared
-`actions.reload` and a running service. Service removal requires a stopped,
-unprotected service without dependents; it detaches the registration into Core's
-private retained-data custody, and the TUI returns to a fresh Services read after
-success. On Windows Core reports `platform_unsupported`, and the TUI shows that
-reason without attempting execute. `c` asks Core to cancel only when the
-operation explicitly advertises cancellation support.
-
-The TUI retains a locally protected, metadata-only reconciliation record only
-when Core supplies a validated opaque actor/client/instance context for that
-accepted operation. The client admits only the reviewed server-issued
-reconciliation-context endpoint. The historically qualified Core2633 runtime
-pin lacks that endpoint, so persistent restoration remains unavailable with
-that runtime. The client never derives authority from a URL, profile, or credential.
-It never saves a credential, confirmation phrase, preview, request body, or
-idempotency key. A changed profile or actor binding leaves the operation
-unread and unreplayed.
-
-`SERVICE_LASSO_API_TOKEN` is sent only as Core's
-`x-service-lasso-admin-token` request header for the default explicit
-`local-admin` mode and is never rendered or logged. A remote durable-operation
-profile must explicitly set `"authMode":"oauth-bearer"` and declare
-`"scopes":["service-lasso:read","service-lasso:lifecycle:write"]`; its
-token is then sent as a bearer credential. Existing profiles never change auth
-mode implicitly. A non-loopback profile that omits either declaration, uses
-`local-admin`, or lacks a required scope is rejected before the TUI reads its
-credential environment variable or opens an HTTP connection. Omitted mode
-continues to select `local-admin` only for loopback URLs. These client checks
-do not validate OAuth credentials or permissions; Core does that for every
-request.
-Use a process environment or an operator-managed secret launcher; do not put a
-token in a command-line argument.
+Target and profile precedence is flags, then `SERVICE_LASSO_API_URL`,
+`SERVICE_LASSO_API_PROFILE` and `SERVICE_LASSO_CONNECTIONS_CONFIG`, then the
+selected profile, then the loopback default `http://127.0.0.1:17883`.
+`--token-env` (or `SERVICE_LASSO_API_TOKEN_ENV`) names the credential environment
+variable, defaulting to `SERVICE_LASSO_API_TOKEN`. `--connect` pre-fills the
+target from `--api` or `SERVICE_LASSO_API_URL`. `NO_COLOR` disables styling.
+Invalid input exits 2; an unreachable Core exits 1.
 
 For more than one runtime, pass a metadata-only profile file with
-`--connections <file> --profile <name>`. Each profile has a `url` and
-`tokenEnv` field. The TUI reads the named environment variable when it connects;
-it never saves the credential in the profile file. The same metadata-only file
-may carry an optional `theme` key, at the top level or on a profile. Theme
-precedence is `--theme` > selected profile key > top-level key > `default`;
+`--connections <file> --profile <name>`. Each profile has `url` and `tokenEnv`
+fields, may declare `authMode`, `scopes` and `theme`, and never stores the
+credential. Press `Alt+C` to cycle configured profiles. Switching clears the
+current dashboard context but retains an accepted or submission-uncertain durable
+operation in memory so its opaque ID cannot be lost or resubmitted. Theme
+precedence is `--theme` > selected profile key > top-level file key > `default`;
 `NO_COLOR` overrides every theme. Passing `--theme` with a connection file
 updates that selection in the selected profile (or the top-level key when the
 profile is not stored), preserving other keys and file permissions and never
-writing a credential. Press `p` to switch between configured profiles. Switching clears the current dashboard context, but keeps
-an accepted or submission-uncertain durable operation in memory so its opaque
-ID cannot be lost or resubmitted. Core context is required before that record
-can survive a process restart.
+writing a credential.
 
-The executable is an attached terminal operator tool. It is not a Core managed
-service and must not be autostarted by Core.
+## Views and keys
 
-## Direct Windows Core read acceptance
+Use `j`/`k` or the arrow keys to select a row, `Enter` to open or edit, `r` to
+refresh, and `q` to quit. `Tab`/`Shift+Tab` switch between the view list and rows.
+`←`/`→` change views. `?` opens contextual keyboard help and `Esc` closes it.
+`Ctrl+K` or `:` opens fuzzy view/service navigation; the palette opens read views
+only and never runs an action. `f` cycles a view's filter when it has more than
+one value, and `n` advances to the next admitted page when one is available.
+`Alt+C` cycles configured connection profiles. `g` returns to the stack from a
+service-scoped view or Fleet.
+
+| View | Keys and behavior |
+|---|---|
+| Stack (`overview`) | `Enter` service details; `a` lifecycle; `L` reload; `d` remove; `A` start all; `Z` stop all; `R` recovery; `F` favorites filter; `f` service filter; `Space` pause/resume stack refresh; `2`/`3`/`4` stack shortcuts for Services, Operations and Logs; `1` focuses the view list. |
+| Services (`detail`) | `1`/`2`/`3` Overview, Dependencies and Endpoints tabs; `a` lifecycle; `L` reload; `d` remove; `l` logs; `t` read-only managed terminal; `R` recovery. |
+| Graph | Read-only dependency graph groups with layout labels; `n` next page. |
+| Variables | Read-only variables; `f` cycles scope filters; `n` next page. |
+| Endpoints | Read-only service endpoints; `n` next page. |
+| Lifecycle | `Enter`/`e` opens a typed-confirmation preview for the selected capability (install, configure, start, stop, restart or reload); `g` returns to the stack. For `@tui`/`@cli`, the final `Check new releases` row opens pinned release. |
+| Metadata | `Enter`/`e` edits the favorite (row 0) or layout (row 1), with an in-app review before the direct submission. |
+| Config | `Enter`/`e` edits the selected field or catalog. In the editor: `Tab`/`Shift+Tab` next/previous field; `Alt+Enter` stage; `Alt+F` choose field; `Alt+K` choose catalog; `Alt+D` remove entry; `Alt+U` unset; `Alt+S`/`Alt+T`/`Alt+R` cycle catalog slot/target/source; `Enter` previews; type Core's exact phrase to apply. |
+| Config history | `h` opens the Config History sub-tab with a paged, content-free backup list and closed drift summary; `Enter` reads a bounded redacted diff (`+`/`-` markers, `[truncated]` disclosure); `r` previews a restore and requires Core's exact displayed phrase (bare Enter or Esc sends nothing) before exactly one idempotent execute, then tracks the durable operation and refreshes Config and history. `n` next page; `h` returns to the form. Cores without the routes report that config history is unsupported. |
+| Setup | `Enter`/`e` edits the selected setup step; `Ctrl+F` toggles force and `Alt+M` includes manual steps; `Enter` previews; type Core's exact phrase to run. |
+| Actions (`declared_actions`) | `Enter`/`e` edits the selected action; `Alt+PgUp`/`Alt+PgDn` inspect the admitted declaration; `Alt+Home` or `Esc` returns to selection; `r` refreshes; type Core's exact phrase to run. |
+| Updates | `Enter`/`e` on Check updates, Download update or Install update; each guarded mutation uses Core's preview and typed confirmation phrase. |
+| Health | Read-only health history; `f` cycles status filters; `n` next page. |
+| History | Read-only operation history; `f` cycles kind filters; `n` next page. |
+| Inbox | `Enter`/`e` marks the selected row read after an in-app review; in the editor `Alt+V` switches to visibility change; `f` filters; `n` next page. |
+| Queue | `Enter`/`e` executes the selected open row's plan after preview and typed confirmation; in the editor `Alt+A` acknowledges and `Alt+Q` defers; `f` filters; `n` next page. |
+| Audit | Read-only audit rows; `f` cycles status filters; `n` next page. |
+| Logs | `/` opens log search; `f` cycles stream filters; `Enter` applies the literal query; `Esc` retains the previous query; `n` continues only the admitted snapshot. |
+| Removal | `Enter`/`e` opens the retain-data removal preview; type Core's exact phrase to remove; `Esc` declines without executing. Removal requires a stopped, unprotected service without dependents. |
+| Fleet | `A` start all, `Z` stop all, or select a row and press `Enter`/`e`; type Core's exact phrase. Targets are ordered and read back from Core. Against a Core with the extended runtime projection (`actions=extended`) Fleet also lists **Reload runtime** and **Automatic startup: on/off** (previews the opposite of the persisted value); older Cores show only Start all and Stop all. |
+| Recovery | `Enter`/`e` runs the guarded recovery doctor for the selected service after typed confirmation; `n` pages the redacted recovery history. |
+| Security | Read-only actor policy, effective grants and permission catalogue; `r` refreshes; `n` next page. |
+| MCP | Read-only MCP transport, tools and resources; `r` refreshes; `n` next page. |
+| Network | Read-only network projections; `r` refreshes; `n` next page. |
+| Installed | Read-only installed projection; `r` refreshes; `n` next page. |
+| Routes | Read-only route intentions and status; `r` refreshes; `n` next page. |
+| Telemetry | Read-only telemetry export and request metrics; `r` refreshes; `n` next page. |
+| Secrets Broker | Read-only managed references, providers, namespaces, status and consuming services; never requests or renders a secret value; `r` refreshes; `n` next page. |
+| Catalog | `Enter` reads install availability, reviews the release, source, target service and archive SHA-256, then requires the exact displayed phrase before one execute; `Esc` declines. A confirmed install tracks Core's durable operation and refreshes Catalog and Installed after it settles. |
+| Register | Lists Core's approved release repositories. Select a repository, enter the tag, expected 40-hex commit and 64-hex manifest SHA-256, then `Enter` previews the server-resolved target service; type the exact displayed phrase to execute once; `Esc` declines and sends nothing. Tracks Core's durable operation and refreshes Installed and Services. A Core without the registration routes shows registration as unsupported. |
+| Instances | `Enter` switches the session to the selected local instance only when an existing connection profile names that same loopback origin; the switch uses that profile's own credential. Rows without a loopback endpoint, without a matching profile, or with more than one matching profile (unless the current profile is one of them) stay visible and unselectable with the reason. No token or instance origin is saved. |
+
+Config apply, declared action run, and the Inbox/Queue review actions are implemented in the TUI, but current Core develop doesn't yet serve their operator/v2 mutation routes. The TUI reads Core availability and shows them as unavailable. See [Core gaps](docs/capability-matrix.md#core-gaps-found-by-the-e2e-tripwires).
+
+Guarded mutations use Core's preview, not a client-composed confirmation. The TUI
+reads availability and a server-issued preview, displays the reported targets and
+effects, and requires the operator to type the exact Core confirmation phrase
+(for example the displayed `confirm ...` phrase). The phrase is never pre-filled
+or weakened; `Esc` declines and sends no execute. A confirmed action sends one
+frozen, idempotent request and follows the durable operation readback without
+replaying after reconnect, refresh, navigation or profile switching. When an
+operation advertises cancellation, `c` opens the cancellation review and `y`
+confirms it; `x` clears only a settled operation.
+
+Pinned release is the exception with a client-displayed phrase. For `@tui` and
+`@cli`, select the `Check new releases` row in Lifecycle and type the exact
+phrase `install <service> <candidateTag>` (for example
+`install @tui 2026.12.10-59b1a9b`). The complete tag and service are shown before
+dispatch, and changing the phrasing does nothing.
+
+The managed terminal is available from Service Details with `t`. It attaches
+read-only. `F2` requests input and process resize authority, then `Enter`
+confirms it; `F2` returns to read-only mode. `Ctrl+]` detaches without stopping
+the service. Terminal attachment requires a local Core connection.
+
+## Safety model
+
+- **operator/v2 operator data.** Discovery, reads, mutations, reconciliation and
+  managed terminal sessions use Core's operator/v2 contract. Only pinned-release
+  check/install use `/api/services/<id>/pinned-release/`.
+- **Closed DTO decoding with bounded bodies and strings.** operator/v2 requests
+  and responses are decoded into closed DTOs with fixed body limits (64 KiB
+  request, 256 KiB response, 8 KiB error and 4 KiB reconciliation context) and
+  field-level length, enum and relationship validation. Non-2xx bodies are not
+  rendered as data.
+- **Typed confirmations and durable readback.** Every guarded mutation requires
+  its exact displayed confirmation phrase. operator/v2 preview actions send one
+  frozen, idempotent request and follow the durable operation; pinned release
+  verifies the complete service and tag before using the pinned-release routes.
+  A displayed preview is not a completed mutation. A missing, stale or failed
+  read stays visibly unavailable rather than becoming empty success.
+- **Redaction.** Service, log, payload, error and terminal text is escaped at the
+  rendering boundary. The Secrets Broker never requests or renders a secret
+  value. Authentication and permission denials render only a safe message, not
+  response bodies. Metadata-only reconciliation records never contain a
+  credential, confirmation phrase, preview, request body or idempotency key.
+- **No token printing or credential persistence.** The token is sent only as
+  `x-service-lasso-admin-token` for the explicit local-admin mode or as a bearer
+  credential for `oauth-bearer`; it is never rendered or logged. A non-loopback
+  profile must explicitly declare `"authMode":"oauth-bearer"`, include the
+  `service-lasso:read` scope and use HTTPS. A token-bearing non-loopback HTTP
+  target, an implicit local-admin remote profile, or a missing read scope is
+  rejected before the credential environment variable is read or an HTTP
+  connection is opened. Redirects are not followed and standard TLS verification
+  remains enabled. Use a process environment or an operator-managed secret
+  launcher, never a command-line token.
+
+## Testing
+
+Run the Go test and vet suites:
+
+```sh
+go test ./...
+go vet ./...
+```
+
+The local real-Core E2E suite builds an exact Core revision, starts a private
+loopback runtime, and drives the compiled TUI through POSIX PTYs on Linux/macOS
+and the pinned ConPTY helper on Windows:
+
+```sh
+node scripts/run-local-e2e.mjs --core-dir /absolute/core-checkout \
+  --expected-core-revision <40-hex-core-sha> --suite all
+```
+
+Use `--suite v2`, `forms`, `cancel`, `parity`, `fleet`, `admin` or `terminal` to
+run one journey group. See [the local E2E guide](docs/local-e2e.md) and
+[platform setup and evidence](docs/local-e2e-platforms.md). The scripts cover the
+overview/global reads, typed Config/Setup/Declared Actions/Updates/Removal forms,
+setup and lifecycle readback, cancellation, live graph/variables/endpoints/
+health/history/inbox/queue/audit/metadata projections, fleet start/stop/reload/autostart and the
+recovery doctor, the Admin projections, and managed terminal read-only and input
+journeys.
+
+CI runs `go test` and a build on Linux, Windows and macOS, cross-compiles all
+release targets, and validates `service.json`. The local E2E workflow runs source
+contract tests on Ubuntu and the ordinary real-Core operator journeys on Linux,
+Windows ConPTY and macOS. A confirmed action is accepted only when Core returns
+its durable operation; the suites never treat a rendered screen as proof.
+
+## Releases
+
+Stable releases are published by `.github/workflows/release-scoped-main.yml` on every push to `main`. It runs `go test` and a terminal smoke check on Windows, Linux and macOS, then builds plain Go binaries for win32-amd64 (zip), linux-amd64/arm64 and darwin-amd64/arm64 (tar.gz), stamps and validates `service.json`, writes `SHA256SUMS.txt`, verifies checksums and archive contents, and publishes a GitHub release marked Latest. Candidate prereleases (`candidate-<version>`) come from `.github/workflows/release.yml`, run manually from `develop` with the same build steps.
+
+## Interactive connection and login
+
+Run `service-lasso-tui --connect` in a terminal to choose a runtime without an
+implicit default connection. `--api` or `SERVICE_LASSO_API_URL` can prefill the
+target. Edit the URL, press Enter to review the exact target, then Enter again to
+enter a masked credential. Local admin mode accepts loopback targets; Tab
+explicitly selects OAuth bearer mode for a remote HTTPS runtime using the
+existing operator read admission contract. Actual server entitlements govern
+available actions.
+
+Enter authenticates against real operator discovery and reconciliation context.
+Rejected credentials show a safe error and allow retry. Esc clears the credential
+and returns to target editing; Ctrl+U clears the edited field; Ctrl+C exits.
+Credentials are held only in memory for the session. On a real terminal, a
+missing selected-profile credential or rejected login also opens setup. Existing
+noninteractive configuration failures remain failures rather than prompting.
+
+## Provider manifest
+
+Root `service.json` is the source template for the on-demand `@tui` provider,
+following the same convention as the Service Lasso template services. Every
+stable and candidate release publishes a stamped `service.json` beside the
+archives: `scripts/stamp-service-json.mjs` sets the release version and exact
+tag, concrete archive names and download URLs, each archive's SHA-256 and a
+`SHA256SUMS.txt` checksum reference, and the manifest itself is listed in
+`SHA256SUMS.txt`. CI and both release workflows validate the template and the
+stamped manifest with Core's `validateServiceManifest`
+(`scripts/validate-service-json.mjs`). Consumers install that manifest and
+launch its executable on demand with an attached terminal; no Go toolchain or
+daemon is needed.
+
+Platform keys are `win32-x64`, `linux-x64`, `linux-arm64`, `darwin-arm64` and
+`darwin-x64`. Each maps one exact archive, executable and SHA-256. Unsupported
+architectures have no fallback.
+
+## Log search and metadata
+
+See [the keyboard search guide](docs/operator-log-search.md) for v2 log search and
+[operator metadata](docs/operator-metadata.md) for the metadata cache, local
+favorites filtering and graph layout labels.
+
+## Test the TUI's own release update
+
+The Linux terminal test builds this TUI and drives Stack → Actions → Check new
+releases against Core's disposable full default stack. It cancels the first
+confirmation, then confirms the exact newer release and verifies the activated
+binary and five healthy daemons in the same Core generation. Core supplies the
+private local session after the test workspace completes onboarding.
+
+Use a built Core checkout containing `scripts/pinned-release-e2e-stack.mjs` and
+its exact commit. Install `scripts/requirements-pinned-release-pty.txt` into your
+Python virtual environment, then run:
+
+```sh
+node scripts/run-pinned-release-e2e.mjs \
+  --core-dir /absolute/path/to/service-lasso \
+  --expected-core-revision FULL_CORE_COMMIT \
+  --output-dir /tmp/tui-pinned-release-proof \
+  --python /absolute/path/to/venv/bin/python \
+  --go /absolute/path/to/go
+```
+
+The output directory must be new. It retains the compiled test client, safe
+confirmation/result screens and `receipt.json`. The test downloads real public
+release assets and closes its owned Core stack. It reports source integration
+evidence for the compiled client and the exact Core revision.
+
+## History
+
+The sections below describe earlier compatibility and Windows acceptance work.
+They are retained for history and are not the current supported feature set.
+The previous capability matrix is preserved at
+[the historical capability matrix](docs/history/capability-matrix-history.md).
+
+### Direct Windows Core read acceptance
 
 Issue #13 provides a Windows-only direct read acceptance probe for the current
 source binary. It pins Core `develop` to
@@ -179,7 +336,7 @@ and VCS metadata enabled, then verifies the executable's revision and clean
 VCS flag before ConPTY starts it.
 The result is a closed-schema, direct-read record.
 
-## Exact Windows candidate-asset acceptance
+### Exact Windows candidate-asset acceptance
 
 Issue #6 also has a bounded Windows-only probe for the published prerelease
 candidate `2026.9.30-97fafb0`. It downloads only that candidate's manifest and
@@ -236,75 +393,3 @@ URL, terminal text, or raw error.
 See [the runtime API contract](docs/runtime-api-contract.md), [the Core
 integration and release contract](docs/core-integration-contract.md), and [the framework
 decision](docs/framework-decision.md).
-
-## Releases
-
-Stable releases are published by `.github/workflows/release-scoped-main.yml` on every push to `main`. It runs `go test` and a terminal smoke check on Windows, Linux and macOS, then builds plain Go binaries for win32-amd64 (zip), linux-amd64/arm64 and darwin-amd64/arm64 (tar.gz), stamps and validates `service.json`, writes `SHA256SUMS.txt`, verifies checksums and archive contents, and publishes a GitHub release marked Latest. Candidate prereleases (`candidate-<version>`) come from `.github/workflows/release.yml`, run manually from `develop` with the same build steps.
-
-## Log search and metadata
-
-See [the keyboard search guide](docs/operator-log-search.md) for v2 log search and
-[operator metadata](docs/operator-metadata.md) for the metadata cache, local
-favorites filtering and graph layout labels.
-
-### Interactive connection and login
-
-Run `service-lasso-tui --connect` in a terminal to choose a runtime without an
-implicit default connection. The Core workspace launcher selects its own local
-runtime first and opens this screen if none is selected. `--api` or
-`SERVICE_LASSO_API_URL` can prefill the target. Edit the URL, press Enter to
-review the exact target, then Enter again to enter a masked credential. Local
-admin mode accepts loopback targets; Tab explicitly selects OAuth bearer mode
-for a remote HTTPS runtime using the existing operator read admission contract.
-Actual server entitlements govern available actions.
-
-Enter authenticates against real operator discovery and reconciliation context.
-Rejected credentials show a safe error and allow retry. Esc clears the credential
-and returns to target editing; Ctrl+U clears the edited field; Ctrl+C exits.
-Credentials are held only in memory for the session. On a real terminal, a
-missing selected-profile credential or rejected login also opens setup. Existing
-noninteractive configuration failures remain failures rather than prompting.
-
-### Provider manifest
-
-Root `service.json` is the source template for the on-demand `@tui` provider,
-following the same convention as the Service Lasso template services. Every
-stable and candidate release publishes a stamped `service.json` beside the
-archives: `scripts/stamp-service-json.mjs` sets the release version and exact
-tag, concrete archive names and download URLs, each archive's SHA-256 and a
-`SHA256SUMS.txt` checksum reference, and the manifest itself is listed in
-`SHA256SUMS.txt`. CI and both release workflows validate the template and the
-stamped manifest with Core's `validateServiceManifest`
-(`scripts/validate-service-json.mjs`). Consumers install that manifest and
-launch its executable on demand with an attached terminal; no Go toolchain or
-daemon is needed.
-
-Platform keys are `win32-x64`, `linux-x64`, `linux-arm64`, `darwin-arm64` and
-`darwin-x64`. Each maps one exact archive, executable and SHA-256. Unsupported
-architectures have no fallback.
-
-### Test the TUI's own release update
-
-The Linux terminal test builds this TUI and drives Stack → Actions → Check new
-releases against Core's disposable full default stack. It cancels the first
-confirmation, then confirms the exact newer release and verifies the activated
-binary and five healthy daemons in the same Core generation. Core supplies the
-private local session after the test workspace completes onboarding.
-
-Use a built Core checkout containing `scripts/pinned-release-e2e-stack.mjs` and
-its exact commit. Install `scripts/requirements-pinned-release-pty.txt` into your
-Python virtual environment, then run:
-
-```sh
-node scripts/run-pinned-release-e2e.mjs \
-  --core-dir /absolute/path/to/service-lasso \
-  --expected-core-revision FULL_CORE_COMMIT \
-  --output-dir /tmp/tui-pinned-release-proof \
-  --python /absolute/path/to/venv/bin/python \
-  --go /absolute/path/to/go
-```
-
-The output directory must be new. It retains the compiled test client, safe
-confirmation/result screens and `receipt.json`. The test downloads real public
-release assets and closes its owned Core stack. It reports source integration
-evidence for the compiled client and the exact Core revision.

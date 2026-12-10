@@ -10,7 +10,7 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "instances"}
+var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances"}
 
 func operatorJourneyNeedsService(journey string) bool {
 	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && !operatorAdminJourney(journey)
@@ -106,6 +106,22 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case operatorCatalogSubmitted:
 		receivedErr = msg.Err
 	case operatorCatalogReloaded:
+		receivedErr = msg.Err
+	case operatorConfigHistoryLoaded:
+		receivedErr = msg.Err
+	case operatorConfigDiffLoaded:
+		receivedErr = msg.Err
+	case operatorConfigRestorePrepared:
+		receivedErr = msg.Err
+	case operatorConfigRestoreSubmitted:
+		receivedErr = msg.Err
+	case operatorConfigReloaded:
+		receivedErr = msg.Err
+	case operatorRegisterPrepared:
+		receivedErr = msg.Err
+	case operatorRegisterSubmitted:
+		receivedErr = msg.Err
+	case operatorRegisterReloaded:
 		receivedErr = msg.Err
 	case operatorPreviewed:
 		receivedErr = msg.Err
@@ -282,6 +298,22 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.acceptCatalogSubmitted(msg)
 	case operatorCatalogReloaded:
 		m.acceptCatalogReloaded(msg)
+	case operatorConfigHistoryLoaded:
+		m.acceptConfigHistoryLoaded(msg)
+	case operatorConfigDiffLoaded:
+		m.acceptConfigDiffLoaded(msg)
+	case operatorConfigRestorePrepared:
+		m.acceptConfigRestorePrepared(msg)
+	case operatorConfigRestoreSubmitted:
+		return m, m.acceptConfigRestoreSubmitted(msg)
+	case operatorConfigReloaded:
+		m.acceptConfigReloaded(msg)
+	case operatorRegisterPrepared:
+		m.acceptRegisterPrepared(msg)
+	case operatorRegisterSubmitted:
+		return m, m.acceptRegisterSubmitted(msg)
+	case operatorRegisterReloaded:
+		m.acceptRegisterReloaded(msg)
 	case operatorPreviewed:
 		if !m.current(msg.Ticket) {
 			return m, nil
@@ -521,13 +553,24 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		} else {
 			refresh = m.refreshTerminalState(false)
 		}
-		var catalogReload tea.Cmd
+		var catalogReload, registerReload tea.Cmd
 		if m.catalogInstallOperationID != "" && msg.Readback.Operation.OperationID == m.catalogInstallOperationID && msg.Readback.Operation.CanClear() {
 			m.catalogInstallOperationID = ""
 			catalogReload = m.reloadCatalogInstall()
 		}
+		var configReload tea.Cmd
+		if m.configHistory.OperationID != "" && msg.Readback.Operation.OperationID == m.configHistory.OperationID && msg.Readback.Operation.CanClear() {
+			m.configHistory.OperationID = ""
+			if m.journey == "config" {
+				configReload = m.reloadConfigHistory()
+			}
+		}
+		if m.registerOperationID != "" && msg.Readback.Operation.OperationID == m.registerOperationID && msg.Readback.Operation.CanClear() {
+			m.registerOperationID = ""
+			registerReload = m.reloadRegister()
+		}
 		next := m.nextPollTick()
-		return m, tea.Batch(refresh, catalogReload, next)
+		return m, tea.Batch(refresh, catalogReload, registerReload, configReload, next)
 	case operatorTerminalEvent:
 		command := m.acceptTerminalEvent(msg)
 		return m, command
@@ -592,6 +635,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if m.catalogInstall != nil {
 			return m, m.catalogInstallKey(msg)
 		}
+		if m.registerForm != nil {
+			return m, m.registerKey(msg)
+		}
 		if m.consumeQuotedPayloadKey(msg) {
 			return m, nil
 		}
@@ -655,6 +701,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				return m, tea.Quit
 			}
 			return m, nil
+		}
+		if cmd, handled := m.configHistoryKey(msg); handled {
+			return m, cmd
 		}
 		switch msg.String() {
 		case " ":
@@ -823,6 +872,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			if m.journey == "catalog" {
 				return m, m.beginCatalogInstall()
 			}
+			if m.journey == "register" {
+				return m, m.beginRegister()
+			}
 			if m.journey == "instances" {
 				return m, m.selectInstance()
 			}
@@ -915,7 +967,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 		case "e":
-			if m.focus == 1 {
+			if m.focus == 1 && !(m.journey == "config" && m.configTab == 1) {
 				cmd := m.beginEdit()
 				return m, cmd
 			}
@@ -969,6 +1021,8 @@ func (m *operatorModel) markPageStale() {
 		m.secretsBroker.Stale = true
 	case "catalog":
 		m.catalog.Stale = true
+	case "register":
+		m.registerStale = true
 	case "instances":
 		m.instances.Stale = true
 	}

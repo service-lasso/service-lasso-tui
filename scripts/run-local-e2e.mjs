@@ -48,7 +48,7 @@ export async function validateConnection(file,verifyPrivacy) {
 }
 const terminalModeTimeoutMs = 120_000;
 const terminalAdminTimeoutMs = 300_000;
-const terminalFleetTimeoutMs = 60_000;
+const terminalFleetTimeoutMs = 120_000; // fleet now also covers autostart and reload
 const backendFixtureAllowanceMs = 60_000;
 const coreFixtureMaxLeaseMs = 600_000;
 export function modeTimeout(mode) {
@@ -364,7 +364,7 @@ export async function run(options){
         let driverFailure;
         try {
           await runCommand(terminalArgs, {cwd:repo,
-            env:generational?.launcherToken ? {...env,TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken} : env,
+            env:{...env,...(mode==='v2'?{TUI_E2E_REGISTER:'1'}:{}),...(generational?.launcherToken?{TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken}:{})},
             timeout:modeTimeout(mode),log:path.join(output,`${mode}.private.log`)});
         } catch (error) {/* Read the closed stage result; no raw output enters public summary. */driverFailure=error;}
         let verifyFailure;
@@ -385,7 +385,8 @@ export async function run(options){
             throw new Error('Terminal credential entered the result');
           }
         }
-        stages.push(result);
+        // Failed non-admin drivers carry their already redacted screen tail so CI shows what was drawn.
+        stages.push(result.status==='failed'&&mode!=='admin'&&typeof screenTail==='string'?{...result,screenTail}:result);
         stages.push(...blockedJourneyStages(result));
         if (adminRelay && result.status === 'passed') {
           try {

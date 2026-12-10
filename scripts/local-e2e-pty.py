@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Ordinary POSIX terminal proof; neither native custody nor release qualification."""
 import argparse, base64, errno, fcntl, json, os, pathlib, pty, select, signal, struct, termios, time, re, sys
+import urllib.error, urllib.request
 
 
 def terminal_text(body):
@@ -102,7 +103,21 @@ def probe(binary, connection, output, mode, observations=None):
         os.kill(pid, signal.SIGWINCH)
         events.append({'resize': [width, height], 'atSeconds': time.monotonic() - started})
 
+    def operator_http(method, path, body=None):
+        headers = {'x-service-lasso-admin-token': connection['token']}
+        raw = None
+        if body is not None:
+            raw = json.dumps(body).encode('utf-8')
+            headers['content-type'] = 'application/json'
+        request = urllib.request.Request(connection['url'].rstrip('/') + path, data=raw, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return response.status, json.loads(response.read() or b'{}')
+        except urllib.error.HTTPError as error:
+            return error.code, json.loads(error.read() or b'{}')
+
     failure = None
+    checks = []
     ready, help_state, dashboard_returned, palette_opened, palette_navigated = False, None, None, None, None
     q_at = None
     try:
@@ -110,14 +125,16 @@ def probe(binary, connection, output, mode, observations=None):
         marker = b'Runtime: ok (API up)' if mode == 'compat' else b'Service Lasso'
         wait_for(lambda: marker in terminal_text(data), 20, 'startup-visible-marker')
         if mode == 'v2':
-            def operator_reads():
+            def observed_rows():
                 if observations is None:
                     raise RuntimeError('actual Core request observations required for v2')
                 try:
                     rows = json.loads(observations.read_text())
                 except (OSError, ValueError):
                     return []
-                return [row for row in rows if isinstance(row, dict) and row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
+                return [row for row in rows if isinstance(row, dict)]
+            def operator_reads():
+                return [row for row in observed_rows() if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
             wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and any(b'\xe2\x97\x8f ' + state + b' \xc2\xb7' in terminal_text(data) for state in [b'API CONNECTED', b'OBSERVED', b'LIVE']), 10, 'initial-operator-read')
             key(b'\x1b[C')
             wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
@@ -148,6 +165,51 @@ def probe(binary, connection, output, mode, observations=None):
             key(b'\r')
             wait_for(lambda: sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) > prior_graph, 10, 'palette-graph-read')
             palette_navigated = True
+            if os.environ.get('TUI_E2E_REGISTER') == '1':
+                # Register: a fresh availability GET supplies the allowlist that the
+                # view must render. Opening the form and submitting a malformed commit
+                # is refused locally; a direct Core preview of an unapproved repository
+                # is refused by Core. Neither path may dispatch an execute.
+                status, availability = operator_http('GET', '/api/operator/v2/register/availability')
+                if status != 200:
+                    raise RuntimeError('register availability unavailable')
+                availability_data = availability.get('data', {}) if isinstance(availability, dict) else {}
+                allowlist = [row.get('repo') for row in availability_data.get('allowlist', []) if isinstance(row, dict)]
+                if not allowlist or not all(isinstance(repo, str) and '/' in repo for repo in allowlist):
+                    raise RuntimeError('register allowlist missing')
+                before = len(data)
+                key(b':')
+                wait_for(lambda: b'Command palette' in terminal_text(data[before:]), 3, 'register-palette-visible')
+                key(b'regis')
+                key(b'\r')
+                wait_for(lambda: any(str(row.get('pathname', '')) == '/api/operator/v2/register/availability' and row.get('statusCode') == 200 for row in operator_reads()), 10, 'register-read')
+                wait_for(lambda: allowlist[0].encode() in terminal_text(data[before:]), 5, 'register-allowlist-rendered')
+                key(b'\r')
+                wait_for(lambda: b'Register released service' in terminal_text(data[before:]), 3, 'register-form-visible')
+                key(b'\t')
+                key(b'v1.0.0')
+                key(b'\t')
+                key(b'not-a-commit')
+                key(b'\t')
+                key(b'a' * 64)
+                key(b'\r')
+                wait_for(lambda: b'lowercase 40-character commit SHA' in terminal_text(data[before:]), 3, 'register-client-refusal')
+                key(b'\x1b')
+                status, _ = operator_http('POST', '/api/operator/v2/register/preview', {
+                    'expectedRevision': availability_data.get('expectedRevision'),
+                    'repo': 'service-lasso/not-approved', 'tag': 'v1.0.0',
+                    'expectedCommit': 'b' * 40, 'expectedManifestSha256': 'a' * 64,
+                })
+                if status not in (400, 403):
+                    raise RuntimeError('Core accepted an unapproved registration selection')
+                execute_posts = sum(1 for row in observed_rows()
+                                    if row.get('method') == 'POST' and row.get('pathname') == '/api/operator/v2/register/execute')
+                if execute_posts != 0:
+                    raise RuntimeError('registration journey dispatched an execute')
+                checks.append({'journey': 'register', 'availabilityRendered': True, 'allowlistCount': len(allowlist),
+                               'malformedRefused': True, 'coreRefusalStatus': status, 'executePosts': execute_posts,
+                               'blocked': True,
+                               'reason': 'positive registration needs network/credentials to resolve a real GitHub release'})
         if mode == 'compat':
             before = len(data)
             key(b'?')
@@ -209,7 +271,7 @@ def probe(binary, connection, output, mode, observations=None):
         chunks_file.chmod(0o600)
     leaked = connection['token'].encode() in data
     unavailable = b'404 Not Found' in data
-    result = {'schemaVersion': 1, 'stage': 'terminal', 'mode': mode,
+    result = {'schemaVersion': 1, 'stage': 'terminal', 'mode': mode, 'checks': checks,
         'status': 'failed' if failure or overflow or leaked or (not reaped or os.waitstatus_to_exitcode(status) != 0) else 'passed',
         'captureOverflow': overflow, 'reason': failure,
         'failedExpectation': expectation if failure else None, 'capturedBytes': len(data),

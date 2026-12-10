@@ -22,6 +22,8 @@ import urllib.request
 
 from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
 
+# ConPTY on hosted Windows runners renders noticeably slower than POSIX PTYs.
+TEXT_SECONDS = 30 if os.name == 'nt' else 12
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
 SGR = re.compile(rb'\x1b\[[0-9;]*m')
 FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=true'),
@@ -339,7 +341,16 @@ def main():
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
 
-    def redraw_with(*markers):
+    def observed(predicate, seconds):
+        # Non-failing wait: the caller decides how to recover before asserting.
+        until = time.monotonic() + seconds
+        while time.monotonic() < until and poll() is None:
+            pump()
+            if predicate():
+                return True
+        return predicate()
+
+    def redraw_with(*markers, seconds=12):
         # The terminal may omit an unchanged row in an incremental render.
         # Resize and examine only bytes emitted by this complete frame.
         offset = len(decoded)
@@ -354,7 +365,7 @@ def main():
             view = frame()
             return all(marker in view for marker in markers)
 
-        wait(visible)
+        wait(visible, seconds)
         return frame()
 
     def run_admin():
@@ -465,6 +476,16 @@ def main():
         request = urllib.request.Request(connection['url'] + resource, method=method,
                                          headers={'x-service-lasso-admin-token': connection['token']})
         with urllib.request.urlopen(request, timeout=5) as response:
+            return json.load(response) if response.status != 204 else None
+
+    def request_json(resource, method='GET', body=None):
+        headers = {'x-service-lasso-admin-token': connection['token']}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode('utf-8')
+            headers['content-type'] = 'application/json'
+        request = urllib.request.Request(connection['url'] + resource, data=data, method=method, headers=headers)
+        with urllib.request.urlopen(request, timeout=10) as response:
             return json.load(response) if response.status != 204 else None
 
     def service_action(service, action):
@@ -1018,6 +1039,29 @@ def main():
             wait(lambda: reads('/runtime/availability', required=True) > before)
             redraw_with('> ' + label + ' · available')
 
+        def select_fleet_row(index, label):
+            # A settled fleet operation refreshes the availability projection;
+            # while that read is in flight the TUI shows "Loading..." and
+            # ignores Enter, and the refresh can reset the selected row. Clear
+            # the panel, re-navigate, and require the selected row in the
+            # final complete frame with no loading indicator before previewing.
+            key(b'x')
+            for attempt in range(6):
+                key(b'\x1b[H')
+                for _ in range(index):
+                    key(b'\x1b[B')
+                try:
+                    view = redraw_with('> ' + label, seconds=TEXT_SECONDS)
+                except RuntimeError:
+                    if attempt == 5:
+                        raise
+                    continue
+                last = view.rsplit('operator/v2', 1)[-1]
+                if '> ' + label in last and 'Loading...' not in last:
+                    return
+                pump(.5)
+            raise RuntimeError('form terminal expectation not observed at fleet row selection')
+
         def settled(action, expected, scope, offset):
             pattern = r'Operation ([A-Za-z0-9_-]+)\s+' + re.escape(action) + r' (succeeded|failed|skipped|cancelled|unknown_after_crash)/'
             wait(lambda: re.search(pattern, frame(offset)) is not None, 30)
@@ -1069,6 +1113,49 @@ def main():
         checks.append({'journey': 'fleet-start', 'declinedRefused': True, 'staleRefused': True,
                        'runtimeScope': True, 'orderedStarts': True, 'oneExecute': True})
 
+        stage = 'fleet autostart'
+        startup_before = get_document('/api/runtime/settings/startup')['startup']['autostart']
+        select_fleet_row(3, 'Automatic startup: ' + ('on' if startup_before else 'off'))
+        phrase = open_preview('runtime_set_autostart')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('runtime_set_autostart', [], 'runtime', offset)
+        wait(lambda: get_document('/api/runtime/settings/startup')['startup']['autostart'] != startup_before)
+        startup_toggled = get_document('/api/runtime/settings/startup')['startup']['autostart']
+        if startup_toggled == startup_before:
+            raise RuntimeError('Autostart toggle did not change the persisted startup setting')
+        select_fleet_row(3, 'Automatic startup: ' + ('on' if startup_toggled else 'off'))
+        phrase = open_preview('runtime_set_autostart')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('runtime_set_autostart', [], 'runtime', offset)
+        wait(lambda: get_document('/api/runtime/settings/startup')['startup']['autostart'] == startup_before)
+        redraw_with('Automatic startup: ' + ('on' if startup_before else 'off'))
+        if execute_count() != original_executes + 3:
+            raise RuntimeError('Autostart toggles did not dispatch exactly once each')
+        checks.append({'journey': 'fleet-autostart', 'toggled': True, 'restored': True,
+                       'freshStartupReadback': True, 'oneExecuteEach': True})
+
+        stage = 'fleet reload'
+        select_fleet_row(2, 'Reload runtime')
+        phrase = open_preview('runtime_reload')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('runtime_reload', list(reversed(dependencies)), 'runtime', offset)
+        wait(lambda: check_state('yes'))
+        if os.name != 'nt':
+            after_reload = args.fleet_order.read_text().splitlines()
+            if after_reload[:len(want_start)] != want_start or not any(line.startswith('stop:') for line in after_reload):
+                raise RuntimeError('Reload did not restart the running fleet')
+        if execute_count() != original_executes + 4:
+            raise RuntimeError('Reload did not dispatch exactly once')
+        checks.append({'journey': 'fleet-reload', 'operationSucceeded': True, 'servicesRunning': True,
+                       'runtimeRestarted': True, 'oneExecute': True})
+        # Reload restarts the fixture processes, so reset their private order log
+        # before asserting the later stop sequence.
+        if os.name != 'nt':
+            args.fleet_order.write_text('')
+
         stage = 'fleet stop'
         key(b'x')
         viewport = (80, 24)
@@ -1081,8 +1168,8 @@ def main():
         wait(lambda: check_state('no'))
         if os.name != 'nt':
             want_stop = ['stop:' + service for service in reversed(dependencies)]
-            wait(lambda: args.fleet_order.read_text().splitlines() == want_start + want_stop)
-        if execute_count() != original_executes + 2:
+            wait(lambda: args.fleet_order.read_text().splitlines() == want_stop)
+        if execute_count() != original_executes + 5:
             raise RuntimeError('Stop all did not dispatch exactly once')
 
         stage = 'fleet retained readback'
@@ -1094,7 +1181,7 @@ def main():
         launch_terminal()
         viewport = (120, 32)
         wait(lambda: 'Operation ' + stop_id + ' runtime_stop_all succeeded/' in frame(offset))
-        if execute_count() != original_executes + 2:
+        if execute_count() != original_executes + 5:
             raise RuntimeError('Reconnecting replayed a fleet operation')
         checks.append({'journey': 'fleet-stop', 'runtimeScope': True, 'reverseTargets': True,
                        'processesStopped': True, 'freshTerminalReadback': True, 'noReplay': True})
@@ -1119,7 +1206,7 @@ def main():
         redraw_with('doctor · succeeded · 1 steps, 0 failed')
         history = get_document('/api/operator/v2/services/a-fleet-dependent/recovery')['data']['history']['rows']
         if (args.fleet_doctor.read_text().splitlines() != ['ran'] or history[0]['kind'] != 'doctor'
-                or history[0]['stepCount'] != 1 or execute_count() != original_executes + 3
+                or history[0]['stepCount'] != 1 or execute_count() != original_executes + 6
                 or 'FLEET_DOCTOR_PRIVATE_CANARY' in text()):
             raise RuntimeError('Doctor did not report exactly one redacted Core result')
         checks.append({'journey': 'doctor', 'actualProcess': True, 'redactedHistory': True,
@@ -1195,11 +1282,17 @@ def main():
             previews, grants = routes(service, 'input/preview'), routes(service, 'input/enable', success=False)
             offset = len(decoded)
             key(b'\x1bOQ')
-            wait(lambda: routes(service, 'input/preview') == previews + 1 and 'Confirm terminal input' in frame(offset))
+            wait(lambda: routes(service, 'input/preview') == previews + 1, TEXT_SECONDS)
+            # ConPTY can coalesce or skip the incremental rows that carry the
+            # prompt. Force one complete frame and match within it instead.
+            if not observed(lambda: 'Confirm terminal input' in frame(offset), 3):
+                redraw_with('Confirm terminal input', seconds=TEXT_SECONDS)
             if routes(service, 'input/enable', success=False) != grants:
                 raise RuntimeError('Terminal input enabled before separate confirmation')
             key(b'\r')
-            wait(lambda: routes(service, 'input/enable') == grants + 1 and 'Input enabled' in frame(offset))
+            wait(lambda: routes(service, 'input/enable') == grants + 1, TEXT_SECONDS)
+            if not observed(lambda: 'Input enabled' in frame(offset), 3):
+                redraw_with('Input enabled', seconds=TEXT_SECONDS)
 
         def detach(service, running):
             before = routes(service, 'detach')
@@ -1379,6 +1472,93 @@ def main():
             lifecycle('service_start')
             lifecycle('service_reload')
             lifecycle('service_stop')
+            stage = 'config history seed backup'
+            original_document = request_json('/api/services/operator-e2e/config')
+            original_content = original_document['content']
+            changed_manifest = json.loads(original_content)
+            changed_manifest['description'] = 'Operator E2E changed for config history'
+            changed_content = json.dumps(changed_manifest, indent=2) + '\n'
+            seeded = request_json('/api/services/operator-e2e/config', method='PUT',
+                                  body={'content': changed_content, 'actor': 'config-history-e2e',
+                                        'reason': 'seed config history'})
+            if not isinstance(seeded, dict) or seeded.get('serviceId') != 'operator-e2e' or not seeded.get('hash'):
+                raise RuntimeError('config history fixture save was not accepted')
+            backups_before_restore = request_json('/api/operator/v2/services/operator-e2e/config/backups')['data']
+            backup = next((row for row in backups_before_restore['revisions']
+                           if row.get('reason') == 'seed config history'), None)
+            if backup is None:
+                raise RuntimeError('seeded config history backup missing from a fresh GET')
+            revision_id = backup['revisionId']
+
+            stage = 'config history open'
+            journey(7, 'config-form', 'enabled = true')
+            backup_reads = reads('config/backups', required=True)
+            key(b'h')
+            wait(lambda: reads('config/backups', required=True) > backup_reads, 20)
+            redraw_with('Drift:', revision_id)
+
+            stage = 'config history diff'
+            diff_resource = 'config/backups/' + revision_id + '/diff'
+            diff_reads = reads(diff_resource, required=True)
+            key(b'\x1b[H')
+            for _ in range(3):
+                key(b'\x1b[B')
+            key(b'\r')
+            wait(lambda: reads(diff_resource, required=True) > diff_reads, 20)
+            diff_frame = redraw_with('Diff backup ' + revision_id)
+            if ('Owned ordinary form fixture' not in diff_frame
+                    or 'Operator E2E changed for config history' not in diff_frame):
+                raise RuntimeError('config history diff did not show the changed backup line')
+
+            stage = 'config history declined restore'
+            executes_before = execute_count()
+            key(b'r')
+            wait(lambda: 'Restore preview: backup ' + revision_id in ANSI.sub('', decoded).replace('\r', ''), 20)
+            redraw_with('Restore preview: backup ' + revision_id, 'Changes: +')
+            if execute_count() != executes_before:
+                raise RuntimeError('config restore executed before confirmation')
+            key(b'\x1b')
+            pump(.2)
+            if execute_count() != executes_before:
+                raise RuntimeError('declined config restore dispatched an execute')
+
+            stage = 'config history confirmed restore'
+            key(b'\x1b[H')
+            for _ in range(3):
+                key(b'\x1b[B')
+            key(b'r')
+            wait(lambda: 'Restore preview: backup ' + revision_id in ANSI.sub('', decoded).replace('\r', ''), 20)
+            preview_frame = redraw_with('Confirmation phrase:')
+            phrase = re.findall(r'Confirmation phrase: (confirm service-configure [a-f0-9]{32})',
+                                preview_frame)[-1].strip()
+            history_reads_before = reads('config/backups', required=True)
+            key(b'\x15')
+            key(phrase.encode('utf-8'))
+            key(b'\r')
+            wait(lambda: 'service_configure succeeded/' in ANSI.sub('', decoded).replace('\r', ''), 45)
+            if execute_count() != executes_before + 1:
+                raise RuntimeError('config restore was not submitted exactly once')
+
+            stage = 'config history restore readback'
+            wait(lambda: json.loads(request_json('/api/services/operator-e2e/config')['content'])
+                 == json.loads(original_content), 20)
+
+            def current_backups():
+                return request_json('/api/operator/v2/services/operator-e2e/config/backups')['data']
+
+            wait(lambda: any(row.get('reason') == 'restore ' + revision_id
+                             for row in current_backups()['revisions']), 20)
+            after_backups = current_backups()
+            if len(after_backups['revisions']) != len(backups_before_restore['revisions']) + 1:
+                raise RuntimeError('config restore did not create exactly one new backup')
+            new_row = next(row for row in after_backups['revisions']
+                           if row.get('reason') == 'restore ' + revision_id)
+            wait(lambda: reads('config/backups', required=True) > history_reads_before, 20)
+            redraw_with(new_row['revisionId'])
+            checks.append({'journey': 'config-history', 'backupRowVerified': True,
+                           'diffChangedLine': True, 'declinedPreview': True,
+                           'confirmedOperationReadback': True, 'singleExecute': True,
+                           'contentRestored': True, 'newBackupRow': True})
             stage = 'logs fixture start'
             logs_token = 'logs-search-target'
             service_action(logs_service, 'start')
@@ -1539,7 +1719,8 @@ def main():
             verify_terminal_local_state()
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
-        if args.mode not in ('terminal', 'admin'):
+        if args.mode != 'admin':
+            # Terminal mode keeps the redacted tail too; the raw capture stays private.
             screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
                                  text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
     finally:

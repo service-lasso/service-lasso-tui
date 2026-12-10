@@ -244,7 +244,9 @@ func (m operatorModel) rowLines() []string {
 			rows = append(rows, "revision: "+revision, operatorReason(m.meta.Availability))
 		}
 	case "config":
-		if m.config != nil {
+		if m.configTab == 1 {
+			rows = append(rows, m.configHistoryRows()...)
+		} else if m.config != nil {
 			for _, f := range m.config.Fields {
 				rows = append(rows, f.Selector+operatorConfigValue(f)+" ["+f.Type+"] "+operatorReason(f.Availability)+fmt.Sprintf(" readonly=%t", f.Readonly))
 			}
@@ -338,6 +340,8 @@ func (m operatorModel) rowLines() []string {
 		rows = append(rows, operatorSecretsBrokerRows(m.secretsBroker.Rows)...)
 	case "catalog":
 		rows = append(rows, operatorCatalogRows(m.catalog.Rows)...)
+	case "register":
+		rows = append(rows, operatorRegisterRows(m.register, m.registerUnsupported, m.registerStale)...)
 	case "instances":
 		rows = append(rows, operatorInstancesRows(m.instances.Rows, m.connections)...)
 	}
@@ -357,6 +361,9 @@ func (m operatorModel) formStatus() (string, bool) {
 			availability = &m.lifecycle.Availability
 		}
 	case "config":
+		if m.configTab == 1 {
+			return "", false
+		}
 		if m.config != nil {
 			availability = &m.config.Availability
 		}
@@ -449,6 +456,11 @@ func (m operatorModel) View() string {
 	if status := m.snapshotStatus(); status != "" {
 		lines = append(lines, status)
 	}
+	if m.journey == "register" {
+		if status := m.registerStatus(); status != "" {
+			lines = append(lines, status)
+		}
+	}
 	if status, unavailable := m.formStatus(); status != "" {
 		if unavailable {
 			errorLine = len(lines)
@@ -457,6 +469,13 @@ func (m operatorModel) View() string {
 			}
 		}
 		lines = append(lines, status)
+	}
+	if m.journey == "config" {
+		tabs := "Config tabs: [Form] History (h)"
+		if m.configTab == 1 {
+			tabs = "Config tabs: Form [History] (h)"
+		}
+		lines = append(lines, tabs)
 	}
 	if m.errorText != "" {
 		errorLine = len(lines)
@@ -500,6 +519,9 @@ func (m operatorModel) View() string {
 	}
 	if m.catalogInstall != nil {
 		lines = append(lines, m.catalogInstallLines()...)
+	}
+	if m.registerForm != nil {
+		lines = append(lines, m.registerLines()...)
 	}
 	if m.terminalDetail != nil && m.operation != nil && m.terminalDetail.Summary.ServiceID == m.operation.Operation.ServiceID {
 		state := m.terminalDetail.Summary
@@ -638,6 +660,13 @@ func (m operatorModel) View() string {
 		lines = append(lines, "Alt+PgUp/PgDn inspect declared schema and reference labels (read-only)")
 	}
 	footer := "←/→ view  ↑/↓ select  Enter/e edit  r refresh  n next"
+	if m.journey == "config" {
+		if m.configTab == 1 {
+			footer += "  h form  Enter diff  r restore/refresh  n next"
+		} else {
+			footer += "  h history"
+		}
+	}
 	editingDraft := !m.draft.Sent && !m.draft.Retired && (m.draft.Dirty || m.draft.Preview != nil)
 	if m.operation != nil && !m.mutationBlocked() && !editingDraft && m.logSearchDraft == nil && !m.declaredReadReview {
 		if m.canReviewCancellation() {

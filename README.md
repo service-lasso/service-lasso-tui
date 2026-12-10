@@ -17,6 +17,8 @@ On develop, `?` opens contextual keyboard help in read views; `Esc` closes it.
 and Enter to open a read view, or Esc to cancel. Services come from the loaded
 service list; the palette never runs an action directly.
 Source and future release builds also support `--version`.
+`--theme default|light|high-contrast` selects the operator palette; `NO_COLOR`
+always forces monochrome.
 
 On develop, the palette also opens read-only Secrets Broker, Catalog and
 Instances views. Secrets Broker lists managed references, providers,

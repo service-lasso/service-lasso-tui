@@ -282,6 +282,27 @@ func (m *ConnectionManager) Switch(name string) (*Client, error) {
 	return client, nil
 }
 
+// SwitchInstance replaces only this session's target with an instance's
+// loopback origin. It clones the current profile's credential reference and
+// auth mode into an in-memory profile; no token is read here or persisted.
+func (m *ConnectionManager) SwitchInstance(baseURL string) (*Client, error) {
+	baseURL = strings.TrimSpace(baseURL)
+	if baseURL == "" {
+		return nil, &OperatorError{Stage: "configuration"}
+	}
+	profile, ok := m.profiles[m.current]
+	if !ok {
+		return nil, &OperatorError{Stage: "configuration"}
+	}
+	name := "instance:" + baseURL
+	if len(name) > 80 {
+		return nil, &OperatorError{Stage: "configuration"}
+	}
+	profile.URL = baseURL
+	m.profiles[name] = profile
+	return m.Switch(name)
+}
+
 // CurrentProfile returns connection metadata only, never its credential.
 func (m *ConnectionManager) CurrentProfile() ConnectionProfile { return m.profiles[m.current] }
 

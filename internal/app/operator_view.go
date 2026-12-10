@@ -323,6 +323,12 @@ func (m operatorModel) rowLines() []string {
 		rows = append(rows, operatorRoutesRows(m.routes.Rows)...)
 	case "telemetry":
 		rows = append(rows, operatorTelemetryRows(m.telemetry.Rows)...)
+	case "secrets_broker":
+		rows = append(rows, operatorSecretsBrokerRows(m.secretsBroker.Rows)...)
+	case "catalog":
+		rows = append(rows, operatorCatalogRows(m.catalog.Rows)...)
+	case "instances":
+		rows = append(rows, operatorInstancesRows(m.instances.Rows)...)
 	}
 	return rows
 }
@@ -480,6 +486,9 @@ func (m operatorModel) View() string {
 		if m.operation.Result != nil {
 			lines = append(lines, m.operation.Result.Summary)
 		}
+	}
+	if m.catalogInstall != nil {
+		lines = append(lines, m.catalogInstallLines()...)
 	}
 	if m.terminalDetail != nil && m.operation != nil && m.terminalDetail.Summary.ServiceID == m.operation.Operation.ServiceID {
 		state := m.terminalDetail.Summary

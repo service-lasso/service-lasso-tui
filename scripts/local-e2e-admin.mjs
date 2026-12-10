@@ -5,7 +5,7 @@ import path from 'node:path';
 import { ownedDirectory } from './local-e2e-fleet.mjs';
 
 const securityRoute = '/api/operator/v2/security';
-const projections = ['security', 'mcp', 'network', 'installed', 'routes', 'telemetry'];
+const projections = ['security', 'mcp', 'network', 'installed', 'routes', 'telemetry', 'secrets-broker', 'catalog', 'instances'];
 const securityPrivacyCanary = 'SECURITY-E2E-PRIVATE-IDENTITY';
 const servicePrivacyCanary = 'ADMIN-E2E-PRIVATE-SERVICE-VALUE';
 const ingress = Object.freeze({
@@ -131,7 +131,12 @@ export async function startAdminRelay(connection, modeFile) {
         row.projection === projection && row.mode === mode && row.continuation === continuation &&
         row.status === status && row.code === code).length;
       const securityCount = (...args) => count('security', ...args);
-      if (attemptedWrites || projections.some(name => count(name, 'owner', false, 200) < 1) ||
+      const requiredReads = projections.filter(name => !['secrets-broker', 'catalog'].includes(name));
+      const sourceStates = count('secrets-broker', 'owner', false, 200) + count('secrets-broker', 'owner', false, 503) +
+        count('catalog', 'owner', false, 200) + count('catalog', 'owner', false, 503);
+      if (attemptedWrites || requiredReads.some(name => count(name, 'owner', false, 200) < 1) ||
+          count('secrets-broker', 'owner', false, 200) + count('secrets-broker', 'owner', false, 503) < 1 ||
+          count('catalog', 'owner', false, 200) + count('catalog', 'owner', false, 503) < 1 || sourceStates < 2 ||
           securityCount('owner', false, 200) < 2 || securityCount('owner', true, 200) < 1 ||
           securityCount('viewer', true, 409, 'binding_stale') !== 1 || securityCount('viewer', false, 200) !== 1 ||
           securityCount('denied', false, 403, 'permission_denied') !== 1) {

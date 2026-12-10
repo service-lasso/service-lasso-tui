@@ -28,3 +28,8 @@ to that attachment under SPEC-189 TER-1 through TER-4.
 
 The Security screen in TUI #190 presents Core's read-only runtime policy,
 current actor grants and security catalogue under SPEC-190 SEC-1 through SEC-3.
+
+TUI #192 adds a read-only Secrets Broker inventory (never a secret value), a
+guarded catalog install flow (availability, preview, typed confirmation,
+execute, durable operation readback) and a session-only local instance picker
+under SPEC-192 BRK-1..2, CAT-1..4, INS-1..2 and E2E-192.

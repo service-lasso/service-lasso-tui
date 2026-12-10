@@ -17,6 +17,18 @@ On develop, `?` opens contextual keyboard help in read views; `Esc` closes it.
 and Enter to open a read view, or Esc to cancel. Services come from the loaded
 service list; the palette never runs an action directly.
 Source and future release builds also support `--version`.
+
+On develop, the palette also opens read-only Secrets Broker, Catalog and
+Instances views. Secrets Broker lists managed references, providers,
+namespaces, status and consuming services; it never requests or renders a secret
+value. Catalog lists approved packages and their installed state. Select a
+package and press Enter to read availability, review the release, source,
+target service and archive SHA-256, then type the exact displayed phrase to
+execute once. Declining with Esc sends no execute; a confirmed install tracks
+Core's durable operation and refreshes Catalog and Installed after it settles.
+Instances lists local runtimes; selecting one with a loopback endpoint switches
+the session through the existing profile credential mechanism without saving a
+token, while null-endpoint rows stay visible and unselectable with the reason.
 `--theme default|light|high-contrast` selects the operator palette; `NO_COLOR`
 always forces monochrome.
 

@@ -787,6 +787,13 @@ def main():
                             break
                         raw.extend(block)
                         if 'Service Lasso' in ANSI.sub('', bytes(raw).decode('utf-8', 'replace')):
+                            settle = time.monotonic() + .3
+                            while time.monotonic() < settle:
+                                if select.select([master], [], [], .05)[0]:
+                                    try:
+                                        raw.extend(os.read(master, 65536))
+                                    except OSError:
+                                        break
                             break
                 try:
                     os.write(master, b'q')
@@ -805,6 +812,9 @@ def main():
                     child.kill()
                 child.wait()
                 os.close(master)
+            capture = root / 'capture.private.ansi'
+            capture.write_bytes(raw)
+            capture.chmod(0o600)
             return bytes(raw)
 
         stage = 'shipped theme default sequence'
@@ -818,8 +828,10 @@ def main():
         default_colours, light_colours, high_colours = (colour_sequences(default_raw),
                                                         colour_sequences(light_raw),
                                                         colour_sequences(high_raw))
-        if not default_colours or not light_colours or not high_colours:
-            raise RuntimeError('a launched theme did not emit colour sequences')
+        for name, sequences in [('default', default_colours), ('light', light_colours),
+                                ('high-contrast', high_colours)]:
+            if not sequences:
+                raise RuntimeError(name + ' theme did not emit colour sequences')
         if default_colours == light_colours or default_colours == high_colours:
             raise RuntimeError('theme selection did not change the rendered styling sequence')
         if colour_sequences(plain_raw):

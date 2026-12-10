@@ -6,17 +6,19 @@ Keyboard-first terminal operator interface for the Service Lasso runtime API.
 
 The GA release is an early operator TUI: Stack Monitor, service details, logs,
 lifecycle with preview/confirm/readback, and typed Config, Setup, Declared
-Actions, Updates and Removal forms. It does not yet have a command palette,
-themes or terminal attach, and several read views
-(graph, variables, endpoints, history, inbox, queue, audit) show data only when
-Core populates them. See the [parity matrix](docs/parity-matrix.md) for the
-full comparison with the CLI and Service Admin and the prioritised gap list.
+Actions, Updates and Removal forms. It does not yet have every planned read
+view, and several read views (graph, variables, endpoints, history, inbox,
+queue, audit) show data only when Core populates them. See the
+[parity matrix](docs/parity-matrix.md) for the full comparison with the CLI and
+Service Admin and the prioritised gap list.
 
 On develop, `?` opens contextual keyboard help in read views; `Esc` closes it.
 `Ctrl+K` or `:` opens fuzzy view/service navigation: type to filter, use arrows
 and Enter to open a read view, or Esc to cancel. Services come from the loaded
 service list; the palette never runs an action directly.
 Source and future release builds also support `--version`.
+`--theme default|light|high-contrast` selects the operator palette; `NO_COLOR`
+always forces monochrome.
 
 With a Core runtime that provides the operator/v2 terminal contract, open
 Service Details and press `t` to attach read-only. Press `F2` to review enabling
@@ -46,13 +48,14 @@ The TUI speaks only Core's operator/v2 contract. The command-line flags are:
 | `--connections <file>` | Connection profile configuration file. |
 | `--profile <name>` | Configured connection profile to use. |
 | `--token-env <name>` | Environment variable that holds the credential. |
+| `--theme <name>` | Colour theme: `default`, `light` or `high-contrast`. |
 
 There is no `--compat-v1` flag (or any other compatibility switch); passing it
 prints `flag provided but not defined: -compat-v1` and exits 2.
 `SERVICE_LASSO_API_URL` pre-fills the target for `--connect`,
 `SERVICE_LASSO_API_TOKEN` supplies the default local-admin credential, and
 `NO_COLOR` disables styling. Bad input exits 2 (for example
-`--api ftp://x`); an unreachable Core exits 1.
+`--api ftp://x` or `--theme purple`); an unreachable Core exits 1.
 
 The binary is the plain operator TUI: one Go entry point
 (`cmd/service-lasso-tui`) with no native-owner or Core-entry build variant.
@@ -97,8 +100,13 @@ token in a command-line argument.
 For more than one runtime, pass a metadata-only profile file with
 `--connections <file> --profile <name>`. Each profile has a `url` and
 `tokenEnv` field. The TUI reads the named environment variable when it connects;
-it never saves the credential in the profile file. Press `p` to switch between
-configured profiles. Switching clears the current dashboard context, but keeps
+it never saves the credential in the profile file. The same metadata-only file
+may carry an optional `theme` key, at the top level or on a profile. Theme
+precedence is `--theme` > selected profile key > top-level key > `default`;
+`NO_COLOR` overrides every theme. Passing `--theme` with a connection file
+updates that selection in the selected profile (or the top-level key when the
+profile is not stored), preserving other keys and file permissions and never
+writing a credential. Press `p` to switch between configured profiles. Switching clears the current dashboard context, but keeps
 an accepted or submission-uncertain durable operation in memory so its opaque
 ID cannot be lost or resubmitted. Core context is required before that record
 can survive a process restart.

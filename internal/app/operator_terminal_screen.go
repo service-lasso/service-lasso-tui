@@ -336,6 +336,9 @@ func (s *terminalScreen) sgr(params ansi.Params) {
 	}
 }
 
+// terminalPalette reproduces an attached program's own ANSI SGR colours. It is
+// passthrough terminal output, not TUI chrome, so the operator theme does not
+// recolour it; themed screens still own every application colour below.
 var terminalPalette = [...]lipgloss.Color{"", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"}
 
 func (style terminalCellStyle) render(text string) string {

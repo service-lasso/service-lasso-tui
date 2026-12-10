@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -81,6 +82,11 @@ func TestPersistConnectionThemeRoundTripWithoutCredentials(t *testing.T) {
 			},
 		},
 	})
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	originalMode := info.Mode().Perm()
 	if err := PersistConnectionTheme(path, "reader", "high-contrast"); err != nil {
 		t.Fatal(err)
 	}
@@ -97,12 +103,15 @@ func TestPersistConnectionThemeRoundTripWithoutCredentials(t *testing.T) {
 	if strings.Contains(text, "themed-token-value") {
 		t.Fatal("persisted file contains a credential value")
 	}
-	info, err := os.Stat(path)
+	info, err = os.Stat(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0600 {
-		t.Fatalf("file permissions changed: %o", info.Mode().Perm())
+	if info.Mode().Perm() != originalMode {
+		t.Fatalf("file permissions changed: %o -> %o", originalMode, info.Mode().Perm())
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0600 {
+		t.Fatalf("file permissions are not private: %o", info.Mode().Perm())
 	}
 	manager, _, err := ResolveOperatorConnections(ConnectionOptions{ConfigPath: path, Env: themeEnv})
 	if err != nil {

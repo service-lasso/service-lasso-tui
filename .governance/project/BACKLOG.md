@@ -16,6 +16,7 @@ Parent tracker: #159.
 - Operator/v2 only (#78-#82); Stack Monitor, Service Details, Logs, typed Config, Setup, Declared Actions, Updates and Removal forms, pinned-release update (#96-#158).
 
 - #189: read-only managed terminal, confirmed input and resize, and reserved detach (SPEC-189 TER-1 through TER-4, Core #1869).
+- #188: default, light and high-contrast themes; `--theme` and metadata-only profile/file key with `NO_COLOR` precedence (SPEC-188 THM-1..4).
 
 ## Open, in priority order
 
@@ -24,7 +25,6 @@ Parent tracker: #159.
 3. `?` help overlay and sidebar placeholder clean-up: #184 → SPEC-001 KRT-009.
 4. Command palette: #185 → SPEC-185 PAL-1..4.
 5. Lifecycle cancel confirmation and real-Core E2E: #186 (KRT-004). Windows ConPTY lane stability: #187 → SPEC-187 CONPTY-1..4.
-6. Themes and high contrast: #188.
-7. Admin parity #190: Security, MCP, Network, Installed, Routes and Telemetry (SPEC-190 SEC-1..3, ADM-1..3 and TEL-1..3; Core #2096/#2097). Fleet actions and recovery #191 (SPEC-191 FR-TUI-1..5, Core SPEC-2066).
-8. Phase 4 (Secrets Broker read-only, catalog install, instance picker): #192.
-9. Keep the local Core E2E lanes (`docs/local-e2e.md`) green on Windows and macOS; follow Core operator/v2 additions as they ship.
+6. Admin parity #190: Security, MCP, Network, Installed, Routes and Telemetry (SPEC-190 SEC-1..3, ADM-1..3 and TEL-1..3; Core #2096/#2097). Fleet actions and recovery #191 (SPEC-191 FR-TUI-1..5, Core SPEC-2066).
+7. Phase 4 (Secrets Broker read-only, catalog install, instance picker): #192.
+8. Keep the local Core E2E lanes (`docs/local-e2e.md`) green on Windows and macOS; follow Core operator/v2 additions as they ship.

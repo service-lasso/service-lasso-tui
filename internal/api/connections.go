@@ -17,10 +17,12 @@ type ConnectionProfile struct {
 	TokenEnv string   `json:"tokenEnv"`
 	AuthMode AuthMode `json:"authMode,omitempty"`
 	Scopes   []string `json:"scopes,omitempty"`
+	Theme    string   `json:"theme,omitempty"`
 }
 
 type connectionFile struct {
 	Default  string                       `json:"defaultProfile"`
+	Theme    string                       `json:"theme,omitempty"`
 	Profiles map[string]ConnectionProfile `json:"profiles"`
 }
 
@@ -33,6 +35,7 @@ type ConnectionOptions struct {
 	Profile    string
 	APIURL     string
 	TokenEnv   string
+	Theme      string
 	Env        func(string) string
 }
 
@@ -40,6 +43,7 @@ type ConnectionManager struct {
 	receiver   *lifetime.Receiver
 	profiles   map[string]ConnectionProfile
 	current    string
+	theme      string
 	env        func(string) string
 	operatorV2 bool
 }
@@ -90,6 +94,7 @@ func resolveConnectionsWithOpener(options ConnectionOptions, operatorV2 bool, op
 	path := firstNonEmpty(options.ConfigPath, env("SERVICE_LASSO_CONNECTIONS_CONFIG"))
 	profiles := map[string]ConnectionProfile{}
 	defaultProfile := ""
+	configTheme := ""
 	if path != "" {
 		observation = &connectionInputObservation{Path: path, Limit: maxResponseBytes, OpenAttempted: true}
 		occurrence.Input = observation
@@ -121,7 +126,7 @@ func resolveConnectionsWithOpener(options ConnectionOptions, operatorV2 bool, op
 		if err := validateLoadedProfilesForMode(config.Profiles, operatorV2); err != nil {
 			return nil, nil, err
 		}
-		profiles, defaultProfile = config.Profiles, config.Default
+		profiles, defaultProfile, configTheme = config.Profiles, config.Default, config.Theme
 	}
 	selected := firstNonEmpty(options.Profile, env("SERVICE_LASSO_API_PROFILE"), defaultProfile)
 	profile := ConnectionProfile{}
@@ -137,8 +142,11 @@ func resolveConnectionsWithOpener(options ConnectionOptions, operatorV2 bool, op
 	}
 	apiURL := firstNonEmpty(options.APIURL, env("SERVICE_LASSO_API_URL"), profile.URL, "http://127.0.0.1:17883")
 	tokenEnv := firstNonEmpty(options.TokenEnv, env("SERVICE_LASSO_API_TOKEN_ENV"), profile.TokenEnv, "SERVICE_LASSO_API_TOKEN")
-	profiles[selected] = ConnectionProfile{URL: apiURL, TokenEnv: tokenEnv, AuthMode: profile.AuthMode, Scopes: profile.Scopes}
-	manager := &ConnectionManager{profiles: profiles, current: selected, env: env, operatorV2: operatorV2, receiver: options.Receiver}
+	// Theme precedence is explicit flag > selected profile key > file key.
+	// An empty result is resolved to the default by the caller.
+	theme := firstNonEmpty(options.Theme, profile.Theme, configTheme)
+	profiles[selected] = ConnectionProfile{URL: apiURL, TokenEnv: tokenEnv, AuthMode: profile.AuthMode, Scopes: profile.Scopes, Theme: profile.Theme}
+	manager := &ConnectionManager{profiles: profiles, current: selected, theme: theme, env: env, operatorV2: operatorV2, receiver: options.Receiver}
 	client, err := manager.Client(selected)
 	if err != nil {
 		var configured *ConfigurationError
@@ -169,6 +177,15 @@ func (m *ConnectionManager) Names() []string {
 }
 
 func (m *ConnectionManager) Current() string { return m.current }
+
+// Theme returns the metadata-only theme selection from the flag or profile
+// key. It is never a credential and may be empty when no theme is configured.
+func (m *ConnectionManager) Theme() string {
+	if m == nil {
+		return ""
+	}
+	return m.theme
+}
 
 func (m *ConnectionManager) Client(name string) (*Client, error) {
 	profile, ok := m.profiles[name]

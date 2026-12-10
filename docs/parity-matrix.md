@@ -122,7 +122,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 |---|---|---|---|---|
 | Help overlay | Done (Help Center) | Done: contextual `?` help; Esc closes | n/a (generated `--help`) | Reducer and ordinary terminal E2E; TUI [#184](https://github.com/service-lasso/service-lasso-tui/issues/184) |
 | Command palette | Done (cmdk) | Done: `Ctrl+K` and `:` open navigation to views and services | n/a (shell completion Done) | TUI [#185](https://github.com/service-lasso/service-lasso-tui/issues/185) |
-| Themes, high contrast | Done | Partial: one palette, `NO_COLOR` | n/a | `operator_theme.go`; TUI [#188](https://github.com/service-lasso/service-lasso-tui/issues/188) |
+| Themes, high contrast | Done | Done: `default`, `light` and `high-contrast` via `--theme` or a profile/file key; `NO_COLOR` forces monochrome | n/a | `operator_theme.go`, SPEC-188; TUI [#188](https://github.com/service-lasso/service-lasso-tui/issues/188) |
 | Scriptable output (`--json`, exit codes) | n/a | n/a | Done | CLI README |
 | `service.json` provider manifest, stamped at release | Done | Done | Done | TUI `scripts/stamp-service-json.mjs`; CLI `scripts/` |
 | Platforms | web | win32-x64, linux-x64/arm64, darwin-x64/arm64 (macOS 12+ only, Go 1.26) | same five, native SEA; no Windows arm64 | `service.json`, release notes |
@@ -149,8 +149,7 @@ separately confirmed start-all.
 ## Prioritised gaps
 
 1. **CLI follow-up** covers variables, endpoints, health history and service history reads, plus guided typed-form and removal execution.
-2. **TUI appearance** covers themes and high contrast [#188](https://github.com/service-lasso/service-lasso-tui/issues/188).
-3. **Later parity** covers read-only Secrets Broker, catalog install and the instance picker [#192](https://github.com/service-lasso/service-lasso-tui/issues/192).
+2. **Later parity** covers read-only Secrets Broker, catalog install and the instance picker [#192](https://github.com/service-lasso/service-lasso-tui/issues/192).
 
 ## Out of scope for the TUI
 

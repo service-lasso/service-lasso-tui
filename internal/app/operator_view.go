@@ -21,9 +21,16 @@ var (
 	tuiWarningStyle  = operatorBaseStyle.Foreground(operatorAmber)
 )
 
+// tuiColorForced lets tests exercise styling without a real terminal. It is
+// never set in production, and NO_COLOR still wins over it and over any theme.
+var tuiColorForced *bool
+
 func tuiColorEnabled() bool {
 	if os.Getenv("NO_COLOR") != "" {
 		return false
+	}
+	if tuiColorForced != nil {
+		return *tuiColorForced
 	}
 	return isatty.IsTerminal(os.Stdout.Fd()) || isatty.IsCygwinTerminal(os.Stdout.Fd())
 }

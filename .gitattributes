@@ -1,1 +1,2 @@
 .governance/project/ga-platform-scope.json -text
+*.golden -text

@@ -44,6 +44,7 @@ const (
 	ConfigurationErrorRemoteProfileAdmission  ConfigurationErrorKind = "remote_profile_admission"
 	ConfigurationErrorOperatorReaderAdmission ConfigurationErrorKind = "operator_reader_admission"
 	ConfigurationErrorInstanceProfileNotFound ConfigurationErrorKind = "instance_profile_not_found"
+	ConfigurationErrorInstanceProfileAmbiguous ConfigurationErrorKind = "instance_profile_ambiguous"
 )
 
 type ConfigurationError struct {
@@ -74,6 +75,8 @@ func (e *ConfigurationError) Error() string {
 		return "non-loopback Service Lasso API requires explicit oauth-bearer general-read scope"
 	case ConfigurationErrorInstanceProfileNotFound:
 		return "no configured connection profile for this instance (add one to the connections file)"
+	case ConfigurationErrorInstanceProfileAmbiguous:
+		return "more than one connection profile names this instance; switch with p to the profile you intend"
 	default:
 		return "invalid Service Lasso API configuration"
 	}

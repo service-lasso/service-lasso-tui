@@ -447,3 +447,47 @@ func TestOperatorSecretsBrokerEmptyStaleAndDeniedReadsStayDistinct(t *testing.T)
 		t.Fatal("valid empty broker observation did not render distinctly")
 	}
 }
+
+type ambiguousInstanceConnections struct {
+	instancePickerConnections
+	matches []string
+}
+
+func (c *ambiguousInstanceConnections) InstanceProfileMatch(string) (string, []string) {
+	return "", c.matches
+}
+
+type namedInstanceConnections struct {
+	instancePickerConnections
+}
+
+func (c *namedInstanceConnections) InstanceProfileMatch(string) (string, []string) {
+	return "admin\x1b[31m", []string{"admin\x1b[31m"}
+}
+
+func TestOperatorInstancesPickerRefusesAmbiguousProfiles(t *testing.T) {
+	rows := []api.OperatorInstanceRow{
+		{ID: "sl_0123456789abcdef", Name: "Service Lasso (sl_0123456789abcdef)", Status: "active", BaseURL: stringPointer("http://127.0.0.1:19002")},
+	}
+	connections := &ambiguousInstanceConnections{matches: []string{"admin", "viewer"}}
+	view := strings.Join(operatorInstancesRows(rows, connections), "\n")
+	if !strings.Contains(view, "not selectable: "+operatorInstanceAmbiguousReason+" (admin, viewer)") {
+		t.Fatalf("ambiguous profiles not explained\n%s", view)
+	}
+	model := operatorModel{epoch: 1, focus: 1, journey: "instances", row: 0, binding: selectedOperatorTestContext("a"), connections: connections,
+		instances: operatorPageState[api.OperatorInstanceRow]{Snapshot: "snapshot", Rows: rows}}
+	model.acceptPageSelection(model.ticket())
+	if cmd := model.selectInstance(); cmd != nil || !strings.Contains(model.warning, operatorInstanceAmbiguousReason) || connections.switchCalls != 0 {
+		t.Fatal("ambiguous instance was selectable")
+	}
+}
+
+func TestOperatorInstancesPickerShowsEscapedProfileName(t *testing.T) {
+	rows := []api.OperatorInstanceRow{
+		{ID: "sl_0123456789abcdef", Name: "Service Lasso (sl_0123456789abcdef)", Status: "active", BaseURL: stringPointer("http://127.0.0.1:19002")},
+	}
+	view := strings.Join(operatorInstancesRows(rows, &namedInstanceConnections{}), "\n")
+	if !strings.Contains(view, "profile admin\\x1b[31m") || strings.Contains(view, "\x1b") {
+		t.Fatalf("profile name not shown escaped\n%q", view)
+	}
+}

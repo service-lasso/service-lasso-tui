@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-const installedRowFixture = `{"kind":"installed","rowId":"installed-app-0","serviceId":"app","displayName":"Application","role":"service","declaredVersion":"1.2.3","installed":true,"configured":true,"running":true,"installedVersion":"2026.12.7-abcdef0"}`
-const installedNotInstalledFixture = `{"kind":"installed","rowId":"installed-provider-0","serviceId":"provider","displayName":"Provider","role":"provider","declaredVersion":"2.0.0","installed":false,"configured":false,"running":false,"installedVersion":null}`
+const installedRowFixture = `{"rowId":"app","serviceId":"app","name":"Application","role":"service","declaredVersion":"1.2.3+build","installed":true,"configured":true,"running":true,"installedVersion":"2026.12.7-abcdef0"}`
+const installedNotInstalledFixture = `{"rowId":"@provider","serviceId":"@provider","name":"Provider","role":"provider","declaredVersion":null,"installed":false,"configured":false,"running":false,"installedVersion":null}`
 
 func TestOperatorInstalledDecodesRows(t *testing.T) {
 	var row OperatorInstalledRow
@@ -26,17 +26,17 @@ func TestOperatorInstalledDecodesRows(t *testing.T) {
 	if decodeOperator(json.RawMessage(installedNotInstalledFixture), &notInstalled, OperatorResponseBytes) != nil || !operatorInstalledRowValid(notInstalled) {
 		t.Fatal("valid not-installed row was rejected")
 	}
-	if notInstalled.Installed || notInstalled.InstalledVersion != nil {
+	if notInstalled.Installed || notInstalled.InstalledVersion != nil || notInstalled.DeclaredVersion != nil {
 		t.Fatal("not-installed row decoded incorrectly")
 	}
 }
 
 func TestOperatorInstalledRejectsPrivateAndMalformedFields(t *testing.T) {
 	cases := map[string]string{
-		"wrong kind":        strings.Replace(installedRowFixture, `"kind":"installed"`, `"kind":"wrong"`, 1),
+		"wrong kind":        strings.TrimSuffix(installedRowFixture, "}") + `,"kind":"installed"}`,
 		"invalid role":      strings.Replace(installedRowFixture, `"role":"service"`, `"role":"unknown"`, 1),
 		"empty service id":  strings.Replace(installedRowFixture, `"serviceId":"app"`, `"serviceId":""`, 1),
-		"invalid version":   strings.Replace(installedRowFixture, `"declaredVersion":"1.2.3"`, `"declaredVersion":"../private"`, 1),
+		"invalid version":   strings.Replace(installedRowFixture, `"declaredVersion":"1.2.3+build"`, `"declaredVersion":123`, 1),
 		"private path":      strings.TrimSuffix(installedRowFixture, "}") + `,"manifestPath":"/private/service.json"}`,
 		"private artifacts": strings.TrimSuffix(installedRowFixture, "}") + `,"extractedPath":"/private/artifacts"}`,
 	}

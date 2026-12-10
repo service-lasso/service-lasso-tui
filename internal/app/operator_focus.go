@@ -86,16 +86,6 @@ func operatorReadCapability(journey string) string {
 		return "read_logs"
 	case "metadata":
 		return "service_meta_read"
-	case "security":
-		return "read_security"
-	case "mcp":
-		return "read_mcp"
-	case "network":
-		return "read_network"
-	case "installed":
-		return "read_installed"
-	case "routes":
-		return "read_routes"
 	}
 	return ""
 }
@@ -123,7 +113,7 @@ func operatorCapabilityAdmission(discovery *api.OperatorDiscovery, capability st
 	return false, "unsupported_capability"
 }
 func (m *operatorModel) readJourneyAvailable(name string) bool {
-	if name == "fleet" {
+	if name == "fleet" || operatorAdminJourney(name) {
 		return m.discovery != nil
 	}
 	if name == "lifecycle" || name == "recovery" {

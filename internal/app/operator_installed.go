@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
@@ -12,9 +13,9 @@ import (
 func operatorInstalledRows(rows []api.OperatorInstalledRow) []string {
 	var lines []string
 	for _, row := range rows {
-		state := []string{}
+		state := []string{"not installed"}
 		if row.Installed {
-			state = append(state, "installed")
+			state[0] = "installed"
 		}
 		if row.Configured {
 			state = append(state, "configured")
@@ -22,24 +23,18 @@ func operatorInstalledRows(rows []api.OperatorInstalledRow) []string {
 		if row.Running {
 			state = append(state, "running")
 		}
-		stateText := "not installed"
-		if len(state) > 0 {
-			stateText = ""
-			for i, s := range state {
-				if i > 0 {
-					stateText += ", "
-				}
-				stateText += s
-			}
+		declared := "not declared"
+		if row.DeclaredVersion != nil {
+			declared = *row.DeclaredVersion
 		}
 		installedVer := ""
 		if row.InstalledVersion != nil {
 			installedVer = fmt.Sprintf(" (installed: %s)", *row.InstalledVersion)
 		}
 		lines = append(lines, fmt.Sprintf("%s: %s [%s]",
-			row.ServiceID, row.DisplayName, row.Role))
+			row.ServiceID, row.Name, row.Role))
 		lines = append(lines, fmt.Sprintf("  Declared: %s%s · %s",
-			row.DeclaredVersion, installedVer, stateText))
+			declared, installedVer, strings.Join(state, ", ")))
 	}
 	return lines
 }

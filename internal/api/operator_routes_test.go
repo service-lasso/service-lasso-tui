@@ -11,15 +11,15 @@ import (
 	"time"
 )
 
-const routesRowFixture = `{"kind":"route","rowId":"route-app-http-0","serviceId":"app","endpointId":"http","label":"Web API","provider":"traefik","protocol":"http","port":18445,"intentOnly":true,"runtimeRunning":false,"traefik":{"routerName":"app-http","serviceName":"app-http-svc","tls":"enabled"}}`
-const routesUnsupportedFixture = `{"kind":"route","rowId":"route-app-volume-0","serviceId":"app","endpointId":"volume","label":"Data volume","provider":"unsupported","protocol":null,"port":null,"intentOnly":false,"runtimeRunning":false,"traefik":null}`
+const routesRowFixture = `{"kind":"network","rowId":"route-0-0","serviceId":"app","endpointId":"http","label":"Web API","provider":"traefik","configSource":"generated-config","state":"pending","exposure":"public","protocol":"http","port":18445,"intentOnly":true,"runtimeRunning":false,"traefik":{"routerName":"app-http","serviceName":"app-http-svc","tls":"enabled","entryPoints":["websecure"]}}`
+const routesUnsupportedFixture = `{"kind":"mount","rowId":"route-0-1","serviceId":"app","endpointId":"volume","label":"Data volume","provider":"unsupported","configSource":"unavailable","state":"unavailable","exposure":"local","protocol":null,"port":null,"intentOnly":false,"runtimeRunning":false,"traefik":null}`
 
 func TestOperatorRoutesDecodesRows(t *testing.T) {
 	var row OperatorRoutesRow
 	if decodeOperator(json.RawMessage(routesRowFixture), &row, OperatorResponseBytes) != nil || !operatorRoutesRowValid(row) {
 		t.Fatal("valid routes row was rejected")
 	}
-	if row.ServiceID != "app" || row.Provider != "traefik" || !row.IntentOnly || row.Traefik == nil || row.Traefik.TLS != "enabled" {
+	if row.ServiceID != "app" || row.Provider != "traefik" || !row.IntentOnly || row.Traefik == nil || row.Traefik.TLS != "enabled" || len(row.Traefik.EntryPoints) != 1 || row.Traefik.EntryPoints[0] != "websecure" || row.State != "pending" {
 		t.Fatal("routes row decoded incorrectly")
 	}
 	var unsupported OperatorRoutesRow
@@ -33,13 +33,14 @@ func TestOperatorRoutesDecodesRows(t *testing.T) {
 
 func TestOperatorRoutesRejectsPrivateAndMalformedFields(t *testing.T) {
 	cases := map[string]string{
-		"wrong kind":        strings.Replace(routesRowFixture, `"kind":"route"`, `"kind":"wrong"`, 1),
-		"invalid provider":  strings.Replace(routesRowFixture, `"provider":"traefik"`, `"provider":"nginx"`, 1),
-		"invalid tls":       strings.Replace(routesRowFixture, `"tls":"enabled"`, `"tls":"auto"`, 1),
-		"empty endpoint id": strings.Replace(routesRowFixture, `"endpointId":"http"`, `"endpointId":""`, 1),
-		"private host":      strings.TrimSuffix(routesRowFixture, "}") + `,"host":"private.example.com"}`,
-		"private rule":      strings.TrimSuffix(routesRowFixture, "}") + "," + `"rule":"Host(private.example.com)"}`,
-		"private path":      strings.TrimSuffix(routesRowFixture, "}") + `,"path":"/private/api"}`,
+		"wrong kind":           strings.Replace(routesRowFixture, `"kind":"network"`, `"kind":"wrong"`, 1),
+		"invalid provider":     strings.Replace(routesRowFixture, `"provider":"traefik"`, `"provider":"nginx"`, 1),
+		"invalid tls":          strings.Replace(routesRowFixture, `"tls":"enabled"`, `"tls":"auto"`, 1),
+		"empty endpoint id":    strings.Replace(routesRowFixture, `"endpointId":"http"`, `"endpointId":""`, 1),
+		"private host":         strings.TrimSuffix(routesRowFixture, "}") + `,"host":"private.example.com"}`,
+		"private entry points": strings.Replace(routesRowFixture, `"websecure"`, `"/private/entry"`, 1),
+		"private rule":         strings.TrimSuffix(routesRowFixture, "}") + "," + `"rule":"Host(private.example.com)"}`,
+		"private path":         strings.TrimSuffix(routesRowFixture, "}") + `,"path":"/private/api"}`,
 	}
 	for name, raw := range cases {
 		t.Run(name, func(t *testing.T) {

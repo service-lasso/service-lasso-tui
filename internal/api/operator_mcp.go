@@ -7,7 +7,7 @@ import (
 )
 
 // OperatorMcpRow represents a row in the MCP projection.
-// Each row is exactly one of Status, Tool, or Resource.
+// Each row contains status, a tool, a resource, or a resource template.
 type OperatorMcpRow struct {
 	RowID    string
 	Status   *OperatorMcpStatus
@@ -27,13 +27,12 @@ type OperatorMcpStatus struct {
 
 // OperatorMcpTool describes an advertised MCP tool.
 type OperatorMcpTool struct {
-	Kind    string `json:"kind"`
-	RowID   string `json:"rowId"`
-	Name    string `json:"name"`
-	Guarded bool   `json:"guarded"`
+	Kind  string `json:"kind"`
+	RowID string `json:"rowId"`
+	Name  string `json:"name"`
 }
 
-// OperatorMcpResource describes an advertised MCP resource.
+// OperatorMcpResource describes an advertised MCP resource or resource template.
 type OperatorMcpResource struct {
 	Kind  string `json:"kind"`
 	RowID string `json:"rowId"`
@@ -42,7 +41,7 @@ type OperatorMcpResource struct {
 
 var (
 	operatorMcpMode = regexp.MustCompile(`^(disabled|read-only|guarded)$`)
-	operatorMcpName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_ -]{0,127}$`)
+	operatorMcpName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9 _.-]{0,127}$`)
 )
 
 func operatorMcpRow(raw json.RawMessage) (OperatorMcpRow, bool) {
@@ -65,7 +64,7 @@ func operatorMcpRow(raw json.RawMessage) (OperatorMcpRow, bool) {
 			operatorMcpName.MatchString(row.Name) && OperatorID(row.RowID) {
 			return OperatorMcpRow{RowID: row.RowID, Tool: &row}, true
 		}
-	case "resource":
+	case "resource", "resource_template":
 		var row OperatorMcpResource
 		if decodeOperator(raw, &row, OperatorResponseBytes) == nil &&
 			operatorMcpName.MatchString(row.Name) && OperatorID(row.RowID) {

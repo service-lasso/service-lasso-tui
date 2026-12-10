@@ -13,7 +13,7 @@ import (
 var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes"}
 
 func operatorJourneyNeedsService(journey string) bool {
-	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && journey != "security" && journey != "mcp" && journey != "network" && journey != "installed" && journey != "routes"
+	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && !operatorAdminJourney(journey)
 }
 
 // Direct Stack navigation goes through the same selected observation and
@@ -174,6 +174,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.loading = false
 		if msg.Err != nil {
+			if m.adminReadFailed(msg.Err) {
+				return m, nil
+			}
 			if m.journey == "overview" || m.journey == "graph" || m.journey == "metadata" {
 				m.metadataCurrent = nil
 			}
@@ -191,6 +194,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if err := m.applyLoaded(msg); err != nil {
 			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: err})
+			if m.adminReadFailed(err) {
+				return m, nil
+			}
 			if m.journey == "overview" || m.journey == "graph" || m.journey == "metadata" {
 				m.metadataCurrent = nil
 			}
@@ -851,16 +857,6 @@ func (m *operatorModel) markPageStale() {
 		m.audit.Stale = true
 	case "logs":
 		m.logs.Stale = true
-	case "security":
-		m.security.Stale = true
-	case "mcp":
-		m.mcp.Stale = true
-	case "network":
-		m.network.Stale = true
-	case "installed":
-		m.installed.Stale = true
-	case "routes":
-		m.routes.Stale = true
 	}
 }
 func (m *operatorModel) expirePages(now time.Time) {

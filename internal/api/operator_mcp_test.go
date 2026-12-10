@@ -13,8 +13,9 @@ import (
 )
 
 const mcpStatusFixture = `{"kind":"status","rowId":"mcp-status","mode":"read-only","enabled":true,"guardedToolsAvailable":false,"durableOperationsAvailable":false}`
-const mcpToolFixture = `{"kind":"tool","rowId":"tool-service_lasso_list_services","name":"service_lasso_list_services","guarded":false}`
-const mcpResourceFixture = `{"kind":"resource","rowId":"resource-service-inventory","name":"Service inventory"}`
+const mcpToolFixture = `{"kind":"tool","rowId":"mcp-tool-0","name":"service_lasso_list_services"}`
+const mcpTemplateFixture = `{"kind":"resource_template","rowId":"mcp-resource_template-2","name":"Resource v2.1"}`
+const mcpResourceFixture = `{"kind":"resource","rowId":"mcp-resource-1","name":"Service inventory"}`
 
 func TestOperatorMcpDecodesClosedRowKinds(t *testing.T) {
 	cases := []struct {
@@ -23,10 +24,12 @@ func TestOperatorMcpDecodesClosedRowKinds(t *testing.T) {
 	}{
 		{mcpStatusFixture, OperatorMcpRow{RowID: "mcp-status", Status: &OperatorMcpStatus{
 			Kind: "status", RowID: "mcp-status", Mode: "read-only", Enabled: true, GuardedToolsAvailable: false, DurableOperationsAvailable: false}}},
-		{mcpToolFixture, OperatorMcpRow{RowID: "tool-service_lasso_list_services", Tool: &OperatorMcpTool{
-			Kind: "tool", RowID: "tool-service_lasso_list_services", Name: "service_lasso_list_services", Guarded: false}}},
-		{mcpResourceFixture, OperatorMcpRow{RowID: "resource-service-inventory", Resource: &OperatorMcpResource{
-			Kind: "resource", RowID: "resource-service-inventory", Name: "Service inventory"}}},
+		{mcpToolFixture, OperatorMcpRow{RowID: "mcp-tool-0", Tool: &OperatorMcpTool{
+			Kind: "tool", RowID: "mcp-tool-0", Name: "service_lasso_list_services"}}},
+		{mcpResourceFixture, OperatorMcpRow{RowID: "mcp-resource-1", Resource: &OperatorMcpResource{
+			Kind: "resource", RowID: "mcp-resource-1", Name: "Service inventory"}}},
+		{mcpTemplateFixture, OperatorMcpRow{RowID: "mcp-resource_template-2", Resource: &OperatorMcpResource{
+			Kind: "resource_template", RowID: "mcp-resource_template-2", Name: "Resource v2.1"}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.want.RowID, func(t *testing.T) {
@@ -39,14 +42,14 @@ func TestOperatorMcpDecodesClosedRowKinds(t *testing.T) {
 
 func TestOperatorMcpRejectsPrivateAndMalformedFields(t *testing.T) {
 	cases := map[string]string{
-		"wrong status row id":  strings.Replace(mcpStatusFixture, "mcp-status", "wrong-status", 1),
-		"invalid mode":         strings.Replace(mcpStatusFixture, "read-only", "invalid-mode", 1),
-		"private schema":       strings.TrimSuffix(mcpToolFixture, "}") + `,"schema":{"private":"sentinel"}}`,
-		"private description":  strings.TrimSuffix(mcpResourceFixture, "}") + `,"description":"private-sentinel"}`,
-		"private uri":          strings.TrimSuffix(mcpResourceFixture, "}") + `,"uri":"private://sentinel"}`,
-		"empty tool name":      strings.Replace(mcpToolFixture, `"service_lasso_list_services"`, `""`, 1),
-		"oversized name":       strings.Replace(mcpToolFixture, "service_lasso_list_services", strings.Repeat("a", 200), 1),
-		"unknown kind":         strings.Replace(mcpStatusFixture, `"kind":"status"`, `"kind":"unknown"`, 1),
+		"wrong status row id": strings.Replace(mcpStatusFixture, "mcp-status", "wrong-status", 1),
+		"invalid mode":        strings.Replace(mcpStatusFixture, "read-only", "invalid-mode", 1),
+		"private schema":      strings.TrimSuffix(mcpToolFixture, "}") + `,"schema":{"private":"sentinel"}}`,
+		"private description": strings.TrimSuffix(mcpResourceFixture, "}") + `,"description":"private-sentinel"}`,
+		"private uri":         strings.TrimSuffix(mcpResourceFixture, "}") + `,"uri":"private://sentinel"}`,
+		"empty tool name":     strings.Replace(mcpToolFixture, `"service_lasso_list_services"`, `""`, 1),
+		"oversized name":      strings.Replace(mcpToolFixture, "service_lasso_list_services", strings.Repeat("a", 200), 1),
+		"unknown kind":        strings.Replace(mcpStatusFixture, `"kind":"status"`, `"kind":"unknown"`, 1),
 	}
 	for name, raw := range cases {
 		t.Run(name, func(t *testing.T) {

@@ -12,9 +12,10 @@ import (
 func TestOperatorMcpRowsDisplayTransportModeAndCapabilities(t *testing.T) {
 	rows := []api.OperatorMcpRow{
 		{Status: &api.OperatorMcpStatus{Mode: "read-only", Enabled: true, GuardedToolsAvailable: false, DurableOperationsAvailable: false}},
-		{Tool: &api.OperatorMcpTool{Name: "service_lasso_list_services", Guarded: false}},
-		{Tool: &api.OperatorMcpTool{Name: "service_lasso_start", Guarded: true}},
+		{Tool: &api.OperatorMcpTool{Name: "service_lasso_list_services"}},
+		{Tool: &api.OperatorMcpTool{Name: "service_lasso_start"}},
 		{Resource: &api.OperatorMcpResource{Name: "Service inventory"}},
+		{Resource: &api.OperatorMcpResource{Kind: "resource_template", Name: "Service details"}},
 	}
 	view := strings.Join(operatorMcpRows(rows), "\n")
 	for _, line := range []string{
@@ -23,8 +24,9 @@ func TestOperatorMcpRowsDisplayTransportModeAndCapabilities(t *testing.T) {
 		"Guarded tools available: no",
 		"Durable operations available: no",
 		"Tool: service_lasso_list_services",
-		"Tool: service_lasso_start [guarded]",
+		"Tool: service_lasso_start",
 		"Resource: Service inventory",
+		"Resource template: Service details",
 	} {
 		if !strings.Contains(view, line) {
 			t.Errorf("missing MCP data %q", line)

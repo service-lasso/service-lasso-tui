@@ -13,15 +13,17 @@ func TestOperatorRoutesRowsDisplayProviderAndTraefikMetadata(t *testing.T) {
 	protocol := "http"
 	port := 18445
 	rows := []api.OperatorRoutesRow{
-		{ServiceID: "app", EndpointID: "http", Label: "Web API", Provider: "traefik", Protocol: &protocol, Port: &port, IntentOnly: true, RuntimeRunning: false, Traefik: &api.OperatorRouteTraefik{RouterName: "app-http", ServiceName: "app-http-svc", TLS: "enabled"}},
+		{ServiceID: "app", EndpointID: "http", Label: "Web API", Provider: "traefik", Kind: "network", Exposure: "public", ConfigSource: "generated-config", State: "pending", Protocol: &protocol, Port: &port, IntentOnly: true, RuntimeRunning: false, Traefik: &api.OperatorRouteTraefik{RouterName: "app-http", ServiceName: "app-http-svc", TLS: "enabled", EntryPoints: []string{"websecure"}}},
 		{ServiceID: "app", EndpointID: "volume", Label: "Data volume", Provider: "unsupported", Protocol: nil, Port: nil, IntentOnly: false, RuntimeRunning: false, Traefik: nil},
 	}
 	view := strings.Join(operatorRoutesRows(rows), "\n")
 	for _, line := range []string{
 		"app: Web API (http) · traefik port=18445 [intent]",
-		"Protocol: http",
+		"Protocol: http · network · public",
+		"Route: pending · generated-config · runtime stopped",
 		"Traefik: router=app-http service=app-http-svc tls=enabled",
-		"app: Data volume (volume) · unsupported port=unallocated",
+		"Entry points: websecure",
+		"app: Data volume (volume) · unsupported port=unknown",
 		"Protocol: unknown",
 	} {
 		if !strings.Contains(view, line) {

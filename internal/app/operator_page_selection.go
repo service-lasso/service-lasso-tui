@@ -8,7 +8,7 @@ import (
 // Retained snapshot and form rows never become rows of a different read selection.
 // The old page remains intact until a genuine successful replacement read.
 type operatorPageSelection struct{Epoch uint64;Service,Filter,Search string;Binding api.OperatorContext `json:"-"`}
-func operatorPagedJourney(journey string)bool{switch journey{case "overview","graph","variables","endpoints","health_history","history","inbox","queue","audit","logs","recovery":return true};return false}
+func operatorPagedJourney(journey string)bool{switch journey{case "overview","graph","variables","endpoints","health_history","history","inbox","queue","audit","logs","recovery":return true};return operatorAdminJourney(journey)}
 func operatorBoundReadJourney(journey string)bool{for _,known:=range operatorViews{if known==journey{return true}};return false}
 func(m operatorModel)pageSelection()operatorPageSelection{return operatorPageSelection{m.epoch,m.service,m.filter(),m.readSearch(),m.binding}}
 func(m operatorModel)pageSelectionCurrent()bool{
@@ -32,6 +32,12 @@ func(m *operatorModel)markFormReadFailed(){if !operatorBoundReadJourney(m.journe
 // rows remain available for display, but cannot supply a continuation handle.
 func(m operatorModel)pageSelectionExpired(now time.Time)bool{
  expiry:=""
- switch m.journey{case "overview":expiry=m.services.Expiry;case "graph":expiry=m.graph.Expiry;case "variables":expiry=m.variables.Expiry;case "endpoints":expiry=m.endpoints.Expiry;case "health_history":expiry=m.health.Expiry;case "history":expiry=m.history.Expiry;case "inbox":expiry=m.inbox.Expiry;case "queue":expiry=m.queue.Expiry;case "audit":expiry=m.audit.Expiry;case "logs":expiry=m.logs.Expiry;case "recovery":expiry=m.recoveryHistory.Expiry}
+ switch m.journey{case "overview":expiry=m.services.Expiry;case "graph":expiry=m.graph.Expiry;case "variables":expiry=m.variables.Expiry;case "endpoints":expiry=m.endpoints.Expiry;case "health_history":expiry=m.health.Expiry;case "history":expiry=m.history.Expiry;case "inbox":expiry=m.inbox.Expiry;case "queue":expiry=m.queue.Expiry;case "audit":expiry=m.audit.Expiry;case "logs":expiry=m.logs.Expiry;case "recovery":expiry=m.recoveryHistory.Expiry
+ case "security": expiry = m.security.Expiry
+ case "mcp": expiry = m.mcp.Expiry
+ case "network": expiry = m.network.Expiry
+ case "installed": expiry = m.installed.Expiry
+ case "routes": expiry = m.routes.Expiry
+ }
  return operatorSnapshotExpired(expiry,now)
 }

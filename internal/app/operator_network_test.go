@@ -12,16 +12,15 @@ import (
 func TestOperatorNetworkRowsDisplayEndpointAllocationAndProtocol(t *testing.T) {
 	protocol := "http"
 	port := 18445
-	exposure := "public"
 	rows := []api.OperatorNetworkRow{
-		{ServiceID: "app", EndpointID: "http", Label: "Web API", Protocol: &protocol, Port: &port, Exposure: &exposure, Allocated: true},
-		{ServiceID: "app", EndpointID: "remote", Label: "Remote", Protocol: nil, Port: nil, Exposure: nil, Allocated: false},
+		{ServiceID: "app", EndpointID: "http", Label: "Web API", Protocol: &protocol, Port: &port, Exposure: "public", Kind: "network", Source: "manifest.endpoints", Allocated: true},
+		{ServiceID: "app", EndpointID: "remote", Label: "Remote", Protocol: nil, Port: nil, Exposure: "lan", Kind: "url", Source: "manifest.urls", Allocated: false},
 	}
 	view := strings.Join(operatorNetworkRows(rows), "\n")
 	for _, line := range []string{
 		"app: Web API (http) port=18445 [public] (allocated)",
-		"Protocol: http",
-		"app: Remote (remote) port=unallocated",
+		"Protocol: http · network · manifest.endpoints",
+		"app: Remote (remote) port=unknown [lan] (not allocated)",
 		"Protocol: unknown",
 	} {
 		if !strings.Contains(view, line) {

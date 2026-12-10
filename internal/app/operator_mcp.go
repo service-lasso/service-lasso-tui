@@ -16,29 +16,21 @@ func operatorMcpRows(rows []api.OperatorMcpRow) []string {
 			status := row.Status
 			lines = append(lines,
 				"MCP transport mode: "+status.Mode,
-				"  Enabled: "+operatorMcpYesNo(status.Enabled),
-				"  Guarded tools available: "+operatorMcpYesNo(status.GuardedToolsAvailable),
-				"  Durable operations available: "+operatorMcpYesNo(status.DurableOperationsAvailable),
+				"  Enabled: "+operatorSecurityYesNo(status.Enabled),
+				"  Guarded tools available: "+operatorSecurityYesNo(status.GuardedToolsAvailable),
+				"  Durable operations available: "+operatorSecurityYesNo(status.DurableOperationsAvailable),
 			)
 		case row.Tool != nil:
-			tool := row.Tool
-			guarded := ""
-			if tool.Guarded {
-				guarded = " [guarded]"
-			}
-			lines = append(lines, "Tool: "+tool.Name+guarded)
+			lines = append(lines, "Tool: "+row.Tool.Name)
 		case row.Resource != nil:
-			lines = append(lines, "Resource: "+row.Resource.Name)
+			label := "Resource"
+			if row.Resource.Kind == "resource_template" {
+				label = "Resource template"
+			}
+			lines = append(lines, label+": "+row.Resource.Name)
 		}
 	}
 	return lines
-}
-
-func operatorMcpYesNo(active bool) string {
-	if active {
-		return "yes"
-	}
-	return "no"
 }
 
 // operatorMcpReadFailure classifies MCP read errors for display.

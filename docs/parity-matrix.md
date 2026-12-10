@@ -76,13 +76,17 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Service list, filter, paging, favorites filter | Done | Done (`f`, `n`, `F`) | Done: `operator services`, `service list` | v2 `services` | `operator_filters.go`, `operator_pages.go`; CLI `src/index.ts` |
 | Service detail | Done | Done | Done: `operator detail` | v2 `services/{id}` | `operator_service_details_view.go`, SPEC-152 |
 | Dependency graph | Done | Done; source E2E shows a declared edge | Done: `operator graph`, bounded groups and cursor | v2 `graph` | Core #2065, TUI #159 |
-| Variables, endpoints / network / routes | Done | Done; source E2E shows resolution and endpoint rows | Missing | v2 `variables`, `endpoints`; v1 `/api/variables`, `/api/network` | Core #2065, TUI #159 |
+| Service variables and endpoints | Done | Done; source E2E shows resolution and endpoint rows | Missing | v2 `variables`, `endpoints` | Core #2065, TUI #159 |
 | Health and health history | Done | Done; check samples and source E2E transition history | Partial: `operator health-samples`; health history remains follow-up | v2 `health-check-samples`, `health-history` | Core #2065, TUI #159 |
 | History | Done | Done; source E2E renders history rows | Missing; follow-up | v2 `history` | Core #2065, TUI #159 |
 | Inbox, queue, audit | Done | Done; source E2E renders rows from each route | Done: bounded `operator inbox`, `queue`, `audit` reads with filters and cursors | v2 `inbox`, `queue`, `audit` | Core #2065, TUI #159; CLI #93 |
 | Logs: read, search, stream | Done | Done (`l`, `/`, `f`, `n`) | Partial: bounded `operator logs` pages, search, stream selection and cursor; no continuous tail | v2 `logs` (real, `service:diagnose`) | `operator_logs_view.go`, `operator_log_search.go`, `docs/operator-log-search.md`; CLI [#93](https://github.com/service-lasso/service-lasso-cli/issues/93) |
 | Telemetry, metrics | Done | Partial (Stack tiles only) | Missing | v1 `/api/telemetry`, `/api/metrics` | TUI [#190](https://github.com/service-lasso/service-lasso-tui/issues/190); Core #1973 |
-| Security, MCP, Installed, Routes screens | Done | Missing (unsupported sidebar placeholders removed) | Missing | v1 `/api/security`, `/api/mcp` | TUI [#184](https://github.com/service-lasso/service-lasso-tui/issues/184), [#190](https://github.com/service-lasso/service-lasso-tui/issues/190) |
+| Security | Done | Read-only policy, current actor grants and permission catalogue | Missing | v2 `security` | Admin E2E covers rows, continuation, actor binding and denied reads. TUI #190, Core #2096 |
+| MCP | Done | Read-only operating status and capability inventory | Missing | v2 `mcp` | Admin E2E covers transport status and a real tool row. TUI #190, Core #2096 |
+| Network | Done | Read-only endpoint configuration and observed allocation | Missing | v2 `network` | Admin E2E covers a declared network endpoint. TUI #190, Core #2096 |
+| Installed | Done | Read-only discovered services, lifecycle flags and versions when reported | Missing | v2 `installed` | Admin E2E covers a declared service and its installation state. TUI #190, Core #2096 |
+| Routes | Done | Read-only route provider, state and generated proxy intent | Missing | v2 `routes` | Admin E2E covers an endpoint and Traefik route intent. TUI #190, Core #2096 |
 | Favorites / layout metadata | Done | Done; source E2E confirms favorite and reads it back | Missing | v2 `meta`, scoped CAS through discovery | `docs/operator-metadata.md`; Core #2065, TUI #159 |
 
 ### Lifecycle and guarded writes
@@ -146,7 +150,7 @@ separately confirmed start-all.
 
 1. **CLI follow-up** covers variables, endpoints, health history and service history reads, plus guided typed-form and removal execution.
 2. **TUI appearance** covers themes and high contrast [#188](https://github.com/service-lasso/service-lasso-tui/issues/188).
-3. **Admin parity screens** cover Security, MCP, Telemetry, Network and Installed [#190](https://github.com/service-lasso/service-lasso-tui/issues/190).
+3. **Admin Telemetry** remains open [#190](https://github.com/service-lasso/service-lasso-tui/issues/190).
 4. **Later parity** covers read-only Secrets Broker, catalog install and the instance picker [#192](https://github.com/service-lasso/service-lasso-tui/issues/192).
 
 ## Out of scope for the TUI

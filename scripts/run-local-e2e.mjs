@@ -13,13 +13,21 @@ import {createInterface} from 'node:readline';
 import {seedOperatorForms, verifyOperatorForms} from './local-e2e-forms.mjs';
 import {seedOperatorParity} from './local-e2e-parity.mjs';
 import {startCancelFixture} from './local-e2e-cancel.mjs';
+import {seedAdminService, startAdminRelay} from './local-e2e-admin.mjs';
+
+const suiteModes = {
+  v2: ['v2'],
+  terminal: ['terminal'],
+  admin: ['admin'],
+  all: ['v2', 'forms', 'cancel', 'parity', 'fleet', 'admin', 'terminal'],
+};
 
 export function parseOptions(argv) {
   const options={};
   const names=new Set(['core-dir','expected-core-revision','core-fixture-helper','output-dir','go','suite','python','npm-cli']);
   for(let i=0;i<argv.length;i+=2){const name=argv[i]?.replace(/^--/,'');if(!names.has(name)||!argv[i+1]||Object.hasOwn(options,name))throw new Error('invalid E2E arguments');options[name]=argv[i+1];}
   options.suite??='all';
-  if(!options['core-dir']||!/^[a-f0-9]{40}$/.test(options['expected-core-revision']??'')||!['v2','all','terminal'].includes(options.suite))throw new Error('explicit Core checkout/revision and supported v2, terminal or all suite required; compat entrypoint was removed');
+  if(!options['core-dir']||!/^[a-f0-9]{40}$/.test(options['expected-core-revision']??'')||!Object.hasOwn(suiteModes,options.suite))throw new Error('explicit Core checkout/revision and supported v2, admin, terminal or all suite required; compat entrypoint was removed');
   return options;
 }
 export async function validateConnection(file,verifyPrivacy) {
@@ -30,17 +38,19 @@ export async function validateConnection(file,verifyPrivacy) {
   if(url.protocol!=='http:'||url.hostname!=='127.0.0.1'||url.username||url.password||url.search||url.hash||url.pathname!=='/'||typeof value.token!=='string'||value.token.length<24)throw new Error('invalid isolated backend connection');
   return value;
 }
-const suiteModes = {v2: ['v2'], terminal: ['terminal'], all: ['v2', 'forms', 'cancel', 'parity', 'fleet', 'terminal']};
 const terminalModeTimeoutMs = 120_000;
 const terminalFleetTimeoutMs = 60_000;
 const backendFixtureAllowanceMs = 60_000;
+const coreFixtureMaxLeaseMs = 600_000;
 export function backendFixtureTimeout(suite) {
   // The ordinary server closes before terminal mode starts its own Core
   // generation. That mode is not part of the ordinary fixture's time budget.
-  return backendFixtureAllowanceMs + suiteModes[suite].filter(mode => mode !== 'terminal').reduce((budget, mode) =>
+  // The ordinary stages share the lease capped by Core's fixture controller.
+  const requested = backendFixtureAllowanceMs + suiteModes[suite].filter(mode => mode !== 'terminal').reduce((budget, mode) =>
     budget + (mode === 'fleet' ? terminalFleetTimeoutMs : terminalModeTimeoutMs), 0);
+  return Math.min(requested, coreFixtureMaxLeaseMs);
 }
-export function suitePassed(suite,results){return (suiteModes[suite] ?? []).length>0 && suiteModes[suite].every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
+export function suitePassed(suite,results){return Object.hasOwn(suiteModes,suite) && suiteModes[suite].every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
 function digest(bytes){return createHash('sha256').update(bytes).digest('hex');}
 export function assertSourceReceipt(receipt,revision){
  const hex=x=>/^[a-f0-9]{64}$/.test(x??'');
@@ -247,13 +257,21 @@ export async function run(options){
     }
     for(const mode of modes){
       if (mode === 'parity') await seedOperatorParity(coreDir, backendOutput, connection, privacyModule);
-      let cancelFixture, fleetFixture, generational, modeConnection = connectionFile;
+      let cancelFixture, fleetFixture, adminRelay, adminIdentity, generational, modeConnection = connectionFile;
       const terminalFixtures = [];
       if (mode === 'cancel') {
         cancelFixture = await startCancelFixture(backendOutput, connection, privacyModule);
         modeConnection = path.join(output, 'cancel-connection.private.json');
       }
       try {
+        if (mode === 'admin') {
+          adminIdentity = path.join(output, 'admin-identity.private.txt');
+          modeConnection = path.join(output, 'admin-connection.private.json');
+          await privacyModule.writePrivateFile(adminIdentity, 'owner');
+          await seedAdminService(backendOutput, privacyModule);
+          adminRelay = await startAdminRelay(connection, adminIdentity);
+          await privacyModule.writePrivateJsonFile(modeConnection, { ...connection, url: adminRelay.url });
+        }
         if (mode === 'fleet') {
           try { fleetFixture = await seedOperatorFleet(backendOutput, connection, privacyModule); }
           catch(error) {
@@ -275,10 +293,23 @@ export async function run(options){
             throw error;
           }
         }
-        const terminalFiles = mode === 'terminal' ? ['result.json'] : ['terminal.private.ansi','result.json'];
+        const terminalFiles = ['terminal', 'admin'].includes(mode) ? ['result.json'] : ['terminal.private.ansi','result.json'];
         if (cancelFixture) await privacyModule.writePrivateJsonFile(modeConnection, { ...connection, url: cancelFixture.url });
         if(process.platform==='win32'){await privacyModule.createPrivateDirectory(path.join(output,mode));for(const name of terminalFiles)await privacyModule.writePrivateFile(path.join(output,mode,name),Buffer.alloc(0));}
-        try{await runCommand([python,'-B',path.join(repo,mode!=='v2'?'scripts/local-e2e-forms.py':process.platform==='win32'?'scripts/local-e2e-conpty.py':'scripts/local-e2e-pty.py'),'--binary',binary,'--connection-file',modeConnection,'--output',path.join(output,mode),'--mode',mode,'--observations',generational?.observations??path.join(backendOutput,'request-observations.json'),...(generational?['--terminal-generation',generational.generation,'--terminal-echo-log',generational.echoLog]:[]),...(fleetFixture?['--fleet-order',fleetFixture.orderFile,'--fleet-doctor',fleetFixture.doctorFile,'--fleet-executable',fleetFixture.staleExecutable]:[])],{cwd:repo,env:generational?.launcherToken ? {...env,TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken} : env,timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});}catch{/* Read the closed stage result; no raw output enters public summary. */}
+        const driver = mode !== 'v2' ? 'local-e2e-forms.py' :
+          process.platform === 'win32' ? 'local-e2e-conpty.py' : 'local-e2e-pty.py';
+        const terminalArgs = [python, '-B', path.join(repo, 'scripts', driver), '--binary', binary,
+          '--connection-file', modeConnection, '--output', path.join(output, mode), '--mode', mode,
+          '--observations', generational?.observations ?? path.join(backendOutput, 'request-observations.json')];
+        if (generational) terminalArgs.push('--terminal-generation', generational.generation, '--terminal-echo-log', generational.echoLog);
+        if (fleetFixture) terminalArgs.push('--fleet-order', fleetFixture.orderFile, '--fleet-doctor', fleetFixture.doctorFile,
+          '--fleet-executable', fleetFixture.staleExecutable);
+        if (adminIdentity) terminalArgs.push('--admin-identity', adminIdentity);
+        try {
+          await runCommand(terminalArgs, {cwd:repo,
+            env:generational?.launcherToken ? {...env,TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken} : env,
+            timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});
+        } catch {/* Read the closed stage result; no raw output enters public summary. */}
         if(process.platform==='win32'){for(const name of terminalFiles)await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
         const {screenTail, ...result}=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));
         if (generational) {
@@ -290,6 +321,13 @@ export async function run(options){
           }
         }
         stages.push(result);
+        if (adminRelay && result.status === 'passed') {
+          try {
+            stages.push({stage:'admin-core-reads',status:'passed',...adminRelay.verify()});
+          } catch {
+            stages.push({stage:'admin-core-reads',status:'failed',reason:'unexpected-core-traffic'});
+          }
+        }
         if (mode === 'fleet' && result.status === 'passed') fleetFixture = undefined;
         if(mode==='forms' && result.status==='passed' && (await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');
         if (cancelFixture && result.status === 'passed') cancelFixture.verify();
@@ -311,6 +349,14 @@ export async function run(options){
         if (cancelFixture) {
           await cancelFixture.stop();
           await rm(modeConnection, {force: true});
+        }
+        if (adminIdentity) {
+          try { await adminRelay?.stop(); }
+          finally {
+            await rm(modeConnection, {force: true});
+            await rm(adminIdentity, {force: true});
+          }
+          stages.push({stage:'admin-relay-stop',status:'passed',credentialRemoved:true});
         }
       }
     }

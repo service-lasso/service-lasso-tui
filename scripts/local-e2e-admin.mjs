@@ -1,9 +1,12 @@
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createServer, request as upstreamRequest } from 'node:http';
+import path from 'node:path';
 
 const securityRoute = '/api/operator/v2/security';
-export const securityPrivacyCanary = 'SECURITY-E2E-PRIVATE-IDENTITY';
+const projections = ['security', 'mcp', 'network', 'installed', 'routes'];
+const securityPrivacyCanary = 'SECURITY-E2E-PRIVATE-IDENTITY';
+const servicePrivacyCanary = 'ADMIN-E2E-PRIVATE-SERVICE-VALUE';
 const ingress = Object.freeze({
   'x-service-lasso-internal-proxy': 'serviceadmin',
   'x-service-lasso-proxy': 'serviceadmin',
@@ -12,15 +15,32 @@ const ingress = Object.freeze({
   'x-service-lasso-zitadel-user-id': securityPrivacyCanary,
 });
 
-// The owned loopback relay speaks the existing Service Admin ingress contract
-// only for the Security read. It never manufactures a Core response or forwards
-// a mutation. Owner and viewer reads, a cross-actor cursor and a denied actor
-// all use Core's actual authorization and snapshot code.
-export async function startSecurityFixture(connection, modeFile) {
+export async function seedAdminService(backendRoot, privacy) {
+  const servicesRoot = path.join(backendRoot, 'services');
+  await privacy.verifyPrivateDirectory(servicesRoot);
+  const serviceRoot = path.join(servicesRoot, 'admin-e2e');
+  await privacy.createPrivateDirectory(serviceRoot);
+  await privacy.writePrivateJsonFile(path.join(serviceRoot, 'service.json'), {
+    id: 'admin-e2e', name: 'Admin E2E', description: 'Admin projection fixture',
+    version: '4.5.6', enabled: true, autostart: false, executable: process.execPath,
+    args: ['-e', '0'], env: { PRIVATE_TOKEN: servicePrivacyCanary },
+    endpoints: [
+      { id: 'web', label: 'Admin Web', kind: 'network', protocol: 'http',
+        port: { default: 18387, strategy: 'fixed' }, exposure: 'public' },
+      { id: 'private-url', label: 'Private URL', kind: 'url',
+        url: 'https://fixture:' + servicePrivacyCanary + '@private-admin-e2e.invalid/' },
+    ],
+  });
+}
+
+// The owned loopback relay forwards Core reads and changes the existing Service
+// Admin ingress identity only for explicit Security cases. Other screens use
+// the fixture's local token and untouched Core responses.
+export async function startAdminRelay(connection, modeFile) {
   const backend = new URL(connection.url);
   if (backend.protocol !== 'http:' || backend.hostname !== '127.0.0.1' || !backend.port ||
       backend.username || backend.password || backend.pathname !== '/' || backend.search || backend.hash) {
-    throw new Error('Security Core fixture must use its owned loopback listener');
+    throw new Error('Admin Core fixture must use its owned loopback listener');
   }
   let attemptedWrites = 0;
   const observations = [];
@@ -46,6 +66,7 @@ export async function startSecurityFixture(connection, modeFile) {
         return;
       }
       const security = target.pathname === securityRoute;
+      const projection = projections.find(name => target.pathname === '/api/operator/v2/' + name);
       const mode = security ? (await readFile(modeFile, 'utf8')).trim() : 'owner';
       if (!['owner', 'viewer', 'denied'].includes(mode)) {
         res.writeHead(500).end();
@@ -53,7 +74,7 @@ export async function startSecurityFixture(connection, modeFile) {
       }
       const headers = mode === 'owner'
         ? { 'x-service-lasso-admin-token': connection.token }
-        : { ...ingress, 'x-service-lasso-zitadel-roles': mode === 'viewer' ? 'viewer' : '' };
+        : { ...ingress, 'x-service-lasso-zitadel-roles': mode === 'viewer' ? 'viewer' : 'service-identity' };
       const upstream = upstreamRequest(target, { method: 'GET', headers, timeout: 5_000 });
       upstream.once('timeout', () => upstream.destroy());
       upstream.once('error', () => {
@@ -67,7 +88,7 @@ export async function startSecurityFixture(connection, modeFile) {
         };
         core.once('error', () => res.destroy());
         if (!security || core.statusCode === 200) {
-          if (security) observations.push({ mode, continuation: target.searchParams.has('cursor'), status: core.statusCode });
+          if (projection) observations.push({ projection, mode, continuation: target.searchParams.has('cursor'), status: core.statusCode });
           res.writeHead(core.statusCode, responseHeaders);
           core.pipe(res);
           return;
@@ -78,6 +99,7 @@ export async function startSecurityFixture(connection, modeFile) {
           size += chunk.length;
           if (size > 8192) {
             core.destroy();
+            res.destroy();
             return;
           }
           chunks.push(chunk);
@@ -86,7 +108,7 @@ export async function startSecurityFixture(connection, modeFile) {
           const raw = Buffer.concat(chunks);
           let code;
           try { code = JSON.parse(raw).error?.code; } catch { /* Status remains authoritative. */ }
-          observations.push({ mode, continuation: target.searchParams.has('cursor'), status: core.statusCode,
+          observations.push({ projection, mode, continuation: target.searchParams.has('cursor'), status: core.statusCode,
             code: ['permission_denied', 'binding_stale', 'authentication_required'].includes(code) ? code : undefined });
           res.writeHead(core.statusCode, responseHeaders).end(raw);
         });
@@ -104,12 +126,15 @@ export async function startSecurityFixture(connection, modeFile) {
   return {
     url: 'http://127.0.0.1:' + relay.address().port,
     verify() {
-      const count = (mode, continuation, status, code) => observations.filter(row =>
-        row.mode === mode && row.continuation === continuation && row.status === status && row.code === code).length;
-      if (attemptedWrites || count('owner', false, 200) < 2 || count('owner', true, 200) < 1 ||
-          count('viewer', true, 409, 'binding_stale') !== 1 || count('viewer', false, 200) !== 1 ||
-          count('denied', false, 403, 'permission_denied') !== 1) {
-        throw new Error('Security fixture did not observe the expected Core reads and refusals');
+      const count = (projection, mode, continuation, status, code) => observations.filter(row =>
+        row.projection === projection && row.mode === mode && row.continuation === continuation &&
+        row.status === status && row.code === code).length;
+      const securityCount = (...args) => count('security', ...args);
+      if (attemptedWrites || projections.some(name => count(name, 'owner', false, 200) < 1) ||
+          securityCount('owner', false, 200) < 2 || securityCount('owner', true, 200) < 1 ||
+          securityCount('viewer', true, 409, 'binding_stale') !== 1 || securityCount('viewer', false, 200) !== 1 ||
+          securityCount('denied', false, 403, 'permission_denied') !== 1) {
+        throw new Error('Admin fixture did not observe the expected read-only Core traffic');
       }
       return { readOnly: true, coreCursorBindingStale: true, corePermissionDenied: true };
     },

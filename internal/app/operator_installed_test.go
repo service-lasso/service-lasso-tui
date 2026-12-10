@@ -11,16 +11,17 @@ import (
 
 func TestOperatorInstalledRowsDisplayLifecycleState(t *testing.T) {
 	version := "2026.12.7-abcdef0"
+	declared := "1.2.3"
 	rows := []api.OperatorInstalledRow{
-		{ServiceID: "app", DisplayName: "Application", Role: "service", DeclaredVersion: "1.2.3", Installed: true, Configured: true, Running: true, InstalledVersion: &version},
-		{ServiceID: "provider", DisplayName: "Provider", Role: "provider", DeclaredVersion: "2.0.0", Installed: false, Configured: false, Running: false, InstalledVersion: nil},
+		{ServiceID: "app", Name: "Application", Role: "service", DeclaredVersion: &declared, Installed: true, Configured: true, Running: true, InstalledVersion: &version},
+		{ServiceID: "provider", Name: "Provider", Role: "provider", Installed: false, Configured: false, Running: false, InstalledVersion: nil},
 	}
 	view := strings.Join(operatorInstalledRows(rows), "\n")
 	for _, line := range []string{
 		"app: Application [service]",
 		"Declared: 1.2.3 (installed: 2026.12.7-abcdef0) · installed, configured, running",
 		"provider: Provider [provider]",
-		"Declared: 2.0.0 · not installed",
+		"Declared: not declared · not installed",
 	} {
 		if !strings.Contains(view, line) {
 			t.Errorf("missing Installed data %q", line)

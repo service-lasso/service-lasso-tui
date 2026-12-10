@@ -18,5 +18,5 @@ func(m operatorModel)snapshotStatus()string{
  case "queue":p:=m.queue;return operatorSnapshotStatus(p.Snapshot,p.Expiry,p.Complete,p.Stale,p.Truncated,len(p.Rows))
  case "audit":p:=m.audit;return operatorSnapshotStatus(p.Snapshot,p.Expiry,p.Complete,p.Stale,p.Truncated,len(p.Rows))
  case "logs":p:=m.logs;return operatorSnapshotStatus(p.Snapshot,p.Expiry,p.Complete,p.Stale,p.Truncated,len(p.Rows))
- };return ""
+ };return m.adminSnapshotStatus()
 }

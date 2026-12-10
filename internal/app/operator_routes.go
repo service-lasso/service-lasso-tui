@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
@@ -16,7 +17,7 @@ func operatorRoutesRows(rows []api.OperatorRoutesRow) []string {
 		if row.Protocol != nil {
 			protocol = *row.Protocol
 		}
-		port := "unallocated"
+		port := "unknown"
 		if row.Port != nil {
 			port = fmt.Sprintf("%d", *row.Port)
 		}
@@ -24,20 +25,24 @@ func operatorRoutesRows(rows []api.OperatorRoutesRow) []string {
 		if row.IntentOnly {
 			intent = " [intent]"
 		}
-		running := ""
+		running := "stopped"
 		if row.RuntimeRunning {
-			running = " (running)"
+			running = "running"
 		}
 		label := row.EndpointID
 		if row.Label != "" {
 			label = row.Label + " (" + row.EndpointID + ")"
 		}
-		lines = append(lines, fmt.Sprintf("%s: %s · %s port=%s%s%s",
-			row.ServiceID, label, row.Provider, port, intent, running))
-		lines = append(lines, fmt.Sprintf("  Protocol: %s", protocol))
+		lines = append(lines, fmt.Sprintf("%s: %s · %s port=%s%s",
+			row.ServiceID, label, row.Provider, port, intent))
+		lines = append(lines, fmt.Sprintf("  Protocol: %s · %s · %s", protocol, row.Kind, row.Exposure),
+			fmt.Sprintf("  Route: %s · %s · runtime %s", row.State, row.ConfigSource, running))
 		if row.Traefik != nil {
 			lines = append(lines, fmt.Sprintf("  Traefik: router=%s service=%s tls=%s",
 				row.Traefik.RouterName, row.Traefik.ServiceName, row.Traefik.TLS))
+			if len(row.Traefik.EntryPoints) > 0 {
+				lines = append(lines, "    Entry points: "+strings.Join(row.Traefik.EntryPoints, ", "))
+			}
 		}
 	}
 	return lines

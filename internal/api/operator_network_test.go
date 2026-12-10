@@ -11,34 +11,35 @@ import (
 	"time"
 )
 
-const networkEndpointFixture = `{"kind":"endpoint","rowId":"endpoint-app-http-0","serviceId":"app","endpointId":"http","label":"Web API","protocol":"http","port":18445,"exposure":"public","allocated":true}`
-const networkEndpointNoPortFixture = `{"kind":"endpoint","rowId":"endpoint-remote-0","serviceId":"app","endpointId":"remote","label":"Remote","protocol":null,"port":null,"exposure":null,"allocated":false}`
+const networkEndpointFixture = `{"kind":"network","rowId":"network-0-0","serviceId":"app","endpointId":"http","label":"Web API","protocol":"http","port":18445,"exposure":"public","allocated":true,"source":"manifest.endpoints","availability":{"supported":true,"available":true,"reasonCode":null}}`
+const networkEndpointNoPortFixture = `{"kind":"url","rowId":"network-0-1","serviceId":"app","endpointId":"~1","label":"Remote","protocol":null,"port":null,"exposure":"lan","allocated":false,"source":"manifest.urls","availability":{"supported":true,"available":false,"reasonCode":"dependency_blocked"}}`
 
 func TestOperatorNetworkDecodesEndpointRows(t *testing.T) {
 	var row OperatorNetworkRow
 	if decodeOperator(json.RawMessage(networkEndpointFixture), &row, OperatorResponseBytes) != nil || !operatorNetworkRowValid(row) {
 		t.Fatal("valid endpoint row was rejected")
 	}
-	if row.ServiceID != "app" || row.EndpointID != "http" || row.Label != "Web API" || *row.Protocol != "http" || *row.Port != 18445 || *row.Exposure != "public" || !row.Allocated {
+	if row.ServiceID != "app" || row.EndpointID != "http" || row.Label != "Web API" || *row.Protocol != "http" || *row.Port != 18445 || row.Exposure != "public" || !row.Allocated {
 		t.Fatal("endpoint row decoded incorrectly")
 	}
 	var noPort OperatorNetworkRow
 	if decodeOperator(json.RawMessage(networkEndpointNoPortFixture), &noPort, OperatorResponseBytes) != nil || !operatorNetworkRowValid(noPort) {
 		t.Fatal("valid unallocated endpoint row was rejected")
 	}
-	if noPort.Port != nil || noPort.Protocol != nil || noPort.Allocated {
+	if noPort.Port != nil || noPort.Protocol != nil || noPort.Allocated || noPort.Exposure != "lan" || noPort.EndpointID != "~1" {
 		t.Fatal("unallocated endpoint row decoded incorrectly")
 	}
 }
 
 func TestOperatorNetworkRejectsPrivateAndMalformedFields(t *testing.T) {
 	cases := map[string]string{
-		"wrong kind":        strings.Replace(networkEndpointFixture, `"kind":"endpoint"`, `"kind":"wrong"`, 1),
+		"wrong kind":        strings.Replace(networkEndpointFixture, `"kind":"network"`, `"kind":"wrong"`, 1),
 		"invalid protocol":  strings.Replace(networkEndpointFixture, `"protocol":"http"`, `"protocol":"ftp"`, 1),
 		"invalid exposure":  strings.Replace(networkEndpointFixture, `"exposure":"public"`, `"exposure":"internal"`, 1),
 		"invalid port":      strings.Replace(networkEndpointFixture, `"port":18445`, `"port":99999`, 1),
 		"negative port":     strings.Replace(networkEndpointFixture, `"port":18445`, `"port":-1`, 1),
 		"empty endpoint id": strings.Replace(networkEndpointFixture, `"endpointId":"http"`, `"endpointId":""`, 1),
+		"wrong allocation":  strings.Replace(networkEndpointFixture, `"allocated":true`, `"allocated":false`, 1),
 		"private bind":      strings.TrimSuffix(networkEndpointFixture, "}") + `,"bind":"127.0.0.1"}`,
 		"private url":       strings.TrimSuffix(networkEndpointFixture, "}") + `,"url":"https://private.invalid"}`,
 	}

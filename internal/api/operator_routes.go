@@ -2,57 +2,55 @@ package api
 
 import (
 	"context"
-	"encoding/json"
-	"regexp"
 )
 
-// OperatorRoutesRow represents a row in the Routes projection.
+// OperatorRoutesRow describes public metadata about an effective route.
 type OperatorRoutesRow struct {
-	Kind           string                `json:"kind"`
 	RowID          string                `json:"rowId"`
 	ServiceID      string                `json:"serviceId"`
 	EndpointID     string                `json:"endpointId"`
 	Label          string                `json:"label"`
+	Kind           string                `json:"kind"`
 	Provider       string                `json:"provider"`
+	ConfigSource   string                `json:"configSource"`
+	State          string                `json:"state"`
 	Protocol       *string               `json:"protocol"`
 	Port           *int                  `json:"port"`
-	IntentOnly     bool                  `json:"intentOnly"`
+	Exposure       string                `json:"exposure"`
 	RuntimeRunning bool                  `json:"runtimeRunning"`
+	IntentOnly     bool                  `json:"intentOnly"`
 	Traefik        *OperatorRouteTraefik `json:"traefik"`
 }
 
-// OperatorRouteTraefik describes Traefik-specific route metadata.
+// OperatorRouteTraefik describes Traefik routing intent.
 type OperatorRouteTraefik struct {
-	RouterName  string `json:"routerName"`
-	ServiceName string `json:"serviceName"`
-	TLS         string `json:"tls"`
+	RouterName  string   `json:"routerName"`
+	ServiceName string   `json:"serviceName"`
+	TLS         string   `json:"tls"`
+	EntryPoints []string `json:"entryPoints"`
 }
 
-var (
-	operatorRouteProvider = regexp.MustCompile(`^(traefik|unsupported)$`)
-	operatorRouteTLS      = regexp.MustCompile(`^(enabled|disabled)$`)
-)
-
 func operatorRoutesRowValid(row OperatorRoutesRow) bool {
-	if row.Kind != "route" || !OperatorID(row.RowID) || !OperatorServiceID(row.ServiceID) {
+	if !OperatorID(row.RowID) || !OperatorServiceID(row.ServiceID) ||
+		!operatorAdminEndpointValid(row.EndpointID, 128) || !operatorDisplay(row.Label, 128) ||
+		!operatorEnum(row.Kind, "network", "url", "mount", "device") ||
+		!operatorEnum(row.Provider, "service-lasso-runtime", "traefik", "unsupported", "unavailable") ||
+		!operatorEnum(row.ConfigSource, "service-manifest", "runtime-default", "generated-config", "unavailable", "invalid") ||
+		!operatorEnum(row.State, "active", "pending", "degraded", "invalid", "unavailable", "unknown") ||
+		!operatorAdminProtocolValid(row.Protocol) || !operatorAdminPortValid(row.Port) ||
+		!operatorEnum(row.Exposure, "local", "lan", "public") || row.IntentOnly != (row.Traefik != nil) {
 		return false
 	}
-	if row.EndpointID == "" || len(row.EndpointID) > 128 {
+	if row.Traefik == nil {
+		return true
+	}
+	if !operatorAdminEndpointValid(row.Traefik.RouterName, 300) ||
+		!operatorAdminEndpointValid(row.Traefik.ServiceName, 300) ||
+		!operatorEnum(row.Traefik.TLS, "enabled", "disabled") {
 		return false
 	}
-	if !operatorRouteProvider.MatchString(row.Provider) {
-		return false
-	}
-	if row.Protocol != nil && !operatorNetworkProtocol.MatchString(*row.Protocol) {
-		return false
-	}
-	if row.Port != nil && (*row.Port < 0 || *row.Port > 65535) {
-		return false
-	}
-	if row.Traefik != nil {
-		if row.Traefik.RouterName == "" || len(row.Traefik.RouterName) > 128 ||
-			row.Traefik.ServiceName == "" || len(row.Traefik.ServiceName) > 128 ||
-			!operatorRouteTLS.MatchString(row.Traefik.TLS) {
+	for _, entryPoint := range row.Traefik.EntryPoints {
+		if len(entryPoint) > 128 || !operatorServiceGrammar.MatchString(entryPoint) {
 			return false
 		}
 	}
@@ -64,26 +62,7 @@ func (c *Client) OperatorRoutes(ctx context.Context, cursor *string) (OperatorPa
 	if cursor != nil && !OperatorID(*cursor) {
 		return OperatorPage[OperatorRoutesRow]{}, &OperatorPublicError{Code: "invalid_request"}
 	}
-	var rows []OperatorRoutesRow
-	page, err := operatorRequest(ctx, c, "GET", "/routes"+operatorPaging(cursor, 25, "", ""), nil, func(page OperatorPage[json.RawMessage]) bool {
-		if !page.ValidHeader(25) {
-			return false
-		}
-		rows = make([]OperatorRoutesRow, 0, len(page.Rows))
-		for _, raw := range page.Rows {
-			var row OperatorRoutesRow
-			if decodeOperator(raw, &row, OperatorResponseBytes) != nil || !operatorRoutesRowValid(row) {
-				return false
-			}
-			rows = append(rows, row)
-		}
-		return true
+	return operatorRequest(ctx, c, "GET", "/routes"+operatorPaging(cursor, 25, "", ""), nil, func(page OperatorPage[OperatorRoutesRow]) bool {
+		return operatorPageRows(page, operatorRoutesRowValid)
 	}, 200)
-	if err != nil {
-		return OperatorPage[OperatorRoutesRow]{}, err
-	}
-	return OperatorPage[OperatorRoutesRow]{
-		SnapshotID: page.SnapshotID, SourceRevision: page.SourceRevision, ExpiresAt: page.ExpiresAt,
-		Rows: rows, NextCursor: page.NextCursor, Truncated: page.Truncated,
-	}, nil
 }

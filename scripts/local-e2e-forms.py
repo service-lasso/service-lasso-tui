@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real POSIX operator form journeys, distinct from native qualification."""
+"""Real POSIX PTY and Windows ConPTY operator journeys."""
 import argparse
 import codecs
 import errno
@@ -16,6 +16,8 @@ import sys
 import time
 import urllib.request
 
+from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
+
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
 FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=true'),
          ('setup', 8, 'setup-form', 'write-marker'),
@@ -29,8 +31,9 @@ def main():
     parser.add_argument('--binary', required=True, type=pathlib.Path)
     parser.add_argument('--connection-file', required=True, type=pathlib.Path)
     parser.add_argument('--output', required=True, type=pathlib.Path)
-    parser.add_argument('--mode', choices=['forms', 'cancel', 'parity', 'fleet', 'terminal'], required=True)
+    parser.add_argument('--mode', choices=['forms', 'cancel', 'parity', 'fleet', 'admin', 'terminal'], required=True)
     parser.add_argument('--observations', required=True, type=pathlib.Path)
+    parser.add_argument('--admin-identity', type=pathlib.Path)
     parser.add_argument('--fleet-order', type=pathlib.Path)
     parser.add_argument('--fleet-doctor', type=pathlib.Path)
     parser.add_argument('--fleet-executable', type=pathlib.Path)
@@ -38,6 +41,8 @@ def main():
     parser.add_argument('--terminal-generation')
     parser.add_argument('--terminal-echo-log', type=pathlib.Path)
     args = parser.parse_args()
+    if (args.mode == 'admin') != (args.admin_identity is not None):
+        parser.error('an owned Admin identity control file is required for the Admin proof')
     if args.mode == 'fleet' and not all((args.fleet_order, args.fleet_doctor, args.fleet_executable)):
         parser.error('fleet process evidence paths are required')
     if args.mode == 'terminal' and (not args.terminal_generation or not args.terminal_echo_log):
@@ -241,15 +246,41 @@ def main():
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
 
-    def redraw_with(marker):
+    def redraw_with(*markers):
         # The terminal may omit an unchanged row in an incremental render.
         # Resize and examine only bytes emitted by this complete frame.
         offset = len(decoded)
         resize(viewport[0] + 1, viewport[1])
         pump(.16)
         resize(*viewport)
-        wait(lambda: marker in ANSI.sub('', decoded[offset:]))
-        return ANSI.sub('', decoded[offset:])
+
+        def frame():
+            return ANSI.sub('', decoded[offset:])
+
+        def visible():
+            view = frame()
+            return all(marker in view for marker in markers)
+
+        wait(visible)
+        return frame()
+
+    def run_admin():
+        nonlocal stage, viewport
+
+        def set_stage(value):
+            nonlocal stage
+            stage = value
+
+        def set_viewport(width, height):
+            nonlocal viewport
+            if (width, height) != viewport:
+                viewport = (width, height)
+                resize(*viewport)
+                pump()
+
+        checks.extend(run_admin_journey(mode_file=args.admin_identity, key=key, wait=wait, text=text,
+                                        redraw_with=redraw_with, set_stage=set_stage,
+                                        set_viewport=set_viewport, observations=observation_rows))
 
     def run_parity():
         nonlocal selected_service, stage
@@ -823,6 +854,8 @@ def main():
             run_parity()
         elif args.mode == 'fleet':
             run_fleet()
+        elif args.mode == 'admin':
+            run_admin()
         elif args.mode == 'terminal':
             run_terminal()
         else:
@@ -882,7 +915,7 @@ def main():
             verify_terminal_local_state()
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
-        if args.mode != 'terminal':
+        if args.mode not in ('terminal', 'admin'):
             screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
                                  text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
     finally:
@@ -895,15 +928,28 @@ def main():
         cleanup_error = close_transport()
         if cleanup_error:
             failure = failure or cleanup_error
-        if args.mode != 'terminal':
+        if args.mode not in ('terminal', 'admin'):
             capture = args.output / 'terminal.private.ansi'
             capture.write_bytes(raw)
             capture.chmod(0o600)
     leaked = any(value.encode() in raw for value in (connection['token'], child_credential))
+    if args.mode == 'admin':
+        # Inspect the entire capture, including sequences emitted before failures
+        # or during teardown. Keep only closed proof fields.
+        rendered = text()
+        leaked = leaked or connection['token'] in rendered
+        lower_text, lower_raw = rendered.lower(), raw.lower()
+        private_leaked = any(marker in lower_text or marker.encode() in lower_raw
+                             for marker in PRIVATE_CANARIES)
+        if private_leaked:
+            failure = failure or 'private Admin fixture material entered the terminal'
+        checks.append({'journey': 'admin', 'privateFixtureMaterialLeaked': private_leaked})
     result = {'mode': args.mode, 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
               'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
               'failureStage': stage if failure is not None else None,
               'screenTail': screen_tail if failure is not None else None}
+    if args.mode == 'admin':
+        result['transport'] = 'ConPTY' if conpty is not None else 'POSIX PTY'
     if args.mode == 'terminal' and failure is not None:
         # Closed counts distinguish navigation, authorization and presentation
         # failures without preserving a managed terminal frame.

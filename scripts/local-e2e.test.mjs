@@ -6,7 +6,7 @@ import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
 import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command} from './run-local-e2e.mjs';
 
-test('all requires v2, forms, cancellation, live parity, fleet and managed terminal journeys',()=>{
+test('all requires v2, forms, cancellation, live parity, fleet, Admin and managed terminal journeys',()=>{
  assert.equal(suitePassed('all',[{mode:'compat',status:'passed'},{mode:'v2',status:'blocked'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'}]),false);
@@ -14,13 +14,18 @@ test('all requires v2, forms, cancellation, live parity, fleet and managed termi
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'},{mode:'fleet',status:'passed'}]),false);
- assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'},{mode:'fleet',status:'passed'},{mode:'terminal',status:'passed'}]),true);
+ const all = ['v2','forms','cancel','parity','fleet','admin','terminal'].map(mode=>({mode,status:'passed'}));
+ assert.equal(suitePassed('all',all.filter(row=>row.mode!=='admin')),false);
+ assert.equal(suitePassed('all',all),true);
+ assert.equal(suitePassed('admin',[{mode:'admin',status:'passed'}]),true);
+ assert.equal(suitePassed('admin',[{mode:'admin',status:'failed'}]),false);
  assert.equal(suitePassed('terminal',[{mode:'terminal',status:'passed'}]),true);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'failed'}]),false);
  assert.equal(suitePassed('v2',[{mode:'v2',status:'blocked'}]),false);
 });
 test('the bounded ordinary Core fixture lease excludes the separate generational terminal mode',()=>{
  assert.equal(backendFixtureTimeout('v2'),180_000);
+ assert.equal(backendFixtureTimeout('admin'),180_000);
  assert.equal(backendFixtureTimeout('all'),600_000);
  assert.equal(backendFixtureTimeout('terminal'),60_000);
 });
@@ -29,6 +34,7 @@ test('explicit source revision and supported suites are mandatory',()=>{
  assert.throws(()=>parseOptions([]));assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','develop']));
  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','compat']),/compat entrypoint was removed/);
  assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','all']).suite,'all');
+ assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','admin']).suite,'admin');
  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','compat','--suite','all']));
 });
 test('private connection rejects broad permissions and remote token destinations',async()=>{

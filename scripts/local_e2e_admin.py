@@ -1,46 +1,67 @@
-"""Read Security on real POSIX terminals and Windows ConPTY without saving frames."""
+"""Read the five Admin projections on POSIX PTYs and Windows ConPTY."""
 
 SECURITY_PATH = '/api/operator/v2/security'
-PRIVATE_CANARY = 'SECURITY-E2E-PRIVATE-IDENTITY'
+PRIVATE_CANARIES = ('security-e2e-private-identity', 'admin-e2e-private-service-value',
+                    'private-admin-e2e.invalid')
 
 
-def run_security_journey(*, mode_file, key, wait, text, redraw_with,
-                         set_stage, set_viewport, observations):
-    def reads(status=None):
-        return sum(row.get('method') == 'GET' and row.get('pathname') == SECURITY_PATH
+def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
+                      set_stage, set_viewport, observations):
+    def reads(path, status=200):
+        return sum(row.get('method') == 'GET' and row.get('pathname') == path
                    and (status is None or row.get('statusCode') == status)
                    for row in observations(required=True))
 
-    def enter_security():
-        baseline = reads(200)
+    def enter(title):
+        path = '/api/operator/v2/' + title.lower()
+        baseline = reads(path)
         key(b':')
         redraw_with('Command palette')
-        key(b'Security')
-        redraw_with('View Security')
+        key(title.encode('ascii'))
+        redraw_with('View ' + title)
         key(b'\r')
-        wait(lambda: reads(200) == baseline + 1)
+        wait(lambda: reads(path) > baseline)
 
+    set_stage('admin stack readiness')
+    wait(lambda: 'admin-e2e' in text() and 'RUN UPTIME' in text())
+    checks = run_security_journey(mode_file, enter, lambda status=None: reads(SECURITY_PATH, status),
+                                  key, wait, redraw_with, set_stage, set_viewport)
+
+    journeys = [
+        ('MCP', ('MCP transport mode: read-only', 'Tool: service_lasso_list_services')),
+        ('Network', ('admin-e2e: Admin Web (web)', 'port=18387')),
+        ('Installed', ('admin-e2e: Admin E2E [service]', '4.5.6', 'not installed')),
+        ('Routes', ('admin-e2e: Admin Web (web)', 'traefik port=18387', '[intent]')),
+    ]
+    for title, markers in journeys:
+        set_stage('admin palette and Core read ' + title)
+        enter(title)
+        for width, height in ((120, 32), (80, 24)):
+            set_stage('admin rendered %s %dx%d' % (title, width, height))
+            set_viewport(width, height)
+            redraw_with(*markers)
+            checks.append({'journey': title.lower(), 'columns': width, 'rows': height,
+                           'realRowRendered': True})
+    return checks
+
+
+def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_stage, set_viewport):
     def refresh_success():
         baseline = reads(200)
         key(b'r')
         wait(lambda: reads(200) == baseline + 1)
         key(b'\x1b[H')
 
-    set_stage('security stack readiness')
-    wait(lambda: 'Service Lasso' in text() and 'RUN UPTIME' in text())
     set_stage('security palette and owner read')
-    enter_security()
+    enter('Security')
 
     checks = []
     for width, height in ((120, 32), (80, 24)):
         set_stage('security owner policy and grants %dx%d' % (width, height))
         set_viewport(width, height)
         key(b'\x1b[H')
-        view = redraw_with('Current actor: local-token')
-        for marker in ('Runtime policy', 'Remote authentication required: no',
-                       'Local token configured: yes', 'Effective grants', 'workspace:read'):
-            if marker not in view:
-                raise RuntimeError('Security owner policy or effective grants absent')
+        redraw_with('Current actor: local-token', 'Runtime policy', 'Remote authentication required: no',
+                    'Local token configured: yes', 'Effective grants', 'workspace:read')
         checks.append({'journey': 'security', 'columns': width, 'rows': height,
                        'corePolicy': True, 'coreEffectiveGrants': True})
 
@@ -76,10 +97,8 @@ def run_security_journey(*, mode_file, key, wait, text, redraw_with,
 
     set_stage('security actual scoped viewer policy')
     refresh_success()
-    view = redraw_with('Current actor: zitadel')
-    for marker in ('Remote authentication required: yes', 'SSO enabled: yes', 'audit:read'):
-        if marker not in view:
-            raise RuntimeError('Security viewer policy or scoped grants absent')
+    view = redraw_with('Current actor: zitadel', 'Remote authentication required: yes',
+                       'SSO enabled: yes', 'audit:read')
     if 'security:manage' in view:
         raise RuntimeError('The viewer inherited an owner grant')
     checks.append({'journey': 'security', 'coreRejectedForeignCursor': True, 'scopedActorVisible': True})
@@ -92,8 +111,6 @@ def run_security_journey(*, mode_file, key, wait, text, redraw_with,
     view = redraw_with('Security access denied')
     if any(marker in view for marker in ('Runtime policy', 'Current actor:', 'Effective grants', 'Built-in group:')):
         raise RuntimeError('Retained Security rows were visible after denial')
-    if PRIVATE_CANARY in text():
-        raise RuntimeError('A private Security identity entered the terminal')
     checks.append({'journey': 'security', 'corePermissionDenied': True, 'previousRowsHidden': True,
-                   'identityRedacted': True})
+                   'readOnly': True})
     return checks

@@ -16,25 +16,21 @@ func operatorNetworkRows(rows []api.OperatorNetworkRow) []string {
 		if row.Protocol != nil {
 			protocol = *row.Protocol
 		}
-		port := "unallocated"
+		port := "unknown"
 		if row.Port != nil {
 			port = fmt.Sprintf("%d", *row.Port)
 		}
-		exposure := ""
-		if row.Exposure != nil {
-			exposure = " [" + *row.Exposure + "]"
-		}
-		allocated := ""
+		allocation := "not allocated"
 		if row.Allocated {
-			allocated = " (allocated)"
+			allocation = "allocated"
 		}
 		label := row.EndpointID
 		if row.Label != "" {
 			label = row.Label + " (" + row.EndpointID + ")"
 		}
-		lines = append(lines, fmt.Sprintf("%s: %s port=%s%s%s",
-			row.ServiceID, label, port, exposure, allocated))
-		lines = append(lines, fmt.Sprintf("  Protocol: %s", protocol))
+		lines = append(lines, fmt.Sprintf("%s: %s port=%s [%s] (%s)",
+			row.ServiceID, label, port, row.Exposure, allocation))
+		lines = append(lines, fmt.Sprintf("  Protocol: %s · %s · %s", protocol, row.Kind, row.Source))
 	}
 	return lines
 }

@@ -972,7 +972,13 @@ def main():
             key(logs_token.encode('utf-8'))
             key(b'\r')
             wait(lambda: reads('logs', required=True) > before, 10)
-            wait(lambda: logs_token in ANSI.sub('', decoded[offset:]).replace('\r', ''), 10)
+            # The filtered page must keep the matching row and drop every
+            # follow line, proving the search reached Core rather than the
+            # previous page still being on screen.
+            pump(.5)
+            filtered = redraw_with(logs_token)
+            if 'logs-follow-line' in filtered:
+                raise RuntimeError('log search did not filter the rendered rows')
             checks.append({'journey': 'logs', 'searchFilteredRow': True})
             stage = 'logs fixture stop'
             service_action(logs_service, 'stop')

@@ -91,6 +91,15 @@ test('explicit source revision and supported suites are mandatory',()=>{
  assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','admin']).suite,'admin');
  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','compat','--suite','all']));
 });
+test('an optional release binary must be an absolute existing executable file',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'tui-e2e-binary-'));try{
+  const binary=path.join(root,'service-lasso-tui');await writeFile(binary,'#!/bin/sh\n',{mode:0o700});
+  assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','all','--tui-binary',binary])['tui-binary'],binary);
+  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','all','--tui-binary','relative/service-lasso-tui']),/absolute/);
+  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','all','--tui-binary',path.join(root,'missing')]),/existing/);
+  if(process.platform!=='win32'){const nonExecutable=path.join(root,'not-executable');await writeFile(nonExecutable,'x');assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','all','--tui-binary',nonExecutable]),/executable/);}
+ }finally{await rm(root,{recursive:true,force:true});}
+});
 test('private connection rejects broad permissions and remote token destinations',async()=>{
  const root=await mkdtemp(path.join(tmpdir(),'tui-e2e-input-'));try{
   const file=path.join(root,'connection.json');await writeFile(file,JSON.stringify({url:'http://127.0.0.1:12345',token:'x'.repeat(32)}),{mode:0o600});assert.equal((await validateConnection(file,async()=>({verified:true}))).token.length,32);

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"slices"
 )
 
@@ -9,11 +10,21 @@ const (
 	OperatorRuntimeScope = "runtime"
 	OperatorStartAll     = "runtime_start_all"
 	OperatorStopAll      = "runtime_stop_all"
+	OperatorReload       = "runtime_reload"
+	OperatorSetAutostart = "runtime_set_autostart"
 	OperatorDoctor       = "service_recovery_doctor"
 )
 
 func OperatorFleetAction(action string) bool {
-	return action == OperatorStartAll || action == OperatorStopAll
+	switch action {
+	case OperatorStartAll, OperatorStopAll, OperatorReload, OperatorSetAutostart:
+		return true
+	}
+	return false
+}
+
+type OperatorFleetStartup struct {
+	Autostart bool `json:"autostart"`
 }
 
 type OperatorFleetAvailability struct {
@@ -23,18 +34,36 @@ type OperatorFleetAvailability struct {
 	Capabilities     []OperatorCapability      `json:"capabilities"`
 	MutationBindings []OperatorMutationBinding `json:"mutationBindings"`
 	Availability     OperatorAvailability      `json:"availability"`
+	Startup          *OperatorFleetStartup     `json:"startup,omitempty"`
+	Extended         bool                      `json:"-"`
 }
 
 func (a OperatorFleetAvailability) valid() bool {
-	if !a.Availability.Valid() || !OperatorID(a.RuntimeRevision) || !OperatorID(a.Generation) || !OperatorID(a.ModelEpoch) ||
-		len(a.Capabilities) != 2 || len(a.MutationBindings) != 2 {
+	if !a.Availability.Valid() || !OperatorID(a.RuntimeRevision) || !OperatorID(a.Generation) || !OperatorID(a.ModelEpoch) {
 		return false
 	}
+	count := len(a.Capabilities)
+	// Older Cores return only the default start/stop projection without a
+	// startup state. Extended Cores add the two known runtime actions.
+	if (count != 2 && count != 4) || len(a.MutationBindings) != count || count == 2 && a.Startup != nil {
+		return false
+	}
+	actions := []string{OperatorStartAll, OperatorStopAll}
+	if count == 4 {
+		actions = append(actions, OperatorReload, OperatorSetAutostart)
+	}
+	authority := map[string]struct{ profile, scope string }{
+		OperatorStartAll:     {"administrator", "service-lasso:runtime:admin"},
+		OperatorStopAll:      {"administrator", "service-lasso:runtime:admin"},
+		OperatorReload:       {"operator", "service-lasso:lifecycle:write"},
+		OperatorSetAutostart: {"maintainer", "service-lasso:config:write"},
+	}
 	for i, cap := range a.Capabilities {
+		required := authority[actions[i]]
 		binding := a.MutationBindings[i]
-		if cap.ID != [...]string{OperatorStartAll, OperatorStopAll}[i] ||
-			!operatorCapabilityValid(cap) || cap.RequiredProfile != "administrator" || cap.ConfirmationPolicy != "required" ||
-			!slices.Contains(cap.RequiredScopes, "service-lasso:read") || !slices.Contains(cap.RequiredScopes, "service-lasso:runtime:admin") ||
+		if cap.ID != actions[i] || !operatorCapabilityValid(cap) || cap.RequiredProfile != required.profile ||
+			cap.ConfirmationPolicy != "required" ||
+			!slices.Contains(cap.RequiredScopes, "service-lasso:read") || !slices.Contains(cap.RequiredScopes, required.scope) ||
 			binding.ActionID != cap.ID || !operatorRevisionGrant(binding.ExpectedRevision, binding.Availability) ||
 			binding.Availability.Supported != cap.Availability.Supported || binding.Availability.Available != cap.Availability.Available ||
 			binding.ExpectedRevision != nil && *binding.ExpectedRevision != a.RuntimeRevision {
@@ -58,17 +87,35 @@ func (a OperatorFleetAvailability) Admits(p OperatorPreview) bool {
 }
 
 func (c *Client) OperatorFleetAvailability(ctx context.Context) (OperatorFleetAvailability, error) {
-	return operatorRequest(ctx, c, "GET", "/runtime/availability", nil, OperatorFleetAvailability.valid, 200)
+	value, err := operatorRequest(ctx, c, "GET", "/runtime/availability?actions=extended", nil, OperatorFleetAvailability.valid, 200)
+	if err == nil {
+		value.Extended = len(value.Capabilities) == 4
+		return value, nil
+	}
+	// Older Cores reject the extended query before evaluating availability.
+	// Retry the unchanged default projection exactly once.
+	var refusal *OperatorPublicError
+	if !errors.As(err, &refusal) || refusal.Code != "invalid_request" {
+		return OperatorFleetAvailability{}, err
+	}
+	value, err = operatorRequest(ctx, c, "GET", "/runtime/availability", nil, OperatorFleetAvailability.valid, 200)
+	if err != nil {
+		return OperatorFleetAvailability{}, err
+	}
+	value.Extended = false
+	return value, nil
 }
 
-func (c *Client) OperatorFleetPreview(ctx context.Context, action, revision, generation, epoch string) (OperatorPreview, error) {
-	if !OperatorFleetAction(action) || !OperatorID(revision) || !OperatorID(generation) || !OperatorID(epoch) {
+func (c *Client) OperatorFleetPreview(ctx context.Context, action, revision, generation, epoch string, autostart *bool) (OperatorPreview, error) {
+	if !OperatorFleetAction(action) || !OperatorID(revision) || !OperatorID(generation) || !OperatorID(epoch) ||
+		(action == OperatorSetAutostart) != (autostart != nil) {
 		return OperatorPreview{}, &OperatorPublicError{Code: "invalid_request"}
 	}
 	body := struct {
 		ActionID         string `json:"actionId"`
 		ExpectedRevision string `json:"expectedRevision"`
-	}{ActionID: action, ExpectedRevision: revision}
+		Autostart        *bool  `json:"autostart,omitempty"`
+	}{ActionID: action, ExpectedRevision: revision, Autostart: autostart}
 	return operatorRequest(ctx, c, "POST", "/runtime/preview", body, func(p OperatorPreview) bool {
 		return operatorPreviewValid(p) && p.Scope == OperatorRuntimeScope && p.ActionID == action &&
 			p.ExpectedRevision == revision && p.Generation == generation && p.ModelEpoch == epoch

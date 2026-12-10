@@ -33,7 +33,7 @@ test('the bounded ordinary Core fixture lease excludes the separate generational
 test('Admin gets its own per-mode budget without changing other modes',()=>{
  assert.equal(modeTimeout('admin'),300_000);
  assert.equal(modeTimeout('terminal'),120_000);
- assert.equal(modeTimeout('fleet'),60_000);
+ assert.equal(modeTimeout('fleet'),120_000);
  assert.equal(modeTimeout('forms'),120_000);
 });
 test('a missing or unparseable driver result is a closed failed stage',()=>{

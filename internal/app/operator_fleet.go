@@ -15,18 +15,56 @@ func (m *operatorModel) openFleetRow(row int) tea.Cmd {
 	return m.load(nil)
 }
 
-func fleetActionLabel(action string) string {
-	if action == api.OperatorStartAll {
+func fleetActionLabel(action string, autostart bool) string {
+	switch action {
+	case api.OperatorStartAll:
 		return "Start all"
+	case api.OperatorStopAll:
+		return "Stop all"
+	case api.OperatorReload:
+		return "Reload runtime"
+	case api.OperatorSetAutostart:
+		if autostart {
+			return "Automatic startup: on"
+		}
+		return "Automatic startup: off"
+	default:
+		return operatorText(action)
 	}
-	return "Stop all"
+}
+
+// Only the rows that are both advertised by this Core and backed by a current
+// startup value are selectable, so row indexes never drift from the draft.
+func (m operatorModel) fleetBindings() []api.OperatorMutationBinding {
+	if m.fleet == nil {
+		return nil
+	}
+	bindings := make([]api.OperatorMutationBinding, 0, len(m.fleet.MutationBindings))
+	for _, binding := range m.fleet.MutationBindings {
+		switch binding.ActionID {
+		case api.OperatorReload:
+			if !m.fleet.Extended {
+				continue
+			}
+		case api.OperatorSetAutostart:
+			if !m.fleet.Extended || m.fleet.Startup == nil {
+				continue
+			}
+		}
+		bindings = append(bindings, binding)
+	}
+	return bindings
 }
 
 func (m *operatorModel) bindFleetDraft(d *operatorDraft) bool {
-	if m.fleet == nil || !m.fleet.Availability.Available || m.row < 0 || m.row >= len(m.fleet.MutationBindings) {
+	if m.fleet == nil || !m.fleet.Availability.Available {
 		return false
 	}
-	binding := m.fleet.MutationBindings[m.row]
+	bindings := m.fleetBindings()
+	if m.row < 0 || m.row >= len(bindings) {
+		return false
+	}
+	binding := bindings[m.row]
 	if !binding.Availability.Available || binding.ExpectedRevision == nil {
 		return false
 	}
@@ -36,6 +74,14 @@ func (m *operatorModel) bindFleetDraft(d *operatorDraft) bool {
 	d.Expected = *binding.ExpectedRevision
 	d.Generation = m.fleet.Generation
 	d.ModelEpoch = m.fleet.ModelEpoch
+	d.Autostart = nil
+	if binding.ActionID == api.OperatorSetAutostart {
+		if m.fleet.Startup == nil {
+			return false
+		}
+		desired := !m.fleet.Startup.Autostart
+		d.Autostart = &desired
+	}
 	return true
 }
 
@@ -79,8 +125,12 @@ func (m operatorModel) fleetRows() []string {
 		return nil
 	}
 	var rows []string
-	for _, action := range m.fleet.MutationBindings {
-		rows = append(rows, fleetActionLabel(action.ActionID)+" · "+operatorReason(action.Availability))
+	for _, action := range m.fleetBindings() {
+		autostart := false
+		if action.ActionID == api.OperatorSetAutostart && m.fleet.Startup != nil {
+			autostart = m.fleet.Startup.Autostart
+		}
+		rows = append(rows, fleetActionLabel(action.ActionID, autostart)+" · "+operatorReason(action.Availability))
 	}
 	return rows
 }

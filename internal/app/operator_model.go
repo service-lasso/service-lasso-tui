@@ -86,6 +86,7 @@ type operatorDraft struct {
 	SlotIndex, TargetIndex, SourceIndex                                           int
 	RootMode                                                                      string
 	RootHidden, RootProtected                                                     bool
+	Autostart                                                                     *bool
 }
 
 // Drafts are private editor state, not a wire DTO. This closes serialization

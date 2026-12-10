@@ -124,7 +124,7 @@ service-scoped view or Fleet.
 | Audit | Read-only audit rows; `f` cycles status filters; `n` next page. |
 | Logs | `/` opens log search; `f` cycles stream filters; `Enter` applies the literal query; `Esc` retains the previous query; `n` continues only the admitted snapshot. |
 | Removal | `Enter`/`e` opens the retain-data removal preview; type Core's exact phrase to remove; `Esc` declines without executing. Removal requires a stopped, unprotected service without dependents. |
-| Fleet | `A` start all, `Z` stop all, or select a row and press `Enter`/`e`; type Core's exact phrase. Targets are ordered and read back from Core. |
+| Fleet | `A` start all, `Z` stop all, or select a row and press `Enter`/`e`; type Core's exact phrase. Targets are ordered and read back from Core. Against a Core with the extended runtime projection (`actions=extended`) Fleet also lists **Reload runtime** and **Automatic startup: on/off** (previews the opposite of the persisted value); older Cores show only Start all and Stop all. |
 | Recovery | `Enter`/`e` runs the guarded recovery doctor for the selected service after typed confirmation; `n` pages the redacted recovery history. |
 | Security | Read-only actor policy, effective grants and permission catalogue; `r` refreshes; `n` next page. |
 | MCP | Read-only MCP transport, tools and resources; `r` refreshes; `n` next page. |
@@ -215,7 +215,7 @@ run one journey group. See [the local E2E guide](docs/local-e2e.md) and
 [platform setup and evidence](docs/local-e2e-platforms.md). The scripts cover the
 overview/global reads, typed Config/Setup/Declared Actions/Updates/Removal forms,
 setup and lifecycle readback, cancellation, live graph/variables/endpoints/
-health/history/inbox/queue/audit/metadata projections, fleet start/stop and the
+health/history/inbox/queue/audit/metadata projections, fleet start/stop/reload/autostart and the
 recovery doctor, the Admin projections, and managed terminal read-only and input
 journeys.
 

@@ -3,6 +3,11 @@ import path from 'node:path';
 
 const ids = ['z-fleet-dependency', 'a-fleet-dependent'];
 const previousFixtures = new Set(['operator-e2e', 'operator-empty', 'operator-cancel', 'operator-no-cancel', 'operator-parity', 'parity-dependency']);
+// #208 adds a disposable removal fixture. It is absent after a successful
+// POSIX removal and leaves Core's private custody directory in its place;
+// Windows keeps the fixture because removal stays unavailable there.
+const optionalRemovalFixtures = new Set(['operator-removal', '.service-lasso-removed']);
+const custodyDirectory = '.service-lasso-removed';
 
 export async function ownedDirectory(directory) {
   const info = await lstat(directory);
@@ -33,12 +38,17 @@ export async function seedOperatorFleet(backendRoot, connection, privacy, priorF
     const parking = path.join(backendRoot, 'fleet-prior-fixtures');
     await privacy.createPrivateDirectory(parking);
     const entries = await readdir(services);
-    if (entries.length !== previousFixtures.size || entries.some(id => !previousFixtures.has(id))) {
+    const allowed = new Set([...previousFixtures, ...optionalRemovalFixtures]);
+    if (entries.some(id => !allowed.has(id)) || [...previousFixtures].some(id => !entries.includes(id))) {
       throw new Error('Fleet fixture inventory did not match earlier test-owned definitions');
     }
     for (const id of entries) {
       const directory = path.join(services, id);
       await ownedDirectory(directory);
+      if (id === custodyDirectory) {
+        await rename(directory, path.join(parking, 'removed-custody'));
+        continue;
+      }
       const manifest = path.join(directory, 'service.json');
       const file = await lstat(manifest);
       if (!file.isFile() || file.isSymbolicLink() || JSON.parse(await readFile(manifest, 'utf8')).id !== id) {

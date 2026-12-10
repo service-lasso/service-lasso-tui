@@ -17,12 +17,12 @@ func (m operatorModel) operatorHelpView() string {
 	} else {
 		switch m.journey {
 		case "overview":
-			lines = append(lines, "Enter  Inspect selected service", "a  Open lifecycle actions", "A/Z  Start all / Stop all · R  Recovery", "F  Favorites filter")
+			lines = append(lines, "Enter  Inspect selected service", "a  Open lifecycle actions", "L  Reload service · d  Remove service", "A/Z  Start all / Stop all · R  Recovery", "F  Favorites filter")
 			if m.operation == nil {
 				lines = append(lines, "Space  Pause/resume stack refresh")
 			}
 		case "detail":
-			lines = append(lines, "1/2/3  Detail tabs", "a  Lifecycle actions · l  Logs · t  Terminal · R  Recovery")
+			lines = append(lines, "1/2/3  Detail tabs", "a  Lifecycle actions · L  Reload service · d  Remove service", "l  Logs · t  Terminal · R  Recovery")
 			if m.pinnedReleaseRow() {
 				lines = append(lines, "Enter/e  Open pinned release")
 			}

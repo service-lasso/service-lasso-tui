@@ -42,11 +42,11 @@ func(c *Client)operatorExecutionAvailable(ctx context.Context,p OperatorPreview,
    current.Doctor.ExpectedRevision==nil||*current.Doctor.ExpectedRevision!=p.ExpectedRevision||!current.Doctor.Availability.Available{return stale()}
   return nil
  }
- if !operatorEnum(p.ActionID,"service_install","service_configure","service_start","service_stop","service_restart","update_check","update_download"){
+ if !operatorEnum(p.ActionID,"service_install","service_configure","service_start","service_stop","service_restart","service_reload","update_check","update_download"){
   detail,err:=c.OperatorDetail(ctx,p.ServiceID);if err!=nil{return err};if detail.Summary.DefinitionRevision!=p.DefinitionRevision||detail.Summary.Generation!=p.Generation||detail.Summary.ModelEpoch!=p.ModelEpoch{return stale()}
  }
  switch p.ActionID{
- case "service_install","service_configure","service_start","service_stop","service_restart","update_check","update_download":
+ case "service_install","service_configure","service_start","service_stop","service_restart","service_reload","update_check","update_download":
   current,err:=c.OperatorLifecycleAvailability(ctx,p.ServiceID);if err!=nil{return err};if !current.Admits(p){return stale()}
  case "config_patch":
   current,err:=c.OperatorConfigForm(ctx,p.ServiceID);if err!=nil{return err};if current.DefinitionRevision!=p.DefinitionRevision||current.ModelEpoch!=p.ModelEpoch||!current.ValidateOperations(source.ConfigOperations){return stale()}

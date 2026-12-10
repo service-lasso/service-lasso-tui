@@ -108,6 +108,14 @@ func operatorReason(value api.OperatorAvailability) string {
 		return "not configured"
 	case "no_mutation_required":
 		return "already in requested state"
+	case "service_running":
+		return "service running; stop it before removal"
+	case "service_protected":
+		return "protected service"
+	case "service_has_dependents":
+		return "has registered dependents"
+	case "platform_unsupported":
+		return "unsupported on this platform (retained-data custody unavailable)"
 	default:
 		return "unavailable"
 	}
@@ -307,6 +315,9 @@ func (m operatorModel) rowLines() []string {
 		}
 	case "removal":
 		if m.removal != nil {
+			if !m.removal.Availability.Available {
+				rows = append(rows, "Removal unavailable: "+operatorReason(m.removal.Availability))
+			}
 			for _, r := range m.removal.Categories {
 				rows = append(rows, r.Code+": "+r.Disposition)
 			}

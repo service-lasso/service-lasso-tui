@@ -362,7 +362,10 @@ export async function run(options){
           }
         }
         if (mode === 'fleet' && result.status === 'passed') fleetFixture = undefined;
-        if(mode==='forms' && result.status==='passed' && (await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');
+        if(mode==='forms' && result.status==='passed') {
+          if((await readFile(path.join(backendOutput,'services','operator-e2e','setup-marker.txt'),'utf8'))!=='operator-e2e') throw new Error('setup operation output missing');
+          if(process.platform!=='win32' && (await readFile(path.join(backendOutput,'services','operator-e2e','reload-marker.txt'),'utf8'))!=='operator-e2e-reload\n') throw new Error('reload operation output missing');
+        }
         if (cancelFixture && result.status === 'passed') cancelFixture.verify();
       } finally {
         if (generational) {

@@ -926,7 +926,7 @@ def main():
             seeded = request_json('/api/services/operator-e2e/config', method='PUT',
                                   body={'content': changed_content, 'actor': 'config-history-e2e',
                                         'reason': 'seed config history'})
-            if not seeded.get('ok'):
+            if not isinstance(seeded, dict) or seeded.get('serviceId') != 'operator-e2e' or not seeded.get('hash'):
                 raise RuntimeError('config history fixture save was not accepted')
             backups_before_restore = request_json('/api/operator/v2/services/operator-e2e/config/backups')['data']
             backup = next((row for row in backups_before_restore['revisions']

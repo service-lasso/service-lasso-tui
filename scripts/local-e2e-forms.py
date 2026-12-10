@@ -438,57 +438,36 @@ def main():
         stage = 'select cancellation fixture'
         wait(lambda: 'operator-cancel' in text() and 'RUN UPTIME' in text())
         select_service('operator-cancel', from_overview=True)
-        stage = 'cancellation requested'
-        journey(10, 'update-form', 'mode: notify')
-        resource = submit('update_download')
-        # Core's mutation coordination keeps a cancel POST behind a running
-        # guarded execute. Cancel while the execute's own preflight read is
-        # still held: the durable operation is active and cancellable, then the
-        # aborted preflight settles the operation as cancelled.
-        wait(lambda: get_document('/fixture/ready')['preflightHeld'])
-        running = get_document(resource)['data']['operation']
-        if running['outcome'] is not None or not running['cancellationSupported']:
-            raise RuntimeError('Active cancellation was not advertised')
-        before = cancellation_count()
-        offset = len(decoded)
-        key(b'c')
-        wait(lambda: 'Cancel operation?' in frame(offset))
-        if cancellation_count() != before:
-            raise RuntimeError('Cancellation dispatched before confirmation')
-        key(b'y')
-        wait(lambda: 'Cancellation requested' in frame(offset))
-        wait(lambda: 'update_download cancelled/' in frame(offset), 20)
-        operation = get_document(resource)['data']['operation']
-        if operation['outcome'] != 'cancelled' or operation['status'] != 'cancelled' or cancellation_count() != before + 1:
-            raise RuntimeError('Cancellation readback or request count mismatch')
-        if cancellation_audit(operation['operationId']) != ['operator_requested']:
-            raise RuntimeError('Cancellation audit does not match observed operation')
-        checks.append({'journey': 'cancel', 'result': 'requested', 'outcome': 'cancelled', 'cancelPosts': 1, 'auditVerified': True})
-        key(b'x')
-
-        stage = 'cancellation too late'
-        journey(10, 'update-form', 'mode: notify')
-        resource = submit('update_download')
-        wait(lambda: get_document('/fixture/ready')['downloadsStarted'] == 1)
-        running = get_document(resource)['data']['operation']
-        if running['outcome'] is not None or not running['cancellationSupported']:
-            raise RuntimeError('Active cancellation was not advertised')
-        before = cancellation_count()
-        offset = len(decoded)
-        key(b'c')
-        wait(lambda: 'Cancel operation?' in frame(offset))
-        if cancellation_count() != before:
-            raise RuntimeError('Cancellation dispatched before confirmation')
-        key(b'y')
-        wait(lambda: 'Cancellation too_late' in frame(offset), 20)
-        wait(lambda: 'update_download succeeded/' in frame(offset), 20)
-        operation = get_document(resource)['data']['operation']
-        if operation['outcome'] != 'succeeded' or operation['status'] != 'succeeded' or cancellation_count() != before + 1:
-            raise RuntimeError('Cancellation readback or request count mismatch')
-        if cancellation_audit(operation['operationId']) != ['too_late']:
-            raise RuntimeError('Cancellation audit does not match observed operation')
-        checks.append({'journey': 'cancel', 'result': 'too_late', 'outcome': 'succeeded', 'cancelPosts': 1, 'auditVerified': True})
-        key(b'x')
+        # The fixture holds the release archive mid-transfer. Core acknowledges
+        # a cancel POST during a running guarded execute (#2109), so the first
+        # cancel aborts the held download and settles the operation cancelled;
+        # the second cancel arrives after the held download completes, so it is
+        # admitted too late and the operation succeeds.
+        for number, (result, outcome) in enumerate([('requested', 'cancelled'), ('too_late', 'succeeded')], 1):
+            stage = 'cancellation ' + result
+            journey(10, 'update-form', 'mode: notify')
+            resource = submit('update_download')
+            wait(lambda: get_document('/fixture/ready')['downloadsStarted'] == number)
+            running = get_document(resource)['data']['operation']
+            if running['outcome'] is not None or not running['cancellationSupported']:
+                raise RuntimeError('Active cancellation was not advertised')
+            before = cancellation_count()
+            offset = len(decoded)
+            key(b'c')
+            wait(lambda: 'Cancel operation?' in frame(offset))
+            if cancellation_count() != before:
+                raise RuntimeError('Cancellation dispatched before confirmation')
+            key(b'y')
+            wait(lambda: 'Cancellation ' + result in frame(offset))
+            wait(lambda: 'update_download ' + outcome + '/' in frame(offset), 20)
+            operation = get_document(resource)['data']['operation']
+            if operation['outcome'] != outcome or operation['status'] != outcome or cancellation_count() != before + 1:
+                raise RuntimeError('Cancellation readback or request count mismatch')
+            audit_reason = 'operator_requested' if result == 'requested' else result
+            if cancellation_audit(operation['operationId']) != [audit_reason]:
+                raise RuntimeError('Cancellation audit does not match observed operation')
+            checks.append({'journey': 'cancel', 'result': result, 'outcome': outcome, 'cancelPosts': 1, 'auditVerified': True})
+            key(b'x')
 
         stage = 'cancellation not advertised'
         select_service('operator-no-cancel')

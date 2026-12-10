@@ -332,7 +332,7 @@ export async function run(options){
         let driverFailure;
         try {
           await runCommand(terminalArgs, {cwd:repo,
-            env:generational?.launcherToken ? {...env,TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken} : env,
+            env:{...env,...(mode==='v2'?{TUI_E2E_REGISTER:'1'}:{}),...(generational?.launcherToken?{TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken}:{})},
             timeout:modeTimeout(mode),log:path.join(output,`${mode}.private.log`)});
         } catch (error) {/* Read the closed stage result; no raw output enters public summary. */driverFailure=error;}
         let verifyFailure;

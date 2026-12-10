@@ -166,6 +166,11 @@ type operatorModel struct {
 	instances                                 operatorPageState[api.OperatorInstanceRow]
 	catalogInstall                            *operatorCatalogInstall
 	catalogInstallOperationID                 string
+	register                                  *api.OperatorRegisterAvailability
+	registerStale                             bool
+	registerUnsupported                       bool
+	registerForm                              *operatorRegisterForm
+	registerOperationID                       string
 	detail                                    *api.OperatorDetail
 	metadata                                  map[operatorMetaKey]operatorMetaObservation
 	metadataCurrent                           map[string]operatorMetaObservation
@@ -279,6 +284,7 @@ func (m *operatorModel) invalidate() {
 	m.updates = nil
 	m.removal = nil
 	m.catalogInstall = nil
+	m.registerForm = nil
 }
 func (m operatorModel) ticket() operatorTicket {
 	return operatorTicket{m.epoch, m.selection, m.request, m.service, m.journey, m.filter(), m.readSearch(), m.binding}
@@ -400,6 +406,8 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 			data, err = client.OperatorCatalog(ctx, savedCursor)
 		case "instances":
 			data, err = client.OperatorInstances(ctx, savedCursor)
+		case "register":
+			data, err = client.OperatorRegisterAvailability(ctx)
 		default:
 			err = &api.OperatorPublicError{Code: "unsupported_capability"}
 		}
@@ -482,6 +490,10 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		return m.catalog.append(value, msg.Cursor, func(r api.OperatorCatalogRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorInstanceRow]:
 		return m.instances.append(value, msg.Cursor, func(r api.OperatorInstanceRow) string { return r.ID })
+	case api.OperatorRegisterAvailability:
+		m.register = &value
+		m.registerStale = false
+		m.registerUnsupported = false
 	case api.OperatorDetail:
 		m.detail = &value
 	case api.OperatorMeta:

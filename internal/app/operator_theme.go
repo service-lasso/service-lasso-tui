@@ -200,6 +200,8 @@ func operatorViewLabel(name string) string {
 		return "Secrets Broker"
 	case "catalog":
 		return "Catalog"
+	case "register":
+		return "Register"
 	case "instances":
 		return "Instances"
 	}

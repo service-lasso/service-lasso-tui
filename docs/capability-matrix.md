@@ -24,6 +24,7 @@ native-owner or release-qualification track.
 | Setup/declared actions | Declaration-bound input and family revision; full flat schema table preserving recursive union/object/array/enum semantics, original Unicode payload scalars and finite draft budgets. |
 | Updates/removal | Explicit check/download/install controls with exact family tokens; removal retains data and never invents dependent/member authority. |
 | Health/history/inbox/queue/audit/logs | Closed kind/status tuples and typed paged data; stable snapshot/source/expiry/cursor/row identity; explicit stale/error states; safe control rendering. Inbox/queue actions retain source revision and exact context. |
+| Register | Availability plus the public release allowlist; exact tag, 40-hex commit and 64-hex manifest bounds; server-resolved preview target; typed confirmation; one execute with durable operation readback; Installed and Services refresh; unsupported-Core and malformed-selection states. |
 | Metadata | Dedicated GET/CAS favorite/layout; omission preserves the other field, explicit null layout reset; fresh read after publication. |
 | Operation restoration | Exact saved2 four keys/original canonical-v1 digest, readonly own-ID readback and authoritative root/action before proposed3; exact old bytes/context guards; no lost-ID guessing/replay. |
 | Keyboard/rendering | Request/selection/draft/mutation identities, readonly navigation during uncertainty, grapheme editing including CRLF, cell/viewport bounds and escaped rendering without value copyback. |

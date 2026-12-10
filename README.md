@@ -21,7 +21,7 @@ Source and future release builds also support `--version`.
 `--theme default|light|high-contrast` selects the operator palette; `NO_COLOR`
 always forces monochrome.
 
-On develop, the palette also opens read-only Secrets Broker, Catalog and
+On develop, the palette also opens read-only Secrets Broker, Catalog, Register and
 Instances views. Secrets Broker lists managed references, providers,
 namespaces, status and consuming services; it never requests or renders a secret
 value. Catalog lists approved packages and their installed state. Select a
@@ -29,6 +29,12 @@ package and press Enter to read availability, review the release, source,
 target service and archive SHA-256, then type the exact displayed phrase to
 execute once. Declining with Esc sends no execute; a confirmed install tracks
 Core's durable operation and refreshes Catalog and Installed after it settles.
+Register lists Core's approved release repositories. Select a repository, enter
+the tag, expected 40-hex commit and 64-hex manifest SHA-256, then preview the
+resolved target service. Type the exact displayed phrase to execute once;
+declining with Esc sends no execute. A successful registration tracks Core's
+durable operation and refreshes Installed and Services. A Core without the
+registration routes reports that registration is unsupported.
 Instances lists local runtimes; selecting one switches the session only when an
 existing connection profile names that same loopback origin, and the switch uses
 that profile's own credential. A selectable row names the profile it will use.

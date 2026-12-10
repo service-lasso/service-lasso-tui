@@ -87,12 +87,16 @@ try:
     wait_for(lambda: 'Install this release for @tui?' in text())
     assert 'Current ' + args.current in text()
     assert 'New ' + args.candidate in text()
+    phrase = 'install @tui ' + args.candidate
+    assert 'Phrase: ' + phrase in text()
     args.output.mkdir(mode=0o700, parents=True, exist_ok=True)
     (args.output / 'confirmation.txt').write_text(text())
     if args.action == 'cancel':
         os.write(master, b'\x1b')
         wait_for(lambda: 'Check new releases' in text())
     else:
+        os.write(master, phrase.encode())
+        wait_for(lambda: ('Confirmation: ' + phrase) in text())
         os.write(master, b'\r')
         wait_for(lambda: 'Installed ' + args.candidate in text(), 130)
         assert 'next client launch' in text()

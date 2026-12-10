@@ -55,7 +55,11 @@ service-lasso-tui --api http://127.0.0.1:17883
 go run ./cmd/service-lasso-tui --api http://127.0.0.1:17883
 ```
 
-The TUI speaks only Core's operator/v2 contract. The command-line flags are:
+The TUI speaks only Core's operator/v2 contract. The pinned-release check and
+install for `@tui`/`@cli` use Core's `/api/services/<id>/pinned-release` routes;
+installing a candidate requires typing the exact phrase
+`install <service> <candidateTag>` (for example `install @tui 2026.12.10-59b1a9b`).
+The command-line flags are:
 
 | Flag | Meaning |
 |---|---|

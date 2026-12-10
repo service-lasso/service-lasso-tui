@@ -551,7 +551,7 @@ func (m operatorModel) configRestoreLines() []string {
 		"  Expires: " + plan.ExpiresAt,
 	}
 	if plan.Confirmation.PhraseKey != nil {
-		lines = append(lines, "Confirmation phrase: "+*plan.Confirmation.PhraseKey)
+		lines = append(lines, "Confirmation phrase: "+operatorText(*plan.Confirmation.PhraseKey))
 	}
 	lines = append(lines, "Type the exact phrase to confirm · Enter executes · Esc declines (no execute)")
 	if restore.Text != "" {

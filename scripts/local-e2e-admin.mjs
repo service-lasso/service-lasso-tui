@@ -5,7 +5,7 @@ import path from 'node:path';
 import { ownedDirectory } from './local-e2e-fleet.mjs';
 
 const securityRoute = '/api/operator/v2/security';
-const projections = ['security', 'mcp', 'network', 'installed', 'routes'];
+const projections = ['security', 'mcp', 'network', 'installed', 'routes', 'telemetry'];
 const securityPrivacyCanary = 'SECURITY-E2E-PRIVATE-IDENTITY';
 const servicePrivacyCanary = 'ADMIN-E2E-PRIVATE-SERVICE-VALUE';
 const ingress = Object.freeze({

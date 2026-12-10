@@ -1,7 +1,7 @@
 # SPEC-190 Read-only Admin screens
 
 TUI #190 covers Security, MCP, Network, Installed and Routes via Core's Admin
-projections from Core PR #2096. Telemetry remains a separate part of #190.
+projections from Core PR #2096, plus Telemetry from Core PR #2097.
 
 - SEC-1. Read the authenticated, bounded `GET /api/operator/v2/security`
   projection. Check the closed policy, current actor, group, permission and
@@ -21,6 +21,20 @@ projections from Core PR #2096. Telemetry remains a separate part of #190.
   retaining credentials or private material.
 
 Security is read-only. Core owns authentication, authorization and policy.
+
+- TEL-1. Read the authenticated, bounded `GET /api/operator/v2/telemetry`
+  projection from Core PR #2097. Check the closed exporter, API summary,
+  status-class and latency-bucket row shapes. Render exporter and
+  continuous-export status, retained/dropped/observed counters, and the status
+  and latency buckets. Never use collector endpoints, header values, request or
+  trace identifiers, route strings, attributes or raw errors.
+- TEL-2. Apply SEC-2 navigation, paging and failure behavior to Telemetry. An
+  older Core without the route stays unavailable.
+- TEL-3. Unit tests cover the closed wire rows, rendering, keyboard paging,
+  expiry and safe failure messages. The source-built `admin` E2E suite
+  navigates Telemetry at 120×32 and 80×24 against the exact landed Core
+  revision, observes real exporter, summary, status and latency rows, and
+  checks that no private telemetry material enters the terminal.
 
 - ADM-1. Read the bounded `GET /api/operator/v2/{mcp,network,installed,routes}`
   projections. Render Core's MCP status and capability inventory, endpoint

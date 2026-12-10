@@ -1,4 +1,4 @@
-"""Read the five Admin projections on POSIX PTYs and Windows ConPTY."""
+"""Read the six Admin projections on POSIX PTYs and Windows ConPTY."""
 
 SECURITY_PATH = '/api/operator/v2/security'
 PRIVATE_CANARIES = ('security-e2e-private-identity', 'admin-e2e-private-service-value',
@@ -40,6 +40,7 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
         ('Network', ('admin-e2e: Admin Web (web)', 'port=18387')),
         ('Installed', ('admin-e2e: Admin E2E [service]', '4.5.6', 'not installed')),
         ('Routes', ('admin-e2e: Admin Web (web)', 'traefik port=18387', '[intent]')),
+        ('Telemetry', ('Exporter:', 'API requests:', 'HTTP 2xx:', 'Latency ')),
     ]
     for title, markers in journeys:
         enter(title)

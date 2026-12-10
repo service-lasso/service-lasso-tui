@@ -107,6 +107,8 @@ func (m operatorModel) pageSelectionExpired(now time.Time) bool {
 		expiry = m.installed.Expiry
 	case "routes":
 		expiry = m.routes.Expiry
+	case "telemetry":
+		expiry = m.telemetry.Expiry
 	}
 	return operatorSnapshotExpired(expiry, now)
 }

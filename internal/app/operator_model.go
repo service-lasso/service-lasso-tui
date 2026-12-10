@@ -159,6 +159,7 @@ type operatorModel struct {
 	network                                   operatorPageState[api.OperatorNetworkRow]
 	installed                                 operatorPageState[api.OperatorInstalledRow]
 	routes                                    operatorPageState[api.OperatorRoutesRow]
+	telemetry                                 operatorPageState[api.OperatorTelemetryRow]
 	detail                                    *api.OperatorDetail
 	metadata                                  map[operatorMetaKey]operatorMetaObservation
 	metadataCurrent                           map[string]operatorMetaObservation
@@ -384,6 +385,8 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 			data, err = client.OperatorInstalled(ctx, savedCursor)
 		case "routes":
 			data, err = client.OperatorRoutes(ctx, savedCursor)
+		case "telemetry":
+			data, err = client.OperatorTelemetry(ctx, savedCursor)
 		default:
 			err = &api.OperatorPublicError{Code: "unsupported_capability"}
 		}
@@ -458,6 +461,8 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		return m.installed.append(value, msg.Cursor, func(r api.OperatorInstalledRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorRoutesRow]:
 		return m.routes.append(value, msg.Cursor, func(r api.OperatorRoutesRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorTelemetryRow]:
+		return m.telemetry.append(value, msg.Cursor, func(r api.OperatorTelemetryRow) string { return r.RowID })
 	case api.OperatorDetail:
 		m.detail = &value
 	case api.OperatorMeta:

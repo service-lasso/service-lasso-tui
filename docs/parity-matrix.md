@@ -81,7 +81,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | History | Done | Done; source E2E renders history rows | Missing; follow-up | v2 `history` | Core #2065, TUI #159 |
 | Inbox, queue, audit | Done | Done; source E2E renders rows from each route | Done: bounded `operator inbox`, `queue`, `audit` reads with filters and cursors | v2 `inbox`, `queue`, `audit` | Core #2065, TUI #159; CLI #93 |
 | Logs: read, search, stream | Done | Done (`l`, `/`, `f`, `n`) | Partial: bounded `operator logs` pages, search, stream selection and cursor; no continuous tail | v2 `logs` (real, `service:diagnose`) | `operator_logs_view.go`, `operator_log_search.go`, `docs/operator-log-search.md`; CLI [#93](https://github.com/service-lasso/service-lasso-cli/issues/93) |
-| Telemetry, metrics | Done | Partial (Stack tiles only) | Missing | v1 `/api/telemetry`, `/api/metrics` | TUI [#190](https://github.com/service-lasso/service-lasso-tui/issues/190); Core #1973 |
+| Telemetry, metrics | Done | Read-only runtime exporter status, request counters and status/latency buckets; Stack tiles retained | Missing | v2 `telemetry`; v1 `/api/telemetry`, `/api/metrics` | Admin E2E covers exporter, summary, status and latency rows. TUI [#190](https://github.com/service-lasso/service-lasso-tui/issues/190); Core #1973/#2097 |
 | Security | Done | Read-only policy, current actor grants and permission catalogue | Missing | v2 `security` | Admin E2E covers rows, continuation, actor binding and denied reads. TUI #190, Core #2096 |
 | MCP | Done | Read-only operating status and capability inventory | Missing | v2 `mcp` | Admin E2E covers transport status and a real tool row. TUI #190, Core #2096 |
 | Network | Done | Read-only endpoint configuration and observed allocation | Missing | v2 `network` | Admin E2E covers a declared network endpoint. TUI #190, Core #2096 |
@@ -150,8 +150,7 @@ separately confirmed start-all.
 
 1. **CLI follow-up** covers variables, endpoints, health history and service history reads, plus guided typed-form and removal execution.
 2. **TUI appearance** covers themes and high contrast [#188](https://github.com/service-lasso/service-lasso-tui/issues/188).
-3. **Admin Telemetry** remains open [#190](https://github.com/service-lasso/service-lasso-tui/issues/190).
-4. **Later parity** covers read-only Secrets Broker, catalog install and the instance picker [#192](https://github.com/service-lasso/service-lasso-tui/issues/192).
+3. **Later parity** covers read-only Secrets Broker, catalog install and the instance picker [#192](https://github.com/service-lasso/service-lasso-tui/issues/192).
 
 ## Out of scope for the TUI
 

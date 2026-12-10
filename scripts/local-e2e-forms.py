@@ -599,6 +599,58 @@ def main():
         checks.append({'journey': 'fleet-start', 'declinedRefused': True, 'staleRefused': True,
                        'runtimeScope': True, 'orderedStarts': True, 'oneExecute': True})
 
+        stage = 'fleet autostart'
+        startup_before = get_document('/api/runtime/settings/startup')['startup']['autostart']
+        for _ in range(3):
+            key(b'\x1b[B')
+        redraw_with('Automatic startup:')
+        phrase = open_preview('runtime_set_autostart')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('runtime_set_autostart', [], 'runtime', offset)
+        wait(lambda: get_document('/api/runtime/settings/startup')['startup']['autostart'] != startup_before)
+        startup_toggled = get_document('/api/runtime/settings/startup')['startup']['autostart']
+        if startup_toggled == startup_before:
+            raise RuntimeError('Autostart toggle did not change the persisted startup setting')
+        redraw_with('Automatic startup: ' + ('on' if startup_toggled else 'off'))
+        key(b'x')
+        key(b'\x1b[H')
+        for _ in range(3):
+            key(b'\x1b[B')
+        phrase = open_preview('runtime_set_autostart')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('runtime_set_autostart', [], 'runtime', offset)
+        wait(lambda: get_document('/api/runtime/settings/startup')['startup']['autostart'] == startup_before)
+        redraw_with('Automatic startup: ' + ('on' if startup_before else 'off'))
+        if execute_count() != original_executes + 3:
+            raise RuntimeError('Autostart toggles did not dispatch exactly once each')
+        checks.append({'journey': 'fleet-autostart', 'toggled': True, 'restored': True,
+                       'freshStartupReadback': True, 'oneExecuteEach': True})
+
+        stage = 'fleet reload'
+        key(b'x')
+        key(b'\x1b[H')
+        for _ in range(2):
+            key(b'\x1b[B')
+        phrase = open_preview('runtime_reload')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('runtime_reload', list(reversed(dependencies)), 'runtime', offset)
+        wait(lambda: check_state('yes'))
+        if os.name != 'nt':
+            after_reload = args.fleet_order.read_text().splitlines()
+            if after_reload[:len(want_start)] != want_start or not any(line.startswith('stop:') for line in after_reload):
+                raise RuntimeError('Reload did not restart the running fleet')
+        if execute_count() != original_executes + 4:
+            raise RuntimeError('Reload did not dispatch exactly once')
+        checks.append({'journey': 'fleet-reload', 'operationSucceeded': True, 'servicesRunning': True,
+                       'runtimeRestarted': True, 'oneExecute': True})
+        # Reload restarts the fixture processes, so reset their private order log
+        # before asserting the later stop sequence.
+        if os.name != 'nt':
+            args.fleet_order.write_text('')
+
         stage = 'fleet stop'
         key(b'x')
         viewport = (80, 24)
@@ -611,8 +663,8 @@ def main():
         wait(lambda: check_state('no'))
         if os.name != 'nt':
             want_stop = ['stop:' + service for service in reversed(dependencies)]
-            wait(lambda: args.fleet_order.read_text().splitlines() == want_start + want_stop)
-        if execute_count() != original_executes + 2:
+            wait(lambda: args.fleet_order.read_text().splitlines() == want_stop)
+        if execute_count() != original_executes + 5:
             raise RuntimeError('Stop all did not dispatch exactly once')
 
         stage = 'fleet retained readback'
@@ -624,7 +676,7 @@ def main():
         launch_terminal()
         viewport = (120, 32)
         wait(lambda: 'Operation ' + stop_id + ' runtime_stop_all succeeded/' in frame(offset))
-        if execute_count() != original_executes + 2:
+        if execute_count() != original_executes + 5:
             raise RuntimeError('Reconnecting replayed a fleet operation')
         checks.append({'journey': 'fleet-stop', 'runtimeScope': True, 'reverseTargets': True,
                        'processesStopped': True, 'freshTerminalReadback': True, 'noReplay': True})
@@ -649,7 +701,7 @@ def main():
         redraw_with('doctor · succeeded · 1 steps, 0 failed')
         history = get_document('/api/operator/v2/services/a-fleet-dependent/recovery')['data']['history']['rows']
         if (args.fleet_doctor.read_text().splitlines() != ['ran'] or history[0]['kind'] != 'doctor'
-                or history[0]['stepCount'] != 1 or execute_count() != original_executes + 3
+                or history[0]['stepCount'] != 1 or execute_count() != original_executes + 6
                 or 'FLEET_DOCTOR_PRIVATE_CANARY' in text()):
             raise RuntimeError('Doctor did not report exactly one redacted Core result')
         checks.append({'journey': 'doctor', 'actualProcess': True, 'redactedHistory': True,

@@ -247,6 +247,23 @@ See [the keyboard search guide](docs/operator-log-search.md) for v2 log search a
 [operator metadata](docs/operator-metadata.md) for the metadata cache, local
 favorites filtering and graph layout labels.
 
+## Fleet runtime actions
+
+Open Fleet with `A` (Start all) or `Z` (Stop all), or use `:` and the command
+palette. Every fleet row uses the same guarded flow: read the current runtime
+availability, preview the exact targets, type the Core-issued confirmation
+phrase, execute once with an idempotency key, then show the durable operation
+readback. A displayed screen is never treated as proof of success.
+
+Against a Core that supports the extended runtime projection (operator v2
+`actions=extended`), Fleet also lists **Reload runtime** (`runtime_reload`) and
+**Automatic startup: on/off** (`runtime_set_autostart`). The automatic startup
+row previews the opposite of the current persisted value and refreshes the
+availability projection after the operation settles. Against older Cores the
+TUI retries the unchanged default projection once and shows only Start all and
+Stop all. Unavailable and permission-denied rows remain visible with their
+reason, and the same typed-confirmation and readback rules apply to all rows.
+
 ### Interactive connection and login
 
 Run `service-lasso-tui --connect` in a terminal to choose a runtime without an

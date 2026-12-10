@@ -529,24 +529,37 @@ def main():
 
     def seed_instances(rows):
         registry_path = args.observations.parent / 'registry' / 'instances.json'
-        deadline = time.monotonic() + 10
-        while True:
-            try:
-                registry = json.loads(registry_path.read_text())
-                break
-            except (OSError, ValueError):
-                if time.monotonic() >= deadline:
-                    raise RuntimeError('Core instance registry unavailable')
-                time.sleep(.05)
-        if not registry.get('instances'):
-            raise RuntimeError('Core instance registry has no owned template')
-        template = registry['instances'][0]
+        try:
+            registry = json.loads(registry_path.read_text())
+        except (OSError, ValueError):
+            registry = {'instances': []}
+        backend_root = args.observations.parent
         now = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
         for instance_id, url in rows:
-            registry['instances'] = [row for row in registry['instances'] if row.get('instanceId') != instance_id]
-            registry['instances'].append({**template, 'instanceId': instance_id, 'apiUrl': url,
-                                          'apiPort': int(url.rsplit(':', 1)[1]), 'status': 'active',
-                                          'startedAt': now, 'heartbeatAt': now})
+            registry['instances'] = [row for row in registry.get('instances', [])
+                                     if row.get('instanceId') != instance_id]
+            registry['instances'].append({
+                'instanceId': instance_id,
+                'generationId': 'shipped-generation-' + instance_id,
+                'servicesRoot': str(backend_root / 'services'),
+                'workspaceRoot': str(backend_root / 'workspace'),
+                'runtimeRoot': str(backend_root),
+                'pid': os.getpid(),
+                'apiPort': int(url.rsplit(':', 1)[1]),
+                'apiUrl': url,
+                'advertisedUrls': [url],
+                'startedAt': now,
+                'updatedAt': now,
+                'heartbeatAt': now,
+                'leaseTtlMs': 45000,
+                'leaseExpiresAt': now,
+                'version': 'shipped-fixture',
+                'phase': 'stopped',
+                'source': {'branch': None, 'commit': None},
+                'status': 'stale',
+                'statusReason': 'stopped',
+                'staleReason': 'stopped',
+            })
         registry_path.write_text(json.dumps(registry, indent=2) + '\n')
 
     def seed_secrets_broker():

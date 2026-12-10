@@ -18,6 +18,8 @@ import urllib.request
 
 from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
 
+# ConPTY on hosted Windows runners renders noticeably slower than POSIX PTYs.
+TEXT_SECONDS = 30 if os.name == 'nt' else 12
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
 FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=true'),
          ('setup', 8, 'setup-form', 'write-marker'),
@@ -248,7 +250,16 @@ def main():
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
 
-    def redraw_with(*markers):
+    def observed(predicate, seconds):
+        # Non-failing wait: the caller decides how to recover before asserting.
+        until = time.monotonic() + seconds
+        while time.monotonic() < until and poll() is None:
+            pump()
+            if predicate():
+                return True
+        return predicate()
+
+    def redraw_with(*markers, seconds=12):
         # The terminal may omit an unchanged row in an incremental render.
         # Resize and examine only bytes emitted by this complete frame.
         offset = len(decoded)
@@ -263,7 +274,7 @@ def main():
             view = frame()
             return all(marker in view for marker in markers)
 
-        wait(visible)
+        wait(visible, seconds)
         return frame()
 
     def run_admin():
@@ -747,11 +758,17 @@ def main():
             previews, grants = routes(service, 'input/preview'), routes(service, 'input/enable', success=False)
             offset = len(decoded)
             key(b'\x1bOQ')
-            wait(lambda: routes(service, 'input/preview') == previews + 1 and 'Confirm terminal input' in frame(offset))
+            wait(lambda: routes(service, 'input/preview') == previews + 1, TEXT_SECONDS)
+            # ConPTY can coalesce or skip the incremental rows that carry the
+            # prompt. Force one complete frame and match within it instead.
+            if not observed(lambda: 'Confirm terminal input' in frame(offset), 3):
+                redraw_with('Confirm terminal input', seconds=TEXT_SECONDS)
             if routes(service, 'input/enable', success=False) != grants:
                 raise RuntimeError('Terminal input enabled before separate confirmation')
             key(b'\r')
-            wait(lambda: routes(service, 'input/enable') == grants + 1 and 'Input enabled' in frame(offset))
+            wait(lambda: routes(service, 'input/enable') == grants + 1, TEXT_SECONDS)
+            if not observed(lambda: 'Input enabled' in frame(offset), 3):
+                redraw_with('Input enabled', seconds=TEXT_SECONDS)
 
         def detach(service, running):
             before = routes(service, 'detach')
@@ -1174,7 +1191,8 @@ def main():
             verify_terminal_local_state()
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
-        if args.mode not in ('terminal', 'admin'):
+        if args.mode != 'admin':
+            # Terminal mode keeps the redacted tail too; the raw capture stays private.
             screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
                                  text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
     finally:

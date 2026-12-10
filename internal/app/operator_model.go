@@ -115,6 +115,7 @@ type operatorModel struct {
 	discovery                                 *api.OperatorDiscovery
 	binding                                   api.OperatorContext
 	service, journey                          string
+	pendingLifecycleAction                    string
 	detailTab                                 int
 	helpOpen                                  bool
 	palette                                   *operatorPalette

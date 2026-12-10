@@ -24,11 +24,17 @@ test('form fixture is declared only in an owned root and prepared by canonical C
     const result = await seedOperatorForms(root, {url: `http://127.0.0.1:${server.address().port}`, token: 'controlled-fixture'}, privacy);
     const manifest = JSON.parse(await readFile(path.join(root, 'services', result.serviceId, 'service.json')));
     assert.equal(manifest.id, 'operator-e2e');
-    assert.deepEqual(created,[path.join(root,'services','operator-e2e'),path.join(root,'services','operator-empty')]);
+    assert.deepEqual(created,[path.join(root,'services','operator-e2e'),path.join(root,'services','operator-empty'),path.join(root,'services','operator-removal')]);
     assert.equal(manifest.setup.steps['write-marker'].executable, process.execPath);
+    assert.equal(manifest.actions.reload.requiredState, 'running');
+    assert.equal(manifest.actions.reload.requiresConfirmation, true);
     assert.equal(manifest.updates.enabled, false);
+    const removal = JSON.parse(await readFile(path.join(root, 'services', 'operator-removal', 'service.json')));
+    assert.equal(removal.id, 'operator-removal');
     assert.deepEqual(requests.map(row => [row.method, row.path]), [
       ['POST', '/api/services/operator-e2e/install'], ['POST', '/api/services/operator-e2e/config'],
+      ['POST', '/api/services/operator-removal/install'], ['POST', '/api/services/operator-removal/config'],
+      ['POST', '/api/services/operator-removal/start'], ['POST', '/api/services/operator-removal/stop'],
     ]);
     assert.ok(requests.every(row => row.token === 'controlled-fixture'));
     await assert.rejects(readFile(result.marker), {code: 'ENOENT'});

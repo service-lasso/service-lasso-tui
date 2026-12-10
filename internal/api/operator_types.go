@@ -21,7 +21,7 @@ func (a OperatorAvailability) Valid() bool {
 	if a.Available { return a.Supported && a.ReasonCode == nil }
 	if a.ReasonCode == nil { return false }
 	if !a.Supported { return *a.ReasonCode == "unsupported_capability" }
-	return operatorEnum(*a.ReasonCode,"authentication_required","permission_denied","confirmation_required","binding_stale","revision_conflict","source_unavailable","source_corrupt","dependency_blocked","ownership_unknown","storage_unavailable","no_mutation_required","not_configured")
+	return operatorEnum(*a.ReasonCode,"authentication_required","permission_denied","confirmation_required","binding_stale","revision_conflict","source_unavailable","source_corrupt","dependency_blocked","ownership_unknown","storage_unavailable","no_mutation_required","not_configured","service_running","service_protected","service_has_dependents","platform_unsupported")
 }
 type OperatorLifecycleAvailability struct {
 	ServiceID string `json:"serviceId"`
@@ -44,7 +44,7 @@ type OperatorCapability struct {
 var OperatorScopes = []string{"service-lasso:read","service-lasso:logs:read","service-lasso:audit:read","service-lasso:lifecycle:write","service-lasso:config:write","service-lasso:update:write","service-lasso:runtime:admin"}
 var OperatorJourneys = []string{"overview","detail","graph","variables","endpoints","lifecycle","config","setup","declared_actions","updates","health_history","inbox","queue","audit","logs"}
 var OperatorCapabilityIDs = []string{"read_overview","read_detail","read_graph","read_variables","read_endpoints","read_health_history","read_inbox","read_queue","read_audit","read_logs","config_patch","setup_step_run","declared_action_run","update_check","update_download","update_install","service_start","service_stop","service_restart","service_install","service_configure","service_remove_retain_data","inbox_mark_read","inbox_set_visibility","queue_acknowledge","queue_defer","queue_plan_execute","service_meta_read","service_meta_patch","service_reload",OperatorStartAll,OperatorStopAll,OperatorDoctor}
-var OperatorEffects = []string{"install_runtime","materialize_config","start_runtime","stop_runtime","restart_runtime","check_update","download_update","install_update","run_setup","run_declared_action","acknowledge_queue","mark_inbox_read","change_visibility","update_metadata","detach_registration","remove_eligible_artifact","retain_data","retain_recovery","run_recovery_doctor"}
+var OperatorEffects = []string{"install_runtime","materialize_config","start_runtime","stop_runtime","restart_runtime","reload_runtime","check_update","download_update","install_update","run_setup","run_declared_action","acknowledge_queue","mark_inbox_read","change_visibility","update_metadata","detach_registration","remove_eligible_artifact","retain_data","retain_recovery","run_recovery_doctor"}
 type OperatorLimits struct {
 	RequestBytes int `json:"requestBytes"`
 	ResponseBytes int `json:"responseBytes"`

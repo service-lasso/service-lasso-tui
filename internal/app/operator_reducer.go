@@ -35,6 +35,23 @@ func (m *operatorModel) openStackService(journey string) tea.Cmd {
 	return m.load(nil)
 }
 
+// openServiceAction enters a service-scoped journey from the current selection.
+// On the stack it resolves the selected row; elsewhere it keeps the admitted
+// service already in context.
+func (m *operatorModel) openServiceAction(journey string) tea.Cmd {
+	if m.journey == "overview" {
+		return m.openStackService(journey)
+	}
+	if m.service == "" {
+		return nil
+	}
+	m.rememberJourneyPosition()
+	m.invalidate()
+	m.journey = journey
+	m.restoreJourneyPosition()
+	return m.load(nil)
+}
+
 func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	next, command := m.update(message)
 	updated := next.(operatorModel)
@@ -226,6 +243,16 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.errorText = ""
 		m.clampJourneyPosition()
+		if _, ok := msg.Data.(api.OperatorLifecycleAvailability); ok && m.pendingLifecycleAction != "" && m.lifecycle != nil {
+			for index, capability := range m.lifecycle.Capabilities {
+				if capability.ID == m.pendingLifecycleAction {
+					m.row = index
+					m.scroll = index
+					break
+				}
+			}
+			m.pendingLifecycleAction = ""
+		}
 		if read, ok := msg.Data.(operatorOverviewRead); ok {
 			replace := msg.Cursor == nil
 			return m, tea.Batch(m.refreshStackChecks(read, msg.Ticket, replace), m.refreshStackRuntime(read, msg.Ticket, replace))
@@ -458,7 +485,24 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		// Every read replaces the authoritative targets, including a shrink to [];
 		// polling never replays an action or guesses an ID from an operation list.
 		m.operation = &msg.Readback
-		refresh := m.refreshTerminalState(false)
+		var refresh tea.Cmd
+		if msg.Readback.Operation.ActionID == "service_remove_retain_data" {
+			// A removed service no longer has a detail projection. Once Core
+			// settles success, return to a fresh Services read instead of asking
+			// for the deleted service again.
+			if msg.Readback.Operation.CanClear() && msg.Readback.Operation.Status == "succeeded" {
+				m.terminalRefreshID = msg.Readback.Operation.OperationID
+				m.terminalRefreshWarning = ""
+				m.service = ""
+				if operatorJourneyNeedsService(m.journey) {
+					m.journey = "overview"
+				}
+				m.invalidate()
+				refresh = m.load(nil)
+			}
+		} else {
+			refresh = m.refreshTerminalState(false)
+		}
 		var catalogReload tea.Cmd
 		if m.catalogInstallOperationID != "" && msg.Readback.Operation.OperationID == m.catalogInstallOperationID && msg.Readback.Operation.CanClear() {
 			m.catalogInstallOperationID = ""
@@ -791,6 +835,15 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			if m.journey == "overview" && !m.loading && m.services.Snapshot != "" && !m.services.Stale && !m.pageSelectionExpired(time.Now()) {
 				cmd := m.openStackService("lifecycle")
+				return m, cmd
+			}
+		case "L":
+			if cmd := m.openServiceAction("lifecycle"); cmd != nil {
+				m.pendingLifecycleAction = "service_reload"
+				return m, cmd
+			}
+		case "d":
+			if cmd := m.openServiceAction("removal"); cmd != nil {
 				return m, cmd
 			}
 		case "r":

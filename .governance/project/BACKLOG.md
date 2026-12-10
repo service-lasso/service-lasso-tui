@@ -18,6 +18,7 @@ Parent tracker: #159.
 - #189: read-only managed terminal, confirmed input and resize, and reserved detach (SPEC-189 TER-1 through TER-4, Core #1869).
 - #188: default, light and high-contrast themes; `--theme` and metadata-only profile/file key with `NO_COLOR` precedence (SPEC-188 THM-1..4).
 - #192: read-only Secrets Broker, catalog list with guarded install (availability, preview, typed confirmation, execute, operation readback) and a session-only local instance picker (SPEC-192 BRK-1..2, CAT-1..4, INS-1..2, E2E-192).
+- #208: guarded `service_reload` and retain-data service removal with Core availability/preview/execute/readback, exact typed confirmation, Windows fail-closed reason, Services refresh and real-Core forms E2E (SPEC-208 REM-1..6, REL-1..4, E2E-208; Core #2099/#2101, #2102).
 
 ## Open, in priority order
 

@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
 env:
-  CORE_REVISION: ${{ inputs.core_revision || '6470885aa8771950a72417d907ba044af4721014' }}
+  CORE_REVISION: ${{ inputs.core_revision || '44a169cad795969e1e0256f9f25ce927bae9c6de' }}
 jobs:
   source-contracts:
     runs-on: ubuntu-latest

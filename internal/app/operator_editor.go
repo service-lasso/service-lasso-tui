@@ -61,7 +61,7 @@ func(m *operatorModel)beginEdit()tea.Cmd{
  case "recovery":
   if !m.bindDoctorDraft(&d){return nil}
  case "lifecycle":
-  if m.lifecycle==nil||!m.lifecycle.Availability.Available||m.row>=len(m.lifecycle.Capabilities){return nil};cap:=m.lifecycle.Capabilities[m.row];if !cap.Availability.Available{return nil};d.Action=cap.ID;d.Definition=*m.lifecycle.DefinitionRevision;for _,binding:=range m.lifecycle.MutationBindings{if binding.ActionID==cap.ID&&binding.Availability.Available&&binding.ExpectedRevision!=nil{d.Expected=*binding.ExpectedRevision}};if d.Expected==""{return nil};d.Input=[]byte("{}")
+  if m.lifecycle==nil||!m.lifecycle.Availability.Available||m.row>=len(m.lifecycle.Capabilities){return nil};cap:=m.lifecycle.Capabilities[m.row];if !cap.Availability.Available{return nil};d.Action=cap.ID;d.Definition=*m.lifecycle.DefinitionRevision;for _,binding:=range m.lifecycle.MutationBindings{if binding.ActionID==cap.ID&&binding.Availability.Available&&binding.ExpectedRevision!=nil{d.Expected=*binding.ExpectedRevision}};if d.Expected==""{return nil};d.Input=[]byte("{}");if d.Action=="service_reload"{d.Input=nil}
  case "config":
   if m.config==nil||!m.config.Availability.Available{return nil};d.Action="config_patch";d.Definition=m.config.DefinitionRevision;d.Expected=d.Definition;d.ConfigModelEpoch=m.config.ModelEpoch
   if m.row<len(m.config.Fields){field:=m.config.Fields[m.row];if field.Readonly||!field.Availability.Available{return nil};d.Fields=[]api.OperatorField{field};d.Selector=field.Selector;text,err:=operatorFieldTextCause(field);if err!=nil{m.editorCandidateFailure(original,d,err);return nil};d.Text=text;d.Values[field.Selector]=append([]byte(nil),field.Value...)

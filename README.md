@@ -5,8 +5,9 @@ Keyboard-first terminal operator interface for the Service Lasso runtime API.
 ## Status
 
 The GA release is an early operator TUI: Stack Monitor, service details, logs,
-lifecycle with preview/confirm/readback, and typed Config, Setup, Declared
-Actions, Updates and Removal forms. It does not yet have every planned read
+lifecycle with preview/confirm/readback, guarded service reload and
+retain-data removal, and typed Config, Setup, Declared Actions, Updates and
+Removal forms. It does not yet have every planned read
 view, and several read views (graph, variables, endpoints, history, inbox,
 queue, audit) show data only when Core populates them. See the
 [parity matrix](docs/parity-matrix.md) for the full comparison with the CLI and
@@ -79,14 +80,24 @@ See the [capability matrix](docs/capability-matrix.md) and
 [read-only declared action inspection](docs/declared-action-inspection.md).
 
 Use `j`/`k` or the arrow keys to select a service, `Enter` for details, `r` to
-refresh, and `q` to quit. From a service detail, `i`, `c`, `s`, `x`, and `R`
-request install, config, start, stop, and restart. The TUI first asks Core for
-availability and a server-issued preview, then a visible `y` confirmation sends
-one frozen, idempotent request. It follows the durable operation readback
-without replaying after reconnect, refresh, navigation, or profile switching.
-`reload` is shown as unavailable because Core does not provide it through the
-durable operation contract. `z` asks Core to cancel only when that operation
-explicitly advertises cancellation support.
+refresh, and `q` to quit. On the Stack or service detail screen, `a` opens the
+lifecycle actions: install, config, start, stop, restart and reload when Core
+advertises them. `L` opens lifecycle with the Reload row selected, and `d` opens
+the removal form for the selected service. `R` opens recovery, `l` opens logs
+and `t` attaches the managed terminal.
+
+The TUI first reads Core availability and a server-issued preview showing the
+reported targets and effects. It then requires the operator to type the exact
+Core confirmation phrase; the phrase is never pre-filled or weakened. Esc
+declines and sends no execute. A confirmed action sends one frozen, idempotent
+request and follows the durable operation readback without replaying after
+reconnect, refresh, navigation, or profile switching. Reload requires a declared
+`actions.reload` and a running service. Service removal requires a stopped,
+unprotected service without dependents; it detaches the registration into Core's
+private retained-data custody, and the TUI returns to a fresh Services read after
+success. On Windows Core reports `platform_unsupported`, and the TUI shows that
+reason without attempting execute. `c` asks Core to cancel only when the
+operation explicitly advertises cancellation support.
 
 The TUI retains a locally protected, metadata-only reconciliation record only
 when Core supplies a validated opaque actor/client/instance context for that

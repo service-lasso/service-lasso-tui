@@ -438,6 +438,11 @@ def main():
         stage = 'select cancellation fixture'
         wait(lambda: 'operator-cancel' in text() and 'RUN UPTIME' in text())
         select_service('operator-cancel', from_overview=True)
+        # The fixture holds the release archive mid-transfer. Core acknowledges
+        # a cancel POST during a running guarded execute (#2109), so the first
+        # cancel aborts the held download and settles the operation cancelled;
+        # the second cancel arrives after the held download completes, so it is
+        # admitted too late and the operation succeeds.
         for number, (result, outcome) in enumerate([('requested', 'cancelled'), ('too_late', 'succeeded')], 1):
             stage = 'cancellation ' + result
             journey(10, 'update-form', 'mode: notify')
@@ -900,20 +905,96 @@ def main():
                 raise RuntimeError('setup operation was not submitted exactly once')
             checks.append({'journey': 'setup', 'previewCancelled': True, 'confirmedOperationReadback': True})
             lifecycle('service_start')
+            lifecycle('service_reload')
             lifecycle('service_stop')
             stage = 'empty declaration'
             key(b'x')
+            # Select by the authoritative service order. Pressing End used to
+            # land on operator-empty, but #208 appends the disposable removal
+            # fixture after it, so the empty journey must resolve its own row.
+            overview_before_empty = observations_count('GET', '/api/operator/v2/services', required=True)
             key(b'g')
-            offset = len(decoded)
-            key(b'r')
-            wait(lambda: 'operator-empty' in ANSI.sub('', decoded[offset:]))
-            key(b'\x1b[F')
+            wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_empty, 20)
+            rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
+            empty_id = 'operator-empty'
+            index = next(i for i, row in enumerate(rows) if row['serviceId'] == empty_id)
+            key(b'\x1b[H')
+            for _ in range(index):
+                key(b'\x1b[B')
+            selected_service = empty_id
             key(b'\r')
-            selected_service = 'operator-empty'
+            wait(lambda: reads('') > 0)
             empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
             for name, index, suffix, marker in FORMS:
                 journey(index, suffix, empty_markers.get(name, marker))
                 checks.append({'journey': name, 'service': selected_service, 'emptyDeclaration': True, 'typedRead': True})
+
+            stage = 'select removal fixture'
+            overview_before_selection = observations_count('GET', '/api/operator/v2/services', required=True)
+            key(b'g')
+            wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_selection, 20)
+            rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
+            removal_id = 'operator-removal'
+            index = next(i for i, row in enumerate(rows) if row['serviceId'] == removal_id)
+            key(b'\x1b[H')
+            for _ in range(index):
+                key(b'\x1b[B')
+            selected_service = removal_id
+            key(b'\r')
+            wait(lambda: reads('') > 0)
+            removal_executions = execute_count()
+            if sys.platform == 'win32':
+                stage = 'removal platform unavailable'
+                journey(17, 'removal-form', 'Removal unavailable')
+                frame = redraw_with('Removal unavailable')
+                if 'Form: unsupported on this platform' not in frame:
+                    raise RuntimeError('Windows removal reason was not shown')
+                key(b'\r')
+                key(b'\r')
+                pump(.3)
+                if execute_count() != removal_executions:
+                    raise RuntimeError('unavailable Windows removal dispatched an execute')
+                checks.append({'journey': 'removal', 'platformUnavailable': True, 'executePosts': 0})
+            else:
+                stage = 'removal decline without execute'
+                journey(17, 'removal-form', 'runtime_artifacts')
+                offset = len(decoded)
+                key(b'\r')
+                wait(lambda: 'Draft: service_remove_retain_data' in ANSI.sub('', decoded[offset:]))
+                key(b'\r')
+                wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+                preview = ANSI.sub('', decoded[offset:]).replace('\r', '')
+                if removal_id not in preview or 'detach_registration' not in preview or 'retain_data' not in preview:
+                    raise RuntimeError('removal preview did not disclose Core targets and effects')
+                key(b'\x1b')
+                pump(.2)
+                if execute_count() != removal_executions:
+                    raise RuntimeError('declined removal dispatched an execute')
+
+                stage = 'removal confirmed operation'
+                offset = len(decoded)
+                key(b'\r')
+                wait(lambda: 'Draft: service_remove_retain_data' in ANSI.sub('', decoded[offset:]))
+                key(b'\r')
+                wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+                phrase = re.findall(r'Confirmation phrase: (confirm service-remove-retain-data [a-f0-9]{32})',
+                                    ANSI.sub('', decoded[offset:]).replace('\r', ''))[-1].strip()
+                overview_before = observations_count('GET', '/api/operator/v2/services', required=True)
+                key(b'\x15')
+                key(phrase.encode('utf-8'))
+                key(b'\r')
+                # The TUI switches back to a fresh Services read only after the
+                # durable removal operation settles successfully.
+                wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before, 45)
+                if execute_count() != removal_executions + 1:
+                    raise RuntimeError('removal was not submitted exactly once')
+                wait(lambda: not any(row['serviceId'] == removal_id for row in
+                                     get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']), 20)
+                installed = get_document('/api/operator/v2/installed')['data']['rows']
+                if any(row.get('serviceId') == removal_id for row in installed):
+                    raise RuntimeError('removed service remained in the installed projection')
+                checks.append({'journey': 'removal', 'declinedPreview': True, 'confirmedOperationReadback': True,
+                               'serviceRemoved': True, 'servicesRefreshed': True})
         quit_terminal()
         if args.mode == 'terminal':
             stage = 'terminal local state redaction'

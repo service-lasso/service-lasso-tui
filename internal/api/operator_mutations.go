@@ -39,6 +39,11 @@ func operatorPreviewInput(action string, raw []byte) bool {
 }
 func operatorPreviewInputCause(action string,raw []byte)(bool,error){
 	switch action {
+	case "service_reload":
+		// Reload has no declared input. Core ignores preview input for it, so omit
+		// the field entirely instead of sending an unnecessary empty object.
+		if len(raw)==0{return true,nil}
+		var input OperatorLifecycleInput;err:=decodeOperator(raw,&input,OperatorRequestBytes);return err==nil,err
 	case "service_start","service_stop","service_restart","service_install","service_configure","update_check","update_download":
 		var input OperatorLifecycleInput;err:=decodeOperator(raw,&input,OperatorRequestBytes);return err==nil,err
 	case OperatorDoctor:
@@ -64,10 +69,26 @@ func operatorExecuteRequestValid(request OperatorExecuteRequest,preview Operator
 func (c *Client) operatorExecute(ctx context.Context,request OperatorExecuteRequest,preview OperatorPreview)(OperatorSubmission,error) {
 	if err:=operatorExecuteRequestValid(request,preview);err!=nil{return OperatorSubmission{},err}
 	if preview.Scope==OperatorRuntimeScope{return c.operatorFleetExecute(ctx,request,preview)}
-	return operatorRequest(ctx,c,"POST","/services/"+preview.ServiceID+"/execute",request,func(s OperatorSubmission)bool{
+	valid:=func(s OperatorSubmission)bool{
 		if !s.Operation.Valid()||s.Operation.Scope!=""||s.Operation.ServiceID!=preview.ServiceID||s.Operation.ActionID!=preview.ActionID{return false}
 		if s.Kind=="accepted"{return s.Result==nil};return s.Kind=="completed"&&s.Operation.Outcome!=nil&&s.Result!=nil&&operatorResultValid(*s.Result,s.Operation)
-	},200,202)
+	}
+	if preview.ActionID=="service_remove_retain_data" {
+		// Core's removal execute route admits exactly these seven fields and
+		// requires the sensitive action binding plus explicit confirm: true.
+		if request.ConfirmationID==nil||request.ConfirmationResponse==nil{return OperatorSubmission{},&OperatorPublicError{Code:"confirmation_required"}}
+		body:=struct{
+			ActionID string `json:"actionId"`
+			PlanID string `json:"planId"`
+			ExpectedRevision string `json:"expectedRevision"`
+			IdempotencyKey string `json:"idempotencyKey"`
+			ConfirmationID string `json:"confirmationId"`
+			ConfirmationResponse string `json:"confirmationResponse"`
+			Confirm bool `json:"confirm"`
+		}{"service_remove_retain_data",request.PlanID,request.ExpectedRevision,request.IdempotencyKey,*request.ConfirmationID,*request.ConfirmationResponse,true}
+		return operatorRequest(ctx,c,"POST","/services/"+preview.ServiceID+"/execute",body,valid,200,202)
+	}
+	return operatorRequest(ctx,c,"POST","/services/"+preview.ServiceID+"/execute",request,valid,200,202)
 }
 func (c *Client) OperatorOperation(ctx context.Context,id string)(OperatorReadback,error) {
 	if !OperatorID(id){return OperatorReadback{},&OperatorPublicError{Code:"invalid_request"}}

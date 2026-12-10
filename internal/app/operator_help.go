@@ -30,6 +30,8 @@ func (m operatorModel) operatorHelpView() string {
 			lines = append(lines, "/  Search logs", "w  Follow logs")
 		case "catalog":
 			lines = append(lines, "Enter  Read availability and preview an install")
+		case "register":
+			lines = append(lines, "Enter  Open the released-service registration form")
 		case "instances":
 			lines = append(lines, "Enter  Switch session to a selected loopback instance")
 		case "fleet":

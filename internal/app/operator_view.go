@@ -338,6 +338,8 @@ func (m operatorModel) rowLines() []string {
 		rows = append(rows, operatorSecretsBrokerRows(m.secretsBroker.Rows)...)
 	case "catalog":
 		rows = append(rows, operatorCatalogRows(m.catalog.Rows)...)
+	case "register":
+		rows = append(rows, operatorRegisterRows(m.register, m.registerUnsupported, m.registerStale)...)
 	case "instances":
 		rows = append(rows, operatorInstancesRows(m.instances.Rows, m.connections)...)
 	}
@@ -449,6 +451,11 @@ func (m operatorModel) View() string {
 	if status := m.snapshotStatus(); status != "" {
 		lines = append(lines, status)
 	}
+	if m.journey == "register" {
+		if status := m.registerStatus(); status != "" {
+			lines = append(lines, status)
+		}
+	}
 	if status, unavailable := m.formStatus(); status != "" {
 		if unavailable {
 			errorLine = len(lines)
@@ -500,6 +507,9 @@ func (m operatorModel) View() string {
 	}
 	if m.catalogInstall != nil {
 		lines = append(lines, m.catalogInstallLines()...)
+	}
+	if m.registerForm != nil {
+		lines = append(lines, m.registerLines()...)
 	}
 	if m.terminalDetail != nil && m.operation != nil && m.terminalDetail.Summary.ServiceID == m.operation.Operation.ServiceID {
 		state := m.terminalDetail.Summary

@@ -13,7 +13,7 @@ non-v2 operator routes are pinned-release check/install.
 | Capability | TUI (key/view or not in TUI) | Core route family used | E2E coverage |
 |---|---|---|---|
 | Stack overview, service details, discovery and metadata | Stack `overview` and Services `detail`; `1`/`2`/`3` detail tabs; Metadata view `Enter`/`e` for favorite/layout | `/discovery`, `/services`, `/services/{id}`, `/services/{id}/meta` (GET/PATCH) | `v2` (overview/global reads), `metadata` |
-| Fleet start/stop | Stack/Fleet `A` start all, `Z` stop all, or Fleet row `Enter`/`e`; typed confirmation | `/runtime/availability`, `/runtime/preview`, `/runtime/execute` | `fleet-start`, `fleet-stop` |
+| Fleet start/stop, runtime reload and autostart | Stack/Fleet `A` start all, `Z` stop all; Reload runtime and Automatic startup on/off rows (extended projection); or Fleet row `Enter`/`e`; typed confirmation | `/runtime/availability`, `/runtime/preview`, `/runtime/execute` | `fleet-start`, `fleet-stop` |
 | Service start/stop/restart/reload | Lifecycle `Enter`/`e`; `L` preselects Reload; typed confirmation | `/services/{id}/lifecycle-availability`, `/services/{id}/preview`, `/services/{id}/execute` | `lifecycle` (start/reload/stop); restart unit only |
 | Service remove (retain data) | `d` Removal; typed confirmation; requires stopped, unprotected service without dependents | `/services/{id}/removal-form`, `/services/{id}/preview`, `/services/{id}/execute` | `removal` (decline, confirm, Windows `platform_unsupported`) |
 | Config edit/apply | Config `Enter`/`e`; typed field/catalog editing; `Enter` previews, typed confirmation applies | `/services/{id}/config-form`, `/services/{id}/config-preview`, `/services/{id}/execute` | `config` (read); apply unit only — **Core gap:** current Core develop does not serve this v2 mutation (no runnable path), so the TUI shows it unavailable |
@@ -22,6 +22,7 @@ non-v2 operator routes are pinned-release check/install.
 | Updates check/download/install | Updates rows `Enter`/`e`; typed confirmation | `/services/{id}/update-form`, `/services/{id}/preview`, `/services/{id}/execute` | `updates` (read), `cancel` (update_download); check/install unit only |
 | Pinned release | Lifecycle `Check new releases` row for `@tui`/`@cli`; type `install <service> <candidateTag>` | v1 `/api/services/{id}/pinned-release/check`, v1 `/api/services/{id}/pinned-release/install` | `run-pinned-release-e2e.mjs` / `pinned-release-pty.py` |
 | Catalog install | Catalog `Enter` reads availability and preview; type the exact displayed phrase | `/catalog`, `/catalog/{packageID}/install/availability`, `/catalog/{packageID}/install/preview`, `/catalog/{packageID}/install/execute` | `catalog` (read/unavailable); install unit only |
+| Register released service | Register view (palette); pick an allowlisted repo, enter tag, 40-hex commit and 64-hex manifest SHA-256; `Enter` previews; type the exact displayed phrase | `/register/availability`, `/register/preview`, `/register/execute` | `register` (v2 driver) |
 | Logs view/search | Logs (`l`); `/` search; `f` stream filter; `n` next page | `/services/{id}/logs` (`stream`, `search`) | unit only |
 | Inbox and queue | Inbox `Enter`/`e` mark read, `Alt+V` visibility; Queue `Enter`/`e` plan execute, `Alt+A` acknowledge, `Alt+Q` defer | `/inbox`, `/queue`, `/inbox/{rowID}`, `/queue/{rowID}/preview`, `/queue/{rowID}/acknowledge`, `/queue/{rowID}/defer` | `inbox`, `queue` (read); actions unit only — **Core gap:** current Core develop does not serve this v2 mutation (no runnable path), so the TUI shows it unavailable |
 | Graph, variables, endpoints, health, audit, history | Graph, Variables, Endpoints, Health, Audit and History views; `f` filters where available, `n` next page | `/graph`, `/services/{id}/variables`, `/services/{id}/endpoints`, `/services/{id}/health-history`, `/audit`, `/services/{id}/history` | `graph`, `variables`, `endpoints`, `health`, `audit`, `history` |
@@ -34,10 +35,7 @@ non-v2 operator routes are pinned-release check/install.
 
 ## Not in the TUI (by design or pending)
 
-- **Core runtime reload and autostart management.** The TUI manages services, not
-  the Core runtime process. Service config fields are editable through the Config
-  form, but the TUI has no runtime-process reload or autostart controls.
-- **Register a released service.** There is no register command or view.
+
 - **Config backups, diff and restore.** These await Core v2 routes
   (service-lasso#2120, service-lasso#2122 and service-lasso#2123).
 - **Import service.** There is no service import flow.

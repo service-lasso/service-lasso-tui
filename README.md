@@ -20,7 +20,7 @@ Implemented views cover the stack, service details, graph, variables, endpoints,
 health history, history, inbox, queue, audit, logs, lifecycle, config, setup,
 declared actions, updates, removal, metadata, fleet, recovery, operational
 terminal sessions, themes, and the read-only Admin projections (Security, MCP,
-Network, Installed, Routes, Telemetry, Secrets Broker, Catalog and Instances).
+Network, Installed, Routes, Telemetry, Secrets Broker, Catalog, Register and Instances).
 Guarded lifecycle, config, setup, declared-action, update, removal, fleet,
 recovery and catalog mutations use Core's preview and confirmation contract.
 Direct metadata, inbox and queue review actions use a fresh Core read and an
@@ -134,6 +134,7 @@ service-scoped view or Fleet.
 | Telemetry | Read-only telemetry export and request metrics; `r` refreshes; `n` next page. |
 | Secrets Broker | Read-only managed references, providers, namespaces, status and consuming services; never requests or renders a secret value; `r` refreshes; `n` next page. |
 | Catalog | `Enter` reads install availability, reviews the release, source, target service and archive SHA-256, then requires the exact displayed phrase before one execute; `Esc` declines. A confirmed install tracks Core's durable operation and refreshes Catalog and Installed after it settles. |
+| Register | Lists Core's approved release repositories. Select a repository, enter the tag, expected 40-hex commit and 64-hex manifest SHA-256, then `Enter` previews the server-resolved target service; type the exact displayed phrase to execute once; `Esc` declines and sends nothing. Tracks Core's durable operation and refreshes Installed and Services. A Core without the registration routes shows registration as unsupported. |
 | Instances | `Enter` switches the session to the selected local instance only when an existing connection profile names that same loopback origin; the switch uses that profile's own credential. Rows without a loopback endpoint, without a matching profile, or with more than one matching profile (unless the current profile is one of them) stay visible and unselectable with the reason. No token or instance origin is saved. |
 
 Config apply, declared action run, and the Inbox/Queue review actions are implemented in the TUI, but current Core develop doesn't yet serve their operator/v2 mutation routes. The TUI reads Core availability and shows them as unavailable. See [Core gaps](docs/capability-matrix.md#core-gaps-found-by-the-e2e-tripwires).

@@ -274,3 +274,18 @@ func TestOperatorRegisterReadFailureReportsUnsupportedCore(t *testing.T) {
 		t.Fatalf("unsupported registration row missing\n%s", m.View())
 	}
 }
+
+// A registration operation must be storable and decodable as a saved record,
+// otherwise tracking it and clearing it after settlement would fail.
+func TestRegistrationOperationRoundTripsSavedRecord(t *testing.T) {
+	operation := registerAppOperation()
+	binding := selectedOperatorTestContext("a")
+	raw, err := savedV3Bytes(api.OperatorSavedV3{Version: 3, OperationID: operation.OperationID,
+		ServiceID: operation.ServiceID, Scope: operation.Scope, ActionID: operation.ActionID, Context: binding})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record, err := api.DecodeOperatorSavedV3(raw); err != nil || record.ActionID != "service_registration" {
+		t.Fatalf("registration record did not round trip: %v", err)
+	}
+}

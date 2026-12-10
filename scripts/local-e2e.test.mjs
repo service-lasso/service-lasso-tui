@@ -4,7 +4,7 @@ import {mkdtemp,mkdir,writeFile,chmod,readFile,rm,realpath,symlink,utimes} from 
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
-import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command,recordAdminFixtureFailure} from './run-local-e2e.mjs';
+import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command,recordAdminFixtureFailure,blockedJourneyStages} from './run-local-e2e.mjs';
 import {seedAdminService} from './local-e2e-admin.mjs';
 
 test('all requires v2, forms, cancellation, live parity, fleet, Admin and managed terminal journeys',()=>{
@@ -15,9 +15,11 @@ test('all requires v2, forms, cancellation, live parity, fleet, Admin and manage
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'},{mode:'fleet',status:'passed'}]),false);
- const all = ['v2','forms','cancel','parity','fleet','admin','terminal'].map(mode=>({mode,status:'passed'}));
+ const all = ['v2','forms','shipped','cancel','parity','fleet','admin','terminal'].map(mode=>({mode,status:'passed'}));
  assert.equal(suitePassed('all',all.filter(row=>row.mode!=='admin')),false);
  assert.equal(suitePassed('all',all),true);
+ assert.equal(suitePassed('shipped',[{mode:'shipped',status:'passed'}]),true);
+ assert.equal(suitePassed('shipped',[{mode:'shipped',status:'blocked'}]),false);
  assert.equal(suitePassed('admin',[{mode:'admin',status:'passed'}]),true);
  assert.equal(suitePassed('admin',[{mode:'admin',status:'failed'}]),false);
  assert.equal(suitePassed('terminal',[{mode:'terminal',status:'passed'}]),true);
@@ -45,6 +47,18 @@ test('a missing or unparseable driver result is a closed failed stage',()=>{
   {mode:'admin',status:'failed',reason:'driver-produced-no-result',timedOut:false});
  assert.deepEqual(noResultStage('admin'),
   {mode:'admin',status:'failed',reason:'driver-produced-no-result',timedOut:false,exitCode:0});
+});
+test('only explicit blocked journey checks become blocked summary stages',()=>{
+ assert.deepEqual(blockedJourneyStages({checks:[
+  {journey:'config',typedRead:true},
+  {journey:'declared-action-run',blocked:true,reason:'no runnable action'},
+  {journey:'declared-action-run',blocked:true,reason:'duplicate ignored'},
+  {journey:'catalog-install',blocked:false},
+  {blocked:true,reason:'missing journey'},
+ ]}),[{stage:'journey-declared-action-run',status:'blocked',reason:'no runnable action'}]);
+ assert.deepEqual(blockedJourneyStages({}),[]);
+ assert.deepEqual(blockedJourneyStages(),[]);
+ assert.deepEqual(blockedJourneyStages({checks:[{journey:'x',blocked:true}]}),[{stage:'journey-x',status:'blocked',reason:'unsupported'}]);
 });
 
 test('Admin fixture treats the Core services directory as owned, not private',async()=>{

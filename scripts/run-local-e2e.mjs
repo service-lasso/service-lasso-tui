@@ -18,9 +18,10 @@ import {seedAdminService, startAdminRelay} from './local-e2e-admin.mjs';
 
 const suiteModes = {
   v2: ['v2'],
+  shipped: ['shipped'],
   terminal: ['terminal'],
   admin: ['admin'],
-  all: ['v2', 'forms', 'cancel', 'parity', 'fleet', 'admin', 'terminal'],
+  all: ['v2', 'forms', 'shipped', 'cancel', 'parity', 'fleet', 'admin', 'terminal'],
 };
 
 export function parseOptions(argv) {
@@ -71,6 +72,18 @@ export async function recordAdminFixtureFailure(error,output,privacyModule,stage
   stages.push({stage:'admin-fixture',status:'failed',reason:'private-fixture-preparation'});
 }
 export function suitePassed(suite,results){return Object.hasOwn(suiteModes,suite) && suiteModes[suite].every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
+// A journey can be unsupported by the selected Core contract or fixture. It is
+// reported as its own blocked stage with the driver's closed reason; it never
+// upgrades the journey to passed and never fails a mode that completed its
+// supported checks.
+export function blockedJourneyStages(result){
+ const seen=new Map();
+ for(const row of Array.isArray(result?.checks)?result.checks:[]){
+  if(!row||row.blocked!==true||typeof row.journey!=='string'||!row.journey||seen.has(row.journey))continue;
+  seen.set(row.journey,{stage:'journey-'+row.journey,status:'blocked',reason:typeof row.reason==='string'&&row.reason?row.reason:'unsupported'});
+ }
+ return [...seen.values()];
+}
 function digest(bytes){return createHash('sha256').update(bytes).digest('hex');}
 export function assertSourceReceipt(receipt,revision){
  const hex=x=>/^[a-f0-9]{64}$/.test(x??'');
@@ -284,7 +297,7 @@ export async function run(options){
     stages.push({stage:'token-identity',status:'passed',validKind:identities[0].kind,invalidKind:identities[1].kind??'denied'});
     if (options.suite !== 'admin') stages.push({stage:'permission-denial',status:'blocked',reason:'guarded OAuth lifecycle fixture required; loopback local-root fallback is not access denial'});
     const modes=suiteModes[options.suite];
-    if(options.suite==='all') {
+    if(options.suite==='all'||options.suite==='shipped') {
       try { await seedOperatorForms(backendOutput,connection,privacyModule); }
       catch(error) {
         await privacyModule.writePrivateFile(path.join(output,'form-fixture.private.log'),String(error.stack??error));
@@ -373,6 +386,7 @@ export async function run(options){
           }
         }
         stages.push(result);
+        stages.push(...blockedJourneyStages(result));
         if (adminRelay && result.status === 'passed') {
           try {
             stages.push({stage:'admin-core-reads',status:'passed',...adminRelay.verify()});

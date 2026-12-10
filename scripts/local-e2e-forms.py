@@ -3,6 +3,7 @@
 import argparse
 import codecs
 import errno
+import http.server
 import json
 import importlib.util
 import os
@@ -13,12 +14,15 @@ import signal
 import struct
 import subprocess
 import sys
+import threading
 import time
+import urllib.error
 import urllib.request
 
 from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
 
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
+SGR = re.compile(rb'\x1b\[[0-9;]*m')
 FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=true'),
          ('setup', 8, 'setup-form', 'write-marker'),
          ('declared_actions', 9, 'action-form', 'inspect-marker'),
@@ -26,12 +30,81 @@ FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readon
          ('removal', 17, 'removal-form', 'userdata: retain')]
 
 
+def is_colour_sgr(sequence):
+    body = sequence[2:-1]
+    codes = [part for part in body.split(b';') if part]
+    if b'38' in codes or b'48' in codes:
+        return True
+    for part in codes:
+        try:
+            value = int(part)
+        except ValueError:
+            continue
+        if 30 <= value <= 37 or 40 <= value <= 47 or 90 <= value <= 97 or 100 <= value <= 107:
+            return True
+    return False
+
+
+def colour_sequences(raw):
+    return {match.group(0) for match in SGR.finditer(raw) if is_colour_sgr(match.group(0))}
+
+
+def start_loopback_relay(target):
+    counts = {'discovery': 0}
+    target = target.rstrip('/')
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *_args):
+            pass
+
+        def forward(self):
+            length = int(self.headers.get('content-length') or 0)
+            body = self.rfile.read(length) if length else None
+            headers = {name: value for name, value in self.headers.items()
+                       if name.lower() not in ('host', 'content-length', 'connection')}
+            request = urllib.request.Request(target + self.path, data=body, method=self.command, headers=headers)
+            try:
+                with urllib.request.urlopen(request, timeout=15) as response:
+                    data, status, response_headers = response.read(), response.status, response.headers
+            except urllib.error.HTTPError as error:
+                data, status, response_headers = error.read(), error.code, error.headers
+            if self.command == 'GET' and self.path.startswith('/api/operator/v2/discovery'):
+                counts['discovery'] += 1
+            self.send_response(status)
+            for name, value in response_headers.items():
+                if name.lower() not in ('content-length', 'transfer-encoding', 'connection'):
+                    self.send_header(name, value)
+            self.send_header('content-length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            self.forward()
+
+        def do_POST(self):
+            self.forward()
+
+        def do_PATCH(self):
+            self.forward()
+
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    def close():
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+    return {'url': 'http://127.0.0.1:%d' % server.server_address[1], 'counts': counts, 'close': close}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--binary', required=True, type=pathlib.Path)
     parser.add_argument('--connection-file', required=True, type=pathlib.Path)
     parser.add_argument('--output', required=True, type=pathlib.Path)
-    parser.add_argument('--mode', choices=['forms', 'cancel', 'parity', 'fleet', 'admin', 'terminal'], required=True)
+    parser.add_argument('--mode', choices=['forms', 'shipped', 'cancel', 'parity', 'fleet', 'admin', 'terminal'], required=True)
     parser.add_argument('--observations', required=True, type=pathlib.Path)
     parser.add_argument('--admin-identity', type=pathlib.Path)
     parser.add_argument('--fleet-order', type=pathlib.Path)
@@ -79,6 +152,23 @@ def main():
         env['SERVICE_LASSO_API_TOKEN'] = child_credential
         local_launcher = True
     argv = [str(args.binary.resolve()), '--api', connection['url']]
+    shipped = {}
+    if args.mode == 'shipped':
+        shipped['relay2'] = start_loopback_relay(connection['url'])
+        shipped['relay3'] = start_loopback_relay(connection['url'])
+        shipped['connections'] = args.output / 'shipped-connections.private.json'
+        shipped['connections'].write_text(json.dumps({
+            'defaultProfile': 'primary',
+            'profiles': {
+                'primary': {'url': connection['url'], 'tokenEnv': 'SERVICE_LASSO_API_TOKEN'},
+                'same-origin': {'url': connection['url'], 'tokenEnv': 'SERVICE_LASSO_API_TOKEN'},
+                'distinct': {'url': shipped['relay2']['url'], 'tokenEnv': 'SERVICE_LASSO_API_TOKEN'},
+                'amb-a': {'url': shipped['relay3']['url'], 'tokenEnv': 'SERVICE_LASSO_API_TOKEN'},
+                'amb-b': {'url': shipped['relay3']['url'], 'tokenEnv': 'SERVICE_LASSO_API_TOKEN'},
+            },
+        }, indent=2) + '\n')
+        shipped['connections'].chmod(0o600)
+        argv.extend(['--connections', str(shipped['connections']), '--profile', 'primary'])
     conpty = child = transport = master = status = None
 
     def launch_terminal():
@@ -385,6 +475,343 @@ def main():
             result = json.load(response)
         if result.get('ok') is not True:
             raise RuntimeError('owned logs fixture ' + action + ' failed')
+
+    def route_status(resource, method='POST', body=None):
+        request = urllib.request.Request(connection['url'] + resource, method=method,
+                                         data=body,
+                                         headers={'x-service-lasso-admin-token': connection['token'],
+                                                  'content-type': 'application/json'})
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return response.status
+        except urllib.error.HTTPError as error:
+            return error.code
+
+    def shipped_core_revision():
+        try:
+            value = json.loads((args.observations.parent / 'receipt.json').read_text()).get('coreRevision')
+        except (OSError, ValueError):
+            return 'selected Core'
+        return value if isinstance(value, str) and re.fullmatch(r'[a-f0-9]{40}', value) else 'selected Core'
+
+    def write_private(path, value):
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path.write_text(value)
+        path.chmod(0o600)
+
+    def seed_inbox_queue(service_id):
+        now = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
+        state = args.observations.parent / 'workspace' / '.state'
+        write_private(state / 'operator-inbox.json', json.dumps({
+            'updatedAt': now,
+            'items': [{
+                'id': 'inbox-shipped-fixture', 'dedupeKey': 'shipped-inbox-fixture',
+                'title': 'Shipped inbox row', 'summary': 'Owned shipped-path inbox fixture',
+                'type': 'service', 'source': 'service', 'severity': 'warning',
+                'state': 'unread', 'visibility': 'visible', 'createdAt': now, 'updatedAt': now,
+                'readAt': None, 'hiddenAt': None,
+                'relatedTarget': {'serviceId': service_id}, 'action': None,
+            }],
+        }, indent=2) + '\n')
+        write_private(state / 'operator-actions.json', json.dumps({
+            'updatedAt': now,
+            'items': [{
+                'id': 'queue-shipped-fixture', 'dedupeKey': 'shipped-queue-fixture',
+                'status': 'open', 'severity': 'warning',
+                'source': {'kind': 'failed_check', 'serviceId': service_id, 'reference': None},
+                'title': 'Shipped queue row', 'summary': 'Owned shipped-path queue fixture',
+                'evidence': [], 'createdAt': now, 'updatedAt': now,
+                'firstSeenAt': now, 'lastSeenAt': now,
+                'acknowledgedAt': None, 'deferredUntil': None, 'reopenedAt': None,
+            }],
+            'acknowledgementHistory': [],
+        }, indent=2) + '\n')
+
+    def seed_instances(rows):
+        registry_path = args.observations.parent / 'registry' / 'instances.json'
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                registry = json.loads(registry_path.read_text())
+                break
+            except (OSError, ValueError):
+                if time.monotonic() >= deadline:
+                    raise RuntimeError('Core instance registry unavailable')
+                time.sleep(.05)
+        if not registry.get('instances'):
+            raise RuntimeError('Core instance registry has no owned template')
+        template = registry['instances'][0]
+        now = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
+        for instance_id, url in rows:
+            registry['instances'] = [row for row in registry['instances'] if row.get('instanceId') != instance_id]
+            registry['instances'].append({**template, 'instanceId': instance_id, 'apiUrl': url,
+                                          'apiPort': int(url.rsplit(':', 1)[1]), 'status': 'active',
+                                          'startedAt': now, 'heartbeatAt': now})
+        registry_path.write_text(json.dumps(registry, indent=2) + '\n')
+
+    def seed_secrets_broker():
+        token = 'shipped-broker-private-token'
+        canary = 'BROKER_PRIVATE_VALUE_SENTINEL'
+        response_body = {
+            'outcome': 'ready',
+            'results': [{'ref': 'service/example/password', 'sourceId': 'local-store',
+                         'state': 'present', 'value': canary,
+                         'metadata': {'hash': 'PRIVATE-HASH', 'prefix': 'PRIVATE-PREFIX'}}],
+        }
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *_args):
+                pass
+
+            def do_GET(self):
+                if self.path.split('?', 1)[0] != '/v1/management/secrets':
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                if self.headers.get('authorization') != 'Bearer ' + token:
+                    self.send_response(401)
+                    self.end_headers()
+                    return
+                body = json.dumps(response_body).encode('utf-8')
+                self.send_response(200)
+                self.send_header('content-type', 'application/json')
+                self.send_header('content-length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        port = server.server_address[1]
+        service_root = args.observations.parent / 'services' / '@secretsbroker'
+        write_private(service_root / 'service.json', json.dumps({
+            'id': '@secretsbroker', 'name': 'Fixture Broker',
+            'description': 'Owned shipped-path broker inventory fixture',
+            'executable': sys.executable, 'args': ['-c', 'import time; time.sleep(3600)'],
+            'enabled': True, 'autostart': False, 'healthcheck': {'type': 'process'},
+            'ports': {'service': port},
+        }, indent=2) + '\n')
+        write_private(service_root / '.state' / 'broker' / 'operator.json', json.dumps({
+            'version': 1,
+            'storePath': str(service_root / 'data' / 'store.json'),
+            'auditPath': str(service_root / 'data' / 'audit.jsonl'),
+            'masterKeyFile': str(service_root / '.state' / 'broker' / 'master-key'),
+            'apiToken': token, 'initializedAt': time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime()),
+        }, indent=2) + '\n')
+
+        def close():
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+        return canary, close
+
+    def run_shipped():
+        nonlocal selected_service, stage
+        revision = shipped_core_revision()
+
+        stage = 'shipped startup'
+        wait(lambda: 'operator-e2e' in text() and 'RUN UPTIME' in text())
+        key(b'\r')
+        wait(lambda: 'Service details' in text())
+        selected_service = 'operator-e2e'
+        stage = 'shipped inbox and queue fixture'
+        seed_inbox_queue(selected_service)
+
+        stage = 'shipped config read'
+        journey(7, 'config-form', 'enabled = true [boolean] available readonly=true')
+        form = get_document('/api/operator/v2/services/' + selected_service + '/config-form')['data']
+        editable = [field for field in form.get('fields', [])
+                    if not field.get('readonly') and field.get('availability', {}).get('available')]
+        preview_status = route_status('/api/operator/v2/services/' + selected_service + '/config-preview',
+                                      'POST', b'{"expectedRevision":"' + form.get('definitionRevision', '').encode() + b'","operations":[]}')
+        if preview_status not in (404, 405):
+            raise RuntimeError('config-preview route became available; extend the config-apply journey')
+        checks.append({'journey': 'config-apply', 'blocked': True,
+                       'reason': revision + ' config-form exposes no editable scalar fields (readonly=true) and has no config-preview/config_patch execute route'})
+
+        stage = 'shipped declared action read'
+        journey(9, 'action-form', 'inspect-marker')
+        actions = get_document('/api/operator/v2/services/' + selected_service + '/action-form')['data']
+        runnable = [action for action in actions.get('actions', [])
+                    if action.get('availability', {}).get('available')]
+        if runnable:
+            raise RuntimeError('a runnable declared action became available; extend the declared-action-run journey')
+        checks.append({'journey': 'declared-action-run', 'blocked': True,
+                       'reason': revision + ' action-form marks every declared action unsupported; the fixture has no runnable declared action'})
+
+        stage = 'shipped inbox read'
+        journey(13, '/inbox', 'Shipped inbox row')
+        before = reads('/inbox', required=True)
+        key(b'r')
+        wait(lambda: reads('/inbox', required=True) > before)
+        redraw_with('Shipped inbox row')
+        inbox = get_document('/api/operator/v2/inbox?serviceId=' + selected_service + '&filter=all')['data']['rows']
+        row = next(row for row in inbox if row['rowId'] == 'inbox-shipped-fixture')
+        if row['status'] != 'unread' or row['visibility'] != 'visible':
+            raise RuntimeError('fresh inbox readback disagrees with the fixture')
+        checks.append({'journey': 'inbox-queue-read', 'realInboxRow': True, 'freshRead': True})
+
+        stage = 'shipped queue read'
+        journey(14, '/queue', 'Shipped queue row')
+        before = reads('/queue', required=True)
+        key(b'r')
+        wait(lambda: reads('/queue', required=True) > before)
+        redraw_with('Shipped queue row')
+        queue = get_document('/api/operator/v2/queue?serviceId=' + selected_service + '&status=all')['data']['rows']
+        if not any(row['rowId'] == 'queue-shipped-fixture' and row['status'] == 'open' for row in queue):
+            raise RuntimeError('fresh queue readback disagrees with the fixture')
+        checks.append({'journey': 'inbox-queue-read', 'realQueueRow': True})
+
+        stage = 'shipped inbox and queue capabilities'
+        discovery = get_document('/api/operator/v2/discovery?metadata=cas')['data']
+        available = {row['id']: row.get('availability', {}).get('available') is True
+                     for row in discovery.get('capabilities', [])}
+        reason = revision + ' exposes v2 inbox/queue read projections only; discovery does not advertise %s and there is no v2 mutation route'
+        for journey_name, capability in [('inbox-mark-read', 'inbox_mark_read'),
+                                         ('inbox-visibility', 'inbox_set_visibility'),
+                                         ('queue-acknowledge', 'queue_acknowledge'),
+                                         ('queue-defer', 'queue_defer')]:
+            if available.get(capability):
+                raise RuntimeError(capability + ' became available; extend the shipped action journey')
+            checks.append({'journey': journey_name, 'blocked': True, 'reason': reason % capability})
+        checks.append({'journey': 'queue-execute', 'blocked': True,
+                       'reason': revision + ' queue projection exposes planId=null for every row; no executable plan can be seeded'})
+
+        stage = 'shipped catalog probe'
+        checks.append({'journey': 'catalog-install', 'blocked': True,
+                       'reason': revision + ' operator-e2e fixture worker does not expose a local serviceCatalogUrl or GitHub API override, so no fixture archive can be served'})
+
+        stage = 'shipped secrets broker fixture'
+        canary, close_broker = seed_secrets_broker()
+        try:
+            stage = 'shipped secrets broker read'
+            journey(26, '/secrets-broker', 'service/example/password [present]')
+            redraw_with('Provider: local-store')
+            if canary in text() or 'PRIVATE-HASH' in text() or 'PRIVATE-PREFIX' in text():
+                raise RuntimeError('Secrets Broker metadata rendered a private value')
+            broker = get_document('/api/operator/v2/secrets-broker')['data']['rows']
+            if not any(row['rowId'] == 'service/example/password' and row['status'] == 'present' for row in broker):
+                raise RuntimeError('fresh Secrets Broker readback disagrees with the fixture')
+            checks.append({'journey': 'secrets-broker-rows', 'realRowRendered': True,
+                           'freshRead': True, 'privateValuesRendered': False})
+        finally:
+            close_broker()
+
+        stage = 'shipped instance fixture'
+        distinct_id = 'sl_1111111111111111'
+        ambiguous_id = 'sl_2222222222222222'
+        seed_instances([(distinct_id, shipped['relay2']['url']),
+                        (ambiguous_id, shipped['relay3']['url'])])
+        stage = 'shipped instances read'
+        journey(28, '/instances', distinct_id)
+        rows = get_document('/api/operator/v2/instances?limit=25')['data']['rows']
+        distinct_index = next(index for index, row in enumerate(rows) if row['id'] == distinct_id)
+        ambiguous_index = next(index for index, row in enumerate(rows) if row['id'] == ambiguous_id)
+        if not rows[distinct_index]['baseUrl'] or rows[ambiguous_index]['baseUrl'] is not None:
+            raise RuntimeError('Core instance projection did not preserve the fixture selectability')
+        stage = 'shipped ambiguous instance refused'
+        key(b'\x1b[H')
+        for _ in range(ambiguous_index):
+            key(b'\x1b[B')
+        relay3_before = shipped['relay3']['counts']['discovery']
+        key(b'\r')
+        wait(lambda: 'more than one connection profile names this instance' in text())
+        pump(.4)
+        if shipped['relay3']['counts']['discovery'] != relay3_before:
+            raise RuntimeError('an ambiguous instance dispatched a switch')
+        stage = 'shipped matching instance switch'
+        key(b'\x1b[H')
+        for _ in range(distinct_index):
+            key(b'\x1b[B')
+        relay2_before = shipped['relay2']['counts']['discovery']
+        key(b'\r')
+        wait(lambda: shipped['relay2']['counts']['discovery'] > relay2_before, 20)
+        if not any(row['id'] == distinct_id and row['baseUrl'] for row in rows):
+            raise RuntimeError('matching instance row was not selectable')
+        checks.append({'journey': 'instance-switch', 'matchingRowSelectable': True,
+                       'ambiguousRefused': True, 'freshDiscovery': True})
+
+    def run_shipped_themes():
+        nonlocal stage
+        if os.name == 'nt':
+            checks.append({'journey': 'themes', 'blocked': True,
+                           'reason': 'theme sequence probe requires the POSIX PTY driver in this harness'})
+            return
+
+        def probe(theme, no_colour=False):
+            root = args.output / ('theme-' + (theme or 'default') + ('-no-colour' if no_colour else ''))
+            root.mkdir(mode=0o700, parents=True, exist_ok=True)
+            for directory in ['config', 'roaming', 'local', 'tmp']:
+                (root / directory).mkdir(mode=0o700, exist_ok=True)
+            theme_env = dict(env)
+            theme_env.update({'HOME': str(root), 'USERPROFILE': str(root),
+                              'XDG_CONFIG_HOME': str(root / 'config'), 'TEMP': str(root / 'tmp'),
+                              'TMP': str(root / 'tmp'), 'APPDATA': str(root / 'roaming'),
+                              'LOCALAPPDATA': str(root / 'local')})
+            if no_colour:
+                theme_env['NO_COLOR'] = '1'
+            command = [str(args.binary.resolve()), '--api', connection['url']]
+            if theme:
+                command.extend(['--theme', theme])
+            import pty
+            master, slave = pty.openpty()
+            try:
+                child = subprocess.Popen(command, env=theme_env, stdin=slave, stdout=slave, stderr=slave)
+            finally:
+                os.close(slave)
+            raw = bytearray()
+            deadline = time.monotonic() + 20
+            try:
+                while time.monotonic() < deadline and child.poll() is None:
+                    if select.select([master], [], [], .1)[0]:
+                        try:
+                            block = os.read(master, 65536)
+                        except OSError:
+                            break
+                        if not block:
+                            break
+                        raw.extend(block)
+                        if 'Service Lasso' in ANSI.sub('', bytes(raw).decode('utf-8', 'replace')):
+                            break
+                try:
+                    os.write(master, b'q')
+                except OSError:
+                    pass
+                until = time.monotonic() + 8
+                while child.poll() is None and time.monotonic() < until:
+                    if select.select([master], [], [], .1)[0]:
+                        try:
+                            block = os.read(master, 65536)
+                        except OSError:
+                            break
+                        raw.extend(block)
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                child.wait()
+                os.close(master)
+            return bytes(raw)
+
+        stage = 'shipped theme default sequence'
+        default_raw = probe(None)
+        stage = 'shipped theme light sequence'
+        light_raw = probe('light')
+        stage = 'shipped theme high-contrast sequence'
+        high_raw = probe('high-contrast')
+        stage = 'shipped theme NO_COLOR sequence'
+        plain_raw = probe('high-contrast', no_colour=True)
+        default_colours, light_colours, high_colours = (colour_sequences(default_raw),
+                                                        colour_sequences(light_raw),
+                                                        colour_sequences(high_raw))
+        if not default_colours or not light_colours or not high_colours:
+            raise RuntimeError('a launched theme did not emit colour sequences')
+        if default_colours == light_colours or default_colours == high_colours:
+            raise RuntimeError('theme selection did not change the rendered styling sequence')
+        if colour_sequences(plain_raw):
+            raise RuntimeError('NO_COLOR retained colour escape sequences')
+        checks.append({'journey': 'themes', 'defaultDiffers': True, 'lightDiffers': True,
+                       'highContrastDiffers': True, 'noColourSequences': False})
 
     def cancellation_count():
         rows = observation_rows(required=True)
@@ -878,6 +1305,8 @@ def main():
             run_fleet()
         elif args.mode == 'admin':
             run_admin()
+        elif args.mode == 'shipped':
+            run_shipped()
         elif args.mode == 'terminal':
             run_terminal()
         else:
@@ -1072,6 +1501,8 @@ def main():
                 checks.append({'journey': 'removal', 'declinedPreview': True, 'confirmedOperationReadback': True,
                                'serviceRemoved': True, 'servicesRefreshed': True})
         quit_terminal()
+        if args.mode == 'shipped':
+            run_shipped_themes()
         if args.mode == 'terminal':
             stage = 'terminal local state redaction'
             verify_terminal_local_state()
@@ -1081,6 +1512,13 @@ def main():
             screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
                                  text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
     finally:
+        for name in ('relay2', 'relay3'):
+            relay = shipped.get(name)
+            if relay:
+                try:
+                    relay['close']()
+                except Exception:
+                    failure = failure or 'shipped relay cleanup failed'
         if logs_started:
             try:
                 service_action(logs_service, 'stop')

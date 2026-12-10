@@ -47,7 +47,7 @@ export async function validateConnection(file,verifyPrivacy) {
 }
 const terminalModeTimeoutMs = 120_000;
 const terminalAdminTimeoutMs = 300_000;
-const terminalFleetTimeoutMs = 60_000;
+const terminalFleetTimeoutMs = 120_000; // fleet now also covers autostart and reload
 const backendFixtureAllowanceMs = 60_000;
 const coreFixtureMaxLeaseMs = 600_000;
 export function modeTimeout(mode) {

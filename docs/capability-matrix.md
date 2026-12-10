@@ -16,14 +16,14 @@ non-v2 operator routes are pinned-release check/install.
 | Fleet start/stop | Stack/Fleet `A` start all, `Z` stop all, or Fleet row `Enter`/`e`; typed confirmation | `/runtime/availability`, `/runtime/preview`, `/runtime/execute` | `fleet-start`, `fleet-stop` |
 | Service start/stop/restart/reload | Lifecycle `Enter`/`e`; `L` preselects Reload; typed confirmation | `/services/{id}/lifecycle-availability`, `/services/{id}/preview`, `/services/{id}/execute` | `lifecycle` (start/reload/stop); restart unit only |
 | Service remove (retain data) | `d` Removal; typed confirmation; requires stopped, unprotected service without dependents | `/services/{id}/removal-form`, `/services/{id}/preview`, `/services/{id}/execute` | `removal` (decline, confirm, Windows `platform_unsupported`) |
-| Config edit/apply | Config `Enter`/`e`; typed field/catalog editing; `Enter` previews, typed confirmation applies | `/services/{id}/config-form`, `/services/{id}/config-preview`, `/services/{id}/execute` | `config` (read); apply unit only |
+| Config edit/apply | Config `Enter`/`e`; typed field/catalog editing; `Enter` previews, typed confirmation applies | `/services/{id}/config-form`, `/services/{id}/config-preview`, `/services/{id}/execute` | `config` (read); apply unit only — **Core gap:** current Core develop does not serve this v2 mutation (no runnable path), so the TUI shows it unavailable |
 | Setup steps | Setup `Enter`/`e`; `Ctrl+F` force, `Alt+M` include manual; typed confirmation | `/services/{id}/setup-form`, `/services/{id}/preview`, `/services/{id}/execute` | `setup` |
-| Declared actions | Actions `Enter`/`e`; `Alt+PgUp`/`Alt+PgDn` inspect declaration; typed confirmation | `/services/{id}/action-form`, `/services/{id}/preview`, `/services/{id}/execute` | `declared_actions` (read); execution unit only |
+| Declared actions | Actions `Enter`/`e`; `Alt+PgUp`/`Alt+PgDn` inspect declaration; typed confirmation | `/services/{id}/action-form`, `/services/{id}/preview`, `/services/{id}/execute` | `declared_actions` (read); execution unit only — **Core gap:** current Core develop does not serve this v2 mutation (no runnable path), so the TUI shows it unavailable |
 | Updates check/download/install | Updates rows `Enter`/`e`; typed confirmation | `/services/{id}/update-form`, `/services/{id}/preview`, `/services/{id}/execute` | `updates` (read), `cancel` (update_download); check/install unit only |
 | Pinned release | Lifecycle `Check new releases` row for `@tui`/`@cli`; type `install <service> <candidateTag>` | v1 `/api/services/{id}/pinned-release/check`, v1 `/api/services/{id}/pinned-release/install` | `run-pinned-release-e2e.mjs` / `pinned-release-pty.py` |
 | Catalog install | Catalog `Enter` reads availability and preview; type the exact displayed phrase | `/catalog`, `/catalog/{packageID}/install/availability`, `/catalog/{packageID}/install/preview`, `/catalog/{packageID}/install/execute` | `catalog` (read/unavailable); install unit only |
 | Logs view/search | Logs (`l`); `/` search; `f` stream filter; `n` next page | `/services/{id}/logs` (`stream`, `search`) | unit only |
-| Inbox and queue | Inbox `Enter`/`e` mark read, `Alt+V` visibility; Queue `Enter`/`e` plan execute, `Alt+A` acknowledge, `Alt+Q` defer | `/inbox`, `/queue`, `/inbox/{rowID}`, `/queue/{rowID}/preview`, `/queue/{rowID}/acknowledge`, `/queue/{rowID}/defer` | `inbox`, `queue` (read); actions unit only |
+| Inbox and queue | Inbox `Enter`/`e` mark read, `Alt+V` visibility; Queue `Enter`/`e` plan execute, `Alt+A` acknowledge, `Alt+Q` defer | `/inbox`, `/queue`, `/inbox/{rowID}`, `/queue/{rowID}/preview`, `/queue/{rowID}/acknowledge`, `/queue/{rowID}/defer` | `inbox`, `queue` (read); actions unit only — **Core gap:** current Core develop does not serve this v2 mutation (no runnable path), so the TUI shows it unavailable |
 | Graph, variables, endpoints, health, audit, history | Graph, Variables, Endpoints, Health, Audit and History views; `f` filters where available, `n` next page | `/graph`, `/services/{id}/variables`, `/services/{id}/endpoints`, `/services/{id}/health-history`, `/audit`, `/services/{id}/history` | `graph`, `variables`, `endpoints`, `health`, `audit`, `history` |
 | Secrets Broker rows | Secrets Broker view; read-only references, providers, namespaces, status and consuming services | `/secrets-broker` | `secrets-broker` |
 | Instances | Instances `Enter` switches only to a selected loopback instance with exactly one matching configured profile (or the current profile) | `/instances` | `instances` (read); switch unit only |
@@ -44,3 +44,11 @@ non-v2 operator routes are pinned-release check/install.
 - **Backups and restore.** No generic backup/restore view or action exists.
 - **Secrets writes.** The Secrets Broker is read-only; it never writes a secret
   or requests/renders a secret value.
+
+## Core gaps found by the E2E tripwires
+
+The shipped-path E2E (#226) probes real Core and records these as BLOCKED until Core serves them. Each probe fails loudly once the route appears, so the journey gets extended rather than staying blocked.
+
+- Config apply: the v2 config form is read-only and there is no `config-preview`/`config_patch` execute route.
+- Declared action run: the v2 action form marks every declared action unsupported.
+- Inbox mark-read/visibility and queue acknowledge/defer: discovery doesn't advertise them, and there is no v2 mutation route. Queue rows carry `planId: null`, so no queue plan can execute.

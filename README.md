@@ -136,6 +136,8 @@ service-scoped view or Fleet.
 | Catalog | `Enter` reads install availability, reviews the release, source, target service and archive SHA-256, then requires the exact displayed phrase before one execute; `Esc` declines. A confirmed install tracks Core's durable operation and refreshes Catalog and Installed after it settles. |
 | Instances | `Enter` switches the session to the selected local instance only when an existing connection profile names that same loopback origin; the switch uses that profile's own credential. Rows without a loopback endpoint, without a matching profile, or with more than one matching profile (unless the current profile is one of them) stay visible and unselectable with the reason. No token or instance origin is saved. |
 
+Config apply, declared action run, and the Inbox/Queue review actions are implemented in the TUI, but current Core develop doesn't yet serve their operator/v2 mutation routes. The TUI reads Core availability and shows them as unavailable. See [Core gaps](docs/capability-matrix.md#core-gaps-found-by-the-e2e-tripwires).
+
 Guarded mutations use Core's preview, not a client-composed confirmation. The TUI
 reads availability and a server-issued preview, displays the reported targets and
 effects, and requires the operator to type the exact Core confirmation phrase

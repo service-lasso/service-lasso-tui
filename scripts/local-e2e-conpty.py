@@ -197,6 +197,7 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
                      for route in ['/api/health', '/api/services'])
 
     failure, ready, help_state, dashboard_returned = None, False, None, None
+    checks = []
     q_at = None
     forced, interrupted = False, False
     try:
@@ -353,7 +354,7 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
         raw = output / 'terminal.private.ansi'
         write_prepared(raw_handle, raw, data)
     leaked = connection['token'].encode() in data or connection['token'].encode() in terminal_text(data)
-    result = {'schemaVersion': 1, 'stage': 'terminal', 'mode': mode, 'transport': 'ConPTY',
+    result = {'schemaVersion': 1, 'stage': 'terminal', 'mode': mode, 'checks': checks, 'transport': 'ConPTY',
               'status': 'failed' if failure or overflow or leaked or not reaped or status != 0 or forced else 'passed',
               'reason': failure, 'failedExpectation': expectation if failure else None,
               'capturedBytes': len(data), 'operatorReadStatusCounts': operator_status_counts(observations),

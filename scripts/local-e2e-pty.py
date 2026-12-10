@@ -117,6 +117,7 @@ def probe(binary, connection, output, mode, observations=None):
             return error.code, json.loads(error.read() or b'{}')
 
     failure = None
+    checks = []
     ready, help_state, dashboard_returned, palette_opened, palette_navigated = False, None, None, None, None
     q_at = None
     try:
@@ -270,7 +271,7 @@ def probe(binary, connection, output, mode, observations=None):
         chunks_file.chmod(0o600)
     leaked = connection['token'].encode() in data
     unavailable = b'404 Not Found' in data
-    result = {'schemaVersion': 1, 'stage': 'terminal', 'mode': mode,
+    result = {'schemaVersion': 1, 'stage': 'terminal', 'mode': mode, 'checks': checks,
         'status': 'failed' if failure or overflow or leaked or (not reaped or os.waitstatus_to_exitcode(status) != 0) else 'passed',
         'captureOverflow': overflow, 'reason': failure,
         'failedExpectation': expectation if failure else None, 'capturedBytes': len(data),

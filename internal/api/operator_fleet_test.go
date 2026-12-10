@@ -164,3 +164,156 @@ func TestFleetRateRefusalUsesClosedRetryableResponse(t *testing.T) {
 		t.Fatal("a different retry contract was admitted as a rate refusal")
 	}
 }
+
+func fleetCapabilityFixture(action, profile, scope string) OperatorCapability {
+	return OperatorCapability{ID: action, Availability: OperatorAvailability{Supported: true, Available: true},
+		RequiredProfile: profile, ConfirmationPolicy: "required",
+		RequiredScopes:      []string{"service-lasso:read", scope},
+		BindingRequirements: []string{"graph_revision", "definition_revision", "runtime_generation", "model_epoch", "allocation_revision", "artifact_revision"}}
+}
+
+func fleetAvailabilityFixture(extended bool, startup *bool) OperatorFleetAvailability {
+	revision := "runtime-revision"
+	ready := OperatorAvailability{Supported: true, Available: true}
+	actions := []struct {
+		action, profile, scope string
+	}{{OperatorStartAll, "administrator", "service-lasso:runtime:admin"}, {OperatorStopAll, "administrator", "service-lasso:runtime:admin"}}
+	if extended {
+		actions = append(actions, struct{ action, profile, scope string }{OperatorReload, "operator", "service-lasso:lifecycle:write"},
+			struct{ action, profile, scope string }{OperatorSetAutostart, "maintainer", "service-lasso:config:write"})
+	}
+	value := OperatorFleetAvailability{RuntimeRevision: revision, Generation: "generation", ModelEpoch: "epoch", Availability: ready}
+	for _, action := range actions {
+		value.Capabilities = append(value.Capabilities, fleetCapabilityFixture(action.action, action.profile, action.scope))
+		value.MutationBindings = append(value.MutationBindings, OperatorMutationBinding{ActionID: action.action, ExpectedRevision: &revision, Availability: ready})
+	}
+	if startup != nil {
+		value.Startup = &OperatorFleetStartup{Autostart: *startup}
+	}
+	return value
+}
+
+func TestFleetAvailabilityDecoderAdmitsDefaultAndExtendedShapes(t *testing.T) {
+	enabled, disabled := true, false
+	for _, test := range []struct {
+		name    string
+		value   OperatorFleetAvailability
+		startup *bool
+		valid   bool
+	}{
+		{"default", fleetAvailabilityFixture(false, nil), nil, true},
+		{"extended without startup", fleetAvailabilityFixture(true, nil), nil, true},
+		{"extended with startup", fleetAvailabilityFixture(true, &enabled), &enabled, true},
+		{"extended with disabled startup", fleetAvailabilityFixture(true, &disabled), &disabled, true},
+		{"default cannot carry startup", fleetAvailabilityFixture(false, &enabled), &enabled, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			raw, err := json.Marshal(test.value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var decoded OperatorFleetAvailability
+			if err := decodeOperator(raw, &decoded, OperatorResponseBytes); err != nil {
+				t.Fatal(err)
+			}
+			if decoded.valid() != test.valid {
+				t.Fatalf("valid() = %v, want %v", decoded.valid(), test.valid)
+			}
+			if test.startup != nil && (decoded.Startup == nil || decoded.Startup.Autostart != *test.startup) {
+				t.Fatal("startup.autostart was not decoded")
+			}
+		})
+	}
+}
+
+func TestFleetAvailabilityRejectsUnknownExtendedCapability(t *testing.T) {
+	value := fleetAvailabilityFixture(true, nil)
+	value.Capabilities[2].ID = "runtime_explode"
+	if value.valid() {
+		t.Fatal("unknown runtime capability was admitted")
+	}
+	value = fleetAvailabilityFixture(true, nil)
+	value.MutationBindings[3].ActionID = "runtime_explode"
+	if value.valid() {
+		t.Fatal("unknown runtime binding was admitted")
+	}
+}
+
+func TestFleetAvailabilityFallsBackFromRejectedExtendedQuery(t *testing.T) {
+	requests := []string{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.URL.RawQuery)
+		if r.URL.Query().Get("actions") == "extended" {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(operatorErrorEnvelope{ContractVersion: OperatorContract, RequestID: "request",
+				Error: operatorErrorBody{Code: "invalid_request", MessageKey: "operator.error.invalid_request", Retryability: "never", FieldErrors: []operatorFieldError{}}})
+			return
+		}
+		json.NewEncoder(w).Encode(OperatorEnvelope[OperatorFleetAvailability]{ContractVersion: OperatorContract, RequestID: "request",
+			GeneratedAt: time.Now().UTC().Format(operatorUTC), Data: fleetAvailabilityFixture(false, nil)})
+	}))
+	defer server.Close()
+	client := &Client{baseURL: server.URL, http: server.Client()}
+	value, err := client.OperatorFleetAvailability(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value.Extended || len(value.Capabilities) != 2 || len(requests) != 2 || requests[0] != "actions=extended" || requests[1] != "" {
+		t.Fatalf("fallback did not retain the default projection: %#v %#v", value, requests)
+	}
+}
+
+func TestFleetAutostartPreviewSendsBoundToggleAndExecuteOmitsAutostart(t *testing.T) {
+	revision, confirmation := "runtime-revision", "confirmation"
+	soon := time.Now().Add(time.Minute).UTC().Format(operatorUTC)
+	phrase := "confirm runtime-set-autostart " + strings.Repeat("a", 32)
+	ready := OperatorAvailability{Supported: true, Available: true}
+	preview := OperatorPreview{Scope: OperatorRuntimeScope, PlanID: "plan", ActionID: OperatorSetAutostart,
+		ExpectedRevision: revision, Generation: "generation", ModelEpoch: "epoch", Targets: []string{},
+		Effects: []string{"enable_autostart"}, Availability: ready,
+		Confirmation: OperatorConfirmation{Required: true, ID: &confirmation, PhraseKey: &phrase, ExpiresAt: &soon}, ExpiresAt: soon}
+	op := OperatorOperation{Scope: OperatorRuntimeScope, OperationID: "operation", ActionID: OperatorSetAutostart,
+		Targets: []string{}, Status: "queued", Phase: "preflight", CorrelationID: "correlation",
+		CreatedAt: time.Now().UTC().Format(operatorUTC), UpdatedAt: time.Now().UTC().Format(operatorUTC), ExpiresAt: soon}
+	var previewBody, executeBody map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		switch r.URL.Path {
+		case "/api/operator/v2/runtime/preview":
+			json.Unmarshal(body, &previewBody)
+			json.NewEncoder(w).Encode(OperatorEnvelope[OperatorPreview]{ContractVersion: OperatorContract, RequestID: "request", GeneratedAt: time.Now().UTC().Format(operatorUTC), Data: preview})
+		case "/api/operator/v2/runtime/execute":
+			json.Unmarshal(body, &executeBody)
+			json.NewEncoder(w).Encode(OperatorEnvelope[OperatorSubmission]{ContractVersion: OperatorContract, RequestID: "request", GeneratedAt: time.Now().UTC().Format(operatorUTC), Data: OperatorSubmission{Kind: "accepted", Operation: op}})
+		default:
+			t.Error("unexpected request to " + r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	client := &Client{baseURL: server.URL, http: server.Client()}
+	desired := true
+	if _, err := client.OperatorFleetPreview(context.Background(), OperatorSetAutostart, revision, "generation", "epoch", &desired); err != nil {
+		t.Fatal(err)
+	}
+	if len(previewBody) != 3 || previewBody["actionId"] != OperatorSetAutostart || previewBody["expectedRevision"] != revision || previewBody["autostart"] != true {
+		t.Fatalf("autostart preview body changed: %#v", previewBody)
+	}
+	if _, err := client.OperatorFleetPreview(context.Background(), OperatorReload, revision, "generation", "epoch", &desired); err == nil {
+		t.Fatal("autostart was accepted for an unrelated runtime action")
+	}
+	if _, err := client.OperatorFleetPreview(context.Background(), OperatorSetAutostart, revision, "generation", "epoch", nil); err == nil {
+		t.Fatal("autostart was omitted from its own preview")
+	}
+	request := OperatorExecuteRequest{PlanID: preview.PlanID, ExpectedRevision: revision, IdempotencyKey: strings.Repeat("k", 24),
+		ConfirmationID: preview.Confirmation.ID, ConfirmationResponse: preview.Confirmation.PhraseKey}
+	if _, err := client.operatorFleetExecute(context.Background(), request, preview); err != nil {
+		t.Fatal(err)
+	}
+	if len(executeBody) != 6 {
+		t.Fatalf("execute body changed: %#v", executeBody)
+	}
+	if _, exists := executeBody["autostart"]; exists {
+		t.Fatal("execute body carried preview-owned autostart")
+	}
+}

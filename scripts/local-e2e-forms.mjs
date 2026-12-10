@@ -65,8 +65,27 @@ export async function seedOperatorForms(backendRoot, connection, privacy) {
     const result = await response.json();
     if (!response.ok || result.ok !== true) throw new Error('owned removal fixture custody preparation failed');
   }
+  const logs = path.join(services, 'operator-logs');
+  await createPrivateDirectory(logs);
+  const logsScript = [
+    "process.stdout.write('logs-search-target initial observation\\n');",
+    'let count = 0;',
+    'const timer = setInterval(() => {',
+    '  count += 1;',
+    "  process.stdout.write('logs-follow-line ' + count + '\\n');",
+    '  if (count >= 20) clearInterval(timer);',
+    '}, 1000);',
+    'setInterval(() => {}, 1000);',
+  ].join('\n');
+  await writePrivate(path.join(logs, 'service.json'), JSON.stringify({
+    id: 'operator-logs', name: 'Operator Logs', description: 'Owned logs follow fixture',
+    executable: process.execPath, args: ['-e', logsScript],
+    enabled: true, autostart: false, healthcheck: {type: 'process'},
+  }, null, 2) + '\n');
+  await prepareService(connection, 'operator-logs');
   return {serviceId: manifest.id, marker: path.join(root, 'setup-marker.txt'),
-    reloadMarker: path.join(root, 'reload-marker.txt'), removalServiceId: 'operator-removal'};
+    reloadMarker: path.join(root, 'reload-marker.txt'), removalServiceId: 'operator-removal',
+    logsServiceId: 'operator-logs', logsSearchToken: 'logs-search-target'};
 }
 
 export async function verifyOperatorForms(connection) {

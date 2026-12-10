@@ -171,7 +171,7 @@ func (m operatorModel) pinnedReleaseLines() []string {
 	case state.CandidateTag != "":
 		lines = append(lines,
 			fmt.Sprintf("Install this release for %s?", state.Ticket.Service),
-			"Phrase: "+state.phrase(),
+			"Phrase: "+operatorText(state.phrase()),
 			"Confirmation: "+operatorText(state.Text)+"▏",
 			"Type the phrase exactly · Enter installs · Esc declines")
 	case state.Error != "":

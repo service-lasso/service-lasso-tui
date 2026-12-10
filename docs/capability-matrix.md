@@ -1,45 +1,52 @@
 # TUI capability matrix
 
-For the comparison with the CLI, Service Admin and Core, and the open gaps,
-see [`parity-matrix.md`](parity-matrix.md). Published TUI `2026.12.5-f1e17ad`
-contains the verified operator reads. Its source-built E2E against Core
-`b637eee9491b97f968c0c1d76e572b8a783632ba` renders graph, variables, endpoints,
-health history, history, inbox, queue and audit rows and verifies a persisted
-favorite. The parity matrix retains that source evidence separately from the
-published GA tags and downloaded-asset identity proofs.
+This matrix describes the current `develop` code on this branch. It is derived
+from `internal/app/operator_reducer.go`, the per-view `internal/app/operator_*.go`
+files, `cmd/service-lasso-tui/startup.go`, `internal/api/connections.go` and the
+E2E drivers under `scripts/`. The previous matrix is preserved at
+[the historical capability matrix](history/capability-matrix-history.md).
 
-The command speaks only Core's operator/v2 contract. Rows below describe the
-TUI contract, including the published GA receipt; there is no separate
-native-owner or release-qualification track.
+Route paths in the third column are relative to `/api/operator/v2` unless marked
+`v1`. The TUI uses Core's operator/v2 contract for operator data; the only
+non-v2 operator routes are pinned-release check/install.
 
-| Journey | Behavior |
-| --- | --- |
-| Overview/detail | Closed service/read DTOs, actor-bound pages, selected service epochs, safe provider text and availability states. |
-| Graph | Explicit dependency-to-dependent nodes/edges/groups, split completeness, snapshot/expiry/cursor ownership and no empty continuation. |
-| Variables/endpoints | Typed scopes/transports and bounded pages; logical data is escaped at the terminal boundary. |
-| Lifecycle | Service-scoped availability plus eight family bindings; original immutable preview, immediate current availability and final fresh trusted context before one POST. |
-| Fleet and recovery (develop) | Runtime-scoped start-all and stop-all with ordered preview targets, exact confirmation and durable readback. Selected-service recovery shows redacted history and a guarded doctor action. |
-| Managed terminal (develop) | Local service-scoped read-only attachment from Service Details, confirmation-bound input and process resize, reserved detach, bounded output and closed-tail readback. |
-| Config | Typed scalar/structured fields; useful files/templates/roots/logical handles; issued catalogs, insertion slots and separate own-entry replacement rosters; exact revision, batch retention and backup policy. |
-| Setup/declared actions | Declaration-bound input and family revision; full flat schema table preserving recursive union/object/array/enum semantics, original Unicode payload scalars and finite draft budgets. |
-| Updates/removal | Explicit check/download/install controls with exact family tokens; removal retains data and never invents dependent/member authority. |
-| Health/history/inbox/queue/audit/logs | Closed kind/status tuples and typed paged data; stable snapshot/source/expiry/cursor/row identity; explicit stale/error states; safe control rendering. Inbox/queue actions retain source revision and exact context. |
-| Register | Availability plus the public release allowlist; exact tag, 40-hex commit and 64-hex manifest bounds; server-resolved preview target; typed confirmation; one execute with durable operation readback; Installed and Services refresh; unsupported-Core and malformed-selection states. |
-| Metadata | Dedicated GET/CAS favorite/layout; omission preserves the other field, explicit null layout reset; fresh read after publication. |
-| Operation restoration | Exact saved2 four keys/original canonical-v1 digest, readonly own-ID readback and authoritative root/action before proposed3; exact old bytes/context guards; no lost-ID guessing/replay. |
-| Keyboard/rendering | Request/selection/draft/mutation identities, readonly navigation during uncertainty, grapheme editing including CRLF, cell/viewport bounds and escaped rendering without value copyback. |
+| Capability | TUI (key/view or not in TUI) | Core route family used | E2E coverage |
+|---|---|---|---|
+| Stack overview, service details, discovery and metadata | Stack `overview` and Services `detail`; `1`/`2`/`3` detail tabs; Metadata view `Enter`/`e` for favorite/layout | `/discovery`, `/services`, `/services/{id}`, `/services/{id}/meta` (GET/PATCH) | `v2` (overview/global reads), `metadata` |
+| Fleet start/stop, runtime reload and autostart | Stack/Fleet `A` start all, `Z` stop all; Reload runtime and Automatic startup on/off rows (extended projection); or Fleet row `Enter`/`e`; typed confirmation | `/runtime/availability`, `/runtime/preview`, `/runtime/execute` | `fleet-start`, `fleet-stop` |
+| Service start/stop/restart/reload | Lifecycle `Enter`/`e`; `L` preselects Reload; typed confirmation | `/services/{id}/lifecycle-availability`, `/services/{id}/preview`, `/services/{id}/execute` | `lifecycle` (start/reload/stop); restart unit only |
+| Service remove (retain data) | `d` Removal; typed confirmation; requires stopped, unprotected service without dependents | `/services/{id}/removal-form`, `/services/{id}/preview`, `/services/{id}/execute` | `removal` (decline, confirm, Windows `platform_unsupported`) |
+| Config edit/apply | Config `Enter`/`e`; typed field/catalog editing; `Enter` previews, typed confirmation applies | `/services/{id}/config-form`, `/services/{id}/config-preview`, `/services/{id}/execute` | `config` (read); apply unit only — **Core gap:** current Core develop does not serve this v2 mutation (no runnable path), so the TUI shows it unavailable |
+| Setup steps | Setup `Enter`/`e`; `Ctrl+F` force, `Alt+M` include manual; typed confirmation | `/services/{id}/setup-form`, `/services/{id}/preview`, `/services/{id}/execute` | `setup` |
+| Declared actions | Actions `Enter`/`e`; `Alt+PgUp`/`Alt+PgDn` inspect declaration; typed confirmation | `/services/{id}/action-form`, `/services/{id}/preview`, `/services/{id}/execute` | `declared_actions` (read); execution unit only — **Core gap:** current Core develop does not serve this v2 mutation (no runnable path), so the TUI shows it unavailable |
+| Updates check/download/install | Updates rows `Enter`/`e`; typed confirmation | `/services/{id}/update-form`, `/services/{id}/preview`, `/services/{id}/execute` | `updates` (read), `cancel` (update_download); check/install unit only |
+| Pinned release | Lifecycle `Check new releases` row for `@tui`/`@cli`; type `install <service> <candidateTag>` | v1 `/api/services/{id}/pinned-release/check`, v1 `/api/services/{id}/pinned-release/install` | `run-pinned-release-e2e.mjs` / `pinned-release-pty.py` |
+| Catalog install | Catalog `Enter` reads availability and preview; type the exact displayed phrase | `/catalog`, `/catalog/{packageID}/install/availability`, `/catalog/{packageID}/install/preview`, `/catalog/{packageID}/install/execute` | `catalog` (read/unavailable); install unit only |
+| Register released service | Register view (palette); pick an allowlisted repo, enter tag, 40-hex commit and 64-hex manifest SHA-256; `Enter` previews; type the exact displayed phrase | `/register/availability`, `/register/preview`, `/register/execute` | `register` (v2 driver) |
+| Logs view/search | Logs (`l`); `/` search; `f` stream filter; `n` next page | `/services/{id}/logs` (`stream`, `search`) | unit only |
+| Inbox and queue | Inbox `Enter`/`e` mark read, `Alt+V` visibility; Queue `Enter`/`e` plan execute, `Alt+A` acknowledge, `Alt+Q` defer | `/inbox`, `/queue`, `/inbox/{rowID}`, `/queue/{rowID}/preview`, `/queue/{rowID}/acknowledge`, `/queue/{rowID}/defer` | `inbox`, `queue` (read); actions unit only — **Core gap:** current Core develop does not serve this v2 mutation (no runnable path), so the TUI shows it unavailable |
+| Graph, variables, endpoints, health, audit, history | Graph, Variables, Endpoints, Health, Audit and History views; `f` filters where available, `n` next page | `/graph`, `/services/{id}/variables`, `/services/{id}/endpoints`, `/services/{id}/health-history`, `/audit`, `/services/{id}/history` | `graph`, `variables`, `endpoints`, `health`, `audit`, `history` |
+| Secrets Broker rows | Secrets Broker view; read-only references, providers, namespaces, status and consuming services | `/secrets-broker` | `secrets-broker` |
+| Instances | Instances `Enter` switches only to a selected loopback instance with exactly one matching configured profile (or the current profile) | `/instances` | `instances` (read); switch unit only |
+| Admin security, MCP, network, installed, routes and telemetry | Security, MCP, Network, Installed, Routes and Telemetry views; read-only; `r`, `n` | `/security`, `/mcp`, `/network`, `/installed`, `/routes`, `/telemetry` | `security`, `mcp`, `network`, `installed`, `routes`, `telemetry` |
+| Terminal sessions | Services `t` attach read-only; `F2` then `Enter` enables input and resize; `F2` returns to read-only; `Ctrl+]` detaches | `/services/{id}/terminal`, `/attach`, `/output`, `/input/preview`, `/input/enable`, `/input`, `/resize`, `/detach` | `terminal` |
+| Themes | `--theme default\|light\|high-contrast`; profile/top-level theme keys; `NO_COLOR` overrides | Client-side only | unit only |
+| Doctor and recovery history | Recovery `Enter`/`e` runs the doctor; `n` pages redacted history | `/services/{id}/recovery`, `/services/{id}/preview`, `/services/{id}/execute` | `doctor` |
 
-## Connection and operation requirements
+## Not in the TUI (by design or pending)
 
-| Requirement | Contract | Status |
-| --- | --- | --- |
-| `TUI-CONNECTION-001` | Named metadata-only profiles are selected with `--profile`, `SERVICE_LASSO_API_PROFILE`, or the configured default; `p` opens the keyboard selector. | Implemented |
-| `TUI-CONNECTION-002` | A `local-admin` profile declares `tokenEnv`; its environment value is sent only as `x-service-lasso-admin-token`. | Implemented |
-| `TUI-CONNECTION-003` | Token-bearing non-loopback HTTP is rejected; redirects are not followed and standard TLS verification remains enabled. | Implemented and locally tested |
-| `TUI-CONNECTION-004` | Non-2xx bodies are not retained; authentication and permission denials render only method, path, and HTTP status. | Implemented and locally tested |
-| `TUI-CONNECTION-005` | Reconnect retains a stale snapshot only for its current connection; switching clears it and discards old asynchronous results. | Implemented and locally tested |
-| `TUI-CONNECTION-006` | A non-loopback durable-operation connection explicitly declares `oauth-bearer` and `service-lasso:read` plus `service-lasso:lifecycle:write`. | Implemented client admission |
-| `TUI-LIFECYCLE-020` | Availability → Core preview → frozen one-shot durable submit for install/config/start/stop/restart. | Implemented |
-| `TUI-OPERATIONS-020` | Actor/connection-bound operation readback with terminal and unknown-after-crash display; only advertised cancellation is offered. | Implemented |
 
-Builds and tests: `go test ./...` on Linux, Windows and macOS in CI; release archives for win32-amd64, linux-amd64/arm64 and darwin-amd64/arm64.
+- **Config backups, diff and restore.** These await Core v2 routes
+  (service-lasso#2120, service-lasso#2122 and service-lasso#2123).
+- **Import service.** There is no service import flow.
+- **Backups and restore.** No generic backup/restore view or action exists.
+- **Secrets writes.** The Secrets Broker is read-only; it never writes a secret
+  or requests/renders a secret value.
+
+## Core gaps found by the E2E tripwires
+
+The shipped-path E2E (#226) probes real Core and records these as BLOCKED until Core serves them. Each probe fails loudly once the route appears, so the journey gets extended rather than staying blocked.
+
+- Config apply: the v2 config form is read-only and there is no `config-preview`/`config_patch` execute route.
+- Declared action run: the v2 action form marks every declared action unsupported.
+- Inbox mark-read/visibility and queue acknowledge/defer: discovery doesn't advertise them, and there is no v2 mutation route. Queue rows carry `planId: null`, so no queue plan can execute.

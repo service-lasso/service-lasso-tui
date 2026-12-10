@@ -1,7 +1,8 @@
 # Declared action inspection
 
-Current operator/v2 source behavior, UNRUN. This does not qualify a compiled or
-installed candidate, backend authority, publication or native acceptance.
+Current operator/v2 behavior. The inspection keys and rendering are unit tested;
+the `declared_actions` form read is also covered by the real-Core
+`declared_actions` E2E journey in `scripts/local-e2e-forms.py`.
 
 Select an action in `declared_actions`, then use `Alt+PgUp` or `Alt+PgDn` to
 inspect its admitted declaration without creating a payload draft. `Up`/`Down`

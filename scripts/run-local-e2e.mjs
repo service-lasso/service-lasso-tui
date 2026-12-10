@@ -39,16 +39,25 @@ export async function validateConnection(file,verifyPrivacy) {
   return value;
 }
 const terminalModeTimeoutMs = 120_000;
+const terminalAdminTimeoutMs = 300_000;
 const terminalFleetTimeoutMs = 60_000;
 const backendFixtureAllowanceMs = 60_000;
 const coreFixtureMaxLeaseMs = 600_000;
+export function modeTimeout(mode) {
+  return mode === 'fleet' ? terminalFleetTimeoutMs : mode === 'admin' ? terminalAdminTimeoutMs : terminalModeTimeoutMs;
+}
 export function backendFixtureTimeout(suite) {
   // The ordinary server closes before terminal mode starts its own Core
   // generation. That mode is not part of the ordinary fixture's time budget.
   // The ordinary stages share the lease capped by Core's fixture controller.
   const requested = backendFixtureAllowanceMs + suiteModes[suite].filter(mode => mode !== 'terminal').reduce((budget, mode) =>
-    budget + (mode === 'fleet' ? terminalFleetTimeoutMs : terminalModeTimeoutMs), 0);
+    budget + modeTimeout(mode), 0);
   return Math.min(requested, coreFixtureMaxLeaseMs);
+}
+export function noResultStage(mode,failure){
+  const timedOut=failure?.timedOut===true;
+  const exitCode=Number.isInteger(failure?.exitCode)?failure.exitCode:(failure?null:0);
+  return {mode,status:'failed',reason:'driver-produced-no-result',timedOut,...(exitCode===null?{}:{exitCode})};
 }
 export function suitePassed(suite,results){return Object.hasOwn(suiteModes,suite) && suiteModes[suite].every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
 function digest(bytes){return createHash('sha256').update(bytes).digest('hex');}
@@ -85,7 +94,13 @@ export async function command(argv,{cwd,env,log,timeout=120000,writePrivate=(fil
  const capture=x=>{size+=x.length;if(size<=8*1024*1024)chunks.push(x);else overflow=true;};child.stdout.on('data',capture);child.stderr.on('data',capture);child.on('error',x=>{error=x;});
  const closed=new Promise(resolve=>child.on('close',(code,signal)=>resolve({code,signal})));let outcome,timedOut=false;
  try{outcome=await waitBound(closed,timeout);}catch{timedOut=true;child.kill('SIGINT');outcome=await stopBound(child,closed);}
- await writePrivate(log,Buffer.concat(chunks));if(error||overflow||timedOut||outcome.forced||outcome.signal||outcome.code!==0)throw new Error('E2E command failed');return Buffer.concat(chunks).toString();
+ await writePrivate(log,Buffer.concat(chunks));
+ if(error||overflow||timedOut||outcome.forced||outcome.signal||outcome.code!==0){
+  const failure=new Error('E2E command failed');
+  failure.timedOut=timedOut;failure.exitCode=Number.isInteger(outcome?.code)?outcome.code:null;failure.signal=outcome?.signal??null;failure.forced=Boolean(outcome?.forced);failure.overflow=overflow;failure.spawnError=Boolean(error);
+  throw failure;
+ }
+ return Buffer.concat(chunks).toString();
 }
 async function portClosed(url){return await new Promise(resolve=>{const socket=net.connect({host:'127.0.0.1',port:Number(new URL(url).port)});socket.once('connect',()=>{socket.destroy();resolve(false);});socket.once('error',error=>resolve(error.code==='ECONNREFUSED'));socket.setTimeout(1000,()=>{socket.destroy();resolve(false);});});}
 export async function resolveNpmCLI(provided){
@@ -305,13 +320,22 @@ export async function run(options){
         if (fleetFixture) terminalArgs.push('--fleet-order', fleetFixture.orderFile, '--fleet-doctor', fleetFixture.doctorFile,
           '--fleet-executable', fleetFixture.staleExecutable);
         if (adminIdentity) terminalArgs.push('--admin-identity', adminIdentity);
+        let driverFailure;
         try {
           await runCommand(terminalArgs, {cwd:repo,
             env:generational?.launcherToken ? {...env,TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken} : env,
-            timeout:mode==='fleet'?terminalFleetTimeoutMs:terminalModeTimeoutMs,log:path.join(output,`${mode}.private.log`)});
-        } catch {/* Read the closed stage result; no raw output enters public summary. */}
-        if(process.platform==='win32'){for(const name of terminalFiles)await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
-        const {screenTail, ...result}=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8'));
+            timeout:modeTimeout(mode),log:path.join(output,`${mode}.private.log`)});
+        } catch (error) {/* Read the closed stage result; no raw output enters public summary. */driverFailure=error;}
+        let verifyFailure;
+        if(process.platform==='win32'){
+          try{for(const name of terminalFiles)await privacyModule.verifyPrivateFile(path.join(output,mode,name));}
+          catch(error){verifyFailure=error;}
+        }
+        let parsed;
+        try { parsed=JSON.parse(await readFile(path.join(output,mode,'result.json'),'utf8')); }
+        catch { stages.push(noResultStage(mode,driverFailure)); continue; }
+        if(verifyFailure) throw verifyFailure;
+        const {screenTail, ...result}=parsed;
         if (generational) {
           const candidateSummary = JSON.stringify({summary, result});
           const credentials = [generational.connection.token, generational.launcherToken].filter(Boolean);

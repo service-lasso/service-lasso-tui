@@ -5,6 +5,12 @@ PRIVATE_CANARIES = ('security-e2e-private-identity', 'admin-e2e-private-service-
                     'private-admin-e2e.invalid')
 
 
+def set_mode(mode_file, value):
+    # The parent owns the private file's ACL/mode; rewrite its bytes without
+    # platform newline translation so Windows ConPTY sees the same identity.
+    mode_file.write_text(value, encoding='utf-8', newline='')
+
+
 def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
                       set_stage, set_viewport, observations, checks):
     def reads(path, status=200):
@@ -81,7 +87,7 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
     set_stage('security new owner snapshot before actor switch')
     refresh_success()
     redraw_with('Runtime policy')
-    mode_file.write_text('viewer', encoding='utf-8')
+    set_mode(mode_file, 'viewer')
 
     set_stage('security Core rejects another actor snapshot cursor')
     before = reads(409)
@@ -102,7 +108,7 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
     checks.append({'journey': 'security', 'coreRejectedForeignCursor': True, 'scopedActorVisible': True})
 
     set_stage('security actual permission denial clears previous rows')
-    mode_file.write_text('denied', encoding='utf-8')
+    set_mode(mode_file, 'denied')
     before = reads(403)
     key(b'r')
     wait(lambda: reads(403) == before + 1)

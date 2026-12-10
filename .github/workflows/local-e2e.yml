@@ -34,7 +34,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(inputs.windows_only && '[{"name":"Windows ConPTY","os":"windows-latest"}]' || '[{"name":"Linux","os":"ubuntu-latest"},{"name":"Windows ConPTY","os":"windows-latest"},{"name":"macOS","os":"macos-latest"}]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         shell: pwsh

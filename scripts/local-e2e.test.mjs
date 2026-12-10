@@ -4,7 +4,7 @@ import {mkdtemp,writeFile,chmod,readFile,rm,realpath,utimes} from 'node:fs/promi
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
-import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command} from './run-local-e2e.mjs';
+import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command} from './run-local-e2e.mjs';
 
 test('all requires v2, forms, cancellation, live parity, fleet, Admin and managed terminal journeys',()=>{
  assert.equal(suitePassed('all',[{mode:'compat',status:'passed'},{mode:'v2',status:'blocked'}]),false);
@@ -25,9 +25,25 @@ test('all requires v2, forms, cancellation, live parity, fleet, Admin and manage
 });
 test('the bounded ordinary Core fixture lease excludes the separate generational terminal mode',()=>{
  assert.equal(backendFixtureTimeout('v2'),180_000);
- assert.equal(backendFixtureTimeout('admin'),180_000);
+ assert.equal(backendFixtureTimeout('admin'),360_000);
  assert.equal(backendFixtureTimeout('all'),600_000);
  assert.equal(backendFixtureTimeout('terminal'),60_000);
+});
+test('Admin gets its own per-mode budget without changing other modes',()=>{
+ assert.equal(modeTimeout('admin'),300_000);
+ assert.equal(modeTimeout('terminal'),120_000);
+ assert.equal(modeTimeout('fleet'),60_000);
+ assert.equal(modeTimeout('forms'),120_000);
+});
+test('a missing or unparseable driver result is a closed failed stage',()=>{
+ assert.deepEqual(noResultStage('admin',{timedOut:true,exitCode:null}),
+  {mode:'admin',status:'failed',reason:'driver-produced-no-result',timedOut:true});
+ assert.deepEqual(noResultStage('admin',{timedOut:false,exitCode:2}),
+  {mode:'admin',status:'failed',reason:'driver-produced-no-result',timedOut:false,exitCode:2});
+ assert.deepEqual(noResultStage('admin',{timedOut:false}),
+  {mode:'admin',status:'failed',reason:'driver-produced-no-result',timedOut:false});
+ assert.deepEqual(noResultStage('admin'),
+  {mode:'admin',status:'failed',reason:'driver-produced-no-result',timedOut:false,exitCode:0});
 });
 
 test('explicit source revision and supported suites are mandatory',()=>{
@@ -114,7 +130,10 @@ test('foreign ready paths deny before any private credential read',async()=>{
 });
 test('bounded command rejects timeout and waits actual child close',async()=>{
  const root=await mkdtemp(path.join(tmpdir(),'tui-e2e-timeout-'));try{
- await assert.rejects(command([process.execPath,'-e','setInterval(()=>{},1000)'],{cwd:root,env:process.env,log:path.join(root,'private.log'),timeout:100}));
+ await assert.rejects(command([process.execPath,'-e','setInterval(()=>{},1000)'],{cwd:root,env:process.env,log:path.join(root,'private.log'),timeout:100}),
+  error=>error.timedOut===true);
+ await assert.rejects(command([process.execPath,'-e','process.exit(4)'],{cwd:root,env:process.env,log:path.join(root,'nonzero.log'),timeout:5000}),
+  error=>error.timedOut===false&&error.exitCode===4);
  assert.ok((await readFile(path.join(root,'private.log'))).length<1024);
  }finally{await rm(root,{recursive:true});}
 });

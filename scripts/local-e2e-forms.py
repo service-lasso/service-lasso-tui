@@ -270,6 +270,7 @@ def main():
         def set_stage(value):
             nonlocal stage
             stage = value
+            print('admin stage: ' + value, file=sys.stderr, flush=True)
 
         def set_viewport(width, height):
             nonlocal viewport
@@ -278,9 +279,13 @@ def main():
                 resize(*viewport)
                 pump()
 
-        run_admin_journey(mode_file=args.admin_identity, key=key, wait=wait, text=text,
-                          redraw_with=redraw_with, set_stage=set_stage, set_viewport=set_viewport,
-                          observations=observation_rows, checks=checks)
+        try:
+            run_admin_journey(mode_file=args.admin_identity, key=key, wait=wait, text=text,
+                              redraw_with=redraw_with, set_stage=set_stage, set_viewport=set_viewport,
+                              observations=observation_rows, checks=checks)
+        except BaseException:
+            print('admin failed at: ' + stage, file=sys.stderr, flush=True)
+            raise
 
     def run_parity():
         nonlocal selected_service, stage

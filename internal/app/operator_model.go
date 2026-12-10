@@ -180,6 +180,8 @@ type operatorModel struct {
 	recovery                                  *api.OperatorRecovery
 	recoveryHistory                           operatorPageState[api.OperatorRecoveryRow]
 	config                                    *api.OperatorConfigForm
+	configTab                                 int
+	configHistory                             operatorConfigHistoryState
 	setup                                     *api.OperatorSetupForm
 	actions                                   *api.OperatorActionForm
 	updates                                   *api.OperatorUpdateForm
@@ -274,6 +276,8 @@ func (m *operatorModel) invalidate() {
 	m.recovery = nil
 	m.recoveryHistory = operatorPageState[api.OperatorRecoveryRow]{}
 	m.config = nil
+	m.configTab = 0
+	m.configHistory = operatorConfigHistoryState{}
 	m.setup = nil
 	m.actions = nil
 	m.updates = nil

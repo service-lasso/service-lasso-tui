@@ -32,7 +32,16 @@ func (m operatorModel) operatorHelpView() string {
 			lines = append(lines, "Enter  Read availability and preview an install")
 		case "instances":
 			lines = append(lines, "Enter  Switch session to a selected loopback instance")
-		case "lifecycle", "config", "setup", "declared_actions", "updates", "removal", "metadata", "inbox", "queue", "fleet", "recovery":
+		case "config":
+			if m.configTab == 1 {
+				lines = append(lines, "Enter  Open the selected backup diff",
+					"r  Restore the selected backup, or refresh when no backup row is selected",
+					"n  Next backup page · Esc close an open diff · h return to the Config form")
+			} else {
+				lines = append(lines, "Enter/e  Inspect or edit available selected row",
+					"h  Open Config history with backups, drift and guarded restore")
+			}
+		case "lifecycle", "setup", "declared_actions", "updates", "removal", "metadata", "inbox", "queue", "fleet", "recovery":
 			lines = append(lines, "Enter/e  Inspect or edit available selected row")
 		}
 		if len(operatorFilterValues(m.journey)) > 1 {

@@ -374,6 +374,16 @@ def main():
         with urllib.request.urlopen(request, timeout=5) as response:
             return json.load(response) if response.status != 204 else None
 
+    def request_json(resource, method='GET', body=None):
+        headers = {'x-service-lasso-admin-token': connection['token']}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode('utf-8')
+            headers['content-type'] = 'application/json'
+        request = urllib.request.Request(connection['url'] + resource, data=data, method=method, headers=headers)
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return json.load(response) if response.status != 204 else None
+
     def cancellation_count():
         rows = observation_rows(required=True)
         return sum(row.get('method') == 'POST' and row.get('pathname', '').endswith('/cancel') for row in rows)
@@ -907,6 +917,93 @@ def main():
             lifecycle('service_start')
             lifecycle('service_reload')
             lifecycle('service_stop')
+            stage = 'config history seed backup'
+            original_document = request_json('/api/services/operator-e2e/config')
+            original_content = original_document['content']
+            changed_manifest = json.loads(original_content)
+            changed_manifest['description'] = 'Operator E2E changed for config history'
+            changed_content = json.dumps(changed_manifest, indent=2) + '\n'
+            seeded = request_json('/api/services/operator-e2e/config', method='PUT',
+                                  body={'content': changed_content, 'actor': 'config-history-e2e',
+                                        'reason': 'seed config history'})
+            if not seeded.get('ok'):
+                raise RuntimeError('config history fixture save was not accepted')
+            backups_before_restore = request_json('/api/operator/v2/services/operator-e2e/config/backups')['data']
+            backup = next((row for row in backups_before_restore['revisions']
+                           if row.get('reason') == 'seed config history'), None)
+            if backup is None:
+                raise RuntimeError('seeded config history backup missing from a fresh GET')
+            revision_id = backup['revisionId']
+
+            stage = 'config history open'
+            journey(7, 'config-form', 'enabled = true')
+            backup_reads = reads('config/backups', required=True)
+            key(b'h')
+            wait(lambda: reads('config/backups', required=True) > backup_reads, 20)
+            redraw_with('Drift:', revision_id)
+
+            stage = 'config history diff'
+            diff_resource = 'config/backups/' + revision_id + '/diff'
+            diff_reads = reads(diff_resource, required=True)
+            key(b'\x1b[H')
+            for _ in range(3):
+                key(b'\x1b[B')
+            key(b'\r')
+            wait(lambda: reads(diff_resource, required=True) > diff_reads, 20)
+            diff_frame = redraw_with('Diff backup ' + revision_id)
+            if ('Owned ordinary form fixture' not in diff_frame
+                    or 'Operator E2E changed for config history' not in diff_frame):
+                raise RuntimeError('config history diff did not show the changed backup line')
+
+            stage = 'config history declined restore'
+            executes_before = execute_count()
+            key(b'r')
+            wait(lambda: 'Restore preview: backup ' + revision_id in ANSI.sub('', decoded).replace('\r', ''), 20)
+            redraw_with('Restore preview: backup ' + revision_id, 'Changes: +')
+            if execute_count() != executes_before:
+                raise RuntimeError('config restore executed before confirmation')
+            key(b'\x1b')
+            pump(.2)
+            if execute_count() != executes_before:
+                raise RuntimeError('declined config restore dispatched an execute')
+
+            stage = 'config history confirmed restore'
+            key(b'\x1b[H')
+            for _ in range(3):
+                key(b'\x1b[B')
+            key(b'r')
+            wait(lambda: 'Restore preview: backup ' + revision_id in ANSI.sub('', decoded).replace('\r', ''), 20)
+            preview_frame = redraw_with('Confirmation phrase:')
+            phrase = re.findall(r'Confirmation phrase: (confirm service-configure [a-f0-9]{32})',
+                                preview_frame)[-1].strip()
+            history_reads_before = reads('config/backups', required=True)
+            key(b'\x15')
+            key(phrase.encode('utf-8'))
+            key(b'\r')
+            wait(lambda: 'service_configure succeeded/' in ANSI.sub('', decoded).replace('\r', ''), 45)
+            if execute_count() != executes_before + 1:
+                raise RuntimeError('config restore was not submitted exactly once')
+
+            stage = 'config history restore readback'
+            wait(lambda: json.loads(request_json('/api/services/operator-e2e/config')['content'])
+                 == json.loads(original_content), 20)
+
+            def current_backups():
+                return request_json('/api/operator/v2/services/operator-e2e/config/backups')['data']
+
+            wait(lambda: any(row.get('reason') == 'restore ' + revision_id
+                             for row in current_backups()['revisions']), 20)
+            after_backups = current_backups()
+            if len(after_backups['revisions']) != len(backups_before_restore['revisions']) + 1:
+                raise RuntimeError('config restore did not create exactly one new backup')
+            new_row = next(row for row in after_backups['revisions']
+                           if row.get('reason') == 'restore ' + revision_id)
+            wait(lambda: reads('config/backups', required=True) > history_reads_before, 20)
+            redraw_with(new_row['revisionId'])
+            checks.append({'journey': 'config-history', 'backupRowVerified': True,
+                           'diffChangedLine': True, 'declinedPreview': True,
+                           'confirmedOperationReadback': True, 'singleExecute': True,
+                           'contentRestored': True, 'newBackupRow': True})
             stage = 'empty declaration'
             key(b'x')
             # Select by the authoritative service order. Pressing End used to

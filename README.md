@@ -92,6 +92,17 @@ advertises them. `L` opens lifecycle with the Reload row selected, and `d` opens
 the removal form for the selected service. `R` opens recovery, `l` opens logs
 and `t` attaches the managed terminal.
 
+On the Config view, press `h` to open the History sub-tab; press it again to
+return to the form. History lists bounded configuration backups with the closed
+drift summary first, supports `n` for the next page, and opens a scrollable
+redacted diff with `Enter` (`+`/`-` markers and `[truncated]` disclosure). `r`
+on a backup, or inside its diff, starts a guarded restore preview showing the
+backup revision and `+added`/`-removed` counts. The preview requires the exact
+Core confirmation phrase: a wrong or bare Enter sends no execute and Esc
+declines. One confirmed restore sends one fresh idempotent execute, tracks the
+durable operation, then refreshes Config and History. If Core does not expose
+these routes, the view reports `Core does not support config history`.
+
 The TUI first reads Core availability and a server-issued preview showing the
 reported targets and effects. It then requires the operator to type the exact
 Core confirmation phrase; the phrase is never pre-filled or weakened. Esc

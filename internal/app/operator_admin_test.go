@@ -20,7 +20,7 @@ func TestOperatorAdminNavigatesWithoutDiscoveryCapabilityIDs(t *testing.T) {
 	model := operatorModel{
 		ctx: context.Background(), journey: "overview", discovery: &discovery, focus: 1,
 	}
-	for _, journey := range []string{"routes", "installed", "network", "mcp", "security"} {
+	for _, journey := range []string{"telemetry", "routes", "installed", "network", "mcp", "security"} {
 		updated, read := model.Update(tea.KeyMsg{Type: tea.KeyLeft})
 		model = updated.(operatorModel)
 		if model.journey != journey || read == nil || !model.loading {

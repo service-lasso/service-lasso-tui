@@ -10,7 +10,7 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes"}
+var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes", "telemetry"}
 
 func operatorJourneyNeedsService(journey string) bool {
 	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && !operatorAdminJourney(journey)
@@ -874,6 +874,7 @@ func (m *operatorModel) expirePages(now time.Time) {
 	m.network.expire(now)
 	m.installed.expire(now)
 	m.routes.expire(now)
+	m.telemetry.expire(now)
 	m.recoveryHistory.expire(now)
 	if operatorSnapshotExpired(m.graph.Expiry, now) {
 		m.graph.Stale = true
@@ -947,6 +948,10 @@ func (m operatorModel) nextCursor() *string {
 	case "routes":
 		if !m.routes.Stale {
 			return m.routes.Next
+		}
+	case "telemetry":
+		if !m.telemetry.Stale {
+			return m.telemetry.Next
 		}
 	}
 	return nil

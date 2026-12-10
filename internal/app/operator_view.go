@@ -314,6 +314,8 @@ func (m operatorModel) rowLines() []string {
 		rows = append(rows, operatorInstalledRows(m.installed.Rows)...)
 	case "routes":
 		rows = append(rows, operatorRoutesRows(m.routes.Rows)...)
+	case "telemetry":
+		rows = append(rows, operatorTelemetryRows(m.telemetry.Rows)...)
 	}
 	return rows
 }

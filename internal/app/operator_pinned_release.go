@@ -12,6 +12,7 @@ import (
 type operatorPinnedRelease struct {
 	Ticket                                        operatorTicket
 	CurrentTag, CandidateTag, InstalledTag, Error string
+	Text                                          string
 	Busy, Installing                              bool
 }
 type operatorPinnedReleaseResult struct {
@@ -80,13 +81,46 @@ func (m operatorModel) pinnedReleaseKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	state := m.pinnedRelease
-	if key.String() == "esc" || key.String() == "q" {
+	if key.String() == "esc" {
 		if !state.Busy {
 			m.pinnedRelease = nil
 		}
 		return m, nil
 	}
-	if key.String() != "enter" || state.Busy || state.Error != "" || state.CandidateTag == "" || state.Installing {
+	if state.Busy || state.Installing || state.InstalledTag != "" || state.CandidateTag == "" {
+		return m, nil
+	}
+	if key.String() == "ctrl+u" {
+		state.Text = ""
+		state.Error = ""
+		return m, nil
+	}
+	switch key.Type {
+	case tea.KeyEnter:
+		return m.submitPinnedRelease()
+	case tea.KeyBackspace, tea.KeyCtrlH:
+		state.Text = removeLastGrapheme(state.Text)
+		state.Error = ""
+	case tea.KeySpace:
+		if !key.Alt {
+			state.Text += " "
+			state.Error = ""
+		}
+	case tea.KeyRunes:
+		if !key.Alt {
+			state.Text += string(key.Runes)
+			state.Error = ""
+		}
+	}
+	return m, nil
+}
+func (state operatorPinnedRelease) phrase() string {
+	return "install " + state.Ticket.Service + " " + state.CandidateTag
+}
+func (m operatorModel) submitPinnedRelease() (tea.Model, tea.Cmd) {
+	state := m.pinnedRelease
+	if state.Text != state.phrase() {
+		state.Error = "Type the exact phrase to install."
 		return m, nil
 	}
 	// The confirmation displays the complete tag and service before dispatch.
@@ -100,6 +134,7 @@ func (m operatorModel) pinnedReleaseKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 	}
+	state.Error = ""
 	state.Busy = true
 	state.Installing = true
 	ticket, tag, client, ctx := state.Ticket, state.CandidateTag, m.client, m.requestContext()
@@ -121,9 +156,10 @@ func (m operatorModel) pinnedReleaseLines() []string {
 	if state.CandidateTag != "" {
 		lines = append(lines, "New "+state.CandidateTag)
 	}
+	if state.Error != "" {
+		lines = append(lines, state.Error)
+	}
 	switch {
-	case state.Error != "":
-		lines = append(lines, state.Error, "Esc Back")
 	case state.Busy:
 		label := "Checking for releases..."
 		if state.Installing {
@@ -133,7 +169,13 @@ func (m operatorModel) pinnedReleaseLines() []string {
 	case state.InstalledTag != "":
 		lines = append(lines, "Installed "+state.InstalledTag, "The new version is used on the next client launch.", "Esc Back")
 	case state.CandidateTag != "":
-		lines = append(lines, fmt.Sprintf("Install this release for %s?", state.Ticket.Service), "Enter Install · Esc Cancel")
+		lines = append(lines,
+			fmt.Sprintf("Install this release for %s?", state.Ticket.Service),
+			"Phrase: "+operatorText(state.phrase()),
+			"Confirmation: "+operatorText(state.Text)+"▏",
+			"Type the phrase exactly · Enter installs · Esc declines")
+	case state.Error != "":
+		lines = append(lines, "Esc Back")
 	default:
 		lines = append(lines, "The pinned release is current.", "Esc Back")
 	}

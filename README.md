@@ -31,9 +31,11 @@ execute once. Declining with Esc sends no execute; a confirmed install tracks
 Core's durable operation and refreshes Catalog and Installed after it settles.
 Instances lists local runtimes; selecting one switches the session only when an
 existing connection profile names that same loopback origin, and the switch uses
-that profile's own credential. Rows without a loopback endpoint or without a
-matching configured profile stay visible and unselectable with the reason; no
-token or instance origin is saved.
+that profile's own credential. A selectable row names the profile it will use.
+Rows without a loopback endpoint, without a matching configured profile, or
+with more than one matching profile (unless the current profile is one of them)
+stay visible and unselectable with the reason; no token or instance origin is
+saved.
 `--theme default|light|high-contrast` selects the operator palette; `NO_COLOR`
 always forces monochrome.
 
@@ -55,7 +57,11 @@ service-lasso-tui --api http://127.0.0.1:17883
 go run ./cmd/service-lasso-tui --api http://127.0.0.1:17883
 ```
 
-The TUI speaks only Core's operator/v2 contract. The command-line flags are:
+The TUI speaks only Core's operator/v2 contract. The pinned-release check and
+install for `@tui`/`@cli` use Core's `/api/services/<id>/pinned-release` routes;
+installing a candidate requires typing the exact phrase
+`install <service> <candidateTag>` (for example `install @tui 2026.12.10-59b1a9b`).
+The command-line flags are:
 
 | Flag | Meaning |
 |---|---|

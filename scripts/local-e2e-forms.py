@@ -10,6 +10,7 @@ import os
 import pathlib
 import re
 import select
+import shutil
 import signal
 import struct
 import subprocess
@@ -617,7 +618,7 @@ def main():
             server.server_close()
             thread.join(timeout=5)
 
-        return canary, close
+        return canary, close, service_root
 
     def run_shipped():
         nonlocal selected_service, stage
@@ -696,7 +697,7 @@ def main():
                        'reason': revision + ' operator-e2e fixture worker does not expose a local serviceCatalogUrl or GitHub API override, so no fixture archive can be served'})
 
         stage = 'shipped secrets broker fixture'
-        canary, close_broker = seed_secrets_broker()
+        canary, close_broker, broker_root = seed_secrets_broker()
         try:
             stage = 'shipped secrets broker read'
             journey(26, '/secrets-broker', 'service/example/password [present]')
@@ -710,6 +711,7 @@ def main():
                            'freshRead': True, 'privateValuesRendered': False})
         finally:
             close_broker()
+            shutil.rmtree(broker_root, ignore_errors=True)
 
         stage = 'shipped instance fixture'
         distinct_id = 'sl_1111111111111111'

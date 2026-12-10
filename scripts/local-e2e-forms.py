@@ -641,11 +641,11 @@ def main():
                        'reason': revision + ' action-form marks every declared action unsupported; the fixture has no runnable declared action'})
 
         stage = 'shipped inbox read'
-        journey(13, '/inbox', 'Shipped inbox row')
+        journey(13, '/inbox', 'Owned shipped-path inbox fixture')
         before = reads('/inbox', required=True)
         key(b'r')
         wait(lambda: reads('/inbox', required=True) > before)
-        redraw_with('Shipped inbox row')
+        redraw_with('Owned shipped-path inbox fixture')
         inbox = get_document('/api/operator/v2/inbox?serviceId=' + selected_service + '&filter=all')['data']['rows']
         row = next(row for row in inbox if row['rowId'] == 'inbox-shipped-fixture')
         if row['status'] != 'unread' or row['visibility'] != 'visible':
@@ -653,11 +653,11 @@ def main():
         checks.append({'journey': 'inbox-queue-read', 'realInboxRow': True, 'freshRead': True})
 
         stage = 'shipped queue read'
-        journey(14, '/queue', 'Shipped queue row')
+        journey(14, '/queue', 'Owned shipped-path queue fixture')
         before = reads('/queue', required=True)
         key(b'r')
         wait(lambda: reads('/queue', required=True) > before)
-        redraw_with('Shipped queue row')
+        redraw_with('Owned shipped-path queue fixture')
         queue = get_document('/api/operator/v2/queue?serviceId=' + selected_service + '&status=all')['data']['rows']
         if not any(row['rowId'] == 'queue-shipped-fixture' and row['status'] == 'open' for row in queue):
             raise RuntimeError('fresh queue readback disagrees with the fixture')

@@ -6,7 +6,7 @@ PRIVATE_CANARIES = ('security-e2e-private-identity', 'admin-e2e-private-service-
 
 
 def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
-                      set_stage, set_viewport, observations):
+                      set_stage, set_viewport, observations, checks):
     def reads(path, status=200):
         return sum(row.get('method') == 'GET' and row.get('pathname') == path
                    and (status is None or row.get('statusCode') == status)
@@ -15,17 +15,19 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
     def enter(title):
         path = '/api/operator/v2/' + title.lower()
         baseline = reads(path)
+        set_stage('admin open palette for ' + title)
         key(b':')
         redraw_with('Command palette')
         key(title.encode('ascii'))
         redraw_with('View ' + title)
+        set_stage('admin Core read ' + title)
         key(b'\r')
         wait(lambda: reads(path) > baseline)
 
     set_stage('admin stack readiness')
     wait(lambda: 'admin-e2e' in text() and 'RUN UPTIME' in text())
-    checks = run_security_journey(mode_file, enter, lambda status=None: reads(SECURITY_PATH, status),
-                                  key, wait, redraw_with, set_stage, set_viewport)
+    run_security_journey(mode_file, enter, lambda status=None: reads(SECURITY_PATH, status),
+                         key, wait, redraw_with, set_stage, set_viewport, checks)
 
     journeys = [
         ('MCP', ('MCP transport mode: read-only', 'Tool: service_lasso_list_services')),
@@ -34,7 +36,6 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
         ('Routes', ('admin-e2e: Admin Web (web)', 'traefik port=18387', '[intent]')),
     ]
     for title, markers in journeys:
-        set_stage('admin palette and Core read ' + title)
         enter(title)
         for width, height in ((120, 32), (80, 24)):
             set_stage('admin rendered %s %dx%d' % (title, width, height))
@@ -42,20 +43,17 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
             redraw_with(*markers)
             checks.append({'journey': title.lower(), 'columns': width, 'rows': height,
                            'realRowRendered': True})
-    return checks
 
 
-def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_stage, set_viewport):
+def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_stage, set_viewport, checks):
     def refresh_success():
         baseline = reads(200)
         key(b'r')
         wait(lambda: reads(200) == baseline + 1)
         key(b'\x1b[H')
 
-    set_stage('security palette and owner read')
     enter('Security')
 
-    checks = []
     for width, height in ((120, 32), (80, 24)):
         set_stage('security owner policy and grants %dx%d' % (width, height))
         set_viewport(width, height)
@@ -113,4 +111,3 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
         raise RuntimeError('Retained Security rows were visible after denial')
     checks.append({'journey': 'security', 'corePermissionDenied': True, 'previousRowsHidden': True,
                    'readOnly': True})
-    return checks

@@ -278,9 +278,9 @@ def main():
                 resize(*viewport)
                 pump()
 
-        checks.extend(run_admin_journey(mode_file=args.admin_identity, key=key, wait=wait, text=text,
-                                        redraw_with=redraw_with, set_stage=set_stage,
-                                        set_viewport=set_viewport, observations=observation_rows))
+        run_admin_journey(mode_file=args.admin_identity, key=key, wait=wait, text=text,
+                          redraw_with=redraw_with, set_stage=set_stage, set_viewport=set_viewport,
+                          observations=observation_rows, checks=checks)
 
     def run_parity():
         nonlocal selected_service, stage

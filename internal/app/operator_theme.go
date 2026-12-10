@@ -47,6 +47,8 @@ func operatorViewLabel(name string) string {
 		return "Actions"
 	case "health_history":
 		return "Health"
+	case "mcp":
+		return "MCP"
 	}
 	return strings.ToUpper(name[:1]) + strings.ReplaceAll(name[1:], "_", " ")
 }

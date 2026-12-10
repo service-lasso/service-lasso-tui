@@ -927,6 +927,7 @@ def main():
             wait(lambda: any(logs_token in row.get('text', '') for row in
                              get_document('/api/operator/v2/services/' + logs_service + '/logs?limit=25&stream=combined')['data']['rows']), 15)
             stage = 'logs fixture selection'
+            key(b'x')
             overview_before_logs = observations_count('GET', '/api/operator/v2/services', required=True)
             key(b'g')
             wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_logs, 20)

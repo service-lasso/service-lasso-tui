@@ -10,10 +10,10 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery"}
+var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes"}
 
 func operatorJourneyNeedsService(journey string) bool {
-	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit"
+	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && !operatorAdminJourney(journey)
 }
 
 // Direct Stack navigation goes through the same selected observation and
@@ -174,6 +174,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.loading = false
 		if msg.Err != nil {
+			if m.adminReadFailed(msg.Err) {
+				return m, nil
+			}
 			if m.journey == "overview" || m.journey == "graph" || m.journey == "metadata" {
 				m.metadataCurrent = nil
 			}
@@ -191,6 +194,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if err := m.applyLoaded(msg); err != nil {
 			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: err})
+			if m.adminReadFailed(err) {
+				return m, nil
+			}
 			if m.journey == "overview" || m.journey == "graph" || m.journey == "metadata" {
 				m.metadataCurrent = nil
 			}
@@ -863,6 +869,11 @@ func (m *operatorModel) expirePages(now time.Time) {
 	m.queue.expire(now)
 	m.audit.expire(now)
 	m.logs.expire(now)
+	m.security.expire(now)
+	m.mcp.expire(now)
+	m.network.expire(now)
+	m.installed.expire(now)
+	m.routes.expire(now)
 	m.recoveryHistory.expire(now)
 	if operatorSnapshotExpired(m.graph.Expiry, now) {
 		m.graph.Stale = true
@@ -916,6 +927,26 @@ func (m operatorModel) nextCursor() *string {
 	case "logs":
 		if !m.logs.Stale {
 			return m.logs.Next
+		}
+	case "security":
+		if !m.security.Stale {
+			return m.security.Next
+		}
+	case "mcp":
+		if !m.mcp.Stale {
+			return m.mcp.Next
+		}
+	case "network":
+		if !m.network.Stale {
+			return m.network.Next
+		}
+	case "installed":
+		if !m.installed.Stale {
+			return m.installed.Next
+		}
+	case "routes":
+		if !m.routes.Stale {
+			return m.routes.Next
 		}
 	}
 	return nil

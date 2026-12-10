@@ -13,5 +13,8 @@ Windows).
 - E2E003: keep raw terminal output and the token private; the public summary
   has outcomes, provenance, timing and a token-leak check. The runner always
   stops the Core fixture and checks its credential file is removed.
-- E2E004: `--suite all` runs the v2 read smoke and the five-form probe;
-  `--suite v2` runs the read smoke only.
+- E2E004: `--suite all` runs the v2 read smoke, forms, cancellation, parity,
+  fleet, Admin projections and managed terminal probes. `--suite admin` runs
+  the five global Admin projection journeys (SPEC-190). `--suite v2` runs the
+  overview/global-read smoke and `--suite terminal` runs the managed terminal
+  probe.

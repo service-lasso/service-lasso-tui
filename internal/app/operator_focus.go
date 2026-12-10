@@ -113,7 +113,7 @@ func operatorCapabilityAdmission(discovery *api.OperatorDiscovery, capability st
 	return false, "unsupported_capability"
 }
 func (m *operatorModel) readJourneyAvailable(name string) bool {
-	if name == "fleet" {
+	if name == "fleet" || operatorAdminJourney(name) {
 		return m.discovery != nil
 	}
 	if name == "lifecycle" || name == "recovery" {

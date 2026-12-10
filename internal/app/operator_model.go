@@ -154,6 +154,11 @@ type operatorModel struct {
 	queue                                     operatorPageState[api.OperatorQueueRow]
 	audit                                     operatorPageState[api.OperatorAuditRow]
 	logs                                      operatorPageState[api.OperatorLogRow]
+	security                                  operatorPageState[api.OperatorSecurityRow]
+	mcp                                       operatorPageState[api.OperatorMcpRow]
+	network                                   operatorPageState[api.OperatorNetworkRow]
+	installed                                 operatorPageState[api.OperatorInstalledRow]
+	routes                                    operatorPageState[api.OperatorRoutesRow]
 	detail                                    *api.OperatorDetail
 	metadata                                  map[operatorMetaKey]operatorMetaObservation
 	metadataCurrent                           map[string]operatorMetaObservation
@@ -369,6 +374,16 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 			data = operatorMetadataRead{observation}
 		case "removal":
 			data, err = client.OperatorRemovalForm(ctx, ticket.Service)
+		case "security":
+			data, err = client.OperatorSecurity(ctx, savedCursor)
+		case "mcp":
+			data, err = client.OperatorMcp(ctx, savedCursor)
+		case "network":
+			data, err = client.OperatorNetwork(ctx, savedCursor)
+		case "installed":
+			data, err = client.OperatorInstalled(ctx, savedCursor)
+		case "routes":
+			data, err = client.OperatorRoutes(ctx, savedCursor)
 		default:
 			err = &api.OperatorPublicError{Code: "unsupported_capability"}
 		}
@@ -433,6 +448,16 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		return m.audit.append(value, msg.Cursor, func(r api.OperatorAuditRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorLogRow]:
 		return m.logs.append(value, msg.Cursor, func(r api.OperatorLogRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorSecurityRow]:
+		return m.security.append(value, msg.Cursor, func(r api.OperatorSecurityRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorMcpRow]:
+		return m.mcp.append(value, msg.Cursor, func(r api.OperatorMcpRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorNetworkRow]:
+		return m.network.append(value, msg.Cursor, func(r api.OperatorNetworkRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorInstalledRow]:
+		return m.installed.append(value, msg.Cursor, func(r api.OperatorInstalledRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorRoutesRow]:
+		return m.routes.append(value, msg.Cursor, func(r api.OperatorRoutesRow) string { return r.RowID })
 	case api.OperatorDetail:
 		m.detail = &value
 	case api.OperatorMeta:

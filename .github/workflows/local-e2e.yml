@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
 env:
-  CORE_REVISION: ${{ inputs.core_revision || 'e6d74b5dcbedb5ce2826f4941f44b98906d22bf8' }}
+  CORE_REVISION: ${{ inputs.core_revision || 'e58d31798f23319ed82c644a8757a89e8849c09f' }}
 jobs:
   source-contracts:
     runs-on: ubuntu-latest
@@ -34,7 +34,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(inputs.windows_only && '[{"name":"Windows ConPTY","os":"windows-latest"}]' || '[{"name":"Linux","os":"ubuntu-latest"},{"name":"Windows ConPTY","os":"windows-latest"},{"name":"macOS","os":"macos-latest"}]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         shell: pwsh
@@ -127,7 +127,7 @@ jobs:
         run: |
           $python = (Get-Command python).Source
           "TUI_E2E_PYTHON=$python" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-      - name: Run full ordinary real Core operator evidence
+      - name: Run full ordinary real Core operator evidence including Admin projections
         working-directory: tui
         run: |
           node scripts/run-local-e2e.mjs --core-dir (Join-Path $env:GITHUB_WORKSPACE 'core-input') --expected-core-revision $env:CORE_REVISION --suite all --output-dir $env:TUI_E2E_OUTPUT --npm-cli $env:TUI_E2E_NPM_CLI --python $env:TUI_E2E_PYTHON

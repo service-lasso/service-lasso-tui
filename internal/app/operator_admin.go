@@ -1,0 +1,62 @@
+package app
+
+// Admin projections enforce authorization on their own HTTP routes and have
+// no entries in Core's closed discovery capability catalog.
+func operatorAdminJourney(journey string) bool {
+	switch journey {
+	case "security", "mcp", "network", "installed", "routes":
+		return true
+	default:
+		return false
+	}
+}
+
+func (m *operatorModel) adminReadFailed(err error) bool {
+	switch m.journey {
+	case "security":
+		adminPageReadFailed(m, &m.security, operatorSecurityReadFailure, err)
+	case "mcp":
+		adminPageReadFailed(m, &m.mcp, operatorMcpReadFailure, err)
+	case "network":
+		adminPageReadFailed(m, &m.network, operatorNetworkReadFailure, err)
+	case "installed":
+		adminPageReadFailed(m, &m.installed, operatorInstalledReadFailure, err)
+	case "routes":
+		adminPageReadFailed(m, &m.routes, operatorRoutesReadFailure, err)
+	default:
+		return false
+	}
+	return true
+}
+
+func adminPageReadFailed[T any](m *operatorModel, page *operatorPageState[T], classify func(error) (string, bool), err error) {
+	notice, clear := classify(err)
+	m.errorText = notice
+	if clear {
+		*page = operatorPageState[T]{}
+		delete(m.pageSelections, m.journey)
+		return
+	}
+	page.Stale = true
+}
+
+func (m operatorModel) adminSnapshotStatus() string {
+	switch m.journey {
+	case "security":
+		return m.security.status()
+	case "mcp":
+		return m.mcp.status()
+	case "network":
+		return m.network.status()
+	case "installed":
+		return m.installed.status()
+	case "routes":
+		return m.routes.status()
+	default:
+		return ""
+	}
+}
+
+func (p operatorPageState[T]) status() string {
+	return operatorSnapshotStatus(p.Snapshot, p.Expiry, p.Complete, p.Stale, p.Truncated, len(p.Rows))
+}

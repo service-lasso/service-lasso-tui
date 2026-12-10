@@ -243,6 +243,8 @@ export async function run(options){
       const info=await stat(binary);if(!info.isFile())throw new Error('--tui-binary must name a regular file');
       if(process.platform!=='win32'&&(info.mode&0o111)===0)throw new Error('--tui-binary must be executable');
       summary.tuiBinaryVersion=(await runCommand([binary,'--version'],{cwd:repo,env,log:path.join(output,'tui-binary-version.private.log')})).trim();
+      const binaryMetadata=await runCommand([go,'version','-m',binary],{cwd:repo,env,log:path.join(output,'build-metadata.private.log')});if(!binaryMetadata.includes(`vcs.revision=${revision}`))throw new Error('release binary provenance mismatch');
+      summary.tuiRevision=revision;
       summary.tuiArtifactSHA256=digest(await readFile(binary));
       stages.push({stage:'release-binary',status:'passed'});
     }else{

@@ -160,6 +160,11 @@ type operatorModel struct {
 	installed                                 operatorPageState[api.OperatorInstalledRow]
 	routes                                    operatorPageState[api.OperatorRoutesRow]
 	telemetry                                 operatorPageState[api.OperatorTelemetryRow]
+	secretsBroker                             operatorPageState[api.OperatorSecretsBrokerRow]
+	catalog                                   operatorPageState[api.OperatorCatalogRow]
+	instances                                 operatorPageState[api.OperatorInstanceRow]
+	catalogInstall                            *operatorCatalogInstall
+	catalogInstallOperationID                 string
 	detail                                    *api.OperatorDetail
 	metadata                                  map[operatorMetaKey]operatorMetaObservation
 	metadataCurrent                           map[string]operatorMetaObservation
@@ -272,6 +277,7 @@ func (m *operatorModel) invalidate() {
 	m.actions = nil
 	m.updates = nil
 	m.removal = nil
+	m.catalogInstall = nil
 }
 func (m operatorModel) ticket() operatorTicket {
 	return operatorTicket{m.epoch, m.selection, m.request, m.service, m.journey, m.filter(), m.readSearch(), m.binding}
@@ -387,6 +393,12 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 			data, err = client.OperatorRoutes(ctx, savedCursor)
 		case "telemetry":
 			data, err = client.OperatorTelemetry(ctx, savedCursor)
+		case "secrets_broker":
+			data, err = client.OperatorSecretsBroker(ctx, savedCursor)
+		case "catalog":
+			data, err = client.OperatorCatalog(ctx, savedCursor)
+		case "instances":
+			data, err = client.OperatorInstances(ctx, savedCursor)
 		default:
 			err = &api.OperatorPublicError{Code: "unsupported_capability"}
 		}
@@ -463,6 +475,12 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		return m.routes.append(value, msg.Cursor, func(r api.OperatorRoutesRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorTelemetryRow]:
 		return m.telemetry.append(value, msg.Cursor, func(r api.OperatorTelemetryRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorSecretsBrokerRow]:
+		return m.secretsBroker.append(value, msg.Cursor, func(r api.OperatorSecretsBrokerRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorCatalogRow]:
+		return m.catalog.append(value, msg.Cursor, func(r api.OperatorCatalogRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorInstanceRow]:
+		return m.instances.append(value, msg.Cursor, func(r api.OperatorInstanceRow) string { return r.ID })
 	case api.OperatorDetail:
 		m.detail = &value
 	case api.OperatorMeta:

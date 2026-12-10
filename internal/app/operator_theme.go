@@ -196,6 +196,12 @@ func operatorViewLabel(name string) string {
 		return "Health"
 	case "mcp":
 		return "MCP"
+	case "secrets_broker":
+		return "Secrets Broker"
+	case "catalog":
+		return "Catalog"
+	case "instances":
+		return "Instances"
 	}
 	return strings.ToUpper(name[:1]) + strings.ReplaceAll(name[1:], "_", " ")
 }

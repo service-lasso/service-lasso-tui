@@ -18,12 +18,15 @@ cannot dispatch, actual dependency-ordered start and reverse stop, persistent
 operation readback in a fresh terminal with no replay, and one confirmed doctor
 run with redacted history. It records fleet process state at 120×32 and 80×24.
 
-`--suite admin` runs the read-only Security, MCP, Network, Installed, Routes and
-Telemetry journeys on their own. The same journeys run in `all`. They open each
-screen from the command palette at 120×32 and 80×24, require real Core
-projection reads and visible rows, exercise Security pagination and actor
-refusal, and scan terminal output for credentials and private fixture values
-without retaining terminal frames.
+`--suite admin` runs the read-only Security, MCP, Network, Installed, Routes,
+Telemetry, Secrets Broker, Catalog and Instances journeys on their own. The same
+journeys run in `all`. They open each screen from the command palette at 120×32
+and 80×24, require real Core projection reads and visible rows (or a real
+source-unavailable state for Secrets Broker and Catalog), exercise Security
+pagination and actor refusal, and scan terminal output for credentials and
+private fixture values without retaining terminal frames. The journey does not
+perform a catalog install because the Core fixture does not expose a local
+catalog archive source.
 
 The managed terminal mode also runs on its own with `--suite terminal`. It
 starts an isolated production Core generation from the same source-built

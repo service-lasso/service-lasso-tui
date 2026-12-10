@@ -20,6 +20,22 @@ Source and future release builds also support `--version`.
 `--theme default|light|high-contrast` selects the operator palette; `NO_COLOR`
 always forces monochrome.
 
+On develop, the palette also opens read-only Secrets Broker, Catalog and
+Instances views. Secrets Broker lists managed references, providers,
+namespaces, status and consuming services; it never requests or renders a secret
+value. Catalog lists approved packages and their installed state. Select a
+package and press Enter to read availability, review the release, source,
+target service and archive SHA-256, then type the exact displayed phrase to
+execute once. Declining with Esc sends no execute; a confirmed install tracks
+Core's durable operation and refreshes Catalog and Installed after it settles.
+Instances lists local runtimes; selecting one switches the session only when an
+existing connection profile names that same loopback origin, and the switch uses
+that profile's own credential. Rows without a loopback endpoint or without a
+matching configured profile stay visible and unselectable with the reason; no
+token or instance origin is saved.
+`--theme default|light|high-contrast` selects the operator palette; `NO_COLOR`
+always forces monochrome.
+
 With a Core runtime that provides the operator/v2 terminal contract, open
 Service Details and press `t` to attach read-only. Press `F2` to review enabling
 input and process resize, then press Enter to confirm. `F2` returns to

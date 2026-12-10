@@ -10,7 +10,7 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes", "telemetry"}
+var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "instances"}
 
 func operatorJourneyNeedsService(journey string) bool {
 	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && !operatorAdminJourney(journey)
@@ -82,6 +82,12 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		receivedErr = msg.err
 	case operatorStackRuntimeLoaded:
 		receivedErr = msg.err
+	case operatorCatalogPrepared:
+		receivedErr = msg.Err
+	case operatorCatalogSubmitted:
+		receivedErr = msg.Err
+	case operatorCatalogReloaded:
+		receivedErr = msg.Err
 	case operatorPreviewed:
 		receivedErr = msg.Err
 	case operatorDraftBinding:
@@ -228,6 +234,12 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.acceptStackChecks(msg)
 	case operatorStackRuntimeLoaded:
 		m.acceptStackRuntime(msg)
+	case operatorCatalogPrepared:
+		m.acceptCatalogPrepared(msg)
+	case operatorCatalogSubmitted:
+		return m, m.acceptCatalogSubmitted(msg)
+	case operatorCatalogReloaded:
+		m.acceptCatalogReloaded(msg)
 	case operatorPreviewed:
 		if !m.current(msg.Ticket) {
 			return m, nil
@@ -447,8 +459,13 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		// polling never replays an action or guesses an ID from an operation list.
 		m.operation = &msg.Readback
 		refresh := m.refreshTerminalState(false)
+		var catalogReload tea.Cmd
+		if m.catalogInstallOperationID != "" && msg.Readback.Operation.OperationID == m.catalogInstallOperationID && msg.Readback.Operation.CanClear() {
+			m.catalogInstallOperationID = ""
+			catalogReload = m.reloadCatalogInstall()
+		}
 		next := m.nextPollTick()
-		return m, tea.Batch(refresh, next)
+		return m, tea.Batch(refresh, catalogReload, next)
 	case operatorTerminalEvent:
 		command := m.acceptTerminalEvent(msg)
 		return m, command
@@ -509,6 +526,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.pinnedRelease != nil {
 			return m.pinnedReleaseKey(msg)
+		}
+		if m.catalogInstall != nil {
+			return m, m.catalogInstallKey(msg)
 		}
 		if m.consumeQuotedPayloadKey(msg) {
 			return m, nil
@@ -734,6 +754,12 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				cmd := m.openStackService("detail")
 				return m, cmd
 			}
+			if m.journey == "catalog" {
+				return m, m.beginCatalogInstall()
+			}
+			if m.journey == "instances" {
+				return m, m.selectInstance()
+			}
 			cmd := m.beginEdit()
 			return m, cmd
 		case "t":
@@ -857,6 +883,12 @@ func (m *operatorModel) markPageStale() {
 		m.audit.Stale = true
 	case "logs":
 		m.logs.Stale = true
+	case "secrets_broker":
+		m.secretsBroker.Stale = true
+	case "catalog":
+		m.catalog.Stale = true
+	case "instances":
+		m.instances.Stale = true
 	}
 }
 func (m *operatorModel) expirePages(now time.Time) {
@@ -875,6 +907,9 @@ func (m *operatorModel) expirePages(now time.Time) {
 	m.installed.expire(now)
 	m.routes.expire(now)
 	m.telemetry.expire(now)
+	m.secretsBroker.expire(now)
+	m.catalog.expire(now)
+	m.instances.expire(now)
 	m.recoveryHistory.expire(now)
 	if operatorSnapshotExpired(m.graph.Expiry, now) {
 		m.graph.Stale = true
@@ -952,6 +987,18 @@ func (m operatorModel) nextCursor() *string {
 	case "telemetry":
 		if !m.telemetry.Stale {
 			return m.telemetry.Next
+		}
+	case "secrets_broker":
+		if !m.secretsBroker.Stale {
+			return m.secretsBroker.Next
+		}
+	case "catalog":
+		if !m.catalog.Stale {
+			return m.catalog.Next
+		}
+	case "instances":
+		if !m.instances.Stale {
+			return m.instances.Next
 		}
 	}
 	return nil

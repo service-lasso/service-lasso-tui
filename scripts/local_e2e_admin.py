@@ -5,6 +5,12 @@ PRIVATE_CANARIES = ('security-e2e-private-identity', 'admin-e2e-private-service-
                     'private-admin-e2e.invalid')
 
 
+def admin_route_path(title, route=None):
+    # Journeys may name their route with a leading slash for readability;
+    # normalise it so observations always match the real Core pathname.
+    return '/api/operator/v2/' + (route if route is not None else title.lower()).lstrip('/')
+
+
 def set_mode(mode_file, value):
     # The parent owns the private file's ACL/mode; rewrite its bytes without
     # platform newline translation so Windows ConPTY sees the same identity.
@@ -18,9 +24,9 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
                    and (status is None or row.get('statusCode') == status)
                    for row in observations(required=True))
 
-    def enter(title):
-        path = '/api/operator/v2/' + title.lower()
-        baseline = reads(path)
+    def enter(title, route=None, status=200):
+        path = admin_route_path(title, route)
+        baseline = reads(path, status)
         set_stage('admin open palette for ' + title)
         key(b':')
         redraw_with('Command palette')
@@ -28,7 +34,24 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
         redraw_with('View ' + title)
         set_stage('admin Core read ' + title)
         key(b'\r')
-        wait(lambda: reads(path) > baseline)
+        wait(lambda: reads(path, status) > baseline)
+
+    def enter_state(title, route, options, status=None):
+        enter(title, route, status)
+        wait(lambda: any(option in text() for option in options))
+        for width, height in ((120, 32), (80, 24)):
+            set_stage('admin rendered %s %dx%d' % (title, width, height))
+            set_viewport(width, height)
+            view = redraw_with(title)
+            if not any(option in view for option in options):
+                view = text()
+            if not any(option in view for option in options):
+                raise RuntimeError('%s showed neither rows nor a real unavailable state' % title)
+            for canary in PRIVATE_CANARIES:
+                if canary in view:
+                    raise RuntimeError('%s leaked a private canary' % title)
+            checks.append({'journey': title.lower().replace(' ', '-'), 'columns': width, 'rows': height,
+                           'realRowRendered': True})
 
     set_stage('admin stack readiness')
     wait(lambda: 'admin-e2e' in text() and 'RUN UPTIME' in text())
@@ -36,20 +59,27 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
                          key, wait, redraw_with, set_stage, set_viewport, checks)
 
     journeys = [
-        ('MCP', ('MCP transport mode: read-only', 'Tool: service_lasso_list_services')),
-        ('Network', ('admin-e2e: Admin Web (web)', 'port=18387')),
-        ('Installed', ('admin-e2e: Admin E2E [service]', '4.5.6', 'not installed')),
-        ('Routes', ('admin-e2e: Admin Web (web)', 'traefik port=18387', '[intent]')),
-        ('Telemetry', ('Exporter:', 'API requests:', 'HTTP 2xx:', 'Latency ')),
+        ('MCP', '/mcp', ('MCP transport mode: read-only', 'Tool: service_lasso_list_services')),
+        ('Network', '/network', ('admin-e2e: Admin Web (web)', 'port=18387')),
+        ('Installed', '/installed', ('admin-e2e: Admin E2E [service]', '4.5.6', 'not installed')),
+        ('Routes', '/routes', ('admin-e2e: Admin Web (web)', 'traefik port=18387', '[intent]')),
+        ('Telemetry', '/telemetry', ('Exporter:', 'API requests:', 'HTTP 2xx:', 'Latency ')),
     ]
-    for title, markers in journeys:
-        enter(title)
+    for title, route, markers in journeys:
+        enter(title, route)
         for width, height in ((120, 32), (80, 24)):
             set_stage('admin rendered %s %dx%d' % (title, width, height))
             set_viewport(width, height)
             redraw_with(*markers)
             checks.append({'journey': title.lower(), 'columns': width, 'rows': height,
                            'realRowRendered': True})
+
+    enter_state('Secrets Broker', '/secrets-broker',
+                ('Consuming services:', 'Core Secrets Broker source unavailable', 'Snapshot:'), status=None)
+    enter_state('Catalog', '/catalog',
+                ('admin-e2e-package:', 'Core Catalog source unavailable', 'Snapshot:'), status=None)
+    enter_state('Instances', '/instances',
+                ('Service Lasso (sl_', 'Instances access denied', 'Core connection unavailable', 'Snapshot:'))
 
 
 def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_stage, set_viewport, checks):

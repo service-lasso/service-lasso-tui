@@ -66,7 +66,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Authenticate (local token, OAuth bearer) | Done (sign-in, first-run) | Done: local-admin token env, masked login, `oauth-bearer` profiles | Done: `SERVICE_LASSO_CORE_TOKEN` env; shared-profile credential env and auth mode, never saved | `x-service-lasso-admin-token`, Bearer | `internal/api/admission.go`, `internal/api/connections.go`; CLI `src/core-client.ts` |
 | First-run setup / break-glass | Done | Missing | n/a | `/api/runtime/auth/first-run*` | Low priority; Admin owns onboarding |
 | Show client version | Done | Done: `--version` and exact release version/commit stamping | Done: native and extracted portable versions agree; release workflows stamp the exact version | n/a | TUI [#183](https://github.com/service-lasso/service-lasso-tui/issues/183); CLI [#94](https://github.com/service-lasso/service-lasso-cli/issues/94) |
-| Local multi-instance picker | Partial | Partial (profiles only) | Partial (named connections) | `~/.service-lasso/instances.json` (no route) | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
+| Local multi-instance picker | Partial | Develop: read-only local instance list; a non-null loopback endpoint switches only to an already-configured profile with the same normalised origin and uses that profile's own credential, without saving a token or origin | Partial (named connections) | v2 `instances` over the host registry | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
 
 ### Reads
 
@@ -87,6 +87,9 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Network | Done | Read-only endpoint configuration and observed allocation | Missing | v2 `network` | Admin E2E covers a declared network endpoint. TUI #190, Core #2096 |
 | Installed | Done | Read-only discovered services, lifecycle flags and versions when reported | Missing | v2 `installed` | Admin E2E covers a declared service and its installation state. TUI #190, Core #2096 |
 | Routes | Done | Read-only route provider, state and generated proxy intent | Missing | v2 `routes` | Admin E2E covers an endpoint and Traefik route intent. TUI #190, Core #2096 |
+| Secrets Broker inventory | Done | Read-only references grouped by provider and namespace with consuming services; never a value, hash or prefix | Missing | v2 `secrets-broker` | TUI unit tests cover closed rows, private-field rejection, paging and failures; admin E2E covers rows or a real source-unavailable state. TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
+| Catalog packages and install | Done | Develop: list packages with installed state; guarded install reads availability, previews release/source/target/archive SHA-256, requires the typed phrase, executes once and tracks the operation, then refreshes Catalog and Installed | Missing | v2 `catalog`, `catalog/{id}/install/{availability,preview,execute}`, `operations/{id}` | TUI unit tests cover decline-without-execute, success, failure and private-field rejection. Admin E2E lists Catalog but performs no network install. TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
+| Local instance list | Done | Read-only list of local instances; only rows whose loopback origin matches an already-configured profile are selectable, and others stay visible but unselectable with the missing-profile reason | Missing | v2 `instances` | TUI unit tests cover closed rows, null/private rejection, paging, configured-profile switching and missing-profile refusal. Admin E2E covers the live row. TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
 | Favorites / layout metadata | Done | Done; source E2E confirms favorite and reads it back | Missing | v2 `meta`, scoped CAS through discovery | `docs/operator-metadata.md`; Core #2065, TUI #159 |
 
 ### Lifecycle and guarded writes
@@ -113,8 +116,8 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 |---|---|---|---|---|---|
 | Scaffold a service (`service init`) | n/a | n/a | Done with `--template-root`; default gate blocked on a published template tag | none | CLI #8 |
 | Register a released service | Partial (catalog, archives) | Missing | Done (`service register`, `service operation`) | `POST /api/runtime/actions/importService` | CLI README, `src/core-client.ts` |
-| Catalog install | Done | Missing | Missing | v1 `/api/catalog*` | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
-| Secrets Broker screens | Done | Missing (read-only, no reveal decided) | Missing | broker proxy routes | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
+| Catalog install | Done | Develop: guarded install through the v2 catalog availability, preview, typed confirmation, execute and operation readback; no network install in E2E | Missing | v2 `catalog/{id}/install/*`, `operations/{id}` | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192), Core #2098 |
+| Secrets Broker screens | Done | Develop: read-only inventory references and consuming services; no reveal path | Missing | v2 `secrets-broker` | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192), Core #2098 |
 
 ### Operator experience and distribution
 
@@ -146,10 +149,18 @@ The #191 develop coverage is recorded separately from the published GA receipts
 above. Fleet restart is a confirmed stop-all followed by a newly previewed and
 separately confirmed start-all.
 
+The #192 develop coverage adds read-only Secrets Broker, catalog install and the
+local instance picker. Catalog install requires a fresh bound preview and the
+exact typed confirmation phrase; declining sends no execute. The instance picker
+switches the session only to an already-configured profile with the same
+normalised loopback origin, using that profile's own credential, and never
+persists a token or instance origin. Neither is exercised against a real remote
+catalog archive in the ordinary E2E.
+
 ## Prioritised gaps
 
 1. **CLI follow-up** covers variables, endpoints, health history and service history reads, plus guided typed-form and removal execution.
-2. **Later parity** covers read-only Secrets Broker, catalog install and the instance picker [#192](https://github.com/service-lasso/service-lasso-tui/issues/192).
+2. **Later parity** covers any remaining CLI-only catalog/instance operations; the TUI-side #192 gaps are delivered on develop.
 
 ## Out of scope for the TUI
 

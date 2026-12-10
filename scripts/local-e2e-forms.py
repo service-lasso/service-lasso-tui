@@ -572,21 +572,27 @@ def main():
             redraw_with('> ' + label + ' · available')
 
         def select_fleet_row(index, label):
-            # A settled fleet operation refreshes the availability projection,
-            # which can reset the selected row after navigation keys were
-            # already sent. Clear the panel, re-navigate and prove the
-            # selection in a complete frame before previewing.
+            # A settled fleet operation refreshes the availability projection;
+            # while that read is in flight the TUI shows "Loading..." and
+            # ignores Enter, and the refresh can reset the selected row. Clear
+            # the panel, re-navigate, and require the selected row in the
+            # final complete frame with no loading indicator before previewing.
             key(b'x')
-            for attempt in range(3):
+            for attempt in range(6):
                 key(b'\x1b[H')
                 for _ in range(index):
                     key(b'\x1b[B')
                 try:
-                    redraw_with('> ' + label, seconds=TEXT_SECONDS)
-                    return
+                    view = redraw_with('> ' + label, seconds=TEXT_SECONDS)
                 except RuntimeError:
-                    if attempt == 2:
+                    if attempt == 5:
                         raise
+                    continue
+                last = view.rsplit('operator/v2', 1)[-1]
+                if '> ' + label in last and 'Loading...' not in last:
+                    return
+                pump(.5)
+            raise RuntimeError('form terminal expectation not observed at fleet row selection')
 
         def settled(action, expected, scope, offset):
             pattern = r'Operation ([A-Za-z0-9_-]+)\s+' + re.escape(action) + r' (succeeded|failed|skipped|cancelled|unknown_after_crash)/'

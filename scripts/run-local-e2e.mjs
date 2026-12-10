@@ -4,6 +4,7 @@ import {seedOperatorFleet, stopOwnedFleet} from './local-e2e-fleet.mjs';
 // Ordinary source/backend E2E. Never a native profile or publication receipt.
 import {spawn,spawnSync} from 'node:child_process';
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
+import {statSync} from 'node:fs';
 import {mkdtemp, mkdir, readFile, writeFile, stat, lstat, realpath, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -24,10 +25,16 @@ const suiteModes = {
 
 export function parseOptions(argv) {
   const options={};
-  const names=new Set(['core-dir','expected-core-revision','core-fixture-helper','output-dir','go','suite','python','npm-cli']);
+  const names=new Set(['core-dir','expected-core-revision','core-fixture-helper','output-dir','go','suite','python','npm-cli','tui-binary']);
   for(let i=0;i<argv.length;i+=2){const name=argv[i]?.replace(/^--/,'');if(!names.has(name)||!argv[i+1]||Object.hasOwn(options,name))throw new Error('invalid E2E arguments');options[name]=argv[i+1];}
   options.suite??='all';
   if(!options['core-dir']||!/^[a-f0-9]{40}$/.test(options['expected-core-revision']??'')||!Object.hasOwn(suiteModes,options.suite))throw new Error('explicit Core checkout/revision and supported v2, admin, terminal or all suite required; compat entrypoint was removed');
+  if(options['tui-binary']!==undefined){
+    if(!path.isAbsolute(options['tui-binary']))throw new Error('--tui-binary must be an absolute path');
+    let info;try{info=statSync(options['tui-binary']);}catch{throw new Error('--tui-binary must name an existing file');}
+    if(!info.isFile())throw new Error('--tui-binary must name a regular file');
+    if(process.platform!=='win32'&&(info.mode&0o111)===0)throw new Error('--tui-binary must be executable');
+  }
   return options;
 }
 export async function validateConnection(file,verifyPrivacy) {
@@ -230,10 +237,20 @@ export async function run(options){
     npmCLI=await resolveNpmCLI(options['npm-cli']);toolIdentity=await selectedTools(npmCLI);summary.tools={nodeSHA256:toolIdentity.nodeSHA256,npmCLISHA256:toolIdentity.npmCLI.sha256,npmVersion:toolIdentity.npmCLI.packageVersion};
     const revision=(await runCommand(['git','rev-parse','HEAD'],{cwd:repo,env,log:path.join(output,'revision.private.log')})).trim();
     if((await runCommand(['git','status','--porcelain'],{cwd:repo,env,log:path.join(output,'status.private.log')})).trim())throw new Error('clean TUI checkout required');
-    const goVersion=(await readFile(path.join(repo,'go.mod'),'utf8')).match(/^go (\d+\.\d+\.\d+)\s*$/m)?.[1];if(!goVersion)throw new Error('go.mod Go version required');const version=(await runCommand([go,'version'],{cwd:repo,env,log:path.join(output,'go-version.private.log')})).trim();if(!version.startsWith(`go version go${goVersion} `))throw new Error(`Go${goVersion} (go.mod) required`);
-    const binary=path.join(output,process.platform==='win32'?'service-lasso-tui.exe':'service-lasso-tui');await runCommand([go,'build','-mod=readonly','-buildvcs=true','-o',binary,'./cmd/service-lasso-tui'],{cwd:repo,env,log:path.join(output,'build.private.log')});
-    const metadata=await runCommand([go,'version','-m',binary],{cwd:repo,env,log:path.join(output,'build-metadata.private.log')});if(!metadata.includes(`vcs.revision=${revision}`)||!metadata.includes('vcs.modified=false'))throw new Error('source provenance mismatch');
-    summary.tuiRevision=revision;summary.tuiArtifactSHA256=digest(await readFile(binary));stages.push({stage:'source-build',status:'passed'});
+    let binary;
+    if(options['tui-binary']!==undefined){
+      binary=await realpath(path.resolve(options['tui-binary']));
+      const info=await stat(binary);if(!info.isFile())throw new Error('--tui-binary must name a regular file');
+      if(process.platform!=='win32'&&(info.mode&0o111)===0)throw new Error('--tui-binary must be executable');
+      summary.tuiBinaryVersion=(await runCommand([binary,'--version'],{cwd:repo,env,log:path.join(output,'tui-binary-version.private.log')})).trim();
+      summary.tuiArtifactSHA256=digest(await readFile(binary));
+      stages.push({stage:'release-binary',status:'passed'});
+    }else{
+      const goVersion=(await readFile(path.join(repo,'go.mod'),'utf8')).match(/^go (\d+\.\d+\.\d+)\s*$/m)?.[1];if(!goVersion)throw new Error('go.mod Go version required');const version=(await runCommand([go,'version'],{cwd:repo,env,log:path.join(output,'go-version.private.log')})).trim();if(!version.startsWith(`go version go${goVersion} `))throw new Error(`Go${goVersion} (go.mod) required`);
+      binary=path.join(output,process.platform==='win32'?'service-lasso-tui.exe':'service-lasso-tui');await runCommand([go,'build','-mod=readonly','-buildvcs=true','-o',binary,'./cmd/service-lasso-tui'],{cwd:repo,env,log:path.join(output,'build.private.log')});
+      const metadata=await runCommand([go,'version','-m',binary],{cwd:repo,env,log:path.join(output,'build-metadata.private.log')});if(!metadata.includes(`vcs.revision=${revision}`)||!metadata.includes('vcs.modified=false'))throw new Error('source provenance mismatch');
+      summary.tuiRevision=revision;summary.tuiArtifactSHA256=digest(await readFile(binary));stages.push({stage:'source-build',status:'passed'});
+    }
     if (suiteModes[options.suite].includes('terminal')) {
       terminalHelper = await prepareTerminalHelper(coreDir, privacyModule);
       stages.push({stage:'terminal-helper',status:'passed',assetSHA256:terminalHelper.sha256});

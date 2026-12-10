@@ -14,7 +14,7 @@ on:
   schedule:
     - cron: '30 16 * * *'
 env:
-  CORE_REVISION: ${{ inputs.core_revision || 'f89aaa13dd327b403ae8ee29967f761ff18ed147' }}
+  CORE_REVISION: ${{ inputs.core_revision || '292401d7d8c488b7e9703254e845e5b1ffd628d1' }}
 jobs:
   resolve-core:
     runs-on: ubuntu-latest

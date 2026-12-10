@@ -842,7 +842,7 @@ def main():
         if colour_sequences(plain_raw):
             raise RuntimeError('NO_COLOR retained colour escape sequences')
         checks.append({'journey': 'themes', 'defaultDiffers': True, 'lightDiffers': True,
-                       'highContrastDiffers': True, 'noColourSequences': False})
+                       'highContrastDiffers': True, 'noColorPlain': True})
 
     def cancellation_count():
         rows = observation_rows(required=True)

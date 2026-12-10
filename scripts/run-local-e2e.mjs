@@ -372,7 +372,8 @@ export async function run(options){
             throw new Error('Terminal credential entered the result');
           }
         }
-        stages.push(result);
+        // Failed non-admin drivers carry their already redacted screen tail so CI shows what was drawn.
+        stages.push(result.status==='failed'&&mode!=='admin'&&typeof screenTail==='string'?{...result,screenTail}:result);
         if (adminRelay && result.status === 'passed') {
           try {
             stages.push({stage:'admin-core-reads',status:'passed',...adminRelay.verify()});

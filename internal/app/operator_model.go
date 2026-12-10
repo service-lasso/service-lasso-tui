@@ -48,6 +48,7 @@ type operatorReceivedFailure struct {
 	Err     error `json:"-"`
 }
 type operatorDraft struct {
+	Scope, Generation, ModelEpoch                                                 string
 	ReadConnection, ReadSelection                                                 uint64
 	Service, ReadService, ReadJourney, ReadFilter                                 string
 	MetadataGeneration                                                            string
@@ -114,6 +115,7 @@ type operatorModel struct {
 	discovery                                 *api.OperatorDiscovery
 	binding                                   api.OperatorContext
 	service, journey                          string
+	pendingLifecycleAction                    string
 	detailTab                                 int
 	helpOpen                                  bool
 	palette                                   *operatorPalette
@@ -153,13 +155,30 @@ type operatorModel struct {
 	queue                                     operatorPageState[api.OperatorQueueRow]
 	audit                                     operatorPageState[api.OperatorAuditRow]
 	logs                                      operatorPageState[api.OperatorLogRow]
+	security                                  operatorPageState[api.OperatorSecurityRow]
+	mcp                                       operatorPageState[api.OperatorMcpRow]
+	network                                   operatorPageState[api.OperatorNetworkRow]
+	installed                                 operatorPageState[api.OperatorInstalledRow]
+	routes                                    operatorPageState[api.OperatorRoutesRow]
+	telemetry                                 operatorPageState[api.OperatorTelemetryRow]
+	secretsBroker                             operatorPageState[api.OperatorSecretsBrokerRow]
+	catalog                                   operatorPageState[api.OperatorCatalogRow]
+	instances                                 operatorPageState[api.OperatorInstanceRow]
+	catalogInstall                            *operatorCatalogInstall
+	catalogInstallOperationID                 string
 	detail                                    *api.OperatorDetail
 	metadata                                  map[operatorMetaKey]operatorMetaObservation
 	metadataCurrent                           map[string]operatorMetaObservation
 	favoritesOnly                             bool
 	meta                                      *api.OperatorMeta
+	terminal                                  *operatorTerminalViewState
+	terminalSerial                            uint64
+	terminalCleanup                           *operatorTerminalViewState
 	pinnedRelease                             *operatorPinnedRelease
 	lifecycle                                 *api.OperatorLifecycleAvailability
+	fleet                                     *api.OperatorFleetAvailability
+	recovery                                  *api.OperatorRecovery
+	recoveryHistory                           operatorPageState[api.OperatorRecoveryRow]
 	config                                    *api.OperatorConfigForm
 	setup                                     *api.OperatorSetupForm
 	actions                                   *api.OperatorActionForm
@@ -228,6 +247,7 @@ func (m operatorModel) bootstrap() tea.Cmd {
 	}
 }
 func (m *operatorModel) invalidate() {
+	m.terminal = nil
 	m.pinnedRelease = nil
 	m.stackChecks = nil
 	m.stackChecksPending = false
@@ -250,11 +270,15 @@ func (m *operatorModel) invalidate() {
 	m.detail = nil
 	m.meta = nil
 	m.lifecycle = nil
+	m.fleet = nil
+	m.recovery = nil
+	m.recoveryHistory = operatorPageState[api.OperatorRecoveryRow]{}
 	m.config = nil
 	m.setup = nil
 	m.actions = nil
 	m.updates = nil
 	m.removal = nil
+	m.catalogInstall = nil
 }
 func (m operatorModel) ticket() operatorTicket {
 	return operatorTicket{m.epoch, m.selection, m.request, m.service, m.journey, m.filter(), m.readSearch(), m.binding}
@@ -326,6 +350,10 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 			data, err = client.OperatorVariables(ctx, ticket.Service, ticket.Filter, savedCursor)
 		case "endpoints":
 			data, err = client.OperatorEndpoints(ctx, ticket.Service, savedCursor)
+		case "fleet":
+			data, err = client.OperatorFleetAvailability(ctx)
+		case "recovery":
+			data, err = client.OperatorRecovery(ctx, ticket.Service, savedCursor)
 		case "lifecycle":
 			data, err = client.OperatorLifecycleAvailability(ctx, ticket.Service)
 		case "config":
@@ -354,6 +382,24 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 			data = operatorMetadataRead{observation}
 		case "removal":
 			data, err = client.OperatorRemovalForm(ctx, ticket.Service)
+		case "security":
+			data, err = client.OperatorSecurity(ctx, savedCursor)
+		case "mcp":
+			data, err = client.OperatorMcp(ctx, savedCursor)
+		case "network":
+			data, err = client.OperatorNetwork(ctx, savedCursor)
+		case "installed":
+			data, err = client.OperatorInstalled(ctx, savedCursor)
+		case "routes":
+			data, err = client.OperatorRoutes(ctx, savedCursor)
+		case "telemetry":
+			data, err = client.OperatorTelemetry(ctx, savedCursor)
+		case "secrets_broker":
+			data, err = client.OperatorSecretsBroker(ctx, savedCursor)
+		case "catalog":
+			data, err = client.OperatorCatalog(ctx, savedCursor)
+		case "instances":
+			data, err = client.OperatorInstances(ctx, savedCursor)
 		default:
 			err = &api.OperatorPublicError{Code: "unsupported_capability"}
 		}
@@ -418,10 +464,32 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		return m.audit.append(value, msg.Cursor, func(r api.OperatorAuditRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorLogRow]:
 		return m.logs.append(value, msg.Cursor, func(r api.OperatorLogRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorSecurityRow]:
+		return m.security.append(value, msg.Cursor, func(r api.OperatorSecurityRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorMcpRow]:
+		return m.mcp.append(value, msg.Cursor, func(r api.OperatorMcpRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorNetworkRow]:
+		return m.network.append(value, msg.Cursor, func(r api.OperatorNetworkRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorInstalledRow]:
+		return m.installed.append(value, msg.Cursor, func(r api.OperatorInstalledRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorRoutesRow]:
+		return m.routes.append(value, msg.Cursor, func(r api.OperatorRoutesRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorTelemetryRow]:
+		return m.telemetry.append(value, msg.Cursor, func(r api.OperatorTelemetryRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorSecretsBrokerRow]:
+		return m.secretsBroker.append(value, msg.Cursor, func(r api.OperatorSecretsBrokerRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorCatalogRow]:
+		return m.catalog.append(value, msg.Cursor, func(r api.OperatorCatalogRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorInstanceRow]:
+		return m.instances.append(value, msg.Cursor, func(r api.OperatorInstanceRow) string { return r.ID })
 	case api.OperatorDetail:
 		m.detail = &value
 	case api.OperatorMeta:
 		return &api.OperatorError{Stage: "response"}
+	case api.OperatorFleetAvailability:
+		m.fleet = &value
+	case api.OperatorRecovery:
+		return m.appendRecovery(value, msg.Cursor)
 	case api.OperatorLifecycleAvailability:
 		m.lifecycle = &value
 	case api.OperatorConfigForm:

@@ -1,8 +1,16 @@
 # TUI capability matrix
 
-For the comparison with the CLI, Service Admin and Core, and the open gaps, see [`parity-matrix.md`](parity-matrix.md). The develop checkpoint uses Core `b637eee9491b97f968c0c1d76e572b8a783632ba`: real terminal E2E renders graph, variables, endpoints, health history, history, inbox, queue and audit rows and verifies a persisted favorite. See the parity matrix for exact client revisions, evidence and the unchanged GA baseline.
+For the comparison with the CLI, Service Admin and Core, and the open gaps,
+see [`parity-matrix.md`](parity-matrix.md). Published TUI `2026.12.5-f1e17ad`
+contains the verified operator reads. Its source-built E2E against Core
+`b637eee9491b97f968c0c1d76e572b8a783632ba` renders graph, variables, endpoints,
+health history, history, inbox, queue and audit rows and verifies a persisted
+favorite. The parity matrix retains that source evidence separately from the
+published GA tags and downloaded-asset identity proofs.
 
-The command speaks only Core's operator/v2 contract. Rows below describe the TUI contract, including the explicitly documented develop checkpoint; there is no separate native-owner or release-qualification track.
+The command speaks only Core's operator/v2 contract. Rows below describe the
+TUI contract, including the published GA receipt; there is no separate
+native-owner or release-qualification track.
 
 | Journey | Behavior |
 | --- | --- |
@@ -10,6 +18,8 @@ The command speaks only Core's operator/v2 contract. Rows below describe the TUI
 | Graph | Explicit dependency-to-dependent nodes/edges/groups, split completeness, snapshot/expiry/cursor ownership and no empty continuation. |
 | Variables/endpoints | Typed scopes/transports and bounded pages; logical data is escaped at the terminal boundary. |
 | Lifecycle | Service-scoped availability plus eight family bindings; original immutable preview, immediate current availability and final fresh trusted context before one POST. |
+| Fleet and recovery (develop) | Runtime-scoped start-all and stop-all with ordered preview targets, exact confirmation and durable readback. Selected-service recovery shows redacted history and a guarded doctor action. |
+| Managed terminal (develop) | Local service-scoped read-only attachment from Service Details, confirmation-bound input and process resize, reserved detach, bounded output and closed-tail readback. |
 | Config | Typed scalar/structured fields; useful files/templates/roots/logical handles; issued catalogs, insertion slots and separate own-entry replacement rosters; exact revision, batch retention and backup policy. |
 | Setup/declared actions | Declaration-bound input and family revision; full flat schema table preserving recursive union/object/array/enum semantics, original Unicode payload scalars and finite draft budgets. |
 | Updates/removal | Explicit check/download/install controls with exact family tokens; removal retains data and never invents dependent/member authority. |

@@ -440,7 +440,7 @@ func(p *Program)consumeMessage(model Model,cmds chan Cmd,msg Msg)(Model,error,bo
 			case cmds <- cmd: // process command (if any)
 			}
 
-			p.renderer.write(model.View()) // send view to renderer
+			p.renderView(model) // send view to renderer
  return finish(model,nil,false)
 }
 
@@ -576,7 +576,7 @@ func (p *Program) Run() (returnModel Model, returnErr error) {
  if p.sourceWorker("initial-command-dispatch",p,initCmd,func(*SourceOccurrence){defer close(ch);select{case cmds<-initCmd:case <-p.ctx.Done():}}){p.handlers.add(ch)}
 }
 // Render the initial view.
-	p.renderer.write(model.View())
+	p.renderView(model)
 
 	// Subscribe to user input.
 	if p.input != nil {
@@ -615,13 +615,24 @@ func (p *Program) Run() (returnModel Model, returnErr error) {
 	} else {
 		// Graceful shutdown of the program (not killed):
 		// Ensure we rendered the final state of the model.
-		p.renderer.write(model.View())
+		p.renderView(model)
 	}
 
 	// Restore terminal state.
 	p.shutdown(killed)
 
 	return model, err
+}
+
+// A private view contains live application output. Its original bytes are
+// owned by the immediate renderer write and are not part of source custody.
+func (p *Program) renderView(model Model) {
+	if renderer, ok := p.renderer.(*standardRenderer); ok {
+		private, ephemeral := model.(interface{ ViewEphemeral() bool })
+		renderer.writeFrame(model.View(), ephemeral && private.ViewEphemeral())
+		return
+	}
+	p.renderer.write(model.View())
 }
 
 // StartReturningModel initializes the program and runs its event loops,

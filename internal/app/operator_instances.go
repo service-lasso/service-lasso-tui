@@ -1,0 +1,152 @@
+package app
+
+import (
+	"errors"
+	"net/http"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/service-lasso/service-lasso-tui/internal/api"
+)
+
+const operatorInstanceNoProfileReason = "no configured connection profile for this instance (add one to the connections file)"
+
+// operatorInstancesRows lists local instances. A nil baseUrl or an instance
+// without a matching configured profile is shown with the reason it cannot be
+// selected rather than hidden.
+func operatorInstancesRows(rows []api.OperatorInstanceRow, connections connectionManager) []string {
+	var lines []string
+	for _, row := range rows {
+		lines = append(lines, row.Name+" ["+row.Status+"]")
+		lines = append(lines, "  id: "+row.ID+operatorInstanceEndpoint(row, connections))
+		if row.LastSeen != nil {
+			lines = append(lines, "  last seen: "+*row.LastSeen)
+		}
+	}
+	return lines
+}
+
+func operatorInstanceEndpoint(row api.OperatorInstanceRow, connections connectionManager) string {
+	if row.BaseURL == nil {
+		return " · not selectable: no unambiguous loopback endpoint"
+	}
+	if !operatorInstanceConfigured(connections, *row.BaseURL) {
+		return " · not selectable: " + operatorInstanceNoProfileReason
+	}
+	return " · " + *row.BaseURL
+}
+
+type operatorInstanceConfigurer interface {
+	HasInstanceProfile(string) bool
+}
+
+func operatorInstanceConfigured(connections connectionManager, baseURL string) bool {
+	configurer, ok := connections.(operatorInstanceConfigurer)
+	return ok && configurer.HasInstanceProfile(baseURL)
+}
+
+func operatorInstancesReadFailure(err error) (notice string, clearSnapshot bool) {
+	var public *api.OperatorPublicError
+	var transport *api.OperatorError
+	switch {
+	case errors.As(err, &public):
+		switch public.Code {
+		case "authentication_required":
+			return "Instances sign-in required.", true
+		case "permission_denied":
+			return "Instances access denied. Local instance discovery requires a local operator.", true
+		case "not_found", "unsupported_version", "unsupported_capability", "unsupported_selector":
+			return "This Core does not expose the Instances projection.", true
+		case "binding_stale":
+			return "Instances snapshot is stale. Press r to refresh.", true
+		case "snapshot_expired", "source_replaced":
+			return "Instances snapshot is stale. Press r to refresh.", false
+		case "source_unavailable":
+			return "Core Instances source unavailable. Press r to retry.", false
+		}
+	case errors.As(err, &transport):
+		switch transport.Status {
+		case http.StatusUnauthorized:
+			return "Instances sign-in required.", true
+		case http.StatusForbidden:
+			return "Instances access denied. Local instance discovery requires a local operator.", true
+		case http.StatusNotFound, http.StatusMethodNotAllowed:
+			return "This Core does not expose the Instances projection.", true
+		}
+		if transport.Stage == "transport" {
+			return "Core connection unavailable. Press r to retry.", false
+		}
+	}
+	return "Instances read failed. Press r to retry.", false
+}
+
+type operatorInstanceSwitcher interface {
+	SwitchInstance(string) (*api.Client, error)
+}
+
+// selectInstance switches the session to the selected instance's loopback
+// origin. Rows without an endpoint stay visible but are never selectable.
+func (m *operatorModel) selectInstance() tea.Cmd {
+	if m.focus != 1 || !m.pageSelectionCurrent() || m.instances.Stale {
+		return nil
+	}
+	if m.row < 0 || m.row >= len(m.instances.Rows) {
+		return nil
+	}
+	row := m.instances.Rows[m.row]
+	if row.BaseURL == nil {
+		m.warning = "This instance has no selectable loopback endpoint. Its status remains informational."
+		return nil
+	}
+	if !operatorInstanceConfigured(m.connections, *row.BaseURL) {
+		m.warning = "Instance not selectable: " + operatorInstanceNoProfileReason + "."
+		return nil
+	}
+	if m.draft.Sent || m.custodyBlocked {
+		m.warning = "The original request and storage custody are retained. Connection changes require reconciliation."
+		return nil
+	}
+	switcher, ok := m.connections.(operatorInstanceSwitcher)
+	if !ok {
+		m.warning = "Session instance switching is unavailable for this connection."
+		return nil
+	}
+	client, err := switcher.SwitchInstance(*row.BaseURL)
+	if err != nil {
+		m.errorText = api.SafeError(err)
+		return nil
+	}
+	return m.applySessionConnection(client, row.Name)
+}
+
+// applySessionConnection resets all bound reads before bootstrapping the newly
+// selected in-memory target. The matching configured profile's own credential is
+// used by the connection manager and never copied into screen state.
+func (m *operatorModel) applySessionConnection(client *api.Client, name string) tea.Cmd {
+	m.invalidate()
+	m.epoch++
+	m.terminalRefreshID = ""
+	m.terminalRefreshWarning = ""
+	m.terminalDetail = nil
+	m.terminalRefreshInFlight = false
+	m.terminalRefreshSequence++
+	m.pollScheduled = false
+	m.pollInFlight = false
+	m.pollRequest++
+	m.cancelInFlight = false
+	m.cancelAttempted = false
+	m.cancelSequence++
+	m.bootInFlight = true
+	m.client = client
+	m.connection = name
+	m.discovery = nil
+	m.binding = api.OperatorContext{}
+	m.service = ""
+	m.journey = "overview"
+	m.catalogInstallOperationID = ""
+	m.operation = nil
+	m.legacyRecord = false
+	m.services = operatorPageState[api.OperatorService]{}
+	m.graph = operatorGraphState{}
+	m.metadataCurrent = nil
+	return m.bootstrap()
+}

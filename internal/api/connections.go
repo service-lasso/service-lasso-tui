@@ -17,10 +17,12 @@ type ConnectionProfile struct {
 	TokenEnv string   `json:"tokenEnv"`
 	AuthMode AuthMode `json:"authMode,omitempty"`
 	Scopes   []string `json:"scopes,omitempty"`
+	Theme    string   `json:"theme,omitempty"`
 }
 
 type connectionFile struct {
 	Default  string                       `json:"defaultProfile"`
+	Theme    string                       `json:"theme,omitempty"`
 	Profiles map[string]ConnectionProfile `json:"profiles"`
 }
 
@@ -33,6 +35,7 @@ type ConnectionOptions struct {
 	Profile    string
 	APIURL     string
 	TokenEnv   string
+	Theme      string
 	Env        func(string) string
 }
 
@@ -40,6 +43,7 @@ type ConnectionManager struct {
 	receiver   *lifetime.Receiver
 	profiles   map[string]ConnectionProfile
 	current    string
+	theme      string
 	env        func(string) string
 	operatorV2 bool
 }
@@ -90,6 +94,7 @@ func resolveConnectionsWithOpener(options ConnectionOptions, operatorV2 bool, op
 	path := firstNonEmpty(options.ConfigPath, env("SERVICE_LASSO_CONNECTIONS_CONFIG"))
 	profiles := map[string]ConnectionProfile{}
 	defaultProfile := ""
+	configTheme := ""
 	if path != "" {
 		observation = &connectionInputObservation{Path: path, Limit: maxResponseBytes, OpenAttempted: true}
 		occurrence.Input = observation
@@ -121,7 +126,7 @@ func resolveConnectionsWithOpener(options ConnectionOptions, operatorV2 bool, op
 		if err := validateLoadedProfilesForMode(config.Profiles, operatorV2); err != nil {
 			return nil, nil, err
 		}
-		profiles, defaultProfile = config.Profiles, config.Default
+		profiles, defaultProfile, configTheme = config.Profiles, config.Default, config.Theme
 	}
 	selected := firstNonEmpty(options.Profile, env("SERVICE_LASSO_API_PROFILE"), defaultProfile)
 	profile := ConnectionProfile{}
@@ -137,8 +142,11 @@ func resolveConnectionsWithOpener(options ConnectionOptions, operatorV2 bool, op
 	}
 	apiURL := firstNonEmpty(options.APIURL, env("SERVICE_LASSO_API_URL"), profile.URL, "http://127.0.0.1:17883")
 	tokenEnv := firstNonEmpty(options.TokenEnv, env("SERVICE_LASSO_API_TOKEN_ENV"), profile.TokenEnv, "SERVICE_LASSO_API_TOKEN")
-	profiles[selected] = ConnectionProfile{URL: apiURL, TokenEnv: tokenEnv, AuthMode: profile.AuthMode, Scopes: profile.Scopes}
-	manager := &ConnectionManager{profiles: profiles, current: selected, env: env, operatorV2: operatorV2, receiver: options.Receiver}
+	// Theme precedence is explicit flag > selected profile key > file key.
+	// An empty result is resolved to the default by the caller.
+	theme := firstNonEmpty(options.Theme, profile.Theme, configTheme)
+	profiles[selected] = ConnectionProfile{URL: apiURL, TokenEnv: tokenEnv, AuthMode: profile.AuthMode, Scopes: profile.Scopes, Theme: profile.Theme}
+	manager := &ConnectionManager{profiles: profiles, current: selected, theme: theme, env: env, operatorV2: operatorV2, receiver: options.Receiver}
 	client, err := manager.Client(selected)
 	if err != nil {
 		var configured *ConfigurationError
@@ -169,6 +177,15 @@ func (m *ConnectionManager) Names() []string {
 }
 
 func (m *ConnectionManager) Current() string { return m.current }
+
+// Theme returns the metadata-only theme selection from the flag or profile
+// key. It is never a credential and may be empty when no theme is configured.
+func (m *ConnectionManager) Theme() string {
+	if m == nil {
+		return ""
+	}
+	return m.theme
+}
 
 func (m *ConnectionManager) Client(name string) (*Client, error) {
 	profile, ok := m.profiles[name]
@@ -263,6 +280,52 @@ func (m *ConnectionManager) Switch(name string) (*Client, error) {
 	}
 	m.current = name
 	return client, nil
+}
+
+// HasInstanceProfile reports whether baseURL normalises to an already-configured
+// profile's loopback origin. It reads no credential and never changes state.
+func (m *ConnectionManager) HasInstanceProfile(baseURL string) bool {
+	_, ok := m.instanceProfile(baseURL)
+	return ok
+}
+
+// instanceProfile finds an already-configured profile for the selected loopback
+// origin. It prefers the current profile when its origin matches, then chooses
+// the first matching profile by name. It never copies or creates a profile.
+func (m *ConnectionManager) instanceProfile(baseURL string) (string, bool) {
+	origin, ok := operatorInstanceOrigin(baseURL)
+	if !ok {
+		return "", false
+	}
+	if current, ok := m.profiles[m.current]; ok {
+		if candidate, ok := operatorInstanceOrigin(current.URL); ok && candidate == origin {
+			return m.current, true
+		}
+	}
+	for _, name := range m.Names() {
+		if name == m.current {
+			continue
+		}
+		if candidate, ok := operatorInstanceOrigin(m.profiles[name].URL); ok && candidate == origin {
+			return name, true
+		}
+	}
+	return "", false
+}
+
+// SwitchInstance switches only to an already-configured profile whose loopback
+// origin matches the selected instance. The matching profile's own credential is
+// used; no credential or instance origin is copied into another profile or
+// persisted. An unconfigured instance is refused with a typed error.
+func (m *ConnectionManager) SwitchInstance(baseURL string) (*Client, error) {
+	name, ok := m.instanceProfile(baseURL)
+	if !ok {
+		if _, valid := operatorInstanceOrigin(baseURL); !valid {
+			return nil, &ConfigurationError{Kind: ConfigurationErrorInvalidURL}
+		}
+		return nil, &ConfigurationError{Kind: ConfigurationErrorInstanceProfileNotFound}
+	}
+	return m.Switch(name)
 }
 
 // CurrentProfile returns connection metadata only, never its credential.

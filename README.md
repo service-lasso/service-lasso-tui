@@ -5,18 +5,43 @@ Keyboard-first terminal operator interface for the Service Lasso runtime API.
 ## Status
 
 The GA release is an early operator TUI: Stack Monitor, service details, logs,
-lifecycle with preview/confirm/readback, and typed Config, Setup, Declared
-Actions, Updates and Removal forms. It does not yet have a command palette,
-themes or terminal attach, and several read views
-(graph, variables, endpoints, history, inbox, queue, audit) show data only when
-Core populates them. See the [parity matrix](docs/parity-matrix.md) for the
-full comparison with the CLI and Service Admin and the prioritised gap list.
+lifecycle with preview/confirm/readback, guarded service reload and
+retain-data removal, and typed Config, Setup, Declared Actions, Updates and
+Removal forms. It does not yet have every planned read
+view, and several read views (graph, variables, endpoints, history, inbox,
+queue, audit) show data only when Core populates them. See the
+[parity matrix](docs/parity-matrix.md) for the full comparison with the CLI and
+Service Admin and the prioritised gap list.
 
 On develop, `?` opens contextual keyboard help in read views; `Esc` closes it.
 `Ctrl+K` or `:` opens fuzzy view/service navigation: type to filter, use arrows
 and Enter to open a read view, or Esc to cancel. Services come from the loaded
 service list; the palette never runs an action directly.
 Source and future release builds also support `--version`.
+`--theme default|light|high-contrast` selects the operator palette; `NO_COLOR`
+always forces monochrome.
+
+On develop, the palette also opens read-only Secrets Broker, Catalog and
+Instances views. Secrets Broker lists managed references, providers,
+namespaces, status and consuming services; it never requests or renders a secret
+value. Catalog lists approved packages and their installed state. Select a
+package and press Enter to read availability, review the release, source,
+target service and archive SHA-256, then type the exact displayed phrase to
+execute once. Declining with Esc sends no execute; a confirmed install tracks
+Core's durable operation and refreshes Catalog and Installed after it settles.
+Instances lists local runtimes; selecting one switches the session only when an
+existing connection profile names that same loopback origin, and the switch uses
+that profile's own credential. Rows without a loopback endpoint or without a
+matching configured profile stay visible and unselectable with the reason; no
+token or instance origin is saved.
+`--theme default|light|high-contrast` selects the operator palette; `NO_COLOR`
+always forces monochrome.
+
+With a Core runtime that provides the operator/v2 terminal contract, open
+Service Details and press `t` to attach read-only. Press `F2` to review enabling
+input and process resize, then press Enter to confirm. `F2` returns to
+read-only mode. `Ctrl+]` detaches without stopping the service. Terminal
+attachment requires a local Core connection.
 
 Platforms: Windows x64, Linux x64/arm64, macOS x64/arm64. The binaries are built
 with Go 1.26, which requires **macOS 12 or later**.
@@ -40,13 +65,14 @@ The TUI speaks only Core's operator/v2 contract. The command-line flags are:
 | `--connections <file>` | Connection profile configuration file. |
 | `--profile <name>` | Configured connection profile to use. |
 | `--token-env <name>` | Environment variable that holds the credential. |
+| `--theme <name>` | Colour theme: `default`, `light` or `high-contrast`. |
 
 There is no `--compat-v1` flag (or any other compatibility switch); passing it
 prints `flag provided but not defined: -compat-v1` and exits 2.
 `SERVICE_LASSO_API_URL` pre-fills the target for `--connect`,
 `SERVICE_LASSO_API_TOKEN` supplies the default local-admin credential, and
 `NO_COLOR` disables styling. Bad input exits 2 (for example
-`--api ftp://x`); an unreachable Core exits 1.
+`--api ftp://x` or `--theme purple`); an unreachable Core exits 1.
 
 The binary is the plain operator TUI: one Go entry point
 (`cmd/service-lasso-tui`) with no native-owner or Core-entry build variant.
@@ -54,14 +80,24 @@ See the [capability matrix](docs/capability-matrix.md) and
 [read-only declared action inspection](docs/declared-action-inspection.md).
 
 Use `j`/`k` or the arrow keys to select a service, `Enter` for details, `r` to
-refresh, and `q` to quit. From a service detail, `i`, `c`, `s`, `x`, and `R`
-request install, config, start, stop, and restart. The TUI first asks Core for
-availability and a server-issued preview, then a visible `y` confirmation sends
-one frozen, idempotent request. It follows the durable operation readback
-without replaying after reconnect, refresh, navigation, or profile switching.
-`reload` is shown as unavailable because Core does not provide it through the
-durable operation contract. `z` asks Core to cancel only when that operation
-explicitly advertises cancellation support.
+refresh, and `q` to quit. On the Stack or service detail screen, `a` opens the
+lifecycle actions: install, config, start, stop, restart and reload when Core
+advertises them. `L` opens lifecycle with the Reload row selected, and `d` opens
+the removal form for the selected service. `R` opens recovery, `l` opens logs
+and `t` attaches the managed terminal.
+
+The TUI first reads Core availability and a server-issued preview showing the
+reported targets and effects. It then requires the operator to type the exact
+Core confirmation phrase; the phrase is never pre-filled or weakened. Esc
+declines and sends no execute. A confirmed action sends one frozen, idempotent
+request and follows the durable operation readback without replaying after
+reconnect, refresh, navigation, or profile switching. Reload requires a declared
+`actions.reload` and a running service. Service removal requires a stopped,
+unprotected service without dependents; it detaches the registration into Core's
+private retained-data custody, and the TUI returns to a fresh Services read after
+success. On Windows Core reports `platform_unsupported`, and the TUI shows that
+reason without attempting execute. `c` asks Core to cancel only when the
+operation explicitly advertises cancellation support.
 
 The TUI retains a locally protected, metadata-only reconciliation record only
 when Core supplies a validated opaque actor/client/instance context for that
@@ -91,8 +127,13 @@ token in a command-line argument.
 For more than one runtime, pass a metadata-only profile file with
 `--connections <file> --profile <name>`. Each profile has a `url` and
 `tokenEnv` field. The TUI reads the named environment variable when it connects;
-it never saves the credential in the profile file. Press `p` to switch between
-configured profiles. Switching clears the current dashboard context, but keeps
+it never saves the credential in the profile file. The same metadata-only file
+may carry an optional `theme` key, at the top level or on a profile. Theme
+precedence is `--theme` > selected profile key > top-level key > `default`;
+`NO_COLOR` overrides every theme. Passing `--theme` with a connection file
+updates that selection in the selected profile (or the top-level key when the
+profile is not stored), preserving other keys and file permissions and never
+writing a credential. Press `p` to switch between configured profiles. Switching clears the current dashboard context, but keeps
 an accepted or submission-uncertain durable operation in memory so its opaque
 ID cannot be lost or resubmitted. Core context is required before that record
 can survive a process restart.

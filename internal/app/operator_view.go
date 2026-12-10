@@ -21,9 +21,16 @@ var (
 	tuiWarningStyle  = operatorBaseStyle.Foreground(operatorAmber)
 )
 
+// tuiColorForced lets tests exercise styling without a real terminal. It is
+// never set in production, and NO_COLOR still wins over it and over any theme.
+var tuiColorForced *bool
+
 func tuiColorEnabled() bool {
 	if os.Getenv("NO_COLOR") != "" {
 		return false
+	}
+	if tuiColorForced != nil {
+		return *tuiColorForced
 	}
 	return isatty.IsTerminal(os.Stdout.Fd()) || isatty.IsCygwinTerminal(os.Stdout.Fd())
 }
@@ -97,8 +104,18 @@ func operatorReason(value api.OperatorAvailability) string {
 		return "ownership needs reconciliation"
 	case "storage_unavailable":
 		return "storage unavailable"
+	case "not_configured":
+		return "not configured"
 	case "no_mutation_required":
 		return "already in requested state"
+	case "service_running":
+		return "service running; stop it before removal"
+	case "service_protected":
+		return "protected service"
+	case "service_has_dependents":
+		return "has registered dependents"
+	case "platform_unsupported":
+		return "unsupported on this platform (retained-data custody unavailable)"
 	default:
 		return "unavailable"
 	}
@@ -193,6 +210,10 @@ func (m operatorModel) rowLines() []string {
 			}
 			rows = append(rows, fmt.Sprintf("%s %s port=%s %s", r.Label, r.Protocol, port, operatorReason(r.Availability)))
 		}
+	case "fleet":
+		return m.fleetRows()
+	case "recovery":
+		return m.recoveryRows()
 	case "lifecycle":
 		if m.lifecycle != nil {
 			for _, r := range m.lifecycle.Capabilities {
@@ -294,10 +315,31 @@ func (m operatorModel) rowLines() []string {
 		}
 	case "removal":
 		if m.removal != nil {
+			if !m.removal.Availability.Available {
+				rows = append(rows, "Removal unavailable: "+operatorReason(m.removal.Availability))
+			}
 			for _, r := range m.removal.Categories {
 				rows = append(rows, r.Code+": "+r.Disposition)
 			}
 		}
+	case "security":
+		rows = append(rows, operatorSecurityRows(m.security.Rows)...)
+	case "mcp":
+		rows = append(rows, operatorMcpRows(m.mcp.Rows)...)
+	case "network":
+		rows = append(rows, operatorNetworkRows(m.network.Rows)...)
+	case "installed":
+		rows = append(rows, operatorInstalledRows(m.installed.Rows)...)
+	case "routes":
+		rows = append(rows, operatorRoutesRows(m.routes.Rows)...)
+	case "telemetry":
+		rows = append(rows, operatorTelemetryRows(m.telemetry.Rows)...)
+	case "secrets_broker":
+		rows = append(rows, operatorSecretsBrokerRows(m.secretsBroker.Rows)...)
+	case "catalog":
+		rows = append(rows, operatorCatalogRows(m.catalog.Rows)...)
+	case "instances":
+		rows = append(rows, operatorInstancesRows(m.instances.Rows, m.connections)...)
 	}
 	return rows
 }
@@ -345,6 +387,9 @@ func (m operatorModel) useStackView() bool {
 	return m.journey == "overview" && m.width >= operatorStackMinWidth && m.height >= operatorStackMinHeight && !m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired && m.operation == nil && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0
 }
 func (m operatorModel) View() string {
+	if m.terminal != nil {
+		return m.terminalView()
+	}
 	if m.palette != nil {
 		return m.paletteView()
 	}
@@ -437,10 +482,24 @@ func (m operatorModel) View() string {
 	if m.operation != nil {
 		op := m.operation.Operation
 		operationLine = len(lines)
-		lines = append(lines, "Operation "+op.OperationID+" "+op.ActionID+" "+op.Status+"/"+op.Phase, "Targets: "+strings.Join(op.Targets, ", "))
+		id := "Operation " + op.OperationID
+		status := op.ActionID + " " + op.Status + "/" + op.Phase
+		width := m.width
+		if width >= 80 {
+			width -= 4
+		}
+		if (op.Scope == api.OperatorRuntimeScope || op.ActionID == api.OperatorDoctor) && ansi.StringWidth(id+" "+status) > width {
+			lines = append(lines, id, "  "+status)
+		} else {
+			lines = append(lines, id+" "+status)
+		}
+		lines = append(lines, "Targets: "+strings.Join(op.Targets, ", "))
 		if m.operation.Result != nil {
 			lines = append(lines, m.operation.Result.Summary)
 		}
+	}
+	if m.catalogInstall != nil {
+		lines = append(lines, m.catalogInstallLines()...)
 	}
 	if m.terminalDetail != nil && m.operation != nil && m.terminalDetail.Summary.ServiceID == m.operation.Operation.ServiceID {
 		state := m.terminalDetail.Summary

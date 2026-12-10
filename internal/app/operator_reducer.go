@@ -10,10 +10,10 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal"}
+var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "instances"}
 
 func operatorJourneyNeedsService(journey string) bool {
-	return journey != "overview" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit"
+	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && !operatorAdminJourney(journey)
 }
 
 // Direct Stack navigation goes through the same selected observation and
@@ -35,7 +35,43 @@ func (m *operatorModel) openStackService(journey string) tea.Cmd {
 	return m.load(nil)
 }
 
+// openServiceAction enters a service-scoped journey from the current selection.
+// On the stack it resolves the selected row; elsewhere it keeps the admitted
+// service already in context.
+func (m *operatorModel) openServiceAction(journey string) tea.Cmd {
+	if m.journey == "overview" {
+		return m.openStackService(journey)
+	}
+	if m.service == "" {
+		return nil
+	}
+	m.rememberJourneyPosition()
+	m.invalidate()
+	m.journey = journey
+	m.restoreJourneyPosition()
+	return m.load(nil)
+}
+
 func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+	next, command := m.update(message)
+	updated := next.(operatorModel)
+	previous := m.terminal
+	if previous == nil || updated.terminal == previous && updated.current(previous.attachment.ticket) {
+		return updated, command
+	}
+	updated.terminal = nil
+	updated.terminalCleanup = previous
+	previous.attachment.retire()
+	detach := func() tea.Msg {
+		return operatorTerminalDetached{id: previous.id, warning: previous.attachment.detach()}
+	}
+	if key, ok := message.(tea.KeyMsg); ok && key.Type == tea.KeyCtrlC && command != nil {
+		return updated, tea.Sequence(detach, command)
+	}
+	return updated, tea.Batch(detach, command)
+}
+
+func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 	// Retain the actual original before ticket/context admission can reject it.
 	// The record never grants publication, settlement, replay or cancellation.
 	var receivedErr error
@@ -63,6 +99,12 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		receivedErr = msg.err
 	case operatorStackRuntimeLoaded:
 		receivedErr = msg.err
+	case operatorCatalogPrepared:
+		receivedErr = msg.Err
+	case operatorCatalogSubmitted:
+		receivedErr = msg.Err
+	case operatorCatalogReloaded:
+		receivedErr = msg.Err
 	case operatorPreviewed:
 		receivedErr = msg.Err
 	case operatorDraftBinding:
@@ -90,6 +132,10 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.height < 0 {
 			m.height = 0
+		}
+		if m.terminal != nil {
+			command := m.terminalResize()
+			return m, command
 		}
 		if m.draft.SetupReview {
 			m.draft.SetupOffset = 0
@@ -151,6 +197,9 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.loading = false
 		if msg.Err != nil {
+			if m.adminReadFailed(msg.Err) {
+				return m, nil
+			}
 			if m.journey == "overview" || m.journey == "graph" || m.journey == "metadata" {
 				m.metadataCurrent = nil
 			}
@@ -168,6 +217,9 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if err := m.applyLoaded(msg); err != nil {
 			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: err})
+			if m.adminReadFailed(err) {
+				return m, nil
+			}
 			if m.journey == "overview" || m.journey == "graph" || m.journey == "metadata" {
 				m.metadataCurrent = nil
 			}
@@ -191,6 +243,16 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.errorText = ""
 		m.clampJourneyPosition()
+		if _, ok := msg.Data.(api.OperatorLifecycleAvailability); ok && m.pendingLifecycleAction != "" && m.lifecycle != nil {
+			for index, capability := range m.lifecycle.Capabilities {
+				if capability.ID == m.pendingLifecycleAction {
+					m.row = index
+					m.scroll = index
+					break
+				}
+			}
+			m.pendingLifecycleAction = ""
+		}
 		if read, ok := msg.Data.(operatorOverviewRead); ok {
 			replace := msg.Cursor == nil
 			return m, tea.Batch(m.refreshStackChecks(read, msg.Ticket, replace), m.refreshStackRuntime(read, msg.Ticket, replace))
@@ -199,6 +261,12 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.acceptStackChecks(msg)
 	case operatorStackRuntimeLoaded:
 		m.acceptStackRuntime(msg)
+	case operatorCatalogPrepared:
+		m.acceptCatalogPrepared(msg)
+	case operatorCatalogSubmitted:
+		return m, m.acceptCatalogSubmitted(msg)
+	case operatorCatalogReloaded:
+		m.acceptCatalogReloaded(msg)
 	case operatorPreviewed:
 		if !m.current(msg.Ticket) {
 			return m, nil
@@ -269,7 +337,7 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		if msg.Binding != m.binding || m.draft.Preview == nil || msg.Submission.Operation.ServiceID != m.draft.Preview.ServiceID || msg.Submission.Operation.ActionID != m.draft.Preview.ActionID {
+		if msg.Binding != m.binding || m.draft.Preview == nil || msg.Submission.Operation.Scope != m.draft.Preview.Scope || msg.Submission.Operation.ServiceID != m.draft.Preview.ServiceID || msg.Submission.Operation.ActionID != m.draft.Preview.ActionID {
 			m.warning = "Submission requires reconciliation under its original trusted context."
 			return m, nil
 		}
@@ -417,12 +485,56 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		// Every read replaces the authoritative targets, including a shrink to [];
 		// polling never replays an action or guesses an ID from an operation list.
 		m.operation = &msg.Readback
-		refresh := m.refreshTerminalState(false)
+		var refresh tea.Cmd
+		if msg.Readback.Operation.ActionID == "service_remove_retain_data" {
+			// A removed service no longer has a detail projection. Once Core
+			// settles success, return to a fresh Services read instead of asking
+			// for the deleted service again.
+			if msg.Readback.Operation.CanClear() && msg.Readback.Operation.Status == "succeeded" {
+				m.terminalRefreshID = msg.Readback.Operation.OperationID
+				m.terminalRefreshWarning = ""
+				m.service = ""
+				if operatorJourneyNeedsService(m.journey) {
+					m.journey = "overview"
+				}
+				m.invalidate()
+				refresh = m.load(nil)
+			}
+		} else {
+			refresh = m.refreshTerminalState(false)
+		}
+		var catalogReload tea.Cmd
+		if m.catalogInstallOperationID != "" && msg.Readback.Operation.OperationID == m.catalogInstallOperationID && msg.Readback.Operation.CanClear() {
+			m.catalogInstallOperationID = ""
+			catalogReload = m.reloadCatalogInstall()
+		}
 		next := m.nextPollTick()
-		return m, tea.Batch(refresh, next)
+		return m, tea.Batch(refresh, catalogReload, next)
+	case operatorTerminalEvent:
+		command := m.acceptTerminalEvent(msg)
+		return m, command
+	case operatorTerminalPoll:
+		if m.terminal == nil || m.terminal.id != msg.id {
+			return m, nil
+		}
+		m.terminal.pollPending, m.terminal.pollDue = false, true
+		command := m.terminalNext()
+		return m, command
+	case operatorTerminalDetached:
+		if m.terminalCleanup != nil && m.terminalCleanup.id == msg.id {
+			m.terminalCleanup = nil
+			if msg.warning != "" {
+				m.warning = msg.warning
+			}
+		}
+		return m, nil
 	case operatorPinnedReleaseResult:
 		return m.acceptPinnedRelease(msg)
 	case tea.KeyMsg:
+		if m.terminal != nil {
+			command := m.handleTerminalKey(msg)
+			return m, command
+		}
 		if m.cancelReviewID != "" {
 			switch msg.String() {
 			case "esc":
@@ -458,6 +570,9 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.pinnedRelease != nil {
 			return m.pinnedReleaseKey(msg)
+		}
+		if m.catalogInstall != nil {
+			return m, m.catalogInstallKey(msg)
 		}
 		if m.consumeQuotedPayloadKey(msg) {
 			return m, nil
@@ -683,10 +798,35 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 				cmd := m.openStackService("detail")
 				return m, cmd
 			}
+			if m.journey == "catalog" {
+				return m, m.beginCatalogInstall()
+			}
+			if m.journey == "instances" {
+				return m, m.selectInstance()
+			}
 			cmd := m.beginEdit()
 			return m, cmd
+		case "t":
+			command := m.beginTerminalView()
+			return m, command
 		case "l":
 			cmd := m.openDetailJourney("logs")
+			return m, cmd
+		case "A", "Z":
+			if m.journey == "overview" || m.journey == "fleet" {
+				row := 0
+				if msg.String() == "Z" {
+					row = 1
+				}
+				cmd := m.openFleetRow(row)
+				return m, cmd
+			}
+		case "R":
+			if m.journey == "overview" {
+				cmd := m.openStackService("recovery")
+				return m, cmd
+			}
+			cmd := m.openDetailJourney("recovery")
 			return m, cmd
 		case "a":
 			if m.journey == "detail" {
@@ -695,6 +835,15 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			if m.journey == "overview" && !m.loading && m.services.Snapshot != "" && !m.services.Stale && !m.pageSelectionExpired(time.Now()) {
 				cmd := m.openStackService("lifecycle")
+				return m, cmd
+			}
+		case "L":
+			if cmd := m.openServiceAction("lifecycle"); cmd != nil {
+				m.pendingLifecycleAction = "service_reload"
+				return m, cmd
+			}
+		case "d":
+			if cmd := m.openServiceAction("removal"); cmd != nil {
 				return m, cmd
 			}
 		case "r":
@@ -713,7 +862,7 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		case "g":
 			m.invalidate()
 			m.service = ""
-			if operatorJourneyNeedsService(m.journey) {
+			if operatorJourneyNeedsService(m.journey) || m.journey == "fleet" {
 				m.journey = "overview"
 			}
 			cmd := m.load(nil)
@@ -765,6 +914,8 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 }
 func (m *operatorModel) markPageStale() {
 	switch m.journey {
+	case "recovery":
+		m.recoveryHistory.Stale = true
 	case "overview":
 		m.services.Stale = true
 	case "graph":
@@ -785,6 +936,12 @@ func (m *operatorModel) markPageStale() {
 		m.audit.Stale = true
 	case "logs":
 		m.logs.Stale = true
+	case "secrets_broker":
+		m.secretsBroker.Stale = true
+	case "catalog":
+		m.catalog.Stale = true
+	case "instances":
+		m.instances.Stale = true
 	}
 }
 func (m *operatorModel) expirePages(now time.Time) {
@@ -797,6 +954,16 @@ func (m *operatorModel) expirePages(now time.Time) {
 	m.queue.expire(now)
 	m.audit.expire(now)
 	m.logs.expire(now)
+	m.security.expire(now)
+	m.mcp.expire(now)
+	m.network.expire(now)
+	m.installed.expire(now)
+	m.routes.expire(now)
+	m.telemetry.expire(now)
+	m.secretsBroker.expire(now)
+	m.catalog.expire(now)
+	m.instances.expire(now)
+	m.recoveryHistory.expire(now)
 	if operatorSnapshotExpired(m.graph.Expiry, now) {
 		m.graph.Stale = true
 	}
@@ -842,9 +1009,49 @@ func (m operatorModel) nextCursor() *string {
 		if !m.audit.Stale {
 			return m.audit.Next
 		}
+	case "recovery":
+		if !m.recoveryHistory.Stale {
+			return m.recoveryHistory.Next
+		}
 	case "logs":
 		if !m.logs.Stale {
 			return m.logs.Next
+		}
+	case "security":
+		if !m.security.Stale {
+			return m.security.Next
+		}
+	case "mcp":
+		if !m.mcp.Stale {
+			return m.mcp.Next
+		}
+	case "network":
+		if !m.network.Stale {
+			return m.network.Next
+		}
+	case "installed":
+		if !m.installed.Stale {
+			return m.installed.Next
+		}
+	case "routes":
+		if !m.routes.Stale {
+			return m.routes.Next
+		}
+	case "telemetry":
+		if !m.telemetry.Stale {
+			return m.telemetry.Next
+		}
+	case "secrets_broker":
+		if !m.secretsBroker.Stale {
+			return m.secretsBroker.Next
+		}
+	case "catalog":
+		if !m.catalog.Stale {
+			return m.catalog.Next
+		}
+	case "instances":
+		if !m.instances.Stale {
+			return m.instances.Next
 		}
 	}
 	return nil
@@ -873,7 +1080,7 @@ func (m *operatorModel) storageWarning(err error) {
 				if decodeErr != nil {
 					m.custodyErrors = append(m.custodyErrors, decodeErr)
 				}
-				if decodeErr == nil && record.Context == m.binding && m.operation != nil && record.OperationID == m.operation.Operation.OperationID && record.ServiceID == m.operation.Operation.ServiceID && record.ActionID == m.operation.Operation.ActionID {
+				if decodeErr == nil && record.Context == m.binding && m.operation != nil && record.OperationID == m.operation.Operation.OperationID && record.Matches(m.operation.Operation) {
 					m.saved = append([]byte(nil), outcome.Replacement...)
 					m.legacyRecord = false
 				}

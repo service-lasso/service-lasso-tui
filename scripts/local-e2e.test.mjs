@@ -1,30 +1,94 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,writeFile,chmod,readFile,rm,realpath} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,chmod,readFile,rm,realpath,symlink,utimes} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
-import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command} from './run-local-e2e.mjs';
+import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command,recordAdminFixtureFailure} from './run-local-e2e.mjs';
+import {seedAdminService} from './local-e2e-admin.mjs';
 
-test('all requires v2, forms, cancellation and live parity journeys',()=>{
+test('all requires v2, forms, cancellation, live parity, fleet, Admin and managed terminal journeys',()=>{
  assert.equal(suitePassed('all',[{mode:'compat',status:'passed'},{mode:'v2',status:'blocked'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'parity',status:'passed'}]),false);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'}]),false);
- assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'}]),true);
+ assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'}]),false);
+ assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'passed'},{mode:'cancel',status:'passed'},{mode:'parity',status:'passed'},{mode:'fleet',status:'passed'}]),false);
+ const all = ['v2','forms','cancel','parity','fleet','admin','terminal'].map(mode=>({mode,status:'passed'}));
+ assert.equal(suitePassed('all',all.filter(row=>row.mode!=='admin')),false);
+ assert.equal(suitePassed('all',all),true);
+ assert.equal(suitePassed('admin',[{mode:'admin',status:'passed'}]),true);
+ assert.equal(suitePassed('admin',[{mode:'admin',status:'failed'}]),false);
+ assert.equal(suitePassed('terminal',[{mode:'terminal',status:'passed'}]),true);
  assert.equal(suitePassed('all',[{mode:'v2',status:'passed'},{mode:'forms',status:'failed'}]),false);
  assert.equal(suitePassed('v2',[{mode:'v2',status:'blocked'}]),false);
 });
-test('the bounded Core fixture lease covers every sequential terminal mode',()=>{
+test('the bounded ordinary Core fixture lease excludes the separate generational terminal mode',()=>{
  assert.equal(backendFixtureTimeout('v2'),180_000);
- assert.equal(backendFixtureTimeout('all'),540_000);
+ assert.equal(backendFixtureTimeout('admin'),360_000);
+ assert.equal(backendFixtureTimeout('all'),600_000);
+ assert.equal(backendFixtureTimeout('terminal'),60_000);
+});
+test('Admin gets its own per-mode budget without changing other modes',()=>{
+ assert.equal(modeTimeout('admin'),300_000);
+ assert.equal(modeTimeout('terminal'),120_000);
+ assert.equal(modeTimeout('fleet'),60_000);
+ assert.equal(modeTimeout('forms'),120_000);
+});
+test('a missing or unparseable driver result is a closed failed stage',()=>{
+ assert.deepEqual(noResultStage('admin',{timedOut:true,exitCode:null}),
+  {mode:'admin',status:'failed',reason:'driver-produced-no-result',timedOut:true});
+ assert.deepEqual(noResultStage('admin',{timedOut:false,exitCode:2}),
+  {mode:'admin',status:'failed',reason:'driver-produced-no-result',timedOut:false,exitCode:2});
+ assert.deepEqual(noResultStage('admin',{timedOut:false}),
+  {mode:'admin',status:'failed',reason:'driver-produced-no-result',timedOut:false});
+ assert.deepEqual(noResultStage('admin'),
+  {mode:'admin',status:'failed',reason:'driver-produced-no-result',timedOut:false,exitCode:0});
 });
 
+test('Admin fixture treats the Core services directory as owned, not private',async()=>{
+  // Canonical root: Windows tmpdir() can be an 8.3 short path that realpath expands.
+  const root=await realpath(await mkdtemp(path.join(tmpdir(),'tui-e2e-admin-')));
+  try{
+    const services=path.join(root,'services');await mkdir(services,{mode:0o700});
+    const created=[];
+    const privacy={
+      verifyPrivateDirectory:()=>assert.fail('Core services directory must not be verified as private'),
+      createPrivateDirectory:async directory=>{created.push(directory);await mkdir(directory,{mode:0o700});},
+      writePrivateJsonFile:async(file,value)=>writeFile(file,JSON.stringify(value),{mode:0o600}),
+    };
+    await seedAdminService(root,privacy);
+    assert.deepEqual(created,[path.join(services,'admin-e2e')]);
+    assert.equal(JSON.parse(await readFile(path.join(services,'admin-e2e','service.json'),'utf8')).id,'admin-e2e');
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+test('Admin fixture rejects a symlinked Core services directory',{skip:process.platform==='win32'},async()=>{
+  const root=await mkdtemp(path.join(tmpdir(),'tui-e2e-admin-link-'));
+  try{
+    await mkdir(path.join(root,'target'));
+    await symlink(path.join(root,'target'),path.join(root,'services'));
+    await assert.rejects(seedAdminService(root,{
+      verifyPrivateDirectory:()=>assert.fail('verify before path admission'),
+      createPrivateDirectory:()=>assert.fail('create before path admission'),
+      writePrivateJsonFile:()=>assert.fail('write before path admission'),
+    }),/Owned fleet fixture directory required/);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+test('Admin fixture preparation failure writes private evidence and a closed stage',async()=>{
+  const root=await mkdtemp(path.join(tmpdir(),'tui-e2e-admin-failure-'));
+  try{
+    const writes=[],stages=[],error=new Error('admin preparation failed');
+    await recordAdminFixtureFailure(error,root,{writePrivateFile:async(file,body)=>{writes.push({file,body:String(body)});}},stages);
+    assert.deepEqual(writes,[{file:path.join(root,'admin-fixture.private.log'),body:error.stack}]);
+    assert.deepEqual(stages,[{stage:'admin-fixture',status:'failed',reason:'private-fixture-preparation'}]);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
 test('explicit source revision and supported suites are mandatory',()=>{
  assert.throws(()=>parseOptions([]));assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','develop']));
  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','compat']),/compat entrypoint was removed/);
  assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','all']).suite,'all');
+ assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','admin']).suite,'admin');
  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','compat','--suite','all']));
 });
 test('private connection rejects broad permissions and remote token destinations',async()=>{
@@ -104,7 +168,10 @@ test('foreign ready paths deny before any private credential read',async()=>{
 });
 test('bounded command rejects timeout and waits actual child close',async()=>{
  const root=await mkdtemp(path.join(tmpdir(),'tui-e2e-timeout-'));try{
- await assert.rejects(command([process.execPath,'-e','setInterval(()=>{},1000)'],{cwd:root,env:process.env,log:path.join(root,'private.log'),timeout:100}));
+ await assert.rejects(command([process.execPath,'-e','setInterval(()=>{},1000)'],{cwd:root,env:process.env,log:path.join(root,'private.log'),timeout:100}),
+  error=>error.timedOut===true);
+ await assert.rejects(command([process.execPath,'-e','process.exit(4)'],{cwd:root,env:process.env,log:path.join(root,'nonzero.log'),timeout:5000}),
+  error=>error.timedOut===false&&error.exitCode===4);
  assert.ok((await readFile(path.join(root,'private.log'))).length<1024);
  }finally{await rm(root,{recursive:true});}
 });
@@ -130,7 +197,20 @@ test('checkout-scoped canonical LF bytes stay clean with isolated Git config',as
   const env={...process.env,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:process.platform==='win32'?'NUL':'/dev/null'};
   const git=(autocrlf,...args)=>{const row=spawnSync('git',['-c',`core.autocrlf=${autocrlf}`,'-c','commit.gpgsign=false',...args],{cwd:root,env,encoding:'utf8',timeout:5000,maxBuffer:65536});assert.equal(row.status,0,row.stderr);return row.stdout;};
   git('false','init','--initial-branch=develop','--quiet');await writeFile(path.join(root,'file.txt'),'line\n');git('false','add','file.txt');git('false','-c','user.name=source-fixture','-c','user.email=fixture@example.invalid','commit','--quiet','-m','synthetic LF original');
-  await writeFile(path.join(root,'file.txt'),'changed\n');git('true','reset','--hard','HEAD');assert.equal(await readFile(path.join(root,'file.txt'),'utf8'),'line\r\n');assert.equal(git('true','status','--porcelain'),'');assert.match(git('false','status','--porcelain'),/ M file.txt/);
-  await writeFile(path.join(root,'file.txt'),'changed\n');git('false','reset','--hard','HEAD');assert.equal(await readFile(path.join(root,'file.txt'),'utf8'),'line\n');assert.equal(git('false','status','--porcelain'),'');
+  const file = path.join(root, 'file.txt');
+  await writeFile(file, 'changed\n');
+  git('true', 'reset', '--hard', 'HEAD');
+  assert.equal(await readFile(file, 'utf8'), 'line\r\n');
+  assert.equal(git('true', 'status', '--porcelain'), '');
+  // Force Git to recheck the bytes after switching conversion policy. A recent
+  // checkout's stat sample can otherwise report clean under either policy.
+  const previousStamp = new Date('2000-01-01T00:00:00Z');
+  await utimes(file, previousStamp, previousStamp);
+  assert.match(git('false', 'status', '--porcelain'), / M file.txt/);
+
+  await writeFile(file, 'changed\n');
+  git('false', 'reset', '--hard', 'HEAD');
+  assert.equal(await readFile(file, 'utf8'), 'line\n');
+  assert.equal(git('false', 'status', '--porcelain'), '');
  }finally{await rm(root,{recursive:true});}
 });

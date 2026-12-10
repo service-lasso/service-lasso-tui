@@ -18,3 +18,18 @@ proves each page and the scoped favorite CAS in ordinary terminal E2E.
 
 Operator parity #159 uses an explicit fresh Core GET and complete redraw to
 verify the same favorite state in Windows ConPTY and POSIX terminal proof.
+
+TUI #191 adds Core-owned fleet lifecycle and service recovery to the terminal
+operator, including explicit confirmation and durable readback.
+
+TUI #189 adds a read-only managed terminal attachment from Service Details.
+Terminal input and process resize require an explicit Core confirmation scoped
+to that attachment under SPEC-189 TER-1 through TER-4.
+
+The Security screen in TUI #190 presents Core's read-only runtime policy,
+current actor grants and security catalogue under SPEC-190 SEC-1 through SEC-3.
+
+TUI #192 adds a read-only Secrets Broker inventory (never a secret value), a
+guarded catalog install flow (availability, preview, typed confirmation,
+execute, durable operation readback) and a session-only local instance picker
+under SPEC-192 BRK-1..2, CAT-1..4, INS-1..2 and E2E-192.

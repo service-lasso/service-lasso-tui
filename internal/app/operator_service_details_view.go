@@ -95,7 +95,7 @@ func (m operatorModel) operatorServiceDetailsView() string {
 		lines = append(lines, m.serviceDetailsList(tab, width, bodyHeight)...)
 	}
 
-	keys := [][2]string{{"1/2/3", "Tabs"}, {"a", "Actions"}, {"l", "Logs"}, {"Tab", "Views"}, {"r", "Refresh"}, {"?", "Help"}, {"q", "Quit"}}
+	keys := [][2]string{{"1/2/3", "Tabs"}, {"a", "Actions"}, {"L", "Reload"}, {"d", "Remove"}, {"l", "Logs"}, {"t", "Terminal"}, {"R", "Recovery"}, {"Tab", "Views"}, {"r", "Refresh"}, {"?", "Help"}, {"q", "Quit"}}
 	lines = append(lines, padLine(stackKeycaps(width, keys), width))
 	gutter := operatorRender(operatorCanvasStyle, strings.Repeat(" ", inset))
 	for index, line := range lines {

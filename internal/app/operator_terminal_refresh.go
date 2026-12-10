@@ -20,6 +20,7 @@ func(m *operatorModel)refreshTerminalState(retry bool)tea.Cmd{
  original:=m.operation.Operation
  if m.terminalRefreshID==original.OperationID&&(!retry||m.terminalRefreshWarning==""){return nil}
  m.terminalRefreshID=original.OperationID;m.terminalRefreshSequence++
+ if original.Scope==api.OperatorRuntimeScope||original.ActionID==api.OperatorDoctor{return m.refreshFleetOrRecovery(original)}
  if allowed,code:=operatorReadAdmission(m.discovery,"detail");!allowed{m.terminalRefreshWarning=api.OperatorMessage(code);return nil}
  m.terminalRefreshInFlight=true
  epoch,sequence,binding,ticket,client,ctx:=m.epoch,m.terminalRefreshSequence,m.binding,m.ticket(),m.client,m.ctx

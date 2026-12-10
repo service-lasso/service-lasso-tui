@@ -27,6 +27,7 @@ func OperatorMessage(code string) string {
 	case "storage_unavailable":return "Recovery storage unavailable. Live tracking continues; restart restoration is unavailable."
 	case "ownership_unknown":return "Ownership could not be proved. Core retains the original recovery state."
 	case "dependency_blocked":return "A required dependency is blocked."
+	case "limit_exceeded":return "Core request limit reached. Wait before refreshing reads."
 	case "unsupported_capability","unsupported_version","unsupported_selector":return "This runtime does not support the requested operator contract."
 	case "validation_failed","invalid_request":return "The submitted fields are invalid. Review the typed form."
 	case "source_corrupt":return "Source integrity failed. Original private evidence remains retained."
@@ -36,13 +37,13 @@ func OperatorMessage(code string) string {
 type OperatorFieldError struct { Selector string `json:"selector"`; Code string `json:"code"` }
 type operatorFieldError = OperatorFieldError
 type operatorErrorBody struct { Code string `json:"code"`; MessageKey string `json:"messageKey"`; Retryability string `json:"retryability"`; FieldErrors []operatorFieldError `json:"fieldErrors"` }
-type operatorErrorEnvelope struct { ContractVersion string `json:"contractVersion"`; RequestID string `json:"requestId"`; Error operatorErrorBody `json:"error"` }
+type operatorErrorEnvelope struct { ContractVersion string `json:"contractVersion"`; RequestID string `json:"requestId"`; GeneratedAt *string `json:"generatedAt,omitempty"`; Error operatorErrorBody `json:"error"` }
 var operatorErrorCodes=[]string{"invalid_request","invalid_utf8","duplicate_key","limit_exceeded","unsupported_version","unsupported_capability","unsupported_selector","validation_failed","authentication_required","permission_denied","confirmation_required","confirmation_expired","binding_stale","revision_conflict","operation_conflict","operation_unknown","source_unavailable","source_corrupt","snapshot_expired","source_replaced","storage_unavailable","dependency_blocked","ownership_unknown","not_found","internal_error"}
 
 func operatorResponseError(raw []byte,status int,method,path string,body any)error{
 		var envelope operatorErrorEnvelope
 		decodeErr:=decodeOperator(raw,&envelope,OperatorErrorBytes)
-		if decodeErr!=nil||envelope.ContractVersion!=OperatorContract||!OperatorID(envelope.RequestID)||!operatorEnum(envelope.Error.Code,operatorErrorCodes...)||!operatorErrorPolicyValid(envelope.Error,status)||envelope.Error.FieldErrors==nil||len(envelope.Error.FieldErrors)>32{fallback:=safeHTTPError(method,"/api/operator/v2",status).(*OperatorError);var decoded *OperatorError;if errors.As(decodeErr,&decoded)&&decoded.Unwrap()!=nil{fallback.cause=decodeErr};return fallback}
+		if decodeErr!=nil||envelope.ContractVersion!=OperatorContract||!OperatorID(envelope.RequestID)||(envelope.GeneratedAt!=nil&&!OperatorTime(*envelope.GeneratedAt))||!operatorEnum(envelope.Error.Code,operatorErrorCodes...)||!operatorErrorPolicyValid(envelope.Error,status)||envelope.Error.FieldErrors==nil||len(envelope.Error.FieldErrors)>32{fallback:=safeHTTPError(method,"/api/operator/v2",status).(*OperatorError);var decoded *OperatorError;if errors.As(decodeErr,&decoded)&&decoded.Unwrap()!=nil{fallback.cause=decodeErr};return fallback}
 		for _,field:=range envelope.Error.FieldErrors{if !operatorErrorSelectorAllowed(field.Selector,path,body)||!operatorEnum(field.Code,operatorErrorCodes...){return &OperatorError{Stage:"response"}}}
 		return &OperatorPublicError{Code:envelope.Error.Code,RequestID:envelope.RequestID,FieldErrors:append([]OperatorFieldError(nil),envelope.Error.FieldErrors...)}
 }

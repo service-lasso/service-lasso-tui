@@ -10,10 +10,38 @@ First install Core dependencies with `npm ci --ignore-scripts --no-audit --no-fu
 
 The runner verifies the selected clean Core revision and builds the exact TUI with embedded VCS metadata. It owns the private backend fixture and always waits for its shutdown and credential removal. The valid local token stays in the private connection file and child environment. Public summaries retain outcome, provenance and token-leak checks.
 
-`--suite all` is the default current operator suite. It runs the v2 overview/global read terminal probe and a separate five-form terminal probe. The latter creates one deterministic service declaration inside the already-owned fixture services root, prepares it through Core, and requires successful typed Config, Setup, Declared Actions, Updates and Removal reads at 120x32 and 80x24. It confirms a safe setup operation by both durable operation readback and the fixture's marker file. A missing route, rejected response, missing row or failed mutation fails the suite. Disabled update and removal capabilities remain explicit unavailable outcomes. `--suite v2` retains the smaller overview/global-read smoke. The removed `--suite compat` is rejected before fixture startup.
+`--suite all` is the default current operator suite. It runs the v2 overview/global read terminal probe and a separate five-form terminal probe. The latter creates deterministic service declarations inside the already-owned fixture services root, prepares them through Core, and requires successful typed Config, Setup, Declared Actions, Updates and Removal reads at 120x32 and 80x24. It confirms a safe setup operation and a declared `service_reload` by durable operation readback and the fixture's marker files. A disposable stopped fixture is removed through the TUI: the run asserts the Core preview targets/effects, declines once without an execute, then types the exact phrase, executes once, polls the durable operation, refreshes Services and verifies the service disappears from the services and installed projections. On Windows the removal form's `platform_unsupported` reason is shown and no execute is sent. The reload marker is checked by the runner; the removal fixture and Core's private custody directory are accounted for by the later fleet fixture. A missing route, rejected response, missing row or failed mutation fails the suite. Disabled update and excluded removal capabilities remain explicit unavailable outcomes. `--suite v2` retains the smaller overview/global-read smoke. The removed `--suite compat` is rejected before fixture startup.
 
-The full forms terminal adapter uses POSIX PTYs on Linux and macOS and the same pinned ConPTY helper as the v2 smoke on Windows. Each retains the actual child exit and transport cleanup observations.
+The full suite also exercises cancellation, real operator projections and fleet
+operations. The fleet mode verifies a declined preview and changed executable
+cannot dispatch, actual dependency-ordered start and reverse stop, persistent
+operation readback in a fresh terminal with no replay, and one confirmed doctor
+run with redacted history. It records fleet process state at 120×32 and 80×24.
 
-Windows selects the ordinary ConPTY adapter with explicit Python3.12 AMD64 and hash-pinned pywinpty3.0.5. Supply `--python` for that environment and `--npm-cli` for the actual npm-cli.js file. The automatic platform workflow prepares both with the shared Core privacy bootstrap. macOS uses the unchanged POSIX adapter as separately named exploratory/deferred evidence. See [platform setup and evidence](local-e2e-platforms.md). Source fixture tests run with `node --test scripts/local-e2e.test.mjs`.
+`--suite admin` runs the read-only Security, MCP, Network, Installed, Routes,
+Telemetry, Secrets Broker, Catalog and Instances journeys on their own. The same
+journeys run in `all`. They open each screen from the command palette at 120×32
+and 80×24, require real Core projection reads and visible rows (or a real
+source-unavailable state for Secrets Broker and Catalog), exercise Security
+pagination and actor refusal, and scan terminal output for credentials and
+private fixture values without retaining terminal frames. The journey does not
+perform a catalog install because the Core fixture does not expose a local
+catalog archive source.
+
+The managed terminal mode also runs on its own with `--suite terminal`. It
+starts an isolated production Core generation from the same source-built
+artifact and stages the digest-verified native helper and Echo service. The
+driver verifies read-only and confirmed input, native viewport sizes at
+120×32 and 80×24, detach with the service still running, sanitized rendering,
+and final output after the child exits. Linux uses the session that Core
+issues through the private launcher socket after fixture acknowledgement. No
+manual token entry is required. It checks both runtime and credential cleanup. The driver retains only finite assertions, and discards the captured
+terminal text in memory. The TUI's private frame writer similarly keeps only
+write counts and a fixed error status for managed-terminal frames. Existing
+local keyboard events retain their ordinary in-memory input provenance.
+
+The terminal adapter for forms and fleet operations uses POSIX PTYs on Linux and macOS and the same pinned ConPTY helper as the v2 smoke on Windows. Each retains the actual child exit and transport cleanup observations.
+
+Windows selects the ordinary ConPTY adapter with explicit Python3.12 AMD64 and hash-pinned pywinpty3.0.5. Supply `--python` for that environment and `--npm-cli` for the actual npm-cli.js file. The automatic platform workflow prepares both with the shared Core privacy bootstrap. macOS and Linux run the same ordinary journeys through the POSIX adapter. See [platform setup and evidence](local-e2e-platforms.md). Source fixture tests run with `node --test scripts/local-e2e.test.mjs`.
 
 Authentication-negative identity is distinct from access denial: local loopback fallback can remain local-root. Permission/lifecycle denial is visibly BLOCKED pending a genuinely guarded OAuth fixture. Reconnect is bound to increased actual successful health/services request counts in the Core owner’s request observations, rather than a possibly coalesced redraw.

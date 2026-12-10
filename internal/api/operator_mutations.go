@@ -31,7 +31,7 @@ var operatorIdempotency = regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)
 func (c *Client) OperatorPreview(ctx context.Context, request OperatorPreviewRequest) (OperatorPreview,error) {
 	if !OperatorServiceID(request.ServiceID)||!OperatorID(request.ActionID)||!OperatorID(request.DefinitionRevision)||!OperatorID(request.ExpectedRevision){return OperatorPreview{},&OperatorPublicError{Code:"invalid_request"}}
 	admitted,err:=operatorPreviewInputCause(request.ActionID,request.Input);if err!=nil{return OperatorPreview{},OperatorInvalidRequestCause(err)};if !admitted{return OperatorPreview{},&OperatorPublicError{Code:"invalid_request"}}
-	body:=struct{ActionID string `json:"actionId"`;DefinitionRevision string `json:"definitionRevision"`;ExpectedRevision string `json:"expectedRevision"`;Input json.RawMessage `json:"input"`}{request.ActionID,request.DefinitionRevision,request.ExpectedRevision,request.Input}
+	body:=struct{ActionID string `json:"actionId"`;DefinitionRevision string `json:"definitionRevision"`;ExpectedRevision string `json:"expectedRevision"`;Input json.RawMessage `json:"input,omitempty"`}{request.ActionID,request.DefinitionRevision,request.ExpectedRevision,request.Input}
 	return operatorRequest(ctx,c,"POST","/services/"+request.ServiceID+"/preview",body,func(p OperatorPreview)bool{return operatorPreviewValid(p)&&p.ServiceID==request.ServiceID&&p.ActionID==request.ActionID&&p.DefinitionRevision==request.DefinitionRevision&&p.ExpectedRevision==request.ExpectedRevision},200)
 }
 func operatorPreviewInput(action string, raw []byte) bool {
@@ -39,8 +39,15 @@ func operatorPreviewInput(action string, raw []byte) bool {
 }
 func operatorPreviewInputCause(action string,raw []byte)(bool,error){
 	switch action {
+	case "service_reload":
+		// Reload has no declared input. Core ignores preview input for it, so omit
+		// the field entirely instead of sending an unnecessary empty object.
+		if len(raw)==0{return true,nil}
+		var input OperatorLifecycleInput;err:=decodeOperator(raw,&input,OperatorRequestBytes);return err==nil,err
 	case "service_start","service_stop","service_restart","service_install","service_configure","update_check","update_download":
 		var input OperatorLifecycleInput;err:=decodeOperator(raw,&input,OperatorRequestBytes);return err==nil,err
+	case OperatorDoctor:
+		return len(raw)==0,nil
 	case "setup_step_run":
 		input,err:=decodeOperatorSetupInput(raw);return err==nil&&OperatorID(input.StepID),err
 	case "declared_action_run":
@@ -52,7 +59,7 @@ func operatorPreviewInputCause(action string,raw []byte)(bool,error){
 	};return false,nil
 }
 func operatorResultValid(result OperatorResult,operation OperatorOperation)bool {
-	if result.OperationID!=operation.OperationID||result.ActionID!=operation.ActionID||result.ServiceID!=operation.ServiceID||operation.Outcome==nil||!operatorServiceIDs(result.Targets,256)||!operatorUniqueEnum(result.Effects,128,OperatorEffects)||!operatorDisplay(result.Summary,512)||result.ResultingState==nil||len(result.ResultingState)>256{return false}
+	if operation.Scope!=""||result.OperationID!=operation.OperationID||result.ActionID!=operation.ActionID||result.ServiceID!=operation.ServiceID||operation.Outcome==nil||!operatorServiceIDs(result.Targets,256)||!operatorUniqueEnum(result.Effects,128,OperatorEffects)||!operatorDisplay(result.Summary,512)||result.ResultingState==nil||len(result.ResultingState)>256{return false}
 	seen:=map[string]bool{};for _,state:=range result.ResultingState{if !OperatorServiceID(state.ServiceID)||seen[state.ServiceID]{return false};seen[state.ServiceID]=true};return true
 }
 func operatorExecuteRequestValid(request OperatorExecuteRequest,preview OperatorPreview)error{
@@ -61,10 +68,27 @@ func operatorExecuteRequestValid(request OperatorExecuteRequest,preview Operator
 }
 func (c *Client) operatorExecute(ctx context.Context,request OperatorExecuteRequest,preview OperatorPreview)(OperatorSubmission,error) {
 	if err:=operatorExecuteRequestValid(request,preview);err!=nil{return OperatorSubmission{},err}
-	return operatorRequest(ctx,c,"POST","/services/"+preview.ServiceID+"/execute",request,func(s OperatorSubmission)bool{
-		if !s.Operation.Valid()||s.Operation.ServiceID!=preview.ServiceID||s.Operation.ActionID!=preview.ActionID{return false}
+	if preview.Scope==OperatorRuntimeScope{return c.operatorFleetExecute(ctx,request,preview)}
+	valid:=func(s OperatorSubmission)bool{
+		if !s.Operation.Valid()||s.Operation.Scope!=""||s.Operation.ServiceID!=preview.ServiceID||s.Operation.ActionID!=preview.ActionID{return false}
 		if s.Kind=="accepted"{return s.Result==nil};return s.Kind=="completed"&&s.Operation.Outcome!=nil&&s.Result!=nil&&operatorResultValid(*s.Result,s.Operation)
-	},200,202)
+	}
+	if preview.ActionID=="service_remove_retain_data" {
+		// Core's removal execute route admits exactly these seven fields and
+		// requires the sensitive action binding plus explicit confirm: true.
+		if request.ConfirmationID==nil||request.ConfirmationResponse==nil{return OperatorSubmission{},&OperatorPublicError{Code:"confirmation_required"}}
+		body:=struct{
+			ActionID string `json:"actionId"`
+			PlanID string `json:"planId"`
+			ExpectedRevision string `json:"expectedRevision"`
+			IdempotencyKey string `json:"idempotencyKey"`
+			ConfirmationID string `json:"confirmationId"`
+			ConfirmationResponse string `json:"confirmationResponse"`
+			Confirm bool `json:"confirm"`
+		}{"service_remove_retain_data",request.PlanID,request.ExpectedRevision,request.IdempotencyKey,*request.ConfirmationID,*request.ConfirmationResponse,true}
+		return operatorRequest(ctx,c,"POST","/services/"+preview.ServiceID+"/execute",body,valid,200,202)
+	}
+	return operatorRequest(ctx,c,"POST","/services/"+preview.ServiceID+"/execute",request,valid,200,202)
 }
 func (c *Client) OperatorOperation(ctx context.Context,id string)(OperatorReadback,error) {
 	if !OperatorID(id){return OperatorReadback{},&OperatorPublicError{Code:"invalid_request"}}

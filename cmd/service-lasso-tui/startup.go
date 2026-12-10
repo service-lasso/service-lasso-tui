@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/x/term"
 	"io"
 	"os"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
@@ -80,6 +81,7 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 	configPath := startup.Flags.String("connections", "", "connection profile configuration file")
 	profile := startup.Flags.String("profile", "", "configured connection profile")
 	tokenEnv := startup.Flags.String("token-env", "", "credential environment variable name")
+	theme := startup.Flags.String("theme", "", "colour theme: default, light or high-contrast")
 	startup.ParseFailure = startup.Flags.Parse(publicTail)
 	if startup.ParseFailure != nil {
 		startup.Failure = startup.ParseFailure
@@ -100,6 +102,14 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 		startup.Returned = true
 		return startup.Status
 	}
+	requestedTheme := strings.TrimSpace(*theme)
+	if err := app.ValidateOperatorTheme(requestedTheme); err != nil {
+		startup.Failure = err
+		fmt.Fprintln(os.Stderr, err.Error())
+		startup.Status = 2
+		startup.Returned = true
+		return startup.Status
+	}
 	var model tea.Model
 	interactive := terminal != nil || term.IsTerminal(os.Stdin.Fd()) && term.IsTerminal(os.Stdout.Fd())
 	if *connect {
@@ -116,7 +126,7 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 		}
 	} else {
 		startup.Manager, startup.Client, startup.ResolveFailure = api.ResolveOperatorConnections(api.ConnectionOptions{
-			Receiver: receiver, ConfigPath: *configPath, Profile: *profile, APIURL: *apiURL, TokenEnv: *tokenEnv,
+			Receiver: receiver, ConfigPath: *configPath, Profile: *profile, APIURL: *apiURL, TokenEnv: *tokenEnv, Theme: requestedTheme,
 		})
 		if startup.ResolveFailure == nil {
 			if interactive {
@@ -139,6 +149,33 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 		startup.Status = 2
 		startup.Returned = true
 		return startup.Status
+	}
+
+	// Resolve and apply the theme before the first render. The flag wins over
+	// the selected profile key, which wins over the file key and the default.
+	resolvedTheme := requestedTheme
+	if resolvedTheme == "" && startup.Manager != nil {
+		resolvedTheme = startup.Manager.Theme()
+	}
+	if err := app.SetOperatorTheme(resolvedTheme); err != nil {
+		startup.Failure = err
+		fmt.Fprintln(os.Stderr, err.Error())
+		startup.Status = 2
+		startup.Returned = true
+		return startup.Status
+	}
+	// An explicit flag also persists the selection beside the profile metadata
+	// when a connection file is in use. Failure is reported but not fatal.
+	if requestedTheme != "" && startup.Manager != nil {
+		connectionPath := strings.TrimSpace(*configPath)
+		if connectionPath == "" {
+			connectionPath = strings.TrimSpace(os.Getenv("SERVICE_LASSO_CONNECTIONS_CONFIG"))
+		}
+		if connectionPath != "" {
+			if err := api.PersistConnectionTheme(connectionPath, startup.Manager.Current(), requestedTheme); err != nil {
+				fmt.Fprintln(os.Stderr, "theme applied for this session but could not be saved to the connection file")
+			}
+		}
 	}
 
 	startup.Initial = model

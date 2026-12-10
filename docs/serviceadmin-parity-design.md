@@ -183,7 +183,7 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
 │   Telemetry         │ All other services (8)                                         [/] filter        │
 │   Audit             │  ● @traefik  ● @postgres  ○ @mailpit  ● @worker  …                               │
 │ SECRETS BROKER      │                                                                                  │
-│   RAM files         │ Runtime actions:  [A] start all   [Z] stop all   [⇧R] restart all   [⇧L] reload  │
+│   RAM files         │ Runtime actions:  [A] start all   [Z] stop all   [⇧L] reload                    │
 │   Secrets           │                                                                                  │
 ├─────────────────────┴──────────────────────────────────────────────────────────────────────────────────┤
 │ ● connected local-root │ 9▶ 1▲ 2■ │ inbox 3 │ refreshed 2s ago │ ^K palette  ? help  q quit              │
@@ -243,7 +243,6 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
                 │ ▸ @restapi                         open details     │
                 │ ACTIONS                                             │
                 │   Restart @secretsbroker           r                │
-                │   Restart all services             ⇧R               │
                 │ NAVIGATE                                            │
                 │   Runtime                          g u              │
                 │ THEME                                               │
@@ -280,9 +279,9 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
 └───────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 4.8 Terminal attach (full-screen passthrough)
+### 4.8 Managed terminal attachment
 ```
-┌ @worker · terminal attached (rw) · 120×32 ───────────────────── Ctrl+] detach ┐
+┌ @worker · Read-only · F2 Request input ──────────────────────── Ctrl+] detach ┐
 │ <the service's own TUI or shell, rendered byte-for-byte>                       │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -293,7 +292,7 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
 
 | Admin screen | TUI screen | Data (Core endpoint) | Actions in TUI | Phase |
 |---|---|---|---|---|
-| Dashboard `/` | Dashboard | `/api/dashboard`, `/api/metrics`, `/api/runtime/instance`, `/api/network`, `/api/operator/inbox/counts` | start all, stop all, restart all, reload, open problem service | MVP |
+| Dashboard `/` | Dashboard | `/api/dashboard`, `/api/metrics`, `/api/runtime/instance`, `/api/network`, `/api/operator/inbox/counts` | start all, stop all, reload, open problem service | MVP |
 | Services `/services` | Services table | `/api/dashboard/services` | start/stop/restart/reload/install/config, favorite, open/copy URL | MVP |
 | Service detail · Overview | Detail › 1 | `/api/dashboard/services/:id`, `/start-trace`, `/health` | lifecycle, recovery doctor, updates | MVP |
 | · Dependencies | Detail › 2 | service `dependencies`/`dependents` | jump to service | MVP |
@@ -301,7 +300,7 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
 | · Variables | Detail › 4 | `/api/services/:id/variables` | copy (secrets masked) | MVP (read) |
 | · Logs | Detail › 6 | `/api/services/log-info`, `/api/logs/read`, `/api/logs/search` | follow, type, search, page older | MVP |
 | · Config | Detail › 5 | `GET/PUT /api/services/:id/config`, `/config/backups`, `/config-drift` | edit in `$EDITOR`, diff, save with reason | P2 |
-| · Terminal | Detail › 7 | `/terminal`, `/attach`, `/output`, `/input`, `/resize`, `/stdin` | attach, detach, send line | P2 |
+| · Terminal | Detail › t | operator/v2 `services/{id}/terminal` | Read-only attach, input preview and confirmation, resize through the controller, detach | P2 |
 | · Setup | Detail › 8 | `/api/services/:id/setup` | run all / run step / force | P2 |
 | · Access | Detail › 9 | service `access` | read | P3 |
 | · Secrets | Detail › 0 | broker proxy | read-only refs | P3 |
@@ -336,11 +335,13 @@ data; empty is not evidence of Admin parity.
 
 **Empty from Core today:** graph, variables, endpoints, health history, history, inbox, queue and audit are advertised but served as empty pages (Core #2065); `meta` always reports `favorite: false`.
 
-**Not available through operator/v2:** reload (`unsupported_capability`), start/stop all, recovery, terminal attach, true running-operation cancellation. These need Core work or explicit product decisions (TUI #189, #191).
+Core operator/v2 implements fleet actions, recovery, running-operation
+cancellation, and managed terminal attachment. Reload still reports
+`unsupported_capability`.
 
 **Admin-only candidates, not yet verified for this TUI:** `/api/dashboard*`, `/api/metrics`,
 `/api/network`, `/api/dependencies`, `/api/catalog*`, `/api/mcp*`, `/api/telemetry`,
-`/api/service-archives/*`, terminal attach, and Secrets Broker proxy routes. Each needs a route
+`/api/service-archives/*` and Secrets Broker proxy routes. Each needs a route
 contract and an owning Core dependency before it is placed in an MVP phase.
 
 **Rule:** direct `POST /api/services/:id/:action` is not used by this TUI. All lifecycle mutations
@@ -373,10 +374,13 @@ substituted with client-side state.
 | `f` | Toggle favourite |
 | `o` / `y` | Open URL in browser / copy URL |
 | `1`–`0` or `Alt+1`–`Alt+0` | Detail tabs (Admin uses Ctrl+1..0, which most terminals don't deliver) |
-| `A` / `Z` / `Shift+R` / `Shift+L` | Start all / Stop all / Restart all / Reload runtime |
+| `A` / `Z` / `Shift+L` | Start all / Stop all / Reload runtime |
+| `Shift+R` | Selected service recovery |
 
 **Logs**: `f` follow, `t` type, `/` search, `n N` next/prev, `PgUp` older, `w` wrap, `>` send stdin line, `e` export to file.
-**Terminal**: `Enter` attach, `Ctrl+]` detach.
+**Terminal**: `t` in Service Details opens the read-only viewer. `F2` requests
+input, Enter confirms, and `F2` disables input and process resize again.
+`Ctrl+]` detaches independently of the service process.
 
 ---
 
@@ -456,7 +460,7 @@ a real Core.
 **Phase 2 — read-only parity (PARTIAL: views exist for graph, variables, endpoints, health, history, inbox, queue, audit; Core returns empty pages, Core #2065; Security/MCP/Telemetry/Network/Installed missing, #190):** variables, endpoints, dependencies, network, routes, installed,
 inbox, audit, history, and public graph. Only ship screens whose Core dependency is verified.
 
-**Phase 3 — guarded writes and advanced views (PARTIAL: config, setup, declared actions, updates, removal forms done; terminal attach #189 and fleet actions/recovery #191 missing):** config, setup, declared actions, updates, removal,
+**Phase 3 — guarded writes and advanced views (PARTIAL: config, setup, declared actions, updates, removal forms done; managed terminal and fleet actions/recovery implemented on develop):** config, setup, declared actions, updates, removal,
 terminal attach, MCP and security read-only views. Each mutation requires its own preview/confirm
 contract and failure/readback test.
 
@@ -473,7 +477,9 @@ contract until Section 5.1's unverified Admin routes have contracts and the Phas
 1. No push channel in Core (no SSE/WebSocket); all live data is polling. A `GET /api/events` SSE stream would make the TUI and Admin cheaper and snappier.
 2. `/api/logs/read` pages backwards only (`before`/`cursor`); a forward `after` cursor would make tailing exact instead of diffing `totalLines`.
 3. Loopback clients get implicit `local-root`; Admin gates this behind an explicit break-glass step. Should the TUI require `--token` or a confirm, or accept local-root silently?
-4. "Restart all" isn't a Core action; Admin calls stopAll then startAll. Keep that or add `restartAll` in Core?
+4. Resolved in #191: fleet restart uses separately previewed and confirmed
+   stop-all and start-all operations. The second action requires a fresh live
+   preview. There is no compound action or automatic second mutation.
 5. Admin calls `/api/service-archives/upload|import`, `/api/logs/content`, `/api/inbox/messages/:id` and `/api/services/@secretsbroker/{lifecycle,operations,providers,secrets,sources}/*`; I could not find the first two in Core's `src` on origin/develop (Core has `/api/v1/service-transfers`). Some are stub-only paths; confirm which are live before mapping them.
 6. The TUI lives in this repository. A future Core `service-lasso tui` launcher would be an integration decision, not a new `packages/tui` implementation.
 7. Which Secrets Broker actions are acceptable in a terminal (scrollback and recording risk)? The proposal is read-only with no reveal.

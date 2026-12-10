@@ -35,6 +35,10 @@ jobs:
       - name: Test
         shell: bash
         run: go test -mod=readonly ./...
+      - name: Verify managed terminal rendering and ordinary output ownership
+        working-directory: third_party/bubbletea
+        shell: bash
+        run: go test -mod=readonly . -run 'Test(EphemeralView|OwnedOutput)'
       - name: Build
         shell: bash
         run: |

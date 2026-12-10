@@ -1,0 +1,32 @@
+                                                                                                                        
+   SL  Service Lasso  operator/v2                                        ● OBSERVED · read age unavailable              
+       default · complete observation                                      manual refresh                               
+   1 [Stack]   2 Services  3 Operations  4 Logs   Tab / ←→ All views                                                    
+                                                                                                                        
+  ▌ HEALTH                     ▌ NEEDS ATTENTION            ▌ ACTIVE OPERATIONS          ▌ CORE UPTIME                  
+  ▌ 0 of 2 checked             ▌ 0 need attention           ▌ Count unavailable          ▌ Unavailable                  
+  ▌                            ▌                            ▌                            ▌                              
+                                                                                                                        
+   SERVICES                                           Runtime order    demo-api                     STOPPED / UNKNOWN   
+     NAME               STATE             RUN UPTIME 15M CHECKS        HTTP check latency · last 15m                    
+  ▌> demo-api           Stopped / unknown            ───────────────   ID: demo-api                       Unavailable   
+     demo-web           Stopped / unknown            ───────────────                                                    
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                             ───────────────────────────────────────    
+                                                                             −15m                               now     
+                                                                       ─ No measurement · Unavailable                   
+                                                                       Uptime Stopped · Restarts Unavailable            
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+   running 0 · stopped 2 · unknown 0             █ pass ▂ fail · gap                                                    
+                                                                                                                        
+  ▌ NEEDS ATTENTION · 0 services                                                                         unverified 2   
+   No conditions requiring attention observed.                                                                          
+   Incident history unavailable · summary observations only                                                             
+                                                                                                                        
+   ↑↓ Select   Enter Inspect   a Actions   r Refresh   Tab Focus   f Filter   A/Z Fleet   R Recovery                    
+   : Palette · ? Help · q Quit · Focus: Services · filter: all · n next · f filter                                      

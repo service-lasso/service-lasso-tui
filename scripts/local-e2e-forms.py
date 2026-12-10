@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real POSIX operator form journeys, distinct from native qualification."""
+"""Real POSIX PTY and Windows ConPTY operator journeys."""
 import argparse
 import codecs
 import errno
@@ -16,6 +16,8 @@ import sys
 import time
 import urllib.request
 
+from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
+
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
 FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=true'),
          ('setup', 8, 'setup-form', 'write-marker'),
@@ -29,9 +31,22 @@ def main():
     parser.add_argument('--binary', required=True, type=pathlib.Path)
     parser.add_argument('--connection-file', required=True, type=pathlib.Path)
     parser.add_argument('--output', required=True, type=pathlib.Path)
-    parser.add_argument('--mode', choices=['forms', 'cancel', 'parity'], required=True)
+    parser.add_argument('--mode', choices=['forms', 'cancel', 'parity', 'fleet', 'admin', 'terminal'], required=True)
     parser.add_argument('--observations', required=True, type=pathlib.Path)
+    parser.add_argument('--admin-identity', type=pathlib.Path)
+    parser.add_argument('--fleet-order', type=pathlib.Path)
+    parser.add_argument('--fleet-doctor', type=pathlib.Path)
+    parser.add_argument('--fleet-executable', type=pathlib.Path)
+    parser.add_argument('--private-session-file', type=pathlib.Path)
+    parser.add_argument('--terminal-generation')
+    parser.add_argument('--terminal-echo-log', type=pathlib.Path)
     args = parser.parse_args()
+    if (args.mode == 'admin') != (args.admin_identity is not None):
+        parser.error('an owned Admin identity control file is required for the Admin proof')
+    if args.mode == 'fleet' and not all((args.fleet_order, args.fleet_doctor, args.fleet_executable)):
+        parser.error('fleet process evidence paths are required')
+    if args.mode == 'terminal' and (not args.terminal_generation or not args.terminal_echo_log):
+        parser.error('an owned Core terminal generation and Echo log are required')
     args.output.mkdir(mode=0o700, parents=True, exist_ok=os.name == 'nt')
     connection = json.loads(args.connection_file.read_text())
     env = {name: os.environ[name] for name in ('PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT') if name in os.environ}
@@ -48,26 +63,48 @@ def main():
         # durable operation store needs it to exist like XDG/APPDATA elsewhere.
         (args.output / 'Library').mkdir(mode=0o700)
         (args.output / 'Library' / 'Application Support').mkdir(mode=0o700)
+    child_credential = connection['token']
+    if args.private_session_file:
+        if args.mode != 'fleet':
+            parser.error('a private session file is supported for the fleet proof')
+        child_credential = args.private_session_file.read_text().strip()
+        if re.fullmatch(r'[A-Za-z0-9_-]{43}', child_credential) is None or child_credential == connection['token']:
+            raise RuntimeError('Expected a distinct private Core launcher session')
+        env['SERVICE_LASSO_API_TOKEN'] = child_credential
+    local_launcher = False
+    if args.mode == 'terminal' and sys.platform.startswith('linux'):
+        child_credential = os.environ.pop('TUI_E2E_TERMINAL_LAUNCHER', '')
+        if re.fullmatch(r'[A-Za-z0-9_-]{43}', child_credential) is None or child_credential == connection['token']:
+            raise RuntimeError('Expected a distinct private Core launcher session')
+        env['SERVICE_LASSO_API_TOKEN'] = child_credential
+        local_launcher = True
     argv = [str(args.binary.resolve()), '--api', connection['url']]
-    conpty = None
-    status = None
-    if os.name == 'nt':
-        spec = importlib.util.spec_from_file_location('ordinary_conpty', pathlib.Path(__file__).with_name('local-e2e-conpty.py'))
-        transport = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(transport)
-        if not transport.exact_helper():
-            raise RuntimeError('matching pinned ConPTY helper required')
-        conpty = transport.PtyProcess.spawn(argv, cwd=str(args.binary.parent), env=env,
-                                            dimensions=(32, 120), backend=transport.Backend.ConPTY)
-        conpty.fileobj.settimeout(.1)
-    else:
-        import fcntl
-        import pty
-        import termios
-        master, slave = pty.openpty()
-        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 32, 120, 0, 0))
-        child = subprocess.Popen(argv, env=env, stdin=slave, stdout=slave, stderr=slave)
-        os.close(slave)
+    conpty = child = transport = master = status = None
+
+    def launch_terminal():
+        nonlocal conpty, child, transport, master, status
+        status = None
+        if os.name == 'nt':
+            spec = importlib.util.spec_from_file_location('ordinary_conpty', pathlib.Path(__file__).with_name('local-e2e-conpty.py'))
+            transport = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(transport)
+            if not transport.exact_helper():
+                raise RuntimeError('matching pinned ConPTY helper required')
+            conpty = transport.PtyProcess.spawn(argv, cwd=str(args.binary.parent), env=env,
+                                                dimensions=(32, 120), backend=transport.Backend.ConPTY)
+            conpty.fileobj.settimeout(.1)
+        else:
+            import fcntl
+            import pty
+            import termios
+            master, slave = pty.openpty()
+            try:
+                fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 32, 120, 0, 0))
+                child = subprocess.Popen(argv, env=env, stdin=slave, stdout=slave, stderr=slave)
+            finally:
+                os.close(slave)
+
+    launch_terminal()
 
     def poll():
         nonlocal status
@@ -81,6 +118,8 @@ def main():
         if conpty is not None:
             conpty.setwinsize(height, width)
         else:
+            import fcntl
+            import termios
             fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack('HHHH', height, width, 0, 0))
             os.kill(child.pid, signal.SIGWINCH)
 
@@ -207,15 +246,46 @@ def main():
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
 
-    def redraw_with(marker):
+    def redraw_with(*markers):
         # The terminal may omit an unchanged row in an incremental render.
         # Resize and examine only bytes emitted by this complete frame.
         offset = len(decoded)
         resize(viewport[0] + 1, viewport[1])
         pump(.16)
         resize(*viewport)
-        wait(lambda: marker in ANSI.sub('', decoded[offset:]))
-        return ANSI.sub('', decoded[offset:])
+
+        def frame():
+            return ANSI.sub('', decoded[offset:])
+
+        def visible():
+            view = frame()
+            return all(marker in view for marker in markers)
+
+        wait(visible)
+        return frame()
+
+    def run_admin():
+        nonlocal stage, viewport
+
+        def set_stage(value):
+            nonlocal stage
+            stage = value
+            print('admin stage: ' + value, file=sys.stderr, flush=True)
+
+        def set_viewport(width, height):
+            nonlocal viewport
+            if (width, height) != viewport:
+                viewport = (width, height)
+                resize(*viewport)
+                pump()
+
+        try:
+            run_admin_journey(mode_file=args.admin_identity, key=key, wait=wait, text=text,
+                              redraw_with=redraw_with, set_stage=set_stage, set_viewport=set_viewport,
+                              observations=observation_rows, checks=checks)
+        except BaseException:
+            print('admin failed at: ' + stage, file=sys.stderr, flush=True)
+            raise
 
     def run_parity():
         nonlocal selected_service, stage
@@ -368,6 +438,11 @@ def main():
         stage = 'select cancellation fixture'
         wait(lambda: 'operator-cancel' in text() and 'RUN UPTIME' in text())
         select_service('operator-cancel', from_overview=True)
+        # The fixture holds the release archive mid-transfer. Core acknowledges
+        # a cancel POST during a running guarded execute (#2109), so the first
+        # cancel aborts the held download and settles the operation cancelled;
+        # the second cancel arrives after the held download completes, so it is
+        # admitted too late and the operation succeeds.
         for number, (result, outcome) in enumerate([('requested', 'cancelled'), ('too_late', 'succeeded')], 1):
             stage = 'cancellation ' + result
             journey(10, 'update-form', 'mode: notify')
@@ -412,11 +487,387 @@ def main():
             raise RuntimeError('Non-advertised cancellation was admitted')
         checks.append({'journey': 'cancel', 'result': 'not_advertised', 'outcome': 'succeeded', 'cancelPosts': 0, 'auditVerified': True})
 
+    def close_transport():
+        if conpty is not None:
+            exited = poll() is not None
+            conpty.close(force=not exited)
+            if exited and conpty._thread.is_alive():
+                try:
+                    conpty.pty.cancel_io()
+                except Exception:
+                    pass
+            for socket_name in ['fileobj', '_server']:
+                getattr(conpty, socket_name).close()
+            conpty._thread.join(timeout=2)
+            if conpty._thread.is_alive():
+                return 'ConPTY reader cleanup unresolved'
+        else:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+            os.close(master)
+        return None
+
+    def quit_terminal():
+        key(b'q')
+        until = time.monotonic() + 8
+        while poll() is None and time.monotonic() < until:
+            pump()
+        if poll() != 0:
+            raise RuntimeError('terminal exit failed')
+
+    def run_fleet():
+        nonlocal stage, viewport, decoder
+        dependencies = ['z-fleet-dependency', 'a-fleet-dependent']
+
+        def frame(offset):
+            return ANSI.sub('', decoded[offset:]).replace('\r', '')
+
+        def open_preview(action):
+            offset = len(decoded)
+            key(b'\r')
+            wait(lambda: 'Draft: ' + action in frame(offset))
+            key(b'\r')
+            prefix = 'confirm ' + action.replace('_', '-') + ' '
+            pattern = r'Confirmation phrase:\s+(' + re.escape(prefix) + r'[a-f0-9]{32})'
+            wait(lambda: re.search(pattern, frame(offset)) is not None, 15)
+            return re.findall(pattern, frame(offset))[-1]
+
+        def confirm(phrase):
+            key(b'\x15')
+            key(phrase.encode('ascii'))
+            key(b'\r')
+
+        def check_state(running):
+            return all(get_document('/api/operator/v2/services/' + service)['data']['summary']['running'] == running
+                       for service in dependencies)
+
+        def open_fleet(keycap, label):
+            before = reads('/runtime/availability', required=True)
+            key(keycap)
+            wait(lambda: reads('/runtime/availability', required=True) > before)
+            redraw_with('> ' + label + ' · available')
+
+        def settled(action, expected, scope, offset):
+            pattern = r'Operation ([A-Za-z0-9_-]+)\s+' + re.escape(action) + r' (succeeded|failed|skipped|cancelled|unknown_after_crash)/'
+            wait(lambda: re.search(pattern, frame(offset)) is not None, 30)
+            operation_id, status = re.findall(pattern, frame(offset))[-1]
+            if status != 'succeeded':
+                raise RuntimeError('Core reported ' + status + ' for ' + action)
+            operation = get_document('/api/operator/v2/operations/' + operation_id)['data']['operation']
+            if (operation['targets'] != expected or operation.get('scope') != scope
+                    or operation['status'] != 'succeeded' or operation['cancellationSupported']
+                    or scope == 'runtime' and 'serviceId' in operation):
+                raise RuntimeError('Actual durable operation did not match its scoped terminal preview')
+            return operation_id
+
+        stage = 'fleet startup'
+        wait(lambda: dependencies[1] in text() and 'RUN UPTIME' in text())
+        stage = 'fleet declined'
+        open_fleet(b'A', 'Start all')
+        original_executes = execute_count()
+        open_preview('runtime_start_all')
+        key(b'\x1b')
+        if execute_count() != original_executes or not check_state('no'):
+            raise RuntimeError('Declined fleet preview dispatched a mutation')
+
+        stage = 'fleet stale'
+        phrase = open_preview('runtime_start_all')
+        original = args.fleet_executable.read_bytes()
+        try:
+            args.fleet_executable.write_bytes(original + b'\n// Changes approved fixture bytes.\n')
+            offset = len(decoded)
+            confirm(phrase)
+            wait(lambda: 'preview is no longer current' in frame(offset) or 'source changed' in frame(offset))
+            if execute_count() != original_executes or not check_state('no'):
+                raise RuntimeError('A changed fleet executable admitted a stale command')
+        finally:
+            args.fleet_executable.write_bytes(original)
+        key(b'\x1b')
+
+        stage = 'fleet start'
+        open_fleet(b'A', 'Start all')
+        phrase = open_preview('runtime_start_all')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('runtime_start_all', dependencies, 'runtime', offset)
+        wait(lambda: check_state('yes'))
+        want_start = ['start:' + service for service in dependencies]
+        wait(lambda: args.fleet_order.read_text().splitlines() == want_start)
+        if execute_count() != original_executes + 1:
+            raise RuntimeError('Start all did not dispatch exactly once')
+        checks.append({'journey': 'fleet-start', 'declinedRefused': True, 'staleRefused': True,
+                       'runtimeScope': True, 'orderedStarts': True, 'oneExecute': True})
+
+        stage = 'fleet stop'
+        key(b'x')
+        viewport = (80, 24)
+        resize(*viewport)
+        open_fleet(b'Z', 'Stop all')
+        phrase = open_preview('runtime_stop_all')
+        offset = len(decoded)
+        confirm(phrase)
+        stop_id = settled('runtime_stop_all', list(reversed(dependencies)), 'runtime', offset)
+        wait(lambda: check_state('no'))
+        if os.name != 'nt':
+            want_stop = ['stop:' + service for service in reversed(dependencies)]
+            wait(lambda: args.fleet_order.read_text().splitlines() == want_start + want_stop)
+        if execute_count() != original_executes + 2:
+            raise RuntimeError('Stop all did not dispatch exactly once')
+
+        stage = 'fleet retained readback'
+        quit_terminal()
+        if close_transport() is not None:
+            raise RuntimeError('The first terminal did not release its reader')
+        decoder = codecs.getincrementaldecoder('utf-8')('replace')
+        offset = len(decoded)
+        launch_terminal()
+        viewport = (120, 32)
+        wait(lambda: 'Operation ' + stop_id + ' runtime_stop_all succeeded/' in frame(offset))
+        if execute_count() != original_executes + 2:
+            raise RuntimeError('Reconnecting replayed a fleet operation')
+        checks.append({'journey': 'fleet-stop', 'runtimeScope': True, 'reverseTargets': True,
+                       'processesStopped': True, 'freshTerminalReadback': True, 'noReplay': True})
+
+        stage = 'doctor'
+        key(b'x')
+        redraw_with('a-fleet-dependent')
+        offset = len(decoded)
+        key(b':')
+        key(b'a-fleet-dependent')
+        wait(lambda: 'Service a-fleet-dependent · details' in frame(offset))
+        before = reads('/services/a-fleet-dependent', required=True)
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: reads('/services/a-fleet-dependent', required=True) > before and 'Service details' in frame(offset))
+        key(b'R')
+        redraw_with('Run doctor · available')
+        phrase = open_preview('service_recovery_doctor')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('service_recovery_doctor', [dependencies[1]], None, offset)
+        redraw_with('doctor · succeeded · 1 steps, 0 failed')
+        history = get_document('/api/operator/v2/services/a-fleet-dependent/recovery')['data']['history']['rows']
+        if (args.fleet_doctor.read_text().splitlines() != ['ran'] or history[0]['kind'] != 'doctor'
+                or history[0]['stepCount'] != 1 or execute_count() != original_executes + 3
+                or 'FLEET_DOCTOR_PRIVATE_CANARY' in text()):
+            raise RuntimeError('Doctor did not report exactly one redacted Core result')
+        checks.append({'journey': 'doctor', 'actualProcess': True, 'redactedHistory': True,
+                       'oneExecute': True, 'privateLauncherSession': bool(args.private_session_file)})
+
+
+    def run_terminal():
+        nonlocal stage, viewport
+
+        def api(resource):
+            request = urllib.request.Request(connection['url'] + '/api/operator/v2' + resource,
+                                             headers={'x-service-lasso-admin-token': connection['token']})
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return json.load(response)['data']
+
+        def native_viewport(service, outer):
+            metadata = api('/services/' + service + '/terminal')
+            return metadata['cols'] == outer[0]-2 and metadata['rows'] == outer[1]-6
+
+        def routes(service, operation, success=True):
+            return observations_count('POST', '/api/operator/v2/services/' + service + '/terminal/' + operation,
+                                      successful=success)
+
+        def frame(offset):
+            return ANSI.sub('', decoded[offset:]).replace('\r', '')
+
+        def select_service(service, from_overview=False):
+            nonlocal stage
+            if not from_overview:
+                stage = 'terminal fresh stack after detach'
+                before = observations_count('GET', '/api/operator/v2/services')
+                key(b'g')
+                wait(lambda: observations_count('GET', '/api/operator/v2/services') > before)
+                redraw_with('RUN UPTIME')
+            stage = 'terminal service row selection'
+            ordered = api('/services?limit=25&filter=all')['rows']
+            index = next(i for i, item in enumerate(ordered) if item['serviceId'] == service)
+            target = ordered[index]
+            detail_title = target['displayName'] + '  ·  ' + service
+            if target['displayName'] in ['', service]:
+                detail_title = service
+            key(b'\x1b[H')
+            for _ in range(index):
+                key(b'\x1b[B')
+            before = observations_count('GET', '/api/operator/v2/services/' + service)
+            key(b'\r')
+            wait(lambda: observations_count('GET', '/api/operator/v2/services/' + service) > before)
+            stage = 'terminal selected service detail redraw'
+            view = redraw_with(detail_title)
+            if 'Service details' not in view:
+                raise RuntimeError('Terminal fixture detail screen was not selected')
+
+        def attach(service, marker):
+            nonlocal stage
+            stage = 'terminal owned generation metadata'
+            metadata = api('/services/' + service + '/terminal')
+            if metadata['generation'] != args.terminal_generation or not metadata['availability']['available']:
+                raise RuntimeError('Service terminal was not admitted by the owned generation')
+            stage = 'terminal read-only attach request'
+            before = routes(service, 'attach', success=False)
+            successes = routes(service, 'attach')
+            offset = len(decoded)
+            key(b't')
+            wait(lambda: routes(service, 'attach', success=False) == before + 1, 20)
+            stage = 'terminal read-only attach success'
+            wait(lambda: routes(service, 'attach') == successes + 1, 20)
+            stage = 'terminal read-only mode redraw'
+            wait(lambda: 'Read-only' in frame(offset), 20)
+            stage = 'terminal actual child output'
+            wait(lambda: marker in frame(offset), 20)
+
+        def confirm_input(service):
+            previews, grants = routes(service, 'input/preview'), routes(service, 'input/enable', success=False)
+            offset = len(decoded)
+            key(b'\x1bOQ')
+            wait(lambda: routes(service, 'input/preview') == previews + 1 and 'Confirm terminal input' in frame(offset))
+            if routes(service, 'input/enable', success=False) != grants:
+                raise RuntimeError('Terminal input enabled before separate confirmation')
+            key(b'\r')
+            wait(lambda: routes(service, 'input/enable') == grants + 1 and 'Input enabled' in frame(offset))
+
+        def detach(service, running):
+            before = routes(service, 'detach')
+            offset = len(decoded)
+            key(b'\x1d')
+            wait(lambda: 'Service details' in frame(offset) and routes(service, 'detach') == before + 1)
+            if api('/services/' + service)['summary']['running'] != running:
+                raise RuntimeError('Terminal detach changed service running state')
+
+        echo = 'echo-tui'
+        stage = 'terminal stack readiness before keys'
+        wait(lambda: 'RUN UPTIME' in text() and echo in text()
+             and observations_count('GET', '/api/operator/v2/discovery') > 0
+             and observations_count('GET', '/api/operator/v2/services') > 0)
+        select_service(echo, from_overview=True)
+        attach(echo, 'Echo Service TUI')
+        inputs, resizes = routes(echo, 'input', success=False), routes(echo, 'resize', success=False)
+        key(b'e')
+        key(b'q')
+        resize(80, 24)
+        pump(.3)
+        if routes(echo, 'input', success=False) != inputs or routes(echo, 'resize', success=False) != resizes:
+            raise RuntimeError('Read-only operator sent input or resize')
+        viewport = (80, 24)
+        checks.append({'journey': 'terminal', 'publishedEcho': True, 'readOnly': True, 'readOnlyInputPosts': 0, 'readOnlyResizePosts': 0, 'privateLauncherSession': local_launcher})
+
+        def published_echo_events():
+            # This path belongs to the native fixture. Keep only the count of
+            # Echo's fixed event kind and never retain its log contents.
+            file = args.terminal_echo_log
+            if file.is_symlink() or not file.is_file():
+                raise RuntimeError('Owned published Echo event log unavailable')
+            with file.open('rb') as handle:
+                content = handle.read(1024 * 1024 + 1)
+            if len(content) > 1024 * 1024:
+                raise RuntimeError('Owned published Echo event log exceeded its bound')
+            return len(re.findall(rb'^\S+ \[tui-echo\] ', content, flags=re.MULTILINE))
+
+        stage = 'published echo explicit input confirmation'
+        confirm_input(echo)
+        for event_index, size in enumerate([(80, 24), (120, 32)], 1):
+            stage = 'published echo confirmed native viewport %dx%d' % size
+            if viewport != size:
+                viewport = size
+                resize(*viewport)
+            wait(lambda: native_viewport(echo, size))
+            stage = 'published echo child input %dx%d' % size
+            before_events = published_echo_events()
+            offset = len(decoded)
+            key(b'e')
+            wait(lambda: routes(echo, 'input') == inputs + event_index
+                 and published_echo_events() == before_events + 1, 20)
+            if size == (120, 32):
+                # Echo falls back to a wider frame when it cannot inspect the
+                # child console. Check visible output in the wide attachment.
+                stage = 'published echo child e output'
+                wait(lambda: 'tui-echo' in frame(offset), 20)
+
+        stage = 'published echo disable and detach'
+        disabled = routes(echo, 'input/disable')
+        key(b'\x1bOQ')
+        wait(lambda: routes(echo, 'input/disable') == disabled + 1)
+        key(b'e')
+        if routes(echo, 'input', success=False) != inputs + 2:
+            raise RuntimeError('Disabled terminal still dispatched input')
+        detach(echo, 'yes')
+        checks.append({'journey': 'terminal', 'separateConfirmation': True, 'echoInput': True,
+                       'realChildEventAtBothSizes': True, 'disabledInput': True, 'detachLeavesServiceRunning': True})
+
+        stage = 'native geometry and terminal sanitization'
+        fixture = 'terminal-geometry-proof'
+        select_service(fixture)
+        attach(fixture, 'TERMINAL_FIXTURE_READY')
+        wait(lambda: '界' in text())
+        if any(marker in text() for marker in ['HOST_CLIPBOARD_CANARY', 'HOST_LINK_CANARY']):
+            raise RuntimeError('Managed terminal control payload reached the host')
+        stage = 'managed geometry read-only baseline at 80x24'
+        viewport = (80, 24)
+        resize(*viewport)
+        redraw_with('Read-only')
+        stage = 'managed geometry confirmed native baseline'
+        confirm_input(fixture)
+
+        def child_geometry_reply(outer, reply):
+            wait(lambda: native_viewport(fixture, outer))
+            posts = routes(fixture, 'input')
+            offset = len(decoded)
+            key(b'g')
+            expected = 'GEOMETRY_REPLY_%d:%dx%d;' % (reply, outer[0]-2, outer[1]-6)
+            wait(lambda: routes(fixture, 'input') == posts + 1 and expected in frame(offset))
+
+        child_geometry_reply((80, 24), 1)
+        for reply, size in enumerate([(120, 32), (80, 24)], 2):
+            stage = 'observed managed terminal geometry %dx%d' % size
+            before = routes(fixture, 'resize')
+            resize(*size)
+            viewport = size
+            wait(lambda: routes(fixture, 'resize') > before)
+            child_geometry_reply(size, reply)
+            checks.append({'journey': 'terminal', 'outerColumns': size[0], 'outerRows': size[1],
+                           'nativeColumns': size[0]-2, 'nativeRows': size[1]-6, 'childReply': reply})
+
+        stage = 'native terminal final frames'
+        offset = len(decoded)
+        key(b'q')
+        wait(lambda: 'TERMINAL_FIXTURE_FINAL' in frame(offset) and 'Closed · final output' in frame(offset))
+        wait(lambda: api('/services/' + fixture)['summary']['running'] == 'no')
+        detach(fixture, 'no')
+        checks.append({'journey': 'terminal', 'splitUnicode': True, 'hostControlContained': True,
+                       'finalOutput': True, 'cleanServiceExit': True})
+
+    def verify_terminal_local_state():
+        forbidden = [b'TERMINAL_FIXTURE_READY', b'TERMINAL_FIXTURE_FINAL', b'tui-echo',
+                     connection['token'].encode(), child_credential.encode()]
+        for directory in ['config', 'roaming', 'local', 'Library']:
+            for file in (args.output / directory).rglob('*'):
+                if file.is_symlink():
+                    raise RuntimeError('Unexpected link under owned terminal configuration')
+                if not file.is_file():
+                    continue
+                with file.open('rb') as stored:
+                    content = stored.read(1024 * 1024 + 1)
+                if (file.name == 'operation-reconciliation.json' or len(content) > 1024 * 1024
+                        or any(marker in content for marker in forbidden)):
+                    raise RuntimeError('Managed terminal data or an operation entered persistent local state')
+        checks.append({'journey': 'terminal', 'localStateRedacted': True})
+
     try:
         if args.mode == 'cancel':
             run_cancel()
         elif args.mode == 'parity':
             run_parity()
+        elif args.mode == 'fleet':
+            run_fleet()
+        elif args.mode == 'admin':
+            run_admin()
+        elif args.mode == 'terminal':
+            run_terminal()
         else:
             wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
             stage = 'service details'
@@ -454,30 +905,105 @@ def main():
                 raise RuntimeError('setup operation was not submitted exactly once')
             checks.append({'journey': 'setup', 'previewCancelled': True, 'confirmedOperationReadback': True})
             lifecycle('service_start')
+            lifecycle('service_reload')
             lifecycle('service_stop')
             stage = 'empty declaration'
             key(b'x')
+            # Select by the authoritative service order. Pressing End used to
+            # land on operator-empty, but #208 appends the disposable removal
+            # fixture after it, so the empty journey must resolve its own row.
+            overview_before_empty = observations_count('GET', '/api/operator/v2/services', required=True)
             key(b'g')
-            offset = len(decoded)
-            key(b'r')
-            wait(lambda: 'operator-empty' in ANSI.sub('', decoded[offset:]))
-            key(b'\x1b[F')
+            wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_empty, 20)
+            rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
+            empty_id = 'operator-empty'
+            index = next(i for i, row in enumerate(rows) if row['serviceId'] == empty_id)
+            key(b'\x1b[H')
+            for _ in range(index):
+                key(b'\x1b[B')
+            selected_service = empty_id
             key(b'\r')
-            selected_service = 'operator-empty'
+            wait(lambda: reads('') > 0)
             empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
             for name, index, suffix, marker in FORMS:
                 journey(index, suffix, empty_markers.get(name, marker))
                 checks.append({'journey': name, 'service': selected_service, 'emptyDeclaration': True, 'typedRead': True})
-        key(b'q')
-        until = time.monotonic() + 8
-        while poll() is None and time.monotonic() < until:
-            pump()
-        if poll() != 0:
-            raise RuntimeError('terminal exit failed')
+
+            stage = 'select removal fixture'
+            overview_before_selection = observations_count('GET', '/api/operator/v2/services', required=True)
+            key(b'g')
+            wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_selection, 20)
+            rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
+            removal_id = 'operator-removal'
+            index = next(i for i, row in enumerate(rows) if row['serviceId'] == removal_id)
+            key(b'\x1b[H')
+            for _ in range(index):
+                key(b'\x1b[B')
+            selected_service = removal_id
+            key(b'\r')
+            wait(lambda: reads('') > 0)
+            removal_executions = execute_count()
+            if sys.platform == 'win32':
+                stage = 'removal platform unavailable'
+                journey(17, 'removal-form', 'Removal unavailable')
+                frame = redraw_with('Removal unavailable')
+                if 'Form: unsupported on this platform' not in frame:
+                    raise RuntimeError('Windows removal reason was not shown')
+                key(b'\r')
+                key(b'\r')
+                pump(.3)
+                if execute_count() != removal_executions:
+                    raise RuntimeError('unavailable Windows removal dispatched an execute')
+                checks.append({'journey': 'removal', 'platformUnavailable': True, 'executePosts': 0})
+            else:
+                stage = 'removal decline without execute'
+                journey(17, 'removal-form', 'runtime_artifacts')
+                offset = len(decoded)
+                key(b'\r')
+                wait(lambda: 'Draft: service_remove_retain_data' in ANSI.sub('', decoded[offset:]))
+                key(b'\r')
+                wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+                preview = ANSI.sub('', decoded[offset:]).replace('\r', '')
+                if removal_id not in preview or 'detach_registration' not in preview or 'retain_data' not in preview:
+                    raise RuntimeError('removal preview did not disclose Core targets and effects')
+                key(b'\x1b')
+                pump(.2)
+                if execute_count() != removal_executions:
+                    raise RuntimeError('declined removal dispatched an execute')
+
+                stage = 'removal confirmed operation'
+                offset = len(decoded)
+                key(b'\r')
+                wait(lambda: 'Draft: service_remove_retain_data' in ANSI.sub('', decoded[offset:]))
+                key(b'\r')
+                wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+                phrase = re.findall(r'Confirmation phrase: (confirm service-remove-retain-data [a-f0-9]{32})',
+                                    ANSI.sub('', decoded[offset:]).replace('\r', ''))[-1].strip()
+                overview_before = observations_count('GET', '/api/operator/v2/services', required=True)
+                key(b'\x15')
+                key(phrase.encode('utf-8'))
+                key(b'\r')
+                # The TUI switches back to a fresh Services read only after the
+                # durable removal operation settles successfully.
+                wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before, 45)
+                if execute_count() != removal_executions + 1:
+                    raise RuntimeError('removal was not submitted exactly once')
+                wait(lambda: not any(row['serviceId'] == removal_id for row in
+                                     get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']), 20)
+                installed = get_document('/api/operator/v2/installed')['data']['rows']
+                if any(row.get('serviceId') == removal_id for row in installed):
+                    raise RuntimeError('removed service remained in the installed projection')
+                checks.append({'journey': 'removal', 'declinedPreview': True, 'confirmedOperationReadback': True,
+                               'serviceRemoved': True, 'servicesRefreshed': True})
+        quit_terminal()
+        if args.mode == 'terminal':
+            stage = 'terminal local state redaction'
+            verify_terminal_local_state()
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
-        screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{32}', 'confirm [REDACTED]',
-                             text().replace(connection['token'], '[REDACTED]'))[-2000:]
+        if args.mode not in ('terminal', 'admin'):
+            screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
+                                 text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
     finally:
         if poll() is None:
             forced = True
@@ -485,34 +1011,51 @@ def main():
             until = time.monotonic() + 8
             while poll() is None and time.monotonic() < until:
                 pump()
-        if conpty is not None:
-            if poll() is None:
-                conpty.close(force=True)
-            else:
-                conpty.close(force=False)
-            if poll() is not None and conpty._thread.is_alive():
-                try:
-                    conpty.pty.cancel_io()
-                except Exception:
-                    pass
-            for socket_name in ['fileobj', '_server']:
-                getattr(conpty, socket_name).close()
-            conpty._thread.join(timeout=2)
-            if conpty._thread.is_alive():
-                failure = failure or 'ConPTY reader cleanup unresolved'
-        else:
-            if child.poll() is None:
-                child.kill()
-                child.wait()
-            os.close(master)
-        capture = args.output / 'terminal.private.ansi'
-        capture.write_bytes(raw)
-        capture.chmod(0o600)
-    leaked = connection['token'].encode() in raw
+        cleanup_error = close_transport()
+        if cleanup_error:
+            failure = failure or cleanup_error
+        if args.mode not in ('terminal', 'admin'):
+            capture = args.output / 'terminal.private.ansi'
+            capture.write_bytes(raw)
+            capture.chmod(0o600)
+    leaked = any(value.encode() in raw for value in (connection['token'], child_credential))
+    if args.mode == 'admin':
+        # Inspect the entire capture, including sequences emitted before failures
+        # or during teardown. Keep only closed proof fields.
+        rendered = text()
+        leaked = leaked or connection['token'] in rendered
+        lower_text, lower_raw = rendered.lower(), raw.lower()
+        private_leaked = any(marker in lower_text or marker.encode() in lower_raw
+                             for marker in PRIVATE_CANARIES)
+        if private_leaked:
+            failure = failure or 'private Admin fixture material entered the terminal'
+        checks.append({'journey': 'admin', 'privateFixtureMaterialLeaked': private_leaked})
     result = {'mode': args.mode, 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
               'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
               'failureStage': stage if failure is not None else None,
               'screenTail': screen_tail if failure is not None else None}
+    if args.mode == 'admin':
+        result['transport'] = 'ConPTY' if conpty is not None else 'POSIX PTY'
+    if args.mode == 'terminal' and failure is not None:
+        # Closed counts distinguish navigation, authorization and presentation
+        # failures without preserving a managed terminal frame.
+        counts = {}
+        for row in observation_rows():
+            method, route, status_code = row.get('method'), row.get('pathname'), row.get('statusCode')
+            if (route == '/api/operator/v2/discovery' or route == '/api/operator/v2/services'
+                    or isinstance(route, str) and re.fullmatch(
+                        r'/api/operator/v2/services/(echo-tui|terminal-geometry-proof)'
+                        r'(/terminal(/(attach|output|input(/(preview|enable|disable))?|resize|detach))?)?', route)):
+                if method in ['GET', 'POST'] and isinstance(status_code, int) and 100 <= status_code <= 599:
+                    label = method + ' ' + route + ' ' + str(status_code)
+                    counts[label] = counts.get(label, 0) + 1
+        result['terminalCheckpoints'] = {
+            'requests': counts,
+            'stackVisible': 'RUN UPTIME' in text(),
+            'detailVisible': 'Service details' in text(),
+            'readOnlyVisible': 'Read-only' in text(),
+            'echoVisible': 'Echo Service TUI' in text(),
+        }
     (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
     return 0 if result['status'] == 'passed' else 2
 

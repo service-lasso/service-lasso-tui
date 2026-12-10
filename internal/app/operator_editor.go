@@ -56,8 +56,12 @@ func(m *operatorModel)beginEdit()tea.Cmd{
  original:=m.draft
  d:=operatorDraft{ReadConnection:m.epoch,ReadSelection:m.selection,Service:m.service,ReadService:m.service,ReadJourney:m.journey,ReadFilter:m.filter(),Context:m.binding,Dirty:true,Values:map[string][]byte{},RootMode:"read-only",RootProtected:true}
  switch m.journey{
+ case "fleet":
+  if !m.bindFleetDraft(&d){return nil}
+ case "recovery":
+  if !m.bindDoctorDraft(&d){return nil}
  case "lifecycle":
-  if m.lifecycle==nil||!m.lifecycle.Availability.Available||m.row>=len(m.lifecycle.Capabilities){return nil};cap:=m.lifecycle.Capabilities[m.row];if !cap.Availability.Available{return nil};d.Action=cap.ID;d.Definition=*m.lifecycle.DefinitionRevision;for _,binding:=range m.lifecycle.MutationBindings{if binding.ActionID==cap.ID&&binding.Availability.Available&&binding.ExpectedRevision!=nil{d.Expected=*binding.ExpectedRevision}};if d.Expected==""{return nil};d.Input=[]byte("{}")
+  if m.lifecycle==nil||!m.lifecycle.Availability.Available||m.row>=len(m.lifecycle.Capabilities){return nil};cap:=m.lifecycle.Capabilities[m.row];if !cap.Availability.Available{return nil};d.Action=cap.ID;d.Definition=*m.lifecycle.DefinitionRevision;for _,binding:=range m.lifecycle.MutationBindings{if binding.ActionID==cap.ID&&binding.Availability.Available&&binding.ExpectedRevision!=nil{d.Expected=*binding.ExpectedRevision}};if d.Expected==""{return nil};d.Input=[]byte("{}");if d.Action=="service_reload"{d.Input=nil}
  case "config":
   if m.config==nil||!m.config.Availability.Available{return nil};d.Action="config_patch";d.Definition=m.config.DefinitionRevision;d.Expected=d.Definition;d.ConfigModelEpoch=m.config.ModelEpoch
   if m.row<len(m.config.Fields){field:=m.config.Fields[m.row];if field.Readonly||!field.Availability.Available{return nil};d.Fields=[]api.OperatorField{field};d.Selector=field.Selector;text,err:=operatorFieldTextCause(field);if err!=nil{m.editorCandidateFailure(original,d,err);return nil};d.Text=text;d.Values[field.Selector]=append([]byte(nil),field.Value...)
@@ -159,7 +163,7 @@ func(m *operatorModel)editKey(msg tea.KeyMsg)tea.Cmd{
 }
 // This is the original admitted read selection, not a new service/context
 // inferred from the current page or a server-held authorization lease.
-func(m operatorModel)draftSelectionCurrent()bool{return api.OperatorServiceID(m.draft.Service)&&m.draft.ReadConnection==m.epoch&&m.draft.ReadSelection==m.selection&&m.draft.ReadService==m.service&&m.draft.ReadJourney==m.journey&&m.draft.ReadFilter==m.filter()&&m.draft.Context.Valid()&&m.draft.Context==m.binding&&m.pageSelectionCurrent()&&!m.formReadFailed()}
+func(m operatorModel)draftSelectionCurrent()bool{return (api.OperatorServiceID(m.draft.Service)&&m.draft.Scope==""||m.draft.Scope==api.OperatorRuntimeScope&&m.draft.Service==""&&m.journey=="fleet"&&api.OperatorFleetAction(m.draft.Action))&&m.draft.ReadConnection==m.epoch&&m.draft.ReadSelection==m.selection&&m.draft.ReadService==m.service&&m.draft.ReadJourney==m.journey&&m.draft.ReadFilter==m.filter()&&m.draft.Context.Valid()&&m.draft.Context==m.binding&&m.pageSelectionCurrent()&&!m.formReadFailed()}
 func(m *operatorModel)previewDraft()tea.Cmd{
  if m.mutationBlocked()||m.loading||m.draft.Expected==""{return nil};if !m.draftSelectionCurrent(){m.errorText=api.SafeError(&api.OperatorError{Stage:"context"});return nil}
  if m.draft.Action=="config_patch"&&(m.config==nil||m.config.ServiceID!=m.draft.Service||m.config.DefinitionRevision!=m.draft.Definition||m.config.DefinitionRevision!=m.draft.Expected||m.config.ModelEpoch!=m.draft.ConfigModelEpoch){m.errorText=api.OperatorMessage("binding_stale");return nil}
@@ -176,7 +180,7 @@ func(m *operatorModel)previewDraft()tea.Cmd{
  return func()tea.Msg{
   var p api.OperatorPreview;var err error
   if err=operatorSameContext(ctx,client,d.Context);err!=nil{return operatorPreviewed{Ticket:ticket,Err:err}}
-  if d.Action=="config_patch"{p,err=client.OperatorConfigPreview(ctx,*form,d.ConfigOperations)}else if d.Action=="queue_plan_execute"{p,err=client.OperatorQueuePreview(ctx,*d.QueueRow,d.Expected)}else if d.Action=="declared_action_run"&&actions!=nil{p,err=client.OperatorDeclaredPreview(ctx,api.OperatorPreviewRequest{ServiceID:service,ActionID:d.Action,DefinitionRevision:d.Definition,ExpectedRevision:d.Expected,Input:d.Input},*actions)}else{p,err=client.OperatorPreview(ctx,api.OperatorPreviewRequest{ServiceID:service,ActionID:d.Action,DefinitionRevision:d.Definition,ExpectedRevision:d.Expected,Input:d.Input})}
+  if d.Scope==api.OperatorRuntimeScope{p,err=client.OperatorFleetPreview(ctx,d.Action,d.Expected,d.Generation,d.ModelEpoch)}else if d.Action=="config_patch"{p,err=client.OperatorConfigPreview(ctx,*form,d.ConfigOperations)}else if d.Action=="queue_plan_execute"{p,err=client.OperatorQueuePreview(ctx,*d.QueueRow,d.Expected)}else if d.Action=="declared_action_run"&&actions!=nil{p,err=client.OperatorDeclaredPreview(ctx,api.OperatorPreviewRequest{ServiceID:service,ActionID:d.Action,DefinitionRevision:d.Definition,ExpectedRevision:d.Expected,Input:d.Input},*actions)}else{p,err=client.OperatorPreview(ctx,api.OperatorPreviewRequest{ServiceID:service,ActionID:d.Action,DefinitionRevision:d.Definition,ExpectedRevision:d.Expected,Input:d.Input})}
   if err==nil{err=operatorSameContext(ctx,client,d.Context)};return operatorPreviewed{ticket,p,err}
  }
 }
@@ -184,7 +188,7 @@ func(m *operatorModel)submitPreview()tea.Cmd{
  return m.submitPreviewWithEntropy(rand.Reader)
 }
 func(m *operatorModel)submitPreviewWithEntropy(entropy io.Reader)tea.Cmd{
- if m.mutationBlocked()||m.draft.Preview==nil||m.draft.Sent{return nil};if !m.draftSelectionCurrent()||m.draft.Preview.ServiceID!=m.draft.Service{m.errorText=api.SafeError(&api.OperatorError{Stage:"context"});return nil};p:=*m.draft.Preview
+ if m.mutationBlocked()||m.draft.Preview==nil||m.draft.Sent{return nil};if !m.draftSelectionCurrent()||(m.draft.Preview.ServiceID!=m.draft.Service||m.draft.Preview.Scope!=m.draft.Scope||m.draft.Scope==api.OperatorRuntimeScope&&m.draft.Preview.ActionID!=m.draft.Action){m.errorText=api.SafeError(&api.OperatorError{Stage:"context"});return nil};p:=*m.draft.Preview
  if !api.OperatorConfirmationResponseValid(p,m.draft.Text){m.errorText="Enter the exact displayed confirmation phrase.";return nil}
  var nonce [24]byte;if _,err:=io.ReadFull(entropy,nonce[:]);err!=nil{m.editorFailure(m.draft,api.OperatorInvalidRequestCause(err));m.errorText="Unable to allocate an operation key.";return nil};key:=hex.EncodeToString(nonce[:]);m.draft.Idempotency=key
  request:=api.OperatorExecuteRequest{PlanID:p.PlanID,IdempotencyKey:key,ExpectedRevision:p.ExpectedRevision};if p.Confirmation.Required{response:=m.draft.Text;request.ConfirmationID=p.Confirmation.ID;request.ConfirmationResponse=&response}

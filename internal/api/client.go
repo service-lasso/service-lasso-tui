@@ -43,6 +43,7 @@ const (
 	ConfigurationErrorInsecureTokenTransport  ConfigurationErrorKind = "insecure_token_transport"
 	ConfigurationErrorRemoteProfileAdmission  ConfigurationErrorKind = "remote_profile_admission"
 	ConfigurationErrorOperatorReaderAdmission ConfigurationErrorKind = "operator_reader_admission"
+	ConfigurationErrorInstanceProfileNotFound ConfigurationErrorKind = "instance_profile_not_found"
 )
 
 type ConfigurationError struct {
@@ -71,6 +72,8 @@ func (e *ConfigurationError) Error() string {
 		return "non-loopback Service Lasso API requires explicit oauth-bearer lifecycle scopes"
 	case ConfigurationErrorOperatorReaderAdmission:
 		return "non-loopback Service Lasso API requires explicit oauth-bearer general-read scope"
+	case ConfigurationErrorInstanceProfileNotFound:
+		return "no configured connection profile for this instance (add one to the connections file)"
 	default:
 		return "invalid Service Lasso API configuration"
 	}

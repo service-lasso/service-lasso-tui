@@ -15,6 +15,8 @@ import re
 import sys
 import stat
 import time
+import urllib.error
+import urllib.request
 
 try:
     from winpty.enums import Backend
@@ -172,6 +174,19 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
         process.write(value)
         events.append({'key': value, 'atSeconds': clock() - started})
 
+    def operator_http(method, path, body=None):
+        headers = {'x-service-lasso-admin-token': connection['token']}
+        raw = None
+        if body is not None:
+            raw = json.dumps(body).encode('utf-8')
+            headers['content-type'] = 'application/json'
+        request = urllib.request.Request(connection['url'].rstrip('/') + path, data=raw, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return response.status, json.loads(response.read() or b'{}')
+        except urllib.error.HTTPError as error:
+            return error.code, json.loads(error.read() or b'{}')
+
     def counts():
         try:
             rows = json.loads(observations.read_text())
@@ -182,6 +197,7 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
                      for route in ['/api/health', '/api/services'])
 
     failure, ready, help_state, dashboard_returned = None, False, None, None
+    checks = []
     q_at = None
     forced, interrupted = False, False
     try:
@@ -189,18 +205,61 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
         marker = b'Runtime: ok (API up)' if mode == 'compat' else b'Service Lasso  operator/v2'
         wait_for(lambda: marker in terminal_text(data), 20, "startup-visible-marker")
         if mode == 'v2':
-            def operator_reads():
+            def observed_rows():
                 try:
                     rows = json.loads(observations.read_text())
                 except (OSError, ValueError):
                     return []
-                return [row for row in rows if isinstance(row, dict) and row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
+                return [row for row in rows if isinstance(row, dict)]
+            def operator_reads():
+                return [row for row in observed_rows() if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
             wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and any(b'\xe2\x97\x8f ' + state + b' \xc2\xb7' in terminal_text(data) for state in [b'API CONNECTED', b'OBSERVED', b'LIVE']), 10, "initial-operator-read")
             key('\x1b[C')
             wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
             for suffix in ['/inbox', '/queue', '/audit']:
                 key('\x1b[C')
                 wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10, suffix[1:] + '-read')
+            if os.environ.get('TUI_E2E_REGISTER') == '1':
+                status, availability = operator_http('GET', '/api/operator/v2/register/availability')
+                if status != 200:
+                    raise RuntimeError('register availability unavailable')
+                availability_data = availability.get('data', {}) if isinstance(availability, dict) else {}
+                allowlist = [row.get('repo') for row in availability_data.get('allowlist', []) if isinstance(row, dict)]
+                if not allowlist or not all(isinstance(repo, str) and '/' in repo for repo in allowlist):
+                    raise RuntimeError('register allowlist missing')
+                before = len(data)
+                key(':')
+                wait_for(lambda: b'Command palette' in terminal_text(data[before:]), 3, 'register-palette-visible')
+                key('regis')
+                key('\r')
+                wait_for(lambda: any(str(row.get('pathname', '')) == '/api/operator/v2/register/availability' and row.get('statusCode') == 200 for row in operator_reads()), 10, 'register-read')
+                wait_for(lambda: allowlist[0].encode() in terminal_text(data[before:]), 5, 'register-allowlist-rendered')
+                key('\r')
+                wait_for(lambda: b'Register released service' in terminal_text(data[before:]), 3, 'register-form-visible')
+                key('\t')
+                key('v1.0.0')
+                key('\t')
+                key('not-a-commit')
+                key('\t')
+                key('a' * 64)
+                key('\r')
+                wait_for(lambda: b'lowercase 40-character commit SHA' in terminal_text(data[before:]), 3, 'register-client-refusal')
+                key('\x1b')
+                status, _ = operator_http('POST', '/api/operator/v2/register/preview', {
+                    'expectedRevision': availability_data.get('expectedRevision'),
+                    'repo': 'service-lasso/not-approved', 'tag': 'v1.0.0',
+                    'expectedCommit': 'b' * 40, 'expectedManifestSha256': 'a' * 64,
+                })
+                if status not in (400, 403):
+                    raise RuntimeError('Core accepted an unapproved registration selection')
+                execute_posts = sum(1 for row in observed_rows()
+                                    if row.get('method') == 'POST' and row.get('pathname') == '/api/operator/v2/register/execute')
+                if execute_posts != 0:
+                    raise RuntimeError('registration journey dispatched an execute')
+                checks.append({'journey': 'register', 'availabilityRendered': True, 'allowlistCount': len(allowlist),
+                               'malformedRefused': True, 'coreRefusalStatus': status, 'executePosts': execute_posts,
+                               'blocked': True,
+                               'reason': 'positive registration needs network/credentials to resolve a real GitHub release'})
         ready = True
         events.append({'readyAtSeconds': clock() - started, 'inputMode': 'ConPTY',
                        'posixICANONApplicable': False})
@@ -295,7 +354,7 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
         raw = output / 'terminal.private.ansi'
         write_prepared(raw_handle, raw, data)
     leaked = connection['token'].encode() in data or connection['token'].encode() in terminal_text(data)
-    result = {'schemaVersion': 1, 'stage': 'terminal', 'mode': mode, 'transport': 'ConPTY',
+    result = {'schemaVersion': 1, 'stage': 'terminal', 'mode': mode, 'checks': checks, 'transport': 'ConPTY',
               'status': 'failed' if failure or overflow or leaked or not reaped or status != 0 or forced else 'passed',
               'reason': failure, 'failedExpectation': expectation if failure else None,
               'capturedBytes': len(data), 'operatorReadStatusCounts': operator_status_counts(observations),

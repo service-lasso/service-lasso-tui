@@ -4,7 +4,7 @@ package app
 // no entries in Core's closed discovery capability catalog.
 func operatorAdminJourney(journey string) bool {
 	switch journey {
-	case "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "instances":
+	case "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances":
 		return true
 	default:
 		return false
@@ -29,6 +29,17 @@ func (m *operatorModel) adminReadFailed(err error) bool {
 		adminPageReadFailed(m, &m.secretsBroker, operatorSecretsBrokerReadFailure, err)
 	case "catalog":
 		adminPageReadFailed(m, &m.catalog, operatorCatalogReadFailure, err)
+	case "register":
+		notice, clear, unsupported := operatorRegisterReadFailure(err)
+		m.errorText = notice
+		m.registerUnsupported = unsupported
+		if clear {
+			m.register = nil
+			m.registerStale = false
+			delete(m.pageSelections, m.journey)
+		} else {
+			m.registerStale = true
+		}
 	case "instances":
 		adminPageReadFailed(m, &m.instances, operatorInstancesReadFailure, err)
 	default:

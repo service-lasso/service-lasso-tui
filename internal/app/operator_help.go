@@ -30,6 +30,8 @@ func (m operatorModel) operatorHelpView() string {
 			lines = append(lines, "/  Search logs", "w  Follow logs")
 		case "catalog":
 			lines = append(lines, "Enter  Read availability and preview an install")
+		case "register":
+			lines = append(lines, "Enter  Open the released-service registration form")
 		case "instances":
 			lines = append(lines, "Enter  Switch session to a selected loopback instance")
 		case "config":
@@ -41,7 +43,12 @@ func (m operatorModel) operatorHelpView() string {
 				lines = append(lines, "Enter/e  Inspect or edit available selected row",
 					"h  Open Config history with backups, drift and guarded restore")
 			}
-		case "lifecycle", "setup", "declared_actions", "updates", "removal", "metadata", "inbox", "queue", "fleet", "recovery":
+		case "fleet":
+			lines = append(lines, "A/Z  Start all / Stop all", "↑/↓  Select a fleet action", "Enter/e  Inspect or edit available selected row")
+			if m.fleet != nil && m.fleet.Extended {
+				lines = append(lines, "Reload and automatic startup use the same typed confirmation and readback")
+			}
+		case "lifecycle", "setup", "declared_actions", "updates", "removal", "metadata", "inbox", "queue", "recovery":
 			lines = append(lines, "Enter/e  Inspect or edit available selected row")
 		}
 		if len(operatorFilterValues(m.journey)) > 1 {

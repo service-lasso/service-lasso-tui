@@ -18,6 +18,8 @@ import urllib.request
 
 from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
 
+# ConPTY on hosted Windows runners renders noticeably slower than POSIX PTYs.
+TEXT_SECONDS = 30 if os.name == 'nt' else 12
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
 FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=true'),
          ('setup', 8, 'setup-form', 'write-marker'),
@@ -132,6 +134,8 @@ def main():
     viewport = (120, 32)
     failure = None
     forced = False
+    logs_started = False
+    logs_service = 'operator-logs'
 
     def pump(seconds=.12):
         nonlocal decoded
@@ -246,7 +250,16 @@ def main():
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
 
-    def redraw_with(*markers):
+    def observed(predicate, seconds):
+        # Non-failing wait: the caller decides how to recover before asserting.
+        until = time.monotonic() + seconds
+        while time.monotonic() < until and poll() is None:
+            pump()
+            if predicate():
+                return True
+        return predicate()
+
+    def redraw_with(*markers, seconds=12):
         # The terminal may omit an unchanged row in an incremental render.
         # Resize and examine only bytes emitted by this complete frame.
         offset = len(decoded)
@@ -261,7 +274,7 @@ def main():
             view = frame()
             return all(marker in view for marker in markers)
 
-        wait(visible)
+        wait(visible, seconds)
         return frame()
 
     def run_admin():
@@ -373,6 +386,16 @@ def main():
                                          headers={'x-service-lasso-admin-token': connection['token']})
         with urllib.request.urlopen(request, timeout=5) as response:
             return json.load(response) if response.status != 204 else None
+
+    def service_action(service, action):
+        request = urllib.request.Request(connection['url'] + '/api/services/' + service + '/' + action,
+                                         method='POST', data=b'{"confirm":true}',
+                                         headers={'x-service-lasso-admin-token': connection['token'],
+                                                  'content-type': 'application/json'})
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.load(response)
+        if result.get('ok') is not True:
+            raise RuntimeError('owned logs fixture ' + action + ' failed')
 
     def cancellation_count():
         rows = observation_rows(required=True)
@@ -777,11 +800,17 @@ def main():
             previews, grants = routes(service, 'input/preview'), routes(service, 'input/enable', success=False)
             offset = len(decoded)
             key(b'\x1bOQ')
-            wait(lambda: routes(service, 'input/preview') == previews + 1 and 'Confirm terminal input' in frame(offset))
+            wait(lambda: routes(service, 'input/preview') == previews + 1, TEXT_SECONDS)
+            # ConPTY can coalesce or skip the incremental rows that carry the
+            # prompt. Force one complete frame and match within it instead.
+            if not observed(lambda: 'Confirm terminal input' in frame(offset), 3):
+                redraw_with('Confirm terminal input', seconds=TEXT_SECONDS)
             if routes(service, 'input/enable', success=False) != grants:
                 raise RuntimeError('Terminal input enabled before separate confirmation')
             key(b'\r')
-            wait(lambda: routes(service, 'input/enable') == grants + 1 and 'Input enabled' in frame(offset))
+            wait(lambda: routes(service, 'input/enable') == grants + 1, TEXT_SECONDS)
+            if not observed(lambda: 'Input enabled' in frame(offset), 3):
+                redraw_with('Input enabled', seconds=TEXT_SECONDS)
 
         def detach(service, running):
             before = routes(service, 'detach')
@@ -959,6 +988,70 @@ def main():
             lifecycle('service_start')
             lifecycle('service_reload')
             lifecycle('service_stop')
+            stage = 'logs fixture start'
+            logs_token = 'logs-search-target'
+            service_action(logs_service, 'start')
+            logs_started = True
+            wait(lambda: get_document('/api/operator/v2/services/' + logs_service)['data']['summary']['running'] == 'yes', 15)
+            wait(lambda: any(logs_token in row.get('text', '') for row in
+                             get_document('/api/operator/v2/services/' + logs_service + '/logs?limit=25&stream=combined')['data']['rows']), 15)
+            stage = 'logs fixture selection'
+            key(b'x')
+            overview_before_logs = observations_count('GET', '/api/operator/v2/services', required=True)
+            key(b'g')
+            wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_logs, 20)
+            rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
+            index = next(i for i, row in enumerate(rows) if row['serviceId'] == logs_service)
+            key(b'\x1b[H')
+            for _ in range(index):
+                key(b'\x1b[B')
+            selected_service = logs_service
+            key(b'\r')
+            wait(lambda: reads('') > 0)
+            wait(lambda: 'Service details' in text())
+            stage = 'logs first page'
+            before = reads('logs', required=True)
+            offset = len(decoded)
+            key(b'l')
+            wait(lambda: reads('logs', required=True) > before)
+            wait(lambda: logs_token in ANSI.sub('', decoded[offset:]).replace('\r', ''), 10)
+            checks.append({'journey': 'logs', 'realRowRendered': True})
+            stage = 'logs follow'
+            before = reads('logs', required=True)
+            offset = len(decoded)
+            key(b'w')
+            wait(lambda: 'following' in ANSI.sub('', decoded[offset:]).replace('\r', ''))
+            wait(lambda: reads('logs', required=True) > before, 8)
+            wait(lambda: 'logs-follow-line' in ANSI.sub('', decoded[offset:]).replace('\r', ''), 6)
+            checks.append({'journey': 'logs', 'followRead': True, 'followRowRendered': True})
+            stage = 'logs follow stop'
+            key(b'w')
+            pump(.6)
+            stable = reads('logs', required=True)
+            until = time.monotonic() + 2.6
+            while time.monotonic() < until:
+                pump()
+                if reads('logs', required=True) != stable:
+                    raise RuntimeError('follow kept reading after w stopped it')
+            checks.append({'journey': 'logs', 'followStopped': True})
+            stage = 'logs search'
+            before = reads('logs', required=True)
+            offset = len(decoded)
+            key(b'/')
+            key(logs_token.encode('utf-8'))
+            key(b'\r')
+            wait(lambda: reads('logs', required=True) > before, 10)
+            # The filtered page must keep the matching row and drop every
+            # follow line, proving the search reached Core rather than the
+            # previous page still being on screen.
+            pump(.5)
+            filtered = redraw_with(logs_token)
+            if 'logs-follow-line' in filtered:
+                raise RuntimeError('log search did not filter the rendered rows')
+            checks.append({'journey': 'logs', 'searchFilteredRow': True})
+            stage = 'logs fixture stop'
+            service_action(logs_service, 'stop')
+            logs_started = False
             stage = 'empty declaration'
             key(b'x')
             # Select by the authoritative service order. Pressing End used to
@@ -1053,10 +1146,16 @@ def main():
             verify_terminal_local_state()
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
-        if args.mode not in ('terminal', 'admin'):
+        if args.mode != 'admin':
+            # Terminal mode keeps the redacted tail too; the raw capture stays private.
             screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
                                  text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
     finally:
+        if logs_started:
+            try:
+                service_action(logs_service, 'stop')
+            except Exception:
+                failure = failure or 'logs fixture cleanup failed'
         if poll() is None:
             forced = True
             key(b'\x03')

@@ -123,6 +123,12 @@ type operatorModel struct {
 	filters                                   map[string]string
 	logSearch                                 string
 	logSearchDraft                            *operatorDraft
+	followLogs                                bool
+	followTimer                               uint64
+	followScheduled                           bool
+	followEpoch                               uint64
+	followService                             string
+	logsNotice                                string
 	journeyPositions                          map[string]operatorJourneyPosition
 	pageSelections                            map[string]operatorPageSelection
 	failedFormSelections                      map[string]operatorPageSelection

@@ -23,6 +23,7 @@ func (m *operatorModel) openDetailJourney(journey string) tea.Cmd {
 	if !m.useServiceDetailsView() {
 		return nil
 	}
+	m.stopLogFollow()
 	m.rememberJourneyPosition()
 	m.invalidate()
 	m.journey = journey

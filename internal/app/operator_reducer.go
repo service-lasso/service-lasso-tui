@@ -24,6 +24,7 @@ func (m *operatorModel) openStackService(journey string) tea.Cmd {
 		return nil
 	}
 	service := services[m.row].ServiceID
+	m.stopLogFollow()
 	m.rememberJourneyPosition()
 	m.invalidate()
 	m.service = service
@@ -45,6 +46,7 @@ func (m *operatorModel) openServiceAction(journey string) tea.Cmd {
 	if m.service == "" {
 		return nil
 	}
+	m.stopLogFollow()
 	m.rememberJourneyPosition()
 	m.invalidate()
 	m.journey = journey
@@ -200,6 +202,11 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			if m.adminReadFailed(msg.Err) {
 				return m, nil
 			}
+			if m.journey == "logs" && operatorLogsRestartable(msg.Err) {
+				if cmd := m.restartLogsFromNewest(msg.Cursor); cmd != nil {
+					return m, cmd
+				}
+			}
 			if m.journey == "overview" || m.journey == "graph" || m.journey == "metadata" {
 				m.metadataCurrent = nil
 			}
@@ -219,6 +226,11 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: err})
 			if m.adminReadFailed(err) {
 				return m, nil
+			}
+			if m.journey == "logs" && operatorLogsRestartable(err) {
+				if cmd := m.restartLogsFromNewest(msg.Cursor); cmd != nil {
+					return m, cmd
+				}
 			}
 			if m.journey == "overview" || m.journey == "graph" || m.journey == "metadata" {
 				m.metadataCurrent = nil
@@ -242,6 +254,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		m.errorText = ""
+		if m.journey == "logs" && m.followLogsCurrent() {
+			m.scrollLogsToNewest()
+		}
 		m.clampJourneyPosition()
 		if _, ok := msg.Data.(api.OperatorLifecycleAvailability); ok && m.pendingLifecycleAction != "" && m.lifecycle != nil {
 			for index, capability := range m.lifecycle.Capabilities {
@@ -458,6 +473,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			readback, err := readOperatorOwn(ctx, client, binding, original)
 			return operatorPoll{Epoch: epoch, ID: original.OperationID, Readback: readback, Err: err, Binding: binding, Sequence: sequence}
 		}
+	case operatorFollowTick:
+		return m.acceptFollowTick(msg)
 	case operatorPoll:
 		if msg.Epoch != m.epoch || !m.pollInFlight || msg.Sequence != m.pollRequest {
 			return m, nil
@@ -493,6 +510,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			if msg.Readback.Operation.CanClear() && msg.Readback.Operation.Status == "succeeded" {
 				m.terminalRefreshID = msg.Readback.Operation.OperationID
 				m.terminalRefreshWarning = ""
+				m.stopLogFollow()
 				m.service = ""
 				if operatorJourneyNeedsService(m.journey) {
 					m.journey = "overview"
@@ -578,6 +596,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if msg.String() == "ctrl+c" {
+			m.stopLogFollow()
 			m.invalidate()
 			return m, tea.Quit
 		}
@@ -677,6 +696,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				m.errorText = api.SafeError(err)
 				return m, nil
 			}
+			m.stopLogFollow()
 			m.invalidate()
 			m.epoch++
 			m.terminalRefreshID = ""
@@ -705,6 +725,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			cmd := m.bootstrap()
 			return m, cmd
 		case "q":
+			m.stopLogFollow()
 			m.invalidate()
 			return m, tea.Quit
 		case "tab":
@@ -785,6 +806,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			if m.focus == 0 {
 				if m.row >= 0 && m.row < len(operatorViews) && (m.service != "" || !operatorJourneyNeedsService(operatorViews[m.row])) {
 					journey := operatorViews[m.row]
+					m.stopLogFollow()
 					m.invalidate()
 					m.journey = journey
 					m.focus = 1
@@ -860,6 +882,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			refresh := m.refreshTerminalState(true)
 			return m, tea.Batch(cmd, refresh)
 		case "g":
+			m.stopLogFollow()
 			m.invalidate()
 			m.service = ""
 			if operatorJourneyNeedsService(m.journey) || m.journey == "fleet" {
@@ -879,11 +902,17 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 		case "n":
+			m.stopLogFollow()
 			if !m.loading {
 				if cursor := m.nextCursor(); cursor != nil {
 					cmd := m.load(cursor)
 					return m, cmd
 				}
+			}
+		case "w":
+			if m.journey == "logs" && m.focus == 1 && m.service != "" {
+				cmd := m.toggleLogFollow()
+				return m, cmd
 			}
 		case "e":
 			if m.focus == 1 {

@@ -9,7 +9,7 @@ func operatorFilterValues(journey string)[]string{
  case "inbox":return []string{"all","unread","updates","system","workflow","service","errors","hidden"}
  case "queue":return []string{"all","open","acknowledged","deferred"}
  case "audit":return []string{"all","success","failure","denied","skipped"}
- case "logs":return []string{"combined","stdout","stderr","declared"}
+ case "logs":return []string{"combined","stdout","stderr"}
  };return nil
 }
 func(m operatorModel)filter()string{if value:=m.filters[m.journey];value!=""{return value};values:=operatorFilterValues(m.journey);if len(values)>0{return values[0]};return ""}

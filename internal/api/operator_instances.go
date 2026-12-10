@@ -3,8 +3,10 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"net/url"
 	"regexp"
+	"strings"
 )
 
 // OperatorInstanceRow is one local runtime instance from the host registry.
@@ -21,44 +23,39 @@ type OperatorInstanceRow struct {
 var operatorInstanceID = regexp.MustCompile(`^sl_[a-f0-9]{16}$`)
 
 func operatorInstanceBaseURL(value string) bool {
+	_, ok := operatorInstanceOrigin(value)
+	return ok
+}
+
+// operatorInstanceOrigin admits only an unambiguous loopback HTTP(S) origin and
+// returns its normalised scheme, host and port for comparison. It never reads or
+// carries a credential.
+func operatorInstanceOrigin(value string) (string, bool) {
 	if !operatorDisplay(value, 2048) {
-		return false
+		return "", false
 	}
 	parsed, err := url.Parse(value)
 	if err != nil || parsed.User != nil || parsed.Path != "" && parsed.Path != "/" ||
-		parsed.RawQuery != "" || parsed.Fragment != "" || !operatorEnum(parsed.Scheme, "http", "https") {
-		return false
+		parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", false
 	}
-	host := parsed.Hostname()
-	if host == "localhost" || host == "::1" || host == "[::1]" {
-		return true
+	scheme := strings.ToLower(parsed.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return "", false
 	}
-	return operatorLoopbackIPv4(host)
-}
-
-func operatorLoopbackIPv4(host string) bool {
-	if len(host) < 7 || host[:4] != "127." {
-		return false
+	host := strings.ToLower(parsed.Hostname())
+	if !isLoopbackHost(host) {
+		return "", false
 	}
-	parts := 0
-	component := 0
-	digits := 0
-	for _, r := range host {
-		switch {
-		case r == '.':
-			if digits == 0 || digits > 3 || component > 255 {
-				return false
-			}
-			parts++
-			component, digits = 0, 0
-		case r >= '0' && r <= '9':
-			component = component*10 + int(r-'0')
-			digits++
-		default:
-			return false
+	port := parsed.Port()
+	if port == "" {
+		if scheme == "https" {
+			port = "443"
+		} else {
+			port = "80"
 		}
 	}
-	return parts == 3 && digits > 0 && digits <= 3 && component <= 255
+	return scheme + "://" + net.JoinHostPort(host, port), true
 }
 
 func operatorInstanceRowValid(row OperatorInstanceRow) bool {

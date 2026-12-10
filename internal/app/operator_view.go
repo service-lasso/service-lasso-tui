@@ -328,7 +328,7 @@ func (m operatorModel) rowLines() []string {
 	case "catalog":
 		rows = append(rows, operatorCatalogRows(m.catalog.Rows)...)
 	case "instances":
-		rows = append(rows, operatorInstancesRows(m.instances.Rows)...)
+		rows = append(rows, operatorInstancesRows(m.instances.Rows, m.connections)...)
 	}
 	return rows
 }

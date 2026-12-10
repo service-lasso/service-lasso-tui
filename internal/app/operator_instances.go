@@ -8,13 +8,16 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-// operatorInstancesRows lists local instances. A nil baseUrl is shown with the
-// reason it cannot be selected rather than hidden.
-func operatorInstancesRows(rows []api.OperatorInstanceRow) []string {
+const operatorInstanceNoProfileReason = "no configured connection profile for this instance (add one to the connections file)"
+
+// operatorInstancesRows lists local instances. A nil baseUrl or an instance
+// without a matching configured profile is shown with the reason it cannot be
+// selected rather than hidden.
+func operatorInstancesRows(rows []api.OperatorInstanceRow, connections connectionManager) []string {
 	var lines []string
 	for _, row := range rows {
 		lines = append(lines, row.Name+" ["+row.Status+"]")
-		lines = append(lines, "  id: "+row.ID+operatorInstanceEndpoint(row))
+		lines = append(lines, "  id: "+row.ID+operatorInstanceEndpoint(row, connections))
 		if row.LastSeen != nil {
 			lines = append(lines, "  last seen: "+*row.LastSeen)
 		}
@@ -22,11 +25,23 @@ func operatorInstancesRows(rows []api.OperatorInstanceRow) []string {
 	return lines
 }
 
-func operatorInstanceEndpoint(row api.OperatorInstanceRow) string {
+func operatorInstanceEndpoint(row api.OperatorInstanceRow, connections connectionManager) string {
 	if row.BaseURL == nil {
 		return " · not selectable: no unambiguous loopback endpoint"
 	}
+	if !operatorInstanceConfigured(connections, *row.BaseURL) {
+		return " · not selectable: " + operatorInstanceNoProfileReason
+	}
 	return " · " + *row.BaseURL
+}
+
+type operatorInstanceConfigurer interface {
+	HasInstanceProfile(string) bool
+}
+
+func operatorInstanceConfigured(connections connectionManager, baseURL string) bool {
+	configurer, ok := connections.(operatorInstanceConfigurer)
+	return ok && configurer.HasInstanceProfile(baseURL)
 }
 
 func operatorInstancesReadFailure(err error) (notice string, clearSnapshot bool) {
@@ -82,6 +97,10 @@ func (m *operatorModel) selectInstance() tea.Cmd {
 		m.warning = "This instance has no selectable loopback endpoint. Its status remains informational."
 		return nil
 	}
+	if !operatorInstanceConfigured(m.connections, *row.BaseURL) {
+		m.warning = "Instance not selectable: " + operatorInstanceNoProfileReason + "."
+		return nil
+	}
 	if m.draft.Sent || m.custodyBlocked {
 		m.warning = "The original request and storage custody are retained. Connection changes require reconciliation."
 		return nil
@@ -100,8 +119,8 @@ func (m *operatorModel) selectInstance() tea.Cmd {
 }
 
 // applySessionConnection resets all bound reads before bootstrapping the newly
-// selected in-memory target. The credentials of the original profile are
-// reused by the connection manager and never copied into screen state.
+// selected in-memory target. The matching configured profile's own credential is
+// used by the connection manager and never copied into screen state.
 func (m *operatorModel) applySessionConnection(client *api.Client, name string) tea.Cmd {
 	m.invalidate()
 	m.epoch++

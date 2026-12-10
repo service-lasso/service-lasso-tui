@@ -282,24 +282,49 @@ func (m *ConnectionManager) Switch(name string) (*Client, error) {
 	return client, nil
 }
 
-// SwitchInstance replaces only this session's target with an instance's
-// loopback origin. It clones the current profile's credential reference and
-// auth mode into an in-memory profile; no token is read here or persisted.
-func (m *ConnectionManager) SwitchInstance(baseURL string) (*Client, error) {
-	baseURL = strings.TrimSpace(baseURL)
-	if baseURL == "" {
-		return nil, &OperatorError{Stage: "configuration"}
-	}
-	profile, ok := m.profiles[m.current]
+// HasInstanceProfile reports whether baseURL normalises to an already-configured
+// profile's loopback origin. It reads no credential and never changes state.
+func (m *ConnectionManager) HasInstanceProfile(baseURL string) bool {
+	_, ok := m.instanceProfile(baseURL)
+	return ok
+}
+
+// instanceProfile finds an already-configured profile for the selected loopback
+// origin. It prefers the current profile when its origin matches, then chooses
+// the first matching profile by name. It never copies or creates a profile.
+func (m *ConnectionManager) instanceProfile(baseURL string) (string, bool) {
+	origin, ok := operatorInstanceOrigin(baseURL)
 	if !ok {
-		return nil, &OperatorError{Stage: "configuration"}
+		return "", false
 	}
-	name := "instance:" + baseURL
-	if len(name) > 80 {
-		return nil, &OperatorError{Stage: "configuration"}
+	if current, ok := m.profiles[m.current]; ok {
+		if candidate, ok := operatorInstanceOrigin(current.URL); ok && candidate == origin {
+			return m.current, true
+		}
 	}
-	profile.URL = baseURL
-	m.profiles[name] = profile
+	for _, name := range m.Names() {
+		if name == m.current {
+			continue
+		}
+		if candidate, ok := operatorInstanceOrigin(m.profiles[name].URL); ok && candidate == origin {
+			return name, true
+		}
+	}
+	return "", false
+}
+
+// SwitchInstance switches only to an already-configured profile whose loopback
+// origin matches the selected instance. The matching profile's own credential is
+// used; no credential or instance origin is copied into another profile or
+// persisted. An unconfigured instance is refused with a typed error.
+func (m *ConnectionManager) SwitchInstance(baseURL string) (*Client, error) {
+	name, ok := m.instanceProfile(baseURL)
+	if !ok {
+		if _, valid := operatorInstanceOrigin(baseURL); !valid {
+			return nil, &ConfigurationError{Kind: ConfigurationErrorInvalidURL}
+		}
+		return nil, &ConfigurationError{Kind: ConfigurationErrorInstanceProfileNotFound}
+	}
 	return m.Switch(name)
 }
 

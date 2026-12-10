@@ -300,21 +300,59 @@ func TestOperatorSecretsBrokerReadFailureIsFinite(t *testing.T) {
 	}
 }
 
+type instancePickerConnections struct {
+	configured  map[string]bool
+	switchCalls int
+}
+
+func (c *instancePickerConnections) Names() []string { return nil }
+func (c *instancePickerConnections) Current() string { return "" }
+func (c *instancePickerConnections) Switch(string) (*api.Client, error) {
+	c.switchCalls++
+	return nil, nil
+}
+func (c *instancePickerConnections) SwitchInstance(string) (*api.Client, error) {
+	c.switchCalls++
+	return nil, nil
+}
+func (c *instancePickerConnections) HasInstanceProfile(baseURL string) bool {
+	return c.configured[baseURL]
+}
+
 func TestOperatorInstancesPickerRejectsNullEndpointAndRendersReason(t *testing.T) {
 	rows := []api.OperatorInstanceRow{
 		{ID: "sl_0123456789abcdef", Name: "Service Lasso (sl_0123456789abcdef)", Status: "active", BaseURL: stringPointer("http://127.0.0.1:17883")},
 		{ID: "sl_fedcba9876543210", Name: "Service Lasso (sl_fedcba9876543210)", Status: "stale"},
 	}
-	view := strings.Join(operatorInstancesRows(rows), "\n")
+	connections := &instancePickerConnections{configured: map[string]bool{"http://127.0.0.1:17883": true}}
+	view := strings.Join(operatorInstancesRows(rows, connections), "\n")
 	if !strings.Contains(view, "not selectable: no unambiguous loopback endpoint") || !strings.Contains(view, "http://127.0.0.1:17883") {
 		t.Fatalf("instances rendering lost selectable/null states\n%s", view)
 	}
 	binding := selectedOperatorTestContext("a")
-	model := operatorModel{epoch: 1, focus: 1, journey: "instances", row: 1, binding: binding,
+	model := operatorModel{epoch: 1, focus: 1, journey: "instances", row: 1, binding: binding, connections: connections,
 		instances: operatorPageState[api.OperatorInstanceRow]{Snapshot: "snapshot", Rows: rows}}
 	model.acceptPageSelection(model.ticket())
-	if cmd := model.selectInstance(); cmd != nil || model.warning == "" {
+	if cmd := model.selectInstance(); cmd != nil || model.warning == "" || connections.switchCalls != 0 {
 		t.Fatal("null-endpoint instance was selectable")
+	}
+}
+
+func TestOperatorInstancesPickerMarksInstanceWithoutProfileUnselectable(t *testing.T) {
+	rows := []api.OperatorInstanceRow{
+		{ID: "sl_0123456789abcdef", Name: "Service Lasso (sl_0123456789abcdef)", Status: "active", BaseURL: stringPointer("http://127.0.0.1:19003")},
+	}
+	connections := &instancePickerConnections{configured: map[string]bool{}}
+	view := strings.Join(operatorInstancesRows(rows, connections), "\n")
+	if !strings.Contains(view, "not selectable: "+operatorInstanceNoProfileReason) {
+		t.Fatalf("instances rendering lost the missing-profile reason\n%s", view)
+	}
+	binding := selectedOperatorTestContext("a")
+	model := operatorModel{epoch: 1, focus: 1, journey: "instances", row: 0, binding: binding, connections: connections,
+		instances: operatorPageState[api.OperatorInstanceRow]{Snapshot: "snapshot", Rows: rows}}
+	model.acceptPageSelection(model.ticket())
+	if cmd := model.selectInstance(); cmd != nil || !strings.Contains(model.warning, operatorInstanceNoProfileReason) || connections.switchCalls != 0 {
+		t.Fatal("instance without a configured profile was selectable")
 	}
 }
 

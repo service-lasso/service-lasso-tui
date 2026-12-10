@@ -66,7 +66,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Authenticate (local token, OAuth bearer) | Done (sign-in, first-run) | Done: local-admin token env, masked login, `oauth-bearer` profiles | Done: `SERVICE_LASSO_CORE_TOKEN` env; shared-profile credential env and auth mode, never saved | `x-service-lasso-admin-token`, Bearer | `internal/api/admission.go`, `internal/api/connections.go`; CLI `src/core-client.ts` |
 | First-run setup / break-glass | Done | Missing | n/a | `/api/runtime/auth/first-run*` | Low priority; Admin owns onboarding |
 | Show client version | Done | Done: `--version` and exact release version/commit stamping | Done: native and extracted portable versions agree; release workflows stamp the exact version | n/a | TUI [#183](https://github.com/service-lasso/service-lasso-tui/issues/183); CLI [#94](https://github.com/service-lasso/service-lasso-cli/issues/94) |
-| Local multi-instance picker | Partial | Develop: read-only local instance list; a non-null loopback endpoint switches the session through the existing profile credential mechanism without saving a token | Partial (named connections) | v2 `instances` over the host registry | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
+| Local multi-instance picker | Partial | Develop: read-only local instance list; a non-null loopback endpoint switches only to an already-configured profile with the same normalised origin and uses that profile's own credential, without saving a token or origin | Partial (named connections) | v2 `instances` over the host registry | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
 
 ### Reads
 
@@ -89,7 +89,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Routes | Done | Read-only route provider, state and generated proxy intent | Missing | v2 `routes` | Admin E2E covers an endpoint and Traefik route intent. TUI #190, Core #2096 |
 | Secrets Broker inventory | Done | Read-only references grouped by provider and namespace with consuming services; never a value, hash or prefix | Missing | v2 `secrets-broker` | TUI unit tests cover closed rows, private-field rejection, paging and failures; admin E2E covers rows or a real source-unavailable state. TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
 | Catalog packages and install | Done | Develop: list packages with installed state; guarded install reads availability, previews release/source/target/archive SHA-256, requires the typed phrase, executes once and tracks the operation, then refreshes Catalog and Installed | Missing | v2 `catalog`, `catalog/{id}/install/{availability,preview,execute}`, `operations/{id}` | TUI unit tests cover decline-without-execute, success, failure and private-field rejection. Admin E2E lists Catalog but performs no network install. TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
-| Local instance list | Done | Read-only list of local instances; null-endpoint rows stay visible but unselectable with the reason | Missing | v2 `instances` | TUI unit tests cover closed rows, null/private rejection and paging. Admin E2E covers the live row. TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
+| Local instance list | Done | Read-only list of local instances; only rows whose loopback origin matches an already-configured profile are selectable, and others stay visible but unselectable with the missing-profile reason | Missing | v2 `instances` | TUI unit tests cover closed rows, null/private rejection, paging, configured-profile switching and missing-profile refusal. Admin E2E covers the live row. TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
 | Favorites / layout metadata | Done | Done; source E2E confirms favorite and reads it back | Missing | v2 `meta`, scoped CAS through discovery | `docs/operator-metadata.md`; Core #2065, TUI #159 |
 
 ### Lifecycle and guarded writes
@@ -152,8 +152,10 @@ separately confirmed start-all.
 The #192 develop coverage adds read-only Secrets Broker, catalog install and the
 local instance picker. Catalog install requires a fresh bound preview and the
 exact typed confirmation phrase; declining sends no execute. The instance picker
-switches the session to a loopback endpoint without persisting a token. Neither
-is exercised against a real remote catalog archive in the ordinary E2E.
+switches the session only to an already-configured profile with the same
+normalised loopback origin, using that profile's own credential, and never
+persists a token or instance origin. Neither is exercised against a real remote
+catalog archive in the ordinary E2E.
 
 ## Prioritised gaps
 

@@ -34,12 +34,17 @@ Issue #192, parent #159. Active. Uses Core's operator/v2 projections from
 
 - **INS-1.** Read the authenticated, bounded `GET /api/operator/v2/instances`
   projection. Show every row's name, stable ID, status and last-seen time.
-- **INS-2.** A row with a non-null loopback `baseUrl` is selectable and switches
-  the session to that origin using the existing profile credential mechanism.
-  Rows with a null `baseUrl` stay visible but are not selectable; the reason is
-  shown. The switch never persists a token or writes the instance origin into a
-  profile file. Clearing the current operator/v2 context and operation record
-  follows the existing profile-switch rules.
+- **INS-2.** A row with a non-null loopback `baseUrl` is selectable only when an
+  already-configured connection profile has the same normalised scheme, host and
+  port. The switch uses that profile's own credential; the current profile's
+  credential is never copied to another origin. If no configured profile matches,
+  the switch is refused with a typed error and the row stays visible but not
+  selectable with the reason "no configured connection profile for this instance
+  (add one to the connections file)". Rows with a null `baseUrl` stay visible but
+  are not selectable; the reason is shown. The switch never persists a token or
+  writes the instance origin into a profile file. Clearing the current
+  operator/v2 context and operation record follows the existing profile-switch
+  rules.
 
 - **E2E-192.** The real-Core `admin` E2E journey visits Secrets Broker, Catalog
   and Instances, asserting rendered rows or a real source-unavailable state and

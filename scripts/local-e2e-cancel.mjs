@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const releasePath = '/repos/service-lasso/cancel-fixture/releases/latest';
 const assetPath = '/downloads/cancel.zip';
 const cancelPath = /^\/api\/operator\/v2\/operations\/([^/]+)\/cancel$/;
+const downloadPath = /^\/api\/operator\/v2\/services\/[^/]+\/execute$/;
 // A single README.txt in a deterministic ZIP. Core downloads and validates it.
 const archive = Buffer.from('UEsDBBQAAAAAAAAAIQCCXs/fHAAAABwAAAAKAAAAUkVBRE1FLnR4dE93bmVkIGNhbmNlbGxhdGlvbiBmaXh0dXJlLgpQSwECFAMUAAAAAAAAACEAgl7P3xwAAAAcAAAACgAAAAAAAAAAAAAAgAEAAAAAUkVBRE1FLnR4dFBLBQYAAAAAAQABADgAAABEAAAAAAA=', 'base64');
 const archiveDigest = 'sha256:' + createHash('sha256').update(archive).digest('hex');
@@ -31,8 +32,40 @@ export async function startCancelFixture(backendRoot, connection, privacy) {
   let releaseUrl;
   let setupResponse;
   const cancellations = [];
+  // Core serializes mutating HTTP requests and a guarded execute holds that
+  // coordination until it settles. A cancel POST therefore cannot overtake a
+  // running download. Cancel instead while the operation's own preflight read
+  // is still held: the operation record exists and is cancellable, and the
+  // guarded execute has not yet entered the coordinated mutation section.
+  let executePosts = 0;
+  let holdPreflight = false;
+  let preflightReads = 0;
+  let heldPreflight = null;
+  let preflightHeld = false;
+  const releaseMetadata = () => {
+    if (!heldPreflight) return false;
+    const held = heldPreflight;
+    heldPreflight = null;
+    preflightHeld = false;
+    held.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
+      tag_name: '2026.12.3-test',
+      assets: [{ name: 'cancel.zip', browser_download_url: releaseUrl + assetPath, size: archive.length, digest: archiveDigest }],
+    }));
+    return true;
+  };
   const release = createServer((req, res) => {
     if (req.url === releasePath && req.method === 'GET') {
+      if (holdPreflight) {
+        preflightReads += 1;
+        if (preflightReads === 2) {
+          heldPreflight = res;
+          preflightHeld = true;
+          res.once('close', () => {
+            if (heldPreflight === res) { heldPreflight = null; preflightHeld = false; }
+          });
+          return;
+        }
+      }
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
         tag_name: '2026.12.3-test',
         assets: [{ name: 'cancel.zip', browser_download_url: releaseUrl + assetPath, size: archive.length, digest: archiveDigest }],
@@ -54,11 +87,22 @@ export async function startCancelFixture(backendRoot, connection, privacy) {
     if (!response.ok) throw new Error('Core operation read failed');
     return (await response.json()).data.operation;
   };
+  const releasePreflightAfterCancellation = async operationId => {
+    const deadline = Date.now() + 10000;
+    for (;;) {
+      let operation;
+      try { operation = await readOperation('/api/operator/v2/operations/' + operationId); } catch { operation = undefined; }
+      if (operation && (operation.status === 'cancelling' || operation.outcome !== null)) break;
+      if (Date.now() >= deadline) break;
+      await delay(25);
+    }
+    releaseMetadata();
+  };
   const relay = createServer(async (req, res) => {
     try {
       if (req.url === '/fixture/ready' && req.method === 'GET' && req.headers['x-service-lasso-admin-token'] === connection.token) {
         res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
-          downloadsStarted: downloads.length, setupStarted: Boolean(setupResponse),
+          downloadsStarted: downloads.length, setupStarted: Boolean(setupResponse), preflightHeld,
         }));
         return;
       }
@@ -68,12 +112,22 @@ export async function startCancelFixture(backendRoot, connection, privacy) {
         res.writeHead(204).end();
         return;
       }
+      if (req.method === 'POST' && downloadPath.test(req.url)) {
+        executePosts += 1;
+        if (executePosts === 1) {
+          holdPreflight = true;
+          preflightReads = 0;
+        }
+      }
       const match = req.method === 'POST' ? cancelPath.exec(req.url) : null;
+      if (match && cancellations.length === 0 && preflightHeld) {
+        void releasePreflightAfterCancellation(decodeURIComponent(match[1]));
+      }
       if (match && cancellations.length === 1) {
-        const second = downloads[1];
-        if (!second || second.aborted || second.finished) throw new Error('Second download was not held');
-        second.finished = true;
-        second.res.writeHead(200, { 'content-type': 'application/zip', 'content-length': archive.length }).end(archive);
+        const pending = downloads[0];
+        if (!pending || pending.aborted || pending.finished) throw new Error('Download was not held');
+        pending.finished = true;
+        pending.res.writeHead(200, { 'content-type': 'application/zip', 'content-length': archive.length }).end(archive);
         const deadline = Date.now() + 10000;
         while (!(await readOperation('/api/operator/v2/operations/' + match[1])).outcome) {
           if (Date.now() >= deadline) throw new Error('Held Core operation did not settle');
@@ -119,7 +173,7 @@ export async function startCancelFixture(backendRoot, connection, privacy) {
       enabled: true, autostart: false, executable: process.execPath, args: ['-e', 'process.exit(0)'],
     };
     const manifests = [{
-      ...base, id: 'operator-cancel', name: 'Operator Cancel', description: 'Held release archive download',
+      ...base, id: 'operator-cancel', name: 'Operator Cancel', description: 'Held release metadata preflight',
       artifact: {
         kind: 'archive', source: {
           type: 'github-release', repo: 'service-lasso/cancel-fixture', tag: '2026.12.2-test', api_base_url: releaseUrl,
@@ -148,8 +202,8 @@ export async function startCancelFixture(backendRoot, connection, privacy) {
     return {
       url: relayUrl,
       verify() {
-        if (cancellations.join(',') !== 'requested,too_late' || downloads.length !== 2 ||
-            !downloads[0].aborted || !downloads[1].finished || !setupResponse?.writableEnded) {
+        if (cancellations.join(',') !== 'requested,too_late' || downloads.length !== 1 ||
+            !downloads[0].finished || downloads[0].aborted || !setupResponse?.writableEnded) {
           throw new Error('Real Core cancellation evidence incomplete');
         }
       },

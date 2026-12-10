@@ -438,31 +438,57 @@ def main():
         stage = 'select cancellation fixture'
         wait(lambda: 'operator-cancel' in text() and 'RUN UPTIME' in text())
         select_service('operator-cancel', from_overview=True)
-        for number, (result, outcome) in enumerate([('requested', 'cancelled'), ('too_late', 'succeeded')], 1):
-            stage = 'cancellation ' + result
-            journey(10, 'update-form', 'mode: notify')
-            resource = submit('update_download')
-            wait(lambda: get_document('/fixture/ready')['downloadsStarted'] == number)
-            running = get_document(resource)['data']['operation']
-            if running['outcome'] is not None or not running['cancellationSupported']:
-                raise RuntimeError('Active cancellation was not advertised')
-            before = cancellation_count()
-            offset = len(decoded)
-            key(b'c')
-            wait(lambda: 'Cancel operation?' in frame(offset))
-            if cancellation_count() != before:
-                raise RuntimeError('Cancellation dispatched before confirmation')
-            key(b'y')
-            wait(lambda: 'Cancellation ' + result in frame(offset))
-            wait(lambda: 'update_download ' + outcome + '/' in frame(offset), 20)
-            operation = get_document(resource)['data']['operation']
-            if operation['outcome'] != outcome or operation['status'] != outcome or cancellation_count() != before + 1:
-                raise RuntimeError('Cancellation readback or request count mismatch')
-            audit_reason = 'operator_requested' if result == 'requested' else result
-            if cancellation_audit(operation['operationId']) != [audit_reason]:
-                raise RuntimeError('Cancellation audit does not match observed operation')
-            checks.append({'journey': 'cancel', 'result': result, 'outcome': outcome, 'cancelPosts': 1, 'auditVerified': True})
-            key(b'x')
+        stage = 'cancellation requested'
+        journey(10, 'update-form', 'mode: notify')
+        resource = submit('update_download')
+        # Core's mutation coordination keeps a cancel POST behind a running
+        # guarded execute. Cancel while the execute's own preflight read is
+        # still held: the durable operation is active and cancellable, then the
+        # aborted preflight settles the operation as cancelled.
+        wait(lambda: get_document('/fixture/ready')['preflightHeld'])
+        running = get_document(resource)['data']['operation']
+        if running['outcome'] is not None or not running['cancellationSupported']:
+            raise RuntimeError('Active cancellation was not advertised')
+        before = cancellation_count()
+        offset = len(decoded)
+        key(b'c')
+        wait(lambda: 'Cancel operation?' in frame(offset))
+        if cancellation_count() != before:
+            raise RuntimeError('Cancellation dispatched before confirmation')
+        key(b'y')
+        wait(lambda: 'Cancellation requested' in frame(offset))
+        wait(lambda: 'update_download cancelled/' in frame(offset), 20)
+        operation = get_document(resource)['data']['operation']
+        if operation['outcome'] != 'cancelled' or operation['status'] != 'cancelled' or cancellation_count() != before + 1:
+            raise RuntimeError('Cancellation readback or request count mismatch')
+        if cancellation_audit(operation['operationId']) != ['operator_requested']:
+            raise RuntimeError('Cancellation audit does not match observed operation')
+        checks.append({'journey': 'cancel', 'result': 'requested', 'outcome': 'cancelled', 'cancelPosts': 1, 'auditVerified': True})
+        key(b'x')
+
+        stage = 'cancellation too late'
+        journey(10, 'update-form', 'mode: notify')
+        resource = submit('update_download')
+        wait(lambda: get_document('/fixture/ready')['downloadsStarted'] == 1)
+        running = get_document(resource)['data']['operation']
+        if running['outcome'] is not None or not running['cancellationSupported']:
+            raise RuntimeError('Active cancellation was not advertised')
+        before = cancellation_count()
+        offset = len(decoded)
+        key(b'c')
+        wait(lambda: 'Cancel operation?' in frame(offset))
+        if cancellation_count() != before:
+            raise RuntimeError('Cancellation dispatched before confirmation')
+        key(b'y')
+        wait(lambda: 'Cancellation too_late' in frame(offset), 20)
+        wait(lambda: 'update_download succeeded/' in frame(offset), 20)
+        operation = get_document(resource)['data']['operation']
+        if operation['outcome'] != 'succeeded' or operation['status'] != 'succeeded' or cancellation_count() != before + 1:
+            raise RuntimeError('Cancellation readback or request count mismatch')
+        if cancellation_audit(operation['operationId']) != ['too_late']:
+            raise RuntimeError('Cancellation audit does not match observed operation')
+        checks.append({'journey': 'cancel', 'result': 'too_late', 'outcome': 'succeeded', 'cancelPosts': 1, 'auditVerified': True})
+        key(b'x')
 
         stage = 'cancellation not advertised'
         select_service('operator-no-cancel')
@@ -904,13 +930,21 @@ def main():
             lifecycle('service_stop')
             stage = 'empty declaration'
             key(b'x')
+            # Select by the authoritative service order. Pressing End used to
+            # land on operator-empty, but #208 appends the disposable removal
+            # fixture after it, so the empty journey must resolve its own row.
+            overview_before_empty = observations_count('GET', '/api/operator/v2/services', required=True)
             key(b'g')
-            offset = len(decoded)
-            key(b'r')
-            wait(lambda: 'operator-empty' in ANSI.sub('', decoded[offset:]))
-            key(b'\x1b[F')
+            wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_empty, 20)
+            rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
+            empty_id = 'operator-empty'
+            index = next(i for i, row in enumerate(rows) if row['serviceId'] == empty_id)
+            key(b'\x1b[H')
+            for _ in range(index):
+                key(b'\x1b[B')
+            selected_service = empty_id
             key(b'\r')
-            selected_service = 'operator-empty'
+            wait(lambda: reads('') > 0)
             empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
             for name, index, suffix, marker in FORMS:
                 journey(index, suffix, empty_markers.get(name, marker))

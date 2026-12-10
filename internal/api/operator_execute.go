@@ -42,7 +42,9 @@ func(c *Client)operatorExecutionAvailable(ctx context.Context,p OperatorPreview,
    current.Doctor.ExpectedRevision==nil||*current.Doctor.ExpectedRevision!=p.ExpectedRevision||!current.Doctor.Availability.Available{return stale()}
   return nil
  }
- if !operatorEnum(p.ActionID,"service_install","service_configure","service_start","service_stop","service_restart","service_reload","update_check","update_download"){
+ // Removal binds to its own form generation, not the legacy detail
+ // generation; the removal case below revalidates that binding.
+ if !operatorEnum(p.ActionID,"service_install","service_configure","service_start","service_stop","service_restart","service_reload","update_check","update_download","service_remove_retain_data"){
   detail,err:=c.OperatorDetail(ctx,p.ServiceID);if err!=nil{return err};if detail.Summary.DefinitionRevision!=p.DefinitionRevision||detail.Summary.Generation!=p.Generation||detail.Summary.ModelEpoch!=p.ModelEpoch{return stale()}
  }
  switch p.ActionID{

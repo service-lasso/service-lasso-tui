@@ -9,6 +9,10 @@ spec = importlib.util.spec_from_file_location('ordinary_conpty', pathlib.Path(__
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
+admin_spec = importlib.util.spec_from_file_location('ordinary_admin', pathlib.Path(__file__).with_name('local_e2e_admin.py'))
+admin_module = importlib.util.module_from_spec(admin_spec)
+admin_spec.loader.exec_module(admin_module)
+
 
 class Clock:
     value = 0.0
@@ -258,6 +262,13 @@ class Tests(unittest.TestCase):
         self.assertIn(b'private-token-only', module.terminal_text(body))
         self.assertIn(b'visible', module.terminal_text(body))
         self.assertNotIn(b'11;?', module.terminal_text(body))
+
+    def test_admin_route_path_normalises_optional_leading_slash(self):
+        expected = '/api/operator/v2/mcp'
+        self.assertEqual(admin_module.admin_route_path('MCP', '/mcp'), expected)
+        self.assertEqual(admin_module.admin_route_path('MCP', 'mcp'), expected)
+        self.assertEqual(admin_module.admin_route_path('MCP'), expected)
+        self.assertEqual(admin_module.admin_route_path('Security'), '/api/operator/v2/security')
 
     def test_exit_status_requires_actual_consistent_integer_wait(self):
         class Exited:

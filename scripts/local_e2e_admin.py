@@ -5,6 +5,12 @@ PRIVATE_CANARIES = ('security-e2e-private-identity', 'admin-e2e-private-service-
                     'private-admin-e2e.invalid')
 
 
+def admin_route_path(title, route=None):
+    # Journeys may name their route with a leading slash for readability;
+    # normalise it so observations always match the real Core pathname.
+    return '/api/operator/v2/' + (route if route is not None else title.lower()).lstrip('/')
+
+
 def set_mode(mode_file, value):
     # The parent owns the private file's ACL/mode; rewrite its bytes without
     # platform newline translation so Windows ConPTY sees the same identity.
@@ -19,7 +25,7 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
                    for row in observations(required=True))
 
     def enter(title, route=None, status=200):
-        path = '/api/operator/v2/' + (route if route is not None else title.lower())
+        path = admin_route_path(title, route)
         baseline = reads(path, status)
         set_stage('admin open palette for ' + title)
         key(b':')

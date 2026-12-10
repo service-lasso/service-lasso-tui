@@ -45,3 +45,13 @@ The terminal adapter for forms and fleet operations uses POSIX PTYs on Linux and
 Windows selects the ordinary ConPTY adapter with explicit Python3.12 AMD64 and hash-pinned pywinpty3.0.5. Supply `--python` for that environment and `--npm-cli` for the actual npm-cli.js file. The automatic platform workflow prepares both with the shared Core privacy bootstrap. macOS and Linux run the same ordinary journeys through the POSIX adapter. See [platform setup and evidence](local-e2e-platforms.md). Source fixture tests run with `node --test scripts/local-e2e.test.mjs`.
 
 Authentication-negative identity is distinct from access denial: local loopback fallback can remain local-root. Permission/lifecycle denial is visibly BLOCKED pending a genuinely guarded OAuth fixture. Reconnect is bound to increased actual successful health/services request counts in the Core owner’s request observations, rather than a possibly coalesced redraw.
+
+## Manual diagnostic and release tools
+
+These scripts are not wired into CI. They are manual tools that run from a clean
+TUI checkout on the platform they require.
+
+- `scripts/verify-tui-features.py` drives a real TUI through the implemented feature surface with `tmux`, captures screenshots and renders a video. Run `python3 scripts/verify-tui-features.py --binary /absolute/service-lasso-tui --url http://127.0.0.1:PORT --token TOKEN --output DIR [--ffmpeg FFMPEG]`.
+- `scripts/run-pinned-release-e2e.mjs` exercises the pinned-release check, cancel and install path against a real Core checkout on Linux. Run `node scripts/run-pinned-release-e2e.mjs --core-dir /absolute/core --expected-core-revision FULL_40_HEX_SHA --output-dir DIR [--python python3] [--go go]`.
+- `scripts/verify-release-asset-conpty.mjs` (with `scripts/verify-release-asset-conpty.py` and `scripts/verify-release-asset-receipts.py`) downloads, verifies and probes a published Windows release asset against a real Core runtime on Windows ConPTY. Run `node scripts/verify-release-asset-conpty.mjs --core-root /absolute/core [--core-kind source-built|packaged]`.
+- `scripts/verify-real-core-conpty.mjs` (with `scripts/verify-real-core-conpty.py`) builds the current checkout and probes ConPTY rendering against a directly started Core on Windows. Run `node scripts/verify-real-core-conpty.mjs --core-root /absolute/core [--core-sha FULL_40_HEX_SHA]`.

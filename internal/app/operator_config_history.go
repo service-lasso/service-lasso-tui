@@ -1,6 +1,7 @@
 package app
 
 import (
+	"unicode"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -637,6 +638,9 @@ func (m *operatorModel) configRestoreKey(key tea.KeyMsg) tea.Cmd {
 		return tea.Quit
 	case "enter":
 		return m.submitConfigRestore()
+	case "ctrl+u":
+		restore.Text = ""
+		return nil
 	}
 	switch key.Type {
 	case tea.KeyBackspace, tea.KeyCtrlH:
@@ -647,8 +651,20 @@ func (m *operatorModel) configRestoreKey(key tea.KeyMsg) tea.Cmd {
 		}
 	case tea.KeyRunes:
 		if !key.Alt {
-			restore.Text += string(key.Runes)
+			restore.Text += printablePhraseRunes(key.Runes)
 		}
 	}
 	return nil
+}
+
+// printablePhraseRunes drops control runes so a terminal that reports Ctrl-U
+// or NUL as a rune cannot smuggle an invisible byte into a typed phrase.
+func printablePhraseRunes(runes []rune) string {
+	out := make([]rune, 0, len(runes))
+	for _, r := range runes {
+		if !unicode.IsControl(r) {
+			out = append(out, r)
+		}
+	}
+	return string(out)
 }

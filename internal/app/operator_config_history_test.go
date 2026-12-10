@@ -280,3 +280,19 @@ func TestOperatorConfigHistoryUnsupportedRoute(t *testing.T) {
 		t.Fatalf("404 history was not reported as unsupported: %s", model.errorText)
 	}
 }
+
+func TestPhraseEditorsDropControlRunesAndClearOnCtrlU(t *testing.T) {
+	if got := printablePhraseRunes([]rune("a\x00b\x15c\u007fd")); got != "abcd" {
+		t.Fatalf("control runes were kept: %q", got)
+	}
+	m := operatorModel{}
+	m.configHistory.Restore = &operatorConfigRestore{Text: "stale"}
+	m.configRestoreKey(tea.KeyMsg{Type: tea.KeyCtrlU})
+	if m.configHistory.Restore.Text != "" {
+		t.Fatalf("Ctrl+U did not clear the phrase: %q", m.configHistory.Restore.Text)
+	}
+	m.configRestoreKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("x\x00y")})
+	if m.configHistory.Restore.Text != "xy" {
+		t.Fatalf("NUL rune entered the phrase: %q", m.configHistory.Restore.Text)
+	}
+}

@@ -212,6 +212,10 @@ func (m *operatorModel) registerKey(key tea.KeyMsg) tea.Cmd {
 		}
 		return nil
 	}
+	if key.String() == "ctrl+u" {
+		form.Text = ""
+		return nil
+	}
 	switch key.Type {
 	case tea.KeyEnter:
 		return m.submitRegister()
@@ -223,7 +227,7 @@ func (m *operatorModel) registerKey(key tea.KeyMsg) tea.Cmd {
 		}
 	case tea.KeyRunes:
 		if !key.Alt {
-			form.Text += string(key.Runes)
+			form.Text += printablePhraseRunes(key.Runes)
 		}
 	}
 	return nil

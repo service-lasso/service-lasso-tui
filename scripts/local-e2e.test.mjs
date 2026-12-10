@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,writeFile,chmod,readFile,rm,realpath,utimes} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,chmod,readFile,rm,realpath,symlink,utimes} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
-import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command} from './run-local-e2e.mjs';
+import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command,recordAdminFixtureFailure} from './run-local-e2e.mjs';
+import {seedAdminService} from './local-e2e-admin.mjs';
 
 test('all requires v2, forms, cancellation, live parity, fleet, Admin and managed terminal journeys',()=>{
  assert.equal(suitePassed('all',[{mode:'compat',status:'passed'},{mode:'v2',status:'blocked'}]),false);
@@ -46,6 +47,43 @@ test('a missing or unparseable driver result is a closed failed stage',()=>{
   {mode:'admin',status:'failed',reason:'driver-produced-no-result',timedOut:false,exitCode:0});
 });
 
+test('Admin fixture treats the Core services directory as owned, not private',async()=>{
+  // Canonical root: Windows tmpdir() can be an 8.3 short path that realpath expands.
+  const root=await realpath(await mkdtemp(path.join(tmpdir(),'tui-e2e-admin-')));
+  try{
+    const services=path.join(root,'services');await mkdir(services,{mode:0o700});
+    const created=[];
+    const privacy={
+      verifyPrivateDirectory:()=>assert.fail('Core services directory must not be verified as private'),
+      createPrivateDirectory:async directory=>{created.push(directory);await mkdir(directory,{mode:0o700});},
+      writePrivateJsonFile:async(file,value)=>writeFile(file,JSON.stringify(value),{mode:0o600}),
+    };
+    await seedAdminService(root,privacy);
+    assert.deepEqual(created,[path.join(services,'admin-e2e')]);
+    assert.equal(JSON.parse(await readFile(path.join(services,'admin-e2e','service.json'),'utf8')).id,'admin-e2e');
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+test('Admin fixture rejects a symlinked Core services directory',{skip:process.platform==='win32'},async()=>{
+  const root=await mkdtemp(path.join(tmpdir(),'tui-e2e-admin-link-'));
+  try{
+    await mkdir(path.join(root,'target'));
+    await symlink(path.join(root,'target'),path.join(root,'services'));
+    await assert.rejects(seedAdminService(root,{
+      verifyPrivateDirectory:()=>assert.fail('verify before path admission'),
+      createPrivateDirectory:()=>assert.fail('create before path admission'),
+      writePrivateJsonFile:()=>assert.fail('write before path admission'),
+    }),/Owned fleet fixture directory required/);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+test('Admin fixture preparation failure writes private evidence and a closed stage',async()=>{
+  const root=await mkdtemp(path.join(tmpdir(),'tui-e2e-admin-failure-'));
+  try{
+    const writes=[],stages=[],error=new Error('admin preparation failed');
+    await recordAdminFixtureFailure(error,root,{writePrivateFile:async(file,body)=>{writes.push({file,body:String(body)});}},stages);
+    assert.deepEqual(writes,[{file:path.join(root,'admin-fixture.private.log'),body:error.stack}]);
+    assert.deepEqual(stages,[{stage:'admin-fixture',status:'failed',reason:'private-fixture-preparation'}]);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
 test('explicit source revision and supported suites are mandatory',()=>{
  assert.throws(()=>parseOptions([]));assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','develop']));
  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','compat']),/compat entrypoint was removed/);

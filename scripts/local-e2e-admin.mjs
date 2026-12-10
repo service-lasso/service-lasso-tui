@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createServer, request as upstreamRequest } from 'node:http';
 import path from 'node:path';
+import { ownedDirectory } from './local-e2e-fleet.mjs';
 
 const securityRoute = '/api/operator/v2/security';
 const projections = ['security', 'mcp', 'network', 'installed', 'routes'];
@@ -17,7 +18,7 @@ const ingress = Object.freeze({
 
 export async function seedAdminService(backendRoot, privacy) {
   const servicesRoot = path.join(backendRoot, 'services');
-  await privacy.verifyPrivateDirectory(servicesRoot);
+  await ownedDirectory(servicesRoot);
   const serviceRoot = path.join(servicesRoot, 'admin-e2e');
   await privacy.createPrivateDirectory(serviceRoot);
   await privacy.writePrivateJsonFile(path.join(serviceRoot, 'service.json'), {

@@ -59,6 +59,10 @@ export function noResultStage(mode,failure){
   const exitCode=Number.isInteger(failure?.exitCode)?failure.exitCode:(failure?null:0);
   return {mode,status:'failed',reason:'driver-produced-no-result',timedOut,...(exitCode===null?{}:{exitCode})};
 }
+export async function recordAdminFixtureFailure(error,output,privacyModule,stages){
+  await privacyModule.writePrivateFile(path.join(output,'admin-fixture.private.log'),String(error.stack??error));
+  stages.push({stage:'admin-fixture',status:'failed',reason:'private-fixture-preparation'});
+}
 export function suitePassed(suite,results){return Object.hasOwn(suiteModes,suite) && suiteModes[suite].every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
 function digest(bytes){return createHash('sha256').update(bytes).digest('hex');}
 export function assertSourceReceipt(receipt,revision){
@@ -282,10 +286,15 @@ export async function run(options){
         if (mode === 'admin') {
           adminIdentity = path.join(output, 'admin-identity.private.txt');
           modeConnection = path.join(output, 'admin-connection.private.json');
-          await privacyModule.writePrivateFile(adminIdentity, 'owner');
-          await seedAdminService(backendOutput, privacyModule);
-          adminRelay = await startAdminRelay(connection, adminIdentity);
-          await privacyModule.writePrivateJsonFile(modeConnection, { ...connection, url: adminRelay.url });
+          try {
+            await privacyModule.writePrivateFile(adminIdentity, 'owner');
+            await seedAdminService(backendOutput, privacyModule);
+            adminRelay = await startAdminRelay(connection, adminIdentity);
+            await privacyModule.writePrivateJsonFile(modeConnection, { ...connection, url: adminRelay.url });
+          } catch (error) {
+            await recordAdminFixtureFailure(error, output, privacyModule, stages);
+            throw error;
+          }
         }
         if (mode === 'fleet') {
           try { fleetFixture = await seedOperatorFleet(backendOutput, connection, privacyModule); }

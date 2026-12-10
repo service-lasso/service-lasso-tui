@@ -571,6 +571,23 @@ def main():
             wait(lambda: reads('/runtime/availability', required=True) > before)
             redraw_with('> ' + label + ' · available')
 
+        def select_fleet_row(index, label):
+            # A settled fleet operation refreshes the availability projection,
+            # which can reset the selected row after navigation keys were
+            # already sent. Clear the panel, re-navigate and prove the
+            # selection in a complete frame before previewing.
+            key(b'x')
+            for attempt in range(3):
+                key(b'\x1b[H')
+                for _ in range(index):
+                    key(b'\x1b[B')
+                try:
+                    redraw_with('> ' + label, seconds=TEXT_SECONDS)
+                    return
+                except RuntimeError:
+                    if attempt == 2:
+                        raise
+
         def settled(action, expected, scope, offset):
             pattern = r'Operation ([A-Za-z0-9_-]+)\s+' + re.escape(action) + r' (succeeded|failed|skipped|cancelled|unknown_after_crash)/'
             wait(lambda: re.search(pattern, frame(offset)) is not None, 30)
@@ -624,9 +641,7 @@ def main():
 
         stage = 'fleet autostart'
         startup_before = get_document('/api/runtime/settings/startup')['startup']['autostart']
-        for _ in range(3):
-            key(b'\x1b[B')
-        redraw_with('Automatic startup:')
+        select_fleet_row(3, 'Automatic startup: ' + ('on' if startup_before else 'off'))
         phrase = open_preview('runtime_set_autostart')
         offset = len(decoded)
         confirm(phrase)
@@ -635,11 +650,7 @@ def main():
         startup_toggled = get_document('/api/runtime/settings/startup')['startup']['autostart']
         if startup_toggled == startup_before:
             raise RuntimeError('Autostart toggle did not change the persisted startup setting')
-        redraw_with('Automatic startup: ' + ('on' if startup_toggled else 'off'))
-        key(b'x')
-        key(b'\x1b[H')
-        for _ in range(3):
-            key(b'\x1b[B')
+        select_fleet_row(3, 'Automatic startup: ' + ('on' if startup_toggled else 'off'))
         phrase = open_preview('runtime_set_autostart')
         offset = len(decoded)
         confirm(phrase)
@@ -652,10 +663,7 @@ def main():
                        'freshStartupReadback': True, 'oneExecuteEach': True})
 
         stage = 'fleet reload'
-        key(b'x')
-        key(b'\x1b[H')
-        for _ in range(2):
-            key(b'\x1b[B')
+        select_fleet_row(2, 'Reload runtime')
         phrase = open_preview('runtime_reload')
         offset = len(decoded)
         confirm(phrase)

@@ -90,6 +90,12 @@ func operatorReadCapability(journey string) string {
 		return "read_security"
 	case "mcp":
 		return "read_mcp"
+	case "network":
+		return "read_network"
+	case "installed":
+		return "read_installed"
+	case "routes":
+		return "read_routes"
 	}
 	return ""
 }

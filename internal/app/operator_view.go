@@ -308,6 +308,12 @@ func (m operatorModel) rowLines() []string {
 		rows = append(rows, operatorSecurityRows(m.security.Rows)...)
 	case "mcp":
 		rows = append(rows, operatorMcpRows(m.mcp.Rows)...)
+	case "network":
+		rows = append(rows, operatorNetworkRows(m.network.Rows)...)
+	case "installed":
+		rows = append(rows, operatorInstalledRows(m.installed.Rows)...)
+	case "routes":
+		rows = append(rows, operatorRoutesRows(m.routes.Rows)...)
 	}
 	return rows
 }

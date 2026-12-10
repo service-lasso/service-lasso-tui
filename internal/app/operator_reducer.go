@@ -10,10 +10,10 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp"}
+var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes"}
 
 func operatorJourneyNeedsService(journey string) bool {
-	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && journey != "security" && journey != "mcp"
+	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && journey != "security" && journey != "mcp" && journey != "network" && journey != "installed" && journey != "routes"
 }
 
 // Direct Stack navigation goes through the same selected observation and
@@ -855,6 +855,12 @@ func (m *operatorModel) markPageStale() {
 		m.security.Stale = true
 	case "mcp":
 		m.mcp.Stale = true
+	case "network":
+		m.network.Stale = true
+	case "installed":
+		m.installed.Stale = true
+	case "routes":
+		m.routes.Stale = true
 	}
 }
 func (m *operatorModel) expirePages(now time.Time) {
@@ -869,6 +875,9 @@ func (m *operatorModel) expirePages(now time.Time) {
 	m.logs.expire(now)
 	m.security.expire(now)
 	m.mcp.expire(now)
+	m.network.expire(now)
+	m.installed.expire(now)
+	m.routes.expire(now)
 	m.recoveryHistory.expire(now)
 	if operatorSnapshotExpired(m.graph.Expiry, now) {
 		m.graph.Stale = true
@@ -930,6 +939,18 @@ func (m operatorModel) nextCursor() *string {
 	case "mcp":
 		if !m.mcp.Stale {
 			return m.mcp.Next
+		}
+	case "network":
+		if !m.network.Stale {
+			return m.network.Next
+		}
+	case "installed":
+		if !m.installed.Stale {
+			return m.installed.Next
+		}
+	case "routes":
+		if !m.routes.Stale {
+			return m.routes.Next
 		}
 	}
 	return nil

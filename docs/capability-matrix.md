@@ -17,6 +17,7 @@ non-v2 operator routes are pinned-release check/install.
 | Service start/stop/restart/reload | Lifecycle `Enter`/`e`; `L` preselects Reload; typed confirmation | `/services/{id}/lifecycle-availability`, `/services/{id}/preview`, `/services/{id}/execute` | `lifecycle` (start/reload/stop); restart unit only |
 | Service remove (retain data) | `d` Removal; typed confirmation; requires stopped, unprotected service without dependents | `/services/{id}/removal-form`, `/services/{id}/preview`, `/services/{id}/execute` | `removal` (decline, confirm, Windows `platform_unsupported`) |
 | Config edit/apply | Config `Enter`/`e`; typed field/catalog editing; `Enter` previews, typed confirmation applies | `/services/{id}/config-form`, `/services/{id}/config-preview`, `/services/{id}/execute` | `config` (read); apply unit only — **Core gap:** current Core develop does not serve this v2 mutation (no runnable path), so the TUI shows it unavailable |
+| Config backups, diff and restore | Config `h` History sub-tab; `Enter` bounded redacted diff; `r` guarded restore with typed phrase and one durable execute | `/services/{id}/config/backups`, `.../backups/{revision}/diff`, `.../config/drift`, `.../backups/{revision}/restore/{preview,execute}` | `config-history` (forms driver, `config-history`) |
 | Setup steps | Setup `Enter`/`e`; `Ctrl+F` force, `Alt+M` include manual; typed confirmation | `/services/{id}/setup-form`, `/services/{id}/preview`, `/services/{id}/execute` | `setup` |
 | Declared actions | Actions `Enter`/`e`; `Alt+PgUp`/`Alt+PgDn` inspect declaration; typed confirmation | `/services/{id}/action-form`, `/services/{id}/preview`, `/services/{id}/execute` | `declared_actions` (read); execution unit only — **Core gap:** current Core develop does not serve this v2 mutation (no runnable path), so the TUI shows it unavailable |
 | Updates check/download/install | Updates rows `Enter`/`e`; typed confirmation | `/services/{id}/update-form`, `/services/{id}/preview`, `/services/{id}/execute` | `updates` (read), `cancel` (update_download); check/install unit only |
@@ -36,8 +37,6 @@ non-v2 operator routes are pinned-release check/install.
 ## Not in the TUI (by design or pending)
 
 
-- **Config backups, diff and restore.** These await Core v2 routes
-  (service-lasso#2120, service-lasso#2122 and service-lasso#2123).
 - **Import service.** There is no service import flow.
 - **Backups and restore.** No generic backup/restore view or action exists.
 - **Secrets writes.** The Secrets Broker is read-only; it never writes a secret

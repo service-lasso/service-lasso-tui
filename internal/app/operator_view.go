@@ -244,7 +244,9 @@ func (m operatorModel) rowLines() []string {
 			rows = append(rows, "revision: "+revision, operatorReason(m.meta.Availability))
 		}
 	case "config":
-		if m.config != nil {
+		if m.configTab == 1 {
+			rows = append(rows, m.configHistoryRows()...)
+		} else if m.config != nil {
 			for _, f := range m.config.Fields {
 				rows = append(rows, f.Selector+operatorConfigValue(f)+" ["+f.Type+"] "+operatorReason(f.Availability)+fmt.Sprintf(" readonly=%t", f.Readonly))
 			}
@@ -359,6 +361,9 @@ func (m operatorModel) formStatus() (string, bool) {
 			availability = &m.lifecycle.Availability
 		}
 	case "config":
+		if m.configTab == 1 {
+			return "", false
+		}
 		if m.config != nil {
 			availability = &m.config.Availability
 		}
@@ -464,6 +469,13 @@ func (m operatorModel) View() string {
 			}
 		}
 		lines = append(lines, status)
+	}
+	if m.journey == "config" {
+		tabs := "Config tabs: [Form] History (h)"
+		if m.configTab == 1 {
+			tabs = "Config tabs: Form [History] (h)"
+		}
+		lines = append(lines, tabs)
 	}
 	if m.errorText != "" {
 		errorLine = len(lines)
@@ -648,6 +660,13 @@ func (m operatorModel) View() string {
 		lines = append(lines, "Alt+PgUp/PgDn inspect declared schema and reference labels (read-only)")
 	}
 	footer := "←/→ view  ↑/↓ select  Enter/e edit  r refresh  n next"
+	if m.journey == "config" {
+		if m.configTab == 1 {
+			footer += "  h form  Enter diff  r restore/refresh  n next"
+		} else {
+			footer += "  h history"
+		}
+	}
 	editingDraft := !m.draft.Sent && !m.draft.Retired && (m.draft.Dirty || m.draft.Preview != nil)
 	if m.operation != nil && !m.mutationBlocked() && !editingDraft && m.logSearchDraft == nil && !m.declaredReadReview {
 		if m.canReviewCancellation() {

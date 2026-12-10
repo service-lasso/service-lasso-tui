@@ -107,6 +107,16 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		receivedErr = msg.Err
 	case operatorCatalogReloaded:
 		receivedErr = msg.Err
+	case operatorConfigHistoryLoaded:
+		receivedErr = msg.Err
+	case operatorConfigDiffLoaded:
+		receivedErr = msg.Err
+	case operatorConfigRestorePrepared:
+		receivedErr = msg.Err
+	case operatorConfigRestoreSubmitted:
+		receivedErr = msg.Err
+	case operatorConfigReloaded:
+		receivedErr = msg.Err
 	case operatorRegisterPrepared:
 		receivedErr = msg.Err
 	case operatorRegisterSubmitted:
@@ -288,6 +298,16 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.acceptCatalogSubmitted(msg)
 	case operatorCatalogReloaded:
 		m.acceptCatalogReloaded(msg)
+	case operatorConfigHistoryLoaded:
+		m.acceptConfigHistoryLoaded(msg)
+	case operatorConfigDiffLoaded:
+		m.acceptConfigDiffLoaded(msg)
+	case operatorConfigRestorePrepared:
+		m.acceptConfigRestorePrepared(msg)
+	case operatorConfigRestoreSubmitted:
+		return m, m.acceptConfigRestoreSubmitted(msg)
+	case operatorConfigReloaded:
+		m.acceptConfigReloaded(msg)
 	case operatorRegisterPrepared:
 		m.acceptRegisterPrepared(msg)
 	case operatorRegisterSubmitted:
@@ -538,12 +558,19 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.catalogInstallOperationID = ""
 			catalogReload = m.reloadCatalogInstall()
 		}
+		var configReload tea.Cmd
+		if m.configHistory.OperationID != "" && msg.Readback.Operation.OperationID == m.configHistory.OperationID && msg.Readback.Operation.CanClear() {
+			m.configHistory.OperationID = ""
+			if m.journey == "config" {
+				configReload = m.reloadConfigHistory()
+			}
+		}
 		if m.registerOperationID != "" && msg.Readback.Operation.OperationID == m.registerOperationID && msg.Readback.Operation.CanClear() {
 			m.registerOperationID = ""
 			registerReload = m.reloadRegister()
 		}
 		next := m.nextPollTick()
-		return m, tea.Batch(refresh, catalogReload, registerReload, next)
+		return m, tea.Batch(refresh, catalogReload, registerReload, configReload, next)
 	case operatorTerminalEvent:
 		command := m.acceptTerminalEvent(msg)
 		return m, command
@@ -674,6 +701,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				return m, tea.Quit
 			}
 			return m, nil
+		}
+		if cmd, handled := m.configHistoryKey(msg); handled {
+			return m, cmd
 		}
 		switch msg.String() {
 		case " ":
@@ -937,7 +967,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 		case "e":
-			if m.focus == 1 {
+			if m.focus == 1 && !(m.journey == "config" && m.configTab == 1) {
 				cmd := m.beginEdit()
 				return m, cmd
 			}

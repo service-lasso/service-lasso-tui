@@ -10,10 +10,10 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security"}
+var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp"}
 
 func operatorJourneyNeedsService(journey string) bool {
-	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && journey != "security"
+	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && journey != "security" && journey != "mcp"
 }
 
 // Direct Stack navigation goes through the same selected observation and
@@ -853,6 +853,8 @@ func (m *operatorModel) markPageStale() {
 		m.logs.Stale = true
 	case "security":
 		m.security.Stale = true
+	case "mcp":
+		m.mcp.Stale = true
 	}
 }
 func (m *operatorModel) expirePages(now time.Time) {
@@ -866,6 +868,7 @@ func (m *operatorModel) expirePages(now time.Time) {
 	m.audit.expire(now)
 	m.logs.expire(now)
 	m.security.expire(now)
+	m.mcp.expire(now)
 	m.recoveryHistory.expire(now)
 	if operatorSnapshotExpired(m.graph.Expiry, now) {
 		m.graph.Stale = true
@@ -923,6 +926,10 @@ func (m operatorModel) nextCursor() *string {
 	case "security":
 		if !m.security.Stale {
 			return m.security.Next
+		}
+	case "mcp":
+		if !m.mcp.Stale {
+			return m.mcp.Next
 		}
 	}
 	return nil

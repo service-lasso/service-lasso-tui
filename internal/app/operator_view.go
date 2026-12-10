@@ -306,6 +306,8 @@ func (m operatorModel) rowLines() []string {
 		}
 	case "security":
 		rows = append(rows, operatorSecurityRows(m.security.Rows)...)
+	case "mcp":
+		rows = append(rows, operatorMcpRows(m.mcp.Rows)...)
 	}
 	return rows
 }

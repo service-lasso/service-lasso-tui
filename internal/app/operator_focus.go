@@ -88,6 +88,8 @@ func operatorReadCapability(journey string) string {
 		return "service_meta_read"
 	case "security":
 		return "read_security"
+	case "mcp":
+		return "read_mcp"
 	}
 	return ""
 }

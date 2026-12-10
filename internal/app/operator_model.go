@@ -155,6 +155,7 @@ type operatorModel struct {
 	audit                                     operatorPageState[api.OperatorAuditRow]
 	logs                                      operatorPageState[api.OperatorLogRow]
 	security                                  operatorPageState[api.OperatorSecurityRow]
+	mcp                                       operatorPageState[api.OperatorMcpRow]
 	detail                                    *api.OperatorDetail
 	metadata                                  map[operatorMetaKey]operatorMetaObservation
 	metadataCurrent                           map[string]operatorMetaObservation
@@ -372,6 +373,8 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 			data, err = client.OperatorRemovalForm(ctx, ticket.Service)
 		case "security":
 			data, err = client.OperatorSecurity(ctx, savedCursor)
+		case "mcp":
+			data, err = client.OperatorMcp(ctx, savedCursor)
 		default:
 			err = &api.OperatorPublicError{Code: "unsupported_capability"}
 		}
@@ -438,6 +441,8 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		return m.logs.append(value, msg.Cursor, func(r api.OperatorLogRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorSecurityRow]:
 		return m.security.append(value, msg.Cursor, func(r api.OperatorSecurityRow) string { return r.RowID })
+	case api.OperatorPage[api.OperatorMcpRow]:
+		return m.mcp.append(value, msg.Cursor, func(r api.OperatorMcpRow) string { return r.RowID })
 	case api.OperatorDetail:
 		m.detail = &value
 	case api.OperatorMeta:

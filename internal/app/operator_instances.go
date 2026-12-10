@@ -122,6 +122,7 @@ func (m *operatorModel) selectInstance() tea.Cmd {
 // selected in-memory target. The matching configured profile's own credential is
 // used by the connection manager and never copied into screen state.
 func (m *operatorModel) applySessionConnection(client *api.Client, name string) tea.Cmd {
+	m.stopLogFollow()
 	m.invalidate()
 	m.epoch++
 	m.terminalRefreshID = ""

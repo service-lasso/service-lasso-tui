@@ -740,7 +740,7 @@ def main():
         seed_instances([(distinct_id, shipped['relay2']['url']),
                         (ambiguous_id, shipped['relay3']['url'])])
         stage = 'shipped instances read'
-        journey(28, '/instances', distinct_id)
+        journey(29, '/instances', distinct_id)
         rows = get_document('/api/operator/v2/instances?limit=25')['data']['rows']
         distinct_index = next(index for index, row in enumerate(rows) if row['id'] == distinct_id)
         ambiguous_index = next(index for index, row in enumerate(rows) if row['id'] == ambiguous_id)

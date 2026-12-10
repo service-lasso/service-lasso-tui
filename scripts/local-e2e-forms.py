@@ -768,9 +768,12 @@ def main():
             command = [str(args.binary.resolve()), '--api', connection['url']]
             if theme:
                 command.extend(['--theme', theme])
+            import fcntl
             import pty
+            import termios
             master, slave = pty.openpty()
             try:
+                fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 32, 120, 0, 0))
                 child = subprocess.Popen(command, env=theme_env, stdin=slave, stdout=slave, stderr=slave)
             finally:
                 os.close(slave)

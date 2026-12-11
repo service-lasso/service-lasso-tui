@@ -119,8 +119,9 @@ def run_register_journey(*, send, mark, since, wait_for, operator_http, observed
         registered[0], body = operator_http('GET', '/api/services/' + service_id)
         return registered[0] == 200 and isinstance(body, dict) and body.get('service', {}).get('id') == service_id
     wait_for(visible, 20, 'register-service-visible')
-    if execute_posts() != 1:
-        raise RuntimeError('registration was not submitted exactly once')
+    # The observation file is rewritten while Core serves requests; a torn read
+    # parses as no rows, so re-read until the settled count is observed.
+    wait_for(lambda: execute_posts() == 1, 5, 'register-single-execute')
     checks.append({'journey': 'register', 'availabilityRendered': True, 'allowlistCount': len(allowlist),
                    'malformedRefused': True, 'coreRefusalStatus': refusal, 'declinedWithoutExecute': True,
                    'confirmedOperationReadback': True, 'executePosts': 1, 'registeredServiceId': service_id,

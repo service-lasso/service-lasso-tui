@@ -52,6 +52,12 @@ func (m operatorModel) operatorLogsView() string {
 			status += " · retained logs"
 		}
 	}
+	if m.followLogs {
+		status += " · following"
+	}
+	if m.logsNotice != "" {
+		status += " · " + operatorText(m.logsNotice)
+	}
 	lines := []string{
 		m.operatorConnectionHeader(width),
 		operatorRender(operatorBandStyle.Bold(true), padLine(" Logs · "+operatorText(m.service), width)),
@@ -112,7 +118,7 @@ func (m operatorModel) operatorLogsView() string {
 		}
 		lines = append(lines, operatorRender(style, padLine(line, width)))
 	}
-	lines = append(lines, padLine(stackKeycaps(width, [][2]string{{"↑↓", "Select"}, {"f", "Stream"}, {"/", "Search"}, {"r", "Refresh"}, {"n", "Next"}, {"?", "Help"}, {"q", "Quit"}}), width))
+	lines = append(lines, padLine(stackKeycaps(width, [][2]string{{"↑↓", "Select"}, {"f", "Stream"}, {"/", "Search"}, {"r", "Refresh"}, {"n", "Next"}, {"w", "Follow"}, {"?", "Help"}, {"q", "Quit"}}), width))
 	lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" Tab Views · ←/→ Change view · g Stack", width)))
 	for index, line := range lines {
 		lines[index] = operatorRender(operatorCanvasStyle, strings.Repeat(" ", gutter)) + line + operatorRender(operatorCanvasStyle, strings.Repeat(" ", gutter))

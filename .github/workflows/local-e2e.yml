@@ -11,9 +11,34 @@ on:
         description: Run only Windows for consecutive ConPTY stability evidence
         type: boolean
         default: false
+  schedule:
+    - cron: '30 16 * * *'
 env:
-  CORE_REVISION: ${{ inputs.core_revision || '44a169cad795969e1e0256f9f25ce927bae9c6de' }}
+  CORE_REVISION: ${{ inputs.core_revision || 'afc1cce4787daf2dd13ae8c85deb2b1d1867e539' }}
 jobs:
+  resolve-core:
+    runs-on: ubuntu-latest
+    outputs:
+      core_revision: ${{ steps.resolve.outputs.core_revision }}
+    steps:
+      - name: Resolve the exact Core revision
+        id: resolve
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CONFIGURED_CORE_REVISION: ${{ env.CORE_REVISION }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            revision="$(git ls-remote https://github.com/service-lasso/service-lasso refs/heads/develop | awk '{print $1}')"
+          else
+            revision="$CONFIGURED_CORE_REVISION"
+          fi
+          if ! printf '%s' "$revision" | grep -Eq '^[a-f0-9]{40}$'; then
+            echo 'Exact Core revision required' >&2
+            exit 1
+          fi
+          printf 'core_revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
   source-contracts:
     runs-on: ubuntu-latest
     steps:
@@ -28,6 +53,7 @@ jobs:
       - run: node --test --test-timeout=20000 scripts/local-e2e.test.mjs scripts/local-e2e-lifecycle.test.mjs scripts/local-e2e-forms.test.mjs
       - run: python3 -B scripts/local-e2e-conpty.test.py
   real-core-operator:
+    needs: resolve-core
     name: ${{ matrix.name }} ordinary operator E2E
     strategy:
       fail-fast: false
@@ -35,6 +61,8 @@ jobs:
         include: ${{ fromJSON(inputs.windows_only && '[{"name":"Windows ConPTY","os":"windows-latest"}]' || '[{"name":"Linux","os":"ubuntu-latest"},{"name":"Windows ConPTY","os":"windows-latest"},{"name":"macOS","os":"macos-latest"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    env:
+      CORE_REVISION: ${{ needs.resolve-core.outputs.core_revision }}
     defaults:
       run:
         shell: pwsh

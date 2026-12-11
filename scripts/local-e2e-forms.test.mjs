@@ -24,17 +24,22 @@ test('form fixture is declared only in an owned root and prepared by canonical C
     const result = await seedOperatorForms(root, {url: `http://127.0.0.1:${server.address().port}`, token: 'controlled-fixture'}, privacy);
     const manifest = JSON.parse(await readFile(path.join(root, 'services', result.serviceId, 'service.json')));
     assert.equal(manifest.id, 'operator-e2e');
-    assert.deepEqual(created,[path.join(root,'services','operator-e2e'),path.join(root,'services','operator-empty'),path.join(root,'services','operator-removal')]);
+    assert.deepEqual(created,[path.join(root,'services','operator-e2e'),path.join(root,'services','operator-empty'),path.join(root,'services','operator-removal'),path.join(root,'services','operator-logs')]);
     assert.equal(manifest.setup.steps['write-marker'].executable, process.execPath);
     assert.equal(manifest.actions.reload.requiredState, 'running');
     assert.equal(manifest.actions.reload.requiresConfirmation, true);
     assert.equal(manifest.updates.enabled, false);
     const removal = JSON.parse(await readFile(path.join(root, 'services', 'operator-removal', 'service.json')));
     assert.equal(removal.id, 'operator-removal');
+    const logs = JSON.parse(await readFile(path.join(root, 'services', 'operator-logs', 'service.json')));
+    assert.equal(logs.id, 'operator-logs');
+    assert.equal(logs.executable, process.execPath);
+    assert.ok(logs.args[0] === '-e' && logs.args[1].includes('logs-search-target'));
     assert.deepEqual(requests.map(row => [row.method, row.path]), [
       ['POST', '/api/services/operator-e2e/install'], ['POST', '/api/services/operator-e2e/config'],
       ['POST', '/api/services/operator-removal/install'], ['POST', '/api/services/operator-removal/config'],
       ['POST', '/api/services/operator-removal/start'], ['POST', '/api/services/operator-removal/stop'],
+      ['POST', '/api/services/operator-logs/install'], ['POST', '/api/services/operator-logs/config'],
     ]);
     assert.ok(requests.every(row => row.token === 'controlled-fixture'));
     await assert.rejects(readFile(result.marker), {code: 'ENOENT'});

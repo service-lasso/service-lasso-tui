@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
@@ -25,12 +26,21 @@ func operatorInstancesRows(rows []api.OperatorInstanceRow, connections connectio
 	return lines
 }
 
+const operatorInstanceAmbiguousReason = "more than one connection profile names this instance"
+
 func operatorInstanceEndpoint(row api.OperatorInstanceRow, connections connectionManager) string {
 	if row.BaseURL == nil {
 		return " · not selectable: no unambiguous loopback endpoint"
 	}
-	if !operatorInstanceConfigured(connections, *row.BaseURL) {
+	name, matches := operatorInstanceProfile(connections, *row.BaseURL)
+	if name == "" {
+		if len(matches) > 1 {
+			return " · not selectable: " + operatorInstanceAmbiguousReason + " (" + operatorSafeProfileNames(matches) + "); press p to choose one"
+		}
 		return " · not selectable: " + operatorInstanceNoProfileReason
+	}
+	if name != "?" {
+		return " · " + *row.BaseURL + " · profile " + operatorSafeProfileNames([]string{name})
 	}
 	return " · " + *row.BaseURL
 }
@@ -39,9 +49,35 @@ type operatorInstanceConfigurer interface {
 	HasInstanceProfile(string) bool
 }
 
+type operatorInstanceMatcher interface {
+	InstanceProfileMatch(string) (string, []string)
+}
+
+// operatorInstanceProfile returns the profile name a switch would use, or ""
+// with the ambiguous candidates. Connection managers that only report a
+// boolean yield "?" for a usable but unnamed match.
+func operatorInstanceProfile(connections connectionManager, baseURL string) (string, []string) {
+	if matcher, ok := connections.(operatorInstanceMatcher); ok {
+		return matcher.InstanceProfileMatch(baseURL)
+	}
+	if configurer, ok := connections.(operatorInstanceConfigurer); ok && configurer.HasInstanceProfile(baseURL) {
+		return "?", nil
+	}
+	return "", nil
+}
+
 func operatorInstanceConfigured(connections connectionManager, baseURL string) bool {
-	configurer, ok := connections.(operatorInstanceConfigurer)
-	return ok && configurer.HasInstanceProfile(baseURL)
+	name, _ := operatorInstanceProfile(connections, baseURL)
+	return name != ""
+}
+
+// Profile names are operator metadata; escape them before rendering.
+func operatorSafeProfileNames(names []string) string {
+	safe := make([]string, 0, len(names))
+	for _, name := range names {
+		safe = append(safe, operatorText(name))
+	}
+	return strings.Join(safe, ", ")
 }
 
 func operatorInstancesReadFailure(err error) (notice string, clearSnapshot bool) {
@@ -97,7 +133,11 @@ func (m *operatorModel) selectInstance() tea.Cmd {
 		m.warning = "This instance has no selectable loopback endpoint. Its status remains informational."
 		return nil
 	}
-	if !operatorInstanceConfigured(m.connections, *row.BaseURL) {
+	if name, matches := operatorInstanceProfile(m.connections, *row.BaseURL); name == "" {
+		if len(matches) > 1 {
+			m.warning = "Instance not selectable: " + operatorInstanceAmbiguousReason + " (" + operatorSafeProfileNames(matches) + "). Press p to choose the profile you intend."
+			return nil
+		}
 		m.warning = "Instance not selectable: " + operatorInstanceNoProfileReason + "."
 		return nil
 	}
@@ -122,6 +162,7 @@ func (m *operatorModel) selectInstance() tea.Cmd {
 // selected in-memory target. The matching configured profile's own credential is
 // used by the connection manager and never copied into screen state.
 func (m *operatorModel) applySessionConnection(client *api.Client, name string) tea.Cmd {
+	m.stopLogFollow()
 	m.invalidate()
 	m.epoch++
 	m.terminalRefreshID = ""

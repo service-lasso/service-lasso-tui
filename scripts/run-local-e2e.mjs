@@ -4,6 +4,7 @@ import {seedOperatorFleet, stopOwnedFleet} from './local-e2e-fleet.mjs';
 // Ordinary source/backend E2E. Never a native profile or publication receipt.
 import {spawn,spawnSync} from 'node:child_process';
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
+import {statSync} from 'node:fs';
 import {mkdtemp, mkdir, readFile, writeFile, stat, lstat, realpath, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -17,17 +18,24 @@ import {seedAdminService, startAdminRelay} from './local-e2e-admin.mjs';
 
 const suiteModes = {
   v2: ['v2'],
+  shipped: ['shipped'],
   terminal: ['terminal'],
   admin: ['admin'],
-  all: ['v2', 'forms', 'cancel', 'parity', 'fleet', 'admin', 'terminal'],
+  all: ['v2', 'forms', 'shipped', 'cancel', 'parity', 'fleet', 'admin', 'terminal'],
 };
 
 export function parseOptions(argv) {
   const options={};
-  const names=new Set(['core-dir','expected-core-revision','core-fixture-helper','output-dir','go','suite','python','npm-cli']);
+  const names=new Set(['core-dir','expected-core-revision','core-fixture-helper','output-dir','go','suite','python','npm-cli','tui-binary']);
   for(let i=0;i<argv.length;i+=2){const name=argv[i]?.replace(/^--/,'');if(!names.has(name)||!argv[i+1]||Object.hasOwn(options,name))throw new Error('invalid E2E arguments');options[name]=argv[i+1];}
   options.suite??='all';
   if(!options['core-dir']||!/^[a-f0-9]{40}$/.test(options['expected-core-revision']??'')||!Object.hasOwn(suiteModes,options.suite))throw new Error('explicit Core checkout/revision and supported v2, admin, terminal or all suite required; compat entrypoint was removed');
+  if(options['tui-binary']!==undefined){
+    if(!path.isAbsolute(options['tui-binary']))throw new Error('--tui-binary must be an absolute path');
+    let info;try{info=statSync(options['tui-binary']);}catch{throw new Error('--tui-binary must name an existing file');}
+    if(!info.isFile())throw new Error('--tui-binary must name a regular file');
+    if(process.platform!=='win32'&&(info.mode&0o111)===0)throw new Error('--tui-binary must be executable');
+  }
   return options;
 }
 export async function validateConnection(file,verifyPrivacy) {
@@ -40,7 +48,7 @@ export async function validateConnection(file,verifyPrivacy) {
 }
 const terminalModeTimeoutMs = 120_000;
 const terminalAdminTimeoutMs = 300_000;
-const terminalFleetTimeoutMs = 60_000;
+const terminalFleetTimeoutMs = 120_000; // fleet now also covers autostart and reload
 const backendFixtureAllowanceMs = 60_000;
 const coreFixtureMaxLeaseMs = 600_000;
 export function modeTimeout(mode) {
@@ -64,6 +72,18 @@ export async function recordAdminFixtureFailure(error,output,privacyModule,stage
   stages.push({stage:'admin-fixture',status:'failed',reason:'private-fixture-preparation'});
 }
 export function suitePassed(suite,results){return Object.hasOwn(suiteModes,suite) && suiteModes[suite].every(mode=>results.some(row=>row.mode===mode&&row.status==='passed'));}
+// A journey can be unsupported by the selected Core contract or fixture. It is
+// reported as its own blocked stage with the driver's closed reason; it never
+// upgrades the journey to passed and never fails a mode that completed its
+// supported checks.
+export function blockedJourneyStages(result){
+ const seen=new Map();
+ for(const row of Array.isArray(result?.checks)?result.checks:[]){
+  if(!row||row.blocked!==true||typeof row.journey!=='string'||!row.journey||seen.has(row.journey))continue;
+  seen.set(row.journey,{stage:'journey-'+row.journey,status:'blocked',reason:typeof row.reason==='string'&&row.reason?row.reason:'unsupported'});
+ }
+ return [...seen.values()];
+}
 function digest(bytes){return createHash('sha256').update(bytes).digest('hex');}
 export function assertSourceReceipt(receipt,revision){
  const hex=x=>/^[a-f0-9]{64}$/.test(x??'');
@@ -230,10 +250,22 @@ export async function run(options){
     npmCLI=await resolveNpmCLI(options['npm-cli']);toolIdentity=await selectedTools(npmCLI);summary.tools={nodeSHA256:toolIdentity.nodeSHA256,npmCLISHA256:toolIdentity.npmCLI.sha256,npmVersion:toolIdentity.npmCLI.packageVersion};
     const revision=(await runCommand(['git','rev-parse','HEAD'],{cwd:repo,env,log:path.join(output,'revision.private.log')})).trim();
     if((await runCommand(['git','status','--porcelain'],{cwd:repo,env,log:path.join(output,'status.private.log')})).trim())throw new Error('clean TUI checkout required');
-    const goVersion=(await readFile(path.join(repo,'go.mod'),'utf8')).match(/^go (\d+\.\d+\.\d+)\s*$/m)?.[1];if(!goVersion)throw new Error('go.mod Go version required');const version=(await runCommand([go,'version'],{cwd:repo,env,log:path.join(output,'go-version.private.log')})).trim();if(!version.startsWith(`go version go${goVersion} `))throw new Error(`Go${goVersion} (go.mod) required`);
-    const binary=path.join(output,process.platform==='win32'?'service-lasso-tui.exe':'service-lasso-tui');await runCommand([go,'build','-mod=readonly','-buildvcs=true','-o',binary,'./cmd/service-lasso-tui'],{cwd:repo,env,log:path.join(output,'build.private.log')});
-    const metadata=await runCommand([go,'version','-m',binary],{cwd:repo,env,log:path.join(output,'build-metadata.private.log')});if(!metadata.includes(`vcs.revision=${revision}`)||!metadata.includes('vcs.modified=false'))throw new Error('source provenance mismatch');
-    summary.tuiRevision=revision;summary.tuiArtifactSHA256=digest(await readFile(binary));stages.push({stage:'source-build',status:'passed'});
+    let binary;
+    if(options['tui-binary']!==undefined){
+      binary=await realpath(path.resolve(options['tui-binary']));
+      const info=await stat(binary);if(!info.isFile())throw new Error('--tui-binary must name a regular file');
+      if(process.platform!=='win32'&&(info.mode&0o111)===0)throw new Error('--tui-binary must be executable');
+      summary.tuiBinaryVersion=(await runCommand([binary,'--version'],{cwd:repo,env,log:path.join(output,'tui-binary-version.private.log')})).trim();
+      const binaryMetadata=await runCommand([go,'version','-m',binary],{cwd:repo,env,log:path.join(output,'build-metadata.private.log')});if(!binaryMetadata.includes(`vcs.revision=${revision}`))throw new Error('release binary provenance mismatch');
+      summary.tuiRevision=revision;
+      summary.tuiArtifactSHA256=digest(await readFile(binary));
+      stages.push({stage:'release-binary',status:'passed'});
+    }else{
+      const goVersion=(await readFile(path.join(repo,'go.mod'),'utf8')).match(/^go (\d+\.\d+\.\d+)\s*$/m)?.[1];if(!goVersion)throw new Error('go.mod Go version required');const version=(await runCommand([go,'version'],{cwd:repo,env,log:path.join(output,'go-version.private.log')})).trim();if(!version.startsWith(`go version go${goVersion} `))throw new Error(`Go${goVersion} (go.mod) required`);
+      binary=path.join(output,process.platform==='win32'?'service-lasso-tui.exe':'service-lasso-tui');await runCommand([go,'build','-mod=readonly','-buildvcs=true','-o',binary,'./cmd/service-lasso-tui'],{cwd:repo,env,log:path.join(output,'build.private.log')});
+      const metadata=await runCommand([go,'version','-m',binary],{cwd:repo,env,log:path.join(output,'build-metadata.private.log')});if(!metadata.includes(`vcs.revision=${revision}`)||!metadata.includes('vcs.modified=false'))throw new Error('source provenance mismatch');
+      summary.tuiRevision=revision;summary.tuiArtifactSHA256=digest(await readFile(binary));stages.push({stage:'source-build',status:'passed'});
+    }
     if (suiteModes[options.suite].includes('terminal')) {
       terminalHelper = await prepareTerminalHelper(coreDir, privacyModule);
       stages.push({stage:'terminal-helper',status:'passed',assetSHA256:terminalHelper.sha256});
@@ -265,7 +297,7 @@ export async function run(options){
     stages.push({stage:'token-identity',status:'passed',validKind:identities[0].kind,invalidKind:identities[1].kind??'denied'});
     if (options.suite !== 'admin') stages.push({stage:'permission-denial',status:'blocked',reason:'guarded OAuth lifecycle fixture required; loopback local-root fallback is not access denial'});
     const modes=suiteModes[options.suite];
-    if(options.suite==='all') {
+    if(options.suite==='all'||options.suite==='shipped') {
       try { await seedOperatorForms(backendOutput,connection,privacyModule); }
       catch(error) {
         await privacyModule.writePrivateFile(path.join(output,'form-fixture.private.log'),String(error.stack??error));
@@ -332,7 +364,7 @@ export async function run(options){
         let driverFailure;
         try {
           await runCommand(terminalArgs, {cwd:repo,
-            env:generational?.launcherToken ? {...env,TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken} : env,
+            env:{...env,...(mode==='v2'?{TUI_E2E_REGISTER:'1'}:{}),...(generational?.launcherToken?{TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken}:{})},
             timeout:modeTimeout(mode),log:path.join(output,`${mode}.private.log`)});
         } catch (error) {/* Read the closed stage result; no raw output enters public summary. */driverFailure=error;}
         let verifyFailure;
@@ -353,7 +385,9 @@ export async function run(options){
             throw new Error('Terminal credential entered the result');
           }
         }
-        stages.push(result);
+        // Failed non-admin drivers carry their already redacted screen tail so CI shows what was drawn.
+        stages.push(result.status==='failed'&&mode!=='admin'&&typeof screenTail==='string'?{...result,screenTail}:result);
+        stages.push(...blockedJourneyStages(result));
         if (adminRelay && result.status === 'passed') {
           try {
             stages.push({stage:'admin-core-reads',status:'passed',...adminRelay.verify()});

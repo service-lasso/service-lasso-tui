@@ -155,6 +155,7 @@ func (m *operatorModel) changeView(right bool) tea.Cmd {
 	if selected < 0 {
 		return nil
 	}
+	m.stopLogFollow()
 	m.invalidate()
 	m.journey = operatorViews[selected]
 	if m.focus == 0 {

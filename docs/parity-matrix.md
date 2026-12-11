@@ -79,7 +79,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Service variables and endpoints | Done | Done; source E2E shows resolution and endpoint rows | Missing | v2 `variables`, `endpoints` | Core #2065, TUI #159 |
 | Health and health history | Done | Done; check samples and source E2E transition history | Partial: `operator health-samples`; health history remains follow-up | v2 `health-check-samples`, `health-history` | Core #2065, TUI #159 |
 | History | Done | Done; source E2E renders history rows | Missing; follow-up | v2 `history` | Core #2065, TUI #159 |
-| Inbox, queue, audit | Done | Done; source E2E renders rows from each route | Done: bounded `operator inbox`, `queue`, `audit` reads with filters and cursors | v2 `inbox`, `queue`, `audit` | Core #2065, TUI #159; CLI #93 |
+| Inbox, queue, audit | Done | Done; source E2E renders rows from each route. Develop: inbox mark-read/visibility and queue acknowledge/defer as reviewed projection-CAS writes (Core #2128, TUI #233) | Done: bounded `operator inbox`, `queue`, `audit` reads with filters and cursors | v2 `inbox`, `queue`, `audit` | Core #2065, TUI #159; CLI #93 |
 | Logs: read, search, stream | Done | Done (`l`, `/`, `f`, `n`) | Partial: bounded `operator logs` pages, search, stream selection and cursor; no continuous tail | v2 `logs` (real, `service:diagnose`) | `operator_logs_view.go`, `operator_log_search.go`, `docs/operator-log-search.md`; CLI [#93](https://github.com/service-lasso/service-lasso-cli/issues/93) |
 | Telemetry, metrics | Done | Read-only runtime exporter status, request counters and status/latency buckets; Stack tiles retained | Missing | v2 `telemetry`; v1 `/api/telemetry`, `/api/metrics` | Admin E2E covers exporter, summary, status and latency rows. TUI [#190](https://github.com/service-lasso/service-lasso-tui/issues/190); Core #1973/#2097 |
 | Security | Done | Read-only policy, current actor grants and permission catalogue | Missing | v2 `security` | Admin E2E covers rows, continuation, actor binding and denied reads. TUI #190, Core #2096 |
@@ -102,9 +102,9 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Cancel | n/a | Done: `c` opens confirmation for advertised cancellation. Real Core E2E passed. | Done (`operator cancel`, `too_late` verified) | v2 `operations/{id}/cancel` | TUI [#186](https://github.com/service-lasso/service-lasso-tui/issues/186) |
 | Reload | Done | Develop: `L` selects the guarded `service_reload` lifecycle row. Availability requires a declared `actions.reload` and a running service; preview, exact typed phrase, one execute and durable readback are shared with the other lifecycle actions. | Missing | v2 lifecycle `service_reload` (preview/execute/readback) | TUI [#208](https://github.com/service-lasso/service-lasso-tui/issues/208); Core #2101. Real-Core forms E2E writes a reload marker. |
 | Start all / stop all | Done | Develop: `A` and `Z` open the Fleet action. Core previews the ordered targets and requires explicit confirmation. The TUI tracks the committed operation by its exact ID. | Missing | v2 `runtime/availability`, `runtime/preview`, `runtime/execute` | TUI [#191](https://github.com/service-lasso/service-lasso-tui/issues/191) |
-| Config edit | Done (Monaco, backups, drift) | Done: typed fields; Partial: no backups, drift, `$EDITOR` | Partial (`service_configure` via preview/execute); `operator forms <id> config` reads the form | v2 `config-form` | `operator_config_batch.go`, issue #157/#158 |
+| Config edit | Done (Monaco, backups, drift) | Develop: typed scalar fields apply through `config-preview` and the typed `config_patch` phrase; Core saves a backup and refuses drift (Core #2128, TUI #233). History restore is shared with #2127. Partial: no `$EDITOR` | Partial (`service_configure` via preview/execute); `operator forms <id> config` reads the form | v2 `config-form` | `operator_config_batch.go`, issue #157/#158 |
 | Setup steps | Done | Done (typed form, E2E marker file) | Partial: `operator forms <id> setup` read-only; guided execution remains follow-up | v2 `setup-form` | `scripts/local-e2e-forms.mjs` |
-| Declared actions | Done | Done (read-only inspection plus typed payload form) | Partial: `operator forms <id> action` read-only; typed form execution remains follow-up | v2 `action-form` | `docs/declared-action-inspection.md` |
+| Declared actions | Done | Develop: payload-free declared actions run through preview, the typed `declared_action_run` phrase and durable readback (Core #2128, TUI #233); payload actions remain inspection-only | Partial: `operator forms <id> action` read-only; typed form execution remains follow-up | v2 `action-form` | `docs/declared-action-inspection.md` |
 | Updates: check, download, install | Done | Done (forms, pinned-release check and install) | Partial (`update_check`, `update_download`); `operator forms <id> update` read-only | v2 `update-form`, pinned-release | `operator_pinned_release.go`, PRs #150, #154 |
 | Removal | Done | Develop: `d` opens the removal form. Availability is required first; preview shows Core's targets/effects, the operator types the exact Core phrase (Esc declines without execute), one execute is polled durably and Services is refreshed. Unavailable reasons, including Windows `platform_unsupported`, are shown and never execute. | Partial: `operator forms <id> removal` read-only; removal execution remains follow-up | v2 `removal-form`, `preview`, `execute`, `operations/{id}`; Core #1543/#2099 | TUI [#208](https://github.com/service-lasso/service-lasso-tui/issues/208); `local-e2e-forms.mjs` removes a disposable fixture on POSIX and checks the Windows refusal. |
 | Recovery, doctor, restart preflight | Done | Develop: `R` opens the selected service’s redacted history. Doctor uses the guarded service preview and durable readback. Restart continues to use Core’s existing service restart preflight. | Missing | v2 `services/{id}/recovery`, service preview and execute | TUI [#191](https://github.com/service-lasso/service-lasso-tui/issues/191) |
@@ -115,7 +115,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Capability | Service Admin | TUI | CLI | Core API | Evidence / issue |
 |---|---|---|---|---|---|
 | Scaffold a service (`service init`) | n/a | n/a | Done with `--template-root`; default gate blocked on a published template tag | none | CLI #8 |
-| Register a released service | Partial (catalog, archives) | Missing | Done (`service register`, `service operation`) | `POST /api/runtime/actions/importService` | CLI README, `src/core-client.ts` |
+| Register a released service | Partial (catalog, archives) | Develop: the Register view shows Core availability and the public allowlist; enter tag, expected commit and manifest SHA-256, preview the resolved target service, type the exact phrase, execute once and track the durable operation, then refresh Installed and Services. A malformed selection is refused locally; a Core without the routes reports registration unsupported. | Done (`service register`, `service operation`) | v2 `register/availability`, `register/preview`, `register/execute`, `operations/{id}` | TUI unit tests cover closed decoders, validation, decline, wrong phrase, single execute and operation readback. Real-Core E2E refuses malformed selections with zero execute; the positive path is blocked on unavailable release resolution. TUI [#227](https://github.com/service-lasso/service-lasso-tui/issues/227); Core #2122 |
 | Catalog install | Done | Develop: guarded install through the v2 catalog availability, preview, typed confirmation, execute and operation readback; no network install in E2E | Missing | v2 `catalog/{id}/install/*`, `operations/{id}` | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192), Core #2098 |
 | Secrets Broker screens | Done | Develop: read-only inventory references and consuming services; no reveal path | Missing | v2 `secrets-broker` | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192), Core #2098 |
 
@@ -141,7 +141,7 @@ selection are available in both published clients.
 
 ## What the CLI can do that the TUI cannot
 
-Scaffold (`service init`) and register (`service register`) services; scripted,
+Scaffold (`service init`) services; scripted,
 non-interactive JSON output; named connection management; shell completion;
 reading `instance inspect` identity and capability detail.
 
@@ -150,7 +150,9 @@ above. Fleet restart is a confirmed stop-all followed by a newly previewed and
 separately confirmed start-all.
 
 The #192 develop coverage adds read-only Secrets Broker, catalog install and the
-local instance picker. Catalog install requires a fresh bound preview and the
+local instance picker. The #227 develop coverage adds released-service
+registration through the same guarded preview, typed confirmation, one execute
+and durable readback, refreshing Installed and Services. Catalog install requires a fresh bound preview and the
 exact typed confirmation phrase; declining sends no execute. The instance picker
 switches the session only to an already-configured profile with the same
 normalised loopback origin, using that profile's own credential, and never

@@ -28,7 +28,7 @@ func (a OperatorLifecycleAvailability) Admits(p OperatorPreview) bool {
 }
 func operatorRevisionGrant(revision *string,availability OperatorAvailability)bool{if !availability.Valid(){return false};if availability.Available{return revision!=nil&&OperatorID(*revision)};return revision==nil}
 func operatorCapabilityValid(c OperatorCapability) bool {
-	if !operatorEnum(c.ID,OperatorCapabilityIDs...) || !c.Availability.Valid() || !operatorEnum(c.RequiredProfile,"observer","operator","maintainer","administrator") || !operatorUniqueEnum(c.RequiredScopes,7,OperatorScopes) || !operatorEnum(c.ConfirmationPolicy,"none","required") || !operatorUniqueEnum(c.BindingRequirements,12,[]string{"metadata_revision","graph_revision","definition_revision","manifest_revision","runtime_generation","model_epoch","provider_revision","artifact_revision","setup_revision","payload_revision","registry_revision","allocation_revision"}) { return false }
+	if !operatorEnum(c.ID,OperatorCapabilityIDs...) || !c.Availability.Valid() || !operatorEnum(c.RequiredProfile,"observer","operator","maintainer","administrator") || !operatorUniqueEnum(c.RequiredScopes,7,OperatorScopes) || !operatorEnum(c.ConfirmationPolicy,"none","required") || !operatorUniqueEnum(c.BindingRequirements,12,[]string{"metadata_revision","graph_revision","definition_revision","manifest_revision","runtime_generation","model_epoch","provider_revision","artifact_revision","setup_revision","payload_revision","registry_revision","allocation_revision","projection_revision"}) { return false }
 	if c.ID == "read_logs" || c.ID == "read_audit" {
 		special := "service-lasso:logs:read"; if c.ID == "read_audit" { special = "service-lasso:audit:read" }
 		if !operatorEnum("service-lasso:read",c.RequiredScopes...) || !operatorEnum(special,c.RequiredScopes...) { return false }
@@ -40,7 +40,7 @@ func (d OperatorDiscovery) Valid() bool {
 	if d.Limits != (OperatorLimits{65536,262144,8192,16,8192,128,4096,128,512,256,1024,100,4096}) { return false }
 	seen := map[string]bool{}; for _, c := range d.Capabilities { if seen[c.ID] || !operatorCapabilityValid(c) { return false }; seen[c.ID] = true
 		if c.Availability.Available && !strings.HasPrefix(c.ID,"read_") && c.ID != "service_meta_read" &&
-			d.MutationSemantics != "all_writer_atomic_revision" && !operatorMetadataCAS(c) { return false }
+			d.MutationSemantics != "all_writer_atomic_revision" && !operatorMetadataCAS(c) && !operatorProjectionCAS(c) { return false }
 	}; return true
 }
 func operatorMetadataCAS(c OperatorCapability) bool {
@@ -48,6 +48,16 @@ func operatorMetadataCAS(c OperatorCapability) bool {
 		c.ConfirmationPolicy == "none" && len(c.BindingRequirements) == 1 &&
 		c.BindingRequirements[0] == "metadata_revision" && len(c.RequiredScopes) == 2 &&
 		operatorEnum("service-lasso:read", c.RequiredScopes...) &&
+		operatorEnum("service-lasso:config:write", c.RequiredScopes...)
+}
+// operatorProjectionCAS admits the Core #2128 inbox/queue review writes: an
+// operator-profile, unconfirmed compare-and-swap bound only to the projection
+// page sourceRevision the client read.
+func operatorProjectionCAS(c OperatorCapability) bool {
+	return operatorEnum(c.ID, "inbox_mark_read", "inbox_set_visibility", "queue_acknowledge", "queue_defer") &&
+		c.RequiredProfile == "operator" && c.ConfirmationPolicy == "none" &&
+		len(c.BindingRequirements) == 1 && c.BindingRequirements[0] == "projection_revision" &&
+		len(c.RequiredScopes) == 2 && operatorEnum("service-lasso:read", c.RequiredScopes...) &&
 		operatorEnum("service-lasso:config:write", c.RequiredScopes...)
 }
 func (s OperatorService) Valid() bool {
@@ -127,8 +137,8 @@ func (d OperatorDetail) Valid() bool {
 	for _,e:=range d.Dependencies{if !operatorEdgeValid(e)||e.ToServiceID!=d.Summary.ServiceID{return false}};for _,e:=range d.Endpoints{if !operatorEndpointValid(e){return false}};for _,v:=range d.VariableMetadata{if !operatorVariableValid(v){return false}};for _,s:=range d.SetupMetadata{if !operatorSetupValid(s){return false}};if !operatorActionRosterValid(d.ActionMetadata){return false};for _,action:=range d.ActionMetadata{if action.DefinitionRevision!=d.Summary.DefinitionRevision{return false}};return true
 }
 func (o OperatorOperation) Valid() bool {
-	if !OperatorID(o.OperationID)||!operatorMutationScopeValid(o.Scope,o.ServiceID,o.ActionID)||!OperatorID(o.CorrelationID)||!operatorEnum(o.ActionID,"service_start","service_stop","service_restart","service_reload","service_install","service_configure","update_check","update_download","setup_step_run","update_install","declared_action_run","service_remove_retain_data","queue_plan_execute","config_patch",OperatorDoctor,OperatorStartAll,OperatorStopAll)||!operatorServiceIDs(o.Targets,256)||!OperatorTime(o.CreatedAt)||!OperatorTime(o.UpdatedAt)||!OperatorTime(o.ExpiresAt)||o.UpdatedAt<o.CreatedAt||o.ExpiresAt<o.CreatedAt{return false}
-	if operatorEnum(o.ActionID,"service_start","service_stop","service_restart","service_reload","service_install","service_configure",OperatorDoctor,OperatorStartAll,OperatorStopAll) && o.CancellationSupported{return false}
+	if !OperatorID(o.OperationID)||!operatorMutationScopeValid(o.Scope,o.ServiceID,o.ActionID)||!OperatorID(o.CorrelationID)||!operatorEnum(o.ActionID,"service_start","service_stop","service_restart","service_reload","service_install","service_configure","update_check","update_download","setup_step_run","update_install","declared_action_run","service_remove_retain_data","queue_plan_execute","config_patch","service_registration",OperatorDoctor,OperatorStartAll,OperatorStopAll,OperatorReload,OperatorSetAutostart)||!operatorServiceIDs(o.Targets,256)||!OperatorTime(o.CreatedAt)||!OperatorTime(o.UpdatedAt)||!OperatorTime(o.ExpiresAt)||o.UpdatedAt<o.CreatedAt||o.ExpiresAt<o.CreatedAt{return false}
+	if operatorEnum(o.ActionID,"service_start","service_stop","service_restart","service_reload","service_install","service_configure","service_registration",OperatorDoctor,OperatorStartAll,OperatorStopAll,OperatorReload,OperatorSetAutostart) && o.CancellationSupported{return false}
 	return operatorLegalOperationState(o.Status,o.Phase,o.Outcome)
 }
 func operatorLegalOperationState(status,phase string,outcome *string) bool {
@@ -139,10 +149,17 @@ func operatorLegalOperationState(status,phase string,outcome *string) bool {
 func (o OperatorOperation) CanClear() bool { return o.Valid() && o.Outcome != nil && o.Status != "unknown_after_crash" && o.Phase != "interrupted" }
 func (o OperatorOperation) SameRoot(other OperatorOperation) bool { return o.OperationID==other.OperationID && o.Scope==other.Scope && o.ActionID==other.ActionID && o.ServiceID==other.ServiceID && o.CorrelationID==other.CorrelationID && (o.Scope!=OperatorRuntimeScope||slices.Equal(o.Targets,other.Targets)) }
 func operatorPreviewValid(p OperatorPreview) bool {
-	if !OperatorID(p.PlanID)||!operatorMutationScopeValid(p.Scope,p.ServiceID,p.ActionID)||!operatorEnum(p.ActionID,"service_start","service_stop","service_restart","service_reload","service_install","service_configure","update_check","update_download","setup_step_run","update_install","declared_action_run","service_remove_retain_data","queue_plan_execute","config_patch",OperatorDoctor,OperatorStartAll,OperatorStopAll)||p.Scope==""&&!OperatorID(p.DefinitionRevision)||p.Scope==OperatorRuntimeScope&&p.DefinitionRevision!=""||!OperatorID(p.ExpectedRevision)||!OperatorID(p.Generation)||!OperatorID(p.ModelEpoch)||!operatorServiceIDs(p.Targets,256)||!operatorUniqueEnum(p.Effects,128,OperatorEffects)||!p.Availability.Valid()||!OperatorTime(p.ExpiresAt){return false}
+	if !OperatorID(p.PlanID)||!operatorMutationScopeValid(p.Scope,p.ServiceID,p.ActionID)||!operatorEnum(p.ActionID,"service_start","service_stop","service_restart","service_reload","service_install","service_configure","update_check","update_download","setup_step_run","update_install","declared_action_run","service_remove_retain_data","queue_plan_execute","config_patch","service_registration",OperatorDoctor,OperatorStartAll,OperatorStopAll,OperatorReload,OperatorSetAutostart)||p.Scope==""&&!OperatorID(p.DefinitionRevision)||p.Scope==OperatorRuntimeScope&&p.DefinitionRevision!=""||!OperatorID(p.ExpectedRevision)||!OperatorID(p.Generation)||!OperatorID(p.ModelEpoch)||!operatorServiceIDs(p.Targets,256)||!operatorUniqueEnum(p.Effects,128,OperatorEffects)||!p.Availability.Valid()||!OperatorTime(p.ExpiresAt){return false}
 	if p.Scope==OperatorRuntimeScope {
-		effect:="start_runtime";if p.ActionID==OperatorStopAll{effect="stop_runtime"}
-		if !p.Confirmation.Required||!p.Availability.Available||len(p.Targets)==0||len(p.Effects)!=1||p.Effects[0]!=effect{return false}
+		if !p.Confirmation.Required||!p.Availability.Available||len(p.Effects)!=1{return false}
+		switch p.ActionID {
+		case OperatorStartAll,OperatorStopAll,OperatorReload:
+			effect:=map[string]string{OperatorStartAll:"start_runtime",OperatorStopAll:"stop_runtime",OperatorReload:"reload_runtime"}[p.ActionID]
+			if len(p.Targets)==0||p.Effects[0]!=effect{return false}
+		case OperatorSetAutostart:
+			if len(p.Targets)!=0||!operatorEnum(p.Effects[0],"enable_autostart","disable_autostart"){return false}
+		default:return false
+		}
 	}
 	if p.ActionID==OperatorDoctor && (!p.Confirmation.Required||len(p.Targets)!=1||p.Targets[0]!=p.ServiceID||len(p.Effects)!=1||p.Effects[0]!="run_recovery_doctor"){return false}
 	if p.Confirmation.Required{return p.Confirmation.ID!=nil&&OperatorID(*p.Confirmation.ID)&&p.Confirmation.PhraseKey!=nil&&operatorPhrase(p.ActionID,*p.Confirmation.PhraseKey)&&p.Confirmation.ExpiresAt!=nil&&OperatorTime(*p.Confirmation.ExpiresAt)&&*p.Confirmation.ExpiresAt<=p.ExpiresAt}

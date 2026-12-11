@@ -25,24 +25,28 @@ func(m *operatorModel)submitDirect()tea.Cmd{
    favorite,position,err:=operatorMetadataPatchInput(d.Selector,d.Text);if err!=nil{return fail(err)}
    if err:=operatorSameContext(ctx,client,d.Context);err!=nil{return fail(err)};result.Dispatched=true;meta,err:=client.OperatorPatchMeta(ctx,service,d.Expected,favorite,position);result.Meta=&meta;result.Err=err;return result
   case "inbox_mark_read","inbox_set_visibility":
-   if d.InboxRow==nil{return fail(&api.OperatorPublicError{Code:"invalid_request"})};row,err:=operatorFreshInbox(ctx,client,*d.InboxRow,d.Expected,d.Action);if err!=nil{return fail(err)}
+   if d.InboxRow==nil{return fail(&api.OperatorPublicError{Code:"invalid_request"})};row,err:=operatorFreshInbox(ctx,client,*d.InboxRow,d.ReadService,d.ReadFilter,d.Expected,d.Action);if err!=nil{return fail(err)}
    operation:="mark_read";var visibility *string;if d.Action=="inbox_set_visibility"{operation="set_visibility";if d.Text!="hidden"&&d.Text!="visible"{return fail(&api.OperatorPublicError{Code:"invalid_request"})};value:=d.Text;visibility=&value}
    if err:=operatorSameContext(ctx,client,d.Context);err!=nil{return fail(err)};result.Dispatched=true;_,result.Err=client.OperatorInboxPatch(ctx,row,d.Expected,operation,visibility);return result
   case "queue_acknowledge","queue_defer":
-   if d.QueueRow==nil{return fail(&api.OperatorPublicError{Code:"invalid_request"})};row,err:=operatorFreshQueue(ctx,client,*d.QueueRow,d.Expected);if err!=nil{return fail(err)}
+   if d.QueueRow==nil{return fail(&api.OperatorPublicError{Code:"invalid_request"})};row,err:=operatorFreshQueue(ctx,client,*d.QueueRow,d.ReadService,d.ReadFilter,d.Expected);if err!=nil{return fail(err)}
    if d.Action=="queue_defer"&&!api.OperatorTime(d.Text){return fail(&api.OperatorPublicError{Code:"invalid_request"})};if err:=operatorSameContext(ctx,client,d.Context);err!=nil{return fail(err)};result.Dispatched=true
    if d.Action=="queue_acknowledge"{_,result.Err=client.OperatorQueueAcknowledge(ctx,row,d.Expected)}else{_,result.Err=client.OperatorQueueDefer(ctx,row,d.Expected,d.Text)};return result
   };return fail(&api.OperatorPublicError{Code:"unsupported_capability"})
  }
 }
-func operatorFreshInbox(ctx context.Context,client *api.Client,original api.OperatorInboxRow,revision,action string)(api.OperatorInboxRow,error){
+// operatorFreshInbox re-reads the exact page (service and filter) the draft was
+// built from, because Core binds the page sourceRevision to that query.
+func operatorFreshInbox(ctx context.Context,client *api.Client,original api.OperatorInboxRow,service,filter,revision,action string)(api.OperatorInboxRow,error){
+ if filter==""{filter="all"}
  state:=operatorPageState[api.OperatorInboxRow]{};var cursor *string;var found *api.OperatorInboxRow
- for{page,err:=client.OperatorInbox(ctx,original.ServiceID,"all",cursor);if err!=nil{return api.OperatorInboxRow{},err};if page.SourceRevision!=revision{return api.OperatorInboxRow{},&api.OperatorPublicError{Code:"revision_conflict"}};if err=state.append(page,cursor,func(r api.OperatorInboxRow)string{return r.RowID});err!=nil{return api.OperatorInboxRow{},err};for _,row:=range page.Rows{if row.RowID==original.RowID{available:=false;for _,id:=range row.CapabilityIDs{if id==action{available=true}};if !available{return api.OperatorInboxRow{},&api.OperatorPublicError{Code:"permission_denied"}};copy:=row;found=&copy}};if state.Next==nil{break};cursor=state.Next}
+ for{page,err:=client.OperatorInbox(ctx,service,filter,cursor);if err!=nil{return api.OperatorInboxRow{},err};if page.SourceRevision!=revision{return api.OperatorInboxRow{},&api.OperatorPublicError{Code:"revision_conflict"}};if err=state.append(page,cursor,func(r api.OperatorInboxRow)string{return r.RowID});err!=nil{return api.OperatorInboxRow{},err};for _,row:=range page.Rows{if row.RowID==original.RowID{available:=false;for _,id:=range row.CapabilityIDs{if id==action{available=true}};if !available{return api.OperatorInboxRow{},&api.OperatorPublicError{Code:"permission_denied"}};copy:=row;found=&copy}};if state.Next==nil{break};cursor=state.Next}
  if found==nil{return api.OperatorInboxRow{},&api.OperatorPublicError{Code:"not_found"}};return *found,nil
 }
-func operatorFreshQueue(ctx context.Context,client *api.Client,original api.OperatorQueueRow,revision string)(api.OperatorQueueRow,error){
+func operatorFreshQueue(ctx context.Context,client *api.Client,original api.OperatorQueueRow,service,filter,revision string)(api.OperatorQueueRow,error){
+ if filter==""{filter="all"}
  state:=operatorPageState[api.OperatorQueueRow]{};var cursor *string;var found *api.OperatorQueueRow
- for{page,err:=client.OperatorQueue(ctx,original.ServiceID,"all",cursor);if err!=nil{return api.OperatorQueueRow{},err};if page.SourceRevision!=revision{return api.OperatorQueueRow{},&api.OperatorPublicError{Code:"revision_conflict"}};if err=state.append(page,cursor,func(r api.OperatorQueueRow)string{return r.RowID});err!=nil{return api.OperatorQueueRow{},err};for _,row:=range page.Rows{if row.RowID==original.RowID{copy:=row;found=&copy}};if state.Next==nil{break};cursor=state.Next}
+ for{page,err:=client.OperatorQueue(ctx,service,filter,cursor);if err!=nil{return api.OperatorQueueRow{},err};if page.SourceRevision!=revision{return api.OperatorQueueRow{},&api.OperatorPublicError{Code:"revision_conflict"}};if err=state.append(page,cursor,func(r api.OperatorQueueRow)string{return r.RowID});err!=nil{return api.OperatorQueueRow{},err};for _,row:=range page.Rows{if row.RowID==original.RowID{copy:=row;found=&copy}};if state.Next==nil{break};cursor=state.Next}
  if found==nil{return api.OperatorQueueRow{},&api.OperatorPublicError{Code:"not_found"}};return *found,nil
 }
 

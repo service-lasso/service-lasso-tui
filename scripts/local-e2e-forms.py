@@ -3,27 +3,103 @@
 import argparse
 import codecs
 import errno
+import http.server
 import json
 import importlib.util
 import os
 import pathlib
 import re
 import select
+import shutil
 import signal
 import struct
 import subprocess
 import sys
+import threading
 import time
+import urllib.error
 import urllib.request
 
 from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
 
+# ConPTY on hosted Windows runners renders noticeably slower than POSIX PTYs.
+TEXT_SECONDS = 30 if os.name == 'nt' else 12
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
-FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=true'),
+SGR = re.compile(rb'\x1b\[[0-9;]*m')
+FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=false'),
          ('setup', 8, 'setup-form', 'write-marker'),
          ('declared_actions', 9, 'action-form', 'inspect-marker'),
          ('updates', 10, 'update-form', 'mode: disabled'),
          ('removal', 17, 'removal-form', 'userdata: retain')]
+
+
+def is_colour_sgr(sequence):
+    body = sequence[2:-1]
+    codes = [part for part in body.split(b';') if part]
+    if b'38' in codes or b'48' in codes:
+        return True
+    for part in codes:
+        try:
+            value = int(part)
+        except ValueError:
+            continue
+        if 30 <= value <= 37 or 40 <= value <= 47 or 90 <= value <= 97 or 100 <= value <= 107:
+            return True
+    return False
+
+
+def colour_sequences(raw):
+    return {match.group(0) for match in SGR.finditer(raw) if is_colour_sgr(match.group(0))}
+
+
+def start_loopback_relay(target):
+    counts = {'discovery': 0}
+    target = target.rstrip('/')
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *_args):
+            pass
+
+        def forward(self):
+            length = int(self.headers.get('content-length') or 0)
+            body = self.rfile.read(length) if length else None
+            headers = {name: value for name, value in self.headers.items()
+                       if name.lower() not in ('host', 'content-length', 'connection')}
+            request = urllib.request.Request(target + self.path, data=body, method=self.command, headers=headers)
+            try:
+                with urllib.request.urlopen(request, timeout=15) as response:
+                    data, status, response_headers = response.read(), response.status, response.headers
+            except urllib.error.HTTPError as error:
+                data, status, response_headers = error.read(), error.code, error.headers
+            if self.command == 'GET' and self.path.startswith('/api/operator/v2/discovery'):
+                counts['discovery'] += 1
+            self.send_response(status)
+            for name, value in response_headers.items():
+                if name.lower() not in ('content-length', 'transfer-encoding', 'connection'):
+                    self.send_header(name, value)
+            self.send_header('content-length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            self.forward()
+
+        def do_POST(self):
+            self.forward()
+
+        def do_PATCH(self):
+            self.forward()
+
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    def close():
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+    return {'url': 'http://127.0.0.1:%d' % server.server_address[1], 'counts': counts, 'close': close}
 
 
 def main():
@@ -31,7 +107,7 @@ def main():
     parser.add_argument('--binary', required=True, type=pathlib.Path)
     parser.add_argument('--connection-file', required=True, type=pathlib.Path)
     parser.add_argument('--output', required=True, type=pathlib.Path)
-    parser.add_argument('--mode', choices=['forms', 'cancel', 'parity', 'fleet', 'admin', 'terminal'], required=True)
+    parser.add_argument('--mode', choices=['forms', 'shipped', 'cancel', 'parity', 'fleet', 'admin', 'terminal'], required=True)
     parser.add_argument('--observations', required=True, type=pathlib.Path)
     parser.add_argument('--admin-identity', type=pathlib.Path)
     parser.add_argument('--fleet-order', type=pathlib.Path)
@@ -79,6 +155,23 @@ def main():
         env['SERVICE_LASSO_API_TOKEN'] = child_credential
         local_launcher = True
     argv = [str(args.binary.resolve()), '--api', connection['url']]
+    shipped = {}
+    if args.mode == 'shipped':
+        shipped['relay2'] = start_loopback_relay(connection['url'])
+        shipped['relay3'] = start_loopback_relay(connection['url'])
+        shipped['connections'] = args.output / 'shipped-connections.private.json'
+        shipped['connections'].write_text(json.dumps({
+            'defaultProfile': 'primary',
+            'profiles': {
+                'primary': {'url': connection['url'], 'tokenEnv': 'SERVICE_LASSO_API_TOKEN'},
+                'same-origin': {'url': connection['url'], 'tokenEnv': 'SERVICE_LASSO_API_TOKEN'},
+                'distinct': {'url': shipped['relay2']['url'], 'tokenEnv': 'SERVICE_LASSO_API_TOKEN'},
+                'amb-a': {'url': shipped['relay3']['url'], 'tokenEnv': 'SERVICE_LASSO_API_TOKEN'},
+                'amb-b': {'url': shipped['relay3']['url'], 'tokenEnv': 'SERVICE_LASSO_API_TOKEN'},
+            },
+        }, indent=2) + '\n')
+        shipped['connections'].chmod(0o600)
+        argv.extend(['--connections', str(shipped['connections']), '--profile', 'primary'])
     conpty = child = transport = master = status = None
 
     def launch_terminal():
@@ -132,6 +225,8 @@ def main():
     viewport = (120, 32)
     failure = None
     forced = False
+    logs_started = False
+    logs_service = 'operator-logs'
 
     def pump(seconds=.12):
         nonlocal decoded
@@ -246,7 +341,16 @@ def main():
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
 
-    def redraw_with(*markers):
+    def observed(predicate, seconds):
+        # Non-failing wait: the caller decides how to recover before asserting.
+        until = time.monotonic() + seconds
+        while time.monotonic() < until and poll() is None:
+            pump()
+            if predicate():
+                return True
+        return predicate()
+
+    def redraw_with(*markers, seconds=12):
         # The terminal may omit an unchanged row in an incremental render.
         # Resize and examine only bytes emitted by this complete frame.
         offset = len(decoded)
@@ -261,7 +365,7 @@ def main():
             view = frame()
             return all(marker in view for marker in markers)
 
-        wait(visible)
+        wait(visible, seconds)
         return frame()
 
     def run_admin():
@@ -373,6 +477,521 @@ def main():
                                          headers={'x-service-lasso-admin-token': connection['token']})
         with urllib.request.urlopen(request, timeout=5) as response:
             return json.load(response) if response.status != 204 else None
+
+    def request_json(resource, method='GET', body=None):
+        headers = {'x-service-lasso-admin-token': connection['token']}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode('utf-8')
+            headers['content-type'] = 'application/json'
+        request = urllib.request.Request(connection['url'] + resource, data=data, method=method, headers=headers)
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return json.load(response) if response.status != 204 else None
+
+    def service_action(service, action):
+        request = urllib.request.Request(connection['url'] + '/api/services/' + service + '/' + action,
+                                         method='POST', data=b'{"confirm":true}',
+                                         headers={'x-service-lasso-admin-token': connection['token'],
+                                                  'content-type': 'application/json'})
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.load(response)
+        if result.get('ok') is not True:
+            raise RuntimeError('owned logs fixture ' + action + ' failed')
+
+    def route_status(resource, method='POST', body=None):
+        request = urllib.request.Request(connection['url'] + resource, method=method,
+                                         data=body,
+                                         headers={'x-service-lasso-admin-token': connection['token'],
+                                                  'content-type': 'application/json'})
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return response.status
+        except urllib.error.HTTPError as error:
+            return error.code
+
+    def shipped_core_revision():
+        try:
+            value = json.loads((args.observations.parent / 'receipt.json').read_text()).get('coreRevision')
+        except (OSError, ValueError):
+            return 'selected Core'
+        return value if isinstance(value, str) and re.fullmatch(r'[a-f0-9]{40}', value) else 'selected Core'
+
+    def write_private(path, value):
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path.write_text(value)
+        path.chmod(0o600)
+
+    def seed_inbox_queue(service_id):
+        now = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
+        state = args.observations.parent / 'workspace' / '.state'
+        write_private(state / 'operator-inbox.json', json.dumps({
+            'updatedAt': now,
+            'items': [{
+                'id': 'inbox-shipped-fixture', 'dedupeKey': 'shipped-inbox-fixture',
+                'title': 'Shipped inbox row', 'summary': 'Owned shipped-path inbox fixture',
+                'type': 'service', 'source': 'service', 'severity': 'warning',
+                'state': 'unread', 'visibility': 'visible', 'createdAt': now, 'updatedAt': now,
+                'readAt': None, 'hiddenAt': None,
+                'relatedTarget': {'serviceId': service_id}, 'action': None,
+            }],
+        }, indent=2) + '\n')
+        write_private(state / 'operator-actions.json', json.dumps({
+            'updatedAt': now,
+            'items': [{
+                'id': 'queue-shipped-fixture', 'dedupeKey': 'shipped-queue-fixture',
+                'status': 'open', 'severity': 'warning',
+                'source': {'kind': 'failed_check', 'serviceId': service_id, 'reference': None},
+                'title': 'Shipped queue row', 'summary': 'Owned shipped-path queue fixture',
+                'evidence': [], 'createdAt': now, 'updatedAt': now,
+                'firstSeenAt': now, 'lastSeenAt': now,
+                'acknowledgedAt': None, 'deferredUntil': None, 'reopenedAt': None,
+            }],
+            'acknowledgementHistory': [],
+        }, indent=2) + '\n')
+
+    def seed_instances(rows):
+        registry_path = args.observations.parent / 'registry' / 'instances.json'
+        try:
+            registry = json.loads(registry_path.read_text())
+        except (OSError, ValueError):
+            registry = {'instances': []}
+        backend_root = args.observations.parent
+        now = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
+        for instance_id, url in rows:
+            registry['instances'] = [row for row in registry.get('instances', [])
+                                     if row.get('instanceId') != instance_id]
+            registry['instances'].append({
+                'instanceId': instance_id,
+                'generationId': 'shipped-generation-' + instance_id,
+                'servicesRoot': str(backend_root / 'services'),
+                'workspaceRoot': str(backend_root / 'workspace'),
+                'runtimeRoot': str(backend_root),
+                'pid': os.getpid(),
+                'apiPort': int(url.rsplit(':', 1)[1]),
+                'apiUrl': url,
+                'advertisedUrls': [url],
+                'startedAt': now,
+                'updatedAt': now,
+                'heartbeatAt': now,
+                'leaseTtlMs': 45000,
+                'leaseExpiresAt': now,
+                'version': 'shipped-fixture',
+                'phase': 'stopped',
+                'source': {'branch': None, 'commit': None},
+                'status': 'stale',
+                'statusReason': 'stopped',
+                'staleReason': 'stopped',
+            })
+        registry_path.write_text(json.dumps(registry, indent=2) + '\n')
+
+    def seed_secrets_broker():
+        token = 'shipped-broker-private-token'
+        canary = 'BROKER_PRIVATE_VALUE_SENTINEL'
+        response_body = {
+            'outcome': 'ready',
+            'results': [{'ref': 'service/example/password', 'sourceId': 'local-store',
+                         'state': 'present', 'value': canary,
+                         'metadata': {'hash': 'PRIVATE-HASH', 'prefix': 'PRIVATE-PREFIX'}}],
+        }
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *_args):
+                pass
+
+            def do_GET(self):
+                if self.path.split('?', 1)[0] != '/v1/management/secrets':
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                if self.headers.get('authorization') != 'Bearer ' + token:
+                    self.send_response(401)
+                    self.end_headers()
+                    return
+                body = json.dumps(response_body).encode('utf-8')
+                self.send_response(200)
+                self.send_header('content-type', 'application/json')
+                self.send_header('content-length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        port = server.server_address[1]
+        service_root = args.observations.parent / 'services' / '@secretsbroker'
+        write_private(service_root / 'service.json', json.dumps({
+            'id': '@secretsbroker', 'name': 'Fixture Broker',
+            'description': 'Owned shipped-path broker inventory fixture',
+            'executable': sys.executable, 'args': ['-c', 'import time; time.sleep(3600)'],
+            'enabled': True, 'autostart': False, 'healthcheck': {'type': 'process'},
+            'ports': {'service': port},
+        }, indent=2) + '\n')
+        write_private(service_root / '.state' / 'broker' / 'operator.json', json.dumps({
+            'version': 1,
+            'storePath': str(service_root / 'data' / 'store.json'),
+            'auditPath': str(service_root / 'data' / 'audit.jsonl'),
+            'masterKeyFile': str(service_root / '.state' / 'broker' / 'master-key'),
+            'apiToken': token, 'initializedAt': time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime()),
+        }, indent=2) + '\n')
+
+        def close():
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+        return canary, close, service_root
+
+    def run_shipped():
+        nonlocal selected_service, stage
+        revision = shipped_core_revision()
+
+        stage = 'shipped startup'
+        wait(lambda: 'operator-e2e' in text() and 'RUN UPTIME' in text())
+        key(b'\r')
+        wait(lambda: 'Service details' in text())
+        selected_service = 'operator-e2e'
+        stage = 'shipped inbox and queue fixture'
+        seed_inbox_queue(selected_service)
+
+        def confirm_preview(action):
+            executions_before = execute_count()
+            key(b'\r')
+            wait(lambda: 'Confirmation phrase:' in text(), 20)
+            key(b'\x1b')
+            if execute_count() != executions_before:
+                raise RuntimeError(action + ' cancelled preview dispatched an operation')
+            stage_offset = len(decoded)
+            key(b'\r')
+            wait(lambda: 'Draft: ' + action in ANSI.sub('', decoded[stage_offset:]))
+            return executions_before
+
+        def review_direct(action, resource, method):
+            failed_before = observations_count(method, resource, successful=False)
+            succeeded_before = observations_count(method, resource)
+            key(b'\r')
+            pump(.5)
+            if observations_count(method, resource, successful=False) != failed_before:
+                raise RuntimeError(action + ' was dispatched before review confirmation')
+            key(b'\r')
+            wait(lambda: observations_count(method, resource) == succeeded_before + 1, 20)
+            if observations_count(method, resource, successful=False) != failed_before + 1:
+                raise RuntimeError(action + ' was not dispatched exactly once')
+
+        stage = 'shipped config read'
+        journey(7, 'config-form', 'enabled = true [boolean] available readonly=false')
+        config_path = '/api/operator/v2/services/' + selected_service + '/config-form'
+        form = get_document(config_path)['data']
+        order = next(field for field in form['fields'] if field['selector'] == 'serviceorder')
+        if order.get('readonly') or order.get('value') is not None:
+            raise RuntimeError('config-form serviceorder fixture is not an editable unset scalar')
+        backups_before = len(request_json(config_path.replace('config-form', 'config/backups'))['data']['revisions'])
+        stage = 'shipped config apply draft'
+        offset = len(decoded)
+        key(b'\x1b[B')
+        key(b'\x1b[B')
+        key(b'\r')
+        wait(lambda: 'Draft: config_patch' in ANSI.sub('', decoded[offset:]))
+        key(b'\x15')
+        key(b'7')
+        stage = 'shipped config apply preview'
+        executions_before = execute_count()
+        key(b'\r')
+        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+        key(b'\x1b')
+        pump(.5)
+        if execute_count() != executions_before or get_document(config_path)['data']['definitionRevision'] != form['definitionRevision']:
+            raise RuntimeError('cancelled config preview changed the service configuration')
+        stage = 'shipped config apply confirm'
+        offset = len(decoded)
+        key(b'\x1b[H')
+        key(b'\x1b[B')
+        key(b'\x1b[B')
+        key(b'\r')
+        wait(lambda: 'Draft: config_patch' in ANSI.sub('', decoded[offset:]))
+        key(b'\x15')
+        key(b'7')
+        key(b'\r')
+        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+        phrase = re.findall(r'Confirmation phrase: (confirm config-patch [a-f0-9]{32})', text())[-1].strip()
+        key(b'\x15')
+        key(phrase.encode('utf-8'))
+        key(b'\r')
+        wait(lambda: 'config_patch succeeded/' in text(), 30)
+        if execute_count() != executions_before + 1:
+            raise RuntimeError('config apply was not submitted exactly once')
+        stage = 'shipped config apply readback'
+        applied = get_document(config_path)['data']
+        applied_order = next(field for field in applied['fields'] if field['selector'] == 'serviceorder')
+        saved = json.loads(request_json('/api/services/' + selected_service + '/config')['content'])
+        backups_after = len(request_json(config_path.replace('config-form', 'config/backups'))['data']['revisions'])
+        if (applied_order.get('value') != 7 or saved.get('serviceorder') != 7
+                or applied['definitionRevision'] == form['definitionRevision'] or backups_after != backups_before + 1):
+            raise RuntimeError('config apply readback disagrees with the confirmed edit')
+        checks.append({'journey': 'config-apply', 'previewCancelled': True, 'confirmedOperationReadback': True,
+                       'backupCreated': True})
+
+        stage = 'shipped declared action read'
+        journey(9, 'action-form', 'inspect-marker')
+        actions = get_document('/api/operator/v2/services/' + selected_service + '/action-form')['data']
+        inspect = next(action for action in actions.get('actions', []) if action['actionId'] == 'inspect-marker')
+        if not inspect.get('availability', {}).get('available') or not inspect.get('expectedRevision'):
+            raise RuntimeError('the inspect-marker declared action is not runnable through operator/v2')
+        stage = 'shipped declared action run'
+        offset = len(decoded)
+        key(b'\x1b[H')
+        key(b'\r')
+        wait(lambda: 'Draft: declared_action_run' in ANSI.sub('', decoded[offset:]))
+        executions_before = confirm_preview('declared_action_run')
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+        phrase = re.findall(r'Confirmation phrase: (confirm declared-action-run [a-f0-9]{32})', text())[-1].strip()
+        key(b'\x15')
+        key(phrase.encode('utf-8'))
+        key(b'\r')
+        wait(lambda: 'declared_action_run succeeded/' in text(), 30)
+        if execute_count() != executions_before + 1:
+            raise RuntimeError('declared action was not submitted exactly once')
+        checks.append({'journey': 'declared-action-run', 'previewCancelled': True, 'confirmedOperationReadback': True})
+
+        stage = 'shipped inbox and queue capabilities'
+        discovery = get_document('/api/operator/v2/discovery?metadata=cas&mutations=cas')['data']
+        available = {row['id']: row.get('availability', {}).get('available') is True
+                     for row in discovery.get('capabilities', [])}
+        for capability in ['inbox_mark_read', 'inbox_set_visibility', 'queue_acknowledge', 'queue_defer']:
+            if not available.get(capability):
+                raise RuntimeError(capability + ' is not advertised for projection CAS')
+
+        stage = 'shipped inbox read'
+        journey(13, '/inbox', 'Owned shipped-path inbox fixture')
+        before = reads('/inbox', required=True)
+        key(b'r')
+        wait(lambda: reads('/inbox', required=True) > before)
+        redraw_with('Owned shipped-path inbox fixture')
+        inbox_query = '/api/operator/v2/inbox?serviceId=' + selected_service + '&filter=all'
+        inbox = get_document(inbox_query)['data']['rows']
+        row = next(row for row in inbox if row['rowId'] == 'inbox-shipped-fixture')
+        if row['status'] != 'unread' or row['visibility'] != 'visible' or 'inbox_mark_read' not in row.get('capabilityIds', []):
+            raise RuntimeError('fresh inbox readback disagrees with the fixture')
+        checks.append({'journey': 'inbox-queue-read', 'realInboxRow': True, 'freshRead': True})
+
+        inbox_resource = '/api/operator/v2/inbox/inbox-shipped-fixture'
+        stage = 'shipped inbox mark read'
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Draft: inbox_mark_read' in ANSI.sub('', decoded[offset:]))
+        review_direct('inbox_mark_read', inbox_resource, 'PATCH')
+        wait(lambda: next(row for row in get_document(inbox_query)['data']['rows']
+                          if row['rowId'] == 'inbox-shipped-fixture')['status'] == 'read', 20)
+        checks.append({'journey': 'inbox-mark-read', 'reviewedBeforeDispatch': True, 'singlePatch': True,
+                       'freshReadback': True})
+
+        stage = 'shipped inbox visibility'
+        redraw_with('Owned shipped-path inbox fixture')
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Draft: inbox_mark_read' in ANSI.sub('', decoded[offset:]))
+        key(b'\x1bv')
+        wait(lambda: 'Draft: inbox_set_visibility' in ANSI.sub('', decoded[offset:]))
+        review_direct('inbox_set_visibility', inbox_resource, 'PATCH')
+        hidden = get_document('/api/operator/v2/inbox?serviceId=' + selected_service + '&filter=hidden')['data']['rows']
+        if not any(row['rowId'] == 'inbox-shipped-fixture' and row['visibility'] == 'hidden' for row in hidden):
+            raise RuntimeError('inbox visibility readback disagrees with the confirmed edit')
+        checks.append({'journey': 'inbox-visibility', 'reviewedBeforeDispatch': True, 'singlePatch': True,
+                       'freshReadback': True})
+
+        stage = 'shipped queue read'
+        journey(14, '/queue', 'Owned shipped-path queue fixture')
+        before = reads('/queue', required=True)
+        key(b'r')
+        wait(lambda: reads('/queue', required=True) > before)
+        redraw_with('Owned shipped-path queue fixture')
+        queue_query = '/api/operator/v2/queue?serviceId=' + selected_service + '&status=all'
+        queue = get_document(queue_query)['data']['rows']
+        if not any(row['rowId'] == 'queue-shipped-fixture' and row['status'] == 'open' for row in queue):
+            raise RuntimeError('fresh queue readback disagrees with the fixture')
+        checks.append({'journey': 'inbox-queue-read', 'realQueueRow': True})
+
+        def queue_status():
+            return next(row for row in get_document(queue_query)['data']['rows']
+                        if row['rowId'] == 'queue-shipped-fixture')['status']
+
+        stage = 'shipped queue defer'
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Draft: queue_acknowledge' in ANSI.sub('', decoded[offset:]))
+        key(b'\x1bq')
+        wait(lambda: 'Draft: queue_defer' in ANSI.sub('', decoded[offset:]))
+        key(time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime(time.time() + 86400)).encode('utf-8'))
+        review_direct('queue_defer', '/api/operator/v2/queue/queue-shipped-fixture/defer', 'POST')
+        wait(lambda: queue_status() == 'deferred', 20)
+        checks.append({'journey': 'queue-defer', 'reviewedBeforeDispatch': True, 'singlePost': True,
+                       'freshReadback': True})
+
+        stage = 'shipped queue acknowledge'
+        redraw_with('Owned shipped-path queue fixture')
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Draft: queue_acknowledge' in ANSI.sub('', decoded[offset:]))
+        review_direct('queue_acknowledge', '/api/operator/v2/queue/queue-shipped-fixture/acknowledge', 'POST')
+        wait(lambda: queue_status() == 'acknowledged', 20)
+        checks.append({'journey': 'queue-acknowledge', 'reviewedBeforeDispatch': True, 'singlePost': True,
+                       'freshReadback': True})
+
+        checks.append({'journey': 'queue-execute', 'blocked': True,
+                       'reason': revision + ' queue projection exposes planId=null for every row; no executable plan can be seeded'})
+
+        stage = 'shipped catalog probe'
+        checks.append({'journey': 'catalog-install', 'blocked': True,
+                       'reason': revision + ' operator-e2e fixture worker does not expose a local serviceCatalogUrl or GitHub API override, so no fixture archive can be served'})
+
+        stage = 'shipped secrets broker fixture'
+        canary, close_broker, broker_root = seed_secrets_broker()
+        try:
+            stage = 'shipped secrets broker read'
+            journey(26, '/secrets-broker', 'service/example/password [present]')
+            redraw_with('Provider: local-store')
+            if canary in text() or 'PRIVATE-HASH' in text() or 'PRIVATE-PREFIX' in text():
+                raise RuntimeError('Secrets Broker metadata rendered a private value')
+            broker = get_document('/api/operator/v2/secrets-broker')['data']['rows']
+            if not any(row['rowId'] == 'service/example/password' and row['status'] == 'present' for row in broker):
+                raise RuntimeError('fresh Secrets Broker readback disagrees with the fixture')
+            checks.append({'journey': 'secrets-broker-rows', 'realRowRendered': True,
+                           'freshRead': True, 'privateValuesRendered': False})
+        finally:
+            close_broker()
+            shutil.rmtree(broker_root, ignore_errors=True)
+
+        stage = 'shipped instance fixture'
+        distinct_id = 'sl_1111111111111111'
+        ambiguous_id = 'sl_2222222222222222'
+        seed_instances([(distinct_id, shipped['relay2']['url']),
+                        (ambiguous_id, shipped['relay3']['url'])])
+        stage = 'shipped instances read'
+        journey(29, '/instances', distinct_id)
+        rows = get_document('/api/operator/v2/instances?limit=25')['data']['rows']
+        distinct_index = next(index for index, row in enumerate(rows) if row['id'] == distinct_id)
+        ambiguous_index = next(index for index, row in enumerate(rows) if row['id'] == ambiguous_id)
+        if (rows[distinct_index]['baseUrl'] != shipped['relay2']['url']
+                or rows[ambiguous_index]['baseUrl'] != shipped['relay3']['url']):
+            raise RuntimeError('Core instance projection did not preserve the fixture endpoints')
+        stage = 'shipped ambiguous instance refused'
+        key(b'\x1b[H')
+        for _ in range(ambiguous_index):
+            key(b'\x1b[B')
+        relay3_before = shipped['relay3']['counts']['discovery']
+        key(b'\r')
+        wait(lambda: 'more than one connection profile names this instance' in text())
+        pump(.4)
+        if shipped['relay3']['counts']['discovery'] != relay3_before:
+            raise RuntimeError('an ambiguous instance dispatched a switch')
+        stage = 'shipped matching instance switch'
+        key(b'\x1b[H')
+        for _ in range(distinct_index):
+            key(b'\x1b[B')
+        relay2_before = shipped['relay2']['counts']['discovery']
+        key(b'\r')
+        wait(lambda: shipped['relay2']['counts']['discovery'] > relay2_before, 20)
+        if not any(row['id'] == distinct_id and row['baseUrl'] for row in rows):
+            raise RuntimeError('matching instance row was not selectable')
+        checks.append({'journey': 'instance-switch', 'matchingRowSelectable': True,
+                       'ambiguousRefused': True, 'freshDiscovery': True})
+
+    def run_shipped_themes():
+        nonlocal stage
+        if os.name == 'nt':
+            checks.append({'journey': 'themes', 'blocked': True,
+                           'reason': 'theme sequence probe requires the POSIX PTY driver in this harness'})
+            return
+
+        def probe(theme, no_colour=False):
+            root = args.output / ('theme-' + (theme or 'default') + ('-no-colour' if no_colour else ''))
+            root.mkdir(mode=0o700, parents=True, exist_ok=True)
+            for directory in ['config', 'roaming', 'local', 'tmp']:
+                (root / directory).mkdir(mode=0o700, exist_ok=True)
+            theme_env = dict(env)
+            theme_env.update({'HOME': str(root), 'USERPROFILE': str(root),
+                              'XDG_CONFIG_HOME': str(root / 'config'), 'TEMP': str(root / 'tmp'),
+                              'TMP': str(root / 'tmp'), 'APPDATA': str(root / 'roaming'),
+                              'LOCALAPPDATA': str(root / 'local')})
+            if no_colour:
+                theme_env['NO_COLOR'] = '1'
+            command = [str(args.binary.resolve()), '--api', connection['url']]
+            if theme:
+                command.extend(['--theme', theme])
+            import fcntl
+            import pty
+            import termios
+            master, slave = pty.openpty()
+            try:
+                fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 32, 120, 0, 0))
+                child = subprocess.Popen(command, env=theme_env, stdin=slave, stdout=slave, stderr=slave)
+            finally:
+                os.close(slave)
+            raw = bytearray()
+            deadline = time.monotonic() + 20
+            try:
+                while time.monotonic() < deadline and child.poll() is None:
+                    if select.select([master], [], [], .1)[0]:
+                        try:
+                            block = os.read(master, 65536)
+                        except OSError:
+                            break
+                        if not block:
+                            break
+                        raw.extend(block)
+                        if 'Service Lasso' in ANSI.sub('', bytes(raw).decode('utf-8', 'replace')):
+                            settle = time.monotonic() + .3
+                            while time.monotonic() < settle:
+                                if select.select([master], [], [], .05)[0]:
+                                    try:
+                                        raw.extend(os.read(master, 65536))
+                                    except OSError:
+                                        break
+                            break
+                try:
+                    os.write(master, b'q')
+                except OSError:
+                    pass
+                until = time.monotonic() + 8
+                while child.poll() is None and time.monotonic() < until:
+                    if select.select([master], [], [], .1)[0]:
+                        try:
+                            block = os.read(master, 65536)
+                        except OSError:
+                            break
+                        raw.extend(block)
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                child.wait()
+                os.close(master)
+            capture = root / 'capture.private.ansi'
+            capture.write_bytes(raw)
+            capture.chmod(0o600)
+            return bytes(raw)
+
+        stage = 'shipped theme default sequence'
+        default_raw = probe(None)
+        stage = 'shipped theme light sequence'
+        light_raw = probe('light')
+        stage = 'shipped theme high-contrast sequence'
+        high_raw = probe('high-contrast')
+        stage = 'shipped theme NO_COLOR sequence'
+        plain_raw = probe('high-contrast', no_colour=True)
+        default_colours, light_colours, high_colours = (colour_sequences(default_raw),
+                                                        colour_sequences(light_raw),
+                                                        colour_sequences(high_raw))
+        for name, sequences in [('default', default_colours), ('light', light_colours),
+                                ('high-contrast', high_colours)]:
+            if not sequences:
+                raise RuntimeError(name + ' theme did not emit colour sequences')
+        if default_colours == light_colours or default_colours == high_colours:
+            raise RuntimeError('theme selection did not change the rendered styling sequence')
+        if colour_sequences(plain_raw):
+            raise RuntimeError('NO_COLOR retained colour escape sequences')
+        checks.append({'journey': 'themes', 'defaultDiffers': True, 'lightDiffers': True,
+                       'highContrastDiffers': True, 'noColorPlain': True})
 
     def cancellation_count():
         rows = observation_rows(required=True)
@@ -548,6 +1167,29 @@ def main():
             wait(lambda: reads('/runtime/availability', required=True) > before)
             redraw_with('> ' + label + ' · available')
 
+        def select_fleet_row(index, label):
+            # A settled fleet operation refreshes the availability projection;
+            # while that read is in flight the TUI shows "Loading..." and
+            # ignores Enter, and the refresh can reset the selected row. Clear
+            # the panel, re-navigate, and require the selected row in the
+            # final complete frame with no loading indicator before previewing.
+            key(b'x')
+            for attempt in range(6):
+                key(b'\x1b[H')
+                for _ in range(index):
+                    key(b'\x1b[B')
+                try:
+                    view = redraw_with('> ' + label, seconds=TEXT_SECONDS)
+                except RuntimeError:
+                    if attempt == 5:
+                        raise
+                    continue
+                last = view.rsplit('operator/v2', 1)[-1]
+                if '> ' + label in last and 'Loading...' not in last:
+                    return
+                pump(.5)
+            raise RuntimeError('form terminal expectation not observed at fleet row selection')
+
         def settled(action, expected, scope, offset):
             pattern = r'Operation ([A-Za-z0-9_-]+)\s+' + re.escape(action) + r' (succeeded|failed|skipped|cancelled|unknown_after_crash)/'
             wait(lambda: re.search(pattern, frame(offset)) is not None, 30)
@@ -599,6 +1241,49 @@ def main():
         checks.append({'journey': 'fleet-start', 'declinedRefused': True, 'staleRefused': True,
                        'runtimeScope': True, 'orderedStarts': True, 'oneExecute': True})
 
+        stage = 'fleet autostart'
+        startup_before = get_document('/api/runtime/settings/startup')['startup']['autostart']
+        select_fleet_row(3, 'Automatic startup: ' + ('on' if startup_before else 'off'))
+        phrase = open_preview('runtime_set_autostart')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('runtime_set_autostart', [], 'runtime', offset)
+        wait(lambda: get_document('/api/runtime/settings/startup')['startup']['autostart'] != startup_before)
+        startup_toggled = get_document('/api/runtime/settings/startup')['startup']['autostart']
+        if startup_toggled == startup_before:
+            raise RuntimeError('Autostart toggle did not change the persisted startup setting')
+        select_fleet_row(3, 'Automatic startup: ' + ('on' if startup_toggled else 'off'))
+        phrase = open_preview('runtime_set_autostart')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('runtime_set_autostart', [], 'runtime', offset)
+        wait(lambda: get_document('/api/runtime/settings/startup')['startup']['autostart'] == startup_before)
+        redraw_with('Automatic startup: ' + ('on' if startup_before else 'off'))
+        if execute_count() != original_executes + 3:
+            raise RuntimeError('Autostart toggles did not dispatch exactly once each')
+        checks.append({'journey': 'fleet-autostart', 'toggled': True, 'restored': True,
+                       'freshStartupReadback': True, 'oneExecuteEach': True})
+
+        stage = 'fleet reload'
+        select_fleet_row(2, 'Reload runtime')
+        phrase = open_preview('runtime_reload')
+        offset = len(decoded)
+        confirm(phrase)
+        settled('runtime_reload', list(reversed(dependencies)), 'runtime', offset)
+        wait(lambda: check_state('yes'))
+        if os.name != 'nt':
+            after_reload = args.fleet_order.read_text().splitlines()
+            if after_reload[:len(want_start)] != want_start or not any(line.startswith('stop:') for line in after_reload):
+                raise RuntimeError('Reload did not restart the running fleet')
+        if execute_count() != original_executes + 4:
+            raise RuntimeError('Reload did not dispatch exactly once')
+        checks.append({'journey': 'fleet-reload', 'operationSucceeded': True, 'servicesRunning': True,
+                       'runtimeRestarted': True, 'oneExecute': True})
+        # Reload restarts the fixture processes, so reset their private order log
+        # before asserting the later stop sequence.
+        if os.name != 'nt':
+            args.fleet_order.write_text('')
+
         stage = 'fleet stop'
         key(b'x')
         viewport = (80, 24)
@@ -611,8 +1296,8 @@ def main():
         wait(lambda: check_state('no'))
         if os.name != 'nt':
             want_stop = ['stop:' + service for service in reversed(dependencies)]
-            wait(lambda: args.fleet_order.read_text().splitlines() == want_start + want_stop)
-        if execute_count() != original_executes + 2:
+            wait(lambda: args.fleet_order.read_text().splitlines() == want_stop)
+        if execute_count() != original_executes + 5:
             raise RuntimeError('Stop all did not dispatch exactly once')
 
         stage = 'fleet retained readback'
@@ -624,7 +1309,7 @@ def main():
         launch_terminal()
         viewport = (120, 32)
         wait(lambda: 'Operation ' + stop_id + ' runtime_stop_all succeeded/' in frame(offset))
-        if execute_count() != original_executes + 2:
+        if execute_count() != original_executes + 5:
             raise RuntimeError('Reconnecting replayed a fleet operation')
         checks.append({'journey': 'fleet-stop', 'runtimeScope': True, 'reverseTargets': True,
                        'processesStopped': True, 'freshTerminalReadback': True, 'noReplay': True})
@@ -649,7 +1334,7 @@ def main():
         redraw_with('doctor · succeeded · 1 steps, 0 failed')
         history = get_document('/api/operator/v2/services/a-fleet-dependent/recovery')['data']['history']['rows']
         if (args.fleet_doctor.read_text().splitlines() != ['ran'] or history[0]['kind'] != 'doctor'
-                or history[0]['stepCount'] != 1 or execute_count() != original_executes + 3
+                or history[0]['stepCount'] != 1 or execute_count() != original_executes + 6
                 or 'FLEET_DOCTOR_PRIVATE_CANARY' in text()):
             raise RuntimeError('Doctor did not report exactly one redacted Core result')
         checks.append({'journey': 'doctor', 'actualProcess': True, 'redactedHistory': True,
@@ -725,11 +1410,17 @@ def main():
             previews, grants = routes(service, 'input/preview'), routes(service, 'input/enable', success=False)
             offset = len(decoded)
             key(b'\x1bOQ')
-            wait(lambda: routes(service, 'input/preview') == previews + 1 and 'Confirm terminal input' in frame(offset))
+            wait(lambda: routes(service, 'input/preview') == previews + 1, TEXT_SECONDS)
+            # ConPTY can coalesce or skip the incremental rows that carry the
+            # prompt. Force one complete frame and match within it instead.
+            if not observed(lambda: 'Confirm terminal input' in frame(offset), 3):
+                redraw_with('Confirm terminal input', seconds=TEXT_SECONDS)
             if routes(service, 'input/enable', success=False) != grants:
                 raise RuntimeError('Terminal input enabled before separate confirmation')
             key(b'\r')
-            wait(lambda: routes(service, 'input/enable') == grants + 1 and 'Input enabled' in frame(offset))
+            wait(lambda: routes(service, 'input/enable') == grants + 1, TEXT_SECONDS)
+            if not observed(lambda: 'Input enabled' in frame(offset), 3):
+                redraw_with('Input enabled', seconds=TEXT_SECONDS)
 
         def detach(service, running):
             before = routes(service, 'detach')
@@ -866,6 +1557,8 @@ def main():
             run_fleet()
         elif args.mode == 'admin':
             run_admin()
+        elif args.mode == 'shipped':
+            run_shipped()
         elif args.mode == 'terminal':
             run_terminal()
         else:
@@ -907,6 +1600,157 @@ def main():
             lifecycle('service_start')
             lifecycle('service_reload')
             lifecycle('service_stop')
+            stage = 'config history seed backup'
+            original_document = request_json('/api/services/operator-e2e/config')
+            original_content = original_document['content']
+            changed_manifest = json.loads(original_content)
+            changed_manifest['description'] = 'Operator E2E changed for config history'
+            changed_content = json.dumps(changed_manifest, indent=2) + '\n'
+            seeded = request_json('/api/services/operator-e2e/config', method='PUT',
+                                  body={'content': changed_content, 'actor': 'config-history-e2e',
+                                        'reason': 'seed config history'})
+            if not isinstance(seeded, dict) or seeded.get('serviceId') != 'operator-e2e' or not seeded.get('hash'):
+                raise RuntimeError('config history fixture save was not accepted')
+            backups_before_restore = request_json('/api/operator/v2/services/operator-e2e/config/backups')['data']
+            backup = next((row for row in backups_before_restore['revisions']
+                           if row.get('reason') == 'seed config history'), None)
+            if backup is None:
+                raise RuntimeError('seeded config history backup missing from a fresh GET')
+            revision_id = backup['revisionId']
+
+            stage = 'config history open'
+            journey(7, 'config-form', 'enabled = true')
+            backup_reads = reads('config/backups', required=True)
+            key(b'h')
+            wait(lambda: reads('config/backups', required=True) > backup_reads, 20)
+            redraw_with('Drift:', revision_id)
+
+            stage = 'config history diff'
+            diff_resource = 'config/backups/' + revision_id + '/diff'
+            diff_reads = reads(diff_resource, required=True)
+            key(b'\x1b[H')
+            for _ in range(3):
+                key(b'\x1b[B')
+            key(b'\r')
+            wait(lambda: reads(diff_resource, required=True) > diff_reads, 20)
+            diff_frame = redraw_with('Diff backup ' + revision_id)
+            if ('Owned ordinary form fixture' not in diff_frame
+                    or 'Operator E2E changed for config history' not in diff_frame):
+                raise RuntimeError('config history diff did not show the changed backup line')
+
+            stage = 'config history declined restore'
+            executes_before = execute_count()
+            key(b'r')
+            wait(lambda: 'Restore preview: backup ' + revision_id in ANSI.sub('', decoded).replace('\r', ''), 20)
+            redraw_with('Restore preview: backup ' + revision_id, 'Changes: +')
+            if execute_count() != executes_before:
+                raise RuntimeError('config restore executed before confirmation')
+            key(b'\x1b')
+            pump(.2)
+            if execute_count() != executes_before:
+                raise RuntimeError('declined config restore dispatched an execute')
+
+            stage = 'config history confirmed restore'
+            key(b'\x1b[H')
+            for _ in range(3):
+                key(b'\x1b[B')
+            key(b'r')
+            wait(lambda: 'Restore preview: backup ' + revision_id in ANSI.sub('', decoded).replace('\r', ''), 20)
+            preview_frame = redraw_with('Confirmation phrase:')
+            phrase = re.findall(r'Confirmation phrase: (confirm service-configure [a-f0-9]{32})',
+                                preview_frame)[-1].strip()
+            history_reads_before = reads('config/backups', required=True)
+            key(b'\x15')
+            key(phrase.encode('utf-8'))
+            key(b'\r')
+            wait(lambda: 'service_configure succeeded/' in ANSI.sub('', decoded).replace('\r', ''), 45)
+            if execute_count() != executes_before + 1:
+                raise RuntimeError('config restore was not submitted exactly once')
+
+            stage = 'config history restore readback'
+            wait(lambda: json.loads(request_json('/api/services/operator-e2e/config')['content'])
+                 == json.loads(original_content), 20)
+
+            def current_backups():
+                return request_json('/api/operator/v2/services/operator-e2e/config/backups')['data']
+
+            wait(lambda: any(row.get('reason') == 'restore ' + revision_id
+                             for row in current_backups()['revisions']), 20)
+            after_backups = current_backups()
+            if len(after_backups['revisions']) != len(backups_before_restore['revisions']) + 1:
+                raise RuntimeError('config restore did not create exactly one new backup')
+            new_row = next(row for row in after_backups['revisions']
+                           if row.get('reason') == 'restore ' + revision_id)
+            wait(lambda: reads('config/backups', required=True) > history_reads_before, 20)
+            redraw_with(new_row['revisionId'])
+            checks.append({'journey': 'config-history', 'backupRowVerified': True,
+                           'diffChangedLine': True, 'declinedPreview': True,
+                           'confirmedOperationReadback': True, 'singleExecute': True,
+                           'contentRestored': True, 'newBackupRow': True})
+            stage = 'logs fixture start'
+            logs_token = 'logs-search-target'
+            service_action(logs_service, 'start')
+            logs_started = True
+            wait(lambda: get_document('/api/operator/v2/services/' + logs_service)['data']['summary']['running'] == 'yes', 15)
+            wait(lambda: any(logs_token in row.get('text', '') for row in
+                             get_document('/api/operator/v2/services/' + logs_service + '/logs?limit=25&stream=combined')['data']['rows']), 15)
+            stage = 'logs fixture selection'
+            key(b'x')
+            overview_before_logs = observations_count('GET', '/api/operator/v2/services', required=True)
+            key(b'g')
+            wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_logs, 20)
+            rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
+            index = next(i for i, row in enumerate(rows) if row['serviceId'] == logs_service)
+            key(b'\x1b[H')
+            for _ in range(index):
+                key(b'\x1b[B')
+            selected_service = logs_service
+            key(b'\r')
+            wait(lambda: reads('') > 0)
+            wait(lambda: 'Service details' in text())
+            stage = 'logs first page'
+            before = reads('logs', required=True)
+            offset = len(decoded)
+            key(b'l')
+            wait(lambda: reads('logs', required=True) > before)
+            wait(lambda: logs_token in ANSI.sub('', decoded[offset:]).replace('\r', ''), 10)
+            checks.append({'journey': 'logs', 'realRowRendered': True})
+            stage = 'logs follow'
+            before = reads('logs', required=True)
+            offset = len(decoded)
+            key(b'w')
+            wait(lambda: 'following' in ANSI.sub('', decoded[offset:]).replace('\r', ''))
+            wait(lambda: reads('logs', required=True) > before, 8)
+            wait(lambda: 'logs-follow-line' in ANSI.sub('', decoded[offset:]).replace('\r', ''), 6)
+            checks.append({'journey': 'logs', 'followRead': True, 'followRowRendered': True})
+            stage = 'logs follow stop'
+            key(b'w')
+            pump(.6)
+            stable = reads('logs', required=True)
+            until = time.monotonic() + 2.6
+            while time.monotonic() < until:
+                pump()
+                if reads('logs', required=True) != stable:
+                    raise RuntimeError('follow kept reading after w stopped it')
+            checks.append({'journey': 'logs', 'followStopped': True})
+            stage = 'logs search'
+            before = reads('logs', required=True)
+            offset = len(decoded)
+            key(b'/')
+            key(logs_token.encode('utf-8'))
+            key(b'\r')
+            wait(lambda: reads('logs', required=True) > before, 10)
+            # The filtered page must keep the matching row and drop every
+            # follow line, proving the search reached Core rather than the
+            # previous page still being on screen.
+            pump(.5)
+            filtered = redraw_with(logs_token)
+            if 'logs-follow-line' in filtered:
+                raise RuntimeError('log search did not filter the rendered rows')
+            checks.append({'journey': 'logs', 'searchFilteredRow': True})
+            stage = 'logs fixture stop'
+            service_action(logs_service, 'stop')
+            logs_started = False
             stage = 'empty declaration'
             key(b'x')
             # Select by the authoritative service order. Pressing End used to
@@ -996,15 +1840,30 @@ def main():
                 checks.append({'journey': 'removal', 'declinedPreview': True, 'confirmedOperationReadback': True,
                                'serviceRemoved': True, 'servicesRefreshed': True})
         quit_terminal()
+        if args.mode == 'shipped':
+            run_shipped_themes()
         if args.mode == 'terminal':
             stage = 'terminal local state redaction'
             verify_terminal_local_state()
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
-        if args.mode not in ('terminal', 'admin'):
+        if args.mode != 'admin':
+            # Terminal mode keeps the redacted tail too; the raw capture stays private.
             screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
                                  text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
     finally:
+        for name in ('relay2', 'relay3'):
+            relay = shipped.get(name)
+            if relay:
+                try:
+                    relay['close']()
+                except Exception:
+                    failure = failure or 'shipped relay cleanup failed'
+        if logs_started:
+            try:
+                service_action(logs_service, 'stop')
+            except Exception:
+                failure = failure or 'logs fixture cleanup failed'
         if poll() is None:
             forced = True
             key(b'\x03')

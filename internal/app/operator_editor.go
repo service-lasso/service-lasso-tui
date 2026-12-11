@@ -75,7 +75,10 @@ func(m *operatorModel)beginEdit()tea.Cmd{
  case "removal":
   if m.removal==nil||!m.removal.Availability.Available{return nil};d.Action="service_remove_retain_data";d.Definition=m.removal.DefinitionRevision;if m.removal.ExpectedRevision==nil{return nil};d.Expected=*m.removal.ExpectedRevision;d.Input=[]byte(`{"retainData":true}`)
  case "queue":
-  if m.queue.Stale||m.row>=len(m.queue.Rows){return nil};row:=m.queue.Rows[m.row];if row.Status!="open"||row.PlanID==nil{return nil};d.Service=row.ServiceID;d.Action="queue_plan_execute";d.Expected=m.queue.Revision;d.QueueRow=&row
+  if m.queue.Stale||m.row>=len(m.queue.Rows){return nil};row:=m.queue.Rows[m.row];d.Service=row.ServiceID;d.Expected=m.queue.Revision;d.QueueRow=&row
+  // A planned open row previews its plan; any other unresolved row starts as a
+  // projection-CAS acknowledgement (alt+q switches to defer).
+  if row.Status=="open"&&row.PlanID!=nil{d.Action="queue_plan_execute"}else if row.Status=="open"||row.Status=="deferred"{d.Action="queue_acknowledge";d.Text="acknowledge"}else{return nil}
  case "metadata":
   if m.meta==nil||!m.meta.Availability.Available||m.meta.SourceRevision==nil||m.row>1{return nil};observation,ok:=m.metadataCurrent[m.service];if !ok||observation.Err!=nil||observation.Key.Connection!=m.epoch||observation.Key.Binding!=m.binding||observation.Key.Generation==""{return nil};d.MetadataGeneration=observation.Key.Generation;d.Action="service_meta_patch";d.Expected=*m.meta.SourceRevision;d.Selector="favorite";d.Text="false";if m.meta.Favorite!=nil{d.Text=strconv.FormatBool(!*m.meta.Favorite)};if m.row==1{d.Selector="position";d.Text="automatic";if m.meta.Position!=nil{d.Text=strconv.Itoa(m.meta.Position.X)+","+strconv.Itoa(m.meta.Position.Y)}}
  case "inbox":

@@ -78,7 +78,9 @@ func TestOperatorGlobalInboxDirectReadKeepsOriginalRow(t *testing.T){
  }));defer server.Close();client,err:=api.NewClient(server.URL,server.Client(),"source-token");if err!=nil{t.Fatal(err)}
  model:=operatorModel{ctx:context.Background(),client:client,epoch:1,journey:"inbox",binding:binding,discovery:&discovery};command:=model.load(nil);if command==nil{t.Fatal("missing global inbox read")};loaded:=command().(operatorLoaded);if loaded.Err!=nil{t.Fatal(loaded.Err)};updated,_:=model.Update(loaded);model=updated.(operatorModel);model.beginEdit();model.draft.Review=true
  command=model.submitDirect();if command==nil{t.Fatal("useful global direct action blocked")};reply:=command().(operatorDirectResult)
- if reply.Err!=nil||!reply.Dispatched||global!=1||own!=1||patches!=1||contexts!=2||model.draft.ReadService!=""||model.draft.Service!="root"||model.draft.InboxRow.RowID!=row.RowID{t.Fatal("global draft lost original row during fresh direct reads")}
+ // Core binds sourceRevision to the page query, so the fresh read repeats the
+ // global page the draft was built from rather than a service-scoped page.
+ if reply.Err!=nil||!reply.Dispatched||global!=2||own!=0||patches!=1||contexts!=2||model.draft.ReadService!=""||model.draft.Service!="root"||model.draft.InboxRow.RowID!=row.RowID{t.Fatal("global draft lost original row during fresh direct reads")}
 }
 
 func TestOperatorUpdateDraftLifecycleReadRetainsOriginalBinding(t *testing.T){

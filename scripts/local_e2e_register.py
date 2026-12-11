@@ -102,7 +102,9 @@ def run_register_journey(*, send, mark, since, wait_for, operator_http, observed
     settle(.6)
     if execute_posts() != 0:
         raise RuntimeError('declined registration dispatched an execute')
-    gone, _ = operator_http('GET', '/api/operator/v2/services/' + service_id)
+    # Do not read the target before execute: an operator/v2 projection read would be
+    # snapshotted and could mask the registration that follows.
+    gone, _ = operator_http('GET', '/api/services/' + service_id)
     if gone == 200:
         raise RuntimeError('declined registration changed the services root')
 
@@ -114,8 +116,8 @@ def run_register_journey(*, send, mark, since, wait_for, operator_http, observed
     registered = [None]
 
     def visible():
-        registered[0], _ = operator_http('GET', '/api/operator/v2/services/' + service_id)
-        return registered[0] == 200
+        registered[0], body = operator_http('GET', '/api/services/' + service_id)
+        return registered[0] == 200 and isinstance(body, dict) and body.get('service', {}).get('id') == service_id
     wait_for(visible, 20, 'register-service-visible')
     if execute_posts() != 1:
         raise RuntimeError('registration was not submitted exactly once')

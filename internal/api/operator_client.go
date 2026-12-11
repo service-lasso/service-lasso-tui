@@ -95,7 +95,9 @@ func operatorRequest[T any](ctx context.Context,c *Client,method,path string,bod
 func operatorServicePath(id string)(string,error){if !OperatorServiceID(id){return "",&OperatorPublicError{Code:"invalid_request"}};return "/services/"+url.PathEscape(id),nil}
 func operatorPaging(cursor *string,limit int,filterKey,filter string)string{q:=url.Values{};q.Set("limit",strconv.Itoa(limit));if cursor!=nil{q.Set("cursor",*cursor)};if filterKey!=""{q.Set(filterKey,filter)};return "?"+q.Encode()}
 func (c *Client) OperatorDiscovery(ctx context.Context) (OperatorDiscovery, error) {
-	return operatorRequest(ctx, c, "GET", "/discovery?metadata=cas", nil, OperatorDiscovery.Valid, 200)
+	// metadata=cas admits service_meta_patch; mutations=cas admits the inbox/queue
+	// review writes that Core (#2128) binds to the projection page sourceRevision.
+	return operatorRequest(ctx, c, "GET", "/discovery?metadata=cas&mutations=cas", nil, OperatorDiscovery.Valid, 200)
 }
 func (c *Client) OperatorServices(ctx context.Context,cursor *string,filter string)(OperatorPage[OperatorService],error){
 	if !operatorEnum(filter,"all","installed","running","unavailable"){return OperatorPage[OperatorService]{},&OperatorPublicError{Code:"invalid_request"}}

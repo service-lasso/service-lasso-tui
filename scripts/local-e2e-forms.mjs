@@ -101,9 +101,9 @@ export async function verifyOperatorForms(connection) {
     forms[suffix] = envelope.data;
   }
   const enabled = forms.config.fields.find(field => field.selector === 'enabled');
-  if (enabled?.value !== true || enabled.type !== 'boolean' || enabled.readonly !== true ||
+  if (enabled?.value !== true || enabled.type !== 'boolean' || enabled.readonly !== false ||
       !forms.setup.steps.some(step => step.stepId === 'write-marker' && step.availability.available) ||
-      !forms.action.actions.some(action => action.actionId === 'inspect-marker' && !action.availability.available) ||
+      !forms.action.actions.some(action => action.actionId === 'inspect-marker' && action.availability.available) ||
       forms.update.mode !== 'disabled' || forms.update.availability.available ||
       forms.removal.categories.length !== 6 || !forms.removal.categories.some(category => category.code === 'userdata' && category.disposition === 'retain')) {
     throw new Error('real form fixture facts disagree');
@@ -127,6 +127,6 @@ export async function verifyOperatorForms(connection) {
     throw new Error('POSIX removal did not expose an executable revision');
   }
   return {stage: 'form-contract', status: 'passed', scalarValueVerified: true, declaredSetupVerified: true,
-    declaredActionUnavailable: true, updatesDisabled: true, retainedDataVerified: true,
+    declaredActionAvailable: true, updatesDisabled: true, retainedDataVerified: true,
     removalFixtureVerified: true, removalFixtureAvailable: removalEnvelope.data.availability.available};
 }

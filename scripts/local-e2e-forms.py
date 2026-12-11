@@ -26,7 +26,7 @@ from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
 TEXT_SECONDS = 30 if os.name == 'nt' else 12
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
 SGR = re.compile(rb'\x1b\[[0-9;]*m')
-FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=true'),
+FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=false'),
          ('setup', 8, 'setup-form', 'write-marker'),
          ('declared_actions', 9, 'action-form', 'inspect-marker'),
          ('updates', 10, 'update-form', 'mode: disabled'),
@@ -653,27 +653,114 @@ def main():
         stage = 'shipped inbox and queue fixture'
         seed_inbox_queue(selected_service)
 
+        def confirm_preview(action):
+            executions_before = execute_count()
+            key(b'\r')
+            wait(lambda: 'Confirmation phrase:' in text(), 20)
+            key(b'\x1b')
+            if execute_count() != executions_before:
+                raise RuntimeError(action + ' cancelled preview dispatched an operation')
+            stage_offset = len(decoded)
+            key(b'\r')
+            wait(lambda: 'Draft: ' + action in ANSI.sub('', decoded[stage_offset:]))
+            return executions_before
+
+        def review_direct(action, resource, method):
+            failed_before = observations_count(method, resource, successful=False)
+            succeeded_before = observations_count(method, resource)
+            key(b'\r')
+            pump(.5)
+            if observations_count(method, resource, successful=False) != failed_before:
+                raise RuntimeError(action + ' was dispatched before review confirmation')
+            key(b'\r')
+            wait(lambda: observations_count(method, resource) == succeeded_before + 1, 20)
+            if observations_count(method, resource, successful=False) != failed_before + 1:
+                raise RuntimeError(action + ' was not dispatched exactly once')
+
         stage = 'shipped config read'
-        journey(7, 'config-form', 'enabled = true [boolean] available readonly=true')
-        form = get_document('/api/operator/v2/services/' + selected_service + '/config-form')['data']
-        editable = [field for field in form.get('fields', [])
-                    if not field.get('readonly') and field.get('availability', {}).get('available')]
-        preview_status = route_status('/api/operator/v2/services/' + selected_service + '/config-preview',
-                                      'POST', b'{"expectedRevision":"' + form.get('definitionRevision', '').encode() + b'","operations":[]}')
-        if preview_status not in (404, 405):
-            raise RuntimeError('config-preview route became available; extend the config-apply journey')
-        checks.append({'journey': 'config-apply', 'blocked': True,
-                       'reason': revision + ' config-form exposes no editable scalar fields (readonly=true) and has no config-preview/config_patch execute route'})
+        journey(7, 'config-form', 'enabled = true [boolean] available readonly=false')
+        config_path = '/api/operator/v2/services/' + selected_service + '/config-form'
+        form = get_document(config_path)['data']
+        order = next(field for field in form['fields'] if field['selector'] == 'serviceorder')
+        if order.get('readonly') or order.get('value') is not None:
+            raise RuntimeError('config-form serviceorder fixture is not an editable unset scalar')
+        backups_before = len(request_json(config_path.replace('config-form', 'config/backups'))['data']['revisions'])
+        stage = 'shipped config apply draft'
+        offset = len(decoded)
+        key(b'\x1b[B')
+        key(b'\x1b[B')
+        key(b'\r')
+        wait(lambda: 'Draft: config_patch' in ANSI.sub('', decoded[offset:]))
+        key(b'\x15')
+        key(b'7')
+        stage = 'shipped config apply preview'
+        executions_before = execute_count()
+        key(b'\r')
+        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+        key(b'\x1b')
+        pump(.5)
+        if execute_count() != executions_before or get_document(config_path)['data']['definitionRevision'] != form['definitionRevision']:
+            raise RuntimeError('cancelled config preview changed the service configuration')
+        stage = 'shipped config apply confirm'
+        offset = len(decoded)
+        key(b'\x1b[H')
+        key(b'\x1b[B')
+        key(b'\x1b[B')
+        key(b'\r')
+        wait(lambda: 'Draft: config_patch' in ANSI.sub('', decoded[offset:]))
+        key(b'\x15')
+        key(b'7')
+        key(b'\r')
+        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+        phrase = re.findall(r'Confirmation phrase: (confirm config-patch [a-f0-9]{32})', text())[-1].strip()
+        key(b'\x15')
+        key(phrase.encode('utf-8'))
+        key(b'\r')
+        wait(lambda: 'config_patch succeeded/' in text(), 30)
+        if execute_count() != executions_before + 1:
+            raise RuntimeError('config apply was not submitted exactly once')
+        stage = 'shipped config apply readback'
+        applied = get_document(config_path)['data']
+        applied_order = next(field for field in applied['fields'] if field['selector'] == 'serviceorder')
+        saved = json.loads(request_json('/api/services/' + selected_service + '/config')['content'])
+        backups_after = len(request_json(config_path.replace('config-form', 'config/backups'))['data']['revisions'])
+        if (applied_order.get('value') != 7 or saved.get('serviceorder') != 7
+                or applied['definitionRevision'] == form['definitionRevision'] or backups_after != backups_before + 1):
+            raise RuntimeError('config apply readback disagrees with the confirmed edit')
+        checks.append({'journey': 'config-apply', 'previewCancelled': True, 'confirmedOperationReadback': True,
+                       'backupCreated': True})
 
         stage = 'shipped declared action read'
         journey(9, 'action-form', 'inspect-marker')
         actions = get_document('/api/operator/v2/services/' + selected_service + '/action-form')['data']
-        runnable = [action for action in actions.get('actions', [])
-                    if action.get('availability', {}).get('available')]
-        if runnable:
-            raise RuntimeError('a runnable declared action became available; extend the declared-action-run journey')
-        checks.append({'journey': 'declared-action-run', 'blocked': True,
-                       'reason': revision + ' action-form marks every declared action unsupported; the fixture has no runnable declared action'})
+        inspect = next(action for action in actions.get('actions', []) if action['actionId'] == 'inspect-marker')
+        if not inspect.get('availability', {}).get('available') or not inspect.get('expectedRevision'):
+            raise RuntimeError('the inspect-marker declared action is not runnable through operator/v2')
+        stage = 'shipped declared action run'
+        offset = len(decoded)
+        key(b'\x1b[H')
+        key(b'\r')
+        wait(lambda: 'Draft: declared_action_run' in ANSI.sub('', decoded[offset:]))
+        executions_before = confirm_preview('declared_action_run')
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+        phrase = re.findall(r'Confirmation phrase: (confirm declared-action-run [a-f0-9]{32})', text())[-1].strip()
+        key(b'\x15')
+        key(phrase.encode('utf-8'))
+        key(b'\r')
+        wait(lambda: 'declared_action_run succeeded/' in text(), 30)
+        if execute_count() != executions_before + 1:
+            raise RuntimeError('declared action was not submitted exactly once')
+        checks.append({'journey': 'declared-action-run', 'previewCancelled': True, 'confirmedOperationReadback': True})
+
+        stage = 'shipped inbox and queue capabilities'
+        discovery = get_document('/api/operator/v2/discovery?metadata=cas&mutations=cas')['data']
+        available = {row['id']: row.get('availability', {}).get('available') is True
+                     for row in discovery.get('capabilities', [])}
+        for capability in ['inbox_mark_read', 'inbox_set_visibility', 'queue_acknowledge', 'queue_defer']:
+            if not available.get(capability):
+                raise RuntimeError(capability + ' is not advertised for projection CAS')
 
         stage = 'shipped inbox read'
         journey(13, '/inbox', 'Owned shipped-path inbox fixture')
@@ -681,11 +768,37 @@ def main():
         key(b'r')
         wait(lambda: reads('/inbox', required=True) > before)
         redraw_with('Owned shipped-path inbox fixture')
-        inbox = get_document('/api/operator/v2/inbox?serviceId=' + selected_service + '&filter=all')['data']['rows']
+        inbox_query = '/api/operator/v2/inbox?serviceId=' + selected_service + '&filter=all'
+        inbox = get_document(inbox_query)['data']['rows']
         row = next(row for row in inbox if row['rowId'] == 'inbox-shipped-fixture')
-        if row['status'] != 'unread' or row['visibility'] != 'visible':
+        if row['status'] != 'unread' or row['visibility'] != 'visible' or 'inbox_mark_read' not in row.get('capabilityIds', []):
             raise RuntimeError('fresh inbox readback disagrees with the fixture')
         checks.append({'journey': 'inbox-queue-read', 'realInboxRow': True, 'freshRead': True})
+
+        inbox_resource = '/api/operator/v2/inbox/inbox-shipped-fixture'
+        stage = 'shipped inbox mark read'
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Draft: inbox_mark_read' in ANSI.sub('', decoded[offset:]))
+        review_direct('inbox_mark_read', inbox_resource, 'PATCH')
+        wait(lambda: next(row for row in get_document(inbox_query)['data']['rows']
+                          if row['rowId'] == 'inbox-shipped-fixture')['status'] == 'read', 20)
+        checks.append({'journey': 'inbox-mark-read', 'reviewedBeforeDispatch': True, 'singlePatch': True,
+                       'freshReadback': True})
+
+        stage = 'shipped inbox visibility'
+        redraw_with('Owned shipped-path inbox fixture')
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Draft: inbox_mark_read' in ANSI.sub('', decoded[offset:]))
+        key(b'\x1bv')
+        wait(lambda: 'Draft: inbox_set_visibility' in ANSI.sub('', decoded[offset:]))
+        review_direct('inbox_set_visibility', inbox_resource, 'PATCH')
+        hidden = get_document('/api/operator/v2/inbox?serviceId=' + selected_service + '&filter=hidden')['data']['rows']
+        if not any(row['rowId'] == 'inbox-shipped-fixture' and row['visibility'] == 'hidden' for row in hidden):
+            raise RuntimeError('inbox visibility readback disagrees with the confirmed edit')
+        checks.append({'journey': 'inbox-visibility', 'reviewedBeforeDispatch': True, 'singlePatch': True,
+                       'freshReadback': True})
 
         stage = 'shipped queue read'
         journey(14, '/queue', 'Owned shipped-path queue fixture')
@@ -693,23 +806,38 @@ def main():
         key(b'r')
         wait(lambda: reads('/queue', required=True) > before)
         redraw_with('Owned shipped-path queue fixture')
-        queue = get_document('/api/operator/v2/queue?serviceId=' + selected_service + '&status=all')['data']['rows']
+        queue_query = '/api/operator/v2/queue?serviceId=' + selected_service + '&status=all'
+        queue = get_document(queue_query)['data']['rows']
         if not any(row['rowId'] == 'queue-shipped-fixture' and row['status'] == 'open' for row in queue):
             raise RuntimeError('fresh queue readback disagrees with the fixture')
         checks.append({'journey': 'inbox-queue-read', 'realQueueRow': True})
 
-        stage = 'shipped inbox and queue capabilities'
-        discovery = get_document('/api/operator/v2/discovery?metadata=cas')['data']
-        available = {row['id']: row.get('availability', {}).get('available') is True
-                     for row in discovery.get('capabilities', [])}
-        reason = revision + ' exposes v2 inbox/queue read projections only; discovery does not advertise %s and there is no v2 mutation route'
-        for journey_name, capability in [('inbox-mark-read', 'inbox_mark_read'),
-                                         ('inbox-visibility', 'inbox_set_visibility'),
-                                         ('queue-acknowledge', 'queue_acknowledge'),
-                                         ('queue-defer', 'queue_defer')]:
-            if available.get(capability):
-                raise RuntimeError(capability + ' became available; extend the shipped action journey')
-            checks.append({'journey': journey_name, 'blocked': True, 'reason': reason % capability})
+        def queue_status():
+            return next(row for row in get_document(queue_query)['data']['rows']
+                        if row['rowId'] == 'queue-shipped-fixture')['status']
+
+        stage = 'shipped queue defer'
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Draft: queue_acknowledge' in ANSI.sub('', decoded[offset:]))
+        key(b'\x1bq')
+        wait(lambda: 'Draft: queue_defer' in ANSI.sub('', decoded[offset:]))
+        key(time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime(time.time() + 86400)).encode('utf-8'))
+        review_direct('queue_defer', '/api/operator/v2/queue/queue-shipped-fixture/defer', 'POST')
+        wait(lambda: queue_status() == 'deferred', 20)
+        checks.append({'journey': 'queue-defer', 'reviewedBeforeDispatch': True, 'singlePost': True,
+                       'freshReadback': True})
+
+        stage = 'shipped queue acknowledge'
+        redraw_with('Owned shipped-path queue fixture')
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Draft: queue_acknowledge' in ANSI.sub('', decoded[offset:]))
+        review_direct('queue_acknowledge', '/api/operator/v2/queue/queue-shipped-fixture/acknowledge', 'POST')
+        wait(lambda: queue_status() == 'acknowledged', 20)
+        checks.append({'journey': 'queue-acknowledge', 'reviewedBeforeDispatch': True, 'singlePost': True,
+                       'freshReadback': True})
+
         checks.append({'journey': 'queue-execute', 'blocked': True,
                        'reason': revision + ' queue projection exposes planId=null for every row; no executable plan can be seeded'})
 

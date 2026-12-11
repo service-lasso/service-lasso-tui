@@ -28,7 +28,7 @@ func (a OperatorLifecycleAvailability) Admits(p OperatorPreview) bool {
 }
 func operatorRevisionGrant(revision *string,availability OperatorAvailability)bool{if !availability.Valid(){return false};if availability.Available{return revision!=nil&&OperatorID(*revision)};return revision==nil}
 func operatorCapabilityValid(c OperatorCapability) bool {
-	if !operatorEnum(c.ID,OperatorCapabilityIDs...) || !c.Availability.Valid() || !operatorEnum(c.RequiredProfile,"observer","operator","maintainer","administrator") || !operatorUniqueEnum(c.RequiredScopes,7,OperatorScopes) || !operatorEnum(c.ConfirmationPolicy,"none","required") || !operatorUniqueEnum(c.BindingRequirements,12,[]string{"metadata_revision","graph_revision","definition_revision","manifest_revision","runtime_generation","model_epoch","provider_revision","artifact_revision","setup_revision","payload_revision","registry_revision","allocation_revision"}) { return false }
+	if !operatorEnum(c.ID,OperatorCapabilityIDs...) || !c.Availability.Valid() || !operatorEnum(c.RequiredProfile,"observer","operator","maintainer","administrator") || !operatorUniqueEnum(c.RequiredScopes,7,OperatorScopes) || !operatorEnum(c.ConfirmationPolicy,"none","required") || !operatorUniqueEnum(c.BindingRequirements,12,[]string{"metadata_revision","graph_revision","definition_revision","manifest_revision","runtime_generation","model_epoch","provider_revision","artifact_revision","setup_revision","payload_revision","registry_revision","allocation_revision","projection_revision"}) { return false }
 	if c.ID == "read_logs" || c.ID == "read_audit" {
 		special := "service-lasso:logs:read"; if c.ID == "read_audit" { special = "service-lasso:audit:read" }
 		if !operatorEnum("service-lasso:read",c.RequiredScopes...) || !operatorEnum(special,c.RequiredScopes...) { return false }
@@ -40,7 +40,7 @@ func (d OperatorDiscovery) Valid() bool {
 	if d.Limits != (OperatorLimits{65536,262144,8192,16,8192,128,4096,128,512,256,1024,100,4096}) { return false }
 	seen := map[string]bool{}; for _, c := range d.Capabilities { if seen[c.ID] || !operatorCapabilityValid(c) { return false }; seen[c.ID] = true
 		if c.Availability.Available && !strings.HasPrefix(c.ID,"read_") && c.ID != "service_meta_read" &&
-			d.MutationSemantics != "all_writer_atomic_revision" && !operatorMetadataCAS(c) { return false }
+			d.MutationSemantics != "all_writer_atomic_revision" && !operatorMetadataCAS(c) && !operatorProjectionCAS(c) { return false }
 	}; return true
 }
 func operatorMetadataCAS(c OperatorCapability) bool {
@@ -48,6 +48,16 @@ func operatorMetadataCAS(c OperatorCapability) bool {
 		c.ConfirmationPolicy == "none" && len(c.BindingRequirements) == 1 &&
 		c.BindingRequirements[0] == "metadata_revision" && len(c.RequiredScopes) == 2 &&
 		operatorEnum("service-lasso:read", c.RequiredScopes...) &&
+		operatorEnum("service-lasso:config:write", c.RequiredScopes...)
+}
+// operatorProjectionCAS admits the Core #2128 inbox/queue review writes: an
+// operator-profile, unconfirmed compare-and-swap bound only to the projection
+// page sourceRevision the client read.
+func operatorProjectionCAS(c OperatorCapability) bool {
+	return operatorEnum(c.ID, "inbox_mark_read", "inbox_set_visibility", "queue_acknowledge", "queue_defer") &&
+		c.RequiredProfile == "operator" && c.ConfirmationPolicy == "none" &&
+		len(c.BindingRequirements) == 1 && c.BindingRequirements[0] == "projection_revision" &&
+		len(c.RequiredScopes) == 2 && operatorEnum("service-lasso:read", c.RequiredScopes...) &&
 		operatorEnum("service-lasso:config:write", c.RequiredScopes...)
 }
 func (s OperatorService) Valid() bool {

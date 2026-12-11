@@ -107,7 +107,7 @@ def main():
     parser.add_argument('--binary', required=True, type=pathlib.Path)
     parser.add_argument('--connection-file', required=True, type=pathlib.Path)
     parser.add_argument('--output', required=True, type=pathlib.Path)
-    parser.add_argument('--mode', choices=['forms', 'shipped', 'cancel', 'parity', 'fleet', 'admin', 'terminal'], required=True)
+    parser.add_argument('--mode', choices=['forms', 'shipped', 'cancel', 'parity', 'fleet', 'admin', 'terminal', 'denial'], required=True)
     parser.add_argument('--observations', required=True, type=pathlib.Path)
     parser.add_argument('--admin-identity', type=pathlib.Path)
     parser.add_argument('--fleet-order', type=pathlib.Path)
@@ -172,6 +172,17 @@ def main():
         }, indent=2) + '\n')
         shipped['connections'].chmod(0o600)
         argv.extend(['--connections', str(shipped['connections']), '--profile', 'primary'])
+    if args.mode == 'denial':
+        # Guarded OAuth identity (service-lasso/service-lasso#2138): a real Core-verified
+        # low-privilege bearer token, admitted through a metadata-only oauth-bearer profile.
+        if connection.get('authMode') != 'oauth-bearer' or connection.get('scopes') != ['service-lasso:read']:
+            parser.error('the permission-denial proof requires the guarded read-only OAuth identity')
+        denial_connections = args.output / 'denial-connections.private.json'
+        denial_connections.write_text(json.dumps({'defaultProfile': 'guarded', 'profiles': {'guarded': {
+            'url': connection['url'], 'tokenEnv': 'SERVICE_LASSO_API_TOKEN', 'authMode': 'oauth-bearer',
+            'scopes': connection['scopes']}}}, indent=2) + '\n')
+        denial_connections.chmod(0o600)
+        argv = [str(args.binary.resolve()), '--connections', str(denial_connections), '--profile', 'guarded']
     conpty = child = transport = master = status = None
 
     def launch_terminal():
@@ -1645,9 +1656,39 @@ def main():
                     raise RuntimeError('Managed terminal data or an operation entered persistent local state')
         checks.append({'journey': 'terminal', 'localStateRedacted': True})
 
+    def run_denial():
+        nonlocal selected_service, stage
+        selected_service = 'operator-denial'
+        stage = 'denial overview'
+        wait(lambda: 'operator-denial' in text() and ('RUN UPTIME' in text() or '> operator-denial' in text()), TEXT_SECONDS)
+        stage = 'denial service details'
+        key(b'\r')
+        wait(lambda: 'Service details' in text(), TEXT_SECONDS)
+        stage = 'denial lifecycle'
+        journey(5, 'lifecycle-availability', 'Start')
+        frame = redraw_with('Start', 'permission denied', seconds=TEXT_SECONDS)
+        if 'Start' not in frame or 'permission denied' not in frame:
+            raise RuntimeError('Core lifecycle denial was not rendered')
+        stage = 'denial draft refused'
+        def mutation_posts():
+            return sum(1 for row in observation_rows(required=True) if row.get('method') == 'POST')
+        posts_before = mutation_posts()
+        offset = len(decoded)
+        key(b'\x1b[H')
+        key(b'\r')
+        pump(1.5)
+        if 'Draft: ' in ANSI.sub('', decoded[offset:]):
+            raise RuntimeError('a denied lifecycle action opened a draft')
+        if mutation_posts() != posts_before or posts_before != 0:
+            raise RuntimeError('the denied identity dispatched a mutation from the TUI')
+        checks.append({'journey': 'permission-denial', 'authMode': 'oauth-bearer', 'scopes': ['service-lasso:read'],
+                       'lifecycleDenialRendered': True, 'draftRefused': True, 'tuiMutationPosts': 0})
+
     try:
         if args.mode == 'cancel':
             run_cancel()
+        elif args.mode == 'denial':
+            run_denial()
         elif args.mode == 'parity':
             run_parity()
         elif args.mode == 'fleet':

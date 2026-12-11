@@ -220,46 +220,11 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
                 key('\x1b[C')
                 wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10, suffix[1:] + '-read')
             if os.environ.get('TUI_E2E_REGISTER') == '1':
-                status, availability = operator_http('GET', '/api/operator/v2/register/availability')
-                if status != 200:
-                    raise RuntimeError('register availability unavailable')
-                availability_data = availability.get('data', {}) if isinstance(availability, dict) else {}
-                allowlist = [row.get('repo') for row in availability_data.get('allowlist', []) if isinstance(row, dict)]
-                if not allowlist or not all(isinstance(repo, str) and '/' in repo for repo in allowlist):
-                    raise RuntimeError('register allowlist missing')
-                before = len(data)
-                key(':')
-                wait_for(lambda: b'Command palette' in terminal_text(data[before:]), 3, 'register-palette-visible')
-                key('regis')
-                key('\r')
-                wait_for(lambda: any(str(row.get('pathname', '')) == '/api/operator/v2/register/availability' and row.get('statusCode') == 200 for row in operator_reads()), 10, 'register-read')
-                wait_for(lambda: allowlist[0].encode() in terminal_text(data[before:]), 5, 'register-allowlist-rendered')
-                key('\r')
-                wait_for(lambda: b'Register released service' in terminal_text(data[before:]), 3, 'register-form-visible')
-                key('\t')
-                key('v1.0.0')
-                key('\t')
-                key('not-a-commit')
-                key('\t')
-                key('a' * 64)
-                key('\r')
-                wait_for(lambda: b'lowercase 40-character commit SHA' in terminal_text(data[before:]), 3, 'register-client-refusal')
-                key('\x1b')
-                status, _ = operator_http('POST', '/api/operator/v2/register/preview', {
-                    'expectedRevision': availability_data.get('expectedRevision'),
-                    'repo': 'service-lasso/not-approved', 'tag': 'v1.0.0',
-                    'expectedCommit': 'b' * 40, 'expectedManifestSha256': 'a' * 64,
-                })
-                if status not in (400, 403):
-                    raise RuntimeError('Core accepted an unapproved registration selection')
-                execute_posts = sum(1 for row in observed_rows()
-                                    if row.get('method') == 'POST' and row.get('pathname') == '/api/operator/v2/register/execute')
-                if execute_posts != 0:
-                    raise RuntimeError('registration journey dispatched an execute')
-                checks.append({'journey': 'register', 'availabilityRendered': True, 'allowlistCount': len(allowlist),
-                               'malformedRefused': True, 'coreRefusalStatus': status, 'executePosts': execute_posts,
-                               'blocked': True,
-                               'reason': 'positive registration needs network/credentials to resolve a real GitHub release'})
+                from local_e2e_register import run_register_journey
+                run_register_journey(send=key, mark=lambda: len(data),
+                                     since=lambda offset: terminal_text(data[offset:]), wait_for=wait_for,
+                                     operator_http=operator_http, observed_rows=observed_rows, operator_reads=operator_reads,
+                                     checks=checks, fixture_file=os.environ['TUI_E2E_REGISTER_FIXTURE'])
         ready = True
         events.append({'readyAtSeconds': clock() - started, 'inputMode': 'ConPTY',
                        'posixICANONApplicable': False})

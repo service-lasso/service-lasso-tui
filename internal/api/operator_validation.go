@@ -40,7 +40,7 @@ func (d OperatorDiscovery) Valid() bool {
 	if d.Limits != (OperatorLimits{65536,262144,8192,16,8192,128,4096,128,512,256,1024,100,4096}) { return false }
 	seen := map[string]bool{}; for _, c := range d.Capabilities { if seen[c.ID] || !operatorCapabilityValid(c) { return false }; seen[c.ID] = true
 		if c.Availability.Available && !strings.HasPrefix(c.ID,"read_") && c.ID != "service_meta_read" &&
-			d.MutationSemantics != "all_writer_atomic_revision" && !operatorMetadataCAS(c) && !operatorProjectionCAS(c) { return false }
+			d.MutationSemantics != "all_writer_atomic_revision" && !operatorMetadataCAS(c) && !operatorProjectionCAS(c) && !operatorQueuePlanCAS(c) { return false }
 	}; return true
 }
 func operatorMetadataCAS(c OperatorCapability) bool {
@@ -59,6 +59,15 @@ func operatorProjectionCAS(c OperatorCapability) bool {
 		len(c.BindingRequirements) == 1 && c.BindingRequirements[0] == "projection_revision" &&
 		len(c.RequiredScopes) == 2 && operatorEnum("service-lasso:read", c.RequiredScopes...) &&
 		operatorEnum("service-lasso:config:write", c.RequiredScopes...)
+}
+// operatorQueuePlanCAS admits the Core #2133 queue plan: an operator-profile
+// guarded plan bound to the queue page sourceRevision that always requires
+// the typed confirmation phrase, with the lifecycle write scope.
+func operatorQueuePlanCAS(c OperatorCapability) bool {
+	return c.ID == "queue_plan_execute" && c.RequiredProfile == "operator" && c.ConfirmationPolicy == "required" &&
+		len(c.BindingRequirements) == 1 && c.BindingRequirements[0] == "projection_revision" &&
+		len(c.RequiredScopes) == 2 && operatorEnum("service-lasso:read", c.RequiredScopes...) &&
+		operatorEnum("service-lasso:lifecycle:write", c.RequiredScopes...)
 }
 func (s OperatorService) Valid() bool {
 	if !OperatorServiceID(s.ServiceID) || !operatorDisplay(s.DisplayName,256) || !operatorDisplay(s.Description,1024) || !OperatorID(s.DefinitionRevision) || !OperatorID(s.Generation) || !OperatorID(s.ModelEpoch) || !operatorEnum(s.Installed,"yes","no","unknown") || !operatorEnum(s.Configured,"yes","no","unknown") || !operatorEnum(s.Running,"yes","no","unknown") || !operatorEnum(s.HealthStatus,"healthy","unhealthy","unknown","not_configured") || !operatorEnum(s.UpdateStatus,"pinned","latest","update_available","unavailable","check_failed","not_checked","installing","installed","install_failed","unknown") || !operatorUniqueEnum(s.CapabilityIDs,128,OperatorCapabilityIDs) { return false }

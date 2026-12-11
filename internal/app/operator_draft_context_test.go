@@ -33,7 +33,7 @@ func TestOperatorGlobalQueueDraftKeepsOriginalRowServiceAndContext(t *testing.T)
    default:t.Error("unrelated row or mutation requested");w.WriteHeader(400)
    }
   }));defer server.Close()
-  client,err:=api.NewClient(server.URL,server.Client(),"source-token");if err!=nil{t.Fatal(err)};_,discovery,_:=terminalRefreshFixture(t);discovery.Capabilities[0].ID="read_queue"
+  client,err:=api.NewClient(server.URL,server.Client(),"source-token");if err!=nil{t.Fatal(err)};_,discovery,_:=terminalRefreshFixture(t);discovery.Capabilities[0].ID="read_queue";plannedCapability:=discovery.Capabilities[0];plannedCapability.ID="queue_plan_execute";discovery.Capabilities=append(discovery.Capabilities,plannedCapability)
   model:=operatorModel{ctx:context.Background(),client:client,epoch:1,journey:"queue",binding:binding,discovery:&discovery}
   command:=model.load(nil);if command==nil{t.Fatal("missing global queue read")};loaded:=command().(operatorLoaded);if loaded.Err!=nil{t.Fatal(loaded.Err)};updated,_:=model.Update(loaded);model=updated.(operatorModel)
   model.beginEdit();if !model.draftSelectionCurrent()||model.draft.ReadService!=""||model.draft.Service!="root"||model.draft.QueueRow==nil||model.draft.QueueRow.RowID!="original-row"{t.Fatal("global scope replaced original selected row binding")}
@@ -104,4 +104,19 @@ func TestOperatorUpdateDraftLifecycleReadRetainsOriginalBinding(t *testing.T){
   if model.draft.Service!="root"||model.draft.Context!=binding||model.draft.Action!="update_check"||model.draft.Sent{t.Fatal("lifecycle reply replaced original draft")}
   if rotation=="unchanged"{if reply.Err!=nil||model.draft.Expected!=revision||reads!=1||contexts!=2{t.Fatal("useful unchanged lifecycle binding rejected")}}else{want:=1;if rotation=="before"{want=0};if model.draft.Expected!=""||reads!=want||rotation!="local"&&reply.Err==nil{t.Fatal("foreign lifecycle binding acquired revision")}}
  })}
+}
+
+// Core #2133: a planned row drafts queue_plan_execute only when discovery admits
+// the capability; otherwise it stays a projection-CAS acknowledgement.
+func TestOperatorQueuePlanDraftRequiresDiscoveryAdmission(t *testing.T){
+ plan:="queue-plan-service-restart-0123456789abcdef0123456789abcdef"
+ row:=api.OperatorQueueRow{RowID:"row",ServiceID:"root",Kind:"failed_check",Status:"open",Severity:"warning",CreatedAt:"2026-12-11T00:00:00.000Z",Summary:"planned",PlanID:&plan}
+ for _,admitted:=range []bool{false,true}{
+  _,discovery,_:=terminalRefreshFixture(t);discovery.Capabilities[0].ID="read_queue"
+  if admitted{capability:=discovery.Capabilities[0];capability.ID="queue_plan_execute";discovery.Capabilities=append(discovery.Capabilities,capability)}
+  model:=operatorModel{epoch:1,journey:"queue",binding:selectedOperatorTestContext("a"),discovery:&discovery,queue:operatorPageState[api.OperatorQueueRow]{Revision:"revision",Expiry:"2099-10-08T00:00:00.000Z",Rows:[]api.OperatorQueueRow{row}}}
+  model.acceptPageSelection(model.ticket());model.beginEdit()
+  want:="queue_acknowledge";if admitted{want="queue_plan_execute"}
+  if model.draft.Action!=want||model.draft.QueueRow==nil||model.draft.QueueRow.RowID!="row"{t.Fatalf("admitted=%v drafted %q",admitted,model.draft.Action)}
+ }
 }

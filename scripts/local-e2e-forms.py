@@ -549,6 +549,22 @@ def main():
             'acknowledgementHistory': [],
         }, indent=2) + '\n')
 
+    def seed_queue_plan_row(service_id, kind):
+        now = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
+        path = args.observations.parent / 'workspace' / '.state' / 'operator-actions.json'
+        store = json.loads(path.read_text())
+        store['updatedAt'] = now
+        store['items'].append({
+            'id': 'queue-plan-shipped-fixture', 'dedupeKey': 'shipped-queue-plan-fixture',
+            'status': 'open', 'severity': 'warning',
+            'source': {'kind': kind, 'serviceId': service_id, 'reference': None},
+            'title': 'Shipped queue plan row', 'summary': 'Owned shipped-path queue plan fixture',
+            'evidence': [], 'createdAt': now, 'updatedAt': now,
+            'firstSeenAt': now, 'lastSeenAt': now,
+            'acknowledgedAt': None, 'deferredUntil': None, 'reopenedAt': None,
+        })
+        write_private(path, json.dumps(store, indent=2) + '\n')
+
     def seed_instances(rows):
         registry_path = args.observations.parent / 'registry' / 'instances.json'
         try:
@@ -755,10 +771,10 @@ def main():
         checks.append({'journey': 'declared-action-run', 'previewCancelled': True, 'confirmedOperationReadback': True})
 
         stage = 'shipped inbox and queue capabilities'
-        discovery = get_document('/api/operator/v2/discovery?metadata=cas&mutations=cas')['data']
+        discovery = get_document('/api/operator/v2/discovery?metadata=cas&mutations=cas&plans=queue')['data']
         available = {row['id']: row.get('availability', {}).get('available') is True
                      for row in discovery.get('capabilities', [])}
-        for capability in ['inbox_mark_read', 'inbox_set_visibility', 'queue_acknowledge', 'queue_defer']:
+        for capability in ['inbox_mark_read', 'inbox_set_visibility', 'queue_acknowledge', 'queue_defer', 'queue_plan_execute']:
             if not available.get(capability):
                 raise RuntimeError(capability + ' is not advertised for projection CAS')
 
@@ -819,7 +835,8 @@ def main():
         stage = 'shipped queue defer'
         offset = len(decoded)
         key(b'\r')
-        wait(lambda: 'Draft: queue_acknowledge' in ANSI.sub('', decoded[offset:]))
+        # An open failed_check row carries a Core plan, so Enter drafts the plan first.
+        wait(lambda: 'Draft: queue_plan_execute' in ANSI.sub('', decoded[offset:]))
         key(b'\x1bq')
         wait(lambda: 'Draft: queue_defer' in ANSI.sub('', decoded[offset:]))
         key(time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime(time.time() + 86400)).encode('utf-8'))
@@ -838,12 +855,87 @@ def main():
         checks.append({'journey': 'queue-acknowledge', 'reviewedBeforeDispatch': True, 'singlePost': True,
                        'freshReadback': True})
 
-        checks.append({'journey': 'queue-execute', 'blocked': True,
-                       'reason': revision + ' queue projection exposes planId=null for every row; no executable plan can be seeded'})
+        stage = 'shipped queue plan fixture'
+        availability = get_document('/api/operator/v2/services/' + selected_service + '/lifecycle-availability')['data']
+        runnable = {row.get('id') for row in availability.get('capabilities', [])
+                    if row.get('availability', {}).get('available')}
+        if 'service_restart' in runnable:
+            plan_kind, remediation = 'failed_check', 'service_restart'
+        elif 'service_start' in runnable:
+            plan_kind, remediation = 'blocked_start', 'service_start'
+        else:
+            raise RuntimeError('neither service_restart nor service_start is runnable for the queue plan fixture')
+        seed_queue_plan_row(selected_service, plan_kind)
+        before = reads('/queue', required=True)
+        key(b'r')
+        wait(lambda: reads('/queue', required=True) > before)
+        redraw_with('Owned shipped-path queue plan fixture')
+        plan_row = next(row for row in get_document(queue_query)['data']['rows'] if row['rowId'] == 'queue-plan-shipped-fixture')
+        plan_id = plan_row.get('planId') or ''
+        if plan_row['status'] != 'open' or not plan_id.startswith('queue-plan-' + remediation.replace('_', '-') + '-'):
+            raise RuntimeError('fresh queue readback did not attach the expected plan')
 
-        stage = 'shipped catalog probe'
-        checks.append({'journey': 'catalog-install', 'blocked': True,
-                       'reason': revision + ' operator-e2e fixture worker does not expose a local serviceCatalogUrl or GitHub API override, so no fixture archive can be served'})
+        stage = 'shipped queue plan execute'
+        audit_before = len(get_document('/api/audit?action=operator.action.plan_execute')['events'])
+        offset = len(decoded)
+        key(b'\x1b[H')
+        key(b'\r')
+        wait(lambda: 'Draft: queue_plan_execute' in ANSI.sub('', decoded[offset:]))
+        executions_before = confirm_preview('queue_plan_execute')
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+        phrase = re.findall(r'Confirmation phrase: (confirm queue-plan-execute [a-f0-9]{32})', text())[-1].strip()
+        key(b'\x15')
+        key(phrase.encode('utf-8'))
+        key(b'\r')
+        wait(lambda: 'queue_plan_execute succeeded/' in text(), 45)
+        if execute_count() != executions_before + 1:
+            raise RuntimeError('queue plan was not submitted exactly once')
+        plan_status = next(row for row in get_document(queue_query)['data']['rows']
+                           if row['rowId'] == 'queue-plan-shipped-fixture')['status']
+        if plan_status != 'acknowledged':
+            raise RuntimeError('executed queue plan did not acknowledge its row')
+        events = get_document('/api/audit?action=operator.action.plan_execute')['events']
+        if len(events) != audit_before + 1:
+            raise RuntimeError('queue plan execution was not audited exactly once')
+        checks.append({'journey': 'queue-execute', 'remediation': remediation, 'previewCancelled': True,
+                       'typedConfirmation': True, 'confirmedOperationReadback': True,
+                       'rowAcknowledged': True, 'audited': True})
+
+        stage = 'shipped catalog read'
+        journey(27, '/catalog', 'catalog-e2e-package:')
+        catalog = get_document('/api/operator/v2/catalog')['data']['rows']
+        package = next((row for row in catalog if row.get('packageId') == 'catalog-e2e-package'), None)
+        if package is None or package.get('installed'):
+            raise RuntimeError('fixture catalog package is missing or already installed')
+        install_resource = '/api/operator/v2/catalog/catalog-e2e-package/install/execute'
+        stage = 'shipped catalog install'
+        installs_before = observations_count('POST', install_resource, successful=False)
+        offset = len(decoded)
+        key(b'\x1b[H')
+        key(b'\r')
+        wait(lambda: 'Install preview: catalog-e2e-package' in ANSI.sub('', decoded[offset:]), 30)
+        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+        key(b'\x1b')
+        pump(.5)
+        if observations_count('POST', install_resource, successful=False) != installs_before:
+            raise RuntimeError('declined catalog preview dispatched an install')
+        offset = len(decoded)
+        key(b'\r')
+        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 30)
+        phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
+        key(phrase.encode('utf-8'))
+        key(b'\r')
+        wait(lambda: 'service_install succeeded/' in text(), 60)
+        if observations_count('POST', install_resource, successful=False) != installs_before + 1:
+            raise RuntimeError('catalog install was not submitted exactly once')
+        package = next(row for row in get_document('/api/operator/v2/catalog')['data']['rows']
+                       if row.get('packageId') == 'catalog-e2e-package')
+        if not package.get('installed'):
+            raise RuntimeError('catalog readback does not show the fixture package installed')
+        checks.append({'journey': 'catalog-install', 'previewDeclined': True, 'typedConfirmation': True,
+                       'confirmedOperationReadback': True, 'installedReadback': True})
 
         stage = 'shipped secrets broker fixture'
         canary, close_broker, broker_root = seed_secrets_broker()

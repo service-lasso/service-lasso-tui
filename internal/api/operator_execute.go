@@ -9,6 +9,10 @@ type OperatorExecutionSource struct{
  Input []byte
  ConfigOperations []OperatorConfigOperation
  QueueRow *OperatorQueueRow
+ // QueueService/QueueFilter name the queue page the draft was read from; Core
+ // binds the plan's expectedRevision to that exact page (route, query, actor).
+ QueueService string
+ QueueFilter string
 }
 type OperatorSubmissionFailure struct{Dispatched bool;Cause error `json:"-"`}
 func(e *OperatorSubmissionFailure)Error()string{return "Operator submission could not be reconciled."}
@@ -61,8 +65,9 @@ func(c *Client)operatorExecutionAvailable(ctx context.Context,p OperatorPreview,
  case "service_remove_retain_data":
   current,err:=c.OperatorRemovalForm(ctx,p.ServiceID);if err!=nil{return err};if !current.Availability.Available||current.DefinitionRevision!=p.DefinitionRevision||current.Generation!=p.Generation||current.ExpectedRevision==nil||*current.ExpectedRevision!=p.ExpectedRevision{return stale()}
  case "queue_plan_execute":
-  if source.QueueRow==nil||source.QueueRow.ServiceID!=p.ServiceID{return stale()};found:=false;var cursor *string;seen:=map[string]bool{};rows:=map[string]bool{};snapshot,expiry:="","";count:=0
-  for{page,err:=c.OperatorQueue(ctx,p.ServiceID,"open",cursor);if err!=nil{return err};if OperatorSnapshotExpiredAt(page.ExpiresAt,time.Now()){return &OperatorPublicError{Code:"snapshot_expired"}};observed.SnapshotExpiry=page.ExpiresAt;if page.SourceRevision!=p.ExpectedRevision{return stale()};if cursor==nil{snapshot=page.SnapshotID;expiry=page.ExpiresAt}else if snapshot!=page.SnapshotID||expiry!=page.ExpiresAt{return stale()};if page.NextCursor!=nil&&len(page.Rows)==0{return stale()};count+=len(page.Rows);if count>4096{return stale()};for _,row:=range page.Rows{if rows[row.RowID]{return stale()};rows[row.RowID]=true;if row.RowID==source.QueueRow.RowID{if row.PlanID==nil||source.QueueRow.PlanID==nil||*row.PlanID!=*source.QueueRow.PlanID||row.Status!="open"{return stale()};found=true}};if page.NextCursor==nil{break};if seen[*page.NextCursor]{return stale()};seen[*page.NextCursor]=true;cursor=page.NextCursor};if !found{return stale()}
+  if source.QueueRow==nil||source.QueueRow.ServiceID!=p.ServiceID||source.QueueService!=""&&source.QueueService!=p.ServiceID{return stale()};found:=false;var cursor *string;seen:=map[string]bool{};rows:=map[string]bool{};snapshot,expiry:="","";count:=0
+  filter:=source.QueueFilter;if filter==""{filter="open"}
+  for{page,err:=c.OperatorQueue(ctx,source.QueueService,filter,cursor);if err!=nil{return err};if OperatorSnapshotExpiredAt(page.ExpiresAt,time.Now()){return &OperatorPublicError{Code:"snapshot_expired"}};observed.SnapshotExpiry=page.ExpiresAt;if page.SourceRevision!=p.ExpectedRevision{return stale()};if cursor==nil{snapshot=page.SnapshotID;expiry=page.ExpiresAt}else if snapshot!=page.SnapshotID||expiry!=page.ExpiresAt{return stale()};if page.NextCursor!=nil&&len(page.Rows)==0{return stale()};count+=len(page.Rows);if count>4096{return stale()};for _,row:=range page.Rows{if rows[row.RowID]{return stale()};rows[row.RowID]=true;if row.RowID==source.QueueRow.RowID{if row.PlanID==nil||source.QueueRow.PlanID==nil||*row.PlanID!=*source.QueueRow.PlanID||row.Status!="open"{return stale()};found=true}};if page.NextCursor==nil{break};if seen[*page.NextCursor]{return stale()};seen[*page.NextCursor]=true;cursor=page.NextCursor};if !found{return stale()}
  default:return &OperatorPublicError{Code:"unsupported_capability"}
  };return nil
 }

@@ -23,7 +23,7 @@ func TestOperatorDiscoveryAdmitsOnlyScopedMetadataCAS(t *testing.T) {
 		Capabilities: []OperatorCapability{capability},
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		if req.Method != "GET" || req.URL.Path != "/api/operator/v2/discovery" || req.URL.RawQuery != "metadata=cas&mutations=cas" {
+		if req.Method != "GET" || req.URL.Path != "/api/operator/v2/discovery" || req.URL.RawQuery != "metadata=cas&mutations=cas&plans=queue" {
 			t.Error("metadata CAS negotiation missing")
 			w.WriteHeader(http.StatusBadRequest)
 			return
@@ -100,6 +100,42 @@ func TestOperatorDiscoveryAdmitsOnlyScopedProjectionCAS(t *testing.T) {
 		discovery.Capabilities = []OperatorCapability{capability(id)}
 		if discovery.Valid() {
 			t.Fatalf("projection CAS enabled %s", id)
+		}
+	}
+}
+
+// Core #2133: queue_plan_execute is admitted only as a typed-confirmed,
+// operator-profile plan bound to the queue page revision with lifecycle scope.
+func TestOperatorDiscoveryAdmitsOnlyGuardedQueuePlan(t *testing.T) {
+	base := OperatorDiscovery{
+		MetadataRevision: "projection-meta", ModelEpoch: "projection-model",
+		SupportedJourneys: []string{"overview"}, MutationSemantics: "unavailable",
+		Limits: OperatorLimits{65536, 262144, 8192, 16, 8192, 128, 4096, 128, 512, 256, 1024, 100, 4096},
+	}
+	plan := func() OperatorCapability {
+		return OperatorCapability{
+			ID: "queue_plan_execute", Availability: OperatorAvailability{Supported: true, Available: true},
+			RequiredProfile: "operator", RequiredScopes: []string{"service-lasso:read", "service-lasso:lifecycle:write"},
+			ConfirmationPolicy: "required", BindingRequirements: []string{"projection_revision"},
+		}
+	}
+	discovery := base
+	discovery.Capabilities = []OperatorCapability{plan()}
+	if !discovery.Valid() {
+		t.Fatal("guarded queue plan was refused")
+	}
+	for name, mutate := range map[string]func(*OperatorCapability){
+		"confirmation": func(c *OperatorCapability) { c.ConfirmationPolicy = "none" },
+		"binding":      func(c *OperatorCapability) { c.BindingRequirements = []string{"definition_revision"} },
+		"profile":      func(c *OperatorCapability) { c.RequiredProfile = "observer" },
+		"scopes":       func(c *OperatorCapability) { c.RequiredScopes = []string{"service-lasso:read", "service-lasso:config:write"} },
+		"id":           func(c *OperatorCapability) { c.ID = "config_patch" },
+	} {
+		changed := plan()
+		mutate(&changed)
+		discovery.Capabilities = []OperatorCapability{changed}
+		if discovery.Valid() {
+			t.Fatalf("queue plan admitted a different %s", name)
 		}
 	}
 }

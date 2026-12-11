@@ -76,9 +76,10 @@ func(m *operatorModel)beginEdit()tea.Cmd{
   if m.removal==nil||!m.removal.Availability.Available{return nil};d.Action="service_remove_retain_data";d.Definition=m.removal.DefinitionRevision;if m.removal.ExpectedRevision==nil{return nil};d.Expected=*m.removal.ExpectedRevision;d.Input=[]byte(`{"retainData":true}`)
  case "queue":
   if m.queue.Stale||m.row>=len(m.queue.Rows){return nil};row:=m.queue.Rows[m.row];d.Service=row.ServiceID;d.Expected=m.queue.Revision;d.QueueRow=&row
-  // A planned open row previews its plan; any other unresolved row starts as a
-  // projection-CAS acknowledgement (alt+q switches to defer).
-  if row.Status=="open"&&row.PlanID!=nil{d.Action="queue_plan_execute"}else if row.Status=="open"||row.Status=="deferred"{d.Action="queue_acknowledge";d.Text="acknowledge"}else{return nil}
+  // A planned open row previews its plan when discovery admits queue_plan_execute
+  // (Core #2133); any other unresolved row starts as a projection-CAS
+  // acknowledgement. alt+a/alt+q switch a draft to acknowledge/defer.
+  if planned,_:=operatorCapabilityAdmission(m.discovery,"queue_plan_execute");row.Status=="open"&&row.PlanID!=nil&&planned{d.Action="queue_plan_execute"}else if row.Status=="open"||row.Status=="deferred"{d.Action="queue_acknowledge";d.Text="acknowledge"}else{return nil}
  case "metadata":
   if m.meta==nil||!m.meta.Availability.Available||m.meta.SourceRevision==nil||m.row>1{return nil};observation,ok:=m.metadataCurrent[m.service];if !ok||observation.Err!=nil||observation.Key.Connection!=m.epoch||observation.Key.Binding!=m.binding||observation.Key.Generation==""{return nil};d.MetadataGeneration=observation.Key.Generation;d.Action="service_meta_patch";d.Expected=*m.meta.SourceRevision;d.Selector="favorite";d.Text="false";if m.meta.Favorite!=nil{d.Text=strconv.FormatBool(!*m.meta.Favorite)};if m.row==1{d.Selector="position";d.Text="automatic";if m.meta.Position!=nil{d.Text=strconv.Itoa(m.meta.Position.X)+","+strconv.Itoa(m.meta.Position.Y)}}
  case "inbox":
@@ -195,7 +196,7 @@ func(m *operatorModel)submitPreviewWithEntropy(entropy io.Reader)tea.Cmd{
  if !api.OperatorConfirmationResponseValid(p,m.draft.Text){m.errorText="Enter the exact displayed confirmation phrase.";return nil}
  var nonce [24]byte;if _,err:=io.ReadFull(entropy,nonce[:]);err!=nil{m.editorFailure(m.draft,api.OperatorInvalidRequestCause(err));m.errorText="Unable to allocate an operation key.";return nil};key:=hex.EncodeToString(nonce[:]);m.draft.Idempotency=key
  request:=api.OperatorExecuteRequest{PlanID:p.PlanID,IdempotencyKey:key,ExpectedRevision:p.ExpectedRevision};if p.Confirmation.Required{response:=m.draft.Text;request.ConfirmationID=p.Confirmation.ID;request.ConfirmationResponse=&response}
- ticket:=m.ticket();m.draft.MutationTicket=&ticket;m.draft.Sent=true;m.loading=true;epoch,binding,expected,client,ctx:=m.epoch,m.draft.Context,append([]byte(nil),m.saved...),m.client,m.ctx;source:=api.OperatorExecutionSource{Input:append([]byte(nil),m.draft.Input...),ConfigOperations:m.draft.ConfigOperations,QueueRow:m.draft.QueueRow}
+ ticket:=m.ticket();m.draft.MutationTicket=&ticket;m.draft.Sent=true;m.loading=true;epoch,binding,expected,client,ctx:=m.epoch,m.draft.Context,append([]byte(nil),m.saved...),m.client,m.ctx;source:=api.OperatorExecutionSource{Input:append([]byte(nil),m.draft.Input...),ConfigOperations:m.draft.ConfigOperations,QueueRow:m.draft.QueueRow,QueueService:m.draft.ReadService,QueueFilter:m.draft.ReadFilter}
  return func()tea.Msg{submission,err:=client.OperatorExecute(ctx,request,p,binding,source);return operatorSubmitted{epoch,binding,expected,submission,err,ticket}}
 }
 // This session retains one original cancellation attempt after possible POST.

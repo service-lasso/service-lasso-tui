@@ -1671,7 +1671,9 @@ def main():
             raise RuntimeError('Core lifecycle denial was not rendered')
         stage = 'denial draft refused'
         def mutation_posts():
-            return sum(1 for row in observation_rows(required=True) if row.get('method') == 'POST')
+            # The Core fixture's own startup probes are not TUI traffic; only service mutations count.
+            return sum(1 for row in observation_rows(required=True) if row.get('method') == 'POST'
+                       and str(row.get('pathname', '')).startswith('/api/operator/v2/services/'))
         posts_before = mutation_posts()
         offset = len(decoded)
         key(b'\x1b[H')

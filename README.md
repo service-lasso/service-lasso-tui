@@ -138,7 +138,7 @@ service-scoped view or Fleet.
 | Register | Lists Core's approved release repositories. Select a repository, enter the tag, expected 40-hex commit and 64-hex manifest SHA-256, then `Enter` previews the server-resolved target service; type the exact displayed phrase to execute once; `Esc` declines and sends nothing. Tracks Core's durable operation and refreshes Installed and Services. A Core without the registration routes shows registration as unsupported. |
 | Instances | `Enter` switches the session to the selected local instance only when an existing connection profile names that same loopback origin; the switch uses that profile's own credential. Rows without a loopback endpoint, without a matching profile, or with more than one matching profile (unless the current profile is one of them) stay visible and unselectable with the reason. No token or instance origin is saved. |
 
-Config apply, declared action run, and the Inbox/Queue review actions are implemented in the TUI, but current Core develop doesn't yet serve their operator/v2 mutation routes. The TUI reads Core availability and shows them as unavailable. See [Core gaps](docs/capability-matrix.md#core-gaps-found-by-the-e2e-tripwires).
+Config apply, declared action run, the Inbox/Queue review actions, queue plan execute and catalog install run against Core develop and are driven end to end by the shipped-path E2E. A Core that does not advertise a capability shows it as unavailable. See [queue plan execute](docs/capability-matrix.md#queue-plan-execute-core-2133-tui-236).
 
 Guarded mutations use Core's preview, not a client-composed confirmation. The TUI
 reads availability and a server-issued preview, displays the reported targets and

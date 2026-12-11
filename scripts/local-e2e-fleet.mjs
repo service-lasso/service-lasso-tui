@@ -6,7 +6,9 @@ const previousFixtures = new Set(['operator-e2e', 'operator-empty', 'operator-ca
 // #208 adds a disposable removal fixture. It is absent after a successful
 // POSIX removal and leaves Core's private custody directory in its place;
 // Windows keeps the fixture because removal stays unavailable there.
-const optionalRemovalFixtures = new Set(['operator-removal', '.service-lasso-removed']);
+// #236: the shipped-path catalog install leaves the owned `catalog-e2e`
+// service from Core's offline fixture catalog.
+const optionalRemovalFixtures = new Set(['operator-removal', '.service-lasso-removed', 'catalog-e2e']);
 const custodyDirectory = '.service-lasso-removed';
 
 export async function ownedDirectory(directory) {

@@ -31,6 +31,11 @@ def run_register_journey(*, send, mark, since, wait_for, operator_http, observed
         raise RuntimeError('register fixture repository is not Core-approved')
     repo_index = allowlist.index(repo)
 
+    def settle(seconds=.4):
+        # A bare Esc followed at once by another key is read as Alt+key; let it land alone.
+        until = time.monotonic() + seconds
+        wait_for(lambda: time.monotonic() >= until, seconds + 2, 'register-settle')
+
     def execute_posts():
         return sum(1 for row in observed_rows()
                    if row.get('method') == 'POST' and row.get('pathname') == '/api/operator/v2/register/execute')
@@ -72,11 +77,6 @@ def run_register_journey(*, send, mark, since, wait_for, operator_http, observed
         raise RuntimeError('Core accepted an unapproved registration selection')
     if execute_posts() != 0:
         raise RuntimeError('registration refusals dispatched an execute')
-
-    def settle(seconds=.4):
-        # A bare Esc followed at once by another key is read as Alt+key; let it land alone.
-        until = time.monotonic() + seconds
-        wait_for(lambda: time.monotonic() >= until, seconds + 2, 'register-settle')
 
     def fill_and_preview(label):
         start = mark()

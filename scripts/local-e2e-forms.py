@@ -899,6 +899,11 @@ def main():
         events = get_document('/api/audit?action=operator.action.plan_execute')['events']
         if len(events) != audit_before + 1:
             raise RuntimeError('queue plan execution was not audited exactly once')
+        # The remediation spawned a managed process; release it so the owned
+        # backend can shut down, as the form fixtures do after start.
+        stopped = request_json('/api/services/' + selected_service + '/stop', 'POST', {'confirm': True})
+        if not isinstance(stopped, dict) or stopped.get('ok') is not True:
+            raise RuntimeError('queue plan fixture process was not released')
         checks.append({'journey': 'queue-execute', 'remediation': remediation, 'previewCancelled': True,
                        'typedConfirmation': True, 'confirmedOperationReadback': True,
                        'rowAcknowledged': True, 'audited': True})

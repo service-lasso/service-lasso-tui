@@ -15,6 +15,7 @@ import {seedOperatorForms, verifyOperatorForms} from './local-e2e-forms.mjs';
 import {seedOperatorParity} from './local-e2e-parity.mjs';
 import {startCancelFixture} from './local-e2e-cancel.mjs';
 import {seedAdminService, startAdminRelay} from './local-e2e-admin.mjs';
+import {runPermissionDenial} from './local-e2e-denial.mjs';
 
 const suiteModes = {
   v2: ['v2'],
@@ -47,6 +48,7 @@ export async function validateConnection(file,verifyPrivacy) {
   return value;
 }
 const terminalModeTimeoutMs = 120_000;
+const denialModeTimeoutMs = 90_000;
 const terminalAdminTimeoutMs = 300_000;
 const terminalFleetTimeoutMs = 120_000; // fleet now also covers autostart and reload
 const backendFixtureAllowanceMs = 60_000;
@@ -58,7 +60,7 @@ export function backendFixtureTimeout(suite) {
   // The ordinary server closes before terminal mode starts its own Core
   // generation. That mode is not part of the ordinary fixture's time budget.
   // The ordinary stages share the lease capped by Core's fixture controller.
-  const requested = backendFixtureAllowanceMs + suiteModes[suite].filter(mode => mode !== 'terminal').reduce((budget, mode) =>
+  const requested = backendFixtureAllowanceMs + (suite === 'admin' ? 0 : denialModeTimeoutMs) + suiteModes[suite].filter(mode => mode !== 'terminal').reduce((budget, mode) =>
     budget + modeTimeout(mode), 0);
   return Math.min(requested, coreFixtureMaxLeaseMs);
 }
@@ -295,7 +297,7 @@ export async function run(options){
     for(const token of [connection.token,randomBytes(32).toString('hex')]){const response=await fetch(new URL('/api/runtime/security',connection.url),{headers:{'x-service-lasso-admin-token':token},signal:AbortSignal.timeout(5000)});const value=await response.json();identities.push({status:response.status,kind:value.auth?.actor?.kind,authenticated:value.auth?.actor?.authenticated,configured:value.auth?.policy?.localTokenConfigured});}
     if(identities[0].status!==200||identities[0].kind!=='local-token'||identities[0].authenticated!==true||identities[0].configured!==true||identities[1].kind==='local-token')throw new Error('token identity expectation failed');
     stages.push({stage:'token-identity',status:'passed',validKind:identities[0].kind,invalidKind:identities[1].kind??'denied'});
-    if (options.suite !== 'admin') stages.push({stage:'permission-denial',status:'blocked',reason:'guarded OAuth lifecycle fixture required; loopback local-root fallback is not access denial'});
+    if (options.suite !== 'admin') stages.push(await runPermissionDenial({repo,python,binary,backendRoot:backendOutput,output,connection,privacy:privacyModule,env,run:runCommand,timeout:denialModeTimeoutMs}));
     const modes=suiteModes[options.suite];
     if(options.suite==='all'||options.suite==='shipped') {
       try { await seedOperatorForms(backendOutput,connection,privacyModule); }
@@ -364,7 +366,7 @@ export async function run(options){
         let driverFailure;
         try {
           await runCommand(terminalArgs, {cwd:repo,
-            env:{...env,...(mode==='v2'?{TUI_E2E_REGISTER:'1'}:{}),...(generational?.launcherToken?{TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken}:{})},
+            env:{...env,...(mode==='v2'?{TUI_E2E_REGISTER:'1',TUI_E2E_REGISTER_FIXTURE:path.join(backendOutput,'register-fixture.json')}:{}),...(generational?.launcherToken?{TUI_E2E_TERMINAL_LAUNCHER:generational.launcherToken}:{})},
             timeout:modeTimeout(mode),log:path.join(output,`${mode}.private.log`)});
         } catch (error) {/* Read the closed stage result; no raw output enters public summary. */driverFailure=error;}
         let verifyFailure;

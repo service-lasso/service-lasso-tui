@@ -166,50 +166,11 @@ def probe(binary, connection, output, mode, observations=None):
             wait_for(lambda: sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) > prior_graph, 10, 'palette-graph-read')
             palette_navigated = True
             if os.environ.get('TUI_E2E_REGISTER') == '1':
-                # Register: a fresh availability GET supplies the allowlist that the
-                # view must render. Opening the form and submitting a malformed commit
-                # is refused locally; a direct Core preview of an unapproved repository
-                # is refused by Core. Neither path may dispatch an execute.
-                status, availability = operator_http('GET', '/api/operator/v2/register/availability')
-                if status != 200:
-                    raise RuntimeError('register availability unavailable')
-                availability_data = availability.get('data', {}) if isinstance(availability, dict) else {}
-                allowlist = [row.get('repo') for row in availability_data.get('allowlist', []) if isinstance(row, dict)]
-                if not allowlist or not all(isinstance(repo, str) and '/' in repo for repo in allowlist):
-                    raise RuntimeError('register allowlist missing')
-                before = len(data)
-                key(b':')
-                wait_for(lambda: b'Command palette' in terminal_text(data[before:]), 3, 'register-palette-visible')
-                key(b'regis')
-                key(b'\r')
-                wait_for(lambda: any(str(row.get('pathname', '')) == '/api/operator/v2/register/availability' and row.get('statusCode') == 200 for row in operator_reads()), 10, 'register-read')
-                wait_for(lambda: allowlist[0].encode() in terminal_text(data[before:]), 5, 'register-allowlist-rendered')
-                key(b'\r')
-                wait_for(lambda: b'Register released service' in terminal_text(data[before:]), 3, 'register-form-visible')
-                key(b'\t')
-                key(b'v1.0.0')
-                key(b'\t')
-                key(b'not-a-commit')
-                key(b'\t')
-                key(b'a' * 64)
-                key(b'\r')
-                wait_for(lambda: b'lowercase 40-character commit SHA' in terminal_text(data[before:]), 3, 'register-client-refusal')
-                key(b'\x1b')
-                status, _ = operator_http('POST', '/api/operator/v2/register/preview', {
-                    'expectedRevision': availability_data.get('expectedRevision'),
-                    'repo': 'service-lasso/not-approved', 'tag': 'v1.0.0',
-                    'expectedCommit': 'b' * 40, 'expectedManifestSha256': 'a' * 64,
-                })
-                if status not in (400, 403):
-                    raise RuntimeError('Core accepted an unapproved registration selection')
-                execute_posts = sum(1 for row in observed_rows()
-                                    if row.get('method') == 'POST' and row.get('pathname') == '/api/operator/v2/register/execute')
-                if execute_posts != 0:
-                    raise RuntimeError('registration journey dispatched an execute')
-                checks.append({'journey': 'register', 'availabilityRendered': True, 'allowlistCount': len(allowlist),
-                               'malformedRefused': True, 'coreRefusalStatus': status, 'executePosts': execute_posts,
-                               'blocked': True,
-                               'reason': 'positive registration needs network/credentials to resolve a real GitHub release'})
+                from local_e2e_register import run_register_journey
+                run_register_journey(send=lambda value: key(value.encode('utf-8')), mark=lambda: len(data),
+                                     since=lambda offset: terminal_text(data[offset:]), wait_for=wait_for,
+                                     operator_http=operator_http, observed_rows=observed_rows, operator_reads=operator_reads,
+                                     checks=checks, fixture_file=os.environ['TUI_E2E_REGISTER_FIXTURE'])
         if mode == 'compat':
             before = len(data)
             key(b'?')

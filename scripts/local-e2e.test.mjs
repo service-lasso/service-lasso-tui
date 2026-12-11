@@ -27,10 +27,11 @@ test('all requires v2, forms, cancellation, live parity, fleet, Admin and manage
  assert.equal(suitePassed('v2',[{mode:'v2',status:'blocked'}]),false);
 });
 test('the bounded ordinary Core fixture lease excludes the separate generational terminal mode',()=>{
- assert.equal(backendFixtureTimeout('v2'),180_000);
+ // Non-admin suites also run the guarded permission-denial proof on the ordinary lease.
+ assert.equal(backendFixtureTimeout('v2'),270_000);
  assert.equal(backendFixtureTimeout('admin'),360_000);
  assert.equal(backendFixtureTimeout('all'),600_000);
- assert.equal(backendFixtureTimeout('terminal'),60_000);
+ assert.equal(backendFixtureTimeout('terminal'),150_000);
 });
 test('Admin gets its own per-mode budget without changing other modes',()=>{
  assert.equal(modeTimeout('admin'),300_000);

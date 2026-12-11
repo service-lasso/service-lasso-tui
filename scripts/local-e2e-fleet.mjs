@@ -8,7 +8,8 @@ const previousFixtures = new Set(['operator-e2e', 'operator-empty', 'operator-ca
 // Windows keeps the fixture because removal stays unavailable there.
 // #236: the shipped-path catalog install leaves the owned `catalog-e2e`
 // service from Core's offline fixture catalog.
-const optionalRemovalFixtures = new Set(['operator-removal', '.service-lasso-removed', 'catalog-e2e']);
+// #239: the v2 driver registers `register-e2e` from Core's loopback release fixture.
+const optionalRemovalFixtures = new Set(['operator-removal', '.service-lasso-removed', 'catalog-e2e', 'register-e2e']);
 const custodyDirectory = '.service-lasso-removed';
 
 export async function ownedDirectory(directory) {

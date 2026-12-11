@@ -42,10 +42,18 @@ non-v2 operator routes are pinned-release check/install.
 - **Secrets writes.** The Secrets Broker is read-only; it never writes a secret
   or requests/renders a secret value.
 
+## Core #2128 operator writes
+
+Core #2128 serves the writes the shipped-path E2E (#226) used to record as BLOCKED. TUI #233 wires them and the shipped-path E2E now drives each one through the terminal against real Core and checks a fresh Core readback:
+
+- **Config apply.** Config `Enter` on an editable scalar field drafts `config_patch`. `Enter` previews through `POST /services/{id}/config-preview`, and the typed `confirm config-patch <hex>` phrase executes once. Core re-derives the draft, refuses drift, saves with a backup and audits the save. Fields stay read-only for actors without config write.
+- **Declared action run.** Declared Actions `Enter` drafts `declared_action_run`, previews through the generic preview route and executes only after the typed `confirm declared-action-run <hex>` phrase. Actions that need a payload or a different service state stay unavailable with Core's reason.
+- **Inbox mark-read and visibility.** Inbox `Enter` drafts `inbox_mark_read`; `Alt+V` switches to `inbox_set_visibility`. `Enter` reviews and a second `Enter` sends one `PATCH /inbox/{rowId}`.
+- **Queue acknowledge and defer.** Queue `Enter` on an open or deferred row drafts `queue_acknowledge`; `Alt+Q` switches to `queue_defer` with a typed future UTC time. `Enter` reviews and a second `Enter` sends one `POST /queue/{rowId}/acknowledge|defer`.
+
+Inbox and queue writes are reversible review preferences, so like `service_meta_patch` they use compare-and-swap instead of a typed phrase. The TUI requests discovery with `mutations=cas`; Core then advertises these four capabilities with the `projection_revision` binding (operator profile, read and config-write scopes, no confirmation), and the TUI admits only that exact shape. `expectedRevision` is the `sourceRevision` of the page the draft was built from. The TUI re-reads that same page (service and filter) before dispatch, and Core recomputes it and refuses any change with `revision_conflict`.
+
 ## Core gaps found by the E2E tripwires
 
-The shipped-path E2E (#226) probes real Core and records these as BLOCKED until Core serves them. Each probe fails loudly once the route appears, so the journey gets extended rather than staying blocked.
-
-- Config apply: the v2 config form is read-only and there is no `config-preview`/`config_patch` execute route.
-- Declared action run: the v2 action form marks every declared action unsupported.
-- Inbox mark-read/visibility and queue acknowledge/defer: discovery doesn't advertise them, and there is no v2 mutation route. Queue rows carry `planId: null`, so no queue plan can execute.
+- Queue plan execute: queue rows carry `planId: null`, so no queue plan can execute.
+- Catalog install: the operator-e2e fixture exposes no local catalog archive source.

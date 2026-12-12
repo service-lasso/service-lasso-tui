@@ -370,6 +370,30 @@ def main():
         else:
             navigate(name)
         wait(lambda: reads(suffix) > before)
+        if name == 'audit':
+            # Traverse admitted rows; continue only when the terminal discloses
+            # Core's actual next cursor. Fixture activity can move the seeded
+            # record beyond the first viewport/page.
+            key(b'\x1b[H')
+            for page in range(8):
+                for row in range(26):
+                    frame = redraw_with('L2 · Activity > Audit')
+                    if marker in frame:
+                        return
+                    if 'Loading...' in frame:
+                        pump(.25)
+                        continue
+                    key(b'\x1b[B')
+                key(b'\x1b[F')
+                frame = redraw_with('L2 · Activity > Audit')
+                if marker in frame:
+                    return
+                if 'More rows: n.' not in frame:
+                    break
+                audit_before = reads('/audit', required=True)
+                key(b'n')
+                wait(lambda: reads('/audit', required=True) > audit_before)
+            raise RuntimeError('seeded Audit row not rendered after bounded admitted scrolling/paging')
         frame = redraw_with(marker)
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')

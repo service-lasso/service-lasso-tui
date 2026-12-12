@@ -3,10 +3,13 @@
 Run from a clean TUI checkout with the Go version in `go.mod`, Node22.23.2 and Python3 on Linux:
 
 ```sh
-node scripts/run-local-e2e.mjs --core-dir /absolute/core-checkout --expected-core-revision FULL_40_HEX_SHA --suite all
+git clone https://github.com/service-lasso/service-lasso
+git clone https://github.com/service-lasso/service-lasso-tui
+(cd service-lasso && npm ci)
+cd service-lasso-tui && node scripts/run-local-e2e.mjs
 ```
 
-First install Core dependencies with `npm ci --ignore-scripts --no-audit --no-fund` in its isolated checkout. The selected Core checkout must have no pre-existing `dist` output; use a fresh owned checkout for each source-build run. The exact Core checkout must provide `scripts/operator-e2e-fixture.mjs`. The helper builds that revision, creates private isolated workspace/registry/auth state, starts a real loopback API on port0, and announces private connection and public provenance receipt paths. Override its path with `--core-fixture-helper`; specify an absolute Go binary with `--go`. The client runner owns the helper and sends `stop\n` in `finally`, waits for its actual exit, and checks that its credential file disappeared. The existing user runtime is never selected automatically. Output defaults to a new private temporary directory; `--output-dir` must name a fresh path.
+By default the runner targets the sibling `../service-lasso` checkout at its HEAD with `--suite all`; the Core clone must be clean and fresh (no build output) for each run, and `--core-dir`, `--expected-core-revision` and `--suite` still override these defaults. First install Core dependencies with `npm ci --ignore-scripts --no-audit --no-fund` in its isolated checkout. The selected Core checkout must have no pre-existing `dist` output; use a fresh owned checkout for each source-build run. The exact Core checkout must provide `scripts/operator-e2e-fixture.mjs`. The helper builds that revision, creates private isolated workspace/registry/auth state, starts a real loopback API on port0, and announces private connection and public provenance receipt paths. Override its path with `--core-fixture-helper`; specify an absolute Go binary with `--go`. The client runner owns the helper and sends `stop\n` in `finally`, waits for its actual exit, and checks that its credential file disappeared. The existing user runtime is never selected automatically. Output defaults to a new private temporary directory; `--output-dir` must name a fresh path.
 
 The runner verifies the selected clean Core revision and builds the exact TUI with embedded VCS metadata. It owns the private backend fixture and always waits for its shutdown and credential removal. The valid local token stays in the private connection file and child environment. Public summaries retain outcome, provenance and token-leak checks.
 

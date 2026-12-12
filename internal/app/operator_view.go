@@ -490,7 +490,7 @@ func (m operatorModel) View() string {
 		}
 		lines = append(lines, status)
 	}
-	if m.journey == "config" {
+	if m.journey == "config" && m.navigationLevel() == 2 {
 		tabs := "Config tabs: [Form] History (h)"
 		if m.configTab == 1 {
 			tabs = "Config tabs: Form [History] (h)"

@@ -14,6 +14,9 @@ func (m operatorModel) operatorHelpView() string {
 		lines = append(lines, "Keys act inside the focused task. Escape restores its section.", "Ctrl+V quotes the next reserved character; paste stays literal.")
 	}
 	if m.navigationLevel() != 3 {
+		if m.journey == "instances" && m.navigationLevel() == 1 {
+			lines = append(lines, "Alt+C Cycle configured profiles in this session")
+		}
 		if m.journey == "overview" {
 			lines = append(lines, "Space Pause/resume stack refresh · F Favorites filter")
 		}

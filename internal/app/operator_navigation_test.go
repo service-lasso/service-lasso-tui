@@ -105,7 +105,7 @@ func TestNavigation243FootersAndInspectionAreScoped(t *testing.T) {
 		if level > 1 && strings.Contains(m.navigationFooter(), "1–6") {
 			t.Fatal("digits advertised outside L1")
 		}
-		if level == 3 && m.navigationTabs() != "" {
+		if level == 3 && (m.navigationTabs() != "" || strings.Contains(view, "Config tabs:")) {
 			t.Fatal("task shows outer tabs")
 		}
 	}
@@ -382,5 +382,49 @@ func TestNavigation243ExactServiceQuerySelectsAccurateOverviewOnce(t *testing.T)
 		if count != 1 {
 			t.Fatalf("Overview duplicated %d times", count)
 		}
+	}
+}
+
+type navigationProfileConnections243 struct {
+	current string
+	calls   int
+}
+
+func (c *navigationProfileConnections243) Names() []string { return []string{"first", "second"} }
+func (c *navigationProfileConnections243) Current() string { return c.current }
+func (c *navigationProfileConnections243) Switch(name string) (*api.Client, error) {
+	c.current = name
+	c.calls++
+	return nil, nil
+}
+func TestNavigation243ConfiguredProfilesAreInstancesLocalAndRestoreRoot(t *testing.T) {
+	key := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("c"), Alt: true}
+	for _, journey := range []string{"overview", "detail", "instances"} {
+		connections := &navigationProfileConnections243{current: "first"}
+		m := operatorModel{journey: journey, service: "demo", connection: "first", connections: connections, ctx: context.Background(), focus: 1}
+		if journey == "instances" {
+			m.navigationParent = &operatorNavigationFrame{Journey: "instances"}
+		}
+		next, command := m.Update(key)
+		m = next.(operatorModel)
+		if command != nil || connections.calls != 0 || strings.Contains(m.navigationFooter(), "Alt+C") {
+			t.Fatal("profile binding escaped L1 Instances")
+		}
+	}
+	connections := &navigationProfileConnections243{current: "first"}
+	m := operatorModel{journey: "instances", connection: "first", connections: connections, ctx: context.Background(), epoch: 4, row: 3, saved: []byte("original opaque durable record")}
+	if !strings.Contains(m.navigationFooter(), "Alt+C profile") || !strings.Contains(m.operatorHelpView(), "Alt+C") {
+		t.Fatal("Instances profile binding not discoverable")
+	}
+	next, boot := m.Update(key)
+	m = next.(operatorModel)
+	if boot == nil || connections.calls != 1 || m.connection != "second" || m.epoch != 5 || m.navigationLevel() != 1 || m.journey != "overview" || m.row != 0 || string(m.saved) != "original opaque durable record" {
+		t.Fatal("profile switch lost durable custody or did not restore new root")
+	}
+	blocked := operatorModel{journey: "instances", connection: "first", connections: connections, navigationTasksRetired: true, catalogInstall: &operatorCatalogInstall{Sent: true}}
+	next, command := blocked.Update(key)
+	blocked = next.(operatorModel)
+	if command != nil || connections.calls != 1 || blocked.catalogInstall == nil || !blocked.catalogInstall.Sent {
+		t.Fatal("profile cycle bypassed original sent custody")
 	}
 }

@@ -154,6 +154,9 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 		}
 		return nil, false
 	}
+	if k == "alt+c" && level == 1 && m.journey == "instances" {
+		return m.cycleConfiguredProfile(), true
+	}
 	if level == 1 && (k == "e" || k == "C" || k == "c") {
 		return nil, true
 	}
@@ -270,6 +273,9 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 }
 func (m operatorModel) navigationFooter() string {
 	local := "←/→ / 1–6 views · ↑/↓ rows · Enter open · r refresh"
+	if m.navigationLevel() == 1 && m.journey == "instances" {
+		local += " · Alt+C profile"
+	}
 	if m.navigationLevel() == 2 {
 		local = "←/→/letters sections · Enter task · Esc back · r refresh"
 		if m.navigationItem == "" {

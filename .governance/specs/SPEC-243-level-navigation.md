@@ -22,3 +22,5 @@ Ordinary Core PTY/ConPTY drivers use scoped transitions and breadcrumbs. Script
 unit tests are harness proof, not real-Core proof. Hosted platform gates and
 independent exact-candidate review remain required before the parent integration
 role considers normal merge into develop.
+
+NAV-6: Preserve configured-profile cycling as an Instances-local L1 Alt+C binding. It starts the new session at L1 Stack, retains durable custody rules, and is neither advertised nor handled at other views/levels. It works without Core instance inventory.

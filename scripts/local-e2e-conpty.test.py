@@ -74,6 +74,8 @@ class Terminal:
         self.pty = NativeIO(self, raises=cancel_race) if pending_reader else None
         if missing_cleanup:
             del self._server
+        self.palette_query = None
+        self.palette_quote = False
         self.routes = iter(['/graph', '/inbox', '/queue', '/audit'])
         self.chunks = [(b'Runtime: ok (API up)\nServices\n' if startup_output is None else startup_output) + (b'private-token-only' if leak else b'')]
         self.exit_at = None
@@ -92,7 +94,19 @@ class Terminal:
         return self.exitstatus
     def write(self, value):
         self.keys.append((value, self.clock.now()))
-        if value == '\r':
+        if value == ':':
+            self.palette_query = ''
+            self.chunks.append(b'Command palette\n')
+        elif self.palette_query is not None and value != '\r':
+            if value == '\x16':
+                return
+            self.palette_query += value
+            labels = {'graph': 'L2 · Stack > Graph', 'inbox': 'L1 · Activity',
+                      'queue': 'L2 · Activity > Queue', 'audit': 'L2 · Activity > Audit'}
+            if self.palette_query in labels:
+                self.chunks.append(('> ' + self.palette_query + '▏\n> ' + labels[self.palette_query]).encode())
+        elif value == '\r':
+            self.palette_query = None
             rows = json.loads(self.observations.read_text())
             rows.append({'method': 'GET', 'pathname': '/api/operator/v2' + next(self.routes), 'statusCode': 200})
             self.observations.write_text(json.dumps(rows))
@@ -195,7 +209,7 @@ class Tests(unittest.TestCase):
         result, terminal = self.run_probe(mode='v2', startup_output=b'Service \x1b[32mLasso  operator/\r\nv2\x1b[0m \xe2\x97\x8f OBSERVED \xc2\xb7 now')
         self.assertEqual(result['status'], 'passed')
         self.assertTrue(result['readyBeforeKeys'])
-        expected = [':', 'graph', '\r', ':', *'inbox', '\r',
+        expected = [':', *'graph', '\r', ':', *'inbox', '\r',
                     ':', '\x16', *'queue', '\r', ':', *'audit', '\r']
         self.assertEqual([key for key, _ in terminal.keys[:len(expected)]], expected)
         self.assertTrue(result['helpStateObserved'])

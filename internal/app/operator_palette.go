@@ -48,6 +48,11 @@ func (p *operatorPalette) matches() []operatorPaletteItem {
 	found := []ranked{}
 	for _, item := range p.Items {
 		if score, ok := paletteScore(p.Query, item.Search); ok {
+			if strings.EqualFold(p.Query, item.Journey) {
+				score = -1000
+			} else if item.Service != "" && strings.EqualFold(p.Query, item.Service) {
+				score = -900
+			}
 			found = append(found, ranked{item, score})
 		}
 	}
@@ -147,7 +152,7 @@ func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
 		if m.draft.Dirty && !m.draft.Sent {
 			m.draft.Retired = true
 		}
-		m.navigationTasksRetired = true
+		m.navigationTasksRetired = m.navigationRetainedTaskPending()
 		if m.catalogInstall != nil && !m.catalogInstall.Sent {
 			m.catalogInstall = nil
 		}

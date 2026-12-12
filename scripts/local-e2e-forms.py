@@ -339,7 +339,7 @@ def main():
         resource = suffix if suffix.startswith('/') else '/services/' + selected_service + ('/' + suffix if suffix else '')
         return observations_count('GET', '/api/operator/v2' + resource, required=required)
 
-    def navigate(name):
+    def navigate(name, destination=None):
         offset = len(decoded)
         key(b':')
         wait(lambda: 'Command palette' in ANSI.sub('', decoded[offset:]))
@@ -347,6 +347,7 @@ def main():
             if rune in 'q?:':
                 key(b'\x16')
             key(rune.encode('ascii'))
+        redraw_with('> ' + name + '▏', destination or '> L')
         key(b'\r')
 
     def journey(name, suffix, marker):
@@ -362,7 +363,7 @@ def main():
             # Cross-domain return is explicit; the actual section is selected
             # through the new level-scoped L2 key after its read has settled.
             detail_before = reads('')
-            navigate('detail')
+            navigate(selected_service, '> L2 · Stack > ' + selected_service + ' > Overview')
             wait(lambda: reads('') > detail_before)
             redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
             key(section_keys[name])

@@ -273,3 +273,67 @@ func TestNavigation243FooterOmitsLockedItemRowKeys(t *testing.T) {
 		t.Fatal("root refresh key missing")
 	}
 }
+
+func TestNavigation243OrdinaryPaletteConfigKeepsHistoryKey(t *testing.T) {
+	m := stackFixture()
+	m.ctx = context.Background()
+	m = navigationRune243(m, ":")
+	m.palette.Query = "config"
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+	m.loading = false
+	next, read := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("h")})
+	m = next.(operatorModel)
+	if read == nil || m.configTab != 1 || m.navigationTasksRetired {
+		t.Fatal("ordinary palette jump blocked local history key")
+	}
+}
+
+func TestNavigation243SettledRetainedTaskRestoresLocalKeys(t *testing.T) {
+	m := stackFixture()
+	m.ctx = context.Background()
+	m.journey = "config"
+	m.navigationTasksRetired = true
+	next, read := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("h")})
+	m = next.(operatorModel)
+	if read == nil || m.configTab != 1 || m.navigationTasksRetired {
+		t.Fatal("settled task blocked local keys")
+	}
+}
+func TestNavigation243SessionSwitchReturnsToRootLevel(t *testing.T) {
+	m := operatorModel{journey: "instances", navigationParent: &operatorNavigationFrame{Journey: "instances"}, navigationItem: "selected", navigationItemID: "old", navigationTaskOpen: true}
+	m.applySessionConnection(nil, "new")
+	if m.navigationLevel() != 1 || m.journey != "overview" || m.navigationParent != nil || m.navigationItemID != "" {
+		t.Fatal("session imported prior navigation")
+	}
+}
+func TestNavigation243EscapeRetainsSentOwnersAndClosesRestoreTask(t *testing.T) {
+	for _, kind := range []string{"catalog", "register", "restore"} {
+		m := operatorModel{journey: "config", service: "demo", focus: 1, row: 4, scroll: 2, navigationTaskOpen: true}
+		m.navigationTaskOrigin = &operatorNavigationFrame{Journey: "config", Service: "demo", Row: 4, Scroll: 2}
+		switch kind {
+		case "catalog":
+			m.catalogInstall = &operatorCatalogInstall{Sent: true}
+		case "register":
+			m.registerForm = &operatorRegisterForm{Sent: true}
+		case "restore":
+			m.configHistory.Restore = &operatorConfigRestore{Sent: true}
+			m.configHistory.Diff = &api.OperatorConfigDiff{}
+		}
+		m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
+		if m.navigationLevel() != 2 || !m.navigationRetainedTaskPending() || m.row != 4 || m.scroll != 2 || m.configHistory.Diff != nil {
+			t.Fatalf("%s Escape lost custody or stayed L3", kind)
+		}
+	}
+	m := operatorModel{journey: "config", service: "demo", loading: true, configHistory: operatorConfigHistoryState{Restore: &operatorConfigRestore{}, Diff: &api.OperatorConfigDiff{}}}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
+	if m.navigationLevel() != 2 || m.loading || m.configHistory.Restore != nil || m.configHistory.Diff != nil {
+		t.Fatal("Escape did not close whole restore task")
+	}
+}
+
+func TestNavigation243ExactJourneyAliasWinsOverFuzzyService(t *testing.T) {
+	p := operatorPalette{Query: "fleet", Items: []operatorPaletteItem{{Label: "L2 · Stack > a-fleet-dependent > Overview", Search: "a-fleet-dependent", Journey: "detail", Service: "a-fleet-dependent"}, {Label: "L1 · Fleet", Search: "L1 · Fleet fleet", Journey: "fleet"}}}
+	if got := p.matches(); len(got) != 2 || got[0].Journey != "fleet" {
+		t.Fatal("exact journey alias lost to fuzzy service")
+	}
+}

@@ -676,6 +676,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			command := m.handleTerminalKey(msg)
 			return m, command
 		}
+		if msg.Type == tea.KeyEsc && m.navigationEscapeOwnedTask() {
+			return m, nil
+		}
 		if m.pinnedRelease != nil {
 			return m.pinnedReleaseKey(msg)
 		}

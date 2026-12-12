@@ -59,7 +59,7 @@ func (m operatorModel) navigationSections() []operatorSection {
 	case 2:
 		return []operatorSection{{"i", "Inbox", "inbox"}, {"Q", "Queue", "queue"}, {"a", "Audit", "audit"}}
 	case 4:
-		return []operatorSection{{"s", "Security", "security"}, {"m", "MCP", "mcp"}, {"n", "Network", "network"}, {"i", "Installed", "installed"}, {"R", "Routes", "routes"}, {"t", "Telemetry", "telemetry"}, {"b", "Secrets broker", "secrets_broker"}, {"g", "Register", "register"}}
+		return []operatorSection{{"s", "Security", "security"}, {"m", "MCP", "mcp"}, {"N", "Network", "network"}, {"i", "Installed", "installed"}, {"R", "Routes", "routes"}, {"t", "Telemetry", "telemetry"}, {"b", "Secrets broker", "secrets_broker"}, {"g", "Register", "register"}}
 	}
 	return []operatorSection{{"o", operatorViewLabel(m.journey), m.journey}}
 }
@@ -130,6 +130,7 @@ func (m *operatorModel) navigationBack() tea.Cmd {
 	return m.load(nil)
 }
 func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
+	m.navigationResumeLocalKeys()
 	k := key.String()
 	level := m.navigationLevel()
 	if level == 3 {
@@ -382,8 +383,51 @@ func (m operatorModel) navigationRetainedTaskPending() bool {
 }
 
 func (m *operatorModel) configHistoryKeyScoped(key tea.KeyMsg) (tea.Cmd, bool) {
+	m.navigationResumeLocalKeys()
 	if m.navigationTasksRetired {
 		return nil, false
 	}
 	return m.configHistoryKey(key)
+}
+
+func (m *operatorModel) navigationResumeLocalKeys() {
+	if m.navigationTasksRetired && !m.navigationRetainedTaskPending() {
+		m.catalogInstall = nil
+		m.registerForm = nil
+		m.configHistory.Restore = nil
+		m.navigationTasksRetired = false
+	}
+}
+
+// Escape retires the visible task, while a dispatched owner remains available
+// to admit its exact original response. Nested previews are one L3 task.
+func (m *operatorModel) navigationEscapeOwnedTask() bool {
+	if m.navigationTasksRetired {
+		return false
+	}
+	owned := m.catalogInstall != nil || m.registerForm != nil || m.configHistory.Restore != nil || m.configHistory.Diff != nil
+	if !owned {
+		return false
+	}
+	if m.catalogInstall != nil && !m.catalogInstall.Sent {
+		m.catalogInstall = nil
+	}
+	if m.registerForm != nil && !m.registerForm.Sent {
+		m.registerForm = nil
+	}
+	if m.configHistory.Restore != nil && !m.configHistory.Restore.Sent {
+		m.configHistory.Restore = nil
+	}
+	m.configHistory.Diff = nil
+	m.navigationTasksRetired = m.navigationRetainedTaskPending()
+	if !m.navigationTasksRetired {
+		if m.cancel != nil {
+			m.cancel()
+			m.cancel = nil
+		}
+		m.request++
+		m.loading = false
+	}
+	m.navigationTaskOpen = false
+	return true
 }

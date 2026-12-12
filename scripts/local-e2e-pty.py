@@ -98,6 +98,20 @@ def probe(binary, connection, output, mode, observations=None):
         os.write(master, value)
         events.append({'key': value.decode('ascii'), 'atSeconds': time.monotonic() - started})
 
+    def palette(query, breadcrumb):
+        before = len(data)
+        key(b':')
+        wait_for(lambda: b'Command palette' in terminal_text(data[before:]), 3, 'palette-visible')
+        before = len(data)
+        for rune in query:
+            if rune in 'q?:':
+                key(b'\x16')
+            key(rune.encode('utf-8'))
+        wait_for(lambda: ('> ' + query + '▏').encode('utf-8') in terminal_text(data[before:])
+                 and ('> ' + breadcrumb).encode('utf-8') in terminal_text(data[before:]),
+                 3, 'palette-selection-visible')
+        key(b'\r')
+
     def resize(width, height):
         fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack('HHHH', height, width, 0, 0))
         os.kill(pid, signal.SIGWINCH)
@@ -136,17 +150,12 @@ def probe(binary, connection, output, mode, observations=None):
             def operator_reads():
                 return [row for row in observed_rows() if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
             wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and any(b'\xe2\x97\x8f ' + state + b' \xc2\xb7' in terminal_text(data) for state in [b'API CONNECTED', b'OBSERVED', b'LIVE']), 10, 'initial-operator-read')
-            key(b':')
-            key(b'graph')
-            key(b'\r')
+            palette('graph', 'L2 · Stack > Graph')
             wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
-            for suffix in ['/inbox', '/queue', '/audit']:
-                key(b':')
-                for rune in suffix[1:]:
-                    if rune in 'q?:':
-                        key(b'\x16')
-                    key(rune.encode('ascii'))
-                key(b'\r')
+            for suffix, breadcrumb in [('/inbox', 'L1 · Activity'),
+                                       ('/queue', 'L2 · Activity > Queue'),
+                                       ('/audit', 'L2 · Activity > Audit')]:
+                palette(suffix[1:], breadcrumb)
                 wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10, suffix[1:] + '-read')
         expectation = 'terminal-raw-mode'
         ready = True
@@ -163,13 +172,9 @@ def probe(binary, connection, output, mode, observations=None):
             key(b'\x1b')
             wait_for(lambda: b'Service Lasso' in terminal_text(data[before:]), 3, 'view-restored')
             dashboard_returned = True
-            before = len(data)
-            key(b':')
-            wait_for(lambda: b'Command palette' in terminal_text(data[before:]), 3, 'palette-visible')
-            palette_opened = True
             prior_graph = sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads())
-            key(b'gph')
-            key(b'\r')
+            palette('gph', 'L2 · Stack > Graph')
+            palette_opened = True
             wait_for(lambda: sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) > prior_graph, 10, 'palette-graph-read')
             palette_navigated = True
             if os.environ.get('TUI_E2E_REGISTER') == '1':

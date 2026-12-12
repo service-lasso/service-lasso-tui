@@ -107,6 +107,10 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
     key(b'e')
     if reads() != before or 'Draft:' in redraw_with('Runtime policy'):
         raise RuntimeError('Security exposed an edit action')
+    before = reads(200)
+    key(b'\x1b')
+    wait(lambda: reads(200) > before)
+    redraw_with('L1 · Admin', 'Runtime policy')
 
     set_stage('security actual next page and permission catalogue')
     before = reads(200)

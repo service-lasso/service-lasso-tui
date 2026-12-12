@@ -154,6 +154,9 @@ while True:
   if b==bytes([22]):continue
   if b!=bytes([13]):
    palette_query+=b
+   labels={'graph':'L2 · Stack > Graph','gph':'L2 · Stack > Graph','inbox':'L1 · Activity','queue':'L2 · Activity > Queue','audit':'L2 · Activity > Audit'}
+   query=palette_query.decode('ascii')
+   if query in labels:print('> '+query+'▏'+chr(10)+'> '+labels[query],flush=True)
    continue
   palette_open=False
   route='/graph' if palette_query==b'gph' else '/'+palette_query.decode('ascii')

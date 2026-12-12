@@ -49,6 +49,9 @@ def run_register_journey(*, send, mark, since, wait_for, operator_http, observed
     send(':')
     wait_for(lambda: b'Command palette' in since(before), 3, 'register-palette-visible')
     send('regis')
+    wait_for(lambda: '> regis▏'.encode('utf-8') in since(before)
+             and '> L2 · Admin > Register'.encode('utf-8') in since(before),
+             3, 'register-palette-selection-visible')
     send('\r')
     wait_for(lambda: any(str(row.get('pathname', '')) == '/api/operator/v2/register/availability' for row in operator_reads()), 10, 'register-read')
     wait_for(lambda: allowlist[0].encode() in since(before), 5, 'register-allowlist-rendered')

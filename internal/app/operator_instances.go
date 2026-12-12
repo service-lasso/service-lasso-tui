@@ -141,7 +141,7 @@ func (m *operatorModel) selectInstance() tea.Cmd {
 		m.warning = "Instance not selectable: " + operatorInstanceNoProfileReason + "."
 		return nil
 	}
-	if m.draft.Sent || m.custodyBlocked {
+	if m.draft.Sent || m.custodyBlocked || m.navigationRetainedTaskPending() {
 		m.warning = "The original request and storage custody are retained. Connection changes require reconciliation."
 		return nil
 	}
@@ -183,6 +183,13 @@ func (m *operatorModel) applySessionConnection(client *api.Client, name string) 
 	m.binding = api.OperatorContext{}
 	m.service = ""
 	m.journey = "overview"
+	m.navigationParent = nil
+	m.navigationItem = ""
+	m.navigationItemID = ""
+	m.navigationTaskOpen = false
+	m.navigationInspection = ""
+	m.navigationInspectionAction = ""
+	m.navigationTasksRetired = false
 	m.catalogInstallOperationID = ""
 	m.operation = nil
 	m.legacyRecord = false

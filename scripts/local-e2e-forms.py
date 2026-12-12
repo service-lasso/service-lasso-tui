@@ -1311,15 +1311,7 @@ def main():
                        for service in dependencies)
 
         def open_fleet(keycap, label):
-            before = reads('/runtime/availability', required=True)
-            navigate('fleet')
-            wait(lambda: reads('/runtime/availability', required=True) > before)
-            key(b'\x1b[H')
-            if keycap == b'Z':
-                key(b'\x1b[B')
-            redraw_with('> ' + label + ' · available')
-            key(b'\r')
-            redraw_with('L2 · Fleet', label)
+            select_fleet_row(1 if keycap == b'Z' else 0, label)
 
         def select_fleet_row(index, label):
             # A settled fleet operation refreshes the availability projection;

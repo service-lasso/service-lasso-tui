@@ -52,6 +52,9 @@ func (p *operatorPalette) matches() []operatorPaletteItem {
 				score = -1000
 			} else if item.Service != "" && strings.EqualFold(p.Query, item.Service) {
 				score = -900
+				if item.Journey == "detail" {
+					score = -950
+				}
 			}
 			found = append(found, ranked{item, score})
 		}
@@ -86,12 +89,15 @@ func (m *operatorModel) openPalette() {
 		}
 		if service != "" {
 			label = "L2 · Stack > " + service + " > " + operatorViewLabel(journey)
+			if journey == "detail" {
+				label = "L2 · Stack > " + service + " > Overview"
+			}
 		} else if journey != operatorRoots[operatorRoot(journey)] {
 			label = "L2 · " + operatorRootLabels[operatorRoot(journey)] + " > " + operatorViewLabel(journey)
 		}
 		p.Items = append(p.Items, operatorPaletteItem{label, label + " " + journey, journey, service})
 	}
-	seen := map[string]bool{}
+	seen := map[string]bool{selected: true}
 	for _, service := range m.services.Rows {
 		if service.ServiceID == "" || seen[service.ServiceID] {
 			continue

@@ -359,3 +359,28 @@ func TestNavigation243SectionLettersRetirePendingDetailRead(t *testing.T) {
 		t.Fatal("pending section admitted a mutation")
 	}
 }
+
+func TestNavigation243ExactServiceQuerySelectsAccurateOverviewOnce(t *testing.T) {
+	for _, inside := range []bool{false, true} {
+		m := stackFixture()
+		m.service = "demo-api"
+		if inside {
+			m.journey = "detail"
+		}
+		m.openPalette()
+		m.palette.Query = "demo-api"
+		items := m.palette.matches()
+		if len(items) == 0 || items[0].Journey != "detail" || items[0].Label != "L2 · Stack > demo-api > Overview" {
+			t.Fatal("exact service query did not select actual Overview destination")
+		}
+		count := 0
+		for _, item := range items {
+			if item.Service == "demo-api" && item.Journey == "detail" {
+				count++
+			}
+		}
+		if count != 1 {
+			t.Fatalf("Overview duplicated %d times", count)
+		}
+	}
+}

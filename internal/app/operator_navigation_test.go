@@ -337,3 +337,25 @@ func TestNavigation243ExactJourneyAliasWinsOverFuzzyService(t *testing.T) {
 		t.Fatal("exact journey alias lost to fuzzy service")
 	}
 }
+
+func TestNavigation243SectionLettersRetirePendingDetailRead(t *testing.T) {
+	m := serviceDetailsModel(80, 24)
+	m.ctx = context.Background()
+	_, discovery, _ := terminalRefreshFixture(t)
+	m.discovery = &discovery
+	m.loading = true
+	old := m.ticket()
+	next, read := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("a")})
+	m = next.(operatorModel)
+	if read == nil || m.journey != "lifecycle" || m.service != "@nginx" || m.current(old) {
+		t.Fatal("letter did not retire pending detail and start scoped read")
+	}
+	next, _ = m.Update(operatorLoaded{Ticket: old, Data: *serviceDetailsModel(80, 24).detail})
+	m = next.(operatorModel)
+	if m.journey != "lifecycle" || !m.loading || m.lifecycle != nil {
+		t.Fatal("retired detail reply published into newer section")
+	}
+	if command := m.beginEdit(); command != nil || m.draft.Dirty {
+		t.Fatal("pending section admitted a mutation")
+	}
+}

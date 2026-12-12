@@ -75,8 +75,8 @@ func TestServiceDetailsShortcutsPreserveAdmissionAndTarget(t *testing.T) {
 		}
 		m.markFormReadFailed()
 		safe, cmd := m.Update(key)
-		if safe.(operatorModel).journey != "detail" || cmd != nil || m.useServiceDetailsView() {
-			t.Fatal("failed current detail must retain its safe state")
+		if safe.(operatorModel).journey != destination || safe.(operatorModel).service != "@nginx" || cmd != nil || m.useServiceDetailsView() {
+			t.Fatal("failed detail may change read sections only within its admitted service")
 		}
 	}
 	m := serviceDetailsModel(80, 24)

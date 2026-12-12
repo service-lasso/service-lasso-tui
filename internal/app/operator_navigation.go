@@ -195,9 +195,6 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 	if level == 2 && !(m.journey == "config" && k == "h") {
 		for _, section := range m.navigationSections() {
 			if k == section.Key {
-				if m.journey == "detail" && (m.formReadFailed() || !m.pageSelectionCurrent() || m.loading) {
-					return nil, true
-				}
 				m.navigationSectionMode(section)
 				return m.navigationGo(section.Journey, false), true
 			}

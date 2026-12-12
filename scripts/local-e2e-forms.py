@@ -483,7 +483,7 @@ def main():
             checks.append({'journey': 'health' if name == 'health_history' else name, 'realRowRendered': True})
 
         stage = 'projection history page'
-        journey('history', 'history', 'history')
+        journey('history', 'history', 'L2 · Stack > ' + selected_service + ' > History')
         stage = 'projection history filter GET'
         before = reads('history', required=True)
         key(b'f')
@@ -516,7 +516,10 @@ def main():
                 or observations_count('PATCH', resource, successful=False) != before + 1):
             raise RuntimeError('Favorite compare-and-swap readback failed')
         stage = 'favorite saved row'
-        redraw_with('favorite=true')
+        favorite_view = redraw_with('favorite=true')
+        if 'L3 · Stack > ' + selected_service + ' > Metadata' in favorite_view:
+            key(b'\x1b')
+            redraw_with('L2 · Stack > ' + selected_service + ' > Metadata', 'favorite=true')
         stage = 'favorite fresh GET'
         before_refresh = reads('meta', required=True)
         key(b'r')

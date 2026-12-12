@@ -148,8 +148,22 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 			}
 			return nil, true
 		}
-		if k == "esc" && m.navigationTaskOpen && !m.navigationTask() {
-			m.navigationTaskOpen = false
+		if m.navigationTaskOpen && !m.navigationTask() {
+			if k == "esc" {
+				m.navigationTaskOpen = false
+				if origin := m.navigationTaskOrigin; origin != nil && origin.Journey == m.journey && origin.Service == m.service {
+					m.row, m.scroll, m.detailTab, m.configTab = origin.Row, origin.Scroll, origin.DetailTab, origin.ConfigTab
+				}
+				m.navigationTaskOrigin = nil
+				if !m.loading && m.pageSelectionCurrent() {
+					m.clampJourneyPosition()
+				}
+				return nil, true
+			}
+			switch k {
+			case "C", "x", "r":
+				return nil, false
+			}
 			return nil, true
 		}
 		return nil, false
@@ -284,6 +298,9 @@ func (m operatorModel) navigationFooter() string {
 	}
 	if m.navigationLevel() == 3 {
 		local = "Enter continue · Esc back · Ctrl+V quote"
+		if m.navigationRetainedStatus() {
+			local = "Esc back · r status"
+		}
 		if m.navigationInspection != "" && m.navigationInspectionAction == "" {
 			local = "Esc back"
 		}
@@ -299,10 +316,10 @@ func (m operatorModel) navigationFooter() string {
 			local += " · / Search · w Follow · f Stream"
 		}
 	}
-	if m.navigationLevel() == 2 && m.canReviewCancellation() {
+	if (m.navigationLevel() == 2 || m.navigationRetainedStatus()) && m.canReviewCancellation() {
 		local += " · C cancel"
 	}
-	if m.navigationLevel() != 3 && !m.mutationBlocked() && m.operation != nil && m.operation.Operation.CanClear() && !m.legacyRecord {
+	if (m.navigationLevel() != 3 || m.navigationRetainedStatus()) && !m.mutationBlocked() && m.operation != nil && m.operation.Operation.CanClear() && !m.legacyRecord {
 		local += " · x clear settled"
 	}
 	return local
@@ -433,4 +450,8 @@ func (m *operatorModel) navigationEscapeOwnedTask() bool {
 	}
 	m.navigationTaskOpen = false
 	return true
+}
+
+func (m operatorModel) navigationRetainedStatus() bool {
+	return m.navigationTaskOpen && !m.navigationTask()
 }

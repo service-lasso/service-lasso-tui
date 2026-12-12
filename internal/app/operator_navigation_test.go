@@ -428,3 +428,33 @@ func TestNavigation243ConfiguredProfilesAreInstancesLocalAndRestoreRoot(t *testi
 		t.Fatal("profile cycle bypassed original sent custody")
 	}
 }
+
+func TestNavigation243RetainedTaskBlocksSectionKeysAndKeepsStatusKeys(t *testing.T) {
+	_, discovery, _ := terminalRefreshFixture(t)
+	base := operatorModel{journey: "logs", service: "demo", row: 3, scroll: 2, focus: 1, ctx: context.Background(), navigationTaskOpen: true, draft: operatorDraft{Sent: true}, discovery: &discovery}
+	keys := []tea.KeyMsg{{Type: tea.KeyUp}, {Type: tea.KeyDown}, {Type: tea.KeyLeft}, {Type: tea.KeyRight}, {Type: tea.KeyHome}, {Type: tea.KeyEnd}, {Type: tea.KeyTab}, {Type: tea.KeyEnter}}
+	for _, r := range []string{"1", "f", "n", "e"} {
+		keys = append(keys, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(r)})
+	}
+	for _, key := range keys {
+		next, cmd := base.Update(key)
+		m := next.(operatorModel)
+		if cmd != nil || m.journey != base.journey || m.service != base.service || m.row != 3 || m.scroll != 2 || m.filter() != base.filter() {
+			t.Fatalf("retained L3 leaked %s into section", key.String())
+		}
+	}
+	if footer := base.navigationFooter(); strings.Contains(footer, "Enter") || !strings.Contains(footer, "r status") {
+		t.Fatal("retained task footer advertises field keys")
+	}
+	next, _ := base.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("r")})
+	refreshed := next.(operatorModel)
+	if refreshed.selection == base.selection || refreshed.row != 3 || refreshed.navigationLevel() != 3 {
+		t.Fatal("retained task lost scoped read-status refresh")
+	}
+	base.row = 8
+	base.navigationTaskOrigin = &operatorNavigationFrame{Journey: "logs", Service: "demo", Row: 3, Scroll: 2}
+	returned := navigationKey243(base, tea.KeyMsg{Type: tea.KeyEsc})
+	if returned.navigationLevel() != 2 || returned.row != 3 || !returned.draft.Sent {
+		t.Fatal("retained task Escape lost original owner/section")
+	}
+}

@@ -262,3 +262,14 @@ func TestNavigation243CatalogResponseAfterPaletteJumpKeepsOriginalOperation(t *t
 		t.Fatal("settled original readback lost or replayed")
 	}
 }
+
+func TestNavigation243FooterOmitsLockedItemRowKeys(t *testing.T) {
+	m := operatorModel{journey: "catalog", navigationParent: &operatorNavigationFrame{Journey: "catalog"}, navigationItem: "selected"}
+	if strings.Contains(m.navigationFooter(), "↑/↓") {
+		t.Fatal("locked single-item section advertises row movement")
+	}
+	root := operatorModel{journey: "overview"}
+	if !strings.Contains(root.navigationFooter(), "r refresh") {
+		t.Fatal("root refresh key missing")
+	}
+}

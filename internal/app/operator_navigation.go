@@ -271,9 +271,12 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 	return nil, false
 }
 func (m operatorModel) navigationFooter() string {
-	local := "←/→ views · 1–6 views · ↑/↓ rows · Enter open"
+	local := "←/→ / 1–6 views · ↑/↓ rows · Enter open · r refresh"
 	if m.navigationLevel() == 2 {
-		local = "←/→/letters sections · ↑/↓ rows · Enter task · Esc back · r refresh"
+		local = "←/→/letters sections · Enter task · Esc back · r refresh"
+		if m.navigationItem == "" {
+			local = "←/→/letters sections · ↑/↓ rows · Enter task · Esc back · r refresh"
+		}
 	}
 	if m.navigationLevel() == 3 {
 		local = "Enter continue · Esc back · Ctrl+V quote"

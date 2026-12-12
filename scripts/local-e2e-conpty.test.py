@@ -333,5 +333,19 @@ class SingleEvaluationWaitTests(unittest.TestCase):
                 self.assertEqual(len(collected), 1)
 
 
+class TimestampInputTests(unittest.TestCase):
+    def test_defer_timestamp_quotes_each_colon_and_requires_complete_field(self):
+        tree = ast.parse(pathlib.Path(__file__).with_name('local-e2e-forms.py').read_text())
+        node = next(node for node in tree.body
+                    if isinstance(node, ast.FunctionDef) and node.name == 'type_defer_timestamp')
+        namespace = {}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), 'local-e2e-forms.py', 'exec'), namespace)
+        keys, frames = [], []
+        value = '2026-12-13T16:00:00.000Z'
+        namespace['type_defer_timestamp'](value, keys.append, lambda *markers: frames.append(markers))
+        self.assertEqual(keys, [b'2026-12-13T16', b'\x16', b':', b'00', b'\x16', b':', b'00.000Z'])
+        self.assertEqual(frames, [('Draft: queue_defer', value + '▏')])
+
+
 if __name__ == '__main__':
     unittest.main()

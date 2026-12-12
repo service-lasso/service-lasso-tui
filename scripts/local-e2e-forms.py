@@ -102,6 +102,17 @@ def start_loopback_relay(target):
     return {'url': 'http://127.0.0.1:%d' % server.server_address[1], 'counts': counts, 'close': close}
 
 
+def type_defer_timestamp(value, key, redraw_with):
+    # Global ':' must be quoted even when ConPTY decodes it separately.
+    parts = value.split(':')
+    key(parts[0].encode('utf-8'))
+    for part in parts[1:]:
+        key(b'\x16')
+        key(b':')
+        key(part.encode('utf-8'))
+    redraw_with('Draft: queue_defer', value + '▏')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--binary', required=True, type=pathlib.Path)
@@ -902,7 +913,8 @@ def main():
         wait(lambda: 'Draft: queue_plan_execute' in ANSI.sub('', decoded[offset:]))
         key(b'\x1bq')
         wait(lambda: 'Draft: queue_defer' in ANSI.sub('', decoded[offset:]))
-        key(time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime(time.time() + 86400)).encode('utf-8'))
+        defer_until = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime(time.time() + 86400))
+        type_defer_timestamp(defer_until, key, redraw_with)
         review_direct('queue_defer', '/api/operator/v2/queue/queue-shipped-fixture/defer', 'POST')
         wait(lambda: queue_status() == 'deferred', 20)
         checks.append({'journey': 'queue-defer', 'reviewedBeforeDispatch': True, 'singlePost': True,

@@ -59,18 +59,19 @@ export async function validateConnection(file,verifyPrivacy) {
 const terminalModeTimeoutMs = 120_000;
 const denialModeTimeoutMs = 90_000;
 const terminalAdminTimeoutMs = 300_000;
-const terminalFleetTimeoutMs = 120_000; // fleet now also covers autostart and reload
+const terminalFleetTimeoutMs = 120_000; // fleet covers autostart and reload
+const terminalWindowsFleetTimeoutMs = 180_000; // evidenced ConPTY render/lifecycle overhead
 const backendFixtureAllowanceMs = 60_000;
 const coreFixtureMaxLeaseMs = 600_000;
-export function modeTimeout(mode) {
-  return mode === 'fleet' ? terminalFleetTimeoutMs : mode === 'admin' ? terminalAdminTimeoutMs : terminalModeTimeoutMs;
+export function modeTimeout(mode, platform = process.platform) {
+  return mode === 'fleet' ? (platform === 'win32' ? terminalWindowsFleetTimeoutMs : terminalFleetTimeoutMs) : mode === 'admin' ? terminalAdminTimeoutMs : terminalModeTimeoutMs;
 }
-export function backendFixtureTimeout(suite) {
+export function backendFixtureTimeout(suite, platform = process.platform) {
   // The ordinary server closes before terminal mode starts its own Core
   // generation. That mode is not part of the ordinary fixture's time budget.
   // The ordinary stages share the lease capped by Core's fixture controller.
   const requested = backendFixtureAllowanceMs + (suite === 'admin' ? 0 : denialModeTimeoutMs) + suiteModes[suite].filter(mode => mode !== 'terminal').reduce((budget, mode) =>
-    budget + modeTimeout(mode), 0);
+    budget + modeTimeout(mode, platform), 0);
   return Math.min(requested, coreFixtureMaxLeaseMs);
 }
 export function noResultStage(mode,failure){

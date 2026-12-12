@@ -36,8 +36,18 @@ test('the bounded ordinary Core fixture lease excludes the separate generational
 test('Admin gets its own per-mode budget without changing other modes',()=>{
  assert.equal(modeTimeout('admin'),300_000);
  assert.equal(modeTimeout('terminal'),120_000);
- assert.equal(modeTimeout('fleet'),120_000);
+ assert.equal(modeTimeout('fleet','linux'),120_000);
  assert.equal(modeTimeout('forms'),120_000);
+});
+test('only Windows Fleet receives the bounded ConPTY allowance and Core lease stays capped',()=>{
+ assert.equal(modeTimeout('fleet','win32'),180_000);
+ assert.equal(modeTimeout('fleet','darwin'),120_000);
+ assert.equal(modeTimeout('forms','win32'),120_000);
+ assert.equal(modeTimeout('shipped','win32'),120_000);
+ assert.equal(backendFixtureTimeout('fleet','win32'),330_000);
+ assert.equal(backendFixtureTimeout('fleet','linux'),270_000);
+ assert.equal(backendFixtureTimeout('all','win32'),600_000);
+ assert.equal(backendFixtureTimeout('all','linux'),600_000);
 });
 test('a missing or unparseable driver result is a closed failed stage',()=>{
  assert.deepEqual(noResultStage('admin',{timedOut:true,exitCode:null}),

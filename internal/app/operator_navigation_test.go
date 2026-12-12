@@ -60,6 +60,12 @@ func TestNavigation243ServiceDigitsAndSectionsStayInsideItem(t *testing.T) {
 	}
 	m.loading = false
 	m.acceptPageSelection(m.ticket())
+	previous := navigationKey243(m, tea.KeyMsg{Type: tea.KeyLeft})
+	if previous.journey != "detail" || previous.detailTab != 0 || previous.service != "demo-web" {
+		t.Fatal("left must restore Overview within same item")
+	}
+	m.loading = false
+	m.acceptPageSelection(m.ticket())
 	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
 	if m.detailTab != 3 || m.service != "demo-web" {
 		t.Fatal("next section must be Terminal")

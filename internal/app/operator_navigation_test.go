@@ -458,3 +458,33 @@ func TestNavigation243RetainedTaskBlocksSectionKeysAndKeepsStatusKeys(t *testing
 		t.Fatal("retained task Escape lost original owner/section")
 	}
 }
+
+func TestNavigation243GlobalHelpLayersAbovePaletteWithoutLosingQuery(t *testing.T) {
+	base := stackFixture()
+	base.openPalette()
+	base.palette.Query = "fleet"
+	opened := navigationRune243(base, "?")
+	if !opened.helpOpen || !strings.Contains(opened.View(), "Keyboard help") || strings.Contains(opened.View(), "Command palette") {
+		t.Fatal("global Help remained hidden behind palette")
+	}
+	closed := navigationKey243(opened, tea.KeyMsg{Type: tea.KeyEsc})
+	if closed.helpOpen || closed.palette == nil || closed.palette.Query != "fleet" || closed.journey != base.journey || !strings.Contains(closed.View(), "Command palette") {
+		t.Fatal("Help Escape lost palette/query or navigated")
+	}
+	for _, key := range []tea.KeyMsg{{Type: tea.KeyCtrlK}, {Type: tea.KeyRunes, Runes: []rune(":")}} {
+		returned := navigationKey243(opened, key)
+		if returned.helpOpen || returned.palette == nil || returned.palette.Query != "fleet" || !strings.Contains(returned.View(), "Command palette") {
+			t.Fatal("palette global did not return from Help to existing query")
+		}
+	}
+	for _, key := range []tea.KeyMsg{{Type: tea.KeyCtrlC}, {Type: tea.KeyRunes, Runes: []rune("q")}} {
+		help := navigationKey243(opened, tea.KeyMsg{Type: tea.KeyCtrlV})
+		_, quit := help.Update(key)
+		if quit == nil {
+			t.Fatal("Help lost global exit")
+		}
+		if _, ok := quit().(tea.QuitMsg); !ok {
+			t.Fatal("Help exit did not quit")
+		}
+	}
+}

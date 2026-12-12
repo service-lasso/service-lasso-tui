@@ -612,8 +612,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		// Host-level controls are available at every navigation depth.
 		literal := m.navigationLiteralNext
 		m.navigationLiteralNext = false
-		if msg.Type == tea.KeyCtrlV && (m.navigationTask() || m.palette != nil) {
-			if m.quotedPayloadInputAllowed() {
+		if !m.helpOpen && msg.Type == tea.KeyCtrlV && (m.navigationTask() || m.palette != nil) {
+			if m.palette == nil && m.quotedPayloadInputAllowed() {
 				m.draft.LiteralNext = true
 			} else {
 				m.navigationLiteralNext = true
@@ -630,6 +630,13 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				m.helpOpen = !m.helpOpen
 				return m, nil
 			case ":", "ctrl+k":
+				if m.helpOpen {
+					m.helpOpen = false
+					if m.palette == nil {
+						m.openPalette()
+					}
+					return m, nil
+				}
 				if m.palette != nil {
 					m.palette = nil
 				} else {
@@ -637,12 +644,6 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				return m, nil
 			}
-		}
-
-		if m.palette != nil {
-			cmd := m.paletteKey(msg)
-			return m, cmd
-
 		}
 		if m.helpOpen {
 			switch msg.String() {
@@ -654,6 +655,11 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
+		if m.palette != nil {
+			cmd := m.paletteKey(msg)
+			return m, cmd
+		}
+
 		if m.cancelReviewID != "" {
 			switch msg.String() {
 			case "esc":

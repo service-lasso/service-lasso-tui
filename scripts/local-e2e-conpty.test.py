@@ -1,4 +1,7 @@
 """Controlled transport tests only, never matching-host ConPTY qualification."""
+import ast
+import textwrap
+import types
 import importlib.util
 import json
 import pathlib
@@ -299,6 +302,35 @@ class Tests(unittest.TestCase):
         Exited.signalstatus = 9
         with self.assertRaises(RuntimeError):
             module.observed_exit(Exited())
+
+
+class SingleEvaluationWaitTests(unittest.TestCase):
+    def test_transient_success_is_not_rechecked(self):
+        for adapter in ('local-e2e-pty.py', 'local-e2e-conpty.py'):
+            with self.subTest(adapter=adapter):
+                tree = ast.parse(pathlib.Path(__file__).with_name(adapter).read_text())
+                wait_node = next(node for node in ast.walk(tree)
+                                 if isinstance(node, ast.FunctionDef) and node.name == 'wait_for')
+                source = ('def build_wait_for(clock, collect):\n'
+                          '    expectation = None\n    reaped = False\n' +
+                          textwrap.indent(ast.unparse(wait_node), '    ') +
+                          '\n    return wait_for\n')
+                clock = Clock()
+                collected = []
+                def collect(deadline):
+                    collected.append(deadline)
+                    clock.value = deadline
+                namespace = {'time': types.SimpleNamespace(monotonic=clock.now)}
+                exec(compile(source, adapter, 'exec'), namespace)
+                wait_for = namespace['build_wait_for'](clock.now, collect)
+                observations = iter((False, True, False))
+                calls = []
+                def predicate():
+                    calls.append(True)
+                    return next(observations)
+                wait_for(predicate, 5, 'single-execute')
+                self.assertEqual(len(calls), 2)
+                self.assertEqual(len(collected), 1)
 
 
 if __name__ == '__main__':

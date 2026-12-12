@@ -89,10 +89,12 @@ def probe(binary, connection, output, mode, observations=None):
         nonlocal expectation
         expectation = label
         deadline = time.monotonic() + seconds
-        while not reaped and not predicate() and time.monotonic() < deadline:
+        while True:
+            if predicate():
+                return
+            if reaped or time.monotonic() >= deadline:
+                raise RuntimeError('terminal expectation not observed')
             collect(min(deadline, time.monotonic() + .05))
-        if not predicate():
-            raise RuntimeError('terminal expectation not observed')
 
     def key(value):
         os.write(master, value)

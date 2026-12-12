@@ -165,10 +165,12 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
         nonlocal expectation
         expectation = label
         deadline = clock() + seconds
-        while not reaped and not predicate() and clock() < deadline:
+        while True:
+            if predicate():
+                return
+            if reaped or clock() >= deadline:
+                raise RuntimeError('terminal expectation not observed')
             collect(min(deadline, clock() + .05))
-        if not predicate():
-            raise RuntimeError('terminal expectation not observed')
 
     def key(value):
         process.write(value)

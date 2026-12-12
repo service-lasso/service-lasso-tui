@@ -28,6 +28,10 @@ func TestStackActionsReadSelectedServiceOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.row = 1
+	entered, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m = entered.(operatorModel)
+	loaded, _ := m.Update(operatorLoaded{Ticket: m.ticket(), Data: api.OperatorDetail{Summary: operatorJourneyService("demo-web")}})
+	m = loaded.(operatorModel)
 	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("a")})
 	opened := updated.(operatorModel)
 	if opened.journey != "lifecycle" || opened.service != "demo-web" || !opened.loading || opened.lifecycle != nil || opened.draft.Dirty || opened.draft.Preview != nil || cmd == nil {
@@ -59,7 +63,7 @@ func TestStackActionsRejectUnavailableSelection(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			m := stackFixture()
 			test.alter(&m)
-			updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("a")})
+			updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 			got := updated.(operatorModel)
 			if cmd != nil || got.journey != "overview" || got.service != m.service || got.draft.Dirty {
 				t.Fatal("unavailable row supplied an action target")
@@ -75,7 +79,7 @@ func TestStackActionsFooterAndInspect(t *testing.T) {
 		m.width = width
 		m.height = 24
 		view := ansi.Strip(m.View())
-		if !strings.Contains(view, "a Actions") || !strings.Contains(view, "Enter Inspect") {
+		if !strings.Contains(view, "1–6 views") || !strings.Contains(view, "Enter open") {
 			t.Fatalf("missing keys at %d\n%s", width, view)
 		}
 		for _, line := range strings.Split(view, "\n") {

@@ -21,7 +21,7 @@ func TestOperatorHelpPreservesCurrentJourneyAndBlocksActions(t *testing.T) {
 					t.Fatalf("help missing %q", want)
 				}
 			}
-			for _, key := range []string{"y", "a", "r", "q", "e", "c", "x"} {
+			for _, key := range []string{"y", "a", "r", "e", "c", "x"} {
 				next, cmd := opened.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(key)})
 				opened = next.(operatorModel)
 				if cmd != nil || !opened.helpOpen || opened.journey != journey || opened.row != 1 || opened.scroll != 1 || opened.draft.Dirty {
@@ -40,7 +40,7 @@ func TestOperatorHelpPreservesCurrentJourneyAndBlocksActions(t *testing.T) {
 func TestOperatorHelpShowsContextAndPreservesLiteralInput(t *testing.T) {
 	m := dashboardTestModel()
 	m.helpOpen = true
-	for _, check := range []struct{ journey, want string }{{"overview", "Pause/resume"}, {"detail", "Detail tabs"}, {"logs", "Search"}} {
+	for _, check := range []struct{ journey, want string }{{"overview", "Pause/resume"}, {"detail", "sections"}, {"logs", "sections"}} {
 		m.journey = check.journey
 		if !strings.Contains(m.View(), check.want) {
 			t.Fatalf("missing context %q", check.want)
@@ -49,7 +49,7 @@ func TestOperatorHelpShowsContextAndPreservesLiteralInput(t *testing.T) {
 	m.helpOpen = false
 	m.journey = "logs"
 	m.logSearchDraft = &operatorDraft{Text: "literal"}
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}})
+	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'?'}, Paste: true})
 	result := updated.(operatorModel)
 	if result.helpOpen || !strings.Contains(result.logSearchDraft.Text, "?") {
 		t.Fatal("help consumed literal search input")
@@ -76,19 +76,19 @@ func TestOperatorHelpOnlyAdvertisesCurrentViewBindings(t *testing.T) {
 		m := dashboardTestModel()
 		m.journey, m.helpOpen = journey, true
 		view := m.View()
-		edit := false
-		switch journey {
-		case "lifecycle", "config", "setup", "declared_actions", "updates", "removal", "metadata", "inbox", "queue", "fleet", "recovery":
-			edit = true
+		if !strings.Contains(view, m.navigationBreadcrumb()) || !strings.Contains(view, "Ctrl+K") {
+			t.Fatalf("%s help lost scoped context/globals", journey)
 		}
-		if strings.Contains(view, "Enter/e") != edit {
-			t.Errorf("%s editor hint mismatch", journey)
+		for _, retired := range []string{"1/2/3", "A/Z", "Switch focus", "g  Return"} {
+			if strings.Contains(view, retired) {
+				t.Fatalf("%s advertises retired %s", journey, retired)
+			}
 		}
-		if strings.Contains(view, "f  Cycle filter") != (len(operatorFilterValues(journey)) > 1) {
-			t.Errorf("%s filter hint mismatch", journey)
+		if strings.Contains(view, "f Cycle filter") != (len(operatorFilterValues(journey)) > 1) {
+			t.Errorf("%s filter mismatch", journey)
 		}
-		if strings.Contains(view, "n  Next page") != operatorPagedJourney(journey) {
-			t.Errorf("%s pagination hint mismatch", journey)
+		if strings.Contains(view, "n Next page") != operatorPagedJourney(journey) {
+			t.Errorf("%s pagination mismatch", journey)
 		}
 	}
 }

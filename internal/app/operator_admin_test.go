@@ -18,9 +18,9 @@ func TestOperatorAdminNavigatesWithoutDiscoveryCapabilityIDs(t *testing.T) {
 		t.Fatal("fixture must use the closed discovery contract")
 	}
 	model := operatorModel{
-		ctx: context.Background(), journey: "overview", discovery: &discovery, focus: 1,
+		ctx: context.Background(), journey: "security", discovery: &discovery, focus: 1, navigationParent: &operatorNavigationFrame{Journey: "security"},
 	}
-	for _, journey := range []string{"instances", "register", "catalog", "secrets_broker", "telemetry", "routes", "installed", "network", "mcp", "security"} {
+	for _, journey := range []string{"register", "secrets_broker", "telemetry", "routes", "installed", "network", "mcp", "security"} {
 		updated, read := model.Update(tea.KeyMsg{Type: tea.KeyLeft})
 		model = updated.(operatorModel)
 		if model.journey != journey || read == nil || !model.loading {

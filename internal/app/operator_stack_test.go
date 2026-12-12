@@ -97,7 +97,7 @@ func TestStackFocusAndSafeSummary(t *testing.T) {
 	}
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyTab})
 	m = updated.(operatorModel)
-	if view = m.View(); !strings.Contains(view, "Focus: Views") || !strings.Contains(view, "VIEWS") {
+	if view = m.View(); m.focus != 1 || !strings.Contains(view, "1–6 views") {
 		t.Fatal(view)
 	}
 	m.custodyWarning = "retained-original"

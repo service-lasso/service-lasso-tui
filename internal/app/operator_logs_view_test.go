@@ -25,7 +25,7 @@ func TestOperatorLogsViewBoundsSelectionAndMetadata(t *testing.T) {
 		m := logsViewTestModel()
 		m.width, m.height, m.row = size[0], size[1], 27
 		view := ansi.Strip(m.View())
-		for _, want := range []string{"Logs · echo-service", "[Logs]", "TIME (UTC)", "STREAM", "TEXT", "> 13:04:05.123", "observed log row 27", "Selected log · 28 of 30", "2026-11-28T13:04:05.123Z", "Search", "Refresh"} {
+		for _, want := range []string{"Stack > echo-service > Logs", "[l Logs]", "TIME (UTC)", "STREAM", "TEXT", "> 13:04:05.123", "observed log row 27", "Selected log · 28 of 30", "2026-11-28T13:04:05.123Z", "Search"} {
 			if !strings.Contains(view, want) {
 				t.Fatalf("%dx%d missing %q\n%s", m.width, m.height, want, view)
 			}

@@ -164,14 +164,8 @@ func (m *operatorModel) handleTerminalKey(key tea.KeyMsg) tea.Cmd {
 			m.invalidate()
 			return tea.Quit
 		case tea.KeyEscape:
-			if !state.previewUntil.IsZero() {
-				state.cancelApproval()
-				return m.terminalNext()
-			}
-			if !state.inputEnabled {
-				m.terminal = nil
-				return nil
-			}
+			m.terminal = nil
+			return nil
 		case tea.KeyF2:
 			if state.inputEnabled || !state.previewUntil.IsZero() || state.busy == operatorTerminalPreview ||
 				state.busy == operatorTerminalEnable || state.pending == operatorTerminalEnable {
@@ -226,10 +220,10 @@ func (m operatorModel) terminalView() string {
 		return ""
 	}
 	lines := []string{
-		operatorRender(operatorBandStyle.Bold(true).Foreground(operatorTeal), padLine(" Service Lasso · Terminal", width)),
-		" " + operatorText(state.attachment.ticket.Service),
+		operatorRender(operatorBandStyle.Bold(true).Foreground(operatorTeal), padLine(m.navigationBreadcrumb()+" · Terminal", width)),
+		operatorGlobalFooter,
 	}
-	mode, keys := "Read-only", "Ctrl+] Detach"
+	mode, keys := "Read-only", "Esc Back · Ctrl+] Detach · Ctrl+V Quote"
 	switch {
 	case state.failed:
 		mode = "Unavailable"
@@ -244,7 +238,7 @@ func (m operatorModel) terminalView() string {
 		keys = "F2 Read-only · " + keys
 	case !state.previewUntil.IsZero():
 		mode = "Confirm terminal input and process resize"
-		keys = "Enter Enable · Esc Cancel · " + keys
+		keys = "Enter Enable · " + keys
 	case state.inputAllowed:
 		keys = "F2 Request input · " + keys
 	}

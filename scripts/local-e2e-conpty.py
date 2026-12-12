@@ -214,10 +214,17 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
             def operator_reads():
                 return [row for row in observed_rows() if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
             wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and any(b'\xe2\x97\x8f ' + state + b' \xc2\xb7' in terminal_text(data) for state in [b'API CONNECTED', b'OBSERVED', b'LIVE']), 10, "initial-operator-read")
-            key('\x1b[C')
+            key(':')
+            key('graph')
+            key('\r')
             wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
             for suffix in ['/inbox', '/queue', '/audit']:
-                key('\x1b[C')
+                key(':')
+                for rune in suffix[1:]:
+                    if rune in 'q?:':
+                        key('\x16')
+                    key(rune)
+                key('\r')
                 wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10, suffix[1:] + '-read')
             if os.environ.get('TUI_E2E_REGISTER') == '1':
                 from local_e2e_register import run_register_journey

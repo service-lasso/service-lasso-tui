@@ -14,12 +14,12 @@ func TestOperatorJourneyPositionSurvivesKeyboardNavigation(t *testing.T){
  model:=operatorModel{epoch:1,journey:"overview",focus:1,row:2,scroll:1,width:20,height:4,services:operatorPageState[api.OperatorService]{Rows:[]api.OperatorService{operatorJourneyService("first"),operatorJourneyService("second"),operatorJourneyService("third"),operatorJourneyService("fourth")}}}
  model.acceptPageSelection(model.ticket())
  updated,_:=model.Update(tea.KeyMsg{Type:tea.KeyRight});model=updated.(operatorModel)
- if model.journey!="graph"||model.row!=0{t.Fatal("service-free navigation did not choose graph")}
+ if model.journey!="fleet"||model.row!=0{t.Fatal("service-free navigation did not choose Fleet")}
  updated,_=model.Update(tea.KeyMsg{Type:tea.KeyLeft});model=updated.(operatorModel)
  if model.journey!="overview"||model.row!=2||model.scroll!=1{t.Fatal("return navigation discarded original journey position")}
  updated,_=model.Update(tea.KeyMsg{Type:tea.KeyTab});model=updated.(operatorModel)
- if model.focus!=0{t.Fatal("tab did not select journey rail")}
- updated,_=model.Update(tea.KeyMsg{Type:tea.KeyEnter});model=updated.(operatorModel)
+ if model.focus!=1{t.Fatal("Tab moved focus away from rows")}
+ updated,_=model.Update(tea.KeyMsg{Type:tea.KeyTab});model=updated.(operatorModel)
  if model.focus!=1||model.row!=2||model.scroll!=1{t.Fatal("rail selection discarded content position")}
  updated,_=model.Update(tea.KeyMsg{Type:tea.KeyTab});model=updated.(operatorModel)
  updated,_=model.Update(tea.KeyMsg{Type:tea.KeyTab});model=updated.(operatorModel)

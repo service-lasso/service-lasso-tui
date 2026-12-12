@@ -414,3 +414,15 @@ URL, terminal text, or raw error.
 See [the runtime API contract](docs/runtime-api-contract.md), [the Core
 integration and release contract](docs/core-integration-contract.md), and [the framework
 decision](docs/framework-decision.md).
+
+### Level-scoped keyboard navigation
+
+The breadcrumb identifies L1 views, L2 item sections, or an L3 task. At L1,
+Left/Right and 1–6 switch Stack, Fleet, Activity, Catalog, Admin, Instances;
+Up/Down selects rows and Enter opens the item. At L2, Left/Right and the
+visible section letters stay within that item; digits do not navigate.
+Enter opens the focused task. Escape returns one level with the same selection.
+Only the current level's tabs are shown. `?` opens Help, `:` or Ctrl+K opens the
+palette, `q` quits and Ctrl+C interrupts at every level. The palette shows the
+destination breadcrumb and can jump levels. In text tasks, Ctrl+V quotes the
+next reserved character; bracketed paste remains literal.

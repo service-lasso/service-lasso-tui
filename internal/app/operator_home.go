@@ -105,10 +105,6 @@ func (m operatorModel) operatorStackView() string {
 			state = "Runtime API unavailable"
 		}
 	}
-	focus := "Services"
-	if m.focus == 0 {
-		focus = "Views"
-	}
 	age := m.overviewReadAge(now)
 	if w < 80 {
 		age = strings.ReplaceAll(age, "read age unavailable", "age unavailable")
@@ -141,7 +137,7 @@ func (m operatorModel) operatorStackView() string {
 			lines = append([]string{""}, lines...)
 		}
 	}
-	lines = append(lines, stackNavigation(inner, current && m.focus == 1 && m.row >= 0 && m.row < len(services)))
+	lines = append(lines, padLine(m.navigationBreadcrumb()+" · "+m.navigationTabs(), inner))
 	if m.height >= 26 && w >= 110 {
 		lines = append(lines, "")
 	}
@@ -437,29 +433,7 @@ func (m operatorModel) operatorStackView() string {
 	for len(lines) < m.height-2 {
 		lines = append(lines, "")
 	}
-	keys := [][2]string{{"↑↓", "Select"}, {"Enter", "Inspect"}, {"a", "Actions"}, {"r", "Refresh"}}
-	if w >= 80 {
-		keys = append(keys, [2]string{"Tab", "Focus"}, [2]string{"f", "Filter"})
-	}
-	if wide && m.focus == 1 && (m.overviewPaused || m.overviewMonitorEligible()) {
-		label := "Pause"
-		if m.overviewPaused {
-			label = "Resume"
-		}
-		keys = append(keys, [2]string{"Space", label})
-	}
-	for _, hint := range [][2]string{{"A/Z", "Fleet"}, {"R", "Recovery"}} {
-		keys = append(keys, hint)
-		if ansi.StringWidth(stackKeycaps(inner, keys)) > inner {
-			keys = keys[:len(keys)-1]
-		}
-	}
-	lines = append(lines, stackKeycaps(inner, keys))
-	recovery := " : Palette · ? Help · q Quit · Focus: " + focus + " · filter: " + m.filter() + " · n next · f filter"
-	if w < 80 {
-		recovery = " : Palette · ? Help · q Quit · " + focus + " · " + m.filter() + " · n Next · f Filter"
-	}
-	lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(recovery, inner)))
+	lines = append(lines, padLine(m.navigationFooter(), inner), padLine(operatorGlobalFooter, inner))
 	if len(lines) > m.height {
 		lines = lines[:m.height]
 	}

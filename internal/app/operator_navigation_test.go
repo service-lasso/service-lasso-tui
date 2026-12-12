@@ -1,0 +1,258 @@
+package app
+
+import (
+	"context"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/service-lasso/service-lasso-tui/internal/api"
+)
+
+func navigationKey243(m operatorModel, key tea.KeyMsg) operatorModel {
+	next, _ := m.Update(key)
+	return next.(operatorModel)
+}
+func navigationRune243(m operatorModel, key string) operatorModel {
+	return navigationKey243(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(key)})
+}
+
+func TestNavigation243RootDigitsAndArrowsStayAtL1(t *testing.T) {
+	for i, want := range operatorRoots {
+		m := stackFixture()
+		m.ctx = context.Background()
+		m = navigationRune243(m, string(rune('1'+i)))
+		if m.journey != want || m.service != "" || m.navigationLevel() != 1 {
+			t.Fatalf("digit %d went to %s/%s L%d", i+1, m.journey, m.service, m.navigationLevel())
+		}
+		original := m
+		previous := navigationKey243(m, tea.KeyMsg{Type: tea.KeyLeft})
+		if previous.journey != operatorRoots[(i+len(operatorRoots)-1)%len(operatorRoots)] || previous.navigationLevel() != 1 {
+			t.Fatal("left root arrow escaped L1")
+		}
+		m = original
+		m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
+		if m.journey != operatorRoots[(i+1)%len(operatorRoots)] || m.navigationLevel() != 1 {
+			t.Fatal("root arrow escaped L1")
+		}
+	}
+}
+func TestNavigation243ServiceDigitsAndSectionsStayInsideItem(t *testing.T) {
+	m := stackFixture()
+	m.ctx = context.Background()
+	m.row = 1
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+	if m.navigationLevel() != 2 || m.service != "demo-web" {
+		t.Fatalf("Enter failed %s L%d", m.service, m.navigationLevel())
+	}
+	m.loading = false
+	m.acceptPageSelection(m.ticket())
+	for _, digit := range []string{"1", "2", "3", "4", "5", "6"} {
+		next := navigationRune243(m, digit)
+		if next.journey != m.journey || next.service != m.service || next.row != m.row {
+			t.Fatalf("L2 digit %s navigated", digit)
+		}
+	}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
+	if m.journey != "detail" || m.detailTab != 1 || m.service != "demo-web" {
+		t.Fatal("right must select Dependencies inside item")
+	}
+	m.loading = false
+	m.acceptPageSelection(m.ticket())
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
+	if m.detailTab != 3 || m.service != "demo-web" {
+		t.Fatal("next section must be Terminal")
+	}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
+	if m.navigationLevel() != 1 || m.journey != "overview" || m.row != 1 || m.service != "" {
+		t.Fatalf("Esc lost original Stack selection: %s row %d", m.journey, m.row)
+	}
+}
+func TestNavigation243TaskEscapeAndReservedLiteral(t *testing.T) {
+	m := operatorModel{journey: "config", service: "demo", focus: 1, row: 7, scroll: 4, draft: operatorDraft{Dirty: true, Action: "config_patch", Text: "", Cursor: 0}}
+	m.navigationTaskOrigin = &operatorNavigationFrame{Journey: "config", Service: "demo", Row: 7, Scroll: 4}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyCtrlV})
+	m = navigationRune243(m, "q")
+	if m.draft.Text != "q" || m.navigationLevel() != 3 {
+		t.Fatal("quoted reserved rune did not remain task data")
+	}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
+	if m.navigationLevel() != 2 || m.journey != "config" || m.row != 7 || m.scroll != 4 {
+		t.Fatal("task Escape lost section selection")
+	}
+}
+func TestNavigation243FootersAndInspectionAreScoped(t *testing.T) {
+	for _, level := range []int{1, 2, 3} {
+		m := operatorModel{journey: "overview", focus: 1, width: 80, height: 24}
+		if level >= 2 {
+			m.service = "demo"
+			m.journey = "config"
+		}
+		if level == 3 {
+			m.draft.Dirty = true
+		}
+		view := m.View()
+		if !strings.Contains(view, "L"+string(rune('0'+level))) || !strings.Contains(view, "Ctrl+K") || !strings.Contains(view, "q Quit") || !strings.Contains(view, "Ctrl+C") {
+			t.Fatalf("L%d missing breadcrumb/global footer", level)
+		}
+		if level > 1 && strings.Contains(m.navigationFooter(), "1–6") {
+			t.Fatal("digits advertised outside L1")
+		}
+		if level == 3 && m.navigationTabs() != "" {
+			t.Fatal("task shows outer tabs")
+		}
+	}
+	m := operatorModel{journey: "detail", service: "demo", width: 40, height: 8, navigationInspection: "evil\x1b[2J\n" + strings.Repeat("x", 100)}
+	view := m.View()
+	if strings.Contains(view, "\x1b") {
+		t.Fatal("inspection emitted terminal control")
+	}
+	for _, line := range strings.Split(view, "\n") {
+		if len([]rune(line)) > 40 {
+			t.Fatal("inspection overflow")
+		}
+	}
+}
+
+func TestNavigation243PaletteLeavesInspectionAndRetainsReturnFrame(t *testing.T) {
+	m := stackFixture()
+	m.ctx = context.Background()
+	m.row = 1
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+	m.navigationInspection = "old task"
+	m.navigationInspectionAction = "instance"
+	m.navigationTaskOpen = true
+	m = navigationRune243(m, ":")
+	m.palette.Query = "config"
+	m.palette.Selected = 0
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+	if m.navigationInspection != "" || m.navigationInspectionAction != "" || m.navigationLevel() != 2 || m.journey != "config" {
+		t.Fatal("palette failed to leave task")
+	}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
+	if m.journey != "overview" || m.row != 1 {
+		t.Fatal("palette lost originating Stack row")
+	}
+}
+
+func TestNavigation243ContinuousRoundTripRestoresObservedItem(t *testing.T) {
+	m := stackFixture()
+	m.ctx = context.Background()
+	m.row = 1
+	m.scroll = 1
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+	// Admit the loader's current selected-service detail before entering a read task.
+	m.detail = serviceDetailsModel(80, 24).detail
+	m.detail.Summary.ServiceID = m.service
+	m.loading = false
+	m.acceptPageSelection(m.ticket())
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+	if m.navigationLevel() != 3 {
+		t.Fatal("L2 Enter did not open focused read task")
+	}
+	for _, key := range []tea.KeyMsg{{Type: tea.KeyLeft}, {Type: tea.KeyRight}} {
+		next := navigationKey243(m, key)
+		if next.service != m.service || next.journey != m.journey {
+			t.Fatal("L3 arrow escaped task")
+		}
+	}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
+	if m.navigationLevel() != 2 || m.journey != "detail" || m.row != 0 {
+		t.Fatal("L3 Esc did not restore section row")
+	}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
+	if m.navigationLevel() != 1 || m.row != 1 || m.scroll != 1 || m.journey != "overview" {
+		t.Fatal("L2 Esc did not restore observed Stack row")
+	}
+}
+
+func TestNavigation243AdvertisedGlobalKeysDispatchAtEveryLevel(t *testing.T) {
+	for _, level := range []int{1, 2, 3} {
+		base := operatorModel{journey: "overview", focus: 1, width: 80, height: 24}
+		if level >= 2 {
+			base.journey = "config"
+			base.service = "demo"
+		}
+		if level == 3 {
+			base.draft.Dirty = true
+		}
+		help := navigationRune243(base, "?")
+		if !help.helpOpen {
+			t.Fatalf("L%d advertised help not handled", level)
+		}
+		for _, key := range []tea.KeyMsg{{Type: tea.KeyCtrlK}, {Type: tea.KeyRunes, Runes: []rune(":")}} {
+			palette := navigationKey243(base, key)
+			if palette.palette == nil {
+				t.Fatalf("L%d advertised palette not handled", level)
+			}
+		}
+		for _, key := range []tea.KeyMsg{{Type: tea.KeyCtrlC}, {Type: tea.KeyRunes, Runes: []rune("q")}} {
+			_, cmd := base.Update(key)
+			if cmd == nil {
+				t.Fatalf("L%d advertised exit not handled", level)
+			}
+			if _, ok := cmd().(tea.QuitMsg); !ok {
+				t.Fatalf("L%d exit not quit", level)
+			}
+		}
+	}
+}
+
+func TestNavigation243PaletteRetainsDispatchedTaskCustody(t *testing.T) {
+	for _, kind := range []string{"catalog", "register", "restore"} {
+		m := stackFixture()
+		m.ctx = context.Background()
+		m.service = "demo-api"
+		m.journey = "config"
+		switch kind {
+		case "catalog":
+			m.catalogInstall = &operatorCatalogInstall{Sent: true}
+		case "register":
+			m.registerForm = &operatorRegisterForm{Sent: true}
+		case "restore":
+			m.configHistory.Restore = &operatorConfigRestore{Sent: true}
+		}
+		m = navigationRune243(m, ":")
+		m.palette.Query = "overview"
+		m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+		if !m.navigationRetainedTaskPending() || !m.mutationBlocked() || m.navigationLevel() != 1 {
+			t.Fatalf("%s original dispatched task lost custody or captured new view", kind)
+		}
+	}
+}
+
+func TestNavigation243CatalogResponseAfterPaletteJumpKeepsOriginalOperation(t *testing.T) {
+	var executes atomic.Int32
+	binding := selectedOperatorTestContext("a")
+	m := catalogAppModel(t, catalogAppHandler(t, binding, true, false, &executes), true, false)
+	prepareCatalogInstall(t, &m)
+	m.catalogInstall.Text = *m.catalogInstall.Preview.Confirmation.PhraseKey
+	next, submit := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m = next.(operatorModel)
+	if submit == nil || !m.catalogInstall.Sent {
+		t.Fatal("confirmed original request not dispatched")
+	}
+	original := m.catalogInstall
+	m = navigationRune243(m, ":")
+	m.palette.Query = "overview"
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+	if m.catalogInstall != original || !m.mutationBlocked() {
+		t.Fatal("jump lost request ownership")
+	}
+	next, poll := m.Update(submit())
+	m = next.(operatorModel)
+	if executes.Load() != 1 || m.operation == nil || m.operation.Operation.OperationID != "operation" || m.catalogInstall != nil || poll == nil {
+		t.Fatal("original async response was not admitted after jump")
+	}
+	settled := catalogAppOperation()
+	outcome := "succeeded"
+	settled.Status, settled.Phase, settled.Outcome = "succeeded", "completed", &outcome
+	m.pollInFlight = true
+	m.pollRequest++
+	next, _ = m.Update(operatorPoll{Epoch: m.epoch, Sequence: m.pollRequest, ID: "operation", Binding: binding, Readback: api.OperatorReadback{Operation: settled}})
+	m = next.(operatorModel)
+	if executes.Load() != 1 || m.operation.Operation.OperationID != "operation" || m.operation.Operation.Status != "succeeded" {
+		t.Fatal("settled original readback lost or replayed")
+	}
+}

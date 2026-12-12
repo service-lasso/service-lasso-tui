@@ -92,7 +92,7 @@ class Terminal:
         return self.exitstatus
     def write(self, value):
         self.keys.append((value, self.clock.now()))
-        if value == '\x1b[C':
+        if value == '\r':
             rows = json.loads(self.observations.read_text())
             rows.append({'method': 'GET', 'pathname': '/api/operator/v2' + next(self.routes), 'statusCode': 200})
             self.observations.write_text(json.dumps(rows))
@@ -195,7 +195,9 @@ class Tests(unittest.TestCase):
         result, terminal = self.run_probe(mode='v2', startup_output=b'Service \x1b[32mLasso  operator/\r\nv2\x1b[0m \xe2\x97\x8f OBSERVED \xc2\xb7 now')
         self.assertEqual(result['status'], 'passed')
         self.assertTrue(result['readyBeforeKeys'])
-        self.assertEqual(sum(key == '\x1b[C' for key, _ in terminal.keys), 4)
+        expected = [':', 'graph', '\r', ':', *'inbox', '\r',
+                    ':', '\x16', *'queue', '\r', ':', *'audit', '\r']
+        self.assertEqual([key for key, _ in terminal.keys[:len(expected)]], expected)
         self.assertTrue(result['helpStateObserved'])
         self.assertTrue(result['dashboardRestored'])
 

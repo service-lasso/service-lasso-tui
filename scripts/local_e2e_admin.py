@@ -31,7 +31,8 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
         key(b':')
         redraw_with('Command palette')
         key(title.encode('ascii'))
-        redraw_with('View ' + title)
+        redraw_with(('L1 · Admin > ' if title == 'Security' else
+                     'L1 · ' if title in ('Catalog', 'Instances') else 'L2 · Admin > ') + title)
         set_stage('admin Core read ' + title)
         key(b'\r')
         wait(lambda: reads(path, status) > baseline)

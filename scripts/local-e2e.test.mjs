@@ -147,12 +147,21 @@ while True:
  b=os.read(0,1)
  if b==b':':
   palette_open=True
+  palette_query=b''
   print('Command palette',flush=True)
- if b==bytes([13]) and palette_open:
+  continue
+ if palette_open:
+  if b==bytes([22]):continue
+  if b!=bytes([13]):
+   palette_query+=b
+   continue
   palette_open=False
+  route='/graph' if palette_query==b'gph' else '/'+palette_query.decode('ascii')
+  assert route in ['/graph','/inbox','/queue','/audit']
   with open(observations) as source:rows=json.load(source)
-  rows.append({'method':'GET','pathname':'/api/operator/v2/graph','statusCode':200})
+  rows.append({'method':'GET','pathname':'/api/operator/v2'+route,'statusCode':200})
   with open(observations,'w') as target:json.dump(rows,target)
+  continue
  if b==b'?':
   help_open=True
   print('Keyboard help - Esc / ?',flush=True)
@@ -177,7 +186,7 @@ while True:
   assert.equal(exit,0);assert.deepEqual(JSON.parse(await readFile(observations)).map(row=>row.pathname),['/api/operator/v2/discovery','/api/operator/v2/services','/api/operator/v2/graph','/api/operator/v2/inbox','/api/operator/v2/queue','/api/operator/v2/audit','/api/operator/v2/graph']);const result=JSON.parse(await readFile(path.join(output,'result.json')));
   assert.equal(result.status,'passed');assert.equal(result.reason,null);assert.equal(result.exitCode,0);assert.equal(result.actualWaitpid,true);assert.equal(result.interruptedForCleanup,false);
   assert.equal(result.failedExpectation,null);assert.ok(result.capturedBytes>0);assert.deepEqual(result.operatorReadStatusCounts,{discovery:{'200':1},services:{'200':1}});assert.equal(result.paletteOpened,true);assert.equal(result.paletteNavigationReadObserved,true);assert.equal(result.helpStateObserved,true);assert.equal(result.dashboardRestored,true);assert.equal(result.readyBeforeKeys,true);assert.equal(result.tokenLeaked,false);assert.ok(result.qToReapSeconds>=.2);assert.ok(result.qToReapSeconds<2);
-  const ready=result.events.find(row=>Object.hasOwn(row,'readyAtSeconds'));const key=result.events.find(row=>row.key==='q');assert.ok(key.atSeconds>=ready.readyAtSeconds);
+  const ready=result.events.find(row=>Object.hasOwn(row,'readyAtSeconds'));const key=result.events.findLast(row=>row.key==='q');assert.ok(key.atSeconds>=ready.readyAtSeconds);
  }finally{await rm(root,{recursive:true});}
 });
 

@@ -161,12 +161,10 @@ func (m operatorModel) rowLines() []string {
 	case "detail":
 		if m.detail != nil {
 			r := m.detail
-			tabs := []string{"1 Overview", "2 Dependencies", "3 Endpoints"}
-			if m.detailTab >= 0 && m.detailTab < len(tabs) {
-				tabs[m.detailTab] = "[" + tabs[m.detailTab] + "]"
-			}
-			rows = append(rows, strings.Join(tabs, "   "))
+			rows = append(rows, "")
 			switch m.detailTab {
+			case 3:
+				rows = append(rows, "Enter opens the managed terminal attachment.")
 			case 1:
 				if len(r.Dependencies) == 0 {
 					rows = append(rows, "No dependencies reported.")
@@ -343,7 +341,13 @@ func (m operatorModel) rowLines() []string {
 	case "register":
 		rows = append(rows, operatorRegisterRows(m.register, m.registerUnsupported, m.registerStale)...)
 	case "instances":
-		rows = append(rows, operatorInstancesRows(m.instances.Rows, m.connections)...)
+		if m.navigationLevel() == 1 {
+			for _, instance := range m.instances.Rows {
+				rows = append(rows, instance.Name+" ["+instance.Status+"] · "+instance.ID+operatorInstanceEndpoint(instance, m.connections))
+			}
+		} else {
+			rows = append(rows, operatorInstancesRows(m.instances.Rows, m.connections)...)
+		}
 	}
 	return rows
 }
@@ -394,14 +398,30 @@ func (m operatorModel) useStackView() bool {
 	return m.journey == "overview" && m.width >= operatorStackMinWidth && m.height >= operatorStackMinHeight && !m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired && m.operation == nil && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0
 }
 func (m operatorModel) View() string {
-	if m.terminal != nil {
-		return m.terminalView()
-	}
 	if m.palette != nil {
 		return m.paletteView()
 	}
 	if m.helpOpen {
 		return m.operatorHelpView()
+	}
+	if m.terminal != nil {
+		return m.terminalView()
+	}
+	if m.navigationInspection != "" {
+		width := m.width
+		if width < 1 {
+			width = 80
+		}
+		body := strings.Split(ansi.Wordwrap(operatorText(m.navigationInspection), width, ""), "\n")
+		if m.height > 4 && len(body) > m.height-4 {
+			body = body[:m.height-4]
+		}
+		lines := append([]string{m.navigationBreadcrumb()}, body...)
+		lines = append(lines, m.navigationFooter(), operatorGlobalFooter)
+		for i := range lines {
+			lines[i] = padLine(operatorText(lines[i]), width)
+		}
+		return strings.Join(lines, "\n")
 	}
 	if m.pinnedRelease != nil {
 		return m.pinnedReleaseView()
@@ -422,7 +442,7 @@ func (m operatorModel) View() string {
 	warningLine := -1
 	operationLine := -1
 	retainedLine := -1
-	lines := []string{"Service Lasso  operator/v2 · " + m.connection, m.journey + "  " + m.service + "  " + m.filter()}
+	lines := []string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb() + "  " + m.filter()}
 	focus := "Rows"
 	if m.focus == 0 {
 		focus = "Views"
@@ -432,7 +452,7 @@ func (m operatorModel) View() string {
 		tabWidth -= 4
 	}
 	navText := ansi.Strip(m.operatorTabs(tabWidth))
-	lines = append(lines, "Focus: "+focus+" (Tab changes focus)", navText)
+	lines = append(lines, "Focus: "+focus, navText)
 	if m.journey == "overview" {
 		mode := "all"
 		if m.favoritesOnly {
@@ -596,9 +616,12 @@ func (m operatorModel) View() string {
 		lines = append(lines, hint)
 	}
 	rows := m.displayRows()
+	if m.navigationLevel() == 2 && m.navigationItem != "" {
+		rows = []string{m.navigationItem}
+	}
 	for i := 0; i < len(rows); i++ {
 		prefix := "  "
-		if i == m.row {
+		if i == m.row || m.navigationLevel() == 2 && m.navigationItem != "" && i == 0 {
 			prefix = "> "
 			if editorLine < 0 && !m.draft.PreviewReview && !m.draft.SetupReview && !(m.draft.ChoiceReview && m.draft.Preview == nil) {
 				focusLine = len(lines)
@@ -659,29 +682,13 @@ func (m operatorModel) View() string {
 	} else if m.declaredInspectionAction() != nil {
 		lines = append(lines, "Alt+PgUp/PgDn inspect declared schema and reference labels (read-only)")
 	}
-	footer := "←/→ view  ↑/↓ select  Enter/e edit  r refresh  n next"
-	if m.journey == "config" {
-		if m.configTab == 1 {
-			footer += "  h form  Enter diff  r restore/refresh  n next"
-		} else {
-			footer += "  h history"
-		}
-	}
-	editingDraft := !m.draft.Sent && !m.draft.Retired && (m.draft.Dirty || m.draft.Preview != nil)
-	if m.operation != nil && !m.mutationBlocked() && !editingDraft && m.logSearchDraft == nil && !m.declaredReadReview {
-		if m.canReviewCancellation() {
-			footer += "  c cancel"
-		}
-		if m.operation.Operation.CanClear() && !m.legacyRecord {
-			footer += "  x clear settled"
-		}
-	}
+	footer := m.navigationFooter()
 	if m.cancelReviewID != "" {
 		lines = append(lines, "Cancel operation?  y confirm · Esc dismiss")
 	} else {
-		lines = append(lines, footer+"  : palette  ? help  q quit")
+		lines = append(lines, footer, operatorGlobalFooter)
 	}
-	lines = operatorViewport(lines, m.height, focusLine, []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 1})
+	lines = operatorViewport(lines, m.height, focusLine, []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 2, len(lines) - 1})
 	contentWidth := m.width
 	margin := 0
 	if m.width >= 80 {

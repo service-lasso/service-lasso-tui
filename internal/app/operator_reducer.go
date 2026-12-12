@@ -606,6 +606,11 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case operatorPinnedReleaseResult:
 		return m.acceptPinnedRelease(msg)
 	case tea.KeyMsg:
+		var ignore bool
+		msg, ignore = m.timestampKey(msg)
+		if ignore {
+			return m, nil
+		}
 		if m.consumeQuotedPayloadKey(msg) {
 			return m, nil
 		}

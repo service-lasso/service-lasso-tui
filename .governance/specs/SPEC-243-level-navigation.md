@@ -24,3 +24,5 @@ independent exact-candidate review remain required before the parent integration
 role considers normal merge into develop.
 
 NAV-6: Preserve configured-profile cycling as an Instances-local L1 Alt+C binding. It starts the new session at L1 Stack, retains durable custody rules, and is neither advertised nor handled at other views/levels. It works without Core instance inventory.
+
+NAV-4 input robustness: only the active typed queue-defer RFC3339 field ignores ConPTY synthetic NUL events before quote-arm consumption. NUL-only events retain the arm; NUL-prefixed printable batches retain their printable data and global/quoted interpretation. Pasted input and all other fields, including explicitly quoted payload C0 data, remain unchanged.

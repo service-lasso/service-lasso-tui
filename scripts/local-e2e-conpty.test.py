@@ -106,8 +106,8 @@ class Terminal:
             self.palette_query += value
             labels = {'graph': 'L2 · Stack > Graph', 'inbox': 'L1 · Activity',
                       'queue': 'L2 · Activity > Queue', 'audit': 'L2 · Activity > Audit'}
-            if self.palette_query in labels:
-                self.chunks.append(('> ' + self.palette_query + '▏\n> ' + labels[self.palette_query]).encode())
+            if self.palette_query.lower() in labels:
+                self.chunks.append(('> ' + self.palette_query + '▏\n> ' + labels[self.palette_query.lower()]).encode())
         elif value == '\r':
             self.palette_query = None
             rows = json.loads(self.observations.read_text())
@@ -212,8 +212,8 @@ class Tests(unittest.TestCase):
         result, terminal = self.run_probe(mode='v2', startup_output=b'Service \x1b[32mLasso  operator/\r\nv2\x1b[0m \xe2\x97\x8f OBSERVED \xc2\xb7 now')
         self.assertEqual(result['status'], 'passed')
         self.assertTrue(result['readyBeforeKeys'])
-        expected = [':', *'graph', '\r', ':', *'inbox', '\r',
-                    ':', '\x16', *'queue', '\r', ':', *'audit', '\r']
+        expected = [':', 'graph', '\r', ':', 'inbox', '\r',
+                    ':', 'Queue', '\r', ':', 'audit', '\r']
         self.assertEqual([key for key, _ in terminal.keys[:len(expected)]], expected)
         self.assertTrue(result['helpStateObserved'])
         self.assertTrue(result['dashboardRestored'])

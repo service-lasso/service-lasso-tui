@@ -343,11 +343,9 @@ def main():
         offset = len(decoded)
         key(b':')
         wait(lambda: 'Command palette' in ANSI.sub('', decoded[offset:]))
-        for rune in name:
-            if rune in 'q?:':
-                key(b'\x16')
-            key(rune.encode('ascii'))
-        redraw_with('> ' + name + '▏', destination or '> L')
+        query = name.replace('q', 'Q')
+        key(query.encode('ascii'))
+        redraw_with('> ' + query + '▏', destination or '> L')
         key(b'\r')
 
     def journey(name, suffix, marker):

@@ -105,10 +105,8 @@ def probe(binary, connection, output, mode, observations=None):
         key(b':')
         wait_for(lambda: b'Command palette' in terminal_text(data[before:]), 3, 'palette-visible')
         before = len(data)
-        for rune in query:
-            if rune in 'q?:':
-                key(b'\x16')
-            key(rune.encode('utf-8'))
+        query = query.replace('q', 'Q')
+        key(query.encode('utf-8'))
         wait_for(lambda: ('> ' + query + '▏').encode('utf-8') in terminal_text(data[before:])
                  and ('> ' + breadcrumb).encode('utf-8') in terminal_text(data[before:]),
                  3, 'palette-selection-visible')

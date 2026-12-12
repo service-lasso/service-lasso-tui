@@ -25,12 +25,21 @@ const suiteModes = {
   all: ['v2', 'forms', 'shipped', 'cancel', 'parity', 'fleet', 'admin', 'terminal'],
 };
 
-export function parseOptions(argv) {
+// No-flag defaults: a sibling ../service-lasso checkout and its current HEAD.
+// run() still requires that checkout to be clean and at exactly this revision.
+export const defaultCoreSelection={
+  coreDir(){const sibling=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..','service-lasso');try{return statSync(path.join(sibling,'package.json')).isFile()?sibling:undefined;}catch{return undefined;}},
+  revision(coreDir){const observed=spawnSync('git',['-C',coreDir,'rev-parse','HEAD'],{encoding:'utf8',timeout:10000,maxBuffer:65536});return observed.status===0?observed.stdout.trim():undefined;},
+};
+
+export function parseOptions(argv, defaults=defaultCoreSelection) {
   const options={};
   const names=new Set(['core-dir','expected-core-revision','core-fixture-helper','output-dir','go','suite','python','npm-cli','tui-binary']);
   for(let i=0;i<argv.length;i+=2){const name=argv[i]?.replace(/^--/,'');if(!names.has(name)||!argv[i+1]||Object.hasOwn(options,name))throw new Error('invalid E2E arguments');options[name]=argv[i+1];}
   options.suite??='all';
-  if(!options['core-dir']||!/^[a-f0-9]{40}$/.test(options['expected-core-revision']??'')||!Object.hasOwn(suiteModes,options.suite))throw new Error('explicit Core checkout/revision and supported v2, admin, terminal or all suite required; compat entrypoint was removed');
+  options['core-dir']??=defaults.coreDir();
+  if(options['core-dir']&&options['expected-core-revision']===undefined)options['expected-core-revision']=defaults.revision(path.resolve(options['core-dir']));
+  if(!options['core-dir']||!/^[a-f0-9]{40}$/.test(options['expected-core-revision']??'')||!Object.hasOwn(suiteModes,options.suite))throw new Error('Core checkout (--core-dir, default ../service-lasso), its 40-hex revision (default: its HEAD) and supported v2, admin, terminal or all suite required; compat entrypoint was removed');
   if(options['tui-binary']!==undefined){
     if(!path.isAbsolute(options['tui-binary']))throw new Error('--tui-binary must be an absolute path');
     let info;try{info=statSync(options['tui-binary']);}catch{throw new Error('--tui-binary must name an existing file');}

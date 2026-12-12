@@ -100,7 +100,12 @@ test('Admin fixture preparation failure writes private evidence and a closed sta
   }finally{await rm(root,{recursive:true,force:true});}
 });
 test('explicit source revision and supported suites are mandatory',()=>{
- assert.throws(()=>parseOptions([]));assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','develop']));
+ const none={coreDir:()=>undefined,revision:()=>undefined};
+ assert.throws(()=>parseOptions([],none));
+ const sibling={coreDir:()=>'/tmp/sibling-core',revision:dir=>dir===path.resolve('/tmp/sibling-core')?'b'.repeat(40):undefined};
+ assert.deepEqual([parseOptions([],sibling)['core-dir'],parseOptions([],sibling)['expected-core-revision'],parseOptions([],sibling).suite],['/tmp/sibling-core','b'.repeat(40),'all']);
+ assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40)],sibling)['expected-core-revision'],'a'.repeat(40));
+ assert.throws(()=>parseOptions(['--core-dir','/tmp/core'],none));assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','develop']));
  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','compat']),/compat entrypoint was removed/);
  assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','all']).suite,'all');
  assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','admin']).suite,'admin');

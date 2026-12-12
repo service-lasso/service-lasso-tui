@@ -607,7 +607,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		return m.acceptPinnedRelease(msg)
 	case tea.KeyMsg:
 		var ignore bool
-		msg, ignore = m.timestampKey(msg)
+		msg, ignore = m.queueLiteralKey(msg)
 		if ignore {
 			return m, nil
 		}

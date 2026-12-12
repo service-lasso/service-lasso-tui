@@ -151,3 +151,129 @@ func TestTimestampNULFilteringPreservesOtherEditorsPasteAndGlobals(t *testing.T)
 		t.Fatal("legitimate quoted payload NUL removed")
 	}
 }
+
+func TestQueuePlanConfirmationQuotesQAndIgnoresOnlyTransportNUL(t *testing.T) {
+	for _, shape := range []string{"control-null", "rune-null", "prefixed-q"} {
+		t.Run(shape, func(t *testing.T) {
+			m := confirmationSpaceModel(t)
+			phrase := "confirm queue-plan-execute " + strings.Repeat("a", 32)
+			m.journey = "queue"
+			m.focus = 1
+			m.width = 120
+			m.height = 32
+			m.draft.Action = "queue_plan_execute"
+			m.draft.ReadJourney = "queue"
+			m.draft.ReadFilter = "all"
+			m.draft.Expected = "revision"
+			m.draft.Preview.ActionID = "queue_plan_execute"
+			m.draft.Preview.Confirmation.PhraseKey = &phrase
+			plan := "plan"
+			row := api.OperatorQueueRow{RowID: "original-row", ServiceID: "root", Kind: "manual", Status: "open", Severity: "info", CreatedAt: "2026-10-08T00:00:00.000Z", Summary: "original", PlanID: &plan}
+			m.draft.QueueRow = &row
+			m.acceptPageSelection(m.ticket())
+			operation, _, detail := terminalRefreshFixture(t)
+			operation.ActionID = "queue_plan_execute"
+			operation.Status = "running"
+			operation.Phase = "executing"
+			operation.Outcome = nil
+			if !operation.Valid() {
+				t.Fatal("invalid operation fixture")
+			}
+			binding := m.binding
+			var posts atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/api/operator/v2/reconciliation-context":
+					json.NewEncoder(w).Encode(struct {
+						ContractVersion string              `json:"contractVersion"`
+						Context         api.OperatorContext `json:"context"`
+					}{"service-lasso-durable-reconciliation-context.v1", binding})
+				case "/api/operator/v2/services/root":
+					json.NewEncoder(w).Encode(api.OperatorEnvelope[api.OperatorDetail]{ContractVersion: api.OperatorContract, RequestID: "request", GeneratedAt: "2026-10-08T00:00:00.000Z", Data: detail})
+				case "/api/operator/v2/queue":
+					if r.URL.Query().Get("serviceId") != "root" || r.URL.Query().Get("status") != "all" {
+						t.Error("wrong original queue scope")
+						w.WriteHeader(400)
+						return
+					}
+					page := api.OperatorPage[api.OperatorQueueRow]{SnapshotID: "snapshot", SourceRevision: "revision", Rows: []api.OperatorQueueRow{row}, ExpiresAt: "2099-10-08T00:00:00.000Z"}
+					json.NewEncoder(w).Encode(api.OperatorEnvelope[api.OperatorPage[api.OperatorQueueRow]]{ContractVersion: api.OperatorContract, RequestID: "request", GeneratedAt: "2026-10-08T00:00:00.000Z", Data: page})
+				case "/api/operator/v2/services/root/execute":
+					var body api.OperatorExecuteRequest
+					if r.Method != "POST" || json.NewDecoder(r.Body).Decode(&body) != nil || body.ConfirmationResponse == nil || *body.ConfirmationResponse != phrase || body.PlanID != "plan" || body.ExpectedRevision != "revision" {
+						t.Error("original exact confirmation changed")
+						w.WriteHeader(400)
+						return
+					}
+					posts.Add(1)
+					w.WriteHeader(202)
+					json.NewEncoder(w).Encode(api.OperatorEnvelope[api.OperatorSubmission]{ContractVersion: api.OperatorContract, RequestID: "request", GeneratedAt: "2026-10-08T00:00:00.000Z", Data: api.OperatorSubmission{Kind: "accepted", Operation: operation}})
+				default:
+					t.Error("unexpected request")
+					w.WriteHeader(400)
+				}
+			}))
+			defer server.Close()
+			client, err := api.NewClient(server.URL, server.Client(), "source-token")
+			if err != nil {
+				t.Fatal(err)
+			}
+			m.client = client
+			m.ctx = context.Background()
+			for _, r := range phrase {
+				if r == 'q' {
+					m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyCtrlV})
+					if shape == "control-null" {
+						m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyNull})
+					}
+					if shape == "rune-null" {
+						m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{0}})
+					}
+					if !m.navigationLiteralNext {
+						t.Fatal("modifier NUL consumed literal q arm")
+					}
+				}
+				runes := []rune{r}
+				if r == 'q' && shape == "prefixed-q" {
+					runes = []rune{0, r}
+				}
+				next, command := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: runes})
+				m = next.(operatorModel)
+				if command != nil || posts.Load() != 0 || m.draft.Sent {
+					t.Fatal("phrase typing quit or dispatched")
+				}
+			}
+			if m.draft.Text != phrase || !strings.Contains(m.View(), phrase+"▏") {
+				t.Fatal("complete expected phrase not visible")
+			}
+			next, command := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+			m = next.(operatorModel)
+			if command == nil || posts.Load() != 0 || !m.draft.Sent {
+				t.Fatal("exact reviewed phrase did not create a dispatch")
+			}
+			_, again := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+			if again != nil {
+				t.Fatal("sent confirmation replayed")
+			}
+			result := command().(operatorSubmitted)
+			if result.Err != nil || posts.Load() != 1 || result.Submission.Operation.OperationID != operation.OperationID {
+				t.Fatalf("one exact execute failed: %v count=%d", result.Err, posts.Load())
+			}
+		})
+	}
+}
+
+func TestQueuePlanLiteralScopeKeepsUnarmedQGlobalAndPrePreviewData(t *testing.T) {
+	m := confirmationSpaceModel(t)
+	m.draft.Action = "queue_plan_execute"
+	m.draft.Preview.ActionID = "queue_plan_execute"
+	_, quit := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("q")})
+	if quit == nil {
+		t.Fatal("unquoted q lost global quit")
+	}
+	m.draft.Preview = nil
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{0}})
+	if m.draft.Text != "\x00" {
+		t.Fatal("pre-preview data was normalized")
+	}
+}

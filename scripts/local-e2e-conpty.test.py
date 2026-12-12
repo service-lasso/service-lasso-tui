@@ -347,5 +347,19 @@ class TimestampInputTests(unittest.TestCase):
         self.assertEqual(frames, [('Draft: queue_defer', value + '▏')])
 
 
+class QueueConfirmationInputTests(unittest.TestCase):
+    def test_queue_phrase_quotes_q_and_requires_exact_pending_field(self):
+        tree = ast.parse(pathlib.Path(__file__).with_name('local-e2e-forms.py').read_text())
+        node = next(node for node in tree.body
+                    if isinstance(node, ast.FunctionDef) and node.name == 'type_queue_confirmation')
+        namespace = {}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), 'local-e2e-forms.py', 'exec'), namespace)
+        keys, frames = [], []
+        phrase = 'confirm queue-plan-execute ' + 'a' * 32
+        namespace['type_queue_confirmation'](phrase, keys.append, lambda *markers: frames.append(markers))
+        self.assertEqual(keys, [b'confirm ', b'\x16', b'q', b'ueue-plan-execute ' + b'a' * 32])
+        self.assertEqual(frames, [(phrase + '▏',)])
+
+
 if __name__ == '__main__':
     unittest.main()

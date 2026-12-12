@@ -113,6 +113,16 @@ def type_defer_timestamp(value, key, redraw_with):
     redraw_with('Draft: queue_defer', value + '▏')
 
 
+def type_queue_confirmation(phrase, key, redraw_with):
+    parts = phrase.split('q')
+    key(parts[0].encode('utf-8'))
+    for part in parts[1:]:
+        key(b'\x16')
+        key(b'q')
+        key(part.encode('utf-8'))
+    redraw_with(phrase + '▏')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--binary', required=True, type=pathlib.Path)
@@ -964,7 +974,7 @@ def main():
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
         phrase = re.findall(r'Confirmation phrase: (confirm queue-plan-execute [a-f0-9]{32})', text())[-1].strip()
         key(b'\x15')
-        key(phrase.encode('utf-8'))
+        type_queue_confirmation(phrase, key, redraw_with)
         key(b'\r')
         wait(lambda: 'queue_plan_execute succeeded/' in text(), 45)
         if execute_count() != executions_before + 1:

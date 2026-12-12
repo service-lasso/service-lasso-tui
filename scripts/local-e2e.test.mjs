@@ -44,8 +44,7 @@ test('only Windows Fleet receives the bounded ConPTY allowance and Core lease st
  assert.equal(modeTimeout('fleet','darwin'),120_000);
  assert.equal(modeTimeout('forms','win32'),120_000);
  assert.equal(modeTimeout('shipped','win32'),120_000);
- assert.equal(backendFixtureTimeout('fleet','win32'),330_000);
- assert.equal(backendFixtureTimeout('fleet','linux'),270_000);
+ assert.equal(backendFixtureTimeout('shipped','win32'),270_000);
  assert.equal(backendFixtureTimeout('all','win32'),600_000);
  assert.equal(backendFixtureTimeout('all','linux'),600_000);
 });

@@ -156,10 +156,10 @@ while True:
    palette_query+=b
    labels={'graph':'L2 · Stack > Graph','gph':'L2 · Stack > Graph','inbox':'L1 · Activity','queue':'L2 · Activity > Queue','audit':'L2 · Activity > Audit'}
    query=palette_query.decode('ascii')
-   if query in labels:print('> '+query+'▏'+chr(10)+'> '+labels[query],flush=True)
+   if query.lower() in labels:print('> '+query+'▏'+chr(10)+'> '+labels[query.lower()],flush=True)
    continue
   palette_open=False
-  route='/graph' if palette_query==b'gph' else '/'+palette_query.decode('ascii')
+  route='/graph' if palette_query.lower()==b'gph' else '/'+palette_query.decode('ascii').lower()
   assert route in ['/graph','/inbox','/queue','/audit']
   with open(observations) as source:rows=json.load(source)
   rows.append({'method':'GET','pathname':'/api/operator/v2'+route,'statusCode':200})
@@ -187,7 +187,7 @@ while True:
   const output=path.join(root,'proof');await writeFile(observations,JSON.stringify([{method:'GET',pathname:'/api/operator/v2/discovery',statusCode:200},{method:'GET',pathname:'/api/operator/v2/services',statusCode:200}]));const driver=path.resolve('scripts/local-e2e-pty.py');
   const exit=await new Promise((resolve,reject)=>{const child=spawn(process.env.TUI_E2E_TEST_PYTHON??(process.platform==='win32'?'python':'python3'),['-B',driver,'--binary',executable,'--connection-file',connection,'--output',output,'--mode','v2','--observations',observations],{stdio:['ignore','pipe','pipe']});child.on('error',reject);child.on('close',resolve);});
   assert.equal(exit,0);assert.deepEqual(JSON.parse(await readFile(observations)).map(row=>row.pathname),['/api/operator/v2/discovery','/api/operator/v2/services','/api/operator/v2/graph','/api/operator/v2/inbox','/api/operator/v2/queue','/api/operator/v2/audit','/api/operator/v2/graph']);const result=JSON.parse(await readFile(path.join(output,'result.json')));
-  assert.equal(result.status,'passed');assert.equal(result.reason,null);assert.equal(result.exitCode,0);assert.equal(result.actualWaitpid,true);assert.equal(result.interruptedForCleanup,false);
+  assert.equal(result.status,'passed');assert.equal(result.reason,null);assert.equal(result.exitCode,0);assert.equal(result.events.filter(event=>event.key==='Queue').length,1);assert.equal(result.actualWaitpid,true);assert.equal(result.interruptedForCleanup,false);
   assert.equal(result.failedExpectation,null);assert.ok(result.capturedBytes>0);assert.deepEqual(result.operatorReadStatusCounts,{discovery:{'200':1},services:{'200':1}});assert.equal(result.paletteOpened,true);assert.equal(result.paletteNavigationReadObserved,true);assert.equal(result.helpStateObserved,true);assert.equal(result.dashboardRestored,true);assert.equal(result.readyBeforeKeys,true);assert.equal(result.tokenLeaked,false);assert.ok(result.qToReapSeconds>=.2);assert.ok(result.qToReapSeconds<2);
   const ready=result.events.find(row=>Object.hasOwn(row,'readyAtSeconds'));const key=result.events.findLast(row=>row.key==='q');assert.ok(key.atSeconds>=ready.readyAtSeconds);
  }finally{await rm(root,{recursive:true});}

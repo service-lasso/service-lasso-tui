@@ -141,7 +141,7 @@ func (m *operatorModel) selectInstance() tea.Cmd {
 		m.warning = "Instance not selectable: " + operatorInstanceNoProfileReason + "."
 		return nil
 	}
-	if m.draft.Sent || m.custodyBlocked {
+	if m.draft.Sent || m.custodyBlocked || m.navigationRetainedTaskPending() {
 		m.warning = "The original request and storage custody are retained. Connection changes require reconciliation."
 		return nil
 	}
@@ -183,6 +183,13 @@ func (m *operatorModel) applySessionConnection(client *api.Client, name string) 
 	m.binding = api.OperatorContext{}
 	m.service = ""
 	m.journey = "overview"
+	m.navigationParent = nil
+	m.navigationItem = ""
+	m.navigationItemID = ""
+	m.navigationTaskOpen = false
+	m.navigationInspection = ""
+	m.navigationInspectionAction = ""
+	m.navigationTasksRetired = false
 	m.catalogInstallOperationID = ""
 	m.operation = nil
 	m.legacyRecord = false
@@ -190,4 +197,39 @@ func (m *operatorModel) applySessionConnection(client *api.Client, name string) 
 	m.graph = operatorGraphState{}
 	m.metadataCurrent = nil
 	return m.bootstrap()
+}
+
+// Configured profiles remain reachable even when Core has no Instances route.
+func (m *operatorModel) cycleConfiguredProfile() tea.Cmd {
+	if m.journey != "instances" || m.navigationLevel() != 1 {
+		return nil
+	}
+	if m.bootInFlight {
+		m.warning = "Connection is loading. Wait for it before switching."
+		return nil
+	}
+	if m.draft.Sent || m.custodyBlocked || m.navigationRetainedTaskPending() {
+		m.warning = "The original request and storage custody are retained. Connection changes require reconciliation."
+		return nil
+	}
+	if m.connections == nil {
+		return nil
+	}
+	names := m.connections.Names()
+	if len(names) < 2 {
+		return nil
+	}
+	next := 0
+	for i, name := range names {
+		if name == m.connection {
+			next = (i + 1) % len(names)
+			break
+		}
+	}
+	client, err := m.connections.Switch(names[next])
+	if err != nil {
+		m.errorText = api.SafeError(err)
+		return nil
+	}
+	return m.applySessionConnection(client, names[next])
 }

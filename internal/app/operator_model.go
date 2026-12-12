@@ -94,6 +94,15 @@ type operatorDraft struct {
 func (operatorDraft) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
 type operatorModel struct {
+	navigationTasksRetired                    bool
+	navigationItemID                          string
+	navigationInspectionAction                string
+	navigationInspection                      string
+	navigationTaskOrigin                      *operatorNavigationFrame
+	navigationLiteralNext                     bool
+	navigationItem                            string
+	navigationTaskOpen                        bool
+	navigationParent                          *operatorNavigationFrame
 	client                                    *api.Client
 	ctx                                       context.Context
 	connection                                string
@@ -225,7 +234,7 @@ func (m operatorModel) Init() tea.Cmd { return m.bootstrap() }
 // missing or legacy own record. Read journeys remain useful while mutation
 // admission waits for exact own-ID restoration and validated migration.
 func (m operatorModel) mutationBlocked() bool {
-	return m.custodyBlocked || m.restorationBlocked || len(m.saved) > 0 && (m.legacyRecord || m.operation == nil)
+	return m.navigationTasksRetired && m.navigationRetainedTaskPending() || m.custodyBlocked || m.restorationBlocked || len(m.saved) > 0 && (m.legacyRecord || m.operation == nil)
 }
 
 func (m operatorModel) canReviewCancellation() bool {
@@ -289,13 +298,21 @@ func (m *operatorModel) invalidate() {
 	m.recoveryHistory = operatorPageState[api.OperatorRecoveryRow]{}
 	m.config = nil
 	m.configTab = 0
-	m.configHistory = operatorConfigHistoryState{}
+	restore := m.configHistory.Restore
+	if restore != nil && !restore.Sent {
+		restore = nil
+	}
+	m.configHistory = operatorConfigHistoryState{Restore: restore}
 	m.setup = nil
 	m.actions = nil
 	m.updates = nil
 	m.removal = nil
-	m.catalogInstall = nil
-	m.registerForm = nil
+	if m.catalogInstall == nil || !m.catalogInstall.Sent {
+		m.catalogInstall = nil
+	}
+	if m.registerForm == nil || !m.registerForm.Sent {
+		m.registerForm = nil
+	}
 }
 func (m operatorModel) ticket() operatorTicket {
 	return operatorTicket{m.epoch, m.selection, m.request, m.service, m.journey, m.filter(), m.readSearch(), m.binding}

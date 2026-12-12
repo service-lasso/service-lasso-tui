@@ -1,4 +1,7 @@
 """Controlled transport tests only, never matching-host ConPTY qualification."""
+import ast
+import textwrap
+import types
 import importlib.util
 import json
 import pathlib
@@ -74,6 +77,8 @@ class Terminal:
         self.pty = NativeIO(self, raises=cancel_race) if pending_reader else None
         if missing_cleanup:
             del self._server
+        self.palette_query = None
+        self.palette_quote = False
         self.routes = iter(['/graph', '/inbox', '/queue', '/audit'])
         self.chunks = [(b'Runtime: ok (API up)\nServices\n' if startup_output is None else startup_output) + (b'private-token-only' if leak else b'')]
         self.exit_at = None
@@ -92,7 +97,19 @@ class Terminal:
         return self.exitstatus
     def write(self, value):
         self.keys.append((value, self.clock.now()))
-        if value == '\x1b[C':
+        if value == ':':
+            self.palette_query = ''
+            self.chunks.append(b'Command palette\n')
+        elif self.palette_query is not None and value != '\r':
+            if value == '\x16':
+                return
+            self.palette_query += value
+            labels = {'graph': 'L2 · Stack > Graph', 'inbox': 'L1 · Activity',
+                      'queue': 'L2 · Activity > Queue', 'audit': 'L2 · Activity > Audit'}
+            if self.palette_query.lower() in labels:
+                self.chunks.append(('> ' + self.palette_query + '▏\n> ' + labels[self.palette_query.lower()]).encode())
+        elif value == '\r':
+            self.palette_query = None
             rows = json.loads(self.observations.read_text())
             rows.append({'method': 'GET', 'pathname': '/api/operator/v2' + next(self.routes), 'statusCode': 200})
             self.observations.write_text(json.dumps(rows))
@@ -195,7 +212,9 @@ class Tests(unittest.TestCase):
         result, terminal = self.run_probe(mode='v2', startup_output=b'Service \x1b[32mLasso  operator/\r\nv2\x1b[0m \xe2\x97\x8f OBSERVED \xc2\xb7 now')
         self.assertEqual(result['status'], 'passed')
         self.assertTrue(result['readyBeforeKeys'])
-        self.assertEqual(sum(key == '\x1b[C' for key, _ in terminal.keys), 4)
+        expected = [':', 'graph', '\r', ':', 'inbox', '\r',
+                    ':', 'Queue', '\r', ':', 'audit', '\r']
+        self.assertEqual([key for key, _ in terminal.keys[:len(expected)]], expected)
         self.assertTrue(result['helpStateObserved'])
         self.assertTrue(result['dashboardRestored'])
 
@@ -283,6 +302,63 @@ class Tests(unittest.TestCase):
         Exited.signalstatus = 9
         with self.assertRaises(RuntimeError):
             module.observed_exit(Exited())
+
+
+class SingleEvaluationWaitTests(unittest.TestCase):
+    def test_transient_success_is_not_rechecked(self):
+        for adapter in ('local-e2e-pty.py', 'local-e2e-conpty.py'):
+            with self.subTest(adapter=adapter):
+                tree = ast.parse(pathlib.Path(__file__).with_name(adapter).read_text())
+                wait_node = next(node for node in ast.walk(tree)
+                                 if isinstance(node, ast.FunctionDef) and node.name == 'wait_for')
+                source = ('def build_wait_for(clock, collect):\n'
+                          '    expectation = None\n    reaped = False\n' +
+                          textwrap.indent(ast.unparse(wait_node), '    ') +
+                          '\n    return wait_for\n')
+                clock = Clock()
+                collected = []
+                def collect(deadline):
+                    collected.append(deadline)
+                    clock.value = deadline
+                namespace = {'time': types.SimpleNamespace(monotonic=clock.now)}
+                exec(compile(source, adapter, 'exec'), namespace)
+                wait_for = namespace['build_wait_for'](clock.now, collect)
+                observations = iter((False, True, False))
+                calls = []
+                def predicate():
+                    calls.append(True)
+                    return next(observations)
+                wait_for(predicate, 5, 'single-execute')
+                self.assertEqual(len(calls), 2)
+                self.assertEqual(len(collected), 1)
+
+
+class TimestampInputTests(unittest.TestCase):
+    def test_defer_timestamp_quotes_each_colon_and_requires_complete_field(self):
+        tree = ast.parse(pathlib.Path(__file__).with_name('local-e2e-forms.py').read_text())
+        node = next(node for node in tree.body
+                    if isinstance(node, ast.FunctionDef) and node.name == 'type_defer_timestamp')
+        namespace = {}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), 'local-e2e-forms.py', 'exec'), namespace)
+        keys, frames = [], []
+        value = '2026-12-13T16:00:00.000Z'
+        namespace['type_defer_timestamp'](value, keys.append, lambda *markers: frames.append(markers))
+        self.assertEqual(keys, [b'2026-12-13T16', b'\x16', b':', b'00', b'\x16', b':', b'00.000Z'])
+        self.assertEqual(frames, [('Draft: queue_defer', value + '▏')])
+
+
+class QueueConfirmationInputTests(unittest.TestCase):
+    def test_queue_phrase_quotes_q_and_requires_exact_pending_field(self):
+        tree = ast.parse(pathlib.Path(__file__).with_name('local-e2e-forms.py').read_text())
+        node = next(node for node in tree.body
+                    if isinstance(node, ast.FunctionDef) and node.name == 'type_queue_confirmation')
+        namespace = {}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), 'local-e2e-forms.py', 'exec'), namespace)
+        keys, frames = [], []
+        phrase = 'confirm queue-plan-execute ' + 'a' * 32
+        namespace['type_queue_confirmation'](phrase, keys.append, lambda *markers: frames.append(markers))
+        self.assertEqual(keys, [b'confirm ', b'\x16', b'q', b'ueue-plan-execute ' + b'a' * 32])
+        self.assertEqual(frames, [(phrase + '▏',)])
 
 
 if __name__ == '__main__':

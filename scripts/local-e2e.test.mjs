@@ -36,8 +36,17 @@ test('the bounded ordinary Core fixture lease excludes the separate generational
 test('Admin gets its own per-mode budget without changing other modes',()=>{
  assert.equal(modeTimeout('admin'),300_000);
  assert.equal(modeTimeout('terminal'),120_000);
- assert.equal(modeTimeout('fleet'),120_000);
+ assert.equal(modeTimeout('fleet','linux'),120_000);
  assert.equal(modeTimeout('forms'),120_000);
+});
+test('only Windows Fleet receives the bounded ConPTY allowance and Core lease stays capped',()=>{
+ assert.equal(modeTimeout('fleet','win32'),180_000);
+ assert.equal(modeTimeout('fleet','darwin'),120_000);
+ assert.equal(modeTimeout('forms','win32'),120_000);
+ assert.equal(modeTimeout('shipped','win32'),120_000);
+ assert.equal(backendFixtureTimeout('shipped','win32'),270_000);
+ assert.equal(backendFixtureTimeout('all','win32'),600_000);
+ assert.equal(backendFixtureTimeout('all','linux'),600_000);
 });
 test('a missing or unparseable driver result is a closed failed stage',()=>{
  assert.deepEqual(noResultStage('admin',{timedOut:true,exitCode:null}),
@@ -147,12 +156,24 @@ while True:
  b=os.read(0,1)
  if b==b':':
   palette_open=True
+  palette_query=b''
   print('Command palette',flush=True)
- if b==bytes([13]) and palette_open:
+  continue
+ if palette_open:
+  if b==bytes([22]):continue
+  if b!=bytes([13]):
+   palette_query+=b
+   labels={'graph':'L2 · Stack > Graph','gph':'L2 · Stack > Graph','inbox':'L1 · Activity','queue':'L2 · Activity > Queue','audit':'L2 · Activity > Audit'}
+   query=palette_query.decode('ascii')
+   if query.lower() in labels:print('> '+query+'▏'+chr(10)+'> '+labels[query.lower()],flush=True)
+   continue
   palette_open=False
+  route='/graph' if palette_query.lower()==b'gph' else '/'+palette_query.decode('ascii').lower()
+  assert route in ['/graph','/inbox','/queue','/audit']
   with open(observations) as source:rows=json.load(source)
-  rows.append({'method':'GET','pathname':'/api/operator/v2/graph','statusCode':200})
+  rows.append({'method':'GET','pathname':'/api/operator/v2'+route,'statusCode':200})
   with open(observations,'w') as target:json.dump(rows,target)
+  continue
  if b==b'?':
   help_open=True
   print('Keyboard help - Esc / ?',flush=True)
@@ -175,9 +196,9 @@ while True:
   const output=path.join(root,'proof');await writeFile(observations,JSON.stringify([{method:'GET',pathname:'/api/operator/v2/discovery',statusCode:200},{method:'GET',pathname:'/api/operator/v2/services',statusCode:200}]));const driver=path.resolve('scripts/local-e2e-pty.py');
   const exit=await new Promise((resolve,reject)=>{const child=spawn(process.env.TUI_E2E_TEST_PYTHON??(process.platform==='win32'?'python':'python3'),['-B',driver,'--binary',executable,'--connection-file',connection,'--output',output,'--mode','v2','--observations',observations],{stdio:['ignore','pipe','pipe']});child.on('error',reject);child.on('close',resolve);});
   assert.equal(exit,0);assert.deepEqual(JSON.parse(await readFile(observations)).map(row=>row.pathname),['/api/operator/v2/discovery','/api/operator/v2/services','/api/operator/v2/graph','/api/operator/v2/inbox','/api/operator/v2/queue','/api/operator/v2/audit','/api/operator/v2/graph']);const result=JSON.parse(await readFile(path.join(output,'result.json')));
-  assert.equal(result.status,'passed');assert.equal(result.reason,null);assert.equal(result.exitCode,0);assert.equal(result.actualWaitpid,true);assert.equal(result.interruptedForCleanup,false);
+  assert.equal(result.status,'passed');assert.equal(result.reason,null);assert.equal(result.exitCode,0);assert.equal(result.events.filter(event=>event.key==='Queue').length,1);assert.equal(result.actualWaitpid,true);assert.equal(result.interruptedForCleanup,false);
   assert.equal(result.failedExpectation,null);assert.ok(result.capturedBytes>0);assert.deepEqual(result.operatorReadStatusCounts,{discovery:{'200':1},services:{'200':1}});assert.equal(result.paletteOpened,true);assert.equal(result.paletteNavigationReadObserved,true);assert.equal(result.helpStateObserved,true);assert.equal(result.dashboardRestored,true);assert.equal(result.readyBeforeKeys,true);assert.equal(result.tokenLeaked,false);assert.ok(result.qToReapSeconds>=.2);assert.ok(result.qToReapSeconds<2);
-  const ready=result.events.find(row=>Object.hasOwn(row,'readyAtSeconds'));const key=result.events.find(row=>row.key==='q');assert.ok(key.atSeconds>=ready.readyAtSeconds);
+  const ready=result.events.find(row=>Object.hasOwn(row,'readyAtSeconds'));const key=result.events.findLast(row=>row.key==='q');assert.ok(key.atSeconds>=ready.readyAtSeconds);
  }finally{await rm(root,{recursive:true});}
 });
 

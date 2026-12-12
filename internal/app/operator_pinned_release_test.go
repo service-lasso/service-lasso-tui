@@ -184,9 +184,9 @@ func TestPinnedReleaseEscDeclinesWithoutInstall(t *testing.T) {
 	}
 }
 
-func TestPinnedReleaseTypedQStaysInPhraseEditor(t *testing.T) {
+func TestPinnedReleasePastedQStaysInPhraseEditor(t *testing.T) {
 	m, installed := pinnedCandidateModel(t)
-	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}, Paste: true})
 	m = updated.(operatorModel)
 	if cmd != nil || m.pinnedRelease == nil || m.pinnedRelease.Text != "q" {
 		t.Fatal("q left the phrase editor or dispatched")

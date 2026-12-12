@@ -29,3 +29,5 @@ Parent tracker: #159.
 5. Lifecycle cancel confirmation and real-Core E2E: #186 (KRT-004). Windows ConPTY lane stability: #187 → SPEC-187 CONPTY-1..4.
 6. Admin parity #190: Security, MCP, Network, Installed, Routes and Telemetry (SPEC-190 SEC-1..3, ADM-1..3 and TEL-1..3; Core #2096/#2097). Fleet actions and recovery #191 (SPEC-191 FR-TUI-1..5, Core SPEC-2066).
 7. Keep the local Core E2E lanes (`docs/local-e2e.md`) green on Windows and macOS; follow Core operator/v2 additions as they ship.
+
+- #243 — active: SPEC-243 NAV-1..6, level-scoped keyboard navigation and regression proof.

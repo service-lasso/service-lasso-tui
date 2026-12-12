@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -47,6 +48,14 @@ func (p *operatorPalette) matches() []operatorPaletteItem {
 	found := []ranked{}
 	for _, item := range p.Items {
 		if score, ok := paletteScore(p.Query, item.Search); ok {
+			if strings.EqualFold(p.Query, item.Journey) {
+				score = -1000
+			} else if item.Service != "" && strings.EqualFold(p.Query, item.Service) {
+				score = -900
+				if item.Journey == "detail" {
+					score = -950
+				}
+			}
 			found = append(found, ranked{item, score})
 		}
 	}
@@ -74,16 +83,27 @@ func (m *operatorModel) openPalette() {
 			}
 			service = selected
 		}
-		label := "View " + operatorViewLabel(journey)
+		label := fmt.Sprintf("L1 · %s", operatorRootLabels[operatorRoot(journey)])
+		if journey == "security" {
+			label += " > Security"
+		}
+		if service != "" {
+			label = "L2 · Stack > " + service + " > " + operatorViewLabel(journey)
+			if journey == "detail" {
+				label = "L2 · Stack > " + service + " > Overview"
+			}
+		} else if journey != operatorRoots[operatorRoot(journey)] {
+			label = "L2 · " + operatorRootLabels[operatorRoot(journey)] + " > " + operatorViewLabel(journey)
+		}
 		p.Items = append(p.Items, operatorPaletteItem{label, label + " " + journey, journey, service})
 	}
-	seen := map[string]bool{}
+	seen := map[string]bool{selected: true}
 	for _, service := range m.services.Rows {
 		if service.ServiceID == "" || seen[service.ServiceID] {
 			continue
 		}
 		seen[service.ServiceID] = true
-		label := "Service " + service.ServiceID + " · details"
+		label := "L2 · Stack > " + service.ServiceID + " > Overview"
 		p.Items = append(p.Items, operatorPaletteItem{label, service.ServiceID + " " + service.DisplayName, "detail", service.ServiceID})
 	}
 	m.palette = p
@@ -132,8 +152,42 @@ func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
 		}
 		target := items[p.Selected]
 		m.palette = nil
+		m.navigationTaskOpen = false
+		m.navigationInspection = ""
+		m.navigationInspectionAction = ""
+		if m.draft.Dirty && !m.draft.Sent {
+			m.draft.Retired = true
+		}
+		m.navigationTasksRetired = m.navigationRetainedTaskPending()
+		if m.catalogInstall != nil && !m.catalogInstall.Sent {
+			m.catalogInstall = nil
+		}
+		if m.registerForm != nil && !m.registerForm.Sent {
+			m.registerForm = nil
+		}
+		if m.configHistory.Restore != nil && !m.configHistory.Restore.Sent {
+			m.configHistory.Restore = nil
+		}
+		m.configHistory.Diff = nil
+		m.logSearchDraft = nil
+		m.pinnedRelease = nil
+		m.cancelReviewID = ""
+		m.declaredReadReview = false
+		m.navigationItem = ""
+		m.navigationItemID = ""
+		parent := m.navigationParent
+		if parent == nil && m.navigationLevel() == 1 {
+			parent = &operatorNavigationFrame{m.journey, "", m.row, m.scroll, m.detailTab, m.configTab}
+		}
 		m.rememberJourneyPosition()
 		m.invalidate()
+		m.navigationParent = nil
+		if target.Service != "" || target.Journey != operatorRoots[operatorRoot(target.Journey)] {
+			m.navigationParent = &operatorNavigationFrame{Journey: operatorRoots[operatorRoot(target.Journey)]}
+			if parent != nil && operatorRoot(parent.Journey) == operatorRoot(target.Journey) {
+				m.navigationParent = parent
+			}
+		}
 		m.journey, m.service, m.focus = target.Journey, target.Service, 1
 		if target.Journey == "detail" {
 			m.detailTab = 0
@@ -147,8 +201,8 @@ func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
 func (m operatorModel) paletteView() string {
 	p := m.palette
 	items := p.matches()
-	lines := []string{"Command palette", "> " + operatorText(p.Query) + "▏", "Views and loaded services · read navigation"}
-	visible := m.height - 5
+	lines := []string{m.navigationBreadcrumb() + " · Command palette", "> " + operatorText(p.Query) + "▏", "Views and loaded services · read navigation"}
+	visible := m.height - 6
 	if visible < 1 {
 		visible = 1
 	}
@@ -166,7 +220,7 @@ func (m operatorModel) paletteView() string {
 	if len(items) == 0 {
 		lines = append(lines, "No matching views or observed services.")
 	}
-	lines = append(lines, "↑↓ select · Enter open · Esc cancel")
+	lines = append(lines, "↑↓ select · Enter open · Esc cancel · Ctrl+V quote", operatorGlobalFooter)
 	width := m.width
 	if width < 1 {
 		width = 80

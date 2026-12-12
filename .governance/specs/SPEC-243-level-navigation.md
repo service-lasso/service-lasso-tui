@@ -1,0 +1,28 @@
+# SPEC-243 Level-scoped keyboard navigation
+
+Active; issue #243. Refines SPEC-001 KRT-002/KRT-009 and SPEC-185.
+
+NAV-1: L1 Stack/Fleet/Activity/Catalog/Admin/Instances uses Left/Right and 1–6 only to switch views. Up/Down selects rows; Enter descends into the selected item.
+NAV-2: L2 stays inside that item. Left/Right and section letters change its sections; digits never navigate. Enter descends into a local task. Existing operations remain reachable locally or through the palette.
+NAV-3: L3 handles only task input. Escape returns one level preserving section and row; L2 Escape restores its L1 selection.
+NAV-4: Global help (?), palette (: / Ctrl+K), quit (q), and interrupt (Ctrl+C) remain available. Palette results expose destination breadcrumbs and are the only cross-level jump.
+NAV-5: Breadcrumb always names level, one current-level tab strip, footer advertises only handled keys. Regression proof covers scoped arrows/digits, return selection and footer parity.
+
+## Delivery proof
+
+`internal/app/operator_navigation_test.go` exercises NAV-1..5 through Update:
+root arrows in both directions and all six digits; scoped sections and digit
+rejection; a continuous L1 → L2 → L3 → L2 → L1 round trip; global dispatch
+at every level; literal quoting; bounded sanitized inspection; palette return
+frames; retained dispatched catalog/register/restore custody. An HTTP fixture
+executes a catalog submission after a palette jump, admits its exact original
+operation, and settles readback without replay.
+
+Ordinary Core PTY/ConPTY drivers use scoped transitions and breadcrumbs. Script
+unit tests are harness proof, not real-Core proof. Hosted platform gates and
+independent exact-candidate review remain required before the parent integration
+role considers normal merge into develop.
+
+NAV-6: Preserve configured-profile cycling as an Instances-local L1 Alt+C binding. It starts the new session at L1 Stack, retains durable custody rules, and is neither advertised nor handled at other views/levels. It works without Core instance inventory.
+
+NAV-4 input robustness: only the active typed queue-defer RFC3339 field and the required Core-provided queue-plan confirmation field ignore ConPTY synthetic NUL events before quote-arm consumption. NUL-only events retain the arm; NUL-prefixed printable batches retain their printable data and global/quoted interpretation. Pasted input and all other fields, including explicitly quoted payload C0 data, remain unchanged.

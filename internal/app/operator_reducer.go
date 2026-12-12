@@ -20,12 +20,13 @@ func operatorJourneyNeedsService(journey string) bool {
 // admitted read path as Enter.
 func (m *operatorModel) openStackService(journey string) tea.Cmd {
 	services := m.overviewServices()
-	if m.focus != 1 || !m.pageSelectionCurrent() || m.row < 0 || m.row >= len(services) {
+	if m.focus != 1 || m.loading || m.services.Stale || m.services.Snapshot == "" || m.pageSelectionExpired(time.Now()) || !m.pageSelectionCurrent() || m.row < 0 || m.row >= len(services) {
 		return nil
 	}
 	service := services[m.row].ServiceID
 	m.stopLogFollow()
 	m.rememberJourneyPosition()
+	m.navigationEnter()
 	m.invalidate()
 	m.service = service
 	m.journey = journey
@@ -57,6 +58,19 @@ func (m *operatorModel) openServiceAction(journey string) tea.Cmd {
 func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	next, command := m.update(message)
 	updated := next.(operatorModel)
+
+	if updated.navigationTask() {
+		updated.navigationTaskOpen = true
+		if !m.navigationTask() {
+			updated.navigationTaskOrigin = &operatorNavigationFrame{m.journey, m.service, m.row, m.scroll, m.detailTab, m.configTab}
+		}
+	} else if m.navigationTask() && !updated.draft.Sent && !updated.draft.Retired {
+		updated.navigationTaskOpen = false
+		if origin := m.navigationTaskOrigin; origin != nil && origin.Journey == updated.journey && origin.Service == updated.service {
+			updated.row, updated.scroll, updated.detailTab, updated.configTab = origin.Row, origin.Scroll, origin.DetailTab, origin.ConfigTab
+		}
+		updated.navigationTaskOrigin = nil
+	}
 	previous := m.terminal
 	if previous == nil || updated.terminal == previous && updated.current(previous.attachment.ticket) {
 		return updated, command
@@ -67,7 +81,7 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	detach := func() tea.Msg {
 		return operatorTerminalDetached{id: previous.id, warning: previous.attachment.detach()}
 	}
-	if key, ok := message.(tea.KeyMsg); ok && key.Type == tea.KeyCtrlC && command != nil {
+	if key, ok := message.(tea.KeyMsg); ok && (key.Type == tea.KeyCtrlC || key.String() == "q") && command != nil {
 		return updated, tea.Sequence(detach, command)
 	}
 	return updated, tea.Batch(detach, command)
@@ -592,10 +606,65 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case operatorPinnedReleaseResult:
 		return m.acceptPinnedRelease(msg)
 	case tea.KeyMsg:
-		if m.terminal != nil {
-			command := m.handleTerminalKey(msg)
-			return m, command
+		var ignore bool
+		msg, ignore = m.queueLiteralKey(msg)
+		if ignore {
+			return m, nil
 		}
+		if m.consumeQuotedPayloadKey(msg) {
+			return m, nil
+		}
+		// Host-level controls are available at every navigation depth.
+		literal := m.navigationLiteralNext
+		m.navigationLiteralNext = false
+		if !m.helpOpen && msg.Type == tea.KeyCtrlV && (m.navigationTask() || m.palette != nil) {
+			if m.palette == nil && m.quotedPayloadInputAllowed() {
+				m.draft.LiteralNext = true
+			} else {
+				m.navigationLiteralNext = true
+			}
+			return m, nil
+		}
+		if !msg.Paste && !literal && !msg.Alt && (msg.Type == tea.KeyCtrlC || msg.Type == tea.KeyCtrlK || msg.Type == tea.KeyRunes && len(msg.Runes) == 1) {
+			switch msg.String() {
+			case "q", "ctrl+c":
+				m.stopLogFollow()
+				m.invalidate()
+				return m, tea.Quit
+			case "?":
+				m.helpOpen = !m.helpOpen
+				return m, nil
+			case ":", "ctrl+k":
+				if m.helpOpen {
+					m.helpOpen = false
+					if m.palette == nil {
+						m.openPalette()
+					}
+					return m, nil
+				}
+				if m.palette != nil {
+					m.palette = nil
+				} else {
+					m.openPalette()
+				}
+				return m, nil
+			}
+		}
+		if m.helpOpen {
+			switch msg.String() {
+			case "esc", "?":
+				m.helpOpen = false
+			case "ctrl+c":
+				m.invalidate()
+				return m, tea.Quit
+			}
+			return m, nil
+		}
+		if m.palette != nil {
+			cmd := m.paletteKey(msg)
+			return m, cmd
+		}
+
 		if m.cancelReviewID != "" {
 			switch msg.String() {
 			case "esc":
@@ -614,28 +683,20 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		if m.palette != nil {
-			cmd := m.paletteKey(msg)
-			return m, cmd
-
+		if m.terminal != nil {
+			command := m.handleTerminalKey(msg)
+			return m, command
 		}
-		if m.helpOpen {
-			switch msg.String() {
-			case "esc", "?":
-				m.helpOpen = false
-			case "ctrl+c":
-				m.invalidate()
-				return m, tea.Quit
-			}
+		if msg.Type == tea.KeyEsc && m.navigationEscapeOwnedTask() {
 			return m, nil
 		}
 		if m.pinnedRelease != nil {
 			return m.pinnedReleaseKey(msg)
 		}
-		if m.catalogInstall != nil {
+		if m.catalogInstall != nil && !m.navigationTasksRetired {
 			return m, m.catalogInstallKey(msg)
 		}
-		if m.registerForm != nil {
+		if m.registerForm != nil && !m.navigationTasksRetired {
 			return m, m.registerKey(msg)
 		}
 		if m.consumeQuotedPayloadKey(msg) {
@@ -685,12 +746,6 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			case "alt+home", "esc":
 				m.declaredReadReview = false
-			case "tab", "shift+tab":
-				m.declaredReadReview = false
-				m.toggleFocus()
-			case "left", "right":
-				cmd := m.changeView(msg.String() == "right")
-				return m, cmd
 			case "r":
 				m.invalidate()
 				cmd := m.load(nil)
@@ -702,7 +757,10 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		if cmd, handled := m.configHistoryKey(msg); handled {
+		if cmd, handled := m.navigationKey(msg); handled {
+			return m, cmd
+		}
+		if cmd, handled := m.configHistoryKeyScoped(msg); handled {
 			return m, cmd
 		}
 		switch msg.String() {
@@ -718,69 +776,10 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.moveDeclaredInspection(true)
 		case "alt+pgup":
 			m.moveDeclaredInspection(false)
-		case "alt+c":
-			if m.bootInFlight {
-				m.warning = "Connection is loading. Wait for it before switching."
-				return m, nil
-			}
-			if m.draft.Sent || m.custodyBlocked {
-				m.warning = "The original request and storage custody are retained. Read-only navigation is available; connection changes require reconciliation."
-				return m, nil
-			}
-			if m.connections == nil {
-				return m, nil
-			}
-			names := m.connections.Names()
-			if len(names) < 2 {
-				return m, nil
-			}
-			next := 0
-			for i, name := range names {
-				if name == m.connection {
-					next = (i + 1) % len(names)
-				}
-			}
-			client, err := m.connections.Switch(names[next])
-			if err != nil {
-				m.errorText = api.SafeError(err)
-				return m, nil
-			}
-			m.stopLogFollow()
-			m.invalidate()
-			m.epoch++
-			m.terminalRefreshID = ""
-			m.terminalRefreshWarning = ""
-			m.terminalDetail = nil
-			m.terminalRefreshInFlight = false
-			m.terminalRefreshSequence++
-			m.pollScheduled = false
-			m.pollInFlight = false
-			m.pollRequest++
-			m.cancelInFlight = false
-			m.cancelAttempted = false
-			m.cancelSequence++
-			m.bootInFlight = true
-			m.client = client
-			m.connection = names[next]
-			m.discovery = nil
-			m.binding = api.OperatorContext{}
-			m.service = ""
-			m.journey = "overview"
-			m.operation = nil
-			m.legacyRecord = false
-			m.services = operatorPageState[api.OperatorService]{}
-			m.graph = operatorGraphState{}
-			m.metadataCurrent = nil
-			cmd := m.bootstrap()
-			return m, cmd
 		case "q":
 			m.stopLogFollow()
 			m.invalidate()
 			return m, tea.Quit
-		case "tab":
-			m.toggleFocus()
-		case "shift+tab":
-			m.toggleFocus()
 		case "up", "k":
 			if m.row > 0 {
 				m.row--
@@ -831,26 +830,6 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				m.row = 0
 			}
 			m.scroll = m.row
-		case "left", "right":
-			cmd := m.changeView(msg.String() == "right")
-			return m, cmd
-		case "1", "2", "3", "4":
-			if m.useStackView() {
-				if msg.String() == "1" {
-					if m.focus == 0 {
-						m.toggleFocus()
-					}
-				} else if m.services.Snapshot != "" {
-					shortcut := stackShortcuts[msg.String()[0]-'2']
-					cmd := m.openStackService(shortcut.journey)
-					return m, cmd
-				}
-			}
-			if msg.String() != "4" && m.journey == "detail" && m.focus == 1 {
-				m.detailTab = int(msg.String()[0] - '1')
-				m.row = 0
-				m.scroll = 0
-			}
 		case "enter":
 			if m.focus == 0 {
 				if m.row >= 0 && m.row < len(operatorViews) && (m.service != "" || !operatorJourneyNeedsService(operatorViews[m.row])) {
@@ -883,43 +862,6 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		case "t":
 			command := m.beginTerminalView()
 			return m, command
-		case "l":
-			cmd := m.openDetailJourney("logs")
-			return m, cmd
-		case "A", "Z":
-			if m.journey == "overview" || m.journey == "fleet" {
-				row := 0
-				if msg.String() == "Z" {
-					row = 1
-				}
-				cmd := m.openFleetRow(row)
-				return m, cmd
-			}
-		case "R":
-			if m.journey == "overview" {
-				cmd := m.openStackService("recovery")
-				return m, cmd
-			}
-			cmd := m.openDetailJourney("recovery")
-			return m, cmd
-		case "a":
-			if m.journey == "detail" {
-				cmd := m.openDetailJourney("lifecycle")
-				return m, cmd
-			}
-			if m.journey == "overview" && !m.loading && m.services.Snapshot != "" && !m.services.Stale && !m.pageSelectionExpired(time.Now()) {
-				cmd := m.openStackService("lifecycle")
-				return m, cmd
-			}
-		case "L":
-			if cmd := m.openServiceAction("lifecycle"); cmd != nil {
-				m.pendingLifecycleAction = "service_reload"
-				return m, cmd
-			}
-		case "d":
-			if cmd := m.openServiceAction("removal"); cmd != nil {
-				return m, cmd
-			}
 		case "r":
 			if m.discovery == nil {
 				if m.bootInFlight {
@@ -929,19 +871,12 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				m.bootInFlight = true
 				return m, m.bootstrap()
 			}
+			row, scroll := m.row, m.scroll
 			m.invalidate()
+			m.row, m.scroll = row, scroll
 			cmd := m.load(nil)
 			refresh := m.refreshTerminalState(true)
 			return m, tea.Batch(cmd, refresh)
-		case "g":
-			m.stopLogFollow()
-			m.invalidate()
-			m.service = ""
-			if operatorJourneyNeedsService(m.journey) || m.journey == "fleet" {
-				m.journey = "overview"
-			}
-			cmd := m.load(nil)
-			return m, cmd
 		case "F":
 			if m.journey == "overview" && m.focus == 1 {
 				m.favoritesOnly = !m.favoritesOnly
@@ -971,7 +906,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				cmd := m.beginEdit()
 				return m, cmd
 			}
-		case "c":
+		case "c", "C":
 			if m.canReviewCancellation() {
 				m.cancelReviewID = m.operation.Operation.OperationID
 			}

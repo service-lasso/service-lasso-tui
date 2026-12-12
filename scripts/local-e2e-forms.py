@@ -26,11 +26,11 @@ from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
 TEXT_SECONDS = 30 if os.name == 'nt' else 12
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
 SGR = re.compile(rb'\x1b\[[0-9;]*m')
-FORMS = [('config', 7, 'config-form', 'enabled = true [boolean] available readonly=false'),
-         ('setup', 8, 'setup-form', 'write-marker'),
-         ('declared_actions', 9, 'action-form', 'inspect-marker'),
-         ('updates', 10, 'update-form', 'mode: disabled'),
-         ('removal', 17, 'removal-form', 'userdata: retain')]
+FORMS = [('config', 'config-form', 'enabled = true [boolean] available readonly=false'),
+         ('setup', 'setup-form', 'write-marker'),
+         ('declared_actions', 'action-form', 'inspect-marker'),
+         ('updates', 'update-form', 'mode: disabled'),
+         ('removal', 'removal-form', 'userdata: retain')]
 
 
 def is_colour_sgr(sequence):
@@ -100,6 +100,27 @@ def start_loopback_relay(target):
         thread.join(timeout=5)
 
     return {'url': 'http://127.0.0.1:%d' % server.server_address[1], 'counts': counts, 'close': close}
+
+
+def type_defer_timestamp(value, key, redraw_with):
+    # Global ':' must be quoted even when ConPTY decodes it separately.
+    parts = value.split(':')
+    key(parts[0].encode('utf-8'))
+    for part in parts[1:]:
+        key(b'\x16')
+        key(b':')
+        key(part.encode('utf-8'))
+    redraw_with('Draft: queue_defer', value + '▏')
+
+
+def type_queue_confirmation(phrase, key, redraw_with):
+    parts = phrase.split('q')
+    key(parts[0].encode('utf-8'))
+    for part in parts[1:]:
+        key(b'\x16')
+        key(b'q')
+        key(part.encode('utf-8'))
+    redraw_with(phrase + '▏')
 
 
 def main():
@@ -287,7 +308,7 @@ def main():
         nonlocal stage
         stage = 'lifecycle ' + action
         key(b'x')
-        journey(5, 'lifecycle-availability', 'Start')
+        journey('lifecycle', 'lifecycle-availability', 'Start')
         index = capability_index(action)
         key(b'\x1b[H')
         for _ in range(index):
@@ -339,15 +360,59 @@ def main():
         resource = suffix if suffix.startswith('/') else '/services/' + selected_service + ('/' + suffix if suffix else '')
         return observations_count('GET', '/api/operator/v2' + resource, required=required)
 
-    def journey(index, suffix, marker):
+    def navigate(name, destination=None):
+        offset = len(decoded)
+        key(b':')
+        wait(lambda: 'Command palette' in ANSI.sub('', decoded[offset:]))
+        query = name.replace('q', 'Q')
+        key(query.encode('ascii'))
+        redraw_with('> ' + query + '▏', destination or '> L')
+        key(b'\r')
+
+    def journey(name, suffix, marker):
         before = reads(suffix)
         offset = len(decoded)
-        key(b'\t')
-        key(b'\x1b[H')
-        for _ in range(index):
-            key(b'\x1b[B')
-        key(b'\r')
+        # Navigate by stable journey identity, independent of the retired global
+        # view list and its ordering. The palette retains journey-name aliases.
+        section_keys = {'variables': b'v', 'endpoints': b'p', 'lifecycle': b'a',
+                        'metadata': b'm', 'config': b'c', 'setup': b's',
+                        'declared_actions': b'D', 'updates': b'u',
+                        'health_history': b'H', 'history': b'I', 'removal': b'd'}
+        if name in section_keys:
+            # Cross-domain return is explicit; the actual section is selected
+            # through the new level-scoped L2 key after its read has settled.
+            detail_before = reads('')
+            navigate(selected_service, '> L2 · Stack > ' + selected_service + ' > Overview')
+            wait(lambda: reads('') > detail_before)
+            redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
+            key(section_keys[name])
+        else:
+            navigate(name)
         wait(lambda: reads(suffix) > before)
+        if name == 'audit':
+            # Traverse admitted rows; continue only when the terminal discloses
+            # Core's actual next cursor. Fixture activity can move the seeded
+            # record beyond the first viewport/page.
+            key(b'\x1b[H')
+            for page in range(8):
+                for row in range(26):
+                    frame = redraw_with('L2 · Activity > Audit')
+                    if marker in frame:
+                        return
+                    if 'Loading...' in frame:
+                        pump(.25)
+                        continue
+                    key(b'\x1b[B')
+                key(b'\x1b[F')
+                frame = redraw_with('L2 · Activity > Audit')
+                if marker in frame:
+                    return
+                if 'More rows: n.' not in frame:
+                    break
+                audit_before = reads('/audit', required=True)
+                key(b'n')
+                wait(lambda: reads('/audit', required=True) > audit_before)
+            raise RuntimeError('seeded Audit row not rendered after bounded admitted scrolling/paging')
         frame = redraw_with(marker)
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
@@ -420,24 +485,24 @@ def main():
         for _ in range(index):
             key(b'\x1b[B')
         key(b'\r')
-        wait(lambda: 'Service details' in text())
+        wait(lambda: 'L2 · Stack > ' + selected_service + ' > Overview' in text())
 
         journeys = [
-            ('graph', 2, '/graph', 'parity-dependency -> operator-parity'),
-            ('variables', 3, 'variables', 'PARITY_API_TOKEN [manifest] masked'),
-            ('endpoints', 4, 'endpoints', 'Parity Web http port=43219'),
-            ('health', 11, 'health-history', 'healthy Health healthy'),
-            ('inbox', 13, '/inbox', 'Parity Inbox row'),
-            ('queue', 14, '/queue', 'Parity Queue row'),
-            ('audit', 15, '/audit', 'Parity Audit row'),
+            ('graph', '/graph', 'parity-dependency -> operator-parity'),
+            ('variables', 'variables', 'PARITY_API_TOKEN [manifest] masked'),
+            ('endpoints', 'endpoints', 'Parity Web http port=43219'),
+            ('health_history', 'health-history', 'healthy Health healthy'),
+            ('inbox', '/inbox', 'Parity Inbox row'),
+            ('queue', '/queue', 'Parity Queue row'),
+            ('audit', '/audit', 'Parity Audit row'),
         ]
-        for name, index, suffix, marker in journeys:
+        for name, suffix, marker in journeys:
             stage = 'projection ' + name
-            journey(index, suffix, marker)
-            checks.append({'journey': name, 'realRowRendered': True})
+            journey(name, suffix, marker)
+            checks.append({'journey': 'health' if name == 'health_history' else name, 'realRowRendered': True})
 
         stage = 'projection history page'
-        journey(12, 'history', 'history')
+        journey('history', 'history', 'L2 · Stack > ' + selected_service + ' > History')
         stage = 'projection history filter GET'
         before = reads('history', required=True)
         key(b'f')
@@ -448,7 +513,7 @@ def main():
 
         stage = 'favorite metadata read'
         meta_path = '/services/' + selected_service + '/meta'
-        journey(6, 'meta', 'favorite=false')
+        journey('metadata', 'meta', 'favorite=false')
         old = api(meta_path)
         resource = '/api/operator/v2' + meta_path
         before = observations_count('PATCH', resource, successful=False)
@@ -470,7 +535,10 @@ def main():
                 or observations_count('PATCH', resource, successful=False) != before + 1):
             raise RuntimeError('Favorite compare-and-swap readback failed')
         stage = 'favorite saved row'
-        redraw_with('favorite=true')
+        favorite_view = redraw_with('favorite=true')
+        if 'L3 · Stack > ' + selected_service + ' > Metadata' in favorite_view:
+            key(b'\x1b')
+            redraw_with('L2 · Stack > ' + selected_service + ' > Metadata', 'favorite=true')
         stage = 'favorite fresh GET'
         before_refresh = reads('meta', required=True)
         key(b'r')
@@ -675,7 +743,7 @@ def main():
         stage = 'shipped startup'
         wait(lambda: 'operator-e2e' in text() and 'RUN UPTIME' in text())
         key(b'\r')
-        wait(lambda: 'Service details' in text())
+        wait(lambda: 'L2 · Stack > ' + selected_service + ' > Overview' in text())
         selected_service = 'operator-e2e'
         stage = 'shipped inbox and queue fixture'
         seed_inbox_queue(selected_service)
@@ -705,7 +773,7 @@ def main():
                 raise RuntimeError(action + ' was not dispatched exactly once')
 
         stage = 'shipped config read'
-        journey(7, 'config-form', 'enabled = true [boolean] available readonly=false')
+        journey('config', 'config-form', 'enabled = true [boolean] available readonly=false')
         config_path = '/api/operator/v2/services/' + selected_service + '/config-form'
         form = get_document(config_path)['data']
         order = next(field for field in form['fields'] if field['selector'] == 'serviceorder')
@@ -758,7 +826,7 @@ def main():
                        'backupCreated': True})
 
         stage = 'shipped declared action read'
-        journey(9, 'action-form', 'inspect-marker')
+        journey('declared_actions', 'action-form', 'inspect-marker')
         actions = get_document('/api/operator/v2/services/' + selected_service + '/action-form')['data']
         inspect = next(action for action in actions.get('actions', []) if action['actionId'] == 'inspect-marker')
         if not inspect.get('availability', {}).get('available') or not inspect.get('expectedRevision'):
@@ -790,7 +858,7 @@ def main():
                 raise RuntimeError(capability + ' is not advertised for projection CAS')
 
         stage = 'shipped inbox read'
-        journey(13, '/inbox', 'Owned shipped-path inbox fixture')
+        journey('inbox', '/inbox', 'Owned shipped-path inbox fixture')
         before = reads('/inbox', required=True)
         key(b'r')
         wait(lambda: reads('/inbox', required=True) > before)
@@ -804,6 +872,8 @@ def main():
 
         inbox_resource = '/api/operator/v2/inbox/inbox-shipped-fixture'
         stage = 'shipped inbox mark read'
+        key(b'\r')
+        redraw_with('L2 · Activity', 'Owned shipped-path inbox fixture')
         offset = len(decoded)
         key(b'\r')
         wait(lambda: 'Draft: inbox_mark_read' in ANSI.sub('', decoded[offset:]))
@@ -814,6 +884,9 @@ def main():
                        'freshReadback': True})
 
         stage = 'shipped inbox visibility'
+        journey('inbox', '/inbox', 'Owned shipped-path inbox fixture')
+        key(b'\r')
+        redraw_with('L2 · Activity', 'Owned shipped-path inbox fixture')
         redraw_with('Owned shipped-path inbox fixture')
         offset = len(decoded)
         key(b'\r')
@@ -828,7 +901,7 @@ def main():
                        'freshReadback': True})
 
         stage = 'shipped queue read'
-        journey(14, '/queue', 'Owned shipped-path queue fixture')
+        journey('queue', '/queue', 'Owned shipped-path queue fixture')
         before = reads('/queue', required=True)
         key(b'r')
         wait(lambda: reads('/queue', required=True) > before)
@@ -850,13 +923,15 @@ def main():
         wait(lambda: 'Draft: queue_plan_execute' in ANSI.sub('', decoded[offset:]))
         key(b'\x1bq')
         wait(lambda: 'Draft: queue_defer' in ANSI.sub('', decoded[offset:]))
-        key(time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime(time.time() + 86400)).encode('utf-8'))
+        defer_until = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime(time.time() + 86400))
+        type_defer_timestamp(defer_until, key, redraw_with)
         review_direct('queue_defer', '/api/operator/v2/queue/queue-shipped-fixture/defer', 'POST')
         wait(lambda: queue_status() == 'deferred', 20)
         checks.append({'journey': 'queue-defer', 'reviewedBeforeDispatch': True, 'singlePost': True,
                        'freshReadback': True})
 
         stage = 'shipped queue acknowledge'
+        journey('queue', '/queue', 'Owned shipped-path queue fixture')
         redraw_with('Owned shipped-path queue fixture')
         offset = len(decoded)
         key(b'\r')
@@ -877,6 +952,7 @@ def main():
         else:
             raise RuntimeError('neither service_restart nor service_start is runnable for the queue plan fixture')
         seed_queue_plan_row(selected_service, plan_kind)
+        journey('queue', '/queue', 'Owned shipped-path queue plan fixture')
         before = reads('/queue', required=True)
         key(b'r')
         wait(lambda: reads('/queue', required=True) > before)
@@ -898,7 +974,7 @@ def main():
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
         phrase = re.findall(r'Confirmation phrase: (confirm queue-plan-execute [a-f0-9]{32})', text())[-1].strip()
         key(b'\x15')
-        key(phrase.encode('utf-8'))
+        type_queue_confirmation(phrase, key, redraw_with)
         key(b'\r')
         wait(lambda: 'queue_plan_execute succeeded/' in text(), 45)
         if execute_count() != executions_before + 1:
@@ -920,7 +996,7 @@ def main():
                        'rowAcknowledged': True, 'audited': True})
 
         stage = 'shipped catalog read'
-        journey(27, '/catalog', 'catalog-e2e-package:')
+        journey('catalog', '/catalog', 'catalog-e2e-package:')
         catalog = get_document('/api/operator/v2/catalog')['data']['rows']
         package = next((row for row in catalog if row.get('packageId') == 'catalog-e2e-package'), None)
         if package is None or package.get('installed'):
@@ -930,6 +1006,8 @@ def main():
         installs_before = observations_count('POST', install_resource, successful=False)
         offset = len(decoded)
         key(b'\x1b[H')
+        key(b'\r')
+        redraw_with('L2 · Catalog', 'catalog-e2e-package:')
         key(b'\r')
         wait(lambda: 'Install preview: catalog-e2e-package' in ANSI.sub('', decoded[offset:]), 30)
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
@@ -957,7 +1035,7 @@ def main():
         canary, close_broker, broker_root = seed_secrets_broker()
         try:
             stage = 'shipped secrets broker read'
-            journey(26, '/secrets-broker', 'service/example/password [present]')
+            journey('secrets_broker', '/secrets-broker', 'service/example/password [present]')
             redraw_with('Provider: local-store')
             if canary in text() or 'PRIVATE-HASH' in text() or 'PRIVATE-PREFIX' in text():
                 raise RuntimeError('Secrets Broker metadata rendered a private value')
@@ -976,7 +1054,7 @@ def main():
         seed_instances([(distinct_id, shipped['relay2']['url']),
                         (ambiguous_id, shipped['relay3']['url'])])
         stage = 'shipped instances read'
-        journey(29, '/instances', distinct_id)
+        journey('instances', '/instances', distinct_id)
         rows = get_document('/api/operator/v2/instances?limit=25')['data']['rows']
         distinct_index = next(index for index, row in enumerate(rows) if row['id'] == distinct_id)
         ambiguous_index = next(index for index, row in enumerate(rows) if row['id'] == ambiguous_id)
@@ -989,15 +1067,25 @@ def main():
             key(b'\x1b[B')
         relay3_before = shipped['relay3']['counts']['discovery']
         key(b'\r')
+        redraw_with('L2 · Instances', ambiguous_id)
+        key(b'\r')
+        redraw_with('L3 · Instances', ambiguous_id)
+        key(b'\r')
         wait(lambda: 'more than one connection profile names this instance' in text())
         pump(.4)
         if shipped['relay3']['counts']['discovery'] != relay3_before:
             raise RuntimeError('an ambiguous instance dispatched a switch')
         stage = 'shipped matching instance switch'
+        key(b'\x1b')
+        redraw_with('L1 · Instances', distinct_id)
         key(b'\x1b[H')
         for _ in range(distinct_index):
             key(b'\x1b[B')
         relay2_before = shipped['relay2']['counts']['discovery']
+        key(b'\r')
+        redraw_with('L2 · Instances', distinct_id)
+        key(b'\r')
+        redraw_with('L3 · Instances', distinct_id)
         key(b'\r')
         wait(lambda: shipped['relay2']['counts']['discovery'] > relay2_before, 20)
         if not any(row['id'] == distinct_id and row['baseUrl'] for row in rows):
@@ -1118,7 +1206,7 @@ def main():
         def select_service(service_id, from_overview=False):
             nonlocal selected_service
             if not from_overview:
-                key(b'g')
+                navigate('overview')
             rows = get_document('/api/operator/v2/services?limit=25')['data']['rows']
             index = next(i for i, row in enumerate(rows) if row['serviceId'] == service_id)
             key(b'\x1b[H')
@@ -1172,7 +1260,7 @@ def main():
         # admitted too late and the operation succeeds.
         for number, (result, outcome) in enumerate([('requested', 'cancelled'), ('too_late', 'succeeded')], 1):
             stage = 'cancellation ' + result
-            journey(10, 'update-form', 'mode: notify')
+            journey('updates', 'update-form', 'mode: notify')
             resource = submit('update_download')
             wait(lambda: get_document('/fixture/ready')['downloadsStarted'] == number)
             running = get_document(resource)['data']['operation']
@@ -1180,7 +1268,7 @@ def main():
                 raise RuntimeError('Active cancellation was not advertised')
             before = cancellation_count()
             offset = len(decoded)
-            key(b'c')
+            key(b'C')
             wait(lambda: 'Cancel operation?' in frame(offset))
             if cancellation_count() != before:
                 raise RuntimeError('Cancellation dispatched before confirmation')
@@ -1198,7 +1286,7 @@ def main():
 
         stage = 'cancellation not advertised'
         select_service('operator-no-cancel')
-        journey(8, 'setup-form', 'Wait for the owned test gate')
+        journey('setup', 'setup-form', 'Wait for the owned test gate')
         resource = submit('setup_step_run')
         wait(lambda: get_document('/fixture/ready')['setupStarted'])
         operation = get_document(resource)['data']['operation']
@@ -1206,7 +1294,7 @@ def main():
             raise RuntimeError('Non-cancellable operation was not active')
         before = cancellation_count()
         offset = len(decoded)
-        key(b'c')
+        key(b'C')
         key(b'y')
         get_document('/fixture/finish-setup', method='POST')
         wait(lambda: 'setup_step_run succeeded/' in frame(offset), 20)
@@ -1270,10 +1358,7 @@ def main():
                        for service in dependencies)
 
         def open_fleet(keycap, label):
-            before = reads('/runtime/availability', required=True)
-            key(keycap)
-            wait(lambda: reads('/runtime/availability', required=True) > before)
-            redraw_with('> ' + label + ' · available')
+            select_fleet_row(1 if keycap == b'Z' else 0, label)
 
         def select_fleet_row(index, label):
             # A settled fleet operation refreshes the availability projection;
@@ -1282,6 +1367,9 @@ def main():
             # the panel, re-navigate, and require the selected row in the
             # final complete frame with no loading indicator before previewing.
             key(b'x')
+            before = reads('/runtime/availability', required=True)
+            navigate('fleet')
+            wait(lambda: reads('/runtime/availability', required=True) > before)
             for attempt in range(6):
                 key(b'\x1b[H')
                 for _ in range(index):
@@ -1294,6 +1382,8 @@ def main():
                     continue
                 last = view.rsplit('operator/v2', 1)[-1]
                 if '> ' + label in last and 'Loading...' not in last:
+                    key(b'\r')
+                    redraw_with('L2 · Fleet', label)
                     return
                 pump(.5)
             raise RuntimeError('form terminal expectation not observed at fleet row selection')
@@ -1428,11 +1518,11 @@ def main():
         offset = len(decoded)
         key(b':')
         key(b'a-fleet-dependent')
-        wait(lambda: 'Service a-fleet-dependent · details' in frame(offset))
+        wait(lambda: 'L2 · Stack > a-fleet-dependent > Overview' in frame(offset))
         before = reads('/services/a-fleet-dependent', required=True)
         offset = len(decoded)
         key(b'\r')
-        wait(lambda: reads('/services/a-fleet-dependent', required=True) > before and 'Service details' in frame(offset))
+        wait(lambda: reads('/services/a-fleet-dependent', required=True) > before and 'L2 · Stack > a-fleet-dependent > Overview' in frame(offset))
         key(b'R')
         redraw_with('Run doctor · available')
         phrase = open_preview('service_recovery_doctor')
@@ -1474,7 +1564,7 @@ def main():
             if not from_overview:
                 stage = 'terminal fresh stack after detach'
                 before = observations_count('GET', '/api/operator/v2/services')
-                key(b'g')
+                navigate('overview')
                 wait(lambda: observations_count('GET', '/api/operator/v2/services') > before)
                 redraw_with('RUN UPTIME')
             stage = 'terminal service row selection'
@@ -1492,7 +1582,7 @@ def main():
             wait(lambda: observations_count('GET', '/api/operator/v2/services/' + service) > before)
             stage = 'terminal selected service detail redraw'
             view = redraw_with(detail_title)
-            if 'Service details' not in view:
+            if 'L2 · Stack > ' + service + ' > Overview' not in view:
                 raise RuntimeError('Terminal fixture detail screen was not selected')
 
         def attach(service, marker):
@@ -1505,7 +1595,14 @@ def main():
             before = routes(service, 'attach', success=False)
             successes = routes(service, 'attach')
             offset = len(decoded)
+            detail_before = observations_count('GET', '/api/operator/v2/services/' + service)
             key(b't')
+            wait(lambda: observations_count('GET', '/api/operator/v2/services/' + service) > detail_before)
+            redraw_with('L2 · Stack > ' + service + ' > Terminal',
+                        'Enter opens a read-only managed terminal attachment.')
+            if routes(service, 'attach', success=False) != before:
+                raise RuntimeError('Terminal section selection attached before Enter')
+            key(b'\r')
             wait(lambda: routes(service, 'attach', success=False) == before + 1, 20)
             stage = 'terminal read-only attach success'
             wait(lambda: routes(service, 'attach') == successes + 1, 20)
@@ -1534,7 +1631,7 @@ def main():
             before = routes(service, 'detach')
             offset = len(decoded)
             key(b'\x1d')
-            wait(lambda: 'Service details' in frame(offset) and routes(service, 'detach') == before + 1)
+            wait(lambda: 'L2 · Stack > ' + service + ' > Terminal' in frame(offset) and routes(service, 'detach') == before + 1)
             if api('/services/' + service)['summary']['running'] != running:
                 raise RuntimeError('Terminal detach changed service running state')
 
@@ -1547,6 +1644,7 @@ def main():
         attach(echo, 'Echo Service TUI')
         inputs, resizes = routes(echo, 'input', success=False), routes(echo, 'resize', success=False)
         key(b'e')
+        key(b'\x16')
         key(b'q')
         resize(80, 24)
         pump(.3)
@@ -1633,6 +1731,7 @@ def main():
 
         stage = 'native terminal final frames'
         offset = len(decoded)
+        key(b'\x16')
         key(b'q')
         wait(lambda: 'TERMINAL_FIXTURE_FINAL' in frame(offset) and 'Closed · final output' in frame(offset))
         wait(lambda: api('/services/' + fixture)['summary']['running'] == 'no')
@@ -1663,9 +1762,9 @@ def main():
         wait(lambda: 'operator-denial' in text() and ('RUN UPTIME' in text() or '> operator-denial' in text()), TEXT_SECONDS)
         stage = 'denial service details'
         key(b'\r')
-        wait(lambda: 'Service details' in text(), TEXT_SECONDS)
+        wait(lambda: 'L2 · Stack > ' + selected_service + ' > Overview' in text(), TEXT_SECONDS)
         stage = 'denial lifecycle'
-        journey(5, 'lifecycle-availability', 'Start')
+        journey('lifecycle', 'lifecycle-availability', 'Start')
         frame = redraw_with('Start', 'permission denied', seconds=TEXT_SECONDS)
         if 'Start' not in frame or 'permission denied' not in frame:
             raise RuntimeError('Core lifecycle denial was not rendered')
@@ -1705,18 +1804,28 @@ def main():
             wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
             stage = 'service details'
             key(b'\r')
-            wait(lambda: 'Service details' in text())
+            wait(lambda: 'L2 · Stack > ' + selected_service + ' > Overview' in text())
+            # Prove L2 return restores the selected L1 row and Enter loads it
+            # again, using fresh Core observations rather than a stale frame.
+            detail_before = reads('')
+            key(b'\x1b')
+            redraw_with('RUN UPTIME', '> operator-e2e')
+            key(b'\r')
+            wait(lambda: reads('') > detail_before)
+            redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
+            checks.append({'journey': 'navigation', 'levelOneObservedRowEntered': True,
+                           'levelTwoReturnRestoredRow': True, 'freshDetailRead': True})
             for width, height in [(120, 32), (80, 24)]:
                 viewport = (width, height)
                 stage = 'forms %dx%d' % (width, height)
                 resize(*viewport)
-                for name, index, suffix, marker in FORMS:
-                    journey(index, suffix, marker)
+                for name, suffix, marker in FORMS:
+                    journey(name, suffix, marker)
                     checks.append({'journey': name, 'columns': width, 'rows': height, 'typedRead': True, 'renderedData': True})
             viewport = (120, 32)
             resize(*viewport)
             stage = 'setup operation'
-            journey(8, 'setup-form', 'write-marker')
+            journey('setup', 'setup-form', 'write-marker')
             executions_before = execute_count()
             key(b'\r')
             wait(lambda: 'Draft: setup_step_run' in text())
@@ -1759,7 +1868,7 @@ def main():
             revision_id = backup['revisionId']
 
             stage = 'config history open'
-            journey(7, 'config-form', 'enabled = true')
+            journey('config', 'config-form', 'enabled = true')
             backup_reads = reads('config/backups', required=True)
             key(b'h')
             wait(lambda: reads('config/backups', required=True) > backup_reads, 20)
@@ -1837,7 +1946,7 @@ def main():
             stage = 'logs fixture selection'
             key(b'x')
             overview_before_logs = observations_count('GET', '/api/operator/v2/services', required=True)
-            key(b'g')
+            navigate('overview')
             wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_logs, 20)
             rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
             index = next(i for i, row in enumerate(rows) if row['serviceId'] == logs_service)
@@ -1847,7 +1956,7 @@ def main():
             selected_service = logs_service
             key(b'\r')
             wait(lambda: reads('') > 0)
-            wait(lambda: 'Service details' in text())
+            wait(lambda: 'L2 · Stack > ' + selected_service + ' > Overview' in text())
             stage = 'logs first page'
             before = reads('logs', required=True)
             offset = len(decoded)
@@ -1897,7 +2006,7 @@ def main():
             # land on operator-empty, but #208 appends the disposable removal
             # fixture after it, so the empty journey must resolve its own row.
             overview_before_empty = observations_count('GET', '/api/operator/v2/services', required=True)
-            key(b'g')
+            navigate('overview')
             wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_empty, 20)
             rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
             empty_id = 'operator-empty'
@@ -1909,13 +2018,13 @@ def main():
             key(b'\r')
             wait(lambda: reads('') > 0)
             empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
-            for name, index, suffix, marker in FORMS:
-                journey(index, suffix, empty_markers.get(name, marker))
+            for name, suffix, marker in FORMS:
+                journey(name, suffix, empty_markers.get(name, marker))
                 checks.append({'journey': name, 'service': selected_service, 'emptyDeclaration': True, 'typedRead': True})
 
             stage = 'select removal fixture'
             overview_before_selection = observations_count('GET', '/api/operator/v2/services', required=True)
-            key(b'g')
+            navigate('overview')
             wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_selection, 20)
             rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
             removal_id = 'operator-removal'
@@ -1929,7 +2038,7 @@ def main():
             removal_executions = execute_count()
             if sys.platform == 'win32':
                 stage = 'removal platform unavailable'
-                journey(17, 'removal-form', 'Removal unavailable')
+                journey('removal', 'removal-form', 'Removal unavailable')
                 frame = redraw_with('Removal unavailable')
                 if 'Form: unsupported on this platform' not in frame:
                     raise RuntimeError('Windows removal reason was not shown')
@@ -1941,7 +2050,7 @@ def main():
                 checks.append({'journey': 'removal', 'platformUnavailable': True, 'executePosts': 0})
             else:
                 stage = 'removal decline without execute'
-                journey(17, 'removal-form', 'runtime_artifacts')
+                journey('removal', 'removal-form', 'runtime_artifacts')
                 offset = len(decoded)
                 key(b'\r')
                 wait(lambda: 'Draft: service_remove_retain_data' in ANSI.sub('', decoded[offset:]))
@@ -2051,7 +2160,9 @@ def main():
         result['terminalCheckpoints'] = {
             'requests': counts,
             'stackVisible': 'RUN UPTIME' in text(),
-            'detailVisible': 'Service details' in text(),
+            'detailVisible': any('L2 · Stack > ' + service + ' > ' + section in text()
+                                 for service in ('echo-tui', 'terminal-geometry-proof')
+                                 for section in ('Overview', 'Terminal')),
             'readOnlyVisible': 'Read-only' in text(),
             'echoVisible': 'Echo Service TUI' in text(),
         }

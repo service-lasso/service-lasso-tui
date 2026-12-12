@@ -50,7 +50,7 @@ func (m operatorModel) operatorServiceDetailsView() string {
 	lines := []string{
 		m.operatorConnectionHeader(width),
 		m.operatorTabs(width),
-		operatorRender(operatorBandStyle.Bold(true).Foreground(operatorTeal), padLine(" Service details", width)),
+		operatorRender(operatorBandStyle.Bold(true).Foreground(operatorTeal), padLine(m.navigationBreadcrumb(), width)),
 		operatorRender(operatorBaseStyle.Bold(true), padLine(" "+title, width)),
 	}
 	if service.Description != "" {
@@ -66,16 +66,12 @@ func (m operatorModel) operatorServiceDetailsView() string {
 		}
 	}
 
-	tabs := []string{"1 Overview", "2 Dependencies", "3 Endpoints"}
 	tab := m.detailTab
-	if tab < 0 || tab >= len(tabs) {
-		tab = 0
-	}
-	tabs[tab] = operatorRender(operatorFocusStyle, "["+tabs[tab]+"]")
-	lines = append(lines, operatorRender(operatorBaseStyle, padLine(" "+strings.Join(tabs, "   "), width)))
 
-	bodyHeight := m.height - len(lines) - 1
-	if tab == 0 {
+	bodyHeight := m.height - len(lines) - 2
+	if tab == 3 {
+		lines = append(lines, operatorPane("TERMINAL", []string{"Enter opens a read-only managed terminal attachment."}, width, bodyHeight, -1, operatorTeal)...)
+	} else if tab == 0 {
 		leftWidth := width/2 - 1
 		rightWidth := width - leftWidth - 1
 		lifecycle := operatorPane("STATUS", []string{
@@ -96,8 +92,7 @@ func (m operatorModel) operatorServiceDetailsView() string {
 		lines = append(lines, m.serviceDetailsList(tab, width, bodyHeight)...)
 	}
 
-	keys := [][2]string{{"1/2/3", "Tabs"}, {"a", "Actions"}, {"L", "Reload"}, {"d", "Remove"}, {"l", "Logs"}, {"t", "Terminal"}, {"R", "Recovery"}, {"Tab", "Views"}, {"r", "Refresh"}, {"?", "Help"}, {"q", "Quit"}}
-	lines = append(lines, padLine(stackKeycaps(width, keys), width))
+	lines = append(lines, padLine(m.navigationFooter(), width), padLine(operatorGlobalFooter, width))
 	gutter := operatorRender(operatorCanvasStyle, strings.Repeat(" ", inset))
 	for index, line := range lines {
 		lines[index] = gutter + padLine(line, width) + gutter

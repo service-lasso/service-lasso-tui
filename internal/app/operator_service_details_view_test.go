@@ -40,7 +40,7 @@ func TestServiceDetailsPrimaryLayout(t *testing.T) {
 			}
 			return screen
 		}
-		for _, text := range []string{"Service details", "NGINX  ·  @nginx", "Running", "healthy", "Configured  unknown", "Actions", "Logs"} {
+		for _, text := range []string{"L2 · Stack > @nginx > Overview", "NGINX  ·  @nginx", "Running", "healthy", "Configured  unknown", "Actions", "Logs"} {
 			if !strings.Contains(check(), text) {
 				t.Fatalf("missing %q at %v", text, size)
 			}
@@ -75,8 +75,8 @@ func TestServiceDetailsShortcutsPreserveAdmissionAndTarget(t *testing.T) {
 		}
 		m.markFormReadFailed()
 		safe, cmd := m.Update(key)
-		if safe.(operatorModel).journey != "detail" || cmd != nil || m.useServiceDetailsView() {
-			t.Fatal("failed current detail must retain its safe state")
+		if safe.(operatorModel).journey != destination || safe.(operatorModel).service != "@nginx" || cmd != nil || m.useServiceDetailsView() {
+			t.Fatal("failed detail may change read sections only within its admitted service")
 		}
 	}
 	m := serviceDetailsModel(80, 24)

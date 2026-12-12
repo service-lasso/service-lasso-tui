@@ -104,7 +104,8 @@ func TestPaletteQueryPreservesLiteralSearchAndEscapesObservedIDs(t *testing.T) {
 	m := stackFixture()
 	m.journey = "logs"
 	m.logSearchDraft = &operatorDraft{Text: "literal"}
-	m = paletteType(m, ":")
+	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{':'}, Paste: true})
+	m = next.(operatorModel)
 	if m.palette != nil || !strings.Contains(m.logSearchDraft.Text, ":") {
 		t.Fatal("palette stole literal search input")
 	}
@@ -142,7 +143,7 @@ func TestPalettePastedKeyNamesRemainQueryText(t *testing.T) {
 	for _, text := range []string{"enter", "up", "esc", "ctrl+k", "q", "a", "y"} {
 		m := stackFixture()
 		m.openPalette()
-		next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(text)})
+		next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(text), Paste: true})
 		m = next.(operatorModel)
 		if cmd != nil || m.palette == nil || m.palette.Query != text || m.journey != "overview" {
 			t.Fatalf("pasted %q became a command", text)
@@ -155,22 +156,36 @@ func TestPalettePastedKeyNamesRemainQueryText(t *testing.T) {
 	}
 }
 
-func TestCancellationReviewRetainsPriorityOverPalette(t *testing.T) {
+func TestCancellationReviewSurvivesGlobalPalette(t *testing.T) {
 	m := dashboardTestModel()
+	m.journey = "detail"
 	m.ctx = t.Context()
 	m.operation = &api.OperatorReadback{Operation: api.OperatorOperation{OperationID: "original", CancellationSupported: true}}
-	next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'c'}})
+	next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'C'}})
 	m = next.(operatorModel)
 	if cmd != nil || m.cancelReviewID != "original" {
 		t.Fatal("cancel did not request original confirmation")
 	}
 	for _, key := range []tea.KeyMsg{{Type: tea.KeyCtrlK}, {Type: tea.KeyRunes, Runes: []rune{':'}}} {
+		if m.palette != nil {
+			next, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+			m = next.(operatorModel)
+			if m.cancelReviewID != "original" {
+				t.Fatal("closing palette discarded cancellation confirmation")
+			}
+		}
 		next, cmd = m.Update(key)
 		m = next.(operatorModel)
-		if cmd != nil || m.palette != nil || m.cancelReviewID != "original" || m.cancelInFlight || !strings.Contains(m.View(), "Cancel operation?") {
+		if cmd != nil || m.palette == nil || m.cancelReviewID != "original" || m.cancelInFlight {
 			t.Fatal("palette bypassed cancellation review")
 		}
 	}
+	m = paletteType(m, "y")
+	if m.cancelReviewID != "original" || m.cancelInFlight {
+		t.Fatal("palette query confirmed cancellation underneath")
+	}
+	next, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m = next.(operatorModel)
 	next, cmd = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	m = next.(operatorModel)
 	if cmd != nil || m.cancelReviewID != "" {

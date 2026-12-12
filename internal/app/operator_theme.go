@@ -211,38 +211,21 @@ func operatorViewLabel(name string) string {
 // The active tab stays visible in a bounded window of actual keyboard journeys.
 // This is presentation only: it never fabricates shortcut keys or destinations.
 func (m operatorModel) operatorTabs(width int) string {
-	selected := 0
-	for i, name := range operatorViews {
-		if name == m.journey {
-			selected = i
-			break
+	text := m.navigationTabs()
+	parts := strings.Split(text, "  ")
+	active := 0
+	for i, p := range parts {
+		if strings.HasPrefix(p, "[") {
+			active = i
 		}
 	}
-	start := selected
-	used := ansi.StringWidth(operatorViewLabel(operatorViews[selected])) + 4
-	for start > 0 {
-		n := ansi.StringWidth(operatorViewLabel(operatorViews[start-1])) + 4
-		if used+n > width {
-			break
-		}
-		used += n
+	start := active
+	used := ansi.StringWidth(parts[active])
+	for start > 0 && used+2+ansi.StringWidth(parts[start-1]) <= width {
 		start--
+		used += 2 + ansi.StringWidth(parts[start])
 	}
-	parts := []string{}
-	for i := start; i < len(operatorViews); i++ {
-		label := " " + operatorViewLabel(operatorViews[i]) + " "
-		if i == selected {
-			label = "[" + operatorViewLabel(operatorViews[i]) + "]"
-		}
-		if ansi.StringWidth(strings.Join(parts, "  "))+ansi.StringWidth(label)+2 > width {
-			break
-		}
-		if i == selected {
-			label = operatorRender(operatorBrandStyle, label)
-		}
-		parts = append(parts, label)
-	}
-	return padLine(strings.Join(parts, "  "), width)
+	return padLine(strings.Join(parts[start:], "  "), width)
 }
 
 func (m operatorModel) operatorConnectionHeader(width int) string {

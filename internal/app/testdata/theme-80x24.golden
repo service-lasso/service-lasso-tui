@@ -1,6 +1,6 @@
   SL  Service Lasso  operator/v2 · default · API CONNECTED                      
   read age unavailable · manual refresh · complete observation                  
-  1 [Stack]   2 Services  3 Operations  4 Logs   Tab / ←→ All views             
+ L1 · Stack · [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances   
  ▌ HEALTH           ▌ ATTENTION        ▌ OPERATION        ▌ CORE UPTIME         
  ▌ 0/2 checked      ▌ 0 services       ▌ Unavailable      ▌ Unavailable         
   SERVICES · runtime order                                                      
@@ -20,5 +20,5 @@
  ▌ NEEDS ATTENTION · 0 services · unverified 2                                  
   No conditions requiring attention observed.                                   
   Incident history unavailable · summary observations only                      
-  ↑↓ Select   Enter Inspect   a Actions   r Refresh   Tab Focus   f Filter      
-  : Palette · ? Help · q Quit · Focus: Services · filter: all · n next · f fil… 
+ ←/→ / 1–6 views · ↑/↓ rows · Enter open · r refresh                            
+ ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    

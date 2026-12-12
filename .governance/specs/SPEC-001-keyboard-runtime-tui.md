@@ -1,5 +1,7 @@
 # SPEC-001: Keyboard runtime TUI
 
+Keyboard navigation clauses (KRT-002/KRT-009 or PAL-1/PAL-2) are refined and superseded where conflicting by active [SPEC-243 NAV-1..5](SPEC-243-level-navigation.md). Standalone global keys apply during tasks; use Ctrl+V quote or bracketed paste for literal reserved runes.
+
 The Service Lasso TUI is a keyboard-first terminal operator client for Core's
 operator/v2 runtime API. It is a single Go binary (`cmd/service-lasso-tui`,
 Bubble Tea) launched on demand with an attached terminal; it is not a Core

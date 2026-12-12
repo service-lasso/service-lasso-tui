@@ -66,11 +66,11 @@ func TestOperatorThemeHomeDoesNotPromoteUnavailableTelemetry(t *testing.T) {
 func TestOperatorThemeUsesActualViewsAndPreservesSafety(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	m := dashboardTestModel()
-	m.journey = "lifecycle"
+	m.journey, m.service = "lifecycle", "demo-api"
 	m.custodyWarning = "custody retained"
 	m.errorText = "permission denied"
 	view := m.View()
-	for _, want := range []string{"[Lifecycle]", "Focus:", "custody retained", "permission denied"} {
+	for _, want := range []string{"[a Actions]", "L2 · Stack", "custody retained", "permission denied"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("missing %q\n%s", want, view)
 		}
@@ -87,28 +87,59 @@ func TestOperatorThemeUsesActualViewsAndPreservesSafety(t *testing.T) {
 
 func TestOperatorThemeCompactTabsKeepActiveView(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
-	for _, journey := range operatorViews {
+	for _, section := range operatorServiceSections {
 		m := dashboardTestModel()
-		m.width = 80
-		m.journey = journey
-		if !strings.Contains(m.View(), "["+operatorViewLabel(journey)+"]") {
-			t.Fatalf("active tab hidden for %s\n%s", journey, m.View())
+		m.width, m.journey, m.service = 80, section.Journey, "demo-api"
+		switch section.Key {
+		case "B":
+			m.detailTab = 1
+		case "t":
+			m.detailTab = 3
+		}
+		if !strings.Contains(m.View(), "["+section.Key+" "+section.Label+"]") {
+			t.Fatalf("active section hidden for %s\n%s", section.Journey, m.View())
+		}
+	}
+	for i, root := range operatorRoots {
+		m := dashboardTestModel()
+		m.width, m.journey, m.service = 80, root, ""
+		if !strings.Contains(m.View(), fmt.Sprintf("[%d %s]", i+1, operatorRootLabels[i])) {
+			t.Fatalf("active root hidden for %s", root)
 		}
 	}
 }
 
-func TestOperatorThemedDetailKeepsKeyboardTabs(t *testing.T) {
+func TestOperatorThemedDetailKeepsKeyboardSections(t *testing.T) {
 	m := dashboardTestModel()
-	m.journey = "detail"
+	m.ctx = context.Background()
+	m.journey, m.service = "detail", "demo-api"
 	m.acceptPageSelection(m.ticket())
+	m.discovery.Capabilities = []api.OperatorCapability{{ID: "read_detail", Availability: api.OperatorAvailability{Supported: true, Available: true}}}
+	// Dependencies remain available as a local read panel; L2 numeric keys
+	// cannot switch the parent view or detail content.
+	for _, key := range []string{"1", "2", "3", "4", "5", "6"} {
+		updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(key)})
+		got := updated.(operatorModel)
+		if cmd != nil || got.journey != "detail" || got.service != "demo-api" || got.detailTab != 0 {
+			t.Fatalf("L2 digit %s escaped item", key)
+		}
+	}
+	updated, read := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'B'}})
+	m = updated.(operatorModel)
+	if read == nil || m.detailTab != 1 || m.journey != "detail" || m.service != "demo-api" {
+		t.Fatal("dependency section lost selected service read")
+	}
+	loaded, _ := m.Update(operatorLoaded{Ticket: m.ticket(), Data: api.OperatorDetail{Summary: operatorJourneyService("demo-api"), Dependencies: []api.OperatorEdge{{FromServiceID: "demo-api", ToServiceID: "dependency", Kind: "runtime", State: "available"}}}})
+	m = loaded.(operatorModel)
+	if !strings.Contains(m.View(), "demo-api -> dependency") {
+		t.Fatal("dependency section omitted observed edge")
+	}
+	// Retained endpoint observations still require current read admission.
+	m.detailTab = 2
 	port := 8080
 	m.detail.Endpoints = []api.OperatorEndpoint{{Label: "public-web", Protocol: "http", Port: &port, Availability: api.OperatorAvailability{Available: true}}}
-	for _, test := range []struct{ key, want string }{{"1", "[1 Overview]"}, {"2", "No dependencies reported."}, {"3", "public-web http port=8080 available"}} {
-		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(test.key)})
-		m = updated.(operatorModel)
-		if view := m.View(); !strings.Contains(view, test.want) {
-			t.Fatalf("lost detail tab %s\n%s", test.key, view)
-		}
+	if !strings.Contains(m.View(), "public-web http port=8080 available") {
+		t.Fatal("endpoint read panel lost")
 	}
 	m.epoch++
 	if strings.Contains(m.View(), "public-web") {
@@ -124,7 +155,7 @@ func TestOperatorCompactInspectorAndConnectionProfile(t *testing.T) {
 	m.acceptPageSelection(m.ticket())
 	m.connection = "local\nprofile"
 	view := m.View()
-	for _, want := range []string{`local\nprofile`, "manual refresh", "Unavailable", "ID: demo-api", "Runtime:", "Enter Inspect", "Tab Focus"} {
+	for _, want := range []string{`local\nprofile`, "manual refresh", "Unavailable", "ID: demo-api", "Runtime:", "Enter open", "1–6 views"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("missing %q\n%s", want, view)
 		}
@@ -193,26 +224,27 @@ func TestOperatorCompactMonitorRetainsFourServiceRows(t *testing.T) {
 
 func TestOperatorThemeOnlyAdvertisesAdmittedCancellation(t *testing.T) {
 	m := stackFixture()
+	m.journey = "detail"
 	m.width, m.height = 120, 30
 	operation, _, _ := terminalRefreshFixture(t)
 	operation.ActionID = "update_download"
 	operation.Status, operation.Phase, operation.Outcome = "running", "downloading_update", nil
 	m.operation = &api.OperatorReadback{Operation: operation}
-	if strings.Contains(m.View(), "c cancel") {
+	if strings.Contains(m.View(), "C cancel") {
 		t.Fatal("cancellation hint shown for unsupported operation")
 	}
 	m.operation.Operation.CancellationSupported = true
-	if !strings.Contains(m.View(), "c cancel") {
+	if !strings.Contains(m.View(), "C cancel") {
 		t.Fatal("cancellation hint missing for an eligible operation")
 	}
 	m.cancelAttempted = true
-	if strings.Contains(m.View(), "c cancel") {
+	if strings.Contains(m.View(), "C cancel") {
 		t.Fatal("cancellation hint invites repeating a cancellation request")
 	}
 
 	m.cancelAttempted = false
 	m.logSearchDraft = &operatorDraft{}
-	if strings.Contains(m.View(), "c cancel") {
+	if strings.Contains(m.View(), "C cancel") {
 		t.Fatal("cancellation hint shown while the search editor owns the keyboard")
 	}
 	m.logSearchDraft = nil
@@ -240,7 +272,7 @@ func TestOperatorResponsiveStackMatrix(t *testing.T) {
 			updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnd})
 			m = updated.(operatorModel)
 			view := m.View()
-			for _, want := range []string{"[Stack]", "> service-34", "ID: service-34", "Incident history unavailable", "q Quit", "unavailable"} {
+			for _, want := range []string{"[1 Stack]", "> service-34", "ID: service-34", "Incident history unavailable", "q Quit", "unavailable"} {
 				if !strings.Contains(view, want) {
 					t.Fatalf("missing %q\n%s", want, view)
 				}
@@ -306,31 +338,32 @@ func TestOperatorResponsiveSemanticStatusAndBottomRecovery(t *testing.T) {
 	m := stackFixture()
 	m.width, m.height = 160, 45
 	rows := strings.Split(ansi.Strip(m.View()), "\n")
-	if len(rows) != m.height || !strings.Contains(rows[m.height-1], "q Quit") || !strings.Contains(rows[m.height-2], "Enter Inspect") {
+	if len(rows) != m.height || !strings.Contains(rows[m.height-1], "q Quit") || !strings.Contains(rows[m.height-2], "Enter open") {
 		t.Fatal("recovery keys not at terminal bottom")
 	}
 }
 
-func TestStackNumberedNavigationUsesSelectedService(t *testing.T) {
-	m := stackFixture()
-	m.ctx = context.Background()
-	m.row = 1
-	for _, test := range []struct{ key, journey string }{{"2", "detail"}, {"3", "history"}, {"4", "logs"}} {
-		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(test.key)})
+func TestStackSectionsUseSelectedService(t *testing.T) {
+	for _, test := range []struct{ key, journey string }{{"o", "detail"}, {"I", "history"}, {"l", "logs"}} {
+		m := stackFixture()
+		m.ctx = context.Background()
+		m.row = 1
+		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+		m = updated.(operatorModel)
+		loaded, _ := m.Update(operatorLoaded{Ticket: m.ticket(), Data: api.OperatorDetail{Summary: operatorJourneyService("demo-web")}})
+		m = loaded.(operatorModel)
+		updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(test.key)})
 		got := updated.(operatorModel)
 		if got.journey != test.journey || got.service != "demo-web" {
-			t.Fatalf("shortcut %s opened %s/%s", test.key, got.journey, got.service)
+			t.Fatalf("section %s opened %s/%s", test.key, got.journey, got.service)
 		}
 	}
-	m.toggleFocus()
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("1")})
-	if got := updated.(operatorModel); got.focus != 1 || got.row != 1 {
-		t.Fatal("Stack shortcut lost service focus or identity")
-	}
+	m := stackFixture()
+	m.row = 1
 	m.epoch++
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("3")})
-	if got := updated.(operatorModel); got.journey != "overview" {
-		t.Fatal("operation history opened without an admitted selected service")
+	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if got := updated.(operatorModel); cmd != nil || got.journey != "overview" || got.service != m.service {
+		t.Fatal("item opened without admitted service")
 	}
 }
 

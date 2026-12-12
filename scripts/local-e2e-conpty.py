@@ -165,14 +165,28 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
         nonlocal expectation
         expectation = label
         deadline = clock() + seconds
-        while not reaped and not predicate() and clock() < deadline:
+        while True:
+            if predicate():
+                return
+            if reaped or clock() >= deadline:
+                raise RuntimeError('terminal expectation not observed')
             collect(min(deadline, clock() + .05))
-        if not predicate():
-            raise RuntimeError('terminal expectation not observed')
 
     def key(value):
         process.write(value)
         events.append({'key': value, 'atSeconds': clock() - started})
+
+    def palette(query, breadcrumb):
+        before = len(data)
+        key(':')
+        wait_for(lambda: b'Command palette' in terminal_text(data[before:]), 3, 'palette-visible')
+        before = len(data)
+        query = query.replace('q', 'Q')
+        key(query)
+        wait_for(lambda: ('> ' + query + '▏').encode('utf-8') in terminal_text(data[before:])
+                 and ('> ' + breadcrumb).encode('utf-8') in terminal_text(data[before:]),
+                 3, 'palette-selection-visible')
+        key('\r')
 
     def operator_http(method, path, body=None):
         headers = {'x-service-lasso-admin-token': connection['token']}
@@ -214,10 +228,12 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
             def operator_reads():
                 return [row for row in observed_rows() if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
             wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and any(b'\xe2\x97\x8f ' + state + b' \xc2\xb7' in terminal_text(data) for state in [b'API CONNECTED', b'OBSERVED', b'LIVE']), 10, "initial-operator-read")
-            key('\x1b[C')
+            palette('graph', 'L2 · Stack > Graph')
             wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
-            for suffix in ['/inbox', '/queue', '/audit']:
-                key('\x1b[C')
+            for suffix, breadcrumb in [('/inbox', 'L1 · Activity'),
+                                       ('/queue', 'L2 · Activity > Queue'),
+                                       ('/audit', 'L2 · Activity > Audit')]:
+                palette(suffix[1:], breadcrumb)
                 wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10, suffix[1:] + '-read')
             if os.environ.get('TUI_E2E_REGISTER') == '1':
                 from local_e2e_register import run_register_journey

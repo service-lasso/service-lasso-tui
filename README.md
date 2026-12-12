@@ -34,7 +34,20 @@ built with Go 1.26, which requires **macOS 12 or later**.
 
 ## Quick start
 
-Install a release from
+The quickest way to try the TUI is from a Service Lasso Core checkout, which
+ships this TUI and opens it already connected:
+
+```sh
+git clone https://github.com/service-lasso/service-lasso
+cd service-lasso
+npm ci
+npm start          # keep this running
+npm run tui        # in a second terminal, same folder
+```
+
+See [Core's Quick start](https://github.com/service-lasso/service-lasso#quick-start).
+
+To install the TUI on its own, use a release from
 [GitHub Releases](https://github.com/service-lasso/service-lasso-tui/releases).
 Stable assets are named `service-lasso-tui-<version>-<platform>`, where
 `<platform>` is one of `win32-amd64` (zip with `service-lasso-tui.exe`),
@@ -206,10 +219,18 @@ The local real-Core E2E suite builds an exact Core revision, starts a private
 loopback runtime, and drives the compiled TUI through POSIX PTYs on Linux/macOS
 and the pinned ConPTY helper on Windows:
 
+Clone Core and the TUI side by side, install Core's dependencies, and run the
+suite. It uses the sibling `service-lasso` checkout at its current commit:
+
 ```sh
-node scripts/run-local-e2e.mjs --core-dir /absolute/core-checkout \
-  --expected-core-revision <40-hex-core-sha> --suite all
+git clone https://github.com/service-lasso/service-lasso
+git clone https://github.com/service-lasso/service-lasso-tui
+(cd service-lasso && npm ci)
+cd service-lasso-tui && node scripts/run-local-e2e.mjs
 ```
+
+The Core clone must be fresh (clean, no build output) for each run. Pass
+`--core-dir`, `--expected-core-revision` or `--suite` to override the defaults.
 
 Use `--suite v2`, `forms`, `cancel`, `parity`, `fleet`, `admin` or `terminal` to
 run one journey group. See [the local E2E guide](docs/local-e2e.md) and

@@ -360,14 +360,14 @@ superseded navigation concepts, not additional shortcuts.
 | Level | Scope and handled navigation |
 |---|---|
 | L1 · views (NAV-1) | `←` / `→` and `1`–`6` switch Stack, Fleet, Activity, Catalog, Admin and Instances. `↑` / `↓` select rows; `Enter` opens the selected item at L2. |
-| L2 · item sections (NAV-2) | `←` / `→` and displayed section letters change sections within that item. Digits do not navigate. `Enter` opens a local L3 task. Existing operations remain reachable through local sections. |
+| L2 · item sections (NAV-2) | `←` / `→` and displayed section letters change sections within that item. Digits do not navigate. `↑` / `↓` select rows where the section has movable rows. `Enter` opens a local L3 task. Existing operations remain reachable through local sections. |
 | L3 · task (NAV-3) | Keys apply to the focused task input, inspection or confirmation. Arrows and digits never switch views or sections. `Esc` returns to L2, preserving its section and row; L2 `Esc` restores the L1 selection. |
 | All levels (NAV-4) | `?` opens help, `:` / `Ctrl+K` opens the palette, `q` quits and `Ctrl+C` interrupts. Use `Ctrl+V` quote or bracketed paste for literal reserved runes in task input. |
 | L1 · Instances only (NAV-6) | `Alt+C` cycles configured connection profiles, even without Core instance inventory. The new session starts at L1 Stack and retains durable operation custody rules. Other views and levels neither handle nor advertise this binding. |
 
 **Visible scope (NAV-5):** the breadcrumb names L1, L2 or L3 and the current
-path. L1 and L2 show exactly one tab strip for their current level; L3 shows
-no navigation tab strip. The footer advertises only keys handled in the current
+path. L1 shows root tabs; L2 replaces them with item-section tabs; L3 hides
+the navigation tab strip. The footer advertises only keys handled in the current
 context, including applicable task-specific controls.
 
 **Palette (NAV-4, SPEC-185 PAL-1–4):** results show destination breadcrumbs and

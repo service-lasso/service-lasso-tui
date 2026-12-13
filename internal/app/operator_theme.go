@@ -160,10 +160,7 @@ func rebuildOperatorThemeStyles(p operatorThemePalette) {
 	}
 	operatorFocusStyle = focus
 
-	tuiTitleStyle = operatorBandStyle.Bold(true)
 	tuiMetaStyle = operatorBaseStyle.Foreground(operatorMuted)
-	tuiSelectedStyle = operatorFocusStyle
-	tuiFooterStyle = operatorBandStyle
 	tuiErrorStyle = operatorBaseStyle.Bold(true).Foreground(operatorCoral)
 	tuiWarningStyle = operatorBaseStyle.Foreground(operatorAmber)
 

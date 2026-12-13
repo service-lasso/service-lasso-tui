@@ -1,0 +1,106 @@
+package app
+
+import (
+	"strings"
+
+	"github.com/charmbracelet/x/ansi"
+)
+
+type operatorShellLine struct {
+	text   string
+	footer bool
+	chrome string
+}
+
+// Run the established viewport algorithm on stable line identities so literal
+// inspection text can never impersonate an application-owned footer.
+func operatorShellViewport(lines []string, height, focus int, pinned []int, footerStart, tabLine int) []operatorShellLine {
+	tagged := make([]operatorShellLine, len(lines))
+	for i, line := range lines {
+		tagged[i] = operatorShellLine{text: line, footer: i >= footerStart}
+		switch i {
+		case 0:
+			tagged[i].chrome = "header"
+		case 2:
+			tagged[i].chrome = "title"
+		}
+		if i == tabLine {
+			tagged[i].chrome = "tabs"
+		}
+	}
+	return operatorViewport(tagged, height, focus, pinned)
+}
+
+// operatorShell composes application-owned chrome after safety selection. It
+// never borrows rows from warnings, drafts or focus. Dedicated dashboards and
+// managed terminal output retain their own renderers.
+func (m operatorModel) operatorShell(lines []operatorShellLine) string {
+	width := m.width
+	if width <= 0 || m.height <= 0 {
+		return ""
+	}
+	margin := 0
+	if width >= 80 {
+		margin = 2
+	}
+	inner := width - 2*margin
+	body := make([]operatorShellLine, 0, len(lines))
+	footers := make([]operatorShellLine, 0, 2)
+	for _, line := range lines {
+		if line.footer {
+			footers = append(footers, line)
+		} else {
+			body = append(body, line)
+		}
+	}
+	// Fill the canvas even for a single-row read. Footer movement is presentation
+	// only; omitted recovery lines in tiny safety-priority viewports stay omitted.
+	for len(body)+len(footers) < m.height {
+		body = append(body, operatorShellLine{})
+	}
+	body = append(body, footers...)
+	rendered := make([]string, len(body))
+	for i, item := range body {
+		line := item.text
+		style := operatorBaseStyle
+		text := ansi.Truncate(operatorText(line), inner, "")
+		switch {
+		case item.chrome == "header":
+			header := m
+			if m.navigationLevel() == 3 {
+				header.errorText = ""
+			}
+			text = header.operatorConnectionHeader(inner)
+		case item.chrome == "tabs":
+			text = m.operatorTabs(inner)
+			style = operatorBandStyle
+		case item.footer:
+			style = operatorBandStyle
+		case item.chrome == "title":
+			style = operatorBandStyle.Bold(true).Foreground(operatorTeal)
+		case strings.HasPrefix(line, "> "):
+			style = operatorFocusStyle
+		case strings.HasPrefix(line, "Error:"):
+			style = tuiErrorStyle
+		case strings.HasPrefix(line, "Retained warning:"), strings.HasPrefix(line, "Storage custody:"), strings.HasPrefix(line, "Original service refresh failed:"):
+			style = tuiWarningStyle
+		case strings.HasPrefix(line, "L1 "), strings.HasPrefix(line, "L2 "), strings.HasPrefix(line, "L3 "):
+			style = tuiMetaStyle
+		}
+		content := text
+		if tuiColorEnabled() || margin > 0 || m.height >= 4 {
+			content = padLine(text, inner)
+		}
+		content = operatorRender(style, content)
+		gutter := strings.Repeat(" ", margin)
+		rendered[i] = operatorRender(operatorCanvasStyle, gutter+content+gutter)
+	}
+	return strings.Join(rendered, "\n")
+}
+
+func (m operatorModel) operatorShellTitle() string {
+	if m.journey == "" {
+		return "Operator"
+	}
+	return operatorViewLabel(m.journey)
+}

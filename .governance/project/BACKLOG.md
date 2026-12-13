@@ -31,3 +31,5 @@ Parent tracker: #159.
 7. Keep the local Core E2E lanes (`docs/local-e2e.md`) green on Windows and macOS; follow Core operator/v2 additions as they ship.
 
 - #243 — active: SPEC-243 NAV-1..6, level-scoped keyboard navigation and regression proof.
+
+- #245 — active: documentation alignment of `docs/serviceadmin-parity-design.md` Section 6 and historical navigation illustrations with SPEC-243 NAV-1..6 and SPEC-185 PAL-1..4.

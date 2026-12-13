@@ -88,9 +88,28 @@ func (m operatorModel) navigationBreadcrumb() string {
 		}
 	}
 	if m.navigationLevel() == 3 {
-		text += " > Task"
+		text += " > " + m.navigationTaskLabel()
 	}
 	return operatorText(text)
+}
+
+// Config task labels follow the current draft, including local field/collection switches.
+func (m operatorModel) navigationTaskLabel() string {
+	if m.draft.Action == "config_patch" && !m.draft.Sent && !m.draft.Retired {
+		if m.draft.Preview != nil {
+			return "Review configuration changes"
+		}
+		if m.draft.Dirty {
+			if m.draft.Catalog != nil {
+				return "Collection editor: " + m.draft.Selector
+			}
+			if m.draft.Selector != "" {
+				return "Field editor: " + m.draft.Selector
+			}
+			return "Configuration editor"
+		}
+	}
+	return "Task"
 }
 func (m *operatorModel) navigationGo(journey string, root bool) tea.Cmd {
 	m.rememberJourneyPosition()
@@ -298,6 +317,9 @@ func (m operatorModel) navigationFooter() string {
 	}
 	if m.navigationLevel() == 3 {
 		local = "Enter continue · Esc back · Ctrl+V quote"
+		if m.draft.Action == "config_patch" && m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired {
+			local = "Enter review all changes · ←/→ cursor · Backspace delete · Esc back"
+		}
 		if m.navigationRetainedStatus() {
 			local = "Esc back · r status"
 		}

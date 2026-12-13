@@ -26,3 +26,5 @@ role considers normal merge into develop.
 NAV-6: Preserve configured-profile cycling as an Instances-local L1 Alt+C binding. It starts the new session at L1 Stack, retains durable custody rules, and is neither advertised nor handled at other views/levels. It works without Core instance inventory.
 
 NAV-4 input robustness: only the active typed queue-defer RFC3339 field and the required Core-provided queue-plan confirmation field ignore ConPTY synthetic NUL events before quote-arm consumption. NUL-only events retain the arm; NUL-prefixed printable batches retain their printable data and global/quoted interpretation. Pasted input and all other fields, including explicitly quoted payload C0 data, remain unchanged.
+
+Issue #249 refines NAV-3/NAV-5: Config L3 names the active field or collection editor by its declared selector, and identifies configuration preview separately. The editable Config screen advertises Enter review all changes exactly once in its footer; existing stage/next-field/collection, global keys and Escape behavior remain unchanged.

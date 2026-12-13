@@ -633,7 +633,7 @@ func (m operatorModel) View() string {
 		lines = append(lines, "More rows: n. Current view is incomplete.")
 	}
 	if m.draft.Action == "config_patch" && m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent {
-		lines = append(lines, fmt.Sprintf("Staged configuration changes: %d", len(m.draft.ConfigOperations)), "Alt+Enter stage field  Alt+f next field  Alt+k add collection entry  Enter review all changes")
+		lines = append(lines, fmt.Sprintf("Staged configuration changes: %d", len(m.draft.ConfigOperations)), "Alt+Enter stage field  Alt+f next field  Alt+k add collection entry")
 		for _, operation := range m.draft.ConfigOperations {
 			lines = append(lines, operation.Op+" "+operation.Selector)
 		}

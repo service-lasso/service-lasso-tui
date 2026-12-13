@@ -33,3 +33,5 @@ Parent tracker: #159.
 - #243 — active: SPEC-243 NAV-1..6, level-scoped keyboard navigation and regression proof.
 
 - #245 — active: documentation alignment of `docs/serviceadmin-parity-design.md` Section 6 and historical navigation illustrations with SPEC-243 NAV-1..6 and SPEC-185 PAL-1..4.
+
+- #247 — current rendered L1/L2/L3 mockups in `docs/serviceadmin-parity-design.md` Sections 3–4; SPEC-243 NAV-1..5, fixture renderer and return-navigation proof.

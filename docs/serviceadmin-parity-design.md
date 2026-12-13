@@ -150,9 +150,9 @@ keys followed by the global footer. There is no sidebar in these current frames.
 These plain-text frames were captured from `operatorModel.View` on develop
 `7d1dbf94bb7788508134f1ab85a284208380bd1e` for #247, with ANSI styling stripped
 and trailing spaces removed. They use `stackFixture` / `serviceDetailsModel`
-fixture inputs, not a live Core or evidence of runtime operations. `demo-api`
+fixture inputs. The examples use synthetic fixture data. `demo-api`
 and `demo-web` are synthetic services. Unknown/unavailable values are retained
-exactly; they do not imply successful health checks or operations.
+exactly.
 
 The same-service path is: select `demo-web` at L1 → `Enter` → L2 Overview → `B` → L2 Dependencies → `↓` →
 `Enter` → L3 read inspection. A successful detail fixture response is admitted
@@ -206,7 +206,7 @@ local and global footers.
 
 ### 4.2 L2 · Stack > demo-web > Dependencies
 
-The item section strip replaces the root tabs. Dependencies is active and its `demo-api` row is selected; the footer
+The item section strip replaces the root tabs. Dependencies is active and its `demo-api` row is selected. The footer
 advertises section navigation and the local read task.
 
 ```text
@@ -250,9 +250,8 @@ advertises section navigation and the local read task.
 
 This is the actual read-inspection output after `Enter` on the selected
 dependency row. It shows no tabs and only `Esc back` locally, followed by the same global keys.
-The renderer emits four lines for this task; the remaining terminal area is
-blank and is omitted here. This is a read task, with no action preview or
-execution.
+The renderer emits four lines for this task. The remaining terminal area is
+blank and is omitted here. L3 shows the inspection, breadcrumb, and footers.
 
 ```text
 L3 · Stack > demo-web > Dependencies > Task
@@ -261,10 +260,75 @@ Esc back
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C
 ```
 
-Historical sidebar/log-dock, command-palette, confirmation, offline and managed
-terminal concepts from earlier revisions are not current screen captures. See
-Section 6 and the README for implemented controls, and the parity matrix for
-delivery status.
+### 4.4 Earlier design concepts
+
+<details>
+<summary>Historical logs, palette, confirmation, offline and terminal proposals</summary>
+
+These earlier design concepts preserve the original parity proposals. Section 6
+and the README describe implemented controls. The parity matrix records delivery
+status.
+
+#### Historical 4.4 Logs (full screen or dock)
+```
+│ Logs  @secretsbroker   type: [stdout] stderr access error   ● following       lines 18,204           │
+│ 09:51:58  INFO  listening on 127.0.0.1:17890                                                         │
+│ 09:52:03  WARN  provider vault slow (1200 ms)                                                        │
+│ 09:52:08  ERROR provider vault unreachable, retrying in 5s                                           │
+│ 09:52:13  INFO  provider vault reconnected                                                           │
+│ ▌                                                                                                    │
+│ ─────────────────────────────────────────────────────────────────────────────────────────────────────│
+│ f follow  t type  / search  n/N next/prev  PgUp older  w wrap  > send stdin  e export  esc back      │
+```
+
+#### Historical 4.5 Command palette (Ctrl+K or :)
+```
+                ┌ > stack█ ───────────────────────────────────────────┐
+                │ READ DESTINATIONS                                   │
+                │ ▸ L1 · Stack                                        │
+                │   L2 · Stack > @secretsbroker > Overview             │
+                │ ↑/↓ select · Enter open · Esc cancel                 │
+                └─────────────────────────────────────────────────────┘
+```
+
+#### Historical 4.6 Confirm dialog
+```
+                ┌ Stop all services? ─────────────────────────────────┐
+                │ POST /api/runtime/actions/stopAll                   │
+                │ 9 running services will be stopped in dependency    │
+                │ order. @serviceadmin will go offline.               │
+                │                                                     │
+                │            [ y ] Stop all      [ N ] Cancel         │
+                └─────────────────────────────────────────────────────┘
+```
+
+#### Historical 4.7 Offline / not running
+```
+┌ Lasso ───────────────────────────────────────────────────────────────── ○ offline ┐
+│                                                                                   │
+│   Service Lasso runtime is not reachable.                                         │
+│                                                                                   │
+│   Tried:  --api flag                         not set                              │
+│           SERVICE_LASSO_API_BASE_URL         not set                              │
+│           .service-lasso/runtime-instance.json  stale (heartbeat 14m ago)         │
+│           http://127.0.0.1:17883/api/health  connection refused                   │
+│           http://127.0.0.1:18080/api/health  connection refused                   │
+│                                                                                   │
+│   Retrying in 4s …                                                                │
+│                                                                                   │
+│   [r] retry now   [s] start runtime (service-lasso start)   [u] enter URL  [q] quit│
+└───────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Historical 4.8 Managed terminal attachment
+```
+┌ @worker · Read-only · F2 Request input ──────────────────────── Ctrl+] detach ┐
+│ <the service's own TUI or shell, rendered byte-for-byte>                       │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+
+</details>
 
 ---
 

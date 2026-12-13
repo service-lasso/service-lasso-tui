@@ -149,15 +149,14 @@ keys followed by the global footer. There is no sidebar in these current frames.
 
 These plain-text frames were captured from `operatorModel.View` on develop
 `7d1dbf94bb7788508134f1ab85a284208380bd1e` for #247, with ANSI styling stripped
-and trailing spaces removed. They use `stackFixture` / `serviceDetailsModel`
-fixture inputs. The examples use synthetic fixture data. `demo-api`
-and `demo-web` are synthetic services. Unknown/unavailable values are retained
-exactly.
+and trailing spaces removed. The examples use synthetic `demo-api` and
+`demo-web` data from `stackFixture` / `serviceDetailsModel`.
+Unknown/unavailable values are retained exactly.
 
 The same-service path is: select `demo-web` at L1 → `Enter` → L2 Overview → `B` → L2 Dependencies → `↓` →
 `Enter` → L3 read inspection. A successful detail fixture response is admitted
 between the first and second frames, including a synthetic runtime dependency
-on `demo-api`. `Esc` from L3 returns to that Dependencies row;
+on `demo-api`. `Esc` from L3 returns to that Dependencies row.
 `Esc` again returns to the same selected Stack row. The capture probe checked
 both returns. Brackets mark the active tab, while `>` marks the selected row.
 At 120 columns the L2 strip ends in the renderer's `…` overflow indicator.
@@ -251,7 +250,7 @@ advertises section navigation and the local read task.
 This is the actual read-inspection output after `Enter` on the selected
 dependency row. It shows no tabs and only `Esc back` locally, followed by the same global keys.
 The renderer emits four lines for this task. The remaining terminal area is
-blank and is omitted here. L3 shows the inspection, breadcrumb, and footers.
+blank and is omitted here.
 
 ```text
 L3 · Stack > demo-web > Dependencies > Task

@@ -140,7 +140,7 @@ The screen map and polling guidance remain design references. The historical lay
 
 ## 3. Layout
 
-**Historical illustration:** this sidebar/log-dock concept predates scoped navigation (#244). Section 6 governs the current breadcrumb, single current-level tab strip and footer; this is not a current navigation layout or keymap.
+**Historical illustration:** this sidebar/log-dock concept predates scoped navigation (#244). Section 6 documents the current breadcrumb, level tabs and footer. This illustration preserves the earlier layout concept.
 
 ```
 ┌─ Lasso TUI ────────────────────────────────────────────────────────────────────────────────────┐
@@ -355,32 +355,31 @@ The current contract is [SPEC-243 NAV-1–6](../.governance/specs/SPEC-243-level
 merged in #244. It refines [SPEC-001](../.governance/specs/SPEC-001-keyboard-runtime-tui.md)
 and [SPEC-185](../.governance/specs/SPEC-185-command-palette.md). The historical
 sidebar, global `g` sequences, focus-cycle keys and numbered detail tabs are
-superseded navigation concepts, not additional shortcuts.
+superseded navigation concepts. The current bindings are listed below.
 
 | Level | Scope and handled navigation |
 |---|---|
-| L1 · views (NAV-1) | `←` / `→` and `1`–`6` switch Stack, Fleet, Activity, Catalog, Admin and Instances. `↑` / `↓` select rows; `Enter` opens the selected item at L2. |
+| L1 · views (NAV-1) | `←` / `→` and `1`–`6` switch Stack, Fleet, Activity, Catalog, Admin and Instances. `↑` / `↓` select rows. `Enter` opens the selected item at L2. |
 | L2 · item sections (NAV-2) | `←` / `→` and displayed section letters change sections within that item. Digits do not navigate. `↑` / `↓` select rows where the section has movable rows. `Enter` opens a local L3 task. Existing operations remain reachable through local sections. |
-| L3 · task (NAV-3) | Keys apply to the focused task input, inspection or confirmation. Arrows and digits never switch views or sections. `Esc` returns to L2, preserving its section and row; L2 `Esc` restores the L1 selection. |
+| L3 · task (NAV-3) | Keys apply to the focused task input, inspection or confirmation. Arrows and digits never switch views or sections. `Esc` returns to L2, preserving its section and row. L2 `Esc` restores the L1 selection. |
 | All levels (NAV-4) | `?` opens help, `:` / `Ctrl+K` opens the palette, `q` quits and `Ctrl+C` interrupts. Use `Ctrl+V` quote or bracketed paste for literal reserved runes in task input. |
 | L1 · Instances only (NAV-6) | `Alt+C` cycles configured connection profiles, even without Core instance inventory. The new session starts at L1 Stack and retains durable operation custody rules. Other views and levels neither handle nor advertise this binding. |
 
 **Visible scope (NAV-5):** the breadcrumb names L1, L2 or L3 and the current
-path. L1 shows root tabs; L2 replaces them with item-section tabs; L3 hides
+path. L1 shows root tabs. L2 replaces them with item-section tabs. L3 hides
 the navigation tab strip. The footer advertises only keys handled in the current
 context, including applicable task-specific controls.
 
 **Palette (NAV-4, SPEC-185 PAL-1–4):** results show destination breadcrumbs and
 provide the only cross-level jump. They contain read navigation destinations,
 including observed service IDs. Selecting a result never creates an action
-draft, preview or execution request. Opening an action-related read destination
-does not authorize its operation: local availability, preview, confirmation and
-readback still apply. `Esc` cancels the palette without changing the current view.
+draft, preview or execution request. Action-related destinations continue through local availability, preview,
+confirmation and readback. `Esc` cancels the palette without changing the current view.
 
 For current per-section operation and terminal controls, see the
 [README level-scoped keyboard navigation](../README.md#level-scoped-keyboard-navigation).
 The broader log-dock, direct-action and theme shortcuts illustrated in Sections
-3–4 are historical proposals, not part of this current keymap.
+3–4 preserve historical proposals. Section 6 documents the current keymap.
 
 ---
 

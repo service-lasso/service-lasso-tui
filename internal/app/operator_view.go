@@ -13,12 +13,9 @@ import (
 )
 
 var (
-	tuiTitleStyle    = operatorBandStyle.Bold(true)
-	tuiMetaStyle     = operatorBaseStyle.Foreground(operatorMuted)
-	tuiSelectedStyle = operatorFocusStyle
-	tuiFooterStyle   = operatorBandStyle
-	tuiErrorStyle    = operatorBaseStyle.Bold(true).Foreground(operatorCoral)
-	tuiWarningStyle  = operatorBaseStyle.Foreground(operatorAmber)
+	tuiMetaStyle    = operatorBaseStyle.Foreground(operatorMuted)
+	tuiErrorStyle   = operatorBaseStyle.Bold(true).Foreground(operatorCoral)
+	tuiWarningStyle = operatorBaseStyle.Foreground(operatorAmber)
 )
 
 // tuiColorForced lets tests exercise styling without a real terminal. It is
@@ -33,31 +30,6 @@ func tuiColorEnabled() bool {
 		return *tuiColorForced
 	}
 	return isatty.IsTerminal(os.Stdout.Fd()) || isatty.IsCygwinTerminal(os.Stdout.Fd())
-}
-func tuiStyledLines(lines []string, width int) []string {
-	if !tuiColorEnabled() {
-		return lines
-	}
-	styled := make([]string, len(lines))
-	for i, line := range lines {
-		switch {
-		case i == 0:
-			styled[i] = tuiTitleStyle.Render(padLine(" SL  "+line, width))
-		case i == 1:
-			styled[i] = tuiMetaStyle.Render(padLine(line, width))
-		case strings.HasPrefix(line, "> "):
-			styled[i] = tuiSelectedStyle.Render(padLine(line, width))
-		case strings.HasPrefix(line, "Error:"):
-			styled[i] = tuiErrorStyle.Render(padLine(line, width))
-		case strings.HasPrefix(line, "Retained warning:"), strings.HasPrefix(line, "Storage custody:"), strings.HasPrefix(line, "Original service refresh failed:"):
-			styled[i] = tuiWarningStyle.Render(padLine(line, width))
-		case strings.HasPrefix(line, "←/→"):
-			styled[i] = tuiFooterStyle.Width(width).Render(line)
-		default:
-			styled[i] = operatorBaseStyle.Render(padLine(line, width))
-		}
-	}
-	return styled
 }
 
 // Only application-owned layout inserts control bytes. File/log/payload text
@@ -412,16 +384,18 @@ func (m operatorModel) View() string {
 		if width < 1 {
 			width = 80
 		}
+		if width >= 80 {
+			width -= 4
+		}
 		body := strings.Split(ansi.Wordwrap(operatorText(m.navigationInspection), width, ""), "\n")
-		if m.height > 4 && len(body) > m.height-4 {
-			body = body[:m.height-4]
+		if m.height > 5 && len(body) > m.height-5 {
+			body = body[:m.height-5]
 		}
-		lines := append([]string{m.navigationBreadcrumb()}, body...)
+		lines := append([]string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb(), m.operatorShellTitle() + "  ·  Focus: Rows"}, body...)
+		footerStart := len(lines)
 		lines = append(lines, m.navigationFooter(), operatorGlobalFooter)
-		for i := range lines {
-			lines[i] = padLine(operatorText(lines[i]), width)
-		}
-		return strings.Join(lines, "\n")
+		visible := operatorShellViewport(lines, m.height, 3, []int{0, 1, 2, len(lines) - 2, len(lines) - 1}, footerStart, -1)
+		return m.operatorShell(visible)
 	}
 	if m.pinnedRelease != nil {
 		return m.pinnedReleaseView()
@@ -444,6 +418,9 @@ func (m operatorModel) View() string {
 	retainedLine := -1
 	lines := []string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb() + "  " + m.filter()}
 	focus := "Rows"
+	if m.navigationLevel() == 3 {
+		focus = "Editor"
+	}
 	if m.focus == 0 {
 		focus = "Views"
 	}
@@ -452,7 +429,12 @@ func (m operatorModel) View() string {
 		tabWidth -= 4
 	}
 	navText := ansi.Strip(m.operatorTabs(tabWidth))
-	lines = append(lines, "Focus: "+focus, navText)
+	tabLine := -1
+	lines = append(lines, m.operatorShellTitle()+"  ·  Focus: "+focus)
+	if m.navigationLevel() != 3 {
+		tabLine = len(lines)
+		lines = append(lines, navText)
+	}
 	if m.journey == "overview" {
 		mode := "all"
 		if m.favoritesOnly {
@@ -619,6 +601,9 @@ func (m operatorModel) View() string {
 	if m.navigationLevel() == 2 && m.navigationItem != "" {
 		rows = []string{m.navigationItem}
 	}
+	if len(rows) == 0 && !m.loading && m.errorText == "" && m.pageSelectionCurrent() && !m.navigationTask() && m.operation == nil {
+		lines = append(lines, "No rows to display.")
+	}
 	for i := 0; i < len(rows); i++ {
 		prefix := "  "
 		if i == m.row || m.navigationLevel() == 2 && m.navigationItem != "" && i == 0 {
@@ -682,31 +667,13 @@ func (m operatorModel) View() string {
 	} else if m.declaredInspectionAction() != nil {
 		lines = append(lines, "Alt+PgUp/PgDn inspect declared schema and reference labels (read-only)")
 	}
+	footerStart := len(lines)
 	footer := m.navigationFooter()
 	if m.cancelReviewID != "" {
 		lines = append(lines, "Cancel operation?  y confirm · Esc dismiss")
 	} else {
 		lines = append(lines, footer, operatorGlobalFooter)
 	}
-	lines = operatorViewport(lines, m.height, focusLine, []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 2, len(lines) - 1})
-	contentWidth := m.width
-	margin := 0
-	if m.width >= 80 {
-		margin = 2
-		contentWidth -= 2 * margin
-	}
-	for i, line := range lines {
-		if line == navText {
-			lines[i] = operatorRender(operatorBandStyle, m.operatorTabs(contentWidth))
-		} else {
-			lines[i] = ansi.Truncate(operatorText(line), contentWidth, "")
-		}
-	}
-	lines = tuiStyledLines(lines, contentWidth)
-	if margin > 0 {
-		for i, line := range lines {
-			lines[i] = operatorRender(operatorCanvasStyle, strings.Repeat(" ", margin)+padLine(line, contentWidth)+strings.Repeat(" ", margin))
-		}
-	}
-	return strings.Join(lines, "\n")
+	visible := operatorShellViewport(lines, m.height, focusLine, []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 2, len(lines) - 1}, footerStart, tabLine)
+	return m.operatorShell(visible)
 }

@@ -235,3 +235,15 @@ Existing drafts, search editor, operations, custody and safety messages retain
 the full fallback renderer and keyboard semantics. Verify cell bounds, selected
 identity, long/Unicode/control text, failure/expiry/empty/truncation and actual
 attached PTY display from a real supported default-stack daemon's logs.
+
+Issue #250 shared operator shell (SHELL-1..4): ordinary operator reads, forms,
+previews and retained outcomes use a full viewport canvas, branded connection
+header, explicit screen heading, themed content surface and bottom-anchored
+scoped/global keyboard footer. Stack, Details, Logs and managed terminal retain
+their dedicated renderers and output ownership. Read state remains sourced from
+existing admission, loading, failure and snapshot messages; no empty state is
+promoted to successful data. Small viewports retain custody/editor/selection
+priority and cell bounds. Shell framing must not consume the authoritative
+warning, confirmation or result budget. Verify loaded Fleet and representative
+ordinary reads, missing/failed reads, selected overflow, themes and monochrome
+through the actual View entry point including ANSI output.

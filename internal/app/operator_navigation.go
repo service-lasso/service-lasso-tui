@@ -318,7 +318,7 @@ func (m operatorModel) navigationFooter() string {
 	if m.navigationLevel() == 3 {
 		local = "Enter continue · Esc back · Ctrl+V quote"
 		if m.draft.Action == "config_patch" && m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired {
-			local = "Enter review all changes · ←/→ cursor · Backspace delete · Esc back"
+			local = "Enter review all changes · Esc back · ←/→ cursor · Backspace"
 		}
 		if m.navigationRetainedStatus() {
 			local = "Esc back · r status"

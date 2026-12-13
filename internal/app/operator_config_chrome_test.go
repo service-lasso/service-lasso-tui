@@ -33,6 +33,10 @@ func TestConfig249EditorChromeTracksActualLocalSelection(t *testing.T) {
 	if strings.Count(view, "Enter review all changes") != 1 || strings.Contains(view, "Enter continue") || strings.Contains(m.navigationFooter(), "quote") {
 		t.Fatalf("conflicting Config Enter hint: %s", view)
 	}
+	m.width = 60
+	if !strings.Contains(m.View(), "Esc back") {
+		t.Fatal("minimum-width Config editor hides Escape recovery")
+	}
 	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("f"), Alt: true})
 	if !strings.Contains(m.navigationBreadcrumb(), "Field editor: autostart") {
 		t.Fatalf("next field not named: %s", m.navigationBreadcrumb())

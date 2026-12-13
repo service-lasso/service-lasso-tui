@@ -136,9 +136,11 @@ Rejected alternatives:
 - **Rust + Ratatui**: fastest, but a third language and no reuse of current terminal ownership code.
 - **TS + OpenTUI**: least mature Windows path and not aligned with this repository.
 
-The screen map, layout, keymap, and polling rules are renderer-neutral and remain the target.
+The screen map and polling guidance remain design references. The historical layout and mockups below are subject to the current navigation contract in Section 6.
 
 ## 3. Layout
+
+**Historical illustration:** this sidebar/log-dock concept predates scoped navigation (#244). Section 6 documents the current breadcrumb, level tabs and footer. This illustration preserves the earlier layout concept.
 
 ```
 ┌─ Lasso TUI ────────────────────────────────────────────────────────────────────────────────────┐
@@ -161,6 +163,8 @@ The screen map, layout, keymap, and polling rules are renderer-neutral and remai
 ---
 
 ## 4. Mockups (120×34)
+**Historical illustrations:** these parity concepts are not current terminal screenshots or delivery evidence. Sidebar navigation, action shortcuts, log controls and offline actions shown here are proposals unless verified by the current README and parity matrix. Section 6 supersedes their navigation cues.
+
 Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all numbers, are illustrative.
 
 ### 4.1 Dashboard
@@ -207,7 +211,8 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
 ### 4.3 Service detail (Overview tab)
 ```
 │ @secretsbroker  ▲ degraded · warning                                       ← esc back               │
-│ 1 Overview  2 Dependencies  3 Endpoints  4 Variables  5 Config  6 Logs  7 Terminal  8 Setup  9 Access 0 Secrets │
+│ L2 · Stack > @secretsbroker > Overview                                                             │
+│ [o Overview] B Dependencies  t Terminal  a Actions  l Logs  c Config  …   ←/→ sections             │
 │ ┌ Run status ──────────────────────┐ ┌ Isolation ────────────────────┐ ┌ Updates ─────────────────┐ │
 │ │ state     running                │ │ mode     direct               │ │ installed 1.0.0-rc.1     │ │
 │ │ health    warning                │ │ require  none                 │ │ available 1.0.0-rc.2     │ │
@@ -238,15 +243,11 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
 
 ### 4.5 Command palette (Ctrl+K or :)
 ```
-                ┌ > rest█ ────────────────────────────────────────────┐
-                │ SERVICES                                            │
-                │ ▸ @restapi                         open details     │
-                │ ACTIONS                                             │
-                │   Restart @secretsbroker           r                │
-                │ NAVIGATE                                            │
-                │   Runtime                          g u              │
-                │ THEME                                               │
-                │   Dark · Light · System                             │
+                ┌ > stack█ ───────────────────────────────────────────┐
+                │ READ DESTINATIONS                                   │
+                │ ▸ L1 · Stack                                        │
+                │   L2 · Stack > @secretsbroker > Overview             │
+                │ ↑/↓ select · Enter open · Esc cancel                 │
                 └─────────────────────────────────────────────────────┘
 ```
 
@@ -350,37 +351,35 @@ substituted with client-side state.
 
 ## 6. Keybindings
 
-**Global**
-| Key | Action |
-|---|---|
-| `Ctrl+K` or `:` | Command palette (services, actions, screens, theme) |
-| `g` then `d s p o l u m i v n y` | Go to Dashboard, Services, dePendencies, rOutes, Logs, rUntime, Mcp, Installed, Variables, Network, securitY |
-| `g` then `b t a` | inBox, Telemetry, Audit |
-| `Tab` / `Shift+Tab` | Cycle focus: sidebar → main → log dock |
-| `/` | Filter current list |
-| `` ` `` | Toggle log dock |
-| `Ctrl+R` | Refresh now |
-| `?` | Help overlay for the current screen |
-| `Esc` / `q` | Back; `q` on root quits; `Ctrl+C` always quits |
+The current contract is [SPEC-243 NAV-1–6](../.governance/specs/SPEC-243-level-navigation.md),
+merged in #244. It refines [SPEC-001](../.governance/specs/SPEC-001-keyboard-runtime-tui.md)
+and [SPEC-185](../.governance/specs/SPEC-185-command-palette.md). The historical
+sidebar, global `g` sequences, focus-cycle keys and numbered detail tabs are
+superseded navigation concepts. The current bindings are listed below.
 
-**Lists and service detail**
-| Key | Action |
+| Level | Scope and handled navigation |
 |---|---|
-| `↑↓` / `j k`, `PgUp PgDn`, `g g` / `G` | Move |
-| `Enter` | Open |
-| `s` / `S` | Start / Stop (stop confirms) |
-| `r` / `L` | Restart / Reload (confirm) |
-| `i` / `c` | Install / Config action |
-| `f` | Toggle favourite |
-| `o` / `y` | Open URL in browser / copy URL |
-| `1`–`0` or `Alt+1`–`Alt+0` | Detail tabs (Admin uses Ctrl+1..0, which most terminals don't deliver) |
-| `A` / `Z` / `Shift+L` | Start all / Stop all / Reload runtime |
-| `Shift+R` | Selected service recovery |
+| L1 · views (NAV-1) | `←` / `→` and `1`–`6` switch Stack, Fleet, Activity, Catalog, Admin and Instances. `↑` / `↓` select rows. `Enter` opens the selected item at L2. |
+| L2 · item sections (NAV-2) | `←` / `→` and displayed section letters change sections within that item. Digits do not navigate. `↑` / `↓` select rows where the section has movable rows. `Enter` opens a local L3 task. Existing operations remain reachable through local sections. |
+| L3 · task (NAV-3) | Keys apply to the focused task input, inspection or confirmation. Arrows and digits never switch views or sections. `Esc` returns to L2, preserving its section and row. L2 `Esc` restores the L1 selection. |
+| All levels (NAV-4) | `?` opens help, `:` / `Ctrl+K` opens the palette, `q` quits and `Ctrl+C` interrupts. Use `Ctrl+V` quote or bracketed paste for literal reserved runes in task input. |
+| L1 · Instances only (NAV-6) | `Alt+C` cycles configured connection profiles, even without Core instance inventory. The new session starts at L1 Stack and retains durable operation custody rules. Other views and levels neither handle nor advertise this binding. |
 
-**Logs**: `f` follow, `t` type, `/` search, `n N` next/prev, `PgUp` older, `w` wrap, `>` send stdin line, `e` export to file.
-**Terminal**: `t` in Service Details opens the read-only viewer. `F2` requests
-input, Enter confirms, and `F2` disables input and process resize again.
-`Ctrl+]` detaches independently of the service process.
+**Visible scope (NAV-5):** the breadcrumb names L1, L2 or L3 and the current
+path. L1 shows root tabs. L2 replaces them with item-section tabs. L3 hides
+the navigation tab strip. The footer advertises only keys handled in the current
+context, including applicable task-specific controls.
+
+**Palette (NAV-4, SPEC-185 PAL-1–4):** results show destination breadcrumbs and
+provide the only cross-level jump. They contain read navigation destinations,
+including observed service IDs. Selecting a result never creates an action
+draft, preview or execution request. Action-related destinations continue through local availability, preview,
+confirmation and readback. `Esc` cancels the palette without changing the current view.
+
+For current per-section operation and terminal controls, see the
+[README level-scoped keyboard navigation](../README.md#level-scoped-keyboard-navigation).
+The broader log-dock, direct-action and theme shortcuts illustrated in Sections
+3–4 preserve historical proposals. Section 6 documents the current keymap.
 
 ---
 

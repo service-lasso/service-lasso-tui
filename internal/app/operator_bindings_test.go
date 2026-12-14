@@ -317,7 +317,7 @@ func TestScopedBindings259DraftAdmissionSharedWithReducer(t *testing.T) {
 				m.acceptPageSelection(m.ticket())
 			}
 			expected := kind == "ready"
-			if m.canStartDraft() != expected || strings.Contains(m.navigationFooter(), "e edit") != expected {
+			if m.canStartDraft() != expected || strings.Contains(m.navigationFooter(), "e edit") != expected || strings.Contains(m.navigationFooter(), "Enter task") != expected {
 				t.Fatal("draft admission and footer disagree")
 			}
 			updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'e'}})

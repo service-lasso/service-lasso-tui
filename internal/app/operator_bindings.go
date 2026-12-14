@@ -37,7 +37,7 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 			add("↑/↓ inspect", "up", "down")
 			add("Alt+PgUp/PgDn inspect", "alt+pgup", "alt+pgdown")
 			add("Alt+Home back", "alt+home")
-			add("r refresh", "r")
+			add("", "r")
 		case m.journey == "config" && m.configHistory.Diff != nil && m.configHistory.Restore == nil:
 			if !m.loading {
 				add("r Restore", "r")
@@ -137,7 +137,7 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 		if level == 1 || m.navigationItem == "" {
 			add("↑/↓ rows", "up", "down", "j", "k", "home", "end", "pgup", "pgdown")
 		}
-		if !m.loading && m.pageSelectionCurrent() && !m.formReadFailed() && m.row >= 0 && m.row < m.rowCount() {
+		if m.localEnterAvailable() {
 			if level == 1 {
 				add("Enter open", "enter")
 			} else {
@@ -213,6 +213,27 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 	}
 	return bindings
 }
+
+// L1 descent and read-only L2 inspection need a current row. Editing routes
+// use the same admission predicate as beginEdit, rather than promising a task
+// for an unavailable or read-only selected action.
+func (m operatorModel) localEnterAvailable() bool {
+	if m.loading || !m.pageSelectionCurrent() || m.formReadFailed() || m.row < 0 || m.row >= m.rowCount() {
+		return false
+	}
+	if m.navigationLevel() != 2 {
+		return true
+	}
+	if m.journey == "config" && m.configTab == 1 {
+		return m.configHistoryBackup() != nil
+	}
+	switch m.journey {
+	case "fleet", "recovery", "lifecycle", "config", "setup", "declared_actions", "updates", "metadata", "removal", "inbox", "queue":
+		return m.canStartDraft() || m.pinnedReleaseRow()
+	}
+	return true
+}
+
 func (m operatorModel) bindingAllowed(key string) bool {
 	for _, binding := range m.scopedBindings() {
 		for _, candidate := range binding.Keys {

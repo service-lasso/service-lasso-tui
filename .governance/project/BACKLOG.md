@@ -41,3 +41,5 @@ Parent tracker: #159.
 - #249 — active: Config L3 field/collection breadcrumb and single truthful Enter hint; SPEC-243 NAV-3/NAV-5.
 
 - #254 (parent #253 Phase 0 B1): focused task input and guarded unsent-draft quit → SPEC-254 INPUT-1..3; source reducer proofs, no release authority.
+
+- #257 (parent #253 Phase 0 B2): guarded service Reload and L1 Fleet A/Z adjacent action route → SPEC-257 SHORT-1..3.

@@ -187,6 +187,37 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 		}
 		return nil, false
 	}
+	if k == "L" && level == 2 && m.service != "" {
+		if m.loading || !m.pageSelectionCurrent() || m.formReadFailed() || m.mutationBlocked() {
+			return nil, true
+		}
+		origin := operatorNavigationFrame{m.journey, m.service, m.row, m.scroll, m.detailTab, m.configTab}
+		cmd := m.openServiceAction("lifecycle")
+		m.reloadShortcutOrigin = &origin
+		m.pendingLifecycleAction = "service_reload"
+		return cmd, true
+	}
+	if (k == "A" || k == "Z") && level == 1 && m.journey == "fleet" {
+		if m.loading || !m.pageSelectionCurrent() || m.formReadFailed() || m.mutationBlocked() {
+			return nil, true
+		}
+		action := api.OperatorStartAll
+		if k == "Z" {
+			action = api.OperatorStopAll
+		}
+		for index, binding := range m.fleetBindings() {
+			if binding.ActionID == action {
+				m.navigationEnter()
+				m.row, m.scroll = index, index
+				m.navigationItemID = m.navigationSelectedIdentity()
+				m.navigationItem = fleetActionLabel(action, false)
+				m.fleetShortcutAction = action
+				return nil, true
+			}
+		}
+		m.warning = "Runtime action unavailable in current Core response."
+		return nil, true
+	}
 	if k == "alt+c" && level == 1 && m.journey == "instances" {
 		return m.cycleConfiguredProfile(), true
 	}
@@ -197,6 +228,9 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, true
 	} // Row selection is always focused.
 	if k == "esc" {
+		if m.reloadShortcutOrigin != nil {
+			return m.restoreReloadShortcut(), true
+		}
 		if level == 2 {
 			return m.navigationBack(), true
 		}
@@ -238,7 +272,7 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 	}
 	// These former shortcuts crossed item/view boundaries. Their destinations
 	// remain available in the palette; L2 service letters are handled above.
-	if k == "g" || k == "alt+c" || k == "A" || k == "Z" || k == "R" || k == "a" || k == "L" || k == "d" || k == "l" {
+	if k == "g" || k == "alt+c" || k == "R" || k == "a" || k == "d" || k == "l" {
 		return nil, true
 	}
 	if level == 2 && m.navigationItem != "" && (k == "up" || k == "down" || k == "j" || k == "k" || k == "home" || k == "end" || k == "pgup" || k == "pgdown") {
@@ -257,6 +291,13 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 			return nil, true
 		}
 		if !m.pageSelectionCurrent() || m.formReadFailed() || m.loading {
+			return nil, true
+		}
+		if m.journey == "fleet" && m.fleetShortcutAction != "" {
+			m.beginEdit()
+			if m.draft.Dirty && api.OperatorFleetAction(m.draft.Action) {
+				return m.previewDraft(), true
+			}
 			return nil, true
 		}
 		if m.journey == "detail" && m.detailTab == 3 {
@@ -309,6 +350,9 @@ func (m operatorModel) navigationFooter() string {
 	if m.navigationLevel() == 1 && m.journey == "instances" {
 		local += " · Alt+C profile"
 	}
+	if m.navigationLevel() == 1 && m.journey == "fleet" {
+		local += " · A Start all · Z Stop all"
+	}
 	if m.navigationLevel() == 2 {
 		local = "←/→/letters sections · Enter task · Esc back · r refresh"
 		if m.navigationItem == "" {
@@ -328,6 +372,9 @@ func (m operatorModel) navigationFooter() string {
 		}
 	}
 	if m.navigationLevel() == 2 {
+		if m.service != "" {
+			local += " · L Reload"
+		}
 		if m.journey == "detail" {
 			local += " · t Terminal"
 		}
@@ -476,4 +523,19 @@ func (m *operatorModel) navigationEscapeOwnedTask() bool {
 
 func (m operatorModel) navigationRetainedStatus() bool {
 	return m.navigationTaskOpen && !m.navigationTask()
+}
+
+// Restore presentation from the shortcut origin through a fresh admitted read.
+func (m *operatorModel) restoreReloadShortcut() tea.Cmd {
+	origin := m.reloadShortcutOrigin
+	if origin == nil {
+		return nil
+	}
+	m.invalidate()
+	m.journey, m.service = origin.Journey, origin.Service
+	m.row, m.scroll, m.detailTab, m.configTab = origin.Row, origin.Scroll, origin.DetailTab, origin.ConfigTab
+	if m.journey == "config" && m.configTab == 1 {
+		return m.reloadConfigHistory()
+	}
+	return m.load(nil)
 }

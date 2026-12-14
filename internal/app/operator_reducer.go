@@ -606,6 +606,19 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case operatorPinnedReleaseResult:
 		return m.acceptPinnedRelease(msg)
 	case tea.KeyMsg:
+		if m.terminal != nil && m.terminal.inputEnabled && !m.helpOpen && m.palette == nil {
+			command := m.handleTerminalKey(msg)
+			return m, command
+		}
+		if m.discardQuitReview {
+			m.discardQuitReview = false
+			if !msg.Alt && !msg.Paste && (msg.String() == "y" || msg.Type == tea.KeyCtrlC) {
+				m.stopLogFollow()
+				m.invalidate()
+				return m, tea.Quit
+			}
+			return m, nil
+		}
 		var ignore bool
 		msg, ignore = m.queueLiteralKey(msg)
 		if ignore {
@@ -614,7 +627,12 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if m.consumeQuotedPayloadKey(msg) {
 			return m, nil
 		}
-		// Host-level controls are available at every navigation depth.
+		// Focused task input takes precedence over printable host commands.
+		textFocused := m.taskTextFocused()
+		// Ctrl+K has no editor-local binding and must not escape to the palette.
+		if textFocused && msg.Type == tea.KeyCtrlK {
+			return m, nil
+		}
 		literal := m.navigationLiteralNext
 		m.navigationLiteralNext = false
 		if !m.helpOpen && msg.Type == tea.KeyCtrlV && (m.navigationTask() || m.palette != nil) {
@@ -625,9 +643,13 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		if !msg.Paste && !literal && !msg.Alt && (msg.Type == tea.KeyCtrlC || msg.Type == tea.KeyCtrlK || msg.Type == tea.KeyRunes && len(msg.Runes) == 1) {
+		if !msg.Paste && (!literal || msg.Type == tea.KeyCtrlC) && !msg.Alt && (!textFocused || msg.Type == tea.KeyCtrlC) && (msg.Type == tea.KeyCtrlC || msg.Type == tea.KeyCtrlK || msg.Type == tea.KeyRunes && len(msg.Runes) == 1) {
 			switch msg.String() {
 			case "q", "ctrl+c":
+				if msg.String() == "q" && m.draft.Dirty && !m.draft.Sent && !m.draft.Retired {
+					m.discardQuitReview = true
+					return m, nil
+				}
 				m.stopLogFollow()
 				m.invalidate()
 				return m, tea.Quit
@@ -717,11 +739,11 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			cmd := m.editKey(msg)
 			return m, cmd
 		}
-		if msg.Type == tea.KeyCtrlK || msg.Type == tea.KeyRunes && !msg.Alt && string(msg.Runes) == ":" {
+		if !textFocused && (msg.Type == tea.KeyCtrlK || msg.Type == tea.KeyRunes && !msg.Alt && string(msg.Runes) == ":") {
 			m.openPalette()
 			return m, nil
 		}
-		if msg.String() == "?" {
+		if !textFocused && msg.String() == "?" {
 			m.helpOpen = true
 			return m, nil
 		}

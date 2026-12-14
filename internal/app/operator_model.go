@@ -94,6 +94,7 @@ type operatorDraft struct {
 func (operatorDraft) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
 type operatorModel struct {
+	discardQuitReview                         bool
 	navigationTasksRetired                    bool
 	navigationItemID                          string
 	navigationInspectionAction                string

@@ -183,7 +183,7 @@ func (m operatorModel) pinnedReleaseLines() []string {
 }
 func (m operatorModel) pinnedReleaseView() string {
 	lines := append([]string{m.navigationBreadcrumb()}, m.pinnedReleaseLines()...)
-	lines = append(lines, operatorGlobalFooter)
+	lines = append(lines, m.operatorGlobalHints())
 	for i, line := range lines {
 		lines[i] = operatorText(line)
 	}

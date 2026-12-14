@@ -10,7 +10,7 @@ import (
 )
 
 func (m operatorModel) useLogsView() bool {
-	return m.journey == "logs" && m.service != "" && m.focus == 1 && m.width >= operatorStackMinWidth && m.height >= operatorStackMinHeight && m.logSearchDraft == nil && !m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired && m.operation == nil && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0
+	return m.navigationLevel() == 2 && m.journey == "logs" && m.service != "" && m.focus == 1 && m.width >= operatorStackMinWidth && m.height >= operatorStackMinHeight && m.logSearchDraft == nil && !m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired && m.operation == nil && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0
 }
 
 // The log table and preview share the original selected page and row index.
@@ -60,12 +60,17 @@ func (m operatorModel) operatorLogsView() string {
 	}
 	lines := []string{
 		m.operatorConnectionHeader(width),
-		operatorRender(operatorBandStyle.Bold(true), padLine(m.navigationBreadcrumb(), width)),
-		m.operatorTabs(width),
+
 		operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" Stream "+operatorText(m.filter())+" · Search "+query, width)),
 		operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+status, width)),
 		operatorRender(operatorBandStyle.Bold(true), padLine("   "+padLine("TIME (UTC)", 12)+" "+padLine("STREAM", 8)+" TEXT", width)),
 	}
+	if m.serviceSectionChrome() && m.width >= 80 && m.height >= 24 {
+		lines = append(append([]string{lines[0]}, m.styledServiceChrome(width)...), lines[1:]...)
+	} else {
+		lines = append([]string{lines[0], operatorRender(operatorBandStyle.Bold(true), padLine(m.navigationBreadcrumb(), width)), m.operatorTabs(width)}, lines[1:]...)
+	}
+
 	visible := m.height - len(lines) - 6
 	start := operatorVisibleStart(m.row, len(rows), visible)
 	textWidth := width - 25

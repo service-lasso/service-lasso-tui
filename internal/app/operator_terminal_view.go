@@ -221,9 +221,9 @@ func (m operatorModel) terminalView() string {
 	}
 	lines := []string{
 		operatorRender(operatorBandStyle.Bold(true).Foreground(operatorTeal), padLine(m.navigationBreadcrumb()+" · Terminal", width)),
-		operatorGlobalFooter,
+		m.operatorGlobalHints(),
 	}
-	mode, keys := "Read-only", "Esc Back · Ctrl+] Detach · Ctrl+V Quote"
+	mode, keys := "Read-only", "Esc Back · Ctrl+] Detach"
 	switch {
 	case state.failed:
 		mode = "Unavailable"

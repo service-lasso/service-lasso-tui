@@ -370,6 +370,9 @@ func (m operatorModel) useStackView() bool {
 	return m.journey == "overview" && m.width >= operatorStackMinWidth && m.height >= operatorStackMinHeight && !m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired && m.operation == nil && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0
 }
 func (m operatorModel) View() string {
+	if m.discardQuitReview {
+		return m.discardQuitView()
+	}
 	if m.helpOpen {
 		return m.operatorHelpView()
 	}
@@ -393,7 +396,7 @@ func (m operatorModel) View() string {
 		}
 		lines := append([]string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb(), m.operatorShellTitle() + "  ·  Focus: Rows"}, body...)
 		footerStart := len(lines)
-		lines = append(lines, m.navigationFooter(), operatorGlobalFooter)
+		lines = append(lines, m.navigationFooter(), m.operatorGlobalHints())
 		visible := operatorShellViewport(lines, m.height, 3, []int{0, 1, 2, len(lines) - 2, len(lines) - 1}, footerStart, -1)
 		return m.operatorShell(visible)
 	}
@@ -434,6 +437,12 @@ func (m operatorModel) View() string {
 	if m.navigationLevel() != 3 {
 		tabLine = len(lines)
 		lines = append(lines, navText)
+	}
+	serviceChromeEnd := 0
+	if m.serviceSectionChrome() {
+		lines = append([]string{lines[0]}, m.serviceChrome(tabWidth)...)
+		tabLine = -1
+		serviceChromeEnd = len(lines)
 	}
 	if m.journey == "overview" {
 		mode := "all"
@@ -672,8 +681,12 @@ func (m operatorModel) View() string {
 	if m.cancelReviewID != "" {
 		lines = append(lines, "Cancel operation?  y confirm · Esc dismiss")
 	} else {
-		lines = append(lines, footer, operatorGlobalFooter)
+		lines = append(lines, footer, m.operatorGlobalHints())
 	}
-	visible := operatorShellViewport(lines, m.height, focusLine, []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 2, len(lines) - 1}, footerStart, tabLine)
+	pinned := []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 2, len(lines) - 1}
+	for i := 1; i < serviceChromeEnd; i++ {
+		pinned = append(pinned, i)
+	}
+	visible := operatorShellViewport(lines, m.height, focusLine, pinned, footerStart, tabLine, serviceChromeEnd)
 	return m.operatorShell(visible)
 }

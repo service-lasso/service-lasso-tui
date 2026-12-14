@@ -32,5 +32,6 @@ Issue #249 refines NAV-3/NAV-5: Config L3 names the active field or collection e
 Issue #254 refines NAV-3/NAV-4 through SPEC-254 INPUT-1..3: focused task
 fields own q/?/: and consume Ctrl+K locally; Ctrl+C and task Escape retain
 their existing ownership. Unfocused dirty unsent drafts require explicit quit
-review. Managed terminal input remains inside its guarded handler. Existing
+review. Confirmed writable terminal input remains inside its guarded handler;
+read-only mode retains host globals. Existing
 queue synthetic-NUL and Ctrl+V quote handling remain additional input paths.

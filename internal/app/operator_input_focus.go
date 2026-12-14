@@ -51,3 +51,19 @@ func (m operatorModel) taskTextFocused() bool {
 	}
 	return true
 }
+
+func (m operatorModel) operatorGlobalHints() string {
+	if m.discardQuitReview {
+		return "y Discard and quit · N/Esc Keep draft · Ctrl+C Quit"
+	}
+	if m.taskTextFocused() || m.terminal != nil && m.terminal.inputEnabled && !m.helpOpen && m.palette == nil {
+		return "Ctrl+C Quit"
+	}
+	return operatorGlobalFooter
+}
+
+func (m operatorModel) discardQuitView() string {
+	lines := []string{"Service Lasso operator/v2", m.navigationBreadcrumb(), "Quit review", "Discard draft and quit? y/N", "Draft remains unchanged until exit.", m.operatorGlobalHints()}
+	visible := operatorShellViewport(lines, m.height, 3, []int{3, 5, 1, 0, 2}, 5, -1)
+	return m.operatorShell(visible)
+}

@@ -606,8 +606,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case operatorPinnedReleaseResult:
 		return m.acceptPinnedRelease(msg)
 	case tea.KeyMsg:
-		if m.terminal != nil {
-			return m, m.handleTerminalKey(msg)
+		if m.terminal != nil && m.terminal.inputEnabled && !m.helpOpen && m.palette == nil {
+			command := m.handleTerminalKey(msg)
+			return m, command
 		}
 		if m.discardQuitReview {
 			m.discardQuitReview = false
@@ -642,7 +643,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		if !msg.Paste && !literal && !msg.Alt && (!textFocused || msg.Type == tea.KeyCtrlC) && (msg.Type == tea.KeyCtrlC || msg.Type == tea.KeyCtrlK || msg.Type == tea.KeyRunes && len(msg.Runes) == 1) {
+		if !msg.Paste && (!literal || msg.Type == tea.KeyCtrlC) && !msg.Alt && (!textFocused || msg.Type == tea.KeyCtrlC) && (msg.Type == tea.KeyCtrlC || msg.Type == tea.KeyCtrlK || msg.Type == tea.KeyRunes && len(msg.Runes) == 1) {
 			switch msg.String() {
 			case "q", "ctrl+c":
 				if msg.String() == "q" && m.draft.Dirty && !m.draft.Sent && !m.draft.Retired {

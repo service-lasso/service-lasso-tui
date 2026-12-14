@@ -99,7 +99,7 @@ func TestNavigation243FootersAndInspectionAreScoped(t *testing.T) {
 			m.draft.Dirty = true
 		}
 		view := m.View()
-		if !strings.Contains(view, "L"+string(rune('0'+level))) || !strings.Contains(view, "Ctrl+K") || !strings.Contains(view, "q Quit") || !strings.Contains(view, "Ctrl+C") {
+		if !strings.Contains(view, "L"+string(rune('0'+level))) || !strings.Contains(view, "Ctrl+C") || level != 3 && (!strings.Contains(view, "Ctrl+K") || !strings.Contains(view, "q Quit")) {
 			t.Fatalf("L%d missing breadcrumb/global footer", level)
 		}
 		if level > 1 && strings.Contains(m.navigationFooter(), "1–6") {

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 	"strings"
 	"testing"
@@ -58,7 +59,7 @@ func TestFocusedTaskPrintableHostKeys254(t *testing.T) {
 }
 
 func TestDirtyUnsentQuitReview254(t *testing.T) {
-	m := operatorModel{journey: "config", draft: operatorDraft{Dirty: true, Text: "retained", SetupReview: true}}
+	m := operatorModel{journey: "config", width: 80, height: 24, draft: operatorDraft{Dirty: true, Text: "retained", SetupReview: true}}
 	next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("q")})
 	review := next.(operatorModel)
 	if cmd != nil || !review.discardQuitReview || !strings.Contains(review.View(), "Discard draft and quit? y/N") {
@@ -91,7 +92,7 @@ func TestDirtyUnsentQuitReview254(t *testing.T) {
 }
 
 func TestManagedTerminalOwnsKeysBeforeHost254(t *testing.T) {
-	for _, enabled := range []bool{false, true} {
+	for _, enabled := range []bool{true} {
 		m := serviceDetailsModel(80, 24)
 		m.ctx = context.Background()
 		m.binding = api.OperatorContext{InstanceBinding: "slrc_" + strings.Repeat("a", 64), WorkspaceBinding: "slrc_" + strings.Repeat("b", 64), ActorBinding: "slrc_" + strings.Repeat("c", 64), ClientBinding: "slrc_" + strings.Repeat("d", 64)}
@@ -134,4 +135,78 @@ func TestConnectionFieldsOwnPrintableHostKeys254(t *testing.T) {
 			t.Fatal("connection text intercepted")
 		}
 	}
+}
+
+func terminalInputFixture254(t *testing.T) operatorModel {
+	t.Helper()
+	m := serviceDetailsModel(80, 24)
+	m.ctx = context.Background()
+	m.binding = api.OperatorContext{InstanceBinding: "slrc_" + strings.Repeat("a", 64), WorkspaceBinding: "slrc_" + strings.Repeat("b", 64), ActorBinding: "slrc_" + strings.Repeat("c", 64), ClientBinding: "slrc_" + strings.Repeat("d", 64)}
+	m.acceptPageSelection(m.ticket())
+	if m.beginTerminalView() == nil {
+		t.Fatal("terminal fixture missing")
+	}
+	return m
+}
+
+func TestReadOnlyTerminalGlobals254(t *testing.T) {
+	for _, key := range []tea.KeyMsg{{Type: tea.KeyRunes, Runes: []rune("?")}, {Type: tea.KeyRunes, Runes: []rune(":")}, {Type: tea.KeyCtrlK}} {
+		m := terminalInputFixture254(t)
+		next, _ := m.Update(key)
+		actual := next.(operatorModel)
+		if key.String() == "?" && !actual.helpOpen || key.String() != "?" && actual.palette == nil {
+			t.Fatal("read-only terminal swallowed host global")
+		}
+		if actual.terminal.attachment.inputQueued() {
+			t.Fatal("read-only global sent terminal input")
+		}
+		actual.terminal.attachment.cancel()
+	}
+	m := terminalInputFixture254(t)
+	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("q")})
+	if cmd == nil {
+		t.Fatal("read-only q did not quit")
+	}
+	m.terminal.attachment.cancel()
+}
+
+func TestFocusedGlobalHintsAndArmedInterrupt254(t *testing.T) {
+	m := operatorModel{journey: "config", service: "demo", width: 80, height: 24, draft: operatorDraft{Dirty: true, Action: "config_patch"}}
+	for _, view := range []string{m.View(), m.operatorGlobalHints()} {
+		if strings.Contains(view, "q Quit") || strings.Contains(view, "? Help") || strings.Contains(view, "Ctrl+K") {
+			t.Fatal("focused field advertises suppressed global")
+		}
+	}
+	armed := navigationKey243(m, tea.KeyMsg{Type: tea.KeyCtrlV})
+	_, cmd := armed.Update(tea.KeyMsg{Type: tea.KeyCtrlC})
+	if cmd == nil {
+		t.Fatal("generic quote arm hid Ctrl+C")
+	}
+	if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatal("generic armed interrupt did not quit")
+	}
+	m.discardQuitReview = true
+	for _, size := range [][2]int{{80, 24}, {24, 5}, {12, 3}} {
+		m.width, m.height = size[0], size[1]
+		view := m.View()
+		for _, line := range strings.Split(ansi.Strip(view), "\n") {
+			if ansi.StringWidth(line) > m.width {
+				t.Fatal("quit review overflow")
+			}
+		}
+		if len(strings.Split(view, "\n")) > m.height {
+			t.Fatal("quit review too tall")
+		}
+	}
+	terminal := terminalInputFixture254(t)
+	terminal.terminal.inputEnabled = true
+	if strings.Contains(terminal.terminalView(), "q Quit") {
+		t.Fatal("writable terminal advertises host quit")
+	}
+	terminal.helpOpen = true
+	next, _ := terminal.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("?")})
+	if next.(operatorModel).helpOpen || terminal.terminal.attachment.inputQueued() {
+		t.Fatal("terminal bypassed Help overlay")
+	}
+	terminal.terminal.attachment.cancel()
 }

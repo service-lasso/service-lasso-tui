@@ -56,19 +56,19 @@ func (m *operatorModel) deferNavigationKey(key tea.KeyMsg) bool {
 	if movement && m.pendingNavigation == nil && m.rowCount() > 0 && m.pageSelectionCurrent() && !m.pageSelectionExpired(time.Now()) {
 		return false
 	}
-	if open && m.pendingNavigation == nil && m.pageSelectionCurrent() && (m.services.Stale || m.pageSelectionExpired(time.Now())) {
-		return true
-	}
 	if m.pendingNavigation == nil {
 		m.pendingNavigation = &operatorPendingNavigation{ticket: m.ticket(), profile: m.connection, boot: m.bootInFlight, favorites: m.favoritesOnly, row: m.row, scroll: m.scroll}
 	}
 	p := m.pendingNavigation
 	if open {
 		p.open = true
-		if len(p.keys) == 0 && m.pageSelectionCurrent() && !m.pageSelectionExpired(time.Now()) {
+		if len(p.keys) == 0 && m.pageSelectionCurrent() {
 			services := m.overviewServices()
 			if m.row >= 0 && m.row < len(services) {
 				p.service = services[m.row].ServiceID
+			} else {
+				m.pendingNavigation = nil
+				m.warning = "The selected service is unavailable; wait for the current Stack read."
 			}
 		}
 	} else if len(p.keys) < operatorPendingNavigationLimit {
@@ -112,15 +112,72 @@ func (m *operatorModel) applyPendingNavigation(ticket operatorTicket) tea.Cmd {
 			}
 		}
 		if !found {
+			m.warning = "The selected service is no longer in the current Stack read."
 			return nil
 		}
 	}
 	for _, key := range p.keys {
-		next, _ := m.Update(key)
-		*m = next.(operatorModel)
+		m.moveNavigationRow(key.String())
 	}
 	if p.open && m.journey == "overview" && m.navigationLevel() == 1 {
 		return m.openStackService("detail")
 	}
 	return nil
+}
+
+// moveNavigationRow owns presentation-only row arithmetic for live and deferred input.
+func (m *operatorModel) moveNavigationRow(key string) {
+	switch key {
+	case "up", "k":
+		if m.row > 0 {
+			m.row--
+		}
+		if m.row < m.scroll {
+			m.scroll = m.row
+		}
+	case "down", "j":
+		if m.row+1 < m.rowCount() {
+			m.row++
+		}
+		visible := m.height - 8
+		if visible < 1 {
+			visible = 1
+		}
+		if m.row >= m.scroll+visible {
+			m.scroll = m.row - visible + 1
+		}
+	case "pgup":
+		distance := m.height - 8
+		if distance < 1 {
+			distance = 1
+		}
+		m.scroll -= distance
+		if m.scroll < 0 {
+			m.scroll = 0
+		}
+		m.row = m.scroll
+	case "pgdown":
+		distance := m.height - 8
+		if distance < 1 {
+			distance = 1
+		}
+		m.scroll += distance
+		if m.scroll >= m.rowCount() {
+			m.scroll = m.rowCount() - 1
+		}
+		if m.scroll < 0 {
+			m.scroll = 0
+		}
+		m.row = m.scroll
+	case "home":
+		m.row = 0
+		m.scroll = 0
+	case "end":
+		m.row = m.rowCount() - 1
+		if m.row < 0 {
+			m.row = 0
+		}
+		m.scroll = m.row
+
+	}
 }

@@ -817,56 +817,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.stopLogFollow()
 			m.invalidate()
 			return m, tea.Quit
-		case "up", "k":
-			if m.row > 0 {
-				m.row--
-			}
-			if m.row < m.scroll {
-				m.scroll = m.row
-			}
-		case "down", "j":
-			if m.row+1 < m.rowCount() {
-				m.row++
-			}
-			visible := m.height - 8
-			if visible < 1 {
-				visible = 1
-			}
-			if m.row >= m.scroll+visible {
-				m.scroll = m.row - visible + 1
-			}
-		case "pgup":
-			distance := m.height - 8
-			if distance < 1 {
-				distance = 1
-			}
-			m.scroll -= distance
-			if m.scroll < 0 {
-				m.scroll = 0
-			}
-			m.row = m.scroll
-		case "pgdown":
-			distance := m.height - 8
-			if distance < 1 {
-				distance = 1
-			}
-			m.scroll += distance
-			if m.scroll >= m.rowCount() {
-				m.scroll = m.rowCount() - 1
-			}
-			if m.scroll < 0 {
-				m.scroll = 0
-			}
-			m.row = m.scroll
-		case "home":
-			m.row = 0
-			m.scroll = 0
-		case "end":
-			m.row = m.rowCount() - 1
-			if m.row < 0 {
-				m.row = 0
-			}
-			m.scroll = m.row
+		case "up", "k", "down", "j", "pgup", "pgdown", "home", "end":
+			m.moveNavigationRow(msg.String())
 		case "enter":
 			if m.focus == 0 {
 				if m.row >= 0 && m.row < len(operatorViews) && (m.service != "" || !operatorJourneyNeedsService(operatorViews[m.row])) {

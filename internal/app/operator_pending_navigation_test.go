@@ -2,7 +2,10 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -187,5 +190,102 @@ func TestPendingNavigation258MovementAndNoTaskReplay(t *testing.T) {
 	m = navigationRune243(m, "F")
 	if m.pendingNavigation != nil {
 		t.Fatal("filter gesture did not retire intent")
+	}
+}
+
+func TestPendingNavigation258BootedReadReturnsDestinationCommand(t *testing.T) {
+	_, discovery, detail := terminalRefreshFixture(t)
+	discovery.Capabilities = append(discovery.Capabilities, api.OperatorCapability{ID: "read_overview", Availability: api.OperatorAvailability{Supported: true, Available: true}, RequiredProfile: "observer", RequiredScopes: []string{"service-lasso:read"}, ConfirmationPolicy: "none", BindingRequirements: []string{}})
+	services, details := 0, 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" || r.Header.Get("x-service-lasso-admin-token") != "source-token" {
+			t.Error("changed read/auth contract")
+			w.WriteHeader(400)
+			return
+		}
+		var data any
+		switch r.URL.Path {
+		case "/api/operator/v2/services":
+			services++
+			data = navigationPage258("first", "second", "third")
+		case "/api/operator/v2/services/third":
+			details++
+			detail.Summary = operatorJourneyService("third")
+			data = detail
+		default:
+			t.Error("unexpected background or action request", r.URL.Path)
+			w.WriteHeader(400)
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]any{"contractVersion": api.OperatorContract, "requestId": "request", "generatedAt": "2026-10-08T00:00:00.000Z", "data": data})
+	}))
+	defer server.Close()
+	client, err := api.NewClient(server.URL, server.Client(), "source-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := navigationInitial258()
+	m.client = client
+	m.loading = false
+	m.bootInFlight = true
+	for _, key := range []tea.KeyType{tea.KeyDown, tea.KeyDown, tea.KeyEnter} {
+		m = navigationKey243(m, tea.KeyMsg{Type: key})
+	}
+	next, command := m.Update(operatorBooted{Epoch: m.epoch, Discovery: discovery, Context: selectedOperatorTestContext("boot")})
+	m = next.(operatorModel)
+	if command == nil || m.pendingNavigation == nil || m.pendingNavigation.boot {
+		t.Fatal("actual bootstrap did not transfer intent")
+	}
+	var loaded operatorLoaded
+	for _, child := range command().(tea.BatchMsg) {
+		if child != nil {
+			if msg, ok := child().(operatorLoaded); ok {
+				loaded = msg
+			}
+		}
+	}
+	if loaded.Err != nil || services != 1 {
+		t.Fatal("first actual read failed", loaded.Err)
+	}
+	next, command = m.Update(loaded)
+	m = next.(operatorModel)
+	if m.service != "third" || command == nil {
+		t.Fatal("admission lost destination command")
+	}
+	destination, ok := command().(operatorLoaded)
+	if !ok || destination.Err != nil {
+		t.Fatal("destination read command failed", destination.Err)
+	}
+	next, _ = m.Update(destination)
+	m = next.(operatorModel)
+
+	if details != 1 || m.detail == nil || m.detail.Summary.ServiceID != "third" {
+		t.Fatal("destination read command not executed exactly once")
+	}
+}
+
+func TestPendingNavigation258ExpiredAndStaleIdentity(t *testing.T) {
+	for _, state := range []string{"expired", "stale"} {
+		t.Run(state, func(t *testing.T) {
+			m := navigationInitial258()
+			m.loading = false
+			m = navigationLoad258(m, navigationPage258("first", "selected", "third"))
+			m.row = 1
+			m.loading = true
+			m.request++
+			if state == "expired" {
+				m.services.Expiry = "2000-01-01T00:00:00.000Z"
+			} else {
+				m.services.Stale = true
+			}
+			m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+			if m.pendingNavigation == nil || m.pendingNavigation.service != "selected" {
+				t.Fatal("same-context identity lost")
+			}
+			m = navigationLoad258(m, navigationPage258("first", "third"))
+			if m.service != "" || m.warning == "" {
+				t.Fatal("missing identity opened inherited row or lacked reason")
+			}
+		})
 	}
 }

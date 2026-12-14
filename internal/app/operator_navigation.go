@@ -236,7 +236,7 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 	}
 	if level == 2 && !(m.journey == "config" && k == "h") {
 		for _, section := range m.navigationSections() {
-			if k == section.Key {
+			if k == section.Key && m.bindingAllowed(k) {
 				m.navigationSectionMode(section)
 				return m.navigationGo(section.Journey, false), true
 			}

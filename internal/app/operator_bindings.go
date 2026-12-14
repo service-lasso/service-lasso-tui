@@ -15,44 +15,120 @@ type operatorBinding struct {
 }
 
 func (m operatorModel) scopedBindings() []operatorBinding {
+	// Help describes the underlying owner, whose text focus resumes on Escape.
+	m.helpOpen = false
 	var bindings []operatorBinding
 	add := func(label string, keys ...string) { bindings = append(bindings, operatorBinding{keys, label}) }
 	level := m.navigationLevel()
 	if level == 3 {
 		add("Esc back", "esc")
-		if m.navigationRetainedStatus() {
+		switch {
+		case m.cancelReviewID != "":
+			add("y confirm cancel", "y")
+		case m.navigationRetainedStatus():
 			add("r status", "r")
-		} else if m.navigationInspection != "" {
+		case m.navigationInspection != "":
 			if m.navigationInspectionAction == "instance" {
 				add("Enter connect", "enter")
 			}
-		} else if m.journey == "config" && m.configHistory.Diff != nil && m.configHistory.Restore == nil {
+		case m.declaredReadReview:
+			add("↑/↓ inspect", "up", "down")
+			add("Alt+PgUp/PgDn inspect", "alt+pgup", "alt+pgdown")
+			add("Alt+Home back", "alt+home")
+			add("r refresh", "r")
+		case m.journey == "config" && m.configHistory.Diff != nil && m.configHistory.Restore == nil:
 			if !m.loading {
 				add("r Restore", "r")
 			}
-		} else if m.terminal == nil {
-			if !m.loading {
-				if m.draft.Action == "config_patch" && m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired {
-					add("Enter review all changes", "enter")
-					add("Alt+Enter stage", "alt+enter")
-				} else {
-					add("Enter continue", "enter")
-				}
-			}
-			if m.taskTextFocused() {
-				add("←/→ cursor", "left", "right")
+		case m.terminal != nil:
+			// The managed terminal renders its own custody-specific controls.
+		case m.pinnedRelease != nil:
+			f := m.pinnedRelease
+			if !f.Busy && !f.Installing && f.InstalledTag == "" && f.CandidateTag != "" {
+				add("Enter install", "enter")
 				add("Backspace", "backspace")
-			}
-			if m.quotedPayloadInputAllowed() || m.logSearchDraft != nil || m.catalogInstall != nil && !m.catalogInstall.Sent || m.registerForm != nil && !m.registerForm.Sent || m.configHistory.Restore != nil && !m.configHistory.Restore.Sent {
+				add("Ctrl+U clear", "ctrl+u")
 				add("Ctrl+V quote", "ctrl+v")
 			}
+		case m.catalogInstall != nil:
+			if !m.catalogInstall.Sent && m.catalogInstall.Preview != nil && !m.loading {
+				add("Enter confirm", "enter")
+				add("Backspace", "backspace")
+				add("Ctrl+V quote", "ctrl+v")
+			}
+		case m.registerForm != nil:
+			f := m.registerForm
+			if !f.Sent && !m.loading {
+				if f.Preview != nil {
+					add("Enter confirm", "enter")
+					add("Ctrl+U clear", "ctrl+u")
+				} else {
+					add("Enter next", "enter")
+					add("Tab fields", "tab", "shift+tab")
+					if f.Field == 0 {
+						add("←/→ repository", "left", "right", "up", "down")
+					}
+				}
+				if f.Preview != nil || f.Field > 0 {
+					add("Backspace", "backspace")
+				}
+				add("Ctrl+V quote", "ctrl+v")
+			}
+		case m.configHistory.Restore != nil:
+			if !m.configHistory.Restore.Sent && !m.loading {
+				if m.configHistory.Restore.Plan != nil {
+					add("Enter confirm", "enter")
+				}
+				add("Backspace", "backspace")
+				add("Ctrl+U clear", "ctrl+u")
+				add("Ctrl+V quote", "ctrl+v")
+			}
+		case m.logSearchDraft != nil:
+			add("Enter search", "enter")
+			add("←/→ cursor", "left", "right")
+			add("Backspace", "backspace")
+			add("Ctrl+U clear", "ctrl+u")
+			add("Ctrl+V quote", "ctrl+v")
+		case m.draft.Sent:
+			if !m.loading {
+				add("r status", "r")
+			}
+		case m.draft.Dirty || m.draft.Preview != nil:
+			if !m.loading && !m.draft.Retired {
+				if m.draft.Action == "setup_step_run" && m.draft.SetupReview && m.draft.Preview == nil {
+					add("Alt+PgUp/PgDn inspect", "alt+pgup", "alt+pgdown")
+					add("Alt+Home back", "alt+home")
+					add("Ctrl+F force", "ctrl+f")
+					add("Alt+M manual", "alt+m")
+				} else {
+					if m.draft.Action == "config_patch" && m.draft.Preview == nil {
+						add("Enter review all changes", "enter")
+						add("Alt+Enter stage", "alt+enter")
+					} else if m.draft.Preview != nil {
+						add("Enter confirm", "enter")
+					} else {
+						add("Enter continue", "enter")
+					}
+					if m.taskTextFocused() {
+						add("←/→ cursor", "left", "right")
+						add("Backspace", "backspace")
+					}
+					if m.quotedPayloadInputAllowed() {
+						add("Ctrl+V quote", "ctrl+v")
+					}
+				}
+			}
 		}
+
 	} else {
 		if level == 1 {
 			add("←/→ / 1–6 views", "left", "right", "1", "2", "3", "4", "5", "6")
 		} else {
 			if len(m.navigationSections()) > 1 {
 				add("←/→/letters sections", "left", "right")
+				for _, section := range m.navigationSections() {
+					add("", section.Key)
+				}
 			}
 			add("Esc back", "esc")
 		}
@@ -99,6 +175,9 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 			add("/ Search", "/")
 		}
 		if level == 2 {
+			if m.journey == "detail" {
+				add("t Terminal", "t")
+			}
 			if m.journey == "config" {
 				if !m.loading {
 					label := "h Backups"
@@ -116,7 +195,7 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 					add("w Follow", "w")
 				}
 			}
-			if m.focus == 1 && !m.loading && m.pageSelectionCurrent() && !m.formReadFailed() && !m.mutationBlocked() && !(m.journey == "config" && m.configTab == 1) {
+			if m.focus == 1 && m.canStartDraft() && !(m.journey == "config" && m.configTab == 1) {
 				switch m.journey {
 				case "fleet", "recovery", "lifecycle", "config", "setup", "declared_actions", "updates", "metadata", "removal", "inbox", "queue":
 					add("e edit", "e")

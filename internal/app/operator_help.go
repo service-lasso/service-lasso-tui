@@ -10,7 +10,12 @@ func (m operatorModel) operatorHelpView() string {
 	case 1:
 		lines = append(lines, "Enter opens the selected item at L2.", "Left/Right and 1–6 change only the six L1 views.")
 	case 2:
-		lines = append(lines, "Left/Right and section letters stay inside this item.", "Digits never change views here. Escape restores the L1 row.", m.navigationTabs())
+		lines = append(lines, "Left/Right and section letters stay inside this item.", "Digits never change views here. Escape restores the L1 row.")
+		if m.service != "" {
+			lines = append(lines, m.serviceSectionRows(max(1, m.width))...)
+		} else if len(m.navigationSections()) > 1 {
+			lines = append(lines, m.navigationTabs())
+		}
 	case 3:
 		lines = append(lines, "Keys act inside the focused task. Escape restores its section.", "Ctrl+V quotes the next reserved character; paste stays literal.")
 	}

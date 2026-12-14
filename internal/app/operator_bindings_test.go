@@ -194,3 +194,137 @@ func TestScopedBindings259UnavailableLocalKeys(t *testing.T) {
 		t.Fatal("L3 status changed")
 	}
 }
+
+func TestScopedBindings259L3OwnerParity(t *testing.T) {
+	for _, kind := range []string{"register", "catalog", "restore", "search", "config", "schema", "setup-review", "inspection", "cancel", "retained"} {
+		t.Run(kind, func(t *testing.T) {
+			m := configChrome249(t)
+			m.width, m.height = 80, 24
+			var text func() string
+			switch kind {
+			case "register":
+				m.journey = "register"
+				m.registerForm = &operatorRegisterForm{Field: 1, Tag: "ab"}
+				text = func() string { return m.registerForm.Tag }
+			case "catalog":
+				m.journey = "catalog"
+				m.catalogInstall = &operatorCatalogInstall{Preview: &api.OperatorCatalogPreview{}, Text: "ab"}
+				text = func() string { return m.catalogInstall.Text }
+			case "restore":
+				plan := configHistoryPlanFixture()
+				m.configHistory.Restore = &operatorConfigRestore{Plan: &plan, Text: "ab"}
+				text = func() string { return m.configHistory.Restore.Text }
+			case "search":
+				m.journey = "logs"
+				m.logSearchDraft = &operatorDraft{Text: "ab", Cursor: 2}
+				text = func() string { return m.logSearchDraft.Text }
+			case "config":
+				m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+			case "schema":
+				m.journey = "declared_actions"
+				m.actions = &api.OperatorActionForm{Availability: api.OperatorAvailability{Available: true}, Actions: []api.OperatorAction{{ActionID: "inspect"}}}
+				m.acceptPageSelection(m.ticket())
+				m.moveDeclaredInspection(true)
+			case "setup-review":
+				m.draft = operatorDraft{Dirty: true, Action: "setup_step_run", SetupReview: true}
+			case "inspection":
+				m.navigationInspection = "read-only observation"
+			case "cancel":
+				m.cancelReviewID = "operation"
+			case "retained":
+				m.navigationTaskOpen = true
+			}
+			footer := m.navigationFooter()
+			if kind == "register" || kind == "catalog" || kind == "restore" {
+				if strings.Contains(footer, "cursor") || !strings.Contains(footer, "Backspace") {
+					t.Fatal("append-only owner acquired cursor hint")
+				}
+				m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyLeft})
+				if text() != "ab" {
+					t.Fatal("append-only Left changed input")
+				}
+				m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyBackspace})
+				if text() != "a" {
+					t.Fatal("advertised Backspace not handled")
+				}
+			}
+			if kind == "schema" || kind == "setup-review" || kind == "inspection" || kind == "retained" || kind == "cancel" {
+				if strings.Contains(footer, "Enter") {
+					t.Fatalf("read/status owner falsely advertises Enter: %s", footer)
+				}
+				before := m.declaredReadOffset
+				updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+				m = updated.(operatorModel)
+				if cmd != nil || m.draft.Sent || m.declaredReadOffset != before {
+					t.Fatal("read/status Enter dispatched")
+				}
+			}
+			if kind == "schema" {
+				m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyDown})
+				if m.declaredReadOffset != 1 {
+					t.Fatal("advertised read-only scroll not handled")
+				}
+			}
+			if kind == "register" {
+				m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+				if m.registerForm.Field != 2 {
+					t.Fatal("advertised Enter next not handled")
+				}
+			}
+			if kind == "search" {
+				m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyLeft})
+				if m.logSearchDraft.Cursor != 1 {
+					t.Fatal("advertised search cursor not handled")
+				}
+			}
+			if kind == "config" {
+				if strings.Count(m.View(), "Enter review all changes") != 1 || !strings.Contains(footer, "Alt+Enter stage") {
+					t.Fatal("config review/stage hint lost")
+				}
+			}
+			// Help uses the same owner declaration even though host globals are enabled
+			// while the overlay is open. Scope/input ownership itself remains unchanged.
+			help := m.operatorHelpView()
+			for _, binding := range m.scopedBindings() {
+				if binding.Label != "" && !strings.Contains(help, binding.Label) {
+					t.Fatalf("Help lost owner hint %q", binding.Label)
+				}
+			}
+		})
+	}
+}
+
+func TestScopedBindings259DraftAdmissionSharedWithReducer(t *testing.T) {
+	for _, kind := range []string{"ready", "readonly", "unavailable", "pending-operation", "storage-custody", "declared-unavailable"} {
+		t.Run(kind, func(t *testing.T) {
+			m := configChrome249(t)
+			switch kind {
+			case "readonly":
+				m.config.Fields[0].Readonly = true
+			case "unavailable":
+				m.config.Fields[0].Availability.Available = false
+			case "pending-operation":
+				op, _, _ := terminalRefreshFixture(t)
+				op.Status = "running"
+				op.Phase = "executing"
+				op.Outcome = nil
+				m.operation = &api.OperatorReadback{Operation: op}
+			case "storage-custody":
+				m.custodyBlocked = true
+			case "declared-unavailable":
+				m.journey = "declared_actions"
+				m.actions = &api.OperatorActionForm{Availability: api.OperatorAvailability{Available: true}, Actions: []api.OperatorAction{{ActionID: "denied"}}}
+				m.acceptPageSelection(m.ticket())
+			}
+			expected := kind == "ready"
+			if m.canStartDraft() != expected || strings.Contains(m.navigationFooter(), "e edit") != expected {
+				t.Fatal("draft admission and footer disagree")
+			}
+			updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'e'}})
+			m = updated.(operatorModel)
+			if cmd != nil || m.draft.Dirty != expected {
+				t.Fatal("actual e dispatch disagrees with shared admission")
+			}
+		})
+	}
+}

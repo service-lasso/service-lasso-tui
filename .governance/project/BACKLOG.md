@@ -46,4 +46,5 @@ Parent tracker: #159.
 - #254 (parent #253 Phase 0 B1): focused task input and guarded unsent-draft quit → SPEC-254 INPUT-1..3; source reducer proofs, no release authority.
 - #256 (parent #253): L1 Activity/Admin peer subviews and safe row context → SPEC-256 SUB-1..3; refines SPEC-243 NAV-1/NAV-5.
 
+- #257 (parent #253 Phase 0 B2): guarded service Reload and L1 Fleet A/Z adjacent action route → SPEC-257 SHORT-1..3.
 - #258 (parent #253 Phase 0): scoped pending read navigation → SPEC-243 NAV-7..8; startup/refresh identity and rejection proofs, scratch Core latency PTY proof.

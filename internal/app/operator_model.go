@@ -128,6 +128,9 @@ type operatorModel struct {
 	binding                                   api.OperatorContext
 	service, journey                          string
 	pendingLifecycleAction                    string
+	reloadShortcutOrigin                      *operatorNavigationFrame
+	reloadShortcutPending                     bool
+	fleetShortcutAction                       string
 	detailTab                                 int
 	helpOpen                                  bool
 	palette                                   *operatorPalette
@@ -272,6 +275,10 @@ func (m operatorModel) bootstrap() tea.Cmd {
 	}
 }
 func (m *operatorModel) invalidate() {
+	m.pendingLifecycleAction = ""
+	m.reloadShortcutOrigin = nil
+	m.reloadShortcutPending = false
+	m.fleetShortcutAction = ""
 	m.pendingNavigation = nil
 	m.terminal = nil
 	m.pinnedRelease = nil

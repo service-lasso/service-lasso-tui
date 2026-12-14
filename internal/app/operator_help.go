@@ -20,7 +20,7 @@ func (m operatorModel) operatorHelpView() string {
 		if m.service != "" && m.navigationLevel() == 2 {
 			lines = append(lines, "L Reload service · d Remove service; exact Core typed phrase required")
 		}
-		if m.journey == "fleet" {
+		if m.journey == "fleet" && m.navigationLevel() == 1 {
 			lines = append(lines, "A Start all · Z Stop all: L2 review, Enter typed confirmation")
 		}
 		if m.journey == "overview" {

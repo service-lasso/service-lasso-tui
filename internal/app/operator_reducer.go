@@ -306,7 +306,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				if m.row >= 0 && m.row < len(m.lifecycle.Capabilities) && m.lifecycle.Capabilities[m.row].ID == "service_reload" {
 					m.beginEdit()
 					if m.draft.Action == "service_reload" && m.draft.Dirty {
-						return m, m.previewDraft()
+						command := m.previewDraft()
+						return m, command
 					}
 				}
 				m.warning = "Reload service unavailable in current Core response."

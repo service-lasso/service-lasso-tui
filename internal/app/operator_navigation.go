@@ -294,8 +294,13 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 			return nil, true
 		}
 		if m.journey == "fleet" && m.fleetShortcutAction != "" {
+			bindings := m.fleetBindings()
+			if m.row < 0 || m.row >= len(bindings) || bindings[m.row].ActionID != m.fleetShortcutAction {
+				m.warning = "Selected runtime action changed. Escape and select it again."
+				return nil, true
+			}
 			m.beginEdit()
-			if m.draft.Dirty && api.OperatorFleetAction(m.draft.Action) {
+			if m.draft.Dirty && m.draft.Action == m.fleetShortcutAction {
 				return m.previewDraft(), true
 			}
 			return nil, true
@@ -351,7 +356,7 @@ func (m operatorModel) navigationFooter() string {
 		local += " · Alt+C profile"
 	}
 	if m.navigationLevel() == 1 && m.journey == "fleet" {
-		local += " · A Start all · Z Stop all"
+		local = "←/→ views · ↑/↓ rows · Enter open · A Start all · Z Stop all"
 	}
 	if m.navigationLevel() == 2 {
 		local = "←/→/letters sections · Enter task · Esc back · r refresh"
@@ -373,7 +378,7 @@ func (m operatorModel) navigationFooter() string {
 	}
 	if m.navigationLevel() == 2 {
 		if m.service != "" {
-			local += " · L Reload"
+			local = "←/→ sections · ↑/↓ rows · Enter task · Esc back · L Reload"
 		}
 		if m.journey == "detail" {
 			local += " · t Terminal"

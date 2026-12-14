@@ -294,3 +294,51 @@ func TestReloadEscapeRestoresConfigBackupsAndSelection(t *testing.T) {
 		t.Fatal("Config Backups read did not restore original selected backup")
 	}
 }
+
+func TestShortcutFooterAndHelpAt80Columns(t *testing.T) {
+	m := dashboardTestModel()
+	m.width, m.height = 80, 24
+	m.journey, m.service = "fleet", ""
+	for _, label := range []string{"A Start all", "Z Stop all"} {
+		if !strings.Contains(m.View(), label) {
+			t.Fatalf("Fleet footer lost %s", label)
+		}
+	}
+	m.helpOpen = true
+	if !strings.Contains(m.View(), "A Start all") || !strings.Contains(m.View(), "Z Stop all") {
+		t.Fatal("Fleet L1 help lost shortcut labels")
+	}
+	m.navigationParent = &operatorNavigationFrame{Journey: "fleet"}
+	if strings.Contains(m.View(), "A Start all") || strings.Contains(m.View(), "Z Stop all") {
+		t.Fatal("Fleet L2 Help advertises L1 shortcuts")
+	}
+	for _, section := range operatorServiceSections {
+		m.journey, m.service = section.Journey, "demo-api"
+		m.navigationSectionMode(section)
+		m.helpOpen = false
+		if !strings.Contains(m.View(), "L Reload") {
+			t.Fatalf("service footer cropped Reload in %s", section.Label)
+		}
+		m.helpOpen = true
+		if !strings.Contains(m.View(), "L Reload service") {
+			t.Fatalf("service help cropped Reload in %s", section.Label)
+		}
+	}
+}
+func TestFleetShortcutRejectsReorderedBinding(t *testing.T) {
+	m := dashboardTestModel()
+	m.ctx = context.Background()
+	m.journey, m.service = "fleet", ""
+	m.fleet = fleetAppFixture(false, false)
+	m.acceptPageSelection(m.ticket())
+	m, _ = shortcutKey(m, "Z")
+	m.fleet.MutationBindings[1] = m.fleet.MutationBindings[0]
+	// Re-admitting the page cannot turn a selected Stop all into Start all.
+	m.acceptPageSelection(m.ticket())
+	m.navigationItemID = m.navigationSelectedIdentity()
+	next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m = next.(operatorModel)
+	if cmd != nil || m.draft.Dirty {
+		t.Fatal("named fleet shortcut retargeted after binding change")
+	}
+}

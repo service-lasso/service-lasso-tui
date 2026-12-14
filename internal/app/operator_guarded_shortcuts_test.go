@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 	"net/http"
@@ -77,13 +78,16 @@ func TestReloadShortcutEverySectionAndPendingEscape(t *testing.T) {
 			m.row, m.scroll = 3, 2
 			m.acceptPageSelection(m.ticket())
 			next, _ := shortcutKey(m, "L")
+			if next.navigationLevel() != 3 || !strings.Contains(next.navigationBreadcrumb(), "L3") || next.navigationTabs() != "" {
+				t.Fatal("pending Reload is not an explicit L3 task")
+			}
 			if next.journey != "lifecycle" || next.pendingLifecycleAction != "service_reload" || next.reloadShortcutOrigin == nil {
 				t.Fatal("L did not enter guarded Reload availability route")
 			}
 			ticket := next.ticket()
 			escaped, _ := next.Update(tea.KeyMsg{Type: tea.KeyEsc})
 			back := escaped.(operatorModel)
-			if back.journey != m.journey || back.row != 3 || back.scroll != 2 || back.detailTab != m.detailTab || back.pendingLifecycleAction != "" {
+			if back.navigationLevel() != 2 || back.journey != m.journey || back.row != 3 || back.scroll != 2 || back.detailTab != m.detailTab || back.pendingLifecycleAction != "" {
 				t.Fatal("pending Reload Escape lost original section/row")
 			}
 			late, _ := back.Update(operatorLoaded{Ticket: ticket, Data: operatorReloadLifecycleFixture()})
@@ -340,5 +344,58 @@ func TestFleetShortcutRejectsReorderedBinding(t *testing.T) {
 	m = next.(operatorModel)
 	if cmd != nil || m.draft.Dirty {
 		t.Fatal("named fleet shortcut retargeted after binding change")
+	}
+}
+
+func TestReloadUnavailableRemainsScopedL3UntilEscape(t *testing.T) {
+	for _, size := range [][2]int{{80, 24}, {120, 36}} {
+		for _, failure := range []string{"unavailable", "read-error"} {
+			t.Run(fmt.Sprint(size, failure), func(t *testing.T) {
+				m := dashboardTestModel()
+				m.ctx = context.Background()
+				m.width, m.height = size[0], size[1]
+				m.journey = "logs"
+				m.row, m.scroll = 2, 1
+				m.acceptPageSelection(m.ticket())
+				m, _ = shortcutKey(m, "L")
+				if m.navigationLevel() != 3 || m.navigationTabs() != "" || !strings.Contains(m.View(), "L3") {
+					t.Fatal("delayed Reload did not render task scope")
+				}
+				form := operatorReloadLifecycleFixture()
+				reason := "permission_denied"
+				form.Capabilities[7].Availability = api.OperatorAvailability{Supported: true, ReasonCode: &reason}
+				message := operatorLoaded{Ticket: m.ticket(), Data: form}
+				if failure == "read-error" {
+					message.Err = &api.OperatorPublicError{Code: "permission_denied"}
+				}
+				next, cmd := m.Update(message)
+				m = next.(operatorModel)
+				if cmd != nil || m.draft.Dirty || m.navigationLevel() != 3 || m.navigationTabs() != "" || !strings.Contains(m.View(), "Reload service") || !strings.Contains(m.navigationBreadcrumb(), "L3") {
+					t.Fatal("unavailable Reload lost task scope or drafted mutation")
+				}
+				next, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+				m = next.(operatorModel)
+				if m.navigationLevel() != 2 || m.journey != "logs" || m.row != 2 || m.scroll != 1 || m.reloadShortcutPending {
+					t.Fatal("unavailable Reload Escape failed one-level origin restoration")
+				}
+			})
+		}
+	}
+}
+
+func TestReloadRetainedEscapePreservesOperationCustody(t *testing.T) {
+	m := dashboardTestModel()
+	m.ctx = context.Background()
+	m.journey = "lifecycle"
+	m.navigationTaskOpen = true
+	m.reloadShortcutOrigin = &operatorNavigationFrame{Journey: "logs", Service: "demo-api", Row: 2, Scroll: 1}
+	ticket := m.ticket()
+	m.draft = operatorDraft{Sent: true, Action: "service_reload", Service: "demo-api", Context: m.binding, MutationTicket: &ticket}
+	operation := &api.OperatorReadback{Operation: api.OperatorOperation{OperationID: "owned-reload", ServiceID: "demo-api", ActionID: "service_reload"}}
+	m.operation = operation
+	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m = next.(operatorModel)
+	if m.navigationLevel() != 2 || m.journey != "logs" || m.row != 2 || m.operation != operation || !m.draft.Sent || m.draft.MutationTicket == nil || *m.draft.MutationTicket != ticket {
+		t.Fatal("retained Reload Escape lost origin or dispatched operation custody")
 	}
 }

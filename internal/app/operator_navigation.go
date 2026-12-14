@@ -40,7 +40,7 @@ func operatorRoot(journey string) int {
 	return 0
 }
 func (m operatorModel) navigationTask() bool {
-	return m.navigationInspection != "" || m.terminal != nil || m.pinnedRelease != nil || m.catalogInstall != nil && !m.navigationTasksRetired || m.registerForm != nil && !m.navigationTasksRetired || m.logSearchDraft != nil || m.cancelReviewID != "" || m.declaredReadReview || m.configHistory.Restore != nil && !m.navigationTasksRetired || m.configHistory.Diff != nil && !m.navigationTasksRetired || !m.draft.Sent && !m.draft.Retired && (m.draft.Dirty || m.draft.Preview != nil)
+	return m.reloadShortcutPending || m.navigationInspection != "" || m.terminal != nil || m.pinnedRelease != nil || m.catalogInstall != nil && !m.navigationTasksRetired || m.registerForm != nil && !m.navigationTasksRetired || m.logSearchDraft != nil || m.cancelReviewID != "" || m.declaredReadReview || m.configHistory.Restore != nil && !m.navigationTasksRetired || m.configHistory.Diff != nil && !m.navigationTasksRetired || !m.draft.Sent && !m.draft.Retired && (m.draft.Dirty || m.draft.Preview != nil)
 }
 func (m operatorModel) navigationLevel() int {
 	if m.navigationTask() || m.navigationTaskOpen {
@@ -95,6 +95,9 @@ func (m operatorModel) navigationBreadcrumb() string {
 
 // Config task labels follow the current draft, including local field/collection switches.
 func (m operatorModel) navigationTaskLabel() string {
+	if m.reloadShortcutOrigin != nil {
+		return "Reload service"
+	}
 	if m.draft.Action == "config_patch" && !m.draft.Sent && !m.draft.Retired {
 		if m.draft.Preview != nil {
 			return "Review configuration changes"
@@ -153,6 +156,12 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 	k := key.String()
 	level := m.navigationLevel()
 	if level == 3 {
+		if m.reloadShortcutPending {
+			if k == "esc" {
+				return m.restoreReloadShortcut(), true
+			}
+			return nil, true
+		}
 		if m.navigationInspection != "" {
 			if k == "enter" && m.navigationInspectionAction == "instance" {
 				m.navigationInspection = ""
@@ -169,6 +178,9 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 		}
 		if m.navigationTaskOpen && !m.navigationTask() {
 			if k == "esc" {
+				if m.reloadShortcutOrigin != nil {
+					return m.restoreReloadShortcut(), true
+				}
 				m.navigationTaskOpen = false
 				if origin := m.navigationTaskOrigin; origin != nil && origin.Journey == m.journey && origin.Service == m.service {
 					m.row, m.scroll, m.detailTab, m.configTab = origin.Row, origin.Scroll, origin.DetailTab, origin.ConfigTab
@@ -194,6 +206,7 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 		origin := operatorNavigationFrame{m.journey, m.service, m.row, m.scroll, m.detailTab, m.configTab}
 		cmd := m.openServiceAction("lifecycle")
 		m.reloadShortcutOrigin = &origin
+		m.reloadShortcutPending = true
 		m.pendingLifecycleAction = "service_reload"
 		return cmd, true
 	}
@@ -390,6 +403,9 @@ func (m operatorModel) navigationFooter() string {
 			local += " · / Search · w Follow · f Stream"
 		}
 	}
+	if m.reloadShortcutPending {
+		local = "Esc back"
+	}
 	if (m.navigationLevel() == 2 || m.navigationRetainedStatus()) && m.canReviewCancellation() {
 		local += " · C cancel"
 	}
@@ -536,6 +552,8 @@ func (m *operatorModel) restoreReloadShortcut() tea.Cmd {
 	if origin == nil {
 		return nil
 	}
+	m.navigationTaskOpen = false
+	m.navigationTaskOrigin = nil
 	m.invalidate()
 	m.journey, m.service = origin.Journey, origin.Service
 	m.row, m.scroll, m.detailTab, m.configTab = origin.Row, origin.Scroll, origin.DetailTab, origin.ConfigTab

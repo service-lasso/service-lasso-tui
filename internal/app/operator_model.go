@@ -129,6 +129,7 @@ type operatorModel struct {
 	service, journey                          string
 	pendingLifecycleAction                    string
 	reloadShortcutOrigin                      *operatorNavigationFrame
+	reloadShortcutPending                     bool
 	fleetShortcutAction                       string
 	detailTab                                 int
 	helpOpen                                  bool
@@ -276,6 +277,7 @@ func (m operatorModel) bootstrap() tea.Cmd {
 func (m *operatorModel) invalidate() {
 	m.pendingLifecycleAction = ""
 	m.reloadShortcutOrigin = nil
+	m.reloadShortcutPending = false
 	m.fleetShortcutAction = ""
 	m.pendingNavigation = nil
 	m.terminal = nil

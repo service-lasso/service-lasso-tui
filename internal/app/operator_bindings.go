@@ -197,7 +197,7 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 					add("w Follow", "w")
 				}
 			}
-			if m.focus == 1 && m.canStartDraft() && !(m.journey == "config" && m.configTab == 1) {
+			if m.focus == 1 && m.canStartLocalEdit() && !(m.journey == "config" && m.configTab == 1) {
 				switch m.journey {
 				case "fleet", "recovery", "lifecycle", "config", "setup", "declared_actions", "updates", "metadata", "removal", "inbox", "queue":
 					add("e edit", "e")
@@ -229,7 +229,7 @@ func (m operatorModel) localEnterAvailable() bool {
 	}
 	switch m.journey {
 	case "fleet", "recovery", "lifecycle", "config", "setup", "declared_actions", "updates", "metadata", "removal", "inbox", "queue":
-		return m.canStartDraft() || m.pinnedReleaseRow()
+		return m.canStartLocalEdit()
 	}
 	return true
 }

@@ -29,7 +29,7 @@ func (m operatorModel) pinnedReleaseRow() bool {
 }
 func (m *operatorModel) beginPinnedRelease() tea.Cmd {
 	m.expirePages(time.Now())
-	if m.focus != 1 || !m.pageSelectionCurrent() || m.formReadFailed() || m.mutationBlocked() || m.loading || m.discovery == nil || !m.binding.Valid() || m.draft.Dirty || m.draft.Sent || m.operation != nil && !m.operation.Operation.CanClear() {
+	if !m.canStartPinnedRelease() {
 		return nil
 	}
 	ticket := m.ticket()

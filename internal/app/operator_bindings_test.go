@@ -341,3 +341,40 @@ func TestScopedBindings259PinnedBusyRetainsCustody(t *testing.T) {
 		t.Fatal("busy release escaped custody")
 	}
 }
+
+func TestScopedBindings259PinnedCheckEntryKeys(t *testing.T) {
+	for _, key := range []tea.KeyMsg{{Type: tea.KeyEnter}, {Type: tea.KeyRunes, Runes: []rune{'e'}}} {
+		for _, blocked := range []bool{false, true} {
+			t.Run(fmt.Sprint(key.String(), blocked), func(t *testing.T) {
+				var installs atomic.Int32
+				m := pinnedReleaseTestModel(t, &installs)
+				m.width, m.height = 80, 24
+				if blocked {
+					m.custodyBlocked = true
+				}
+				footer := m.navigationFooter()
+				for _, label := range []string{"e edit", "Enter task"} {
+					if strings.Contains(footer, label) == blocked {
+						t.Fatalf("pinned readiness hint mismatch: %s", footer)
+					}
+				}
+				updated, cmd := m.Update(key)
+				m = updated.(operatorModel)
+				if blocked {
+					if cmd != nil || m.pinnedRelease != nil {
+						t.Fatal("pinned check escaped custody")
+					}
+					return
+				}
+				if cmd == nil || m.pinnedRelease == nil || !m.pinnedRelease.Busy {
+					t.Fatal("pinned check entry key lost")
+				}
+				updated, _ = m.Update(cmd())
+				m = updated.(operatorModel)
+				if m.pinnedRelease == nil || m.pinnedRelease.CandidateTag != "new" || m.pinnedRelease.Busy || installs.Load() != 0 {
+					t.Fatal("pinned check did not read candidate without install")
+				}
+			})
+		}
+	}
+}

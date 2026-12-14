@@ -50,3 +50,15 @@ func (m operatorModel) canStartDraft() bool {
 	}
 	return false
 }
+
+// Pinned client checks share their original readiness guard with both entry
+// keys. They are read-only checks, not ordinary lifecycle mutation drafts.
+func (m operatorModel) canStartPinnedRelease() bool {
+	return m.focus == 1 && m.pageSelectionCurrent() && !m.formReadFailed() && !m.mutationBlocked() && !m.loading && m.discovery != nil && m.binding.Valid() && !m.draft.Dirty && !m.draft.Sent && (m.operation == nil || m.operation.Operation.CanClear())
+}
+func (m operatorModel) canStartLocalEdit() bool {
+	if m.pinnedReleaseRow() {
+		return m.canStartPinnedRelease()
+	}
+	return m.canStartDraft()
+}

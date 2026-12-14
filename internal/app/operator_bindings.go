@@ -244,6 +244,9 @@ func (m operatorModel) localEnterAvailable() bool {
 	if m.loading || !m.pageSelectionCurrent() || m.formReadFailed() || m.row < 0 || m.row >= m.rowCount() {
 		return false
 	}
+	if m.navigationLevel() == 1 && m.journey == "overview" && m.focus == 1 {
+		return m.stackServiceOpenAvailable()
+	}
 	if m.navigationLevel() != 2 {
 		return true
 	}

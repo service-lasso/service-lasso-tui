@@ -580,3 +580,35 @@ func TestScopedBindings259SingletonArrowsPreserveNamedFleetAction(t *testing.T) 
 		})
 	}
 }
+
+func TestScopedBindings259StackEnterUsesOriginalReadAdmission(t *testing.T) {
+	for _, state := range []string{"current", "stale", "expired"} {
+		t.Run(state, func(t *testing.T) {
+			m := stackFixture()
+			m.ctx = context.Background()
+			m.width, m.height = 80, 24
+			if state == "stale" {
+				m.services.Stale = true
+			}
+			if state == "expired" {
+				m.services.Expiry = "2020-12-15T00:00:00.000Z"
+			}
+			admitted := state == "current"
+			if strings.Contains(m.navigationFooter(), "Enter open") != admitted || strings.Contains(m.operatorHelpView(), "Enter open") != admitted {
+				t.Fatal("Stack Enter hint disagrees with original read admission")
+			}
+			service, row, request := m.service, m.row, m.request
+			updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+			m = updated.(operatorModel)
+			if admitted {
+				if m.navigationLevel() != 2 || m.service != "demo-api" {
+					t.Fatal("current Stack Enter was lost")
+				}
+				return
+			}
+			if cmd != nil || m.navigationLevel() != 1 || m.service != service || m.row != row || m.request != request || m.navigationParent != nil {
+				t.Fatal("stale Stack Enter escaped original read guard")
+			}
+		})
+	}
+}

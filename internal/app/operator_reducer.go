@@ -18,11 +18,14 @@ func operatorJourneyNeedsService(journey string) bool {
 
 // Direct Stack navigation goes through the same selected observation and
 // admitted read path as Enter.
+func (m operatorModel) stackServiceOpenAvailable() bool {
+	return m.focus == 1 && !m.loading && !m.services.Stale && m.services.Snapshot != "" && !m.pageSelectionExpired(time.Now()) && m.pageSelectionCurrent() && m.row >= 0 && m.row < len(m.overviewServices())
+}
 func (m *operatorModel) openStackService(journey string) tea.Cmd {
-	services := m.overviewServices()
-	if m.focus != 1 || m.loading || m.services.Stale || m.services.Snapshot == "" || m.pageSelectionExpired(time.Now()) || !m.pageSelectionCurrent() || m.row < 0 || m.row >= len(services) {
+	if !m.stackServiceOpenAvailable() {
 		return nil
 	}
+	services := m.overviewServices()
 	service := services[m.row].ServiceID
 	m.stopLogFollow()
 	m.rememberJourneyPosition()

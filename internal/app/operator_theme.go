@@ -208,6 +208,11 @@ func operatorViewLabel(name string) string {
 // The active tab stays visible in a bounded window of actual keyboard journeys.
 // This is presentation only: it never fabricates shortcut keys or destinations.
 func (m operatorModel) operatorTabs(width int) string {
+	if m.navigationLevel() == 1 {
+		if peers := m.navigationRootTabs(width); peers != "" {
+			return peers
+		}
+	}
 	text := m.navigationTabs()
 	parts := strings.Split(text, "  ")
 	active := 0

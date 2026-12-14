@@ -18,13 +18,13 @@ func TestOperatorAdminNavigatesWithoutDiscoveryCapabilityIDs(t *testing.T) {
 		t.Fatal("fixture must use the closed discovery contract")
 	}
 	model := operatorModel{
-		ctx: context.Background(), journey: "security", discovery: &discovery, focus: 1, navigationParent: &operatorNavigationFrame{Journey: "security"},
+		ctx: context.Background(), journey: "security", discovery: &discovery, focus: 1,
 	}
 	for _, journey := range []string{"register", "secrets_broker", "telemetry", "routes", "installed", "network", "mcp", "security"} {
-		updated, read := model.Update(tea.KeyMsg{Type: tea.KeyLeft})
+		updated, read := model.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("[")})
 		model = updated.(operatorModel)
 		if model.journey != journey || read == nil || !model.loading {
-			t.Fatalf("left did not start the %s projection read", journey)
+			t.Fatalf("L1 bracket did not start the %s projection read", journey)
 		}
 	}
 	model.invalidate()

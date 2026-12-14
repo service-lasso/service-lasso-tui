@@ -21,10 +21,15 @@ func TestNavigation256EmptyPeersCycleAtL1(t *testing.T) {
 					if m.journey != section.Journey || m.navigationLevel() != 1 {
 						t.Fatalf("got %s L%d want %s L1", m.journey, m.navigationLevel(), section.Journey)
 					}
-					if !strings.Contains(m.navigationTabs(), "["+section.Label+"]") || !strings.Contains(m.navigationFooter(), "[/]") {
+					if !strings.Contains(m.operatorTabs(size[0]-4), "["+section.Label+"]") || !strings.Contains(m.navigationFooter(), "[/]") {
 						t.Fatalf("missing current peer or hint: %s / %s", m.navigationTabs(), m.navigationFooter())
 					}
-					if !strings.Contains(m.View(), section.Label) {
+					for _, root := range operatorRootLabels {
+						if !strings.Contains(m.operatorTabs(size[0]-4), root) {
+							t.Fatalf("root %s hidden: %s", root, m.operatorTabs(size[0]-4))
+						}
+					}
+					if !strings.Contains(m.View(), m.operatorTabs(size[0]-4)) {
 						t.Fatalf("current peer invisible: %s", m.View())
 					}
 				}
@@ -78,16 +83,20 @@ func TestNavigation256RowContextDoesNotLeakAcrossPeers(t *testing.T) {
 		t.Fatal("row in breadcrumb")
 	}
 	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
-	if m.journey != "queue" || m.navigationLevel() != 2 || m.navigationItem != "" || m.navigationItemID != "" || strings.Contains(m.View(), "PRIVATE ROW CONTEXT") {
-		t.Fatal("previous peer row leaked")
+	if m.journey != "inbox" || m.navigationLevel() != 2 {
+		t.Fatal("L2 escaped to L1 sibling")
 	}
 	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
 	if m.journey != "inbox" || m.navigationLevel() != 1 {
 		t.Fatal("parent lost")
 	}
+	m = navigationRune243(m, "]")
+	if m.journey != "queue" || m.navigationItem != "" || m.navigationItemID != "" || strings.Contains(m.View(), "PRIVATE ROW CONTEXT") {
+		t.Fatal("previous peer row leaked")
+	}
 	m.navigationTaskOpen = true
 	m = navigationRune243(m, "]")
-	if m.journey != "inbox" || m.navigationLevel() != 3 {
+	if m.journey != "queue" || m.navigationLevel() != 3 {
 		t.Fatal("bracket escaped task scope")
 	}
 }

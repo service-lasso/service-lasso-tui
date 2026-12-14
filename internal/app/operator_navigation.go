@@ -58,8 +58,14 @@ func (m operatorModel) navigationSections() []operatorSection {
 	}
 	switch operatorRoot(m.journey) {
 	case 2:
+		if m.navigationLevel() != 1 {
+			break
+		}
 		return []operatorSection{{"i", "Inbox", "inbox"}, {"Q", "Queue", "queue"}, {"a", "Audit", "audit"}}
 	case 4:
+		if m.navigationLevel() != 1 {
+			break
+		}
 		return []operatorSection{{"s", "Security", "security"}, {"m", "MCP", "mcp"}, {"N", "Network", "network"}, {"i", "Installed", "installed"}, {"R", "Routes", "routes"}, {"t", "Telemetry", "telemetry"}, {"b", "Secrets broker", "secrets_broker"}, {"g", "Register", "register"}}
 	}
 	if m.journey == "" {
@@ -387,17 +393,7 @@ func (m operatorModel) navigationTabs() string {
 			}
 			parts = append(parts, text)
 		}
-		if sections := m.navigationPeers(); len(sections) > 1 {
-			peers := make([]string, 0, len(sections))
-			for _, section := range sections {
-				label := section.Label
-				if m.navigationSectionCurrent(section) {
-					label = "[" + label + "]"
-				}
-				peers = append(peers, label)
-			}
-			parts = append(parts, "[/] "+strings.Join(peers, " · "))
-		}
+
 	} else {
 		for _, s := range m.navigationSections() {
 			text := s.Key + " " + s.Label
@@ -524,8 +520,7 @@ func (m operatorModel) navigationRootTabs(width int) string {
 	if len(sections) < 2 {
 		return ""
 	}
-	root := operatorRoot(m.journey)
-	rootText := fmt.Sprintf("[%d %s]", root+1, operatorRootLabels[root])
+	rootText := m.navigationTabs()
 	peers := make([]string, len(sections))
 	active := 0
 	for i, section := range sections {
@@ -535,7 +530,17 @@ func (m operatorModel) navigationRootTabs(width int) string {
 			active = i
 		}
 	}
-	prefix := rootText + "  │ [/] "
+	prefix := rootText + " │ [/] "
+	if ansi.StringWidth(prefix)+ansi.StringWidth(peers[active]) > width {
+		roots := make([]string, len(operatorRootLabels))
+		for i, label := range operatorRootLabels {
+			roots[i] = label
+			if i == operatorRoot(m.journey) {
+				roots[i] = fmt.Sprintf("[%d %s]", i+1, label)
+			}
+		}
+		prefix = strings.Join(roots, " ") + " │ [/] "
+	}
 	budget := width - ansi.StringWidth(prefix)
 	start, end := active, active+1
 	used := ansi.StringWidth(peers[active])

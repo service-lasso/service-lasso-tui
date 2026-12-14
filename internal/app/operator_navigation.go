@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
@@ -57,15 +58,27 @@ func (m operatorModel) navigationSections() []operatorSection {
 	}
 	switch operatorRoot(m.journey) {
 	case 2:
+		if m.navigationLevel() != 1 {
+			break
+		}
 		return []operatorSection{{"i", "Inbox", "inbox"}, {"Q", "Queue", "queue"}, {"a", "Audit", "audit"}}
 	case 4:
+		if m.navigationLevel() != 1 {
+			break
+		}
 		return []operatorSection{{"s", "Security", "security"}, {"m", "MCP", "mcp"}, {"N", "Network", "network"}, {"i", "Installed", "installed"}, {"R", "Routes", "routes"}, {"t", "Telemetry", "telemetry"}, {"b", "Secrets broker", "secrets_broker"}, {"g", "Register", "register"}}
+	}
+	if m.journey == "" {
+		return []operatorSection{{"o", "Stack", "overview"}}
 	}
 	return []operatorSection{{"o", operatorViewLabel(m.journey), m.journey}}
 }
 func (m operatorModel) navigationBreadcrumb() string {
 	root := operatorRoot(m.journey)
 	text := fmt.Sprintf("L%d · %s", m.navigationLevel(), operatorRootLabels[root])
+	if m.navigationLevel() == 1 && len(m.navigationPeers()) > 1 {
+		text += " > " + operatorViewLabel(m.journey)
+	}
 	if m.navigationLevel() > 1 {
 		if m.service != "" {
 			text += " > " + m.service
@@ -82,9 +95,6 @@ func (m operatorModel) navigationBreadcrumb() string {
 				}
 			}
 			text += " > " + label
-		}
-		if m.navigationItem != "" {
-			text += " > " + m.navigationItem
 		}
 	}
 	if m.navigationLevel() == 3 {
@@ -118,6 +128,10 @@ func (m *operatorModel) navigationGo(journey string, root bool) tea.Cmd {
 	m.rememberJourneyPosition()
 	m.stopLogFollow()
 	m.invalidate()
+	if m.service == "" && m.journey != journey && operatorRoot(m.journey) == operatorRoot(journey) {
+		m.navigationItem = ""
+		m.navigationItemID = ""
+	}
 	m.journey = journey
 	m.focus = 1
 	if root {
@@ -261,6 +275,26 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 		}
 		return nil, true
 	}
+	if level == 1 && (k == "[" || k == "]") {
+		if !m.bindingAllowed(k) {
+			return nil, true
+		}
+		sections := m.navigationPeers()
+		if len(sections) > 1 {
+			direction, index := 1, 0
+			if k == "[" {
+				direction = -1
+			}
+			for i, section := range sections {
+				if m.navigationSectionCurrent(section) {
+					index = i
+				}
+			}
+			next := sections[(index+len(sections)+direction)%len(sections)]
+			return m.navigationGo(next.Journey, true), true
+		}
+		return nil, true
+	}
 	if k == "left" || k == "right" {
 		if level == 2 && !m.bindingAllowed(k) {
 			return nil, true
@@ -376,6 +410,9 @@ func (m operatorModel) navigationTabs() string {
 	if m.navigationLevel() == 3 {
 		return ""
 	}
+	if m.navigationLevel() == 2 && len(m.navigationSections()) < 2 {
+		return operatorViewLabel(m.journey) + " item"
+	}
 	parts := []string{}
 	if m.navigationLevel() == 1 {
 		for i, label := range operatorRootLabels {
@@ -385,6 +422,7 @@ func (m operatorModel) navigationTabs() string {
 			}
 			parts = append(parts, text)
 		}
+
 	} else {
 		for _, s := range m.navigationSections() {
 			text := s.Key + " " + s.Label
@@ -502,6 +540,67 @@ func (m *operatorModel) navigationEscapeOwnedTask() bool {
 
 func (m operatorModel) navigationRetainedStatus() bool {
 	return m.navigationTaskOpen && !m.navigationTask()
+}
+
+// Keep the selected root and peer visible together even when the full strip
+// cannot fit. Peer windows contain labels only; bracket keys cycle the siblings.
+func (m operatorModel) navigationRootTabs(width int) string {
+	sections := m.navigationPeers()
+	if len(sections) < 2 {
+		return ""
+	}
+	rootText := m.navigationTabs()
+	peers := make([]string, len(sections))
+	active := 0
+	for i, section := range sections {
+		peers[i] = section.Label
+		if m.navigationSectionCurrent(section) {
+			peers[i] = "[" + section.Label + "]"
+			active = i
+		}
+	}
+	prefix := rootText + " │ [/] "
+	if ansi.StringWidth(prefix)+ansi.StringWidth(peers[active]) > width {
+		roots := make([]string, len(operatorRootLabels))
+		for i, label := range operatorRootLabels {
+			roots[i] = label
+			if i == operatorRoot(m.journey) {
+				roots[i] = fmt.Sprintf("[%d %s]", i+1, label)
+			}
+		}
+		prefix = strings.Join(roots, " ") + " │ [/] "
+	}
+	budget := width - ansi.StringWidth(prefix)
+	start, end := active, active+1
+	used := ansi.StringWidth(peers[active])
+	for start > 0 || end < len(peers) {
+		advanced := false
+		if start > 0 && used+3+ansi.StringWidth(peers[start-1]) <= budget {
+			start--
+			used += 3 + ansi.StringWidth(peers[start])
+			advanced = true
+		}
+		if end < len(peers) && used+3+ansi.StringWidth(peers[end]) <= budget {
+			used += 3 + ansi.StringWidth(peers[end])
+			end++
+			advanced = true
+		}
+		if !advanced {
+			break
+		}
+	}
+	return padLine(prefix+strings.Join(peers[start:end], " · "), width)
+}
+
+func (m operatorModel) navigationPeers() []operatorSection {
+	if m.service != "" {
+		return nil
+	}
+	switch operatorRoot(m.journey) {
+	case 2, 4:
+		return m.navigationSections()
+	}
+	return nil
 }
 
 // Restore presentation from the shortcut origin through a fresh admitted read.

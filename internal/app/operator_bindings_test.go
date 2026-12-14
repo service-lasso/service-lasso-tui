@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -610,5 +611,99 @@ func TestScopedBindings259StackEnterUsesOriginalReadAdmission(t *testing.T) {
 				t.Fatal("stale Stack Enter escaped original read guard")
 			}
 		})
+	}
+}
+
+func TestScopedBindings259ReloadStatusReadPreservesOnlyReturnFrame(t *testing.T) {
+	for _, originJourney := range []string{"logs", "config"} {
+		t.Run(originJourney, func(t *testing.T) {
+			var executes atomic.Int32
+			statusReads, posts := 0, 0
+			history := configHistoryAppHandler(t, selectedOperatorTestContext("a"), 0, &executes)
+			m := configHistoryAppModel(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != "GET" {
+					posts++
+					t.Error("status read dispatched availability/preview execution")
+				}
+				write := func(data any) {
+					_ = json.NewEncoder(w).Encode(api.OperatorEnvelope[any]{ContractVersion: api.OperatorContract, RequestID: "request", GeneratedAt: "2026-12-15T00:00:00.000Z", Data: data})
+				}
+				switch r.URL.Path {
+				case "/api/operator/v2/services/demo-api/lifecycle-availability":
+					statusReads++
+					write(operatorReloadLifecycleFixture())
+				case "/api/operator/v2/services/demo-api/logs":
+					rows := []api.OperatorLogRow{}
+					for i := 0; i < 3; i++ {
+						rows = append(rows, api.OperatorLogRow{RowID: fmt.Sprint("log", i), ServiceID: "demo-api", Stream: "stdout", RunID: "run", Time: "2026-12-15T00:00:00.000Z", Text: fmt.Sprint("line", i)})
+					}
+					write(api.OperatorPage[api.OperatorLogRow]{SnapshotID: "logs", SourceRevision: "revision", Rows: rows, ExpiresAt: "2099-12-15T00:00:00.000Z"})
+				default:
+					history(w, r)
+				}
+			})
+			m.discovery.Capabilities = append(m.discovery.Capabilities, api.OperatorCapability{ID: "read_logs", Availability: api.OperatorAvailability{Supported: true, Available: true}})
+			row := 2
+			tab := 0
+			if originJourney == "config" {
+				runConfigHistoryCommand(t, &m, m.loadConfigHistory(nil))
+				row = m.configHistoryBackupOffset()
+				tab = 1
+			}
+			origin := &operatorNavigationFrame{Journey: originJourney, Service: "demo-api", Row: row, Scroll: 1, ConfigTab: tab}
+			m.journey, m.configTab, m.row = "lifecycle", 0, 7
+			m.navigationTaskOpen = true
+			m.reloadShortcutOrigin = origin
+			m.acceptPageSelection(m.ticket())
+			ticket := m.ticket()
+			m.draft = operatorDraft{Sent: true, Dirty: true, Action: "service_reload", Service: m.service, Context: m.binding, MutationTicket: &ticket}
+			op := configHistoryOperationFixture()
+			op.ActionID = "service_reload"
+			m.operation = &api.OperatorReadback{Operation: op}
+			owner := m.operation
+			m.pollScheduled = true
+			updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+			m = updated.(operatorModel)
+			if cmd == nil || m.reloadShortcutOrigin != origin || m.pendingLifecycleAction != "" || m.reloadShortcutPending {
+				t.Fatal("status read lost return frame or revived pending authority")
+			}
+			if next := runConfigHistoryCommand(t, &m, cmd); next != nil {
+				t.Fatal("status read scheduled a new availability/preview workflow")
+			}
+			if m.reloadShortcutOrigin != origin || m.operation != owner || !m.draft.Sent || *m.draft.MutationTicket != ticket || !m.pollScheduled || statusReads != 1 || posts != 0 || executes.Load() != 0 {
+				t.Fatal("ordinary status GET changed Reload custody or dispatched an operation")
+			}
+			updated, cmd = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+			m = updated.(operatorModel)
+			if cmd == nil || m.navigationLevel() != 2 || m.journey != originJourney || m.row != row || m.configTab != tab || m.operation != owner || !m.pollScheduled {
+				t.Fatal("status read Escape lost original section or custody")
+			}
+			runConfigHistoryCommand(t, &m, cmd)
+			if m.row != row || m.configTab != tab || m.operation != owner || posts != 0 || executes.Load() != 0 {
+				t.Fatal("fresh Escape read changed original row/custody")
+			}
+		})
+	}
+}
+
+func TestScopedBindings259PeerBracketsAndSingletonBar(t *testing.T) {
+	for _, journey := range []string{"inbox", "queue", "audit", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "register"} {
+		m := stackFixture()
+		m.ctx = context.Background()
+		m.service = ""
+		m.journey = journey
+		m.acceptPageSelection(m.ticket())
+		if !strings.Contains(m.navigationFooter(), "[/] subviews") {
+			t.Fatalf("%s peer hint missing", journey)
+		}
+		next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{']'}})
+		m = next.(operatorModel)
+		if m.journey == journey || m.navigationLevel() != 1 {
+			t.Fatal("declared peer bracket did not stay at L1")
+		}
+		m.navigationParent = &operatorNavigationFrame{Journey: m.journey}
+		if strings.Contains(m.navigationFooter(), "[/]") || strings.Contains(m.navigationTabs(), "o ") || strings.Contains(m.navigationFooter(), "←/→") {
+			t.Fatal("singleton item advertises nonexistent sections or peers")
+		}
 	}
 }

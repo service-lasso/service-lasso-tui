@@ -432,6 +432,6 @@ palette, `q` quits and Ctrl+C interrupts at every level. The palette shows the
 destination breadcrumb and can jump levels. In text tasks, Ctrl+V quotes the
 next reserved character; bracketed paste remains literal.
 
-At L1/L2, F5 or Ctrl+R refreshes the current read; legacy r remains accepted.
+At L1/L2, F5 or Ctrl+R refreshes the current read.
 Config Backups keeps r for guarded Restore and refresh preserves its subtab and row.
 Footers wrap complete scoped key/label groups and omit unavailable continuation keys.

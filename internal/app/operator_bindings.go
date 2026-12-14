@@ -127,6 +127,9 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 	} else {
 		if level == 1 {
 			add("←/→ / 1–6 views", "left", "right", "1", "2", "3", "4", "5", "6")
+			if len(m.navigationPeers()) > 1 {
+				add("[/] subviews", "[", "]")
+			}
 		} else {
 			if len(m.navigationSections()) > 1 {
 				add("←/→/letters sections", "left", "right")
@@ -313,16 +316,24 @@ func (m operatorModel) shellFooterLines() []string {
 // Preserve presentation only. Invalidation retires old admission and every read
 // uses the same client, context and original selected service as the old r path.
 func (m *operatorModel) refreshScopedRead() tea.Cmd {
+	// A sent Reload keeps only its return frame during an owner-local status
+	// read. Invalidation still retires every pending availability/preview intent.
+	var reloadOrigin *operatorNavigationFrame
+	if m.navigationRetainedStatus() && m.draft.Sent && m.draft.Action == "service_reload" {
+		reloadOrigin = m.reloadShortcutOrigin
+	}
 	if m.discovery == nil {
 		if m.bootInFlight {
 			return nil
 		}
 		m.invalidate()
+		m.reloadShortcutOrigin = reloadOrigin
 		m.bootInFlight = true
 		return m.bootstrap()
 	}
 	row, scroll, tab := m.row, m.scroll, m.configTab
 	m.invalidate()
+	m.reloadShortcutOrigin = reloadOrigin
 	m.row, m.scroll, m.configTab = row, scroll, tab
 	var cmd tea.Cmd
 	if m.journey == "config" && tab == 1 {

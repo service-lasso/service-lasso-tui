@@ -79,3 +79,10 @@ Pause/resume and follow/stop-follow labels describe their current state. Config
 Backups continuation requires a current, loaded, non-stale history read; Restore
 labels share the original guarded-preview readiness checks without granting
 execution authority.
+
+Issue #259 compatibility with #256: L1 peer brackets use the scoped declaration
+in dispatch and hints; L2 single-section items show compact item context and do
+not bind arrows or fabricate a section key. Named Fleet action selection survives
+both ignored arrows. Owner-local retained Reload status reads preserve only the
+original Logs/Config return frame; invalidation still retires all pending
+availability/preview intent and never replays a mutation.

@@ -39,3 +39,5 @@ Parent tracker: #159.
 - #247 — current rendered L1/L2/L3 mockups in `docs/serviceadmin-parity-design.md` Sections 3–4; SPEC-243 NAV-1..5, fixture renderer and return-navigation proof.
 
 - #249 — active: Config L3 field/collection breadcrumb and single truthful Enter hint; SPEC-243 NAV-3/NAV-5.
+
+- #254 (parent #253 Phase 0 B1): focused task input and guarded unsent-draft quit → SPEC-254 INPUT-1..3; source reducer proofs, no release authority.

@@ -133,8 +133,8 @@ func TestQueueTimestampTransportNULKeepsQuoteAndSingleReviewedDispatch(t *testin
 func TestTimestampNULFilteringPreservesOtherEditorsPasteAndGlobals(t *testing.T) {
 	timestamp := operatorModel{draft: operatorDraft{Action: "queue_defer", Dirty: true}}
 	unquoted := navigationKey243(timestamp, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{0, ':'}})
-	if unquoted.palette == nil || unquoted.draft.Text != "" {
-		t.Fatal("unquoted colon lost global meaning")
+	if unquoted.palette != nil || unquoted.draft.Text != ":" {
+		t.Fatal("unquoted colon escaped timestamp field")
 	}
 	pasted := navigationKey243(timestamp, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{0, ':'}, Paste: true})
 	if pasted.draft.Text != "\x00:" {
@@ -263,13 +263,13 @@ func TestQueuePlanConfirmationQuotesQAndIgnoresOnlyTransportNUL(t *testing.T) {
 	}
 }
 
-func TestQueuePlanLiteralScopeKeepsUnarmedQGlobalAndPrePreviewData(t *testing.T) {
+func TestQueuePlanLiteralScopeKeepsUnarmedQTextAndPrePreviewData(t *testing.T) {
 	m := confirmationSpaceModel(t)
 	m.draft.Action = "queue_plan_execute"
 	m.draft.Preview.ActionID = "queue_plan_execute"
-	_, quit := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("q")})
-	if quit == nil {
-		t.Fatal("unquoted q lost global quit")
+	next, quit := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("q")})
+	if quit != nil || next.(operatorModel).draft.Text != "q" {
+		t.Fatal("unquoted q escaped confirmation field")
 	}
 	m.draft.Preview = nil
 	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{0}})

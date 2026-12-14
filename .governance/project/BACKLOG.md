@@ -40,4 +40,5 @@ Parent tracker: #159.
 
 - #249 — active: Config L3 field/collection breadcrumb and single truthful Enter hint; SPEC-243 NAV-3/NAV-5.
 
+- #255 — active: consistent L2 service header and complete wrapped section keys; SPEC-152 NAV-5 / SPEC-243 NAV-5.
 - #254 (parent #253 Phase 0 B1): focused task input and guarded unsent-draft quit → SPEC-254 INPUT-1..3; source reducer proofs, no release authority.

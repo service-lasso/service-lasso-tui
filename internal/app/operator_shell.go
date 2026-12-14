@@ -14,7 +14,7 @@ type operatorShellLine struct {
 
 // Run the established viewport algorithm on stable line identities so literal
 // inspection text can never impersonate an application-owned footer.
-func operatorShellViewport(lines []string, height, focus int, pinned []int, footerStart, tabLine int) []operatorShellLine {
+func operatorShellViewport(lines []string, height, focus int, pinned []int, footerStart, tabLine int, serviceChromeEnd ...int) []operatorShellLine {
 	tagged := make([]operatorShellLine, len(lines))
 	for i, line := range lines {
 		tagged[i] = operatorShellLine{text: line, footer: i >= footerStart}
@@ -23,6 +23,15 @@ func operatorShellViewport(lines []string, height, focus int, pinned []int, foot
 			tagged[i].chrome = "header"
 		case 2:
 			tagged[i].chrome = "title"
+		}
+		if len(serviceChromeEnd) > 0 && i > 0 && i < serviceChromeEnd[0] {
+			tagged[i].chrome = "service-header"
+			if i == 5 {
+				tagged[i].chrome = "service-breadcrumb"
+			}
+			if i > 5 {
+				tagged[i].chrome = "service-tabs"
+			}
 		}
 		if i == tabLine {
 			tagged[i].chrome = "tabs"
@@ -75,6 +84,12 @@ func (m operatorModel) operatorShell(lines []operatorShellLine) string {
 			text = m.operatorTabs(inner)
 			style = operatorBandStyle
 		case item.footer:
+			style = operatorBandStyle
+		case item.chrome == "service-header":
+			style = operatorBaseStyle
+		case item.chrome == "service-breadcrumb":
+			style = operatorBandStyle.Bold(true).Foreground(operatorTeal)
+		case item.chrome == "service-tabs":
 			style = operatorBandStyle
 		case item.chrome == "title":
 			style = operatorBandStyle.Bold(true).Foreground(operatorTeal)

@@ -195,10 +195,12 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if msg.Err != nil {
+			m.pendingNavigation = nil
 			m.saved = append([]byte(nil), msg.Restore.Raw...)
 			m.errorText = api.SafeError(msg.Err)
 			return m, nil
 		}
+		bootstrapTicket, bootstrapProfile := m.ticket(), m.connection
 		m.discovery = &msg.Discovery
 		m.binding = msg.Context
 		restored := msg.Restore
@@ -223,6 +225,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		cmd := m.load(nil)
+		m.bindBootstrapNavigation(bootstrapTicket, bootstrapProfile)
 		refresh := m.refreshTerminalState(false)
 		next := m.nextPollTick()
 		return m, tea.Batch(cmd, refresh, next)
@@ -231,8 +234,12 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.loading = false
+		if m.pendingNavigation != nil && !m.pendingNavigationScope(m.pendingNavigation) {
+			m.pendingNavigation = nil
+		}
 		if msg.Err != nil {
 			m.pendingLifecycleAction = ""
+			m.pendingNavigation = nil
 			if m.adminReadFailed(msg.Err) {
 				return m, nil
 			}
@@ -258,6 +265,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if err := m.applyLoaded(msg); err != nil {
 			m.pendingLifecycleAction = ""
+			m.pendingNavigation = nil
 			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: err})
 			if m.adminReadFailed(err) {
 				return m, nil
@@ -313,9 +321,10 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				m.warning = "Reload service unavailable in current Core response."
 			}
 		}
+		navigationCommand := m.applyPendingNavigation(msg.Ticket)
 		if read, ok := msg.Data.(operatorOverviewRead); ok {
 			replace := msg.Cursor == nil
-			return m, tea.Batch(m.refreshStackChecks(read, msg.Ticket, replace), m.refreshStackRuntime(read, msg.Ticket, replace))
+			return m, tea.Batch(navigationCommand, m.refreshStackChecks(read, msg.Ticket, replace), m.refreshStackRuntime(read, msg.Ticket, replace))
 		}
 	case operatorChecksLoaded:
 		m.acceptStackChecks(msg)
@@ -621,6 +630,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case operatorPinnedReleaseResult:
 		return m.acceptPinnedRelease(msg)
 	case tea.KeyMsg:
+		if m.pendingNavigation != nil && (!m.pendingNavigationScope(m.pendingNavigation) || (!operatorMovementKey(msg) && msg.String() != "enter")) {
+			m.pendingNavigation = nil
+		}
 		if m.terminal != nil && m.terminal.inputEnabled && !m.helpOpen && m.palette == nil {
 			command := m.handleTerminalKey(msg)
 			return m, command
@@ -794,6 +806,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
+		if m.deferNavigationKey(msg) {
+			return m, nil
+		}
 		if cmd, handled := m.navigationKey(msg); handled {
 			return m, cmd
 		}
@@ -817,56 +832,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.stopLogFollow()
 			m.invalidate()
 			return m, tea.Quit
-		case "up", "k":
-			if m.row > 0 {
-				m.row--
-			}
-			if m.row < m.scroll {
-				m.scroll = m.row
-			}
-		case "down", "j":
-			if m.row+1 < m.rowCount() {
-				m.row++
-			}
-			visible := m.height - 8
-			if visible < 1 {
-				visible = 1
-			}
-			if m.row >= m.scroll+visible {
-				m.scroll = m.row - visible + 1
-			}
-		case "pgup":
-			distance := m.height - 8
-			if distance < 1 {
-				distance = 1
-			}
-			m.scroll -= distance
-			if m.scroll < 0 {
-				m.scroll = 0
-			}
-			m.row = m.scroll
-		case "pgdown":
-			distance := m.height - 8
-			if distance < 1 {
-				distance = 1
-			}
-			m.scroll += distance
-			if m.scroll >= m.rowCount() {
-				m.scroll = m.rowCount() - 1
-			}
-			if m.scroll < 0 {
-				m.scroll = 0
-			}
-			m.row = m.scroll
-		case "home":
-			m.row = 0
-			m.scroll = 0
-		case "end":
-			m.row = m.rowCount() - 1
-			if m.row < 0 {
-				m.row = 0
-			}
-			m.scroll = m.row
+		case "up", "k", "down", "j", "pgup", "pgdown", "home", "end":
+			m.moveNavigationRow(msg.String())
 		case "enter":
 			if m.focus == 0 {
 				if m.row >= 0 && m.row < len(operatorViews) && (m.service != "" || !operatorJourneyNeedsService(operatorViews[m.row])) {

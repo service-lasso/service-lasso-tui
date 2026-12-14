@@ -94,6 +94,7 @@ type operatorDraft struct {
 func (operatorDraft) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
 type operatorModel struct {
+	pendingNavigation                         *operatorPendingNavigation
 	discardQuitReview                         bool
 	navigationTasksRetired                    bool
 	navigationItemID                          string
@@ -276,6 +277,7 @@ func (m *operatorModel) invalidate() {
 	m.pendingLifecycleAction = ""
 	m.reloadShortcutOrigin = nil
 	m.fleetShortcutAction = ""
+	m.pendingNavigation = nil
 	m.terminal = nil
 	m.pinnedRelease = nil
 	m.stackChecks = nil

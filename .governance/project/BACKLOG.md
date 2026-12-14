@@ -39,3 +39,5 @@ Parent tracker: #159.
 - #247 — current rendered L1/L2/L3 mockups in `docs/serviceadmin-parity-design.md` Sections 3–4; SPEC-243 NAV-1..5, fixture renderer and return-navigation proof.
 
 - #249 — active: Config L3 field/collection breadcrumb and single truthful Enter hint; SPEC-243 NAV-3/NAV-5.
+
+- #255 — active: consistent L2 service header and complete wrapped section keys; SPEC-152 NAV-5 / SPEC-243 NAV-5.

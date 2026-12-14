@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 )
 
 func (m operatorModel) useServiceDetailsView() bool {
@@ -43,28 +42,8 @@ func (m operatorModel) operatorServiceDetailsView() string {
 	width := m.width - inset*2
 	detail := m.detail
 	service := detail.Summary
-	title := operatorText(service.ServiceID)
-	if service.DisplayName != "" && service.DisplayName != service.ServiceID {
-		title = operatorText(service.DisplayName) + "  ·  " + title
-	}
-	lines := []string{
-		m.operatorConnectionHeader(width),
-		m.operatorTabs(width),
-		operatorRender(operatorBandStyle.Bold(true).Foreground(operatorTeal), padLine(m.navigationBreadcrumb(), width)),
-		operatorRender(operatorBaseStyle.Bold(true), padLine(" "+title, width)),
-	}
-	if service.Description != "" {
-		description := strings.Split(ansi.Wordwrap(operatorText(service.Description), width-2, ""), "\n")
-		for index, line := range description {
-			if index == 2 && len(description) > 3 {
-				line = ansi.Truncate(line, width-3, "") + "…"
-			}
-			lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+line, width)))
-			if index == 2 {
-				break
-			}
-		}
-	}
+	lines := []string{m.operatorConnectionHeader(width)}
+	lines = append(lines, m.serviceChrome(width)...)
 
 	tab := m.detailTab
 

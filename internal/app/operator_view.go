@@ -435,6 +435,12 @@ func (m operatorModel) View() string {
 		tabLine = len(lines)
 		lines = append(lines, navText)
 	}
+	serviceChromeEnd := 0
+	if m.serviceSectionChrome() {
+		lines = append([]string{lines[0]}, m.serviceChrome(tabWidth)...)
+		tabLine = -1
+		serviceChromeEnd = len(lines)
+	}
 	if m.journey == "overview" {
 		mode := "all"
 		if m.favoritesOnly {
@@ -674,6 +680,10 @@ func (m operatorModel) View() string {
 	} else {
 		lines = append(lines, footer, operatorGlobalFooter)
 	}
-	visible := operatorShellViewport(lines, m.height, focusLine, []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 2, len(lines) - 1}, footerStart, tabLine)
+	pinned := []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 2, len(lines) - 1}
+	for i := 1; i < serviceChromeEnd; i++ {
+		pinned = append(pinned, i)
+	}
+	visible := operatorShellViewport(lines, m.height, focusLine, pinned, footerStart, tabLine)
 	return m.operatorShell(visible)
 }

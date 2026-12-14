@@ -370,6 +370,9 @@ func (m operatorModel) useStackView() bool {
 	return m.journey == "overview" && m.width >= operatorStackMinWidth && m.height >= operatorStackMinHeight && !m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired && m.operation == nil && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0
 }
 func (m operatorModel) View() string {
+	if m.discardQuitReview {
+		return "Discard draft and quit? y/N"
+	}
 	if m.helpOpen {
 		return m.operatorHelpView()
 	}

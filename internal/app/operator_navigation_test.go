@@ -181,7 +181,7 @@ func TestNavigation243AdvertisedGlobalKeysDispatchAtEveryLevel(t *testing.T) {
 			base.service = "demo"
 		}
 		if level == 3 {
-			base.draft.Dirty = true
+			base.navigationInspection = "Read-only task"
 		}
 		help := navigationRune243(base, "?")
 		if !help.helpOpen {

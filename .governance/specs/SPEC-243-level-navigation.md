@@ -69,3 +69,13 @@ selected rows, warnings and previews retain their existing priority. Verify the
 actual renderers at 80×24 and 120×36. Instances ambiguity recovery returns to L1
 with Esc before Alt+C. Dead dashboard implementation is removed while padLine
 remains shared. Hosted and scratch-Core proofs remain distinct.
+
+Issue #259 compatibility with #257: Help and footer use the same permitted
+binding decisions, including current read admission for L2 service Reload and
+L1 Fleet A/Z. Their availability, preview and exact typed confirmation remain
+owned by SPEC-257. A pending or unavailable Reload is an explicit L3 task with
+only local Esc; it never borrows retained-operation status or draft controls.
+Pause/resume and follow/stop-follow labels describe their current state. Config
+Backups continuation requires a current, loaded, non-stale history read; Restore
+labels share the original guarded-preview readiness checks without granting
+execution authority.

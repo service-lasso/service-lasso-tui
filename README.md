@@ -423,7 +423,10 @@ The breadcrumb identifies L1 views, L2 item sections, or an L3 task. At L1,
 Left/Right and 1–6 switch Stack, Fleet, Activity, Catalog, Admin, Instances;
 Up/Down selects rows and Enter opens the item. At L2, Left/Right and the
 visible section letters stay within that item; digits do not navigate.
-Enter opens the focused task. Escape returns one level with the same selection.
+Enter opens the focused task. Uppercase L in any service section opens guarded
+Reload with Core's exact typed phrase; d opens Remove. On L1 Fleet, A/Z selects
+Start all/Stop all at L2, then Enter opens guarded preview and typed confirmation.
+Escape returns one level with the same selection.
 Only the current level's tabs are shown. `?` opens Help, `:` or Ctrl+K opens the
 palette, `q` quits and Ctrl+C interrupts at every level. The palette shows the
 destination breadcrumb and can jump levels. In text tasks, Ctrl+V quotes the

@@ -25,6 +25,8 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 			add("Esc back", "esc")
 		}
 		switch {
+		case m.reloadShortcutPending:
+			// The original availability read owns this nonexecutable task.
 		case m.cancelReviewID != "":
 			add("y confirm cancel", "y")
 		case m.navigationRetainedStatus():
@@ -145,6 +147,15 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 			}
 		}
 		add("F5/Ctrl+R refresh", "f5", "ctrl+r")
+		shortcutReadReady := !m.loading && m.pageSelectionCurrent() && !m.formReadFailed() && !m.mutationBlocked()
+		if shortcutReadReady && level == 1 && m.journey == "fleet" {
+			add("A Start all", "A")
+			add("Z Stop all", "Z")
+		}
+		if shortcutReadReady && level == 2 && m.service != "" {
+			add("L Reload", "L")
+		}
+
 		// r is compatibility input except Backups, whose original handler restores.
 		add("", "r")
 		if level == 1 && m.journey == "instances" {
@@ -158,9 +169,17 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 			add(label, "f")
 		}
 		if m.journey == "overview" && m.focus == 1 {
-			add("F Favorites", "F")
+			label := "F Favorites"
+			if m.favoritesOnly {
+				label = "F All services"
+			}
+			add(label, "F")
 			if m.operation == nil {
-				add("Space pause", " ")
+				label := "Space Pause"
+				if m.overviewPaused {
+					label = "Space Resume"
+				}
+				add(label, " ")
 			}
 		}
 		next := m.nextCursor()
@@ -194,7 +213,11 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 			}
 			if m.journey == "logs" && m.focus == 1 {
 				if m.service != "" {
-					add("w Follow", "w")
+					label := "w Follow"
+					if m.followLogs {
+						label = "w Stop follow"
+					}
+					add(label, "w")
 				}
 			}
 			if m.focus == 1 && m.canStartLocalEdit() && !(m.journey == "config" && m.configTab == 1) {

@@ -446,3 +446,108 @@ func TestScopedBindings259RestoreHintUsesOriginalReadiness(t *testing.T) {
 		}
 	}
 }
+
+func TestScopedBindings259ReloadPendingHasOnlyEscape(t *testing.T) {
+	m := stackFixture()
+	m.journey = "lifecycle"
+	m.reloadShortcutPending = true
+	m.loading = true
+	m.pendingLifecycleAction = "service_reload"
+	for _, key := range []tea.KeyMsg{{Type: tea.KeyEnter}, {Type: tea.KeyF5}, {Type: tea.KeyCtrlR}, {Type: tea.KeyRunes, Runes: []rune{'r'}}, {Type: tea.KeyRunes, Runes: []rune{'L'}}} {
+		updated, cmd := m.Update(key)
+		m = updated.(operatorModel)
+		if cmd != nil || !m.reloadShortcutPending || m.draft.Dirty || m.navigationFooter() != "Esc back" {
+			t.Fatal("Reload availability escaped pending-task ownership")
+		}
+	}
+	help := m.operatorHelpView()
+	for _, wrong := range []string{"Enter continue", "r status", "Ctrl+V", "F5/Ctrl+R", "L Reload"} {
+		if strings.Contains(help, wrong) {
+			t.Fatalf("pending Reload Help falsely advertises %s", wrong)
+		}
+	}
+}
+
+func TestScopedBindings259HelpReflectsPauseFollowAndContinuation(t *testing.T) {
+	m := stackFixture()
+	m.width, m.height = 80, 24
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeySpace})
+	if !m.overviewPaused || !strings.Contains(m.operatorHelpView(), "Space Resume") || !strings.Contains(m.View(), "Space Resume") {
+		t.Fatal("paused Stack lost truthful shared Resume hint")
+	}
+	m.operation = &api.OperatorReadback{Operation: api.OperatorOperation{Status: "running"}}
+	if strings.Contains(m.operatorHelpView(), "Space ") || strings.Contains(m.operatorHelpView(), "Pause/resume") {
+		t.Fatal("operation-owned Stack advertises unavailable pause")
+	}
+	m.operation = nil
+	cursor := "next-observation"
+	m.services.Next = &cursor
+	m.services.Expiry = "2099-12-15T00:00:00.000Z"
+	if !strings.Contains(m.operatorHelpView(), "n next page") {
+		t.Fatal("admitted continuation lost Help hint")
+	}
+	m.services.Stale = true
+	if strings.Contains(m.operatorHelpView(), "n next page") {
+		t.Fatal("stale continuation advertised in Help")
+	}
+	m.services.Stale = false
+	m.journey = "logs"
+	m.service = "demo-api"
+	m.acceptPageSelection(m.ticket())
+	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'w'}})
+	m = updated.(operatorModel)
+	if cmd == nil || !m.followLogs || !strings.Contains(m.operatorHelpView(), "w Stop follow") || !strings.Contains(m.View(), "w Stop follow") {
+		t.Fatal("active service follow lost truthful shared stop hint")
+	}
+	updated, cmd = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'w'}})
+	m = updated.(operatorModel)
+	if cmd != nil || m.followLogs || !strings.Contains(m.operatorHelpView(), "w Follow") {
+		t.Fatal("follow stop gesture changed")
+	}
+	m.service = ""
+	m.acceptPageSelection(m.ticket())
+	if strings.Contains(m.operatorHelpView(), "w Follow") || strings.Contains(m.operatorHelpView(), "Follow reads") {
+		t.Fatal("global logs advertise service follow")
+	}
+}
+
+func TestScopedBindings259ShortcutHintsShareReadGuards(t *testing.T) {
+	for _, journey := range []string{"fleet", "logs"} {
+		for _, blocked := range []string{"loading", "no-admission", "form-failed", "custody"} {
+			if journey == "logs" && blocked == "form-failed" {
+				continue
+			} // Logs use page admission, not form-failure markers.
+			t.Run(journey+blocked, func(t *testing.T) {
+				m := stackFixture()
+				m.journey = journey
+				m.fleet = fleetAppFixture(true, false)
+				keys := []string{"L"}
+				if journey == "fleet" {
+					m.service = ""
+					keys = []string{"A", "Z"}
+				}
+				m.acceptPageSelection(m.ticket())
+				switch blocked {
+				case "loading":
+					m.loading = true
+				case "no-admission":
+					m.binding = selectedOperatorTestContext("b")
+				case "form-failed":
+					m.markFormReadFailed()
+				case "custody":
+					m.custodyBlocked = true
+				}
+				for _, key := range keys {
+					if m.bindingAllowed(key) || strings.Contains(m.operatorHelpView(), key+" ") {
+						t.Fatalf("blocked shortcut %s advertised", key)
+					}
+					updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(key)})
+					m = updated.(operatorModel)
+					if cmd != nil || m.reloadShortcutPending || m.navigationParent != nil || m.draft.Dirty {
+						t.Fatal("blocked shortcut escaped shared read guard")
+					}
+				}
+			})
+		}
+	}
+}

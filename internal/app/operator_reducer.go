@@ -66,6 +66,9 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	} else if m.navigationTask() && !updated.draft.Sent && !updated.draft.Retired {
 		updated.navigationTaskOpen = false
+		if updated.reloadShortcutOrigin != nil {
+			command = updated.restoreReloadShortcut()
+		}
 		if origin := m.navigationTaskOrigin; origin != nil && origin.Journey == updated.journey && origin.Service == updated.service {
 			updated.row, updated.scroll, updated.detailTab, updated.configTab = origin.Row, origin.Scroll, origin.DetailTab, origin.ConfigTab
 		}
@@ -235,6 +238,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.pendingNavigation = nil
 		}
 		if msg.Err != nil {
+			m.pendingLifecycleAction = ""
 			m.pendingNavigation = nil
 			if m.adminReadFailed(msg.Err) {
 				return m, nil
@@ -260,6 +264,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		if err := m.applyLoaded(msg); err != nil {
+			m.pendingLifecycleAction = ""
 			m.pendingNavigation = nil
 			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: err})
 			if m.adminReadFailed(err) {
@@ -305,6 +310,17 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 			m.pendingLifecycleAction = ""
+			if m.reloadShortcutOrigin != nil {
+				if m.row >= 0 && m.row < len(m.lifecycle.Capabilities) && m.lifecycle.Capabilities[m.row].ID == "service_reload" {
+					m.beginEdit()
+					if m.draft.Action == "service_reload" && m.draft.Dirty {
+						m.reloadShortcutPending = false
+						command := m.previewDraft()
+						return m, command
+					}
+				}
+				m.warning = "Reload service unavailable in current Core response."
+			}
 		}
 		navigationCommand := m.applyPendingNavigation(msg.Ticket)
 		if read, ok := msg.Data.(operatorOverviewRead); ok {

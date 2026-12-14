@@ -56,7 +56,6 @@ func TestOperatorHelpShowsContextAndPreservesLiteralInput(t *testing.T) {
 	}
 }
 
-
 func TestOperatorHelpOnlyAdvertisesCurrentViewBindings(t *testing.T) {
 	for _, journey := range operatorViews {
 		m := dashboardTestModel()
@@ -70,11 +69,11 @@ func TestOperatorHelpOnlyAdvertisesCurrentViewBindings(t *testing.T) {
 				t.Fatalf("%s advertises retired %s", journey, retired)
 			}
 		}
-		if strings.Contains(view, "f Cycle filter") != (len(operatorFilterValues(journey)) > 1) {
+		if (strings.Contains(view, "f filter") || strings.Contains(view, "f Stream")) != (len(operatorFilterValues(journey)) > 1) {
 			t.Errorf("%s filter mismatch", journey)
 		}
-		if strings.Contains(view, "n Next page") != operatorPagedJourney(journey) {
-			t.Errorf("%s pagination mismatch", journey)
+		if strings.Contains(view, "n next page") {
+			t.Errorf("%s advertises pagination without a continuation", journey)
 		}
 	}
 }

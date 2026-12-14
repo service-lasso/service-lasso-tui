@@ -200,7 +200,7 @@ func TestFocusedGlobalHintsAndArmedInterrupt254(t *testing.T) {
 	}
 	terminal := terminalInputFixture254(t)
 	terminal.terminal.inputEnabled = true
-	if strings.Contains(terminal.terminalView(), "q Quit") {
+	if strings.Contains(terminal.terminalView(), "q Quit") || strings.Contains(terminal.terminalView(), "Ctrl+V Quote") {
 		t.Fatal("writable terminal advertises host quit")
 	}
 	terminal.helpOpen = true

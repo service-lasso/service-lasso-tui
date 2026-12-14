@@ -21,7 +21,9 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 	add := func(label string, keys ...string) { bindings = append(bindings, operatorBinding{keys, label}) }
 	level := m.navigationLevel()
 	if level == 3 {
-		add("Esc back", "esc")
+		if m.pinnedRelease == nil || !m.pinnedRelease.Busy {
+			add("Esc back", "esc")
+		}
 		switch {
 		case m.cancelReviewID != "":
 			add("y confirm cancel", "y")

@@ -328,3 +328,16 @@ func TestScopedBindings259DraftAdmissionSharedWithReducer(t *testing.T) {
 		})
 	}
 }
+
+func TestScopedBindings259PinnedBusyRetainsCustody(t *testing.T) {
+	m := configChrome249(t)
+	m.pinnedRelease = &operatorPinnedRelease{Ticket: m.ticket(), Busy: true}
+	if footer := m.navigationFooter(); strings.Contains(footer, "Esc") || strings.Contains(footer, "Enter") {
+		t.Fatalf("busy release falsely offers escape or execution: %s", footer)
+	}
+	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m = updated.(operatorModel)
+	if cmd != nil || m.pinnedRelease == nil || !m.pinnedRelease.Busy {
+		t.Fatal("busy release escaped custody")
+	}
+}

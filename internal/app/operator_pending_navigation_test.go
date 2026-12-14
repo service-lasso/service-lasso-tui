@@ -289,3 +289,22 @@ func TestPendingNavigation258ExpiredAndStaleIdentity(t *testing.T) {
 		})
 	}
 }
+
+func TestPendingNavigation258PinnedItemAndLevelScope(t *testing.T) {
+	for _, journey := range []string{"fleet", "inbox", "security"} {
+		m := navigationInitial258()
+		m.journey = journey
+		m.navigationParent = &operatorNavigationFrame{Journey: journey}
+		m.navigationItem = "Pinned item"
+		if m.deferNavigationKey(tea.KeyMsg{Type: tea.KeyDown}) || m.pendingNavigation != nil {
+			t.Fatal("fixed L2 item queued movement", journey)
+		}
+	}
+	m := navigationInitial258()
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyDown})
+	m.navigationParent = &operatorNavigationFrame{Journey: "overview"}
+	m = navigationLoad258(m, navigationPage258("first", "second"))
+	if m.row != 0 || m.pendingNavigation != nil {
+		t.Fatal("L1 movement escaped into same-ticket L2")
+	}
+}

@@ -9,6 +9,7 @@ import (
 // Pending input contains only presentation movement and a single read-only Stack
 // open. It is never an event queue and cannot carry task or mutation input.
 type operatorPendingNavigation struct {
+	level       int
 	ticket      operatorTicket
 	profile     string
 	boot        bool
@@ -30,12 +31,15 @@ func operatorMovementKey(key tea.KeyMsg) bool {
 }
 
 func (m operatorModel) pendingNavigationScope(p *operatorPendingNavigation) bool {
-	return p != nil && p.ticket == m.ticket() && p.profile == m.connection && p.favorites == m.favoritesOnly && p.row == m.row && p.scroll == m.scroll && m.focus == 1 && m.navigationLevel() < 3 && !m.helpOpen && m.palette == nil
+	return p != nil && p.level == m.navigationLevel() && p.ticket == m.ticket() && p.profile == m.connection && p.favorites == m.favoritesOnly && p.row == m.row && p.scroll == m.scroll && m.focus == 1 && m.navigationLevel() < 3 && !m.helpOpen && m.palette == nil
 }
 
 func (m *operatorModel) deferNavigationKey(key tea.KeyMsg) bool {
 	if m.pendingNavigation != nil && !m.pendingNavigationScope(m.pendingNavigation) {
 		m.pendingNavigation = nil
+	}
+	if m.navigationLevel() == 2 && m.navigationItem != "" {
+		return false
 	}
 	if (!m.loading && !m.bootInFlight) || m.focus != 1 || m.navigationLevel() >= 3 || key.Paste || key.Alt {
 		return false
@@ -57,7 +61,7 @@ func (m *operatorModel) deferNavigationKey(key tea.KeyMsg) bool {
 		return false
 	}
 	if m.pendingNavigation == nil {
-		m.pendingNavigation = &operatorPendingNavigation{ticket: m.ticket(), profile: m.connection, boot: m.bootInFlight, favorites: m.favoritesOnly, row: m.row, scroll: m.scroll}
+		m.pendingNavigation = &operatorPendingNavigation{level: m.navigationLevel(), ticket: m.ticket(), profile: m.connection, boot: m.bootInFlight, favorites: m.favoritesOnly, row: m.row, scroll: m.scroll}
 	}
 	p := m.pendingNavigation
 	if open {
@@ -99,7 +103,7 @@ func (m *operatorModel) applyPendingNavigation(ticket operatorTicket) tea.Cmd {
 	}
 	// Clamp is allowed to adjust a row on refresh, but never changes the intent's
 	// selected identity. Before admission its original row was checked separately.
-	if p.boot || p.ticket != ticket || p.ticket != m.ticket() || p.profile != m.connection || p.favorites != m.favoritesOnly || m.focus != 1 || m.navigationLevel() >= 3 || !m.pageSelectionCurrent() || m.pageSelectionExpired(time.Now()) {
+	if p.level != m.navigationLevel() || m.navigationLevel() == 2 && m.navigationItem != "" || p.boot || p.ticket != ticket || p.ticket != m.ticket() || p.profile != m.connection || p.favorites != m.favoritesOnly || m.focus != 1 || m.navigationLevel() >= 3 || !m.pageSelectionCurrent() || m.pageSelectionExpired(time.Now()) {
 		return nil
 	}
 	if p.service != "" {

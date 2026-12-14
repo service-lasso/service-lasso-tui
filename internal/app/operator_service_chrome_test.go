@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/service-lasso/service-lasso-tui/internal/api"
 	"strings"
 	"testing"
 )
@@ -70,5 +71,56 @@ func TestServiceHeaderUnknownAndSelectedIdentity(t *testing.T) {
 	m.detail.Summary.HealthStatus = "unhealthy"
 	if !strings.Contains(strings.Join(m.serviceHeader(76), "\n"), "▲ DEGRADED") {
 		t.Fatal("reported unhealthy state missing")
+	}
+}
+
+func TestServiceHeaderRejectsForeignSameIDObservation(t *testing.T) {
+	for _, kind := range []string{"epoch", "binding", "failed"} {
+		m := serviceDetailsModel(80, 24)
+		switch kind {
+		case "epoch":
+			m.epoch++
+		case "binding":
+			m.binding = selectedOperatorTestContext("other")
+		case "failed":
+			m.failedFormSelections = map[string]operatorPageSelection{"detail": m.pageSelections["detail"]}
+		}
+		header := strings.Join(m.serviceHeader(76), "\n")
+		if strings.Contains(header, "NGINX") || strings.Contains(header, "RUNNING") {
+			t.Fatalf("%s leaked foreign detail: %s", kind, header)
+		}
+	}
+	m := serviceDetailsModel(80, 24)
+	m.navigationTaskOpen = true
+	if m.useServiceDetailsView() {
+		t.Fatal("L3 entered service detail renderer")
+	}
+	m.journey = "logs"
+	if m.useLogsView() {
+		t.Fatal("L3 entered service log renderer")
+	}
+}
+
+func TestServiceHeaderRejectsForeignOverviewPage(t *testing.T) {
+	for _, kind := range []string{"epoch", "binding", "stale", "expired"} {
+		m := serviceDetailsModel(80, 24)
+		row := m.detail.Summary
+		m.detail = nil
+		m.services = operatorPageState[api.OperatorService]{Snapshot: "observed", Expiry: "2099-01-01T00:00:00Z", Rows: []api.OperatorService{row}}
+		m.pageSelections["overview"] = operatorPageSelection{Epoch: m.epoch, Binding: m.binding}
+		switch kind {
+		case "epoch":
+			m.epoch++
+		case "binding":
+			m.binding = selectedOperatorTestContext("other")
+		case "stale":
+			m.services.Stale = true
+		case "expired":
+			m.services.Expiry = "2000-01-01T00:00:00Z"
+		}
+		header := strings.Join(m.serviceHeader(76), "\n")
+		if strings.Contains(header, "NGINX") || strings.Contains(header, "RUNNING") {
+			t.Fatalf("%s leaked foreign overview: %s", kind, header)
+		}
 	}
 }

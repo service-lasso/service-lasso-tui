@@ -4,6 +4,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 	"strings"
+	"time"
 )
 
 func (m operatorModel) serviceSectionChrome() bool {
@@ -13,13 +14,18 @@ func (m operatorModel) serviceSectionChrome() bool {
 // Header observations belong to the selected identity, never a previously read service.
 func (m operatorModel) serviceHeader(width int) []string {
 	service := api.OperatorService{ServiceID: m.service}
-	for _, row := range m.services.Rows {
-		if row.ServiceID == m.service {
-			service = row
-			break
+	overview, admitted := m.pageSelections["overview"]
+	if admitted && overview.Epoch == m.epoch && overview.Binding == m.binding && m.services.Snapshot != "" && !m.services.Stale && !operatorSnapshotExpired(m.services.Expiry, time.Now()) {
+		for _, row := range m.services.Rows {
+			if row.ServiceID == m.service {
+				service = row
+				break
+			}
 		}
 	}
-	if m.detail != nil && m.detail.Summary.ServiceID == m.service {
+	detail, detailAdmitted := m.pageSelections["detail"]
+	failed, failedDetail := m.failedFormSelections["detail"]
+	if detailAdmitted && detail.Epoch == m.epoch && detail.Binding == m.binding && detail.Service == m.service && !(failedDetail && failed == detail) && m.detail != nil && m.detail.Summary.ServiceID == m.service {
 		service = m.detail.Summary
 	}
 	name := detailObservation(service.DisplayName)
@@ -77,4 +83,19 @@ func (m operatorModel) serviceChrome(width int) []string {
 	lines := m.serviceHeader(width)
 	lines = append(lines, m.navigationBreadcrumb())
 	return append(lines, m.serviceSectionRows(width)...)
+}
+
+// Dedicated renderers use the same row roles as the ordinary shell.
+func (m operatorModel) styledServiceChrome(width int) []string {
+	lines := m.serviceChrome(width)
+	for i, line := range lines {
+		style := operatorBaseStyle
+		if i == 4 {
+			style = operatorBandStyle.Bold(true).Foreground(operatorTeal)
+		} else if i > 4 {
+			style = operatorBandStyle
+		}
+		lines[i] = operatorRender(style, padLine(line, width))
+	}
+	return lines
 }

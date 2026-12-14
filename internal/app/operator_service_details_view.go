@@ -8,7 +8,7 @@ import (
 )
 
 func (m operatorModel) useServiceDetailsView() bool {
-	return m.journey == "detail" && m.focus == 1 &&
+	return m.navigationLevel() == 2 && m.journey == "detail" && m.focus == 1 &&
 		m.width >= operatorStackMinWidth && m.height >= operatorStackMinHeight &&
 		m.detail != nil && m.detail.Summary.ServiceID == m.service &&
 		m.pageSelectionCurrent() && !m.formReadFailed() && !m.loading &&
@@ -43,7 +43,7 @@ func (m operatorModel) operatorServiceDetailsView() string {
 	detail := m.detail
 	service := detail.Summary
 	lines := []string{m.operatorConnectionHeader(width)}
-	lines = append(lines, m.serviceChrome(width)...)
+	lines = append(lines, m.styledServiceChrome(width)...)
 
 	tab := m.detailTab
 

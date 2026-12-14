@@ -684,6 +684,6 @@ func (m operatorModel) View() string {
 	for i := 1; i < serviceChromeEnd; i++ {
 		pinned = append(pinned, i)
 	}
-	visible := operatorShellViewport(lines, m.height, focusLine, pinned, footerStart, tabLine)
+	visible := operatorShellViewport(lines, m.height, focusLine, pinned, footerStart, tabLine, serviceChromeEnd)
 	return m.operatorShell(visible)
 }

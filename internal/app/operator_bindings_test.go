@@ -378,3 +378,71 @@ func TestScopedBindings259PinnedCheckEntryKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestScopedBindings259HistoryContinuationAdmission(t *testing.T) {
+	for _, state := range []string{"current", "failed-read", "foreign-selection", "unloaded"} {
+		t.Run(state, func(t *testing.T) {
+			m := configChrome249(t)
+			m.configTab = 1
+			cursor := "retained-history-continuation"
+			m.configHistory = operatorConfigHistoryState{Loaded: true, Next: &cursor}
+			m.acceptPageSelection(m.ticket())
+			switch state {
+			case "failed-read":
+				m.acceptConfigHistoryLoaded(operatorConfigHistoryLoaded{Ticket: m.ticket(), Err: &api.OperatorPublicError{Code: "snapshot_expired"}})
+			case "foreign-selection":
+				m.service = "other-service"
+			case "unloaded":
+				m.configHistory.Loaded = false
+			}
+			current := state == "current"
+			if strings.Contains(m.navigationFooter(), "n next page") != current {
+				t.Fatal("history continuation hint ignored read admission")
+			}
+			updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'n'}})
+			m = updated.(operatorModel)
+			if (cmd != nil) != current || m.loading != current {
+				t.Fatal("history continuation reducer ignored shared admission")
+			}
+			if m.configHistory.Next == nil || *m.configHistory.Next != cursor {
+				t.Fatal("rejected continuation erased retained evidence")
+			}
+		})
+	}
+}
+
+func TestScopedBindings259RestoreHintUsesOriginalReadiness(t *testing.T) {
+	for _, diff := range []bool{false, true} {
+		for _, custody := range []bool{false, true} {
+			t.Run(fmt.Sprint(diff, custody), func(t *testing.T) {
+				var executes atomic.Int32
+				m := configHistoryAppModel(t, configHistoryAppHandler(t, selectedOperatorTestContext("a"), 0, &executes))
+				runConfigHistoryCommand(t, &m, m.loadConfigHistory(nil))
+				m.row = m.configHistoryBackupOffset()
+				if diff {
+					d := configHistoryDiffFixture()
+					m.configHistory.Diff = &d
+				}
+				m.custodyBlocked = custody
+				if strings.Contains(m.navigationFooter(), "r Restore") == custody {
+					t.Fatal("Restore hint ignored original readiness")
+				}
+				updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+				m = updated.(operatorModel)
+				if custody {
+					if cmd != nil || m.configHistory.Restore != nil || m.loading {
+						t.Fatal("restore preview escaped custody")
+					}
+					return
+				}
+				if cmd == nil {
+					t.Fatal("eligible restore preview lost")
+				}
+				runConfigHistoryCommand(t, &m, cmd)
+				if m.configHistory.Restore == nil || executes.Load() != 0 {
+					t.Fatal("Restore gesture bypassed existing preview/phrase contract")
+				}
+			})
+		}
+	}
+}

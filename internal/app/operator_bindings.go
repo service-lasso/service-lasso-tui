@@ -39,7 +39,7 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 			add("Alt+Home back", "alt+home")
 			add("", "r")
 		case m.journey == "config" && m.configHistory.Diff != nil && m.configHistory.Restore == nil:
-			if !m.loading {
+			if m.configRestoreAvailable(m.configHistory.Diff.RevisionID) {
 				add("r Restore", "r")
 			}
 		case m.terminal != nil:
@@ -165,9 +165,9 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 		}
 		next := m.nextCursor()
 		if m.journey == "config" && m.configTab == 1 {
-			next = m.configHistory.Next
-			if m.configHistory.Diff != nil {
-				next = nil
+			next = nil
+			if m.configHistoryContinuationAvailable() {
+				next = m.configHistory.Next
 			}
 		}
 		if !m.loading && next != nil {
@@ -188,7 +188,7 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 					}
 					add(label, "h")
 				}
-				if m.configTab == 1 && !m.loading && (m.configHistoryBackup() != nil || m.configHistory.Diff != nil) {
+				if backup := m.configHistoryBackup(); backup != nil && m.configRestoreAvailable(backup.RevisionID) {
 					add("r Restore", "r")
 				}
 			}

@@ -1,13 +1,13 @@
 package app
 
 import (
-	"unicode"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
@@ -249,9 +249,20 @@ func (m *operatorModel) acceptConfigDiffLoaded(msg operatorConfigDiffLoaded) {
 	m.row, m.scroll = 0, 0
 }
 
+// A retained continuation belongs only to its admitted, non-stale history read.
+// The scoped key declaration and its reducer handler share this predicate.
+func (m operatorModel) configHistoryContinuationAvailable() bool {
+	return m.journey == "config" && m.configTab == 1 && !m.loading && m.configHistory.Diff == nil && m.configHistory.Next != nil && m.configHistory.Loaded && !m.configHistory.Stale && m.pageSelectionCurrent()
+}
+
+// Preserve the existing restore readiness contract for both presentation and
+// the guarded preview; this grants no execution or confirmation authority.
+func (m operatorModel) configRestoreAvailable(revisionID string) bool {
+	return !m.mutationBlocked() && !m.loading && m.discovery != nil && m.binding.Valid() && api.OperatorConfigRevisionID(revisionID) && m.pageSelectionCurrent()
+}
+
 func (m *operatorModel) beginConfigRestore(revisionID string) tea.Cmd {
-	if m.mutationBlocked() || m.loading || m.discovery == nil || !m.binding.Valid() ||
-		!api.OperatorConfigRevisionID(revisionID) || !m.pageSelectionCurrent() {
+	if !m.configRestoreAvailable(revisionID) {
 		return nil
 	}
 	m.request++
@@ -605,7 +616,7 @@ func (m *operatorModel) configHistoryKey(key tea.KeyMsg) (tea.Cmd, bool) {
 			}
 			return nil, true
 		case "n":
-			if m.loading || m.configHistory.Diff != nil || m.configHistory.Next == nil {
+			if !m.bindingAllowed("n") {
 				return nil, true
 			}
 			return m.loadConfigHistory(m.configHistory.Next), true

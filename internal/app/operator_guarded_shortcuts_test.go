@@ -399,3 +399,25 @@ func TestReloadRetainedEscapePreservesOperationCustody(t *testing.T) {
 		t.Fatal("retained Reload Escape lost origin or dispatched operation custody")
 	}
 }
+
+func TestReloadSubmissionRetainsPollAndTerminalRefreshUntilEscape(t *testing.T) {
+	op, discovery, _ := terminalRefreshFixture(t)
+	op.ActionID = "service_reload"
+	m := operatorModel{ctx: context.Background(), epoch: 1, journey: "lifecycle", service: op.ServiceID, focus: 1, binding: selectedOperatorTestContext("a"), discovery: &discovery, navigationTaskOpen: true, reloadShortcutOrigin: &operatorNavigationFrame{Journey: "logs", Service: op.ServiceID, Row: 2, Scroll: 1}}
+	ticket := m.ticket()
+	m.draft = operatorDraft{Sent: true, Action: op.ActionID, Service: op.ServiceID, Context: m.binding, MutationTicket: &ticket, Preview: &api.OperatorPreview{ServiceID: op.ServiceID, ActionID: op.ActionID}}
+	next, command := m.Update(operatorSubmitted{Epoch: m.epoch, Ticket: ticket, Binding: m.binding, Submission: api.OperatorSubmission{Kind: "completed", Operation: op}})
+	m = next.(operatorModel)
+	if command == nil || !m.pollScheduled || !m.terminalRefreshInFlight || m.operation == nil || m.operation.Operation.OperationID != op.OperationID || m.navigationLevel() != 3 {
+		t.Fatal("admitted Reload submission lost authoritative command scheduling or retained status scope")
+	}
+	batch, ok := command().(tea.BatchMsg)
+	if !ok || len(batch) != 2 {
+		t.Fatal("submission dropped scheduled terminal refresh or poll command")
+	}
+	next, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m = next.(operatorModel)
+	if m.navigationLevel() != 2 || m.journey != "logs" || m.row != 2 || !m.pollScheduled || !m.terminalRefreshInFlight || m.operation == nil || m.operation.Operation.OperationID != op.OperationID {
+		t.Fatal("Escape presentation restore discarded scheduled operation custody")
+	}
+}

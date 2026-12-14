@@ -44,3 +44,5 @@ Parent tracker: #159.
 - #254 (parent #253 Phase 0 B1): focused task input and guarded unsent-draft quit → SPEC-254 INPUT-1..3; source reducer proofs, no release authority.
 
 - #258 (parent #253 Phase 0): scoped pending read navigation → SPEC-243 NAV-7..8; startup/refresh identity and rejection proofs, scratch Core latency PTY proof.
+
+- #259 (parent #253 Phase 0): active scoped refresh/footer declarations and compact renderer parity → SPEC-243 NAV-9..11.

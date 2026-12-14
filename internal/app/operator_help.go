@@ -4,7 +4,8 @@ import "strings"
 
 // Help describes the same scoped dispatch model as the footer.
 func (m operatorModel) operatorHelpView() string {
-	lines := []string{"Keyboard help", m.navigationBreadcrumb(), "View: " + m.journey, m.navigationFooter(), operatorGlobalFooter, "Esc / ? Close help"}
+	lines := []string{"Keyboard help", m.navigationBreadcrumb(), "View: " + m.journey, "Esc / ? Close help"}
+	lines = append(lines, m.footerLines(max(1, m.width))...)
 	switch m.navigationLevel() {
 	case 1:
 		lines = append(lines, "Enter opens the selected item at L2.", "Left/Right and 1–6 change only the six L1 views.")

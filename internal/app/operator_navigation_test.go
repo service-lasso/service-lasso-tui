@@ -269,7 +269,7 @@ func TestNavigation243FooterOmitsLockedItemRowKeys(t *testing.T) {
 		t.Fatal("locked single-item section advertises row movement")
 	}
 	root := operatorModel{journey: "overview"}
-	if !strings.Contains(root.navigationFooter(), "r refresh") {
+	if !strings.Contains(root.navigationFooter(), "F5/Ctrl+R refresh") {
 		t.Fatal("root refresh key missing")
 	}
 }

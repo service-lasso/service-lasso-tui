@@ -249,7 +249,8 @@ func (m operatorModel) operatorStackView() string {
 	if m.height < 24 || !wide {
 		feedHeight = 3
 	}
-	bodyHeight := m.height - len(lines) - feedHeight - 3
+	footers := m.footerLines(inner)
+	bodyHeight := m.height - len(lines) - feedHeight - 1 - len(footers)
 	// At the reference height, use spare rows inside the data panels. Keep
 	// the attention feed near the data on tall, sparse canvases.
 	if wide && m.height > 36 {
@@ -428,12 +429,21 @@ func (m operatorModel) operatorStackView() string {
 	feed[0] = operatorRender(alert, "▌") + operatorRender(alert.Bold(true), heading) +
 		operatorRender(alert, padLine(count, inner-1-ansi.StringWidth(heading)))
 	lines = append(lines, feed...)
+	// Tiny canvases can hit panel minimum heights. Spend blank spacing before
+	// sacrificing any observation or complete footer group.
+	for i := len(lines) - 1; len(lines)+len(footers) > m.height && i >= 0; i-- {
+		if strings.TrimSpace(ansi.Strip(lines[i])) == "" {
+			lines = append(lines[:i], lines[i+1:]...)
+		}
+	}
 	// Keep recovery commands at the physical bottom without separating data
 	// from its attention feed on a tall terminal.
-	for len(lines) < m.height-2 {
+	for len(lines) < m.height-len(footers) {
 		lines = append(lines, "")
 	}
-	lines = append(lines, padLine(m.navigationFooter(), inner), padLine(operatorGlobalFooter, inner))
+	for _, footer := range footers {
+		lines = append(lines, padLine(footer, inner))
+	}
 	if len(lines) > m.height {
 		lines = lines[:m.height]
 	}

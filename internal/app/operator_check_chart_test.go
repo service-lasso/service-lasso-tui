@@ -48,7 +48,7 @@ func TestStackHealthChartsTrackSelectedServiceAcrossSizes(t *testing.T) {
 		}
 		rows := strings.Split(view, "\n")
 		if len(rows) != m.height || !strings.Contains(rows[len(rows)-1], "q ") {
-			t.Fatalf("bad layout height or recovery controls at %v", size)
+			t.Fatalf("bad layout height or recovery controls at %v\n%s", size, view)
 		}
 		for _, row := range rows {
 			if ansi.StringWidth(row) > m.width {

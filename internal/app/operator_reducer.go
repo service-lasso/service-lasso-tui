@@ -800,6 +800,16 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if cmd, handled := m.configHistoryKeyScoped(msg); handled {
 			return m, cmd
 		}
+		// Scoped local keys use the exact declaration rendered in the footer.
+		switch msg.String() {
+		case " ", "F", "f", "n", "w", "e", "/", "C", "c", "x", "r":
+			if !m.bindingAllowed(msg.String()) {
+				if msg.String() == "n" {
+					m.stopLogFollow()
+				}
+				return m, nil
+			}
+		}
 		switch msg.String() {
 		case " ":
 			if m.journey == "overview" && m.focus == 1 && m.operation == nil {
@@ -852,20 +862,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			command := m.beginTerminalView()
 			return m, command
 		case "r":
-			if m.discovery == nil {
-				if m.bootInFlight {
-					return m, nil
-				}
-				m.invalidate()
-				m.bootInFlight = true
-				return m, m.bootstrap()
-			}
-			row, scroll := m.row, m.scroll
-			m.invalidate()
-			m.row, m.scroll = row, scroll
-			cmd := m.load(nil)
-			refresh := m.refreshTerminalState(true)
-			return m, tea.Batch(cmd, refresh)
+			return m, m.refreshScopedRead()
 		case "F":
 			if m.journey == "overview" && m.focus == 1 {
 				m.favoritesOnly = !m.favoritesOnly

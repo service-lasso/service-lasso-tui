@@ -18,7 +18,7 @@ func operatorRegisterRows(availability *api.OperatorRegisterAvailability, unsupp
 		return []string{"Core does not support registration."}
 	}
 	if availability == nil {
-		return []string{"Registration availability is not loaded. Press r to retry."}
+		return []string{"Registration availability is not loaded. Press F5/Ctrl+R to retry."}
 	}
 	rows := make([]string, 0, len(availability.Allowlist))
 	for _, entry := range availability.Allowlist {
@@ -28,7 +28,7 @@ func operatorRegisterRows(availability *api.OperatorRegisterAvailability, unsupp
 		rows = append(rows, "No approved release repositories are available.")
 	}
 	if stale {
-		rows = append(rows, "Registration availability is stale. Press r to refresh.")
+		rows = append(rows, "Registration availability is stale. Press F5/Ctrl+R to refresh.")
 	}
 	return rows
 }
@@ -46,9 +46,9 @@ func operatorRegisterReadFailure(err error) (notice string, clear bool, unsuppor
 		case "not_found", "unsupported_version", "unsupported_capability", "unsupported_selector":
 			return "Core does not support registration.", true, true
 		case "binding_stale":
-			return "Registration availability is stale. Press r to refresh.", true, false
+			return "Registration availability is stale. Press F5/Ctrl+R to refresh.", true, false
 		case "source_unavailable":
-			return "Core registration source unavailable. Press r to retry.", false, false
+			return "Core registration source unavailable. Press F5/Ctrl+R to retry.", false, false
 		}
 	case errors.As(err, &transport):
 		switch transport.Status {
@@ -60,10 +60,10 @@ func operatorRegisterReadFailure(err error) (notice string, clear bool, unsuppor
 			return "Core does not support registration.", true, true
 		}
 		if transport.Stage == "transport" {
-			return "Core connection unavailable. Press r to retry.", false, false
+			return "Core connection unavailable. Press F5/Ctrl+R to retry.", false, false
 		}
 	}
-	return "Registration read failed. Press r to retry.", false, false
+	return "Registration read failed. Press F5/Ctrl+R to retry.", false, false
 }
 
 type operatorRegisterForm struct {

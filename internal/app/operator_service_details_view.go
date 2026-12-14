@@ -47,7 +47,8 @@ func (m operatorModel) operatorServiceDetailsView() string {
 
 	tab := m.detailTab
 
-	bodyHeight := m.height - len(lines) - 2
+	footers := m.footerLines(width)
+	bodyHeight := m.height - len(lines) - len(footers)
 	if tab == 3 {
 		lines = append(lines, operatorPane("TERMINAL", []string{"Enter opens a read-only managed terminal attachment."}, width, bodyHeight, -1, operatorTeal)...)
 	} else if tab == 0 {
@@ -71,7 +72,7 @@ func (m operatorModel) operatorServiceDetailsView() string {
 		lines = append(lines, m.serviceDetailsList(tab, width, bodyHeight)...)
 	}
 
-	lines = append(lines, padLine(m.navigationFooter(), width), padLine(operatorGlobalFooter, width))
+	lines = append(lines, footers...)
 	gutter := operatorRender(operatorCanvasStyle, strings.Repeat(" ", inset))
 	for index, line := range lines {
 		lines[index] = gutter + padLine(line, width) + gutter

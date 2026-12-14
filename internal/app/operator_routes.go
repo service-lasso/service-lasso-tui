@@ -62,11 +62,11 @@ func operatorRoutesReadFailure(err error) (notice string, clearSnapshot bool) {
 		case "not_found", "unsupported_version", "unsupported_capability", "unsupported_selector":
 			return "This Core does not expose the Routes projection.", true
 		case "binding_stale":
-			return "Routes snapshot is stale. Press r to refresh.", true
+			return "Routes snapshot is stale. Press F5/Ctrl+R to refresh.", true
 		case "snapshot_expired", "source_replaced":
-			return "Routes snapshot is stale. Press r to refresh.", false
+			return "Routes snapshot is stale. Press F5/Ctrl+R to refresh.", false
 		case "source_unavailable":
-			return "Core Routes source unavailable. Press r to retry.", false
+			return "Core Routes source unavailable. Press F5/Ctrl+R to retry.", false
 		}
 	case errors.As(err, &transport):
 		switch transport.Status {
@@ -78,8 +78,8 @@ func operatorRoutesReadFailure(err error) (notice string, clearSnapshot bool) {
 			return "This Core does not expose the Routes projection.", true
 		}
 		if transport.Stage == "transport" {
-			return "Core connection unavailable. Press r to retry.", false
+			return "Core connection unavailable. Press F5/Ctrl+R to retry.", false
 		}
 	}
-	return "Routes read failed. Press r to retry.", false
+	return "Routes read failed. Press F5/Ctrl+R to retry.", false
 }

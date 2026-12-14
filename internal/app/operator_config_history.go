@@ -93,7 +93,7 @@ func configHistoryReadFailure(err error) (notice string, unsupported bool) {
 		case "permission_denied":
 			return "Configuration history access denied.", false
 		case "binding_stale", "snapshot_expired", "source_replaced":
-			return "Config history snapshot is stale. Toggle Config history to refresh.", false
+			return "Config history snapshot is stale. Press F5/Ctrl+R to refresh.", false
 		case "source_unavailable":
 			return "Core configuration source unavailable. Toggle Config history to retry.", false
 		}
@@ -170,7 +170,7 @@ func (m *operatorModel) acceptConfigHistoryLoaded(msg operatorConfigHistoryLoade
 		m.configHistory.Revisions = nil
 		m.configHistory.Next = nil
 	} else if m.configHistory.Next == nil || *m.configHistory.Next != *msg.Cursor {
-		m.errorText = "The config history page is no longer current. Toggle Config history to refresh."
+		m.errorText = "The config history page is no longer current. Press F5/Ctrl+R to refresh."
 		m.configHistory.Stale = true
 		return
 	}
@@ -488,7 +488,7 @@ func (m operatorModel) configHistoryHeaderRows() []string {
 		return rows
 	}
 	if m.configHistory.Stale {
-		rows = append(rows, "Config history snapshot is stale. Toggle Config history to refresh.")
+		rows = append(rows, "Config history snapshot is stale. Press F5/Ctrl+R to refresh.")
 	}
 	if drift := m.configHistory.Drift; drift != nil {
 		summary := drift.Summary

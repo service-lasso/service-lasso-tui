@@ -152,6 +152,12 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 	m.navigationResumeLocalKeys()
 	k := key.String()
 	level := m.navigationLevel()
+	if (k == "f5" || k == "ctrl+r") && m.bindingAllowed(k) {
+		return m.refreshScopedRead(), true
+	}
+	if level < 3 && k == "enter" && !m.bindingAllowed(k) {
+		return nil, true
+	}
 	if level == 3 {
 		if m.navigationInspection != "" {
 			if k == "enter" && m.navigationInspectionAction == "instance" {
@@ -303,48 +309,6 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, true
 	}
 	return nil, false
-}
-func (m operatorModel) navigationFooter() string {
-	local := "←/→ / 1–6 views · ↑/↓ rows · Enter open · r refresh"
-	if m.navigationLevel() == 1 && m.journey == "instances" {
-		local += " · Alt+C profile"
-	}
-	if m.navigationLevel() == 2 {
-		local = "←/→/letters sections · Enter task · Esc back · r refresh"
-		if m.navigationItem == "" {
-			local = "←/→/letters sections · ↑/↓ rows · Enter task · Esc back · r refresh"
-		}
-	}
-	if m.navigationLevel() == 3 {
-		local = "Enter continue · Esc back · Ctrl+V quote"
-		if m.draft.Action == "config_patch" && m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired {
-			local = "Enter review all changes · Esc back · ←/→ cursor · Backspace"
-		}
-		if m.navigationRetainedStatus() {
-			local = "Esc back · r status"
-		}
-		if m.navigationInspection != "" && m.navigationInspectionAction == "" {
-			local = "Esc back"
-		}
-	}
-	if m.navigationLevel() == 2 {
-		if m.journey == "detail" {
-			local += " · t Terminal"
-		}
-		if m.journey == "config" {
-			local += " · h Backups"
-		}
-		if m.journey == "logs" {
-			local += " · / Search · w Follow · f Stream"
-		}
-	}
-	if (m.navigationLevel() == 2 || m.navigationRetainedStatus()) && m.canReviewCancellation() {
-		local += " · C cancel"
-	}
-	if (m.navigationLevel() != 3 || m.navigationRetainedStatus()) && !m.mutationBlocked() && m.operation != nil && m.operation.Operation.CanClear() && !m.legacyRecord {
-		local += " · x clear settled"
-	}
-	return local
 }
 func (m operatorModel) navigationTabs() string {
 	if m.navigationLevel() == 3 {

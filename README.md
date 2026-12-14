@@ -121,7 +121,7 @@ supports them. Configured-profile cycling is local to L1 Instances (`Alt+C`).
 
 | View | Keys and behavior |
 |---|---|
-| Stack (`overview`) | Select a service and Enter opens its L2 Overview. `F` favorites; `f` service filter; `Space` pause/resume refresh; `r` refresh. |
+| Stack (`overview`) | Select a service and Enter opens its L2 Overview. `F` favorites; `f` service filter; `Space` pause/resume refresh; `F5`/`Ctrl+R` refresh. |
 | Service sections (`detail`) | `o` Overview; `B` Dependencies; `t` Terminal (Enter attaches); `a` Actions; `l` Logs; `c` Config; `s` Setup; `u` Updates; `m` Metadata; `R` Recovery; `d` Remove. Left/Right cycles only this service’s sections. |
 | Graph | Read-only dependency graph groups with layout labels; `n` next page. |
 | Variables | Read-only variables; `f` cycles scope filters; `n` next page. |
@@ -131,7 +131,7 @@ supports them. Configured-profile cycling is local to L1 Instances (`Alt+C`).
 | Config | `Enter`/`e` edits the selected field or catalog. In the editor: `Tab`/`Shift+Tab` next/previous field; `Alt+Enter` stage; `Alt+F` choose field; `Alt+K` choose catalog; `Alt+D` remove entry; `Alt+U` unset; `Alt+S`/`Alt+T`/`Alt+R` cycle catalog slot/target/source; `Enter` previews; type Core's exact phrase to apply. |
 | Config history | `h` opens the Config History sub-tab with a paged, content-free backup list and closed drift summary; `Enter` reads a bounded redacted diff (`+`/`-` markers, `[truncated]` disclosure); `r` previews a restore and requires Core's exact displayed phrase (bare Enter or Esc sends nothing) before exactly one idempotent execute, then tracks the durable operation and refreshes Config and history. `n` next page; `h` returns to the form. Cores without the routes report that config history is unsupported. |
 | Setup | `Enter`/`e` edits the selected setup step; `Ctrl+F` toggles force and `Alt+M` includes manual steps; `Enter` previews; type Core's exact phrase to run. |
-| Actions (`declared_actions`) | `Enter`/`e` edits the selected action; `Alt+PgUp`/`Alt+PgDn` inspect the admitted declaration; `Alt+Home` or `Esc` returns to selection; `r` refreshes; type Core's exact phrase to run. |
+| Actions (`declared_actions`) | `Enter`/`e` edits the selected action; `Alt+PgUp`/`Alt+PgDn` inspect the admitted declaration; `Alt+Home` or `Esc` returns to selection; `F5`/`Ctrl+R` refreshes; type Core's exact phrase to run. |
 | Updates | `Enter`/`e` on Check updates, Download update or Install update; each guarded mutation uses Core's preview and typed confirmation phrase. |
 | Health | Read-only health history; `f` cycles status filters; `n` next page. |
 | History | Read-only operation history; `f` cycles kind filters; `n` next page. |
@@ -142,13 +142,13 @@ supports them. Configured-profile cycling is local to L1 Instances (`Alt+C`).
 | Removal | `Enter`/`e` opens the retain-data removal preview; type Core's exact phrase to remove; `Esc` declines without executing. Removal requires a stopped, unprotected service without dependents. |
 | Fleet | Select a row and Enter opens its L2 item; Enter/e opens the local task; type Core's exact phrase. Targets are ordered and read back from Core. Against a Core with the extended runtime projection (`actions=extended`) Fleet also lists **Reload runtime** and **Automatic startup: on/off** (previews the opposite of the persisted value); older Cores show only Start all and Stop all. |
 | Recovery | `Enter`/`e` runs the guarded recovery doctor for the selected service after typed confirmation; `n` pages the redacted recovery history. |
-| Security | Read-only actor policy, effective grants and permission catalogue; `r` refreshes; `n` next page. |
-| MCP | Read-only MCP transport, tools and resources; `r` refreshes; `n` next page. |
-| Network | Read-only network projections; `r` refreshes; `n` next page. |
-| Installed | Read-only installed projection; `r` refreshes; `n` next page. |
-| Routes | Read-only route intentions and status; `r` refreshes; `n` next page. |
-| Telemetry | Read-only telemetry export and request metrics; `r` refreshes; `n` next page. |
-| Secrets Broker | Read-only managed references, providers, namespaces, status and consuming services; never requests or renders a secret value; `r` refreshes; `n` next page. |
+| Security | Read-only actor policy, effective grants and permission catalogue; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| MCP | Read-only MCP transport, tools and resources; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| Network | Read-only network projections; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| Installed | Read-only installed projection; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| Routes | Read-only route intentions and status; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| Telemetry | Read-only telemetry export and request metrics; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| Secrets Broker | Read-only managed references, providers, namespaces, status and consuming services; never requests or renders a secret value; `F5`/`Ctrl+R` refreshes; `n` next page. |
 | Catalog | L1 Enter opens the selected package; L2 Enter reads install availability, reviews the release, source, target service and archive SHA-256, then requires the exact displayed phrase before one execute; `Esc` declines. A confirmed install tracks Core's durable operation and refreshes Catalog and Installed after it settles. |
 | Register | Lists Core's approved release repositories. Select a repository, enter the tag, expected 40-hex commit and 64-hex manifest SHA-256, then `Enter` previews the server-resolved target service; type the exact displayed phrase to execute once; `Esc` declines and sends nothing. Tracks Core's durable operation and refreshes Installed and Services. A Core without the registration routes shows registration as unsupported. |
 | Instances | L1 Enter opens the selected instance; L2 Enter opens its confirmation task; L3 Enter switches the session to the selected local instance only when an existing connection profile names that same loopback origin; the switch uses that profile's own credential. Rows without a loopback endpoint, without a matching profile, or with more than one matching profile (unless the current profile is one of them) stay visible and unselectable with the reason. No token or instance origin is saved. |
@@ -428,3 +428,7 @@ Only the current level's tabs are shown. `?` opens Help, `:` or Ctrl+K opens the
 palette, `q` quits and Ctrl+C interrupts at every level. The palette shows the
 destination breadcrumb and can jump levels. In text tasks, Ctrl+V quotes the
 next reserved character; bracketed paste remains literal.
+
+At L1/L2, F5 or Ctrl+R refreshes the current read; legacy r remains accepted.
+Config Backups keeps r for guarded Restore and refresh preserves its subtab and row.
+Footers wrap complete scoped key/label groups and omit unavailable continuation keys.

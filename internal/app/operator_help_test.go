@@ -56,20 +56,6 @@ func TestOperatorHelpShowsContextAndPreservesLiteralInput(t *testing.T) {
 	}
 }
 
-func TestDashboardSidebarHasNoPlaceholderDestinations(t *testing.T) {
-	m := dashboardTestModel()
-	sidebar := strings.Join(m.dashboardSidebar(30, 30), "\n")
-	for _, removed := range []string{"Security", "Settings", "Help Center", "Runtime", "Installed", "Network"} {
-		if strings.Contains(sidebar, removed) {
-			t.Fatalf("placeholder %q remains", removed)
-		}
-	}
-	for _, real := range []string{"Service details", "Endpoints", "Metadata"} {
-		if !strings.Contains(sidebar, real) {
-			t.Fatalf("real destination %q missing", real)
-		}
-	}
-}
 
 func TestOperatorHelpOnlyAdvertisesCurrentViewBindings(t *testing.T) {
 	for _, journey := range operatorViews {

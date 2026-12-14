@@ -551,3 +551,32 @@ func TestScopedBindings259ShortcutHintsShareReadGuards(t *testing.T) {
 		}
 	}
 }
+
+func TestScopedBindings259SingletonArrowsPreserveNamedFleetAction(t *testing.T) {
+	for _, shortcut := range []string{"A", "Z"} {
+		t.Run(shortcut, func(t *testing.T) {
+			m := stackFixture()
+			m.ctx = context.Background()
+			m.journey, m.service, m.row = "fleet", "", 1
+			m.fleet = fleetAppFixture(true, false)
+			m.acceptPageSelection(m.ticket())
+			m, _ = shortcutKey(m, shortcut)
+			action, row, item, request, selection := m.fleetShortcutAction, m.row, m.navigationItemID, m.request, m.selection
+			if action == "" || m.navigationLevel() != 2 || len(m.navigationSections()) != 1 {
+				t.Fatal("fixture did not enter named Fleet item")
+			}
+			for _, arrow := range []tea.KeyType{tea.KeyLeft, tea.KeyRight} {
+				updated, cmd := m.Update(tea.KeyMsg{Type: arrow})
+				m = updated.(operatorModel)
+				if cmd != nil || m.fleetShortcutAction != action || m.row != row || m.navigationItemID != item || m.request != request || m.selection != selection || m.loading || !m.pageSelectionCurrent() {
+					t.Fatal("unadvertised singleton arrow reloaded or retargeted named Fleet action")
+				}
+			}
+			updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+			m = updated.(operatorModel)
+			if !m.draft.Dirty || m.draft.Action != action || m.draft.Sent {
+				t.Fatal("singleton arrows changed subsequent named Enter behavior")
+			}
+		})
+	}
+}

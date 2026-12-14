@@ -262,6 +262,9 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, true
 	}
 	if k == "left" || k == "right" {
+		if level == 2 && !m.bindingAllowed(k) {
+			return nil, true
+		}
 		direction := 1
 		if k == "left" {
 			direction = -1

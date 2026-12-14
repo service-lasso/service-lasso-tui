@@ -39,3 +39,7 @@ Parent tracker: #159.
 - #247 — current rendered L1/L2/L3 mockups in `docs/serviceadmin-parity-design.md` Sections 3–4; SPEC-243 NAV-1..5, fixture renderer and return-navigation proof.
 
 - #249 — active: Config L3 field/collection breadcrumb and single truthful Enter hint; SPEC-243 NAV-3/NAV-5.
+
+## Phase 0 navigation blockers
+
+- #256 (parent #253): L1 Activity/Admin peer subviews and safe row context → SPEC-256 SUB-1..3; refines SPEC-243 NAV-1/NAV-5.

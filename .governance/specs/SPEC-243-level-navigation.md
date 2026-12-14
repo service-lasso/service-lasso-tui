@@ -28,3 +28,10 @@ NAV-6: Preserve configured-profile cycling as an Instances-local L1 Alt+C bindin
 NAV-4 input robustness: only the active typed queue-defer RFC3339 field and the required Core-provided queue-plan confirmation field ignore ConPTY synthetic NUL events before quote-arm consumption. NUL-only events retain the arm; NUL-prefixed printable batches retain their printable data and global/quoted interpretation. Pasted input and all other fields, including explicitly quoted payload C0 data, remain unchanged.
 
 Issue #249 refines NAV-3/NAV-5: Config L3 names the active field or collection editor by its declared selector, and identifies configuration preview separately. The editable Config screen advertises Enter review all changes exactly once in its footer; existing stage/next-field/collection, global keys and Escape behavior remain unchanged.
+
+Issue #254 refines NAV-3/NAV-4 through SPEC-254 INPUT-1..3: focused task
+fields own q/?/: and consume Ctrl+K locally; Ctrl+C and task Escape retain
+their existing ownership. Unfocused dirty unsent drafts require explicit quit
+review. Confirmed writable terminal input remains inside its guarded handler;
+read-only mode retains host globals. Existing
+queue synthetic-NUL and Ctrl+V quote handling remain additional input paths.

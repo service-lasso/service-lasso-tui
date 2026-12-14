@@ -19,5 +19,10 @@ negative tests reject foreign same-ID detail/overview observations and L3 tasks
 cannot enter the dedicated L2 renderers. Existing confirmation, custody and
 managed terminal tests remain passing.
 
-The sanitized Overview, Logs and Config PNGs at both sizes are attached to the
-issue pull request. PNG assets and raw ANSI frames remain outside Git.
+PNG assets and raw ANSI frames remain outside Git.
+
+The first hosted run retained a failing terminal-driver title assertion against
+the old display-name-first header. The driver now anchors the selected service
+identity in the new SERVICE header while preserving the fresh GET, breadcrumb
+and all terminal/custody assertions. Source labels retain underscores verbatim;
+reported stopped process state remains STOPPED when health is unhealthy.

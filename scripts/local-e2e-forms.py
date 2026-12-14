@@ -1570,10 +1570,9 @@ def main():
             stage = 'terminal service row selection'
             ordered = api('/services?limit=25&filter=all')['rows']
             index = next(i for i, item in enumerate(ordered) if item['serviceId'] == service)
-            target = ordered[index]
-            detail_title = target['displayName'] + '  ·  ' + service
-            if target['displayName'] in ['', service]:
-                detail_title = service
+            # The compact bordered header reserves right-hand state space, so
+            # anchor the selected identity before its width-bounded display name.
+            detail_title = 'SERVICE  ' + service + ' · '
             key(b'\x1b[H')
             for _ in range(index):
                 key(b'\x1b[B')

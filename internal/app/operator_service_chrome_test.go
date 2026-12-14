@@ -124,3 +124,20 @@ func TestServiceHeaderRejectsForeignOverviewPage(t *testing.T) {
 		}
 	}
 }
+
+func TestServiceHeaderPreservesLabelsAndStoppedObservation(t *testing.T) {
+	m := serviceDetailsModel(80, 24)
+	m.detail.Summary.DisplayName = "my_service"
+	m.detail.Summary.Description = "my_description"
+	m.detail.Summary.Running = "no"
+	m.detail.Summary.HealthStatus = "unhealthy"
+	header := strings.Join(m.serviceHeader(76), "\n")
+	for _, want := range []string{"my_service", "my_description", "■ STOPPED · unhealthy"} {
+		if !strings.Contains(header, want) {
+			t.Fatalf("missing %q: %s", want, header)
+		}
+	}
+	if strings.Contains(header, "DEGRADED") {
+		t.Fatal("health overrode stopped process observation")
+	}
+}

@@ -28,7 +28,7 @@ func (m operatorModel) serviceHeader(width int) []string {
 	if detailAdmitted && detail.Epoch == m.epoch && detail.Binding == m.binding && detail.Service == m.service && !(failedDetail && failed == detail) && m.detail != nil && m.detail.Summary.ServiceID == m.service {
 		service = m.detail.Summary
 	}
-	name := detailObservation(service.DisplayName)
+	name := serviceLabelObservation(service.DisplayName)
 	state := "? UNKNOWN"
 	switch service.Running {
 	case "yes":
@@ -36,7 +36,7 @@ func (m operatorModel) serviceHeader(width int) []string {
 	case "no":
 		state = "■ STOPPED"
 	}
-	if service.HealthStatus == "unhealthy" {
+	if service.Running == "yes" && service.HealthStatus == "unhealthy" {
 		state = "▲ DEGRADED"
 	}
 	state += " · " + detailObservation(service.HealthStatus)
@@ -44,7 +44,7 @@ func (m operatorModel) serviceHeader(width int) []string {
 	identity := "SERVICE  " + operatorText(service.ServiceID) + " · " + name
 	left := max(1, inside-ansi.StringWidth(state)-1)
 	first := padLine(ansi.Truncate(identity, left, ""), left) + " " + state
-	description := detailObservation(service.Description)
+	description := serviceLabelObservation(service.Description)
 	return []string{"┌" + strings.Repeat("─", max(0, width-2)) + "┐", "│ " + padLine(first, inside) + " │", "│ " + padLine(description, inside) + " │", "└" + strings.Repeat("─", max(0, width-2)) + "┘"}
 }
 
@@ -98,4 +98,11 @@ func (m operatorModel) styledServiceChrome(width int) []string {
 		lines[i] = operatorRender(style, padLine(line, width))
 	}
 	return lines
+}
+
+func serviceLabelObservation(value string) string {
+	if value == "" {
+		return "unknown"
+	}
+	return operatorText(value)
 }

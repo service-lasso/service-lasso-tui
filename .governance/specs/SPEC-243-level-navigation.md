@@ -35,3 +35,18 @@ their existing ownership. Unfocused dirty unsent drafts require explicit quit
 review. Confirmed writable terminal input remains inside its guarded handler;
 read-only mode retains host globals. Existing
 queue synthetic-NUL and Ctrl+V quote handling remain additional input paths.
+
+## Issue #258: read-safe navigation
+
+NAV-7: Read-only row movement during a pending initial read is bounded and
+scoped to the exact connection/profile, route, filter, selection and request.
+The unopened startup Stack intent may bind only to its own successful bootstrap
+and first admitted Stack read. Failed or superseded reads discard it.
+NAV-8: Stack Enter during refresh retains the selected service identity, resolves
+that identity in the replacement admitted page, and never uses an inherited row
+index. Startup Down, Down, Enter opens the third admitted service; Escape restores
+that row. Enter ends the gesture; subsequent keys cannot replay into L2/L3.
+Only row movement and Stack service inspection may defer; tasks, confirmations,
+and mutations are never replayed. Route, filter, selection, context or profile
+changes retire the intent. Existing scroll/follow/custody behavior remains owned
+by its current handlers.

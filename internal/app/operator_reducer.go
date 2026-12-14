@@ -192,10 +192,12 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if msg.Err != nil {
+			m.pendingNavigation = nil
 			m.saved = append([]byte(nil), msg.Restore.Raw...)
 			m.errorText = api.SafeError(msg.Err)
 			return m, nil
 		}
+		bootstrapTicket, bootstrapProfile := m.ticket(), m.connection
 		m.discovery = &msg.Discovery
 		m.binding = msg.Context
 		restored := msg.Restore
@@ -220,6 +222,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		cmd := m.load(nil)
+		m.bindBootstrapNavigation(bootstrapTicket, bootstrapProfile)
 		refresh := m.refreshTerminalState(false)
 		next := m.nextPollTick()
 		return m, tea.Batch(cmd, refresh, next)
@@ -228,7 +231,11 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.loading = false
+		if m.pendingNavigation != nil && !m.pendingNavigationScope(m.pendingNavigation) {
+			m.pendingNavigation = nil
+		}
 		if msg.Err != nil {
+			m.pendingNavigation = nil
 			if m.adminReadFailed(msg.Err) {
 				return m, nil
 			}
@@ -253,6 +260,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		if err := m.applyLoaded(msg); err != nil {
+			m.pendingNavigation = nil
 			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: err})
 			if m.adminReadFailed(err) {
 				return m, nil
@@ -298,9 +306,10 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			m.pendingLifecycleAction = ""
 		}
+		navigationCommand := m.applyPendingNavigation(msg.Ticket)
 		if read, ok := msg.Data.(operatorOverviewRead); ok {
 			replace := msg.Cursor == nil
-			return m, tea.Batch(m.refreshStackChecks(read, msg.Ticket, replace), m.refreshStackRuntime(read, msg.Ticket, replace))
+			return m, tea.Batch(navigationCommand, m.refreshStackChecks(read, msg.Ticket, replace), m.refreshStackRuntime(read, msg.Ticket, replace))
 		}
 	case operatorChecksLoaded:
 		m.acceptStackChecks(msg)
@@ -606,6 +615,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case operatorPinnedReleaseResult:
 		return m.acceptPinnedRelease(msg)
 	case tea.KeyMsg:
+		if m.pendingNavigation != nil && (!m.pendingNavigationScope(m.pendingNavigation) || (!operatorMovementKey(msg) && msg.String() != "enter")) {
+			m.pendingNavigation = nil
+		}
 		if m.terminal != nil && m.terminal.inputEnabled && !m.helpOpen && m.palette == nil {
 			command := m.handleTerminalKey(msg)
 			return m, command
@@ -777,6 +789,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				m.invalidate()
 				return m, tea.Quit
 			}
+			return m, nil
+		}
+		if m.deferNavigationKey(msg) {
 			return m, nil
 		}
 		if cmd, handled := m.navigationKey(msg); handled {

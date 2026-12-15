@@ -223,6 +223,9 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 	return nil
 }
 func (m operatorModel) observationStatus(now time.Time) string {
+	if m.discovery == nil {
+		return m.observationBootstrap.status(now, time.Second)
+	}
 	if m.journey == "overview" && m.overviewPaused {
 		return "paused · Space resume"
 	}
@@ -355,7 +358,23 @@ func (m *operatorModel) acceptSettlementStack(msg operatorObserved, now time.Tim
 	// session or a concurrent foreground owner remains untouched.
 	selection, exists := m.pageSelections["overview"]
 	if exists && selection == msg.Scope.Selection && len(m.services.seenCursors) == 0 && !(m.journey == "overview" && m.loading) {
+		selected := ""
+		if m.journey == "overview" {
+			rows := m.overviewServices()
+			if m.row >= 0 && m.row < len(rows) {
+				selected = rows[m.row].ServiceID
+			}
+		}
 		m.services = reader.services
+		if selected != "" {
+			for i, row := range m.overviewServices() {
+				if row.ServiceID == selected {
+					m.row = i
+					break
+				}
+			}
+			m.clampJourneyPosition()
+		}
 		m.overviewObservedAt = now
 	}
 	return nil

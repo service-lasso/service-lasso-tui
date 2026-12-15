@@ -118,7 +118,7 @@ func TestLogViewerRetainsOperationAndL3EmptyHint(t *testing.T) {
 	m.operation = nil
 	m.draft = operatorDraft{}
 	m.logs.Rows = nil
-	m.detail = &api.OperatorDetail{Summary: api.OperatorService{Running: "no"}}
+	m.detail = &api.OperatorDetail{Summary: api.OperatorService{ServiceID: m.service, Running: "no"}}
 	view = m.operatorLogViewerView()
 	if strings.Contains(view, "press S") || !strings.Contains(view, "Esc returns to service controls") {
 		t.Fatal("unhandled action advertised", view)

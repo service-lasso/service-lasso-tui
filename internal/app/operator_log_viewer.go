@@ -196,9 +196,7 @@ func (m operatorModel) logViewerStatus() string {
 	if m.logViewer.Query != "" {
 		status += fmt.Sprintf(" · %d matches · / %s", matches, operatorText(m.logViewer.Query))
 	}
-	if m.logViewer.Tail.Gap {
-		status += " · Gap: continuity unavailable; newest segment"
-	}
+
 	return status
 }
 
@@ -211,6 +209,9 @@ func (m operatorModel) operatorLogViewerView() string {
 	}
 	body := m.serviceHeader(width)
 	body = append(body, m.logViewerStatus())
+	if m.logViewer.Tail.Gap && len(m.logs.seenCursors) == 0 {
+		body = append(body, "Gap: continuity unavailable; showing the newest segment.")
+	}
 	if m.logsNotice != "" {
 		body = append(body, operatorText(m.logsNotice))
 	}
@@ -246,7 +247,7 @@ func (m operatorModel) operatorLogViewerView() string {
 	}
 	if len(rows) == 0 {
 		message := "No logs yet. Service state is not reported by Core."
-		if m.detail != nil && m.detail.Summary.Running == "no" {
+		if m.detail != nil && m.detail.Summary.ServiceID == m.service && m.detail.Summary.Running == "no" {
 			message = "No logs yet. Service is stopped; press S to start."
 			if m.logViewer.Active {
 				message = "No logs yet. Service is stopped. Esc returns to service controls."

@@ -275,6 +275,12 @@ func (m operatorModel) operatorLogViewerView() string {
 		body = append(body, copy.editorLine())
 	}
 	rows := m.logViewerRows()
+	if m.logs.Truncated {
+		body = append(body, "Core returned a truncated log window.")
+	}
+	if m.row >= 0 && m.row < len(rows) && rows[m.row].Truncated {
+		body = append(body, "Selected log text was truncated by Core.")
+	}
 	height := max(1, m.height-2-len(screen.Tabs)-len(context)-len(global)-len(body)-2)
 	start := max(0, min(m.row, len(rows)-1)-height+1)
 	if m.logViewer.Wrap {

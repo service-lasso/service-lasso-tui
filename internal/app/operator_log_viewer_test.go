@@ -316,3 +316,15 @@ func TestLogViewerReentryRestoresDefaultFollow(t *testing.T) {
 		t.Fatal("returning to Logs lost default follow")
 	}
 }
+
+func TestLogViewerPreservesSourceTruncationNotices(t *testing.T) {
+	m := logsViewTestModel()
+	m.logs.Truncated = true
+	m.logs.Rows[0].Truncated = true
+	original := m.logs.Rows[0].Text
+	m.enterLogViewer()
+	view := m.View()
+	if !strings.Contains(view, "truncated log window") || !strings.Contains(view, "Selected log text was truncated by Core") || m.logs.Rows[0].Text != original {
+		t.Fatal("truncation disappeared or rewrote source", view)
+	}
+}

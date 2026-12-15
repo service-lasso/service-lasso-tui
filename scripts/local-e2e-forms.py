@@ -26,6 +26,52 @@ from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
 TEXT_SECONDS = 30 if os.name == 'nt' else 12
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
 SGR = re.compile(rb'\x1b\[[0-9;]*m')
+SERVICE_SECTION_MARKERS = {
+    'Overview': '▌o Overview',
+    'Actions': '▌a Actions',
+    'Logs': '▌l Logs',
+    'Config': '▌c Config',
+    'Backups': '▌b Backups',
+    'Setup': '▌s Setup',
+    'Updates': '▌u Updates',
+    'Terminal': '▌t Terminal',
+    'Recovery': '▌r Recovery',
+    'Dependencies': '▌d Deps',
+    'Endpoints': '▌e Endpoints',
+    'Variables': '▌v Variables',
+    'Health': '▌h Health',
+    'History': '▌i History',
+    'Metadata': '▌m Metadata',
+    'Access': '▌p Access',
+    'Secrets': '▌k Secrets',
+}
+JOURNEY_SECTIONS = {
+    'variables': 'Variables',
+    'endpoints': 'Endpoints',
+    'lifecycle': 'Actions',
+    'metadata': 'Metadata',
+    'config': 'Config',
+    'setup': 'Setup',
+    'updates': 'Updates',
+    'health_history': 'Health',
+    'history': 'History',
+    'service_access': 'Access',
+    'service_secrets': 'Secrets',
+}
+
+
+def service_title_marker(service):
+    return '╭ ' + service + ' '
+
+
+def service_section_marker(section):
+    return SERVICE_SECTION_MARKERS[section]
+
+
+def service_screen_markers(service, section):
+    return (service_title_marker(service), service_section_marker(section))
+
+
 def graph_dependency_rendered(frame, dependency, consumer):
     """The dependency is indented under its consumer and rendered before it."""
     found = {}
@@ -422,7 +468,7 @@ def main():
         key(b'x')
         action_label = {'service_start': 'Start', 'service_stop': 'Stop', 'service_restart': 'Restart', 'service_reload': 'Reload'}[action]
         available_label = action_label + ' available'
-        l3_breadcrumb = 'L3 · Stack > ' + selected_service + ' > Actions > ' + action_label + ' service'
+        l3_task = (service_title_marker(selected_service), 'L3 · ' + action_label + ' service')
         stage = 'lifecycle ' + action + ': Actions readiness'
         journey('lifecycle', 'lifecycle-availability', available_label, composed=True)
         capability_index(action)
@@ -433,7 +479,7 @@ def main():
         started = time.monotonic()
         try:
             key(action_key)
-            wait(lambda: frame_contains(l3_breadcrumb, 'Confirmation phrase:'), 20)
+            wait(lambda: frame_contains(*l3_task, 'Confirmation phrase:'), 20)
         finally:
             completed = None
             try:
@@ -447,12 +493,12 @@ def main():
         key(b'\x1b')
         wait(lambda: reads('lifecycle-availability') > availability_before)
         stage = 'lifecycle ' + action + ': declined Actions frame'
-        wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Actions', available_label))
+        wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Actions'), available_label))
         if execute_count() != executions_before:
             raise RuntimeError(action + ' executed a declined preview')
         stage = 'lifecycle ' + action + ': second preview'
         key(action_key)
-        wait(lambda: frame_contains(l3_breadcrumb, 'Confirmation phrase:'), 20)
+        wait(lambda: frame_contains(*l3_task, 'Confirmation phrase:'), 20)
         phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', terminal_frame())[-1].strip()
         key(b'\x15')
         key(phrase.encode('utf-8'))
@@ -516,13 +562,14 @@ def main():
         if name in section_keys:
             # Cross-domain return is explicit; the actual section is selected
             # through the new level-scoped L2 key after its read has settled.
+            overview = service_screen_markers(selected_service, 'Overview')
             detail_before = reads('')
             navigate(selected_service, '> L2 · Stack > ' + selected_service + ' > Overview')
             wait(lambda: reads('') > detail_before)
             if composed:
-                wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Overview'))
+                wait(lambda: frame_contains(*overview))
             else:
-                redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
+                redraw_with(*overview)
             key(section_keys[name])
         else:
             navigate(name)
@@ -551,11 +598,12 @@ def main():
                 key(b'n')
                 wait(lambda: reads('/audit', required=True) > audit_before)
             raise RuntimeError('seeded Audit row not rendered after bounded admitted scrolling/paging')
+        section_markers = service_screen_markers(selected_service, JOURNEY_SECTIONS[name]) if name in section_keys else ()
         if composed:
-            wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Actions', marker))
+            wait(lambda: frame_contains(*section_markers, marker))
             frame = terminal_frame()
         else:
-            frame = redraw_with("NAME", "VALUE", "TYPE", "STATE", marker) if name == "config" else redraw_with(marker)
+            frame = redraw_with("NAME", "VALUE", "TYPE", "STATE", marker, *section_markers) if name == "config" else redraw_with(marker, *section_markers)
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
 
@@ -627,7 +675,7 @@ def main():
         for _ in range(index):
             key(b'\x1b[B')
         key(b'\r')
-        wait(lambda: 'L2 · Stack > ' + selected_service + ' > Overview' in text())
+        wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Overview')))
 
         journeys = [
             ('graph', '/graph', 'Dependency order (derived from admitted edges)'),
@@ -664,11 +712,12 @@ def main():
         stage = 'service Secrets honest unavailable source'
         # Stock fixture has no running Broker; do not count absence as inventory.
         navigate('service_secrets', '> L2 · Stack > ' + selected_service + ' > Secrets')
+        wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Secrets')))
         wait(lambda: 'Core Secrets Broker source unavailable' in text())
         checks.append({'journey': 'service-secrets', 'stockSourceUnavailable': True})
 
         stage = 'projection history page'
-        journey('history', 'history', 'L2 · Stack > ' + selected_service + ' > History')
+        journey('history', 'history', service_section_marker('History'))
         stage = 'projection history filter GET'
         before = reads('history', required=True)
         key(b'f')
@@ -702,9 +751,9 @@ def main():
             raise RuntimeError('Favorite compare-and-swap readback failed')
         stage = 'favorite saved row'
         favorite_view = redraw_with('favorite=true')
-        if 'L3 · Stack > ' + selected_service + ' > Metadata' in favorite_view:
+        if all(marker in favorite_view for marker in (service_title_marker(selected_service), 'L3 · Edit metadata')):
             key(b'\x1b')
-            redraw_with('L2 · Stack > ' + selected_service + ' > Metadata', 'favorite=true')
+            redraw_with(*service_screen_markers(selected_service, 'Metadata'), 'favorite=true')
         stage = 'favorite fresh GET'
         before_refresh = reads('meta', required=True)
         key(b'\x1b[15~')
@@ -909,7 +958,7 @@ def main():
         stage = 'shipped startup'
         wait(lambda: 'operator-e2e' in text() and 'RUN UPTIME' in text())
         key(b'\r')
-        wait(lambda: 'L2 · Stack > ' + selected_service + ' > Overview' in text())
+        wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Overview')))
         selected_service = 'operator-e2e'
         stage = 'shipped inbox and queue fixture'
         seed_inbox_queue(selected_service)
@@ -1689,7 +1738,7 @@ def main():
         before = reads('/services/a-fleet-dependent', required=True)
         offset = len(decoded)
         key(b'\r')
-        wait(lambda: reads('/services/a-fleet-dependent', required=True) > before and 'L2 · Stack > a-fleet-dependent > Overview' in frame(offset))
+        wait(lambda: reads('/services/a-fleet-dependent', required=True) > before and all(marker in frame(offset) for marker in service_screen_markers('a-fleet-dependent', 'Overview')))
         key(b'r')
         redraw_with('Run doctor · available')
         phrase = open_preview('service_recovery_doctor')
@@ -1737,9 +1786,7 @@ def main():
             stage = 'terminal service row selection'
             ordered = api('/services?limit=25&filter=all')['rows']
             index = next(i for i, item in enumerate(ordered) if item['serviceId'] == service)
-            # The compact bordered header reserves right-hand state space, so
-            # anchor the selected identity before its width-bounded display name.
-            detail_title = 'SERVICE  ' + service + ' · '
+            detail_title = service_title_marker(service)
             key(b'\x1b[H')
             for _ in range(index):
                 key(b'\x1b[B')
@@ -1748,7 +1795,7 @@ def main():
             wait(lambda: observations_count('GET', '/api/operator/v2/services/' + service) > before)
             stage = 'terminal selected service detail redraw'
             view = redraw_with(detail_title)
-            if 'L2 · Stack > ' + service + ' > Overview' not in view:
+            if not all(marker in view for marker in service_screen_markers(service, 'Overview')):
                 raise RuntimeError('Terminal fixture detail screen was not selected')
 
         def attach(service, marker):
@@ -1764,7 +1811,7 @@ def main():
             detail_before = observations_count('GET', '/api/operator/v2/services/' + service)
             key(b't')
             wait(lambda: observations_count('GET', '/api/operator/v2/services/' + service) > detail_before)
-            redraw_with('L2 · Stack > ' + service + ' > Terminal',
+            redraw_with(*service_screen_markers(service, 'Terminal'),
                         'Enter opens a read-only managed terminal attachment.')
             if routes(service, 'attach', success=False) != before:
                 raise RuntimeError('Terminal section selection attached before Enter')
@@ -1797,7 +1844,7 @@ def main():
             before = routes(service, 'detach')
             offset = len(decoded)
             key(b'\x1d')
-            wait(lambda: 'L2 · Stack > ' + service + ' > Terminal' in frame(offset) and routes(service, 'detach') == before + 1)
+            wait(lambda: all(marker in frame(offset) for marker in service_screen_markers(service, 'Terminal')) and routes(service, 'detach') == before + 1)
             if api('/services/' + service)['summary']['running'] != running:
                 raise RuntimeError('Terminal detach changed service running state')
 
@@ -1928,7 +1975,7 @@ def main():
         wait(lambda: 'operator-denial' in text() and ('RUN UPTIME' in text() or '> operator-denial' in text()), TEXT_SECONDS)
         stage = 'denial service details'
         key(b'\r')
-        wait(lambda: 'L2 · Stack > ' + selected_service + ' > Overview' in text(), TEXT_SECONDS)
+        wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Overview')), TEXT_SECONDS)
         stage = 'denial lifecycle'
         journey('lifecycle', 'lifecycle-availability', 'Start')
         frame = redraw_with('Start', 'permission denied', seconds=TEXT_SECONDS)
@@ -1970,7 +2017,7 @@ def main():
             wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
             stage = 'service details'
             key(b'\r')
-            wait(lambda: 'L2 · Stack > ' + selected_service + ' > Overview' in text())
+            wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Overview')))
             # Prove L2 return restores the selected L1 row and Enter loads it
             # again, using fresh Core observations rather than a stale frame.
             detail_before = reads('')
@@ -1978,7 +2025,7 @@ def main():
             redraw_with('RUN UPTIME', '> operator-e2e')
             key(b'\r')
             wait(lambda: reads('') > detail_before)
-            redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
+            redraw_with(*service_screen_markers(selected_service, 'Overview'))
             checks.append({'journey': 'navigation', 'levelOneObservedRowEntered': True,
                            'levelTwoReturnRestoredRow': True, 'freshDetailRead': True})
             for width, height in [(120, 32), (80, 24)]:
@@ -2123,7 +2170,7 @@ def main():
             selected_service = logs_service
             key(b'\r')
             wait(lambda: reads('') > 0)
-            wait(lambda: 'L2 · Stack > ' + selected_service + ' > Overview' in text())
+            wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Overview')))
             stage = 'logs first page'
             before = reads('logs', required=True)
             offset = len(decoded)
@@ -2141,7 +2188,7 @@ def main():
                            'followRead': True, 'followRowRendered': True})
             stage = 'logs focused viewer'
             key(b'\r')
-            wait(lambda: 'L3 · Stack > ' + selected_service + ' > Logs > Logs viewer' in text())
+            wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Logs'), 'L3 · Logs viewer'))
             key(b'f')
             stopped = redraw_with('paused')
             selected = re.findall(r'(?m)^ *[>]+ +([^\n]+)', stopped)
@@ -2172,7 +2219,7 @@ def main():
             checks.append({'journey': 'logs', 'focusedViewer': True, 'localMatches': True,
                            'osc52Emitted': True, 'followStopped': True, 'selectedRowRetained': True})
             key(b'\x1b')
-            wait(lambda: 'L2 · Stack > ' + selected_service + ' > Logs' in text())
+            wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Logs')) and 'L3 · Logs viewer' not in terminal_frame())
             stage = 'logs search'
             before = reads('logs', required=True)
             offset = len(decoded)
@@ -2211,7 +2258,7 @@ def main():
             detail_before_enter = reads('', required=True)
             key(b'\r')
             wait(lambda: reads('', required=True) > detail_before_enter)
-            wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Overview', 'SERVICE  ' + selected_service))
+            wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Overview')))
             empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
             for name, suffix, marker in FORMS:
                 journey(name, suffix, empty_markers.get(name, marker))
@@ -2233,7 +2280,7 @@ def main():
             detail_before_enter = reads('', required=True)
             key(b'\r')
             wait(lambda: reads('', required=True) > detail_before_enter)
-            wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Overview', 'SERVICE  ' + selected_service))
+            wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Overview')))
             removal_executions = execute_count()
             if sys.platform == 'win32':
                 stage = 'removal platform unavailable'
@@ -2368,7 +2415,7 @@ def main():
         result['terminalCheckpoints'] = {
             'requests': counts,
             'stackVisible': 'RUN UPTIME' in text(),
-            'detailVisible': any('L2 · Stack > ' + service + ' > ' + section in text()
+            'detailVisible': any(all(marker in text() for marker in service_screen_markers(service, section))
                                  for service in ('echo-tui', 'terminal-geometry-proof')
                                  for section in ('Overview', 'Terminal')),
             'readOnlyVisible': 'Read-only' in text(),

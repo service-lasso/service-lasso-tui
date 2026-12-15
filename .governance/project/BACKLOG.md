@@ -59,3 +59,7 @@ Parent tracker: #159.
   THM-1, ROW-1, PROOF-1. Depends on Phase 0; coordinates footer contract with #266.
 
 - #266 (parent #263 Phase 1a) — active: typed scoped binding registry and dispatch, generated footer/help/palette hints; SPEC-266 KEY-1..3.
+
+- #270 (parent #263 Phase 2b) — active: responsive Stack workspace, optional Logs
+  dock and service Overview panels; SPEC-270 VIEW-1..4 and PROOF-270. Shared
+  navigation integrates after #269; Logs owner coordinates with #272.

@@ -328,3 +328,17 @@ func TestLogViewerPreservesSourceTruncationNotices(t *testing.T) {
 		t.Fatal("truncation disappeared or rewrote source", view)
 	}
 }
+
+func TestLogViewerRecoveredReadStartsItsDefaultTail(t *testing.T) {
+	m := logsFollowTestModel()
+	m.pageSelections = nil
+	m.logs.Stale = true
+	scope := m.observationScope()
+	m.setObservation(scope, observationPoll{InFlight: true, Serial: 1, Failures: 1})
+	page := api.OperatorPage[api.OperatorLogRow]{SnapshotID: "recovered", SourceRevision: "recovered", ExpiresAt: "2099-12-15T02:00:00.000Z", Rows: []api.OperatorLogRow{}}
+	next, _ := m.Update(operatorObserved{Scope: scope, Ticket: m.ticket(), Serial: 1, Loaded: operatorLoaded{Ticket: m.ticket(), Data: page}})
+	m = next.(operatorModel)
+	if !m.followLogs || !m.followScheduled || !m.logViewer.FollowSet || !m.useFocusedLogView() || !strings.Contains(m.View(), "No logs yet") {
+		t.Fatal("automatic read recovery lost default tail")
+	}
+}

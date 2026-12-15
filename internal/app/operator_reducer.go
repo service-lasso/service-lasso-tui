@@ -94,6 +94,9 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case operatorObserved:
 		if updated.current(read.Ticket) && read.Loaded.Err == nil {
 			updated.refreshLogMatches()
+			if !updated.observationPaged() {
+				command = tea.Batch(command, updated.initializeLogFollow())
+			}
 		}
 	}
 	if refresh := updated.observeSettlementStack(updated.observationTime()); refresh != nil {

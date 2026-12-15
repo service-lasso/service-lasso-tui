@@ -242,7 +242,47 @@ func (m operatorModel) operatorLogViewerView() string {
 	if !m.logViewer.Active {
 		screen.Tabs = m.serviceSectionRows(width)
 	}
+	if m.observationDisplayBlocked() {
+		body := []string{"Logs unavailable · current read authorization required"}
+		if m.errorText != "" {
+			body = append(body, "Read failed · "+operatorText(m.errorText))
+		}
+		if editor := m.logViewer.Search; editor != nil {
+			copy := m
+			copy.draft = *editor
+			copy.draft.Selector = "Find in logs"
+			body = append(body, copy.editorLine())
+		}
+		screen.Body = body
+		return m.renderScreen(screen)
+	}
 	body := m.serviceHeader(width)
+	pinned := []int{}
+	addNotice := func(line string) {
+		for _, part := range strings.Split(ansi.Wordwrap(operatorText(line), width, ""), "\n") {
+			pinned = append(pinned, len(body))
+			body = append(body, part)
+		}
+	}
+	if editor := m.logViewer.Search; editor != nil {
+		copy := m
+		copy.draft = *editor
+		copy.draft.Selector = "Find in logs"
+		pinned = append(pinned, len(body))
+		body = append(body, copy.editorLine())
+	}
+	if m.custodyWarning != "" {
+		addNotice("Storage custody: " + m.custodyWarning)
+	}
+	if m.warning != "" {
+		addNotice("Retained warning: " + m.warning)
+	}
+	if m.terminalRefreshWarning != "" {
+		addNotice("Original service refresh failed: " + m.terminalRefreshWarning + "; use read refresh to retry.")
+	}
+	for _, fieldError := range m.fieldErrors {
+		addNotice(fmt.Sprint(fieldError))
+	}
 	body = append(body, m.logViewerStatus())
 	if m.logSearch != "" {
 		body = append(body, "Source search "+operatorText(m.logSearch))
@@ -256,10 +296,10 @@ func (m operatorModel) operatorLogViewerView() string {
 	if m.operation != nil {
 		op := m.operation.Operation
 		for _, line := range []string{"Operation " + op.OperationID, op.ActionID + " " + op.Status + "/" + op.Phase, "Targets: " + strings.Join(op.Targets, ", ")} {
-			body = append(body, strings.Split(ansi.Wordwrap(operatorText(line), width, ""), "\n")...)
+			addNotice(line)
 		}
 		if m.operation.Result != nil {
-			body = append(body, strings.Split(ansi.Wordwrap(operatorText(m.operation.Result.Summary), width, ""), "\n")...)
+			addNotice(m.operation.Result.Summary)
 		}
 	}
 	if m.logs.Stale {
@@ -267,12 +307,6 @@ func (m operatorModel) operatorLogViewerView() string {
 	}
 	if m.errorText != "" {
 		body = append(body, "Read failed · "+operatorText(m.errorText))
-	}
-	if editor := m.logViewer.Search; editor != nil {
-		copy := m
-		copy.draft = *editor
-		copy.draft.Selector = "Find in logs"
-		body = append(body, copy.editorLine())
 	}
 	rows := m.logViewerRows()
 	if m.logs.Truncated {
@@ -316,12 +350,13 @@ func (m operatorModel) operatorLogViewerView() string {
 	} else {
 		body = append(body, (ui.LogView{Rows: projected, Selected: m.row - start, Width: width, Height: height, Query: operatorText(m.logViewer.Query), FocusMatch: m.row >= 0 && m.row < len(rows) && rows[m.row].RowID == m.logViewer.MatchRowID, MatchByte: m.logViewer.MatchByte, Wrap: m.logViewer.Wrap, Timestamps: !m.logViewer.HideTime, Theme: operatorUITheme()}).Render()...)
 	}
-	screen.Body = body
+	budget := max(1, m.height-2-len(screen.Tabs)-len(context)-len(global)-2)
+	screen.Body = operatorViewport(body, budget, len(body)-1, pinned)
 	return m.renderScreen(screen)
 }
 
 func (m *operatorModel) initializeLogFollow() tea.Cmd {
-	if m.journey != "logs" || !m.pageSelectionCurrent() || m.logs.Stale {
+	if m.journey != "logs" || !m.pageSelectionCurrent() || m.logs.Stale || m.logFollowHidden() {
 		return nil
 	}
 	scope := m.pageSelection()
@@ -337,7 +372,7 @@ func (m *operatorModel) initializeLogFollow() tea.Cmd {
 }
 
 func (m operatorModel) useFocusedLogView() bool {
-	return m.journey == "logs" && m.service != "" && m.focus == 1 && m.width >= 60 && m.height >= 18 && m.logSearchDraft == nil && (!m.draft.Dirty && m.draft.Preview == nil || m.draft.Sent || m.draft.Retired) && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0 && (m.logViewer.Active || m.logViewer.FollowSet && m.logViewer.FollowScope == m.pageSelection() || m.logViewer.Tail.Scope == m.pageSelection() && len(m.logViewer.Tail.Rows) > 0)
+	return (m.navigationLevel() == 2 || m.logViewer.Active) && m.journey == "logs" && m.service != "" && m.focus == 1 && m.width >= 60 && m.height >= 18 && m.logSearchDraft == nil && (!m.draft.Dirty && m.draft.Preview == nil || m.draft.Sent || m.draft.Retired) && (m.logViewer.Active || m.logViewer.FollowSet && m.logViewer.FollowScope == m.pageSelection() || m.logViewer.Tail.Scope == m.pageSelection() && len(m.logViewer.Tail.Rows) > 0)
 }
 
 type operatorLogCopyResult struct {

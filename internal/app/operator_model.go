@@ -104,7 +104,6 @@ type operatorModel struct {
 	adminRuntimeReceipt time.Time
 	adminDetailOffset   int
 	adminRuntime        *api.OperatorStackRuntimeFrame
-	adminRuntimeStale   bool
 
 	dependencyGraph                *operatorDependencyObservation
 	listFilter                     *operatorListFilter
@@ -625,7 +624,6 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 	case operatorAdminRuntimeRead:
 		m.adminRuntime = &value.Frame
 		m.adminRuntimeReceipt = value.ReceivedAt
-		m.adminRuntimeStale = false
 		return nil
 	case operatorActionsRead:
 		if err := m.applyLoaded(operatorLoaded{Ticket: msg.Ticket, Data: value.Lifecycle}); err != nil {

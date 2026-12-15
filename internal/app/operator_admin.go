@@ -16,7 +16,6 @@ func (m *operatorModel) adminReadFailed(err error) bool {
 	case "runtime":
 		m.errorText = "Runtime read unavailable. Press F5/Ctrl+R to retry."
 		m.adminRuntime = nil
-		m.adminRuntimeStale = true
 	case "admin_variables":
 		m.errorText = "Global Variables inventory not reported by Core (Core #2161)."
 	case "service_access":

@@ -397,7 +397,7 @@
 │  Audit                                                                       │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00.00│
 │  Retained warning: Stale retained observation; refresh required              │
-│  Audit: verified rows · 1 projected rows · failed 0                          │
+│  Audit: retained verified rows · 1 projected rows · failed 0                 │
 │  Source: operator/v2 Audit projection · actor-visible services / all         │
 │  Durable count unknown; whole chain not reported; source may be capped.      │
 │  > 2026-12-15T10:00:00Z local-token read success [verified] Observed read    │

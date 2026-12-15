@@ -7,7 +7,7 @@ import (
 )
 
 func (m operatorModel) stackWorkspaceAvailable() bool {
-	return m.journey == "overview" && m.navigationLevel() == 1 && m.focus == 1 && !m.loading && m.pageSelectionCurrent()
+	return m.width >= 80 && m.height >= 24 && m.stackDashboardReady() && m.journey == "overview" && m.navigationLevel() == 1 && m.focus == 1 && !m.loading && m.pageSelectionCurrent()
 }
 func (m *operatorModel) cycleStackPane(direction int) tea.Cmd {
 	if !m.stackWorkspaceAvailable() {

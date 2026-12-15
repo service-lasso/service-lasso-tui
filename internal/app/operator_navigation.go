@@ -21,7 +21,8 @@ var operatorRootLabels = []string{"Stack", "Fleet", "Activity", "Catalog", "Admi
 type operatorSection struct{ Key, Label, Journey string }
 
 var operatorServiceSections = []operatorSection{
-	{"o", "Overview", "detail"}, {"B", "Dependencies", "detail"}, {"t", "Terminal", "detail"}, {"a", "Actions", "lifecycle"}, {"l", "Logs", "logs"}, {"c", "Config", "config"}, {"s", "Setup", "setup"}, {"u", "Updates", "updates"}, {"m", "Metadata", "metadata"}, {"R", "Recovery", "recovery"}, {"d", "Remove", "removal"}, {"D", "Declared actions", "declared_actions"}, {"v", "Variables", "variables"}, {"p", "Endpoints", "endpoints"}, {"I", "History", "history"}, {"H", "Health", "health_history"},
+	{"o", "Overview", "detail"}, {"a", "Actions", "lifecycle"}, {"l", "Logs", "logs"}, {"c", "Config", "config"}, {"b", "Backups", "config"}, {"s", "Setup", "setup"}, {"u", "Updates", "updates"}, {"t", "Terminal", "detail"}, {"r", "Recovery", "recovery"},
+	{"d", "Dependencies", "detail"}, {"e", "Endpoints", "endpoints"}, {"v", "Variables", "variables"}, {"h", "Health", "health_history"}, {"i", "History", "history"}, {"m", "Metadata", "metadata"},
 }
 
 func operatorRoot(journey string) int {
@@ -101,6 +102,12 @@ func (m operatorModel) navigationBreadcrumb() string {
 		}
 		if m.journey != "" {
 			label := operatorViewLabel(m.journey)
+			if m.journey == "config" && m.configTab == 1 {
+				label = "Backups"
+			}
+			if m.serviceShortcutAction != "" && m.navigationLevel() == 2 {
+				label = serviceShortcutLabel(m.serviceShortcutAction)
+			}
 			if m.journey == "detail" {
 				label = "Overview"
 				if m.detailTab == 1 {
@@ -121,7 +128,13 @@ func (m operatorModel) navigationBreadcrumb() string {
 
 // Config task labels follow the current draft, including local field/collection switches.
 func (m operatorModel) navigationTaskLabel() string {
+	if m.serviceShortcutAction != "" {
+		return serviceShortcutLabel(m.serviceShortcutAction)
+	}
 	if m.reloadShortcutOrigin != nil {
+		if m.serviceShortcutAction != "" {
+			return serviceShortcutLabel(m.serviceShortcutAction)
+		}
 		return "Reload service"
 	}
 	if m.draft.Action == "config_patch" && !m.draft.Sent && !m.draft.Retired {
@@ -141,9 +154,17 @@ func (m operatorModel) navigationTaskLabel() string {
 	return "Task"
 }
 func (m *operatorModel) navigationGo(journey string, root bool) tea.Cmd {
+	m.navigationResumeLocalKeys()
+	if journey != "fleet" {
+		m.declineFleetRestart()
+	}
+	sectionTab := m.configTab
 	m.rememberJourneyPosition()
 	m.stopLogFollow()
 	m.invalidate()
+	if journey == "config" {
+		m.configTab = sectionTab
+	}
 	if m.service == "" && m.journey != journey && operatorRoot(m.journey) == operatorRoot(journey) {
 		m.navigationItem = ""
 		m.navigationItemID = ""
@@ -157,6 +178,9 @@ func (m *operatorModel) navigationGo(journey string, root bool) tea.Cmd {
 		m.navigationItemID = ""
 	}
 	m.restoreJourneyPosition()
+	if journey == "config" && m.configTab == 1 {
+		return m.loadConfigHistory(nil)
+	}
 	return m.load(nil)
 }
 func (m *operatorModel) navigationEnter() {
@@ -217,11 +241,14 @@ func (m operatorModel) navigationSectionCurrent(s operatorSection) bool {
 	if s.Journey != m.journey {
 		return false
 	}
+	if s.Journey == "config" {
+		return (s.Key == "b") == (m.configTab == 1)
+	}
 	if s.Journey != "detail" {
 		return true
 	}
 	switch s.Key {
-	case "B":
+	case "d":
 		return m.detailTab == 1
 	case "t":
 		return m.detailTab == 3
@@ -230,11 +257,18 @@ func (m operatorModel) navigationSectionCurrent(s operatorSection) bool {
 	}
 }
 func (m *operatorModel) navigationSectionMode(s operatorSection) {
+	if s.Journey == "config" {
+		m.configTab = 0
+		if s.Key == "b" {
+			m.configTab = 1
+		}
+		return
+	}
 	if s.Journey != "detail" {
 		return
 	}
 	switch s.Key {
-	case "B":
+	case "d":
 		m.detailTab = 1
 	case "t":
 		m.detailTab = 3
@@ -383,6 +417,15 @@ func (m operatorModel) navigationPeers() []operatorSection {
 func (m *operatorModel) restoreReloadShortcut() tea.Cmd {
 	origin := m.reloadShortcutOrigin
 	if origin == nil {
+		if m.cancel != nil {
+			m.cancel()
+			m.cancel = nil
+		}
+		m.request++
+		m.loading = false
+		m.reloadShortcutPending = false
+		m.navigationTaskOpen = false
+		m.draft = operatorDraft{}
 		return nil
 	}
 	m.navigationTaskOpen = false

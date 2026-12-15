@@ -49,7 +49,9 @@ func TestWorkspaceLayouts(t *testing.T) {
 			}
 			overview := serviceDetailsModel(size[0], size[1])
 			overview.observationClock = func() time.Time { return now }
-			overview.workspace = operatorWorkspace{Ticket: overview.ticket(), Service: overview.service, Receipt: now, Logs: stack.workspace.Logs, Lifecycle: &api.OperatorLifecycleAvailability{Availability: api.OperatorAvailability{Supported: true, Available: true}, Capabilities: []api.OperatorCapability{{ID: "service_start", Availability: api.OperatorAvailability{Supported: true, Available: true}}}}}
+			overview.workspace = operatorWorkspace{Ticket: overview.ticket(), Service: overview.service, Receipt: now, Logs: stack.workspace.Logs}
+			overview.actionAvailability = &operatorActionAvailability{Ticket: overview.ticket(), Service: overview.service, Generation: overview.detail.Summary.Generation, At: now, Lifecycle: api.OperatorLifecycleAvailability{Availability: api.OperatorAvailability{Supported: true, Available: true}, Capabilities: []api.OperatorCapability{{ID: "service_start", Availability: api.OperatorAvailability{Supported: true, Available: true}}}}}
+
 			initial := overview.View()
 			overview.row = 12
 			scrolled := overview.View()

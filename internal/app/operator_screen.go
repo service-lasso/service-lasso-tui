@@ -20,6 +20,7 @@ func operatorUITheme() ui.Theme {
 // renderScreen is the only final compositor. Read status is supplied as text by
 // the read owner; rendering cannot manufacture a receipt or claim live state.
 func (m operatorModel) renderScreen(screen ui.Screen) string {
+	screen.Body = m.insertKeysNotice(screen.Body)
 	if !screen.LiteralBody && m.navigationLevel() < 3 && !m.helpOpen && m.palette == nil {
 		if m.observationDisplayBlocked() && m.journey != "metadata" {
 			notice := m.errorText

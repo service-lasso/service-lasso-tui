@@ -15,7 +15,7 @@ func workspaceUnavailable(value string) string {
 }
 func (m operatorModel) serviceStatusRows() []string {
 	s := m.detail.Summary
-	rows := []string{"Process     " + operatorText(stackRunningLabel(s.Running)), "Health      " + detailObservation(s.HealthStatus), "Installed   " + detailObservation(s.Installed), "Configured  " + detailObservation(s.Configured)}
+	rows := []string{"Process     " + operatorText(stackRunningLabel(s.Running)), "Health      " + detailObservation(s.HealthStatus), "Installed " + detailObservation(s.Installed) + " · Configured  " + detailObservation(s.Configured), "Updates     " + detailObservation(s.UpdateStatus)}
 	w := m.currentWorkspace()
 	if trend := workspaceCheckTrend(w.Checks); trend != "" {
 		rows[1] += " · " + trend
@@ -48,38 +48,23 @@ func (m operatorModel) serviceEndpointRows() []string {
 	if len(rows) == 0 {
 		rows = []string{"No endpoints or dependencies reported."}
 	}
+	rows = append(rows, "Provider "+detailObservation(detail.Provider.Role)+" · "+operatorReason(detail.Provider.Availability))
 	return rows
 }
 func (m operatorModel) serviceActionRows() []string {
-	w := m.currentWorkspace()
 	rows := []string{}
 	for _, action := range []struct{ key, id, label string }{{"S", "service_start", "Start"}, {"X", "service_stop", "Stop"}, {"R", "service_restart", "Restart"}, {"L", "service_reload", "Reload"}, {"D", "service_remove_retain_data", "Remove"}} {
-		state := workspaceUnavailable(w.ActionsError)
-		if w.Lifecycle != nil {
-			state = "Not advertised by Core"
-			if !w.Lifecycle.Availability.Available {
-				state = operatorReason(w.Lifecycle.Availability)
-			}
-			for _, c := range w.Lifecycle.Capabilities {
-				if c.ID == action.id && w.Lifecycle.Availability.Available {
-					state = operatorReason(c.Availability)
-					break
-				}
-			}
-		}
-		if action.id == "service_remove_retain_data" {
-			state = workspaceUnavailable(w.RemovalError)
-			if w.Removal != nil {
-				state = operatorReason(w.Removal.Availability)
-			}
-		}
-		rows = append(rows, action.key+" "+action.label+" · "+state)
+		rows = append(rows, action.key+" "+action.label+" · "+m.workspaceActionState(action.id))
 	}
 	return rows
 }
+
 func (m operatorModel) workspaceLogRows() []string {
 	w := m.currentWorkspace()
 	if len(w.Logs) == 0 {
+		if w.InFlight {
+			return []string{"Loading recent logs…"}
+		}
 		if w.LogsLoaded {
 			return []string{"No logs yet in this observation."}
 		}

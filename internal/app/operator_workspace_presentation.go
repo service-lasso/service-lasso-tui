@@ -2,7 +2,6 @@ package app
 
 import (
 	"strings"
-	"time"
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
@@ -10,7 +9,7 @@ import (
 
 func (m operatorModel) workspaceServiceHeader(service api.OperatorService, width int) []string {
 	w := m.workspace
-	if w.Ticket.Connection != m.epoch || w.Ticket.Binding != m.binding || w.Service != m.service || w.Receipt.IsZero() || m.observationTime().Before(w.Receipt) || m.observationTime().Sub(w.Receipt) > 15*time.Second || w.Definition != service.DefinitionRevision || w.Generation != service.Generation || w.ModelEpoch != service.ModelEpoch {
+	if !workspaceRuntimeRetained(w, m.ticket(), service, m.observationTime()) {
 		w = operatorWorkspace{}
 	}
 	state := "? UNKNOWN"
@@ -20,12 +19,22 @@ func (m operatorModel) workspaceServiceHeader(service api.OperatorService, width
 	case "no":
 		state = "■ STOPPED"
 	}
+	if service.Running == "yes" && service.HealthStatus == "unhealthy" {
+		state = "▲ DEGRADED"
+	}
 	state += " · " + detailObservation(service.HealthStatus)
 	inside := max(1, width-4)
 	identity := "SERVICE  " + operatorText(service.ServiceID) + " · " + serviceLabelObservation(service.DisplayName)
 	left := max(1, inside-ansi.StringWidth(state)-1)
 	first := padLine(ansi.Truncate(identity, left, ""), left) + " " + state
 	second := serviceLabelObservation(service.Description)
+	if current := m.currentWorkspace(); current.HeaderOnly {
+		if current.HeaderError != "" {
+			second = "Header · " + operatorText(current.HeaderError)
+		} else if current.InFlight && current.Header == nil {
+			second = "Reading service summary…"
+		}
+	}
 	if facts := workspaceFacts(w); facts != "" {
 		available := max(0, inside-ansi.StringWidth(facts)-1)
 		second = padLine(ansi.Truncate(second, available, ""), available) + " " + facts

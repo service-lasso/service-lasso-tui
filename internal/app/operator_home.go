@@ -499,6 +499,9 @@ func (m operatorModel) operatorStackView() string {
 			lines = append(lines[:i], lines[i+1:]...)
 		}
 	}
+	if len(lines)+len(footers) > m.height {
+		lines = lines[:max(0, m.height-len(footers))]
+	}
 	// Keep recovery commands at the physical bottom without separating data
 	// from its attention feed on a tall terminal.
 	for len(lines) < m.height-len(footers) {

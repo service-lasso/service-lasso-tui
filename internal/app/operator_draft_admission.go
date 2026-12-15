@@ -8,6 +8,9 @@ func (m operatorModel) canStartDraft() bool {
 	}
 	switch m.journey {
 	case "lifecycle":
+		if m.selectedCombinedDeclaredAction() {
+			return m.declaredActionOwner().canStartDraft()
+		}
 		if m.lifecycle == nil || !m.lifecycle.Availability.Available || m.row >= len(m.lifecycle.Capabilities) || !m.lifecycle.Capabilities[m.row].Availability.Available {
 			return false
 		}

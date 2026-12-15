@@ -227,11 +227,14 @@ func (m operatorModel) bindings() Bindings {
 			switch k {
 			case "esc", "left", "right", "up", "down", "j", "k", "home", "end", "pgup", "pgdown", "1", "2", "3", "4", "5", "6", "[", "]":
 				group, kind = "Navigation", Nav
-			case "enter", "e", "A", "Z", "L", "C", "c", "x":
+			case "enter", "e", "S", "X", "R", "L", "D", "C", "A", "Z", "W", "O", "U", "m", "H", "P", "K", "Y", "*", "c", "x":
 				group, kind = "Actions", Action
 			}
 		}
 		footer := help != "" && !strings.HasPrefix(help, "Editor ")
+		if (m.width < 80 || m.height < 24) && (help == "S Start" || help == "X Stop" || help == "R Restart" || help == "L Reload" || help == "D Remove" || help == "* Favorite") {
+			footer = false
+		}
 		if help == "" {
 			for _, candidate := range keys {
 				for _, section := range m.navigationSections() {
@@ -277,7 +280,15 @@ func (m operatorModel) bindings() Bindings {
 		for _, binding := range m.bindingDeclarations() {
 			owner(binding.Label, binding.Keys...)
 		}
-		if m.navigationLevel() == 2 && !seen["e"] && m.navigationItem == "" {
+		if m.navigationLevel() == 2 && !seen["enter"] {
+			add("Enter task", "Actions", Action, true, func(m operatorModel) (bool, string) {
+				if m.localEnterAvailable() {
+					return true, ""
+				}
+				return false, "Current read, permission, or operation custody does not allow this task"
+			}, nil, "enter")
+		}
+		if m.navigationLevel() == 2 && m.service == "" && !seen["e"] && m.navigationItem == "" {
 			switch m.journey {
 			case "fleet", "recovery", "lifecycle", "config", "setup", "declared_actions", "updates", "metadata", "removal", "inbox", "queue":
 				if !(m.journey == "config" && m.configTab == 1) {
@@ -407,6 +418,9 @@ func (m operatorModel) dispatchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 	if enabled, _ := binding.Enabled(m); !enabled {
 		return m, nil
+	}
+	if m.keysNotice && !m.helpOpen && msg.String() != "?" {
+		m.acknowledgeKeysNotice()
 	}
 	if binding.Run == nil {
 		binding.Run = ownedKey(msg)

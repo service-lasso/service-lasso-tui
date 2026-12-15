@@ -55,8 +55,8 @@ func TestNavigation243ServiceDigitsAndSectionsStayInsideItem(t *testing.T) {
 		}
 	}
 	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
-	if m.journey != "detail" || m.detailTab != 1 || m.service != "demo-web" {
-		t.Fatal("right must select Dependencies inside item")
+	if m.journey != "lifecycle" || m.service != "demo-web" {
+		t.Fatal("right must select Actions inside item")
 	}
 	m.loading = false
 	m.acceptPageSelection(m.ticket())
@@ -67,8 +67,8 @@ func TestNavigation243ServiceDigitsAndSectionsStayInsideItem(t *testing.T) {
 	m.loading = false
 	m.acceptPageSelection(m.ticket())
 	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
-	if m.detailTab != 3 || m.service != "demo-web" {
-		t.Fatal("next section must be Terminal")
+	if m.journey != "logs" || m.service != "demo-web" {
+		t.Fatal("next section must be Logs")
 	}
 	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
 	if m.navigationLevel() != 1 || m.journey != "overview" || m.row != 1 || m.service != "" {
@@ -281,7 +281,7 @@ func TestNavigation243OrdinaryPaletteConfigKeepsHistoryKey(t *testing.T) {
 	m.palette.Query = "config"
 	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
 	m.loading = false
-	next, read := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("h")})
+	next, read := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("b")})
 	m = next.(operatorModel)
 	if read == nil || m.configTab != 1 || m.navigationTasksRetired {
 		t.Fatal("ordinary palette jump blocked local history key")
@@ -293,7 +293,7 @@ func TestNavigation243SettledRetainedTaskRestoresLocalKeys(t *testing.T) {
 	m.ctx = context.Background()
 	m.journey = "config"
 	m.navigationTasksRetired = true
-	next, read := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("h")})
+	next, read := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("b")})
 	m = next.(operatorModel)
 	if read == nil || m.configTab != 1 || m.navigationTasksRetired {
 		t.Fatal("settled task blocked local keys")

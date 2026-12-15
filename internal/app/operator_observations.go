@@ -492,7 +492,7 @@ func (m *operatorModel) acceptObservation(msg operatorObserved, now time.Time) t
 		pending := p.Pending
 		p.Pending = nil
 		m.setObservation(msg.Scope, p)
-		if msg.Scope == m.observationScope() && m.current(pending.Ticket) && !m.loading && !m.navigationTask() {
+		if msg.Scope == m.observationScope() && m.current(pending.Ticket) && !m.loading && (!m.navigationTask() || m.ownsServiceShortcutRead(pending)) {
 			if m.journey == "config" && m.configTab == 1 {
 				return tea.Batch(command, m.loadConfigHistory(pending.Cursor))
 			}
@@ -565,6 +565,8 @@ func (m operatorModel) observationDisplayBlocked() bool {
 func operatorObservationReceivedError(msg operatorObserved) error {
 	result := msg.Loaded.Err
 	switch read := msg.Loaded.Data.(type) {
+	case operatorActionsRead:
+		result = errors.Join(result, read.DeclaredError)
 	case operatorOverviewRead:
 		for _, observation := range read.Metadata {
 			result = errors.Join(result, observation.Err)

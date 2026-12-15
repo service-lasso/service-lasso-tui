@@ -46,11 +46,11 @@ func TestScopedRefresh259ConfigBackupsPreservesScopeAndRestore(t *testing.T) {
 			if reads.Load() != 2 || executes.Load() != 0 || !m.pageSelectionCurrent() || m.configTab != 1 || m.row != selected || m.loading || m.errorText != "" {
 				t.Fatalf("refresh admission lost scope: reads=%d row=%d error=%s", reads.Load(), m.row, m.errorText)
 			}
-			if !strings.Contains(m.navigationFooter(), "r Restore") || strings.Contains(m.navigationFooter(), "r refresh") {
+			if !strings.Contains(m.navigationFooter(), "B Restore") || strings.Contains(m.navigationFooter(), "r refresh") {
 				t.Fatal("restore gesture mislabeled")
 			}
 			refreshOnly = false
-			updated, command = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+			updated, command = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'B'}})
 			m = updated.(operatorModel)
 			if command == nil {
 				t.Fatal("legacy guarded restore unreachable")
@@ -65,7 +65,7 @@ func TestScopedRefresh259ConfigBackupsPreservesScopeAndRestore(t *testing.T) {
 
 func TestScopedRefresh259ReadsL1AndL2OriginalSelection(t *testing.T) {
 	for _, journey := range []string{"overview", "detail"} {
-		for _, key := range []tea.KeyMsg{{Type: tea.KeyF5}, {Type: tea.KeyCtrlR}, {Type: tea.KeyRunes, Runes: []rune{'r'}}} {
+		for _, key := range []tea.KeyMsg{{Type: tea.KeyF5}, {Type: tea.KeyCtrlR}} {
 			t.Run(journey+key.String(), func(t *testing.T) {
 				reads := 0
 				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -318,10 +318,10 @@ func TestScopedBindings259DraftAdmissionSharedWithReducer(t *testing.T) {
 				m.acceptPageSelection(m.ticket())
 			}
 			expected := kind == "ready"
-			if m.canStartDraft() != expected || strings.Contains(m.navigationFooter(), "e edit") != expected || strings.Contains(m.navigationFooter(), "Enter task") != expected {
+			if m.canStartDraft() != expected || strings.Contains(m.navigationFooter(), "Enter task") != expected {
 				t.Fatal("draft admission and footer disagree")
 			}
-			updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'e'}})
+			updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 			m = updated.(operatorModel)
 			if cmd != nil || m.draft.Dirty != expected {
 				t.Fatal("actual e dispatch disagrees with shared admission")
@@ -344,7 +344,7 @@ func TestScopedBindings259PinnedBusyRetainsCustody(t *testing.T) {
 }
 
 func TestScopedBindings259PinnedCheckEntryKeys(t *testing.T) {
-	for _, key := range []tea.KeyMsg{{Type: tea.KeyEnter}, {Type: tea.KeyRunes, Runes: []rune{'e'}}} {
+	for _, key := range []tea.KeyMsg{{Type: tea.KeyEnter}} {
 		for _, blocked := range []bool{false, true} {
 			t.Run(fmt.Sprint(key.String(), blocked), func(t *testing.T) {
 				var installs atomic.Int32
@@ -354,7 +354,7 @@ func TestScopedBindings259PinnedCheckEntryKeys(t *testing.T) {
 					m.custodyBlocked = true
 				}
 				footer := m.navigationFooter()
-				for _, label := range []string{"e edit", "Enter task"} {
+				for _, label := range []string{"Enter task"} {
 					if strings.Contains(footer, label) == blocked {
 						t.Fatalf("pinned readiness hint mismatch: %s", footer)
 					}
@@ -425,10 +425,10 @@ func TestScopedBindings259RestoreHintUsesOriginalReadiness(t *testing.T) {
 					m.configHistory.Diff = &d
 				}
 				m.custodyBlocked = custody
-				if strings.Contains(m.navigationFooter(), "r Restore") == custody {
+				if strings.Contains(m.navigationFooter(), "B Restore") == custody {
 					t.Fatal("Restore hint ignored original readiness")
 				}
-				updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+				updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'B'}})
 				m = updated.(operatorModel)
 				if custody {
 					if cmd != nil || m.configHistory.Restore != nil || m.loading {

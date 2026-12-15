@@ -424,9 +424,6 @@ func (m *operatorModel) acceptSettlementStack(msg operatorObserved, now time.Tim
 			if m.journey == "config" && m.configTab == 1 {
 				m.configHistory.Stale = true
 			}
-			if m.journey == "config" && m.configTab == 1 {
-				m.configHistory.Stale = true
-			}
 		}
 		return nil
 	}

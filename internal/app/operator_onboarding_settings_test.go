@@ -8,6 +8,9 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/teatest"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
+	"github.com/service-lasso/service-lasso-tui/internal/lifetime"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -84,9 +87,17 @@ func TestSettingsScopedPersistenceAndHelpSearch(t *testing.T) {
 	if m.helpQuery != "q?:" || !m.helpOpen || m.palette != nil {
 		t.Fatal("search was not literal")
 	}
+	beforeSearch := m.View()
 	m.helpQuery = "restore"
 	if !strings.Contains(strings.Join(m.operatorHelpContent(), "\n"), "Restore a backup") {
 		t.Fatal("routine search")
+	}
+	if m.View() == beforeSearch || !strings.Contains(m.View(), "Restore a backup") {
+		t.Fatal("search did not change View to matching routine")
+	}
+	m.helpQuery = "nothing-matches"
+	if !strings.Contains(m.View(), "No matching Help") {
+		t.Fatal("no-match View missing")
 	}
 	n, _ = m.Update(registryKey("esc"))
 	if n.(operatorModel).helpQuery != "" || !n.(operatorModel).helpOpen {
@@ -139,5 +150,57 @@ func TestOnboardingSettingsHelpGoldenFrames(t *testing.T) {
 			}
 			teatest.RequireEqualOutput(t, []byte(strings.Join(frames, "\n")))
 		})
+	}
+}
+
+func TestOnboardingPartialPositiveAndUnsupportedFallback(t *testing.T) {
+	for _, status := range []api.OnboardingStatus{{SetupRequired: true}, {FirstRunPending: true}} {
+		m := browserOnboardingModel{child: operatorModel{}, width: 80, height: 24}
+		n, _ := m.Update(onboardingRead{Status: status, Err: fmt.Errorf("unavailable")})
+		m = n.(browserOnboardingModel)
+		if m.started || !m.pending {
+			t.Fatal("partial positive skipped")
+		}
+		n, _ = m.Update(onboardingRead{Err: fmt.Errorf("unavailable")})
+		if n.(browserOnboardingModel).started {
+			t.Fatal("unknown cleared observed gate")
+		}
+	}
+	m := browserOnboardingModel{child: NewOperatorConnect(context.Background(), nil, "", api.AuthModeLocalAdmin)}
+	n, _ := m.Update(onboardingRead{Err: fmt.Errorf("unsupported")})
+	if !n.(browserOnboardingModel).started {
+		t.Fatal("ordinary unsupported startup blocked")
+	}
+}
+
+func TestConnectChosenTargetGatesBeforeCredential(t *testing.T) {
+	calls := 0
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.URL.Path == "/api/setup/status" {
+			w.Write([]byte(`{"setup":{"contractVersion":"service-lasso.setup-status.v1","setupMode":true,"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{"firstRunPending":false}}}}`))
+		} else {
+			w.Write([]byte(`{"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{"firstRunPending":false}}}`))
+		}
+	}))
+	defer s.Close()
+	receiver := lifetime.NewReceiver()
+	ctx := lifetime.WithReceiver(context.Background(), receiver)
+	m := WithBrowserOnboarding(NewOperatorConnect(ctx, receiver, s.URL, api.AuthModeLocalAdmin), ctx, "", "").(connectionModel)
+	if m.Init() != nil || calls != 0 {
+		t.Fatal("unconfirmed URL probed")
+	}
+	m, cmd := connectKey(m, registryKey("enter"))
+	if cmd != nil || calls != 0 {
+		t.Fatal("target not confirmed")
+	}
+	m, cmd = connectKey(m, registryKey("enter"))
+	if cmd == nil || calls != 0 || m.child == nil {
+		t.Fatal("chosen target missing policy gate")
+	}
+	n, _ := m.Update(cmd())
+	m = n.(connectionModel)
+	if !strings.Contains(m.View(), "Finish first-run") || calls != 2 || m.credential != "" {
+		t.Fatal("first-run did not precede credential")
 	}
 }

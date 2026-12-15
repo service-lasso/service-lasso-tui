@@ -35,6 +35,7 @@ func configureKeysNotice(model tea.Model) tea.Model {
 	}
 	m.keysNotice = settings.KeysRevision < operatorKeysRevision
 	m.preferences = readOperatorPreferences()
+	m.preferences.Theme = operatorPresentationThemeChoice
 	m.preferences.ASCII = operatorASCII
 	return m
 }

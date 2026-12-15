@@ -152,6 +152,7 @@ Esc back · ↑/↓ select · ←/→ change · Enter change
  SL  Service Lasso default · connecting · actor:? · inbox:?                     
 L1 · Stack · Keyboard help                                                      
 ╭ Keyboard help ───────────────────────────────────────────────────────────────╮
+│/ Search Help                                                                 │
 │View: overview                                                                │
 │←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    │
 │f filter                                                                      │
@@ -167,9 +168,8 @@ L1 · Stack · Keyboard help
 │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                    │
 │Palette destinations show their level and breadcrumb.                         │
 │How do I…                                                                     │
-│Start a stack: Stack > Fleet actions > Start all; review Core preview and typ…│
+│Start a stack: Fleet > Start all; review Core preview and type its exact phra…│
 │Read logs: open a service > Logs > Enter; f follows, / searches inside the vi…│
-│Change config: open a service > Config; Enter edits, Ctrl+S reviews staged ch…│
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings     
 :/Ctrl+K Palette · q Quit · Ctrl+C                                              
@@ -177,24 +177,24 @@ L1 · Stack · Keyboard help
  SL  Service Lasso default · connecting · actor:? · inbox:?                     
 L1 · Stack · Keyboard help                                                      
 ╭ Keyboard help ───────────────────────────────────────────────────────────────╮
-│View: overview                                                                │
-│←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    │
-│f filter                                                                      │
-│Ctrl+C                                                                        │
-│L1 selects an item before opening L2.                                         │
-│Left/Right and 1–6 change only the six L1 views.                              │
-│[/] switches Services / Graph.                                                │
-│What changed                                                                  │
-│Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R r│
-│ecovery → r · h backups → b · uppercase S/X/R/L/D actions                     │
-│p Endpoints → e · I History → i · H Health → h · D Declared actions → a Action│
-│s                                                                             │
+│Search: restore · Enter accepts · Esc clears                                  │
 │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                    │
-│Palette destinations show their level and breadcrumb.                         │
-│How do I…                                                                     │
-│Start a stack: Stack > Fleet actions > Start all; review Core preview and typ…│
-│Read logs: open a service > Logs > Enter; f follows, / searches inside the vi…│
-│Change config: open a service > Config; Enter edits, Ctrl+S reviews staged ch…│
+│Restore a backup: service > Backups; select revision and B Restore; review an…│
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings     
 Ctrl+C                                                                          
@@ -202,24 +202,24 @@ Ctrl+C
  SL  Service Lasso default · connecting · actor:? · inbox:?                     
 L1 · Stack · Keyboard help                                                      
 ╭ Keyboard help ───────────────────────────────────────────────────────────────╮
-│View: overview                                                                │
-│←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    │
-│f filter                                                                      │
-│Ctrl+C                                                                        │
-│L1 selects an item before opening L2.                                         │
-│Left/Right and 1–6 change only the six L1 views.                              │
-│[/] switches Services / Graph.                                                │
-│What changed                                                                  │
-│Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R r│
-│ecovery → r · h backups → b · uppercase S/X/R/L/D actions                     │
-│p Endpoints → e · I History → i · H Health → h · D Declared actions → a Action│
-│s                                                                             │
-│Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                    │
-│Palette destinations show their level and breadcrumb.                         │
-│How do I…                                                                     │
-│Start a stack: Stack > Fleet actions > Start all; review Core preview and typ…│
-│Read logs: open a service > Logs > Enter; f follows, / searches inside the vi…│
-│Change config: open a service > Config; Enter edits, Ctrl+S reviews staged ch…│
+│Search: nothing-matches · Enter accepts · Esc clears                          │
+│No matching Help topics or bindings.                                          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings     
 Ctrl+C                                                                          

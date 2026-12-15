@@ -496,6 +496,7 @@ F5/Ctrl+R refresh · / Filter list
  SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                                 
 L2 · Stack > demo-api > Overview · Keyboard help                                                                        
 ╭ Keyboard help ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│/ Search Help                                                                                                         │
 │View: detail                                                                                                          │
 │←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop · R Restart · L Reload · D Remove          │
 │F5/Ctrl+R refresh · t Terminal                                                                                        │
@@ -514,7 +515,7 @@ L2 · Stack > demo-api > Overview · Keyboard help
 │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                                            │
 │Palette destinations show their level and breadcrumb.                                                                 │
 │How do I…                                                                                                             │
-│Start a stack: Stack > Fleet actions > Start all; review Core preview and type its exact phrase.                      │
+│Start a stack: Fleet > Start all; review Core preview and type its exact phrase.                                      │
 │Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.                                    │
 │Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.                                   │
 │Restore a backup: service > Backups; select revision and B Restore; review and confirm.                               │
@@ -525,7 +526,6 @@ L2 · Stack > demo-api > Overview · Keyboard help
 │left, right · ←/→/letters sections                                                                                    │
 │o · o Overview                                                                                                        │
 │a · a Actions                                                                                                         │
-│l · l Logs                                                                                                            │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help                                                          
 :/Ctrl+K Palette · q Quit · Ctrl+C                                                                                      

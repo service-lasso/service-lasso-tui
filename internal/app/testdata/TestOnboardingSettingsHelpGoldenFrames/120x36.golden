@@ -224,6 +224,7 @@ Esc back · ↑/↓ select · ←/→ change · Enter change
  SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:?                                                
 L1 · Stack · Keyboard help                                                                                              
 ╭ Keyboard help ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│/ Search Help                                                                                                         │
 │View: overview                                                                                                        │
 │←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · f filter                                 │
 │:/Ctrl+K Palette · q Quit · Ctrl+C                                                                                    │
@@ -237,7 +238,7 @@ L1 · Stack · Keyboard help
 │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                                            │
 │Palette destinations show their level and breadcrumb.                                                                 │
 │How do I…                                                                                                             │
-│Start a stack: Stack > Fleet actions > Start all; review Core preview and type its exact phrase.                      │
+│Start a stack: Fleet > Start all; review Core preview and type its exact phrase.                                      │
 │Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.                                    │
 │Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.                                   │
 │Restore a backup: service > Backups; select revision and B Restore; review and confirm.                               │
@@ -253,7 +254,6 @@ L1 · Stack · Keyboard help
 │f5, ctrl+r · F5/Ctrl+R refresh                                                                                        │
 │f · f filter                                                                                                          │
 │Global:                                                                                                               │
-│:, ctrl+k · :/Ctrl+K Palette                                                                                          │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings                                             
 :/Ctrl+K Palette · q Quit · Ctrl+C                                                                                      
@@ -261,36 +261,36 @@ L1 · Stack · Keyboard help
  SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:?                                                
 L1 · Stack · Keyboard help                                                                                              
 ╭ Keyboard help ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│View: overview                                                                                                        │
-│←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · f filter                                 │
-│Ctrl+C                                                                                                                │
-│L1 selects an item before opening L2.                                                                                 │
-│Left/Right and 1–6 change only the six L1 views.                                                                      │
-│[/] switches Services / Graph.                                                                                        │
-│What changed                                                                                                          │
-│Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R recovery → r · h backups → b · uppercase │
-│S/X/R/L/D actions                                                                                                     │
-│p Endpoints → e · I History → i · H Health → h · D Declared actions → a Actions                                       │
+│Search: restore · Enter accepts · Esc clears                                                                          │
 │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                                            │
-│Palette destinations show their level and breadcrumb.                                                                 │
-│How do I…                                                                                                             │
-│Start a stack: Stack > Fleet actions > Start all; review Core preview and type its exact phrase.                      │
-│Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.                                    │
-│Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.                                   │
 │Restore a backup: service > Backups; select revision and B Restore; review and confirm.                               │
-│Install from catalog: Catalog > select item > Enter; review and type Core phrase.                                     │
-│Register a release: Admin > Register; fill metadata, review and confirm.                                              │
-│Switch instance: Instances > select configured instance > Enter; Alt+C selects a profile.                             │
-│Navigation:                                                                                                           │
-│left, right, 1, 2, 3, 4, 5, 6 · ←/→ / 1–6 views                                                                       │
-│[, ] · [/] subviews                                                                                                   │
-│up, down, j, k, home, end, pgup, pgdown · ↑/↓ rows                                                                    │
-│Tools:                                                                                                                │
-│, · , Settings                                                                                                        │
-│f5, ctrl+r · F5/Ctrl+R refresh                                                                                        │
-│f · f filter                                                                                                          │
-│Global:                                                                                                               │
-│:, ctrl+k · :/Ctrl+K Palette                                                                                          │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings                                             
 Ctrl+C                                                                                                                  
@@ -298,36 +298,36 @@ Ctrl+C
  SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:?                                                
 L1 · Stack · Keyboard help                                                                                              
 ╭ Keyboard help ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│View: overview                                                                                                        │
-│←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · f filter                                 │
-│Ctrl+C                                                                                                                │
-│L1 selects an item before opening L2.                                                                                 │
-│Left/Right and 1–6 change only the six L1 views.                                                                      │
-│[/] switches Services / Graph.                                                                                        │
-│What changed                                                                                                          │
-│Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R recovery → r · h backups → b · uppercase │
-│S/X/R/L/D actions                                                                                                     │
-│p Endpoints → e · I History → i · H Health → h · D Declared actions → a Actions                                       │
-│Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                                            │
-│Palette destinations show their level and breadcrumb.                                                                 │
-│How do I…                                                                                                             │
-│Start a stack: Stack > Fleet actions > Start all; review Core preview and type its exact phrase.                      │
-│Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.                                    │
-│Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.                                   │
-│Restore a backup: service > Backups; select revision and B Restore; review and confirm.                               │
-│Install from catalog: Catalog > select item > Enter; review and type Core phrase.                                     │
-│Register a release: Admin > Register; fill metadata, review and confirm.                                              │
-│Switch instance: Instances > select configured instance > Enter; Alt+C selects a profile.                             │
-│Navigation:                                                                                                           │
-│left, right, 1, 2, 3, 4, 5, 6 · ←/→ / 1–6 views                                                                       │
-│[, ] · [/] subviews                                                                                                   │
-│up, down, j, k, home, end, pgup, pgdown · ↑/↓ rows                                                                    │
-│Tools:                                                                                                                │
-│, · , Settings                                                                                                        │
-│f5, ctrl+r · F5/Ctrl+R refresh                                                                                        │
-│f · f filter                                                                                                          │
-│Global:                                                                                                               │
-│:, ctrl+k · :/Ctrl+K Palette                                                                                          │
+│Search: nothing-matches · Enter accepts · Esc clears                                                                  │
+│No matching Help topics or bindings.                                                                                  │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings                                             
 Ctrl+C                                                                                                                  

@@ -26,7 +26,10 @@ func ReadOnboardingPolicy(ctx context.Context, base string) (OnboardingStatus, e
 	var auth struct {
 		Auth publicOnboardingAuth `json:"auth"`
 	}
-	var setup publicOnboardingSetup
+	var envelope struct {
+		Setup publicOnboardingSetup `json:"setup"`
+	}
+	setup := &envelope.Setup
 	read := func(path string, target any) error {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String()+path, nil)
 		if err != nil {
@@ -62,13 +65,26 @@ func ReadOnboardingPolicy(ctx context.Context, base string) (OnboardingStatus, e
 
 		return nil
 	}
-	if read("/api/runtime/security", &auth) != nil || read("/api/setup/status", &setup) != nil {
-		return OnboardingStatus{}, errOnboarding
+	setupErr := read("/api/setup/status", &envelope)
+	if setupErr == nil && (setup.ContractVersion != "service-lasso.setup-status.v1" || setup.SetupMode == nil || setup.Auth.ContractVersion != "service-lasso.auth-status.v1" || setup.Auth.Policy.FirstRunPending == nil) {
+		setupErr = errOnboarding
 	}
-	if auth.Auth.ContractVersion != "service-lasso.auth-status.v1" || auth.Auth.Policy.FirstRunPending == nil || setup.ContractVersion != "service-lasso.setup-status.v1" || setup.SetupMode == nil {
-		return OnboardingStatus{}, errOnboarding
+	authErr := read("/api/runtime/security", &auth)
+	if authErr == nil && (auth.Auth.ContractVersion != "service-lasso.auth-status.v1" || auth.Auth.Policy.FirstRunPending == nil) {
+		authErr = errOnboarding
 	}
-	return OnboardingStatus{*setup.SetupMode, *auth.Auth.Policy.FirstRunPending}, nil
+	status := OnboardingStatus{}
+	if setupErr == nil {
+		status.SetupRequired = *setup.SetupMode
+		status.FirstRunPending = *setup.Auth.Policy.FirstRunPending
+	}
+	if authErr == nil {
+		status.FirstRunPending = status.FirstRunPending || *auth.Auth.Policy.FirstRunPending
+	}
+	if setupErr != nil || authErr != nil {
+		return status, errOnboarding
+	}
+	return status, nil
 }
 
 // Closed public contracts. Identity metadata is decoded solely to reject private
@@ -107,9 +123,10 @@ type publicOnboardingAuth struct {
 	Blockers []string `json:"blockers"`
 }
 type publicOnboardingSetup struct {
-	ContractVersion string `json:"contractVersion"`
-	State           string `json:"state"`
-	SetupMode       *bool  `json:"setupMode"`
+	Auth            publicOnboardingAuth `json:"auth"`
+	ContractVersion string               `json:"contractVersion"`
+	State           string               `json:"state"`
+	SetupMode       *bool                `json:"setupMode"`
 	Vault           struct {
 		Required bool `json:"required"`
 		Ready    bool `json:"ready"`

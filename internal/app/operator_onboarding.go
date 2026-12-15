@@ -41,6 +41,11 @@ func ValidateServiceAdminOrigin(value string) error {
 	return nil
 }
 func WithBrowserOnboarding(child tea.Model, ctx context.Context, target, origin string) tea.Model {
+	if connection, ok := child.(connectionModel); ok && connection.child == nil {
+		connection.browserGate = true
+		connection.adminOrigin = origin
+		return connection
+	}
 	if target == "" {
 		return child
 	}
@@ -66,8 +71,10 @@ func (m browserOnboardingModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case onboardingRead:
 		m.checking = false
 		m.failed = msg.Err != nil
-		if msg.Err == nil {
-			m.pending = msg.Status.SetupRequired || msg.Status.FirstRunPending
+		if msg.Status.SetupRequired || msg.Status.FirstRunPending {
+			m.pending = true
+		} else if msg.Err == nil {
+			m.pending = false
 		}
 		// If public discovery is unsupported, preserve established authenticated startup.
 		// Once a pending gate is observed, failure can never clear that gate.

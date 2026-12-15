@@ -93,6 +93,8 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 	}
 	if err := app.ValidateServiceAdminOrigin(*adminOrigin); err != nil {
 		startup.Failure = err
+		startup.Status = 2
+		startup.Returned = true
 		fmt.Fprintln(os.Stderr, err.Error())
 		return 2
 	}
@@ -205,12 +207,12 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 	}
 	if err := app.ValidateServiceAdminOrigin(setupOrigin); err != nil {
 		startup.Failure = err
+		startup.Status = 2
+		startup.Returned = true
 		fmt.Fprintln(os.Stderr, err.Error())
 		return 2
 	}
-	if !*connect {
-		model = app.WithBrowserOnboarding(model, startup.Context, target, setupOrigin)
-	}
+	model = app.WithBrowserOnboarding(model, startup.Context, target, setupOrigin)
 	startup.Initial = model
 	if terminal == nil {
 		startup.Final, startup.RunFailure = app.RunOwned(model, receiver, tea.WithAltScreen())

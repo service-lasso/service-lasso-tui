@@ -340,6 +340,7 @@ R Restart · L Reload · D Remove · F5/Ctrl+R refresh · / Filter list
  SL  Service Lasso scratch · ● live 2s · actor:? · inbox:?                      
 L2 · Stack > demo-api > Overview · Keyboard help                                
 ╭ Keyboard help ───────────────────────────────────────────────────────────────╮
+│/ Search Help                                                                 │
 │View: detail                                                                  │
 │←/→/letters sections · Esc back · ↑/↓ rows · Enter task · F5/Ctrl+R refresh   │
 │t Terminal                                                                    │
@@ -357,7 +358,6 @@ L2 · Stack > demo-api > Overview · Keyboard help
 │Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R r│
 │ecovery → r · h backups → b · uppercase S/X/R/L/D actions                     │
 │p Endpoints → e · I History → i · H Health → h · D Declared actions → a Action│
-│s                                                                             │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help                  
 :/Ctrl+K Palette · q Quit · Ctrl+C                                              

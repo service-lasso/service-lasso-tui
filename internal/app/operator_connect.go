@@ -30,6 +30,8 @@ type connectionModel struct {
 	target, credential, errorText string
 	mode                          api.AuthMode
 	step                          string
+	browserGate                   bool
+	adminOrigin                   string
 	width, height                 int
 }
 
@@ -68,6 +70,7 @@ func (m connectionModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if boot, ok := message.(operatorBooted); ok && connectionAuthFailure(boot.Err) {
 			m.child = nil
 			m.step = "target"
+			m.browserGate = true
 			m.errorText = "Authentication rejected. Confirm the target and retry."
 			m.credential = ""
 			return m, nil
@@ -137,6 +140,12 @@ func (m connectionModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			case "confirm":
 				m.step = "credential"
 				m.errorText = ""
+				if m.browserGate {
+					m.browserGate = false
+					gate := browserOnboardingModel{child: m, ctx: m.ctx, target: strings.TrimRight(m.target, "/"), origin: m.adminOrigin, width: m.width, height: m.height, checking: true}
+					m.child = gate
+					return m, gate.Init()
+				}
 			case "credential":
 				if m.credential == "" {
 					m.errorText = "Enter a credential to authenticate."

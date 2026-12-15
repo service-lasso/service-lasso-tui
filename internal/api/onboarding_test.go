@@ -32,7 +32,7 @@ func TestOnboardingPublicOnlyClosedPolicy(t *testing.T) {
 				case "/api/runtime/security":
 					w.Write([]byte(tc.auth))
 				case "/api/setup/status":
-					w.Write([]byte(tc.setup))
+					w.Write([]byte(`{"setup":` + strings.TrimSuffix(tc.setup, "}") + `,"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{"firstRunPending":false}}}}`))
 				default:
 					t.Error("unadmitted route")
 				}
@@ -68,5 +68,29 @@ func TestOnboardingRefusesRedirect(t *testing.T) {
 	ctx := lifetime.WithReceiver(context.Background(), lifetime.NewReceiver())
 	if _, err := ReadOnboardingPolicy(ctx, s.URL); err == nil || calls != 0 {
 		t.Fatal("redirect admitted")
+	}
+}
+
+func TestOnboardingRetainsEitherPositiveGateOnSiblingFailure(t *testing.T) {
+	for _, route := range []string{"/api/setup/status", "/api/runtime/security"} {
+		t.Run(route, func(t *testing.T) {
+			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != route {
+					w.WriteHeader(503)
+					return
+				}
+				if route == "/api/setup/status" {
+					w.Write([]byte(`{"setup":{"contractVersion":"service-lasso.setup-status.v1","setupMode":true,"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{"firstRunPending":false}}}}`))
+				} else {
+					w.Write([]byte(`{"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{"firstRunPending":true}}}`))
+				}
+			}))
+			defer s.Close()
+			ctx := lifetime.WithReceiver(context.Background(), lifetime.NewReceiver())
+			status, err := ReadOnboardingPolicy(ctx, s.URL)
+			if err == nil || !status.SetupRequired && !status.FirstRunPending {
+				t.Fatal("positive gate discarded with failed sibling")
+			}
+		})
 	}
 }

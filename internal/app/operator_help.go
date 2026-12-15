@@ -70,7 +70,7 @@ func (m operatorModel) operatorHelpLines() []string {
 		}
 	}
 	lines = append(lines, "Palette destinations show their level and breadcrumb.", "How do I…",
-		"Start a stack: Stack > Fleet actions > Start all; review Core preview and type its exact phrase.",
+		"Start a stack: Fleet > Start all; review Core preview and type its exact phrase.",
 		"Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.",
 		"Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.",
 		"Restore a backup: service > Backups; select revision and B Restore; review and confirm.",
@@ -116,8 +116,8 @@ func (m operatorModel) operatorHelpContent() []string {
 	layout := m
 	layout.width = m.overlayBodyWidth()
 	lines := layout.operatorHelpLines()
-	if len(lines) >= 2 {
-		return append(append([]string{}, lines[2:3]...), lines[4:]...)
+	if len(lines) >= 4 {
+		lines = append(append([]string{}, lines[2:3]...), lines[4:]...)
 	}
 	if m.helpQuery != "" {
 		filtered := []string{}

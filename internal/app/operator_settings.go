@@ -8,6 +8,8 @@ import (
 	"time"
 )
 
+var operatorPresentationThemeChoice = "auto"
+
 type operatorPreferences struct {
 	Theme   string `json:"theme"`
 	ASCII   bool   `json:"ascii"`
@@ -23,6 +25,10 @@ func ConfigurePresentation(theme string, ascii bool, asciiExplicit bool) error {
 	}
 	if err := SetOperatorTheme(theme); err != nil {
 		return err
+	}
+	operatorPresentationThemeChoice = theme
+	if operatorPresentationThemeChoice == "" || operatorPresentationThemeChoice == "default" {
+		operatorPresentationThemeChoice = "dark"
 	}
 	if !asciiExplicit {
 		ascii = p.ASCII
@@ -77,6 +83,7 @@ func (m *operatorModel) settingsKey(k string) tea.Cmd {
 			}
 			m.preferences.Theme = names[(i+step)%4]
 			_ = SetOperatorTheme(m.preferences.Theme)
+			operatorPresentationThemeChoice = m.preferences.Theme
 		case 1:
 			m.preferences.ASCII = !operatorASCII
 			SetOperatorASCII(m.preferences.ASCII)

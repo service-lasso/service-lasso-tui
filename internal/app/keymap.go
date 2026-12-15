@@ -135,7 +135,7 @@ func (m operatorModel) keyScope() Scope {
 	if m.discardQuitReview {
 		return L3("discard-quit", false)
 	}
-	if m.settingsOpen {
+	if m.settingsOpen && !m.helpOpen {
 		return L3("settings", false)
 	}
 	if m.helpOpen {
@@ -279,7 +279,7 @@ func (m operatorModel) bindings() Bindings {
 	case m.discardQuitReview:
 		owner("y Discard and quit", "y")
 		owner("N/Esc Keep draft", "N", "n", "esc")
-	case m.settingsOpen:
+	case m.settingsOpen && !m.helpOpen:
 		for _, k := range []string{"esc", "up", "down", "left", "right", "enter", " "} {
 			current := k
 			add(map[string]string{"esc": "Esc back", "up": "↑/↓ select", "left": "←/→ change", "enter": "Enter change"}[k], "Navigation", Nav, k == "esc" || k == "up" || k == "left" || k == "enter", alwaysEnabled, func(m *operatorModel) tea.Cmd { return m.settingsKey(current) }, k)

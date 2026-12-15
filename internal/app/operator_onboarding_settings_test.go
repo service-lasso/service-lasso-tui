@@ -204,3 +204,17 @@ func TestConnectChosenTargetGatesBeforeCredential(t *testing.T) {
 		t.Fatal("first-run did not precede credential")
 	}
 }
+
+func TestSettingsGlobalHelpRestoresSettings(t *testing.T) {
+	m := operatorModel{settingsOpen: true, journey: "overview", width: 80, height: 24}
+	n, _ := m.Update(registryKey("?"))
+	m = n.(operatorModel)
+	if m.keyScope().Task != "help" || !strings.Contains(m.View(), "Keyboard help") {
+		t.Fatal("global Help hidden by settings")
+	}
+	n, _ = m.Update(registryKey("esc"))
+	m = n.(operatorModel)
+	if !m.settingsOpen || m.helpOpen || !strings.Contains(m.View(), "Presentation preferences") {
+		t.Fatal("Help did not restore settings")
+	}
+}

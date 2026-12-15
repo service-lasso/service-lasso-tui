@@ -75,7 +75,6 @@ Parent tracker: #159.
 
 - #273 Service parity — SPEC-273 §§Access and Secrets, Variables and Overview; active.
 
-- #274 (parent #263 Phase 3a) — active: SPEC-274 SIGNAL-1..2, ROW-1,
 
 - #276 (parent #263 Phase 3e) — active: SPEC-276 ONB-1..2, PREF-1,
   HELP-1 and PROOF-276. Browser-owned setup, presentation settings and Help.

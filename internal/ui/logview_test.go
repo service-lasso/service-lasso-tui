@@ -86,3 +86,19 @@ func TestLogViewFocusedCombiningMatchRetainsItsBase(t *testing.T) {
 		t.Fatal("focused viewport split a grapheme", got)
 	}
 }
+
+func TestLogViewCaseFoldKeepsOriginalUTF8Offsets(t *testing.T) {
+	text := "猫 WARN Kelvin ẞeta Σς"
+	for _, test := range []struct{ query, want string }{{"warn", "WARN"}, {"kelvin", "Kelvin"}, {"ßeta", "ẞeta"}} {
+		spans := MatchSpans(text, test.query)
+		if len(spans) != 1 || text[spans[0][0]:spans[0][1]] != test.want || MatchCount(text, test.query) != 1 {
+			t.Fatal("case fold lost source byte range", test, spans)
+		}
+	}
+	if MatchCount(text, "σ") != 2 || len(MatchSpans(text, "σ")) != 2 {
+		t.Fatal("Unicode fold cycle lost a match")
+	}
+	if MatchCount("aaaa", "AA") != 2 {
+		t.Fatal("count overlap differs from navigation")
+	}
+}

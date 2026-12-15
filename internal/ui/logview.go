@@ -2,6 +2,8 @@ package ui
 
 import (
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/rivo/uniseg"
@@ -22,24 +24,88 @@ type LogView struct {
 	Theme                                              Theme
 }
 
-// MatchSpans returns byte ranges suitable for slicing the original UTF-8 text.
-// Search stays case-sensitive so Unicode case expansion cannot corrupt offsets.
+// MatchSpans uses Unicode case folding and returns original UTF-8 byte ranges.
+// Matches are non-overlapping, so count and navigation share one definition.
 func MatchSpans(text, query string) [][2]int {
-	if query == "" {
-		return nil
-	}
 	var spans [][2]int
-	for from := 0; from < len(text); {
-		i := strings.Index(text[from:], query)
-		if i < 0 {
-			break
-		}
-		i += from
-		spans = append(spans, [2]int{i, i + len(query)})
-		from = i + len(query)
-	}
+	scanLogMatches(text, query, func(from, to int) { spans = append(spans, [2]int{from, to}) })
 	return spans
 }
+func MatchCount(text, query string) int { return scanLogMatches(text, query, nil) }
+func scanLogMatches(text, query string, visit func(int, int)) int {
+	if query == "" {
+		return 0
+	}
+	count := 0
+	ascii := logASCII(text) && logASCII(query)
+	queryRunes := []rune(query)
+	for from := 0; from < len(text); {
+		end := from
+		matched := true
+		if ascii {
+			if len(text)-from < len(query) {
+				break
+			}
+			for i := range len(query) {
+				if logFoldASCII(text[from+i]) != logFoldASCII(query[i]) {
+					matched = false
+					break
+				}
+			}
+			end = from + len(query)
+		} else {
+			for _, wanted := range queryRunes {
+				if end >= len(text) {
+					matched = false
+					break
+				}
+				current, width := utf8.DecodeRuneInString(text[end:])
+				if !logFoldRune(current, wanted) {
+					matched = false
+					break
+				}
+				end += width
+			}
+		}
+		if matched {
+			count++
+			if visit != nil {
+				visit(from, end)
+			}
+			from = end
+		} else {
+			_, width := utf8.DecodeRuneInString(text[from:])
+			from += width
+		}
+	}
+	return count
+}
+func logASCII(text string) bool {
+	for i := range len(text) {
+		if text[i] >= utf8.RuneSelf {
+			return false
+		}
+	}
+	return true
+}
+func logFoldASCII(value byte) byte {
+	if value >= 'A' && value <= 'Z' {
+		return value + ('a' - 'A')
+	}
+	return value
+}
+func logFoldRune(current, wanted rune) bool {
+	if current == wanted {
+		return true
+	}
+	for folded := unicode.SimpleFold(current); folded != current; folded = unicode.SimpleFold(folded) {
+		if folded == wanted {
+			return true
+		}
+	}
+	return false
+}
+
 func (v *LogView) prepareHighlight() {
 	if v.highlightReady {
 		return

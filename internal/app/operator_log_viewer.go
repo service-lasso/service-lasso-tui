@@ -386,7 +386,7 @@ func (m *operatorModel) refreshLogMatches() {
 		for _, row := range rows {
 			entry, ok := prior.Rows[row.RowID]
 			if !ok || prior.Scope != scope || prior.Query != query || entry.Text != row.Text {
-				entry = operatorLogMatchEntry{Text: row.Text, Count: strings.Count(row.Text, query)}
+				entry = operatorLogMatchEntry{Text: row.Text, Count: ui.MatchCount(row.Text, query)}
 			}
 			next.Rows[row.RowID] = entry
 			next.Count += entry.Count

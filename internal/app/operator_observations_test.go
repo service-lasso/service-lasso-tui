@@ -716,3 +716,27 @@ func TestObservationRetiredHiddenReadReleasesScopeBeforeReentry(t *testing.T) {
 		t.Fatal("re-entered view queued forever behind a completed hidden read")
 	}
 }
+
+func TestObservationQueuedContinuationKeepsItsOriginalSnapshot(t *testing.T) {
+	m := monitorFixture(t)
+	now := time.Now()
+	cursor := "owned-old-cursor"
+	m.services.Next = &cursor
+	m.services.Complete = false
+	oldSnapshot := m.services.Snapshot
+	scope := m.observationScope()
+	p := observationPoll{Observed: now.Add(-time.Minute)}
+	serial, _ := p.begin(now, 5*time.Second, true, false)
+	m.setObservation(scope, p)
+	if m.load(&cursor) != nil {
+		t.Fatal("continuation overlapped observation")
+	}
+	fresh := api.OperatorPage[api.OperatorService]{SnapshotID: "fresh-preview", SourceRevision: "fresh-revision", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorService{m.services.Rows[0]}}
+	command := m.acceptObservation(operatorObserved{Scope: scope, Ticket: m.ticket(), Serial: serial, Loaded: operatorLoaded{Ticket: m.ticket(), Data: operatorOverviewRead{Page: fresh}}}, now)
+	if command == nil || m.services.Snapshot != oldSnapshot || m.services.Next == nil || *m.services.Next != cursor || !m.loading {
+		t.Fatal("fresh observation replaced the snapshot under queued continuation")
+	}
+	if preview := m.observationPreviews[scope].Data.(operatorOverviewRead); preview.Page.SnapshotID != "fresh-preview" {
+		t.Fatal("independent live preview missing")
+	}
+}

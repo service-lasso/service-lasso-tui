@@ -165,7 +165,7 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 		m.setObservation(msg.Scope, p)
 		return nil
 	}
-	if m.observationPaged() {
+	if m.observationPaged() || p.Pending != nil && p.Pending.Cursor != nil {
 		err := msg.Loaded.Err
 		if err == nil {
 			validator := *m

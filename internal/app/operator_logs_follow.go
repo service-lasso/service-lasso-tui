@@ -26,14 +26,19 @@ func (m *operatorModel) stopLogFollow() {
 	m.followScheduled = false
 }
 
-func (m *operatorModel) nextLogFollowTick() tea.Cmd {
+func (m *operatorModel) nextLogFollowTick() tea.Cmd { return m.nextLogFollowTickAt(time.Now()) }
+func (m *operatorModel) nextLogFollowTickAt(now time.Time) tea.Cmd {
 	if !m.followLogs || m.followScheduled {
 		return nil
 	}
 	m.followTimer++
 	m.followScheduled = true
 	epoch, sequence := m.epoch, m.followTimer
-	return tea.Tick(operatorLogsFollowInterval, func(time.Time) tea.Msg {
+	delay := operatorLogsFollowInterval
+	if p := m.observations[m.observationScope()]; p.Failures > 0 && p.Due.After(now) {
+		delay = min(15*time.Second, p.Due.Sub(now))
+	}
+	return tea.Tick(delay, func(time.Time) tea.Msg {
 		return operatorFollowTick{Epoch: epoch, Sequence: sequence}
 	})
 }
@@ -76,6 +81,9 @@ func (m *operatorModel) followLogsCurrent() bool {
 }
 
 func (m *operatorModel) acceptFollowTick(msg operatorFollowTick) (operatorModel, tea.Cmd) {
+	return m.acceptFollowTickAt(msg, time.Now())
+}
+func (m *operatorModel) acceptFollowTickAt(msg operatorFollowTick, now time.Time) (operatorModel, tea.Cmd) {
 	if msg.Epoch != m.epoch || msg.Sequence != m.followTimer || !m.followLogs {
 		return *m, nil
 	}
@@ -84,10 +92,11 @@ func (m *operatorModel) acceptFollowTick(msg operatorFollowTick) (operatorModel,
 		m.stopLogFollow()
 		return *m, nil
 	}
-	if m.loading {
-		return *m, m.nextLogFollowTick()
+	p := m.observations[m.observationScope()]
+	if m.loading || p.Failures > 0 && now.Before(p.Due) {
+		return *m, m.nextLogFollowTickAt(now)
 	}
-	next := m.nextLogFollowTick()
+	next := m.nextLogFollowTickAt(now)
 	return *m, tea.Batch(m.load(nil), next)
 }
 

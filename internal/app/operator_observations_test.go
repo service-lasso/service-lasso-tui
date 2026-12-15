@@ -740,3 +740,91 @@ func TestObservationQueuedContinuationKeepsItsOriginalSnapshot(t *testing.T) {
 		t.Fatal("independent live preview missing")
 	}
 }
+
+func TestObservationFollowHonorsFailedScopeDueAndKeepsWarningsAndForce(t *testing.T) {
+	m := logsFollowTestModel()
+	now := time.Now()
+	m.service = "root"
+	m.binding = selectedOperatorTestContext("a")
+	reads := 0
+	page := api.OperatorPage[api.OperatorLogRow]{SnapshotID: "logs", SourceRevision: "revision", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorLogRow{{RowID: "log-row", ServiceID: "root", RunID: "run", Stream: "stdout", Time: "2026-12-11T00:00:00.000Z", Text: "owned row"}}}
+	transport := observationTransportFunc(func(r *http.Request) (*http.Response, error) {
+		reads++
+		raw, _ := json.Marshal(api.OperatorEnvelope[api.OperatorPage[api.OperatorLogRow]]{ContractVersion: api.OperatorContract, RequestID: "request", GeneratedAt: "2026-12-11T00:00:00.000Z", Data: page})
+		return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(string(raw))), Request: r}, nil
+	})
+	m.client, _ = api.NewClient("http://127.0.0.1:1", &http.Client{Transport: transport}, "source-token")
+	m.followLogs = true
+	m.followEpoch = m.epoch
+	m.followService = m.service
+	m.followScheduled = true
+	m.followTimer = 1
+	m.errorText = "Core read unavailable"
+	scope := m.observationScope()
+	m.setObservation(scope, observationPoll{Observed: now.Add(-12 * time.Second), Failures: 3, Due: now.Add(4 * time.Second)})
+	request := m.request
+	updated, command := m.acceptFollowTickAt(operatorFollowTick{Epoch: m.epoch, Sequence: m.followTimer}, now)
+	m = updated
+	if command == nil || m.request != request || reads != 0 || !m.followScheduled || !m.followLogs || m.errorText == "" {
+		t.Fatal("early follow tick dispatched or hid its failure")
+	}
+	updated, command = m.acceptFollowTickAt(operatorFollowTick{Epoch: m.epoch, Sequence: m.followTimer}, now.Add(4*time.Second))
+	m = updated
+	if command == nil || !m.loading || m.request != request+1 {
+		t.Fatal("follow did not read after retry deadline")
+	}
+	batch := command().(tea.BatchMsg)
+	var loaded operatorLoaded
+	for _, child := range batch {
+		if msg, ok := child().(operatorLoaded); ok {
+			loaded = msg
+			break
+		}
+	}
+	if loaded.Err != nil || reads != 1 {
+		t.Fatalf("retry transport: %v reads %d", loaded.Err, reads)
+	}
+	model, _ := m.Update(loaded)
+	m = model.(operatorModel)
+	if m.observations[scope].Failures != 0 || m.errorText != "" || !m.followLogs {
+		t.Fatal("successful follow read did not recover its own scope")
+	}
+	if operatorLogsFollowInterval != 2*time.Second {
+		t.Fatal("successful follow cadence changed")
+	}
+	// Toggling changes tail ownership, never error receipts or explicit refresh.
+	m.errorText = "retained warning"
+	p := m.observations[scope]
+	p.Failures = 5
+	p.Due = now.Add(15 * time.Second)
+	m.setObservation(scope, p)
+	m.toggleLogFollow()
+	if m.errorText == "" || m.observations[scope].Failures != 5 {
+		t.Fatal("stop follow hid read failure")
+	}
+	m.toggleLogFollow()
+	if m.errorText == "" || m.observations[scope].Failures != 5 {
+		t.Fatal("resume follow hid read failure")
+	}
+	if m.refreshScopedRead() == nil || !m.loading {
+		t.Fatal("explicit refresh obeyed automatic retry delay")
+	}
+}
+
+func TestObservationReconnectRetiresFollowFailureScope(t *testing.T) {
+	m, _ := observationDetailFixture(t)
+	m.journey = "logs"
+	m.followLogs = true
+	m.followEpoch = m.epoch
+	m.followService = m.service
+	old := m.observationScope()
+	m.setObservation(old, observationPoll{Failures: 5, Due: time.Now().Add(15 * time.Second)})
+	epoch := m.epoch
+	command := m.applySessionConnection(m.client, "reconnected")
+	if command == nil || m.epoch != epoch+1 || m.followLogs || len(m.observations) != 0 || len(m.observationPreviews) != 0 || len(m.observationGates) != 0 || len(m.observationCancels) != 0 {
+		t.Fatal("reconnect retained the old follow/failure owner")
+	}
+	if p := m.observations[m.observationScope()]; p.Failures != 0 {
+		t.Fatal("old failure imported into new connection")
+	}
+}

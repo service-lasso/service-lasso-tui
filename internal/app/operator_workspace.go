@@ -12,6 +12,8 @@ import (
 // Workspace observations are presentation only. Their ticket cannot create a
 // draft, a continuation cursor, or an availability grant for an action.
 type operatorWorkspace struct {
+	LogsLoaded                                         bool
+	Definition, Generation, ModelEpoch                 string
 	Receipt                                            time.Time
 	Failures                                           int
 	Ticket                                             operatorTicket
@@ -69,6 +71,7 @@ func (m *operatorModel) refreshWorkspace(now time.Time) tea.Cmd {
 	m.workspace.InFlight = true
 	client, parent := m.client, m.ctx
 	logsAllowed, _ := operatorReadAdmission(m.discovery, "logs")
+	source := m.workspaceSummary()
 	overview := m.journey == "detail" && m.detailTab == 0
 	cachedLifecycle, cachedRuntime, cachedChecks := m.workspaceCachedFacts(now)
 	return func() tea.Msg {
@@ -76,6 +79,7 @@ func (m *operatorModel) refreshWorkspace(now time.Time) tea.Cmd {
 		defer cancel()
 		result := operatorWorkspaceLoaded{Ticket: ticket, Service: service, Value: operatorWorkspace{Ticket: ticket, Service: service}}
 		v := &result.Value
+		v.Definition, v.Generation, v.ModelEpoch = source.DefinitionRevision, source.Generation, source.ModelEpoch
 		if result.Err = operatorSameContext(ctx, client, ticket.Binding); result.Err != nil {
 			return result
 		}
@@ -83,6 +87,7 @@ func (m *operatorModel) refreshWorkspace(now time.Time) tea.Cmd {
 		if logsAllowed {
 			page, err := client.OperatorSearchLogs(ctx, service, "combined", "", nil)
 			if err == nil {
+				v.LogsLoaded = true
 				v.Logs = append([]api.OperatorLogRow(nil), page.Rows[max(0, len(page.Rows)-3):]...)
 			} else {
 				v.LogsError = api.SafeError(err)
@@ -146,6 +151,11 @@ func (m *operatorModel) acceptWorkspace(msg operatorWorkspaceLoaded) {
 		return
 	}
 	failures := m.workspace.Failures
+	source := m.workspaceSummary()
+	if msg.Value.Definition != source.DefinitionRevision || msg.Value.Generation != source.Generation || msg.Value.ModelEpoch != source.ModelEpoch {
+		m.workspace = operatorWorkspace{}
+		return
+	}
 	m.workspace = msg.Value
 	m.workspace.Receipt = m.observationTime()
 	delay := 2 * time.Second
@@ -160,7 +170,8 @@ func (m *operatorModel) acceptWorkspace(msg operatorWorkspaceLoaded) {
 	m.workspace.Due = m.observationTime().Add(delay)
 }
 func (m operatorModel) currentWorkspace() operatorWorkspace {
-	if m.workspace.Ticket != m.ticket() || m.workspace.Service != m.workspaceService() {
+	source := m.workspaceSummary()
+	if m.workspace.Ticket != m.ticket() || m.workspace.Service != m.workspaceService() || m.workspace.Definition != source.DefinitionRevision || m.workspace.Generation != source.Generation || m.workspace.ModelEpoch != source.ModelEpoch {
 		return operatorWorkspace{}
 	}
 	return m.workspace
@@ -212,4 +223,17 @@ func (m operatorModel) workspaceCachedFacts(now time.Time) (*api.OperatorLifecyc
 		checks = &value
 	}
 	return lifecycle, runtime, checks
+}
+
+func (m operatorModel) workspaceSummary() api.OperatorService {
+	if m.journey == "overview" {
+		rows := m.overviewServices()
+		if m.row >= 0 && m.row < len(rows) {
+			return rows[m.row]
+		}
+	}
+	if m.detail != nil && m.detail.Summary.ServiceID == m.service {
+		return m.detail.Summary
+	}
+	return api.OperatorService{}
 }

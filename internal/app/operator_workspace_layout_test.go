@@ -34,6 +34,8 @@ func TestWorkspaceLayouts(t *testing.T) {
 				t.Fatal("Logs pane not adjacent")
 			}
 			stack.workspace = operatorWorkspace{Ticket: stack.ticket(), Service: stack.workspaceService(), Receipt: now, Logs: []api.OperatorLogRow{{Time: "00:00:00", Stream: "stdout", Text: "Service ready"}, {Time: "00:00:01", Stream: "stderr", Text: "WARN retry completed"}}}
+			summary := stack.workspaceSummary()
+			stack.workspace.Definition, stack.workspace.Generation, stack.workspace.ModelEpoch = summary.DefinitionRevision, summary.Generation, summary.ModelEpoch
 			dock := stack.View()
 			stack.zoomStackPane()
 			zoom := stack.View()

@@ -10,7 +10,7 @@ import (
 
 func (m operatorModel) workspaceServiceHeader(service api.OperatorService, width int) []string {
 	w := m.workspace
-	if w.Ticket.Connection != m.epoch || w.Ticket.Binding != m.binding || w.Service != m.service || w.Receipt.IsZero() || m.observationTime().Sub(w.Receipt) > 15*time.Second {
+	if w.Ticket.Connection != m.epoch || w.Ticket.Binding != m.binding || w.Service != m.service || w.Receipt.IsZero() || m.observationTime().Before(w.Receipt) || m.observationTime().Sub(w.Receipt) > 15*time.Second || w.Definition != service.DefinitionRevision || w.Generation != service.Generation || w.ModelEpoch != service.ModelEpoch {
 		w = operatorWorkspace{}
 	}
 	state := "? UNKNOWN"

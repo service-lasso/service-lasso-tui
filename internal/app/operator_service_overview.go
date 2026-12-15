@@ -68,6 +68,9 @@ func (m operatorModel) serviceActionRows() []string {
 func (m operatorModel) workspaceLogRows() []string {
 	w := m.currentWorkspace()
 	if len(w.Logs) == 0 {
+		if w.LogsLoaded {
+			return []string{"No logs yet in this observation."}
+		}
 		return []string{workspaceUnavailable(w.LogsError)}
 	}
 	rows := make([]string, 0, len(w.Logs))
@@ -124,4 +127,17 @@ func workspaceFacts(w operatorWorkspace) string {
 		}
 	}
 	return strings.Join(parts, " · ")
+}
+
+func (m operatorModel) serviceOverviewSemanticRows() []string {
+	rows := []string{""}
+	for _, group := range []struct {
+		label string
+		rows  []string
+	}{{"Status", m.serviceStatusRows()}, {"Endpoints & dependencies", m.serviceEndpointRows()}, {"Actions", m.serviceActionRows()}, {"Recent logs", m.workspaceLogRows()}} {
+		for _, row := range group.rows {
+			rows = append(rows, group.label+" · "+row)
+		}
+	}
+	return rows
 }

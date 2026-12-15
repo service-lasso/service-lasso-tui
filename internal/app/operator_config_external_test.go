@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -61,5 +62,49 @@ func TestConfigEditorOwnedFileAndRename(t *testing.T) {
 		if _, err := configReadEditorDocument(directory); err == nil {
 			t.Fatal("foreign symlink read")
 		}
+	}
+}
+
+func TestConfigEditorActualProcessRoundTripCleanupAndRefusal(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX process fixture; argument and projection contracts are platform independent")
+	}
+	t.Setenv("SERVICE_LASSO_API_TOKEN", "never-inherit")
+	for _, test := range []struct {
+		name, document string
+		invalid        bool
+	}{
+		{"valid", "enabled: true\nautostart: false\n", false},
+		{"invalid", "enabled: [\n", true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			directory := t.TempDir()
+			marker := filepath.Join(directory, "path.txt")
+			editor := filepath.Join(directory, "editor")
+			script := "#!/bin/sh\nset -eu\ntest -z \"${SERVICE_LASSO_API_TOKEN+x}\"\nprintf '%s' \"$1\" > '" + marker + "'\ncat > \"$1\" <<'YAML'\n" + test.document + "YAML\n"
+			if err := os.WriteFile(editor, []byte(script), 0700); err != nil {
+				t.Fatal(err)
+			}
+			process := &configExternalProcess{form: projectionForm(), words: []string{editor}}
+			if err := process.Run(); err != nil {
+				t.Fatal(err)
+			}
+			if (process.result.Err != nil) != test.invalid {
+				t.Fatalf("unexpected result: %v", process.result.Err)
+			}
+			if !test.invalid && (len(process.result.Operations) != 1 || process.result.Operations[0].Selector != "enabled") {
+				t.Fatalf("operations: %#v", process.result.Operations)
+			}
+			projection, err := os.ReadFile(marker)
+			if err != nil {
+				t.Fatal("editor never ran")
+			}
+			if _, err = os.Stat(string(projection)); !os.IsNotExist(err) {
+				t.Fatal("private projection survived process completion")
+			}
+			if _, err = os.Stat(filepath.Dir(string(projection))); !os.IsNotExist(err) {
+				t.Fatal("private workspace survived process completion")
+			}
+		})
 	}
 }

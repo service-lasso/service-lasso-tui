@@ -10,7 +10,7 @@ import (
 )
 
 func registryKey(name string) tea.KeyMsg {
-	types := map[string]tea.KeyType{"enter": tea.KeyEnter, "esc": tea.KeyEsc, "left": tea.KeyLeft, "right": tea.KeyRight, "up": tea.KeyUp, "down": tea.KeyDown, "home": tea.KeyHome, "end": tea.KeyEnd, "pgup": tea.KeyPgUp, "pgdown": tea.KeyPgDown, "tab": tea.KeyTab, "shift+tab": tea.KeyShiftTab, "backspace": tea.KeyBackspace, "delete": tea.KeyDelete, "f2": tea.KeyF2, "f5": tea.KeyF5, "ctrl+r": tea.KeyCtrlR, "ctrl+k": tea.KeyCtrlK, "ctrl+c": tea.KeyCtrlC, "ctrl+u": tea.KeyCtrlU, "ctrl+v": tea.KeyCtrlV, "ctrl+f": tea.KeyCtrlF, "ctrl+h": tea.KeyCtrlH, "ctrl+]": tea.KeyCtrlCloseBracket, " ": tea.KeySpace}
+	types := map[string]tea.KeyType{"enter": tea.KeyEnter, "esc": tea.KeyEsc, "left": tea.KeyLeft, "right": tea.KeyRight, "up": tea.KeyUp, "down": tea.KeyDown, "home": tea.KeyHome, "end": tea.KeyEnd, "pgup": tea.KeyPgUp, "pgdown": tea.KeyPgDown, "tab": tea.KeyTab, "shift+tab": tea.KeyShiftTab, "backspace": tea.KeyBackspace, "delete": tea.KeyDelete, "f2": tea.KeyF2, "f5": tea.KeyF5, "ctrl+r": tea.KeyCtrlR, "ctrl+k": tea.KeyCtrlK, "ctrl+c": tea.KeyCtrlC, "ctrl+u": tea.KeyCtrlU, "ctrl+v": tea.KeyCtrlV, "ctrl+f": tea.KeyCtrlF, "ctrl+h": tea.KeyCtrlH, "ctrl+j": tea.KeyCtrlJ, "ctrl+n": tea.KeyCtrlN, "ctrl+t": tea.KeyCtrlT, "ctrl+]": tea.KeyCtrlCloseBracket, " ": tea.KeySpace}
 	if kind, ok := types[name]; ok {
 		return tea.KeyMsg{Type: kind}
 	}
@@ -190,5 +190,84 @@ func TestBindingRegistry266PaletteHintsUseAdmittedScope(t *testing.T) {
 	}
 	if hint := m.paletteKeys(operatorPaletteItem{Journey: "config", Service: "other"}); hint != "" {
 		t.Fatal("foreign item key hint")
+	}
+}
+
+func updateRegistryKey(t *testing.T, m operatorModel, k string) operatorModel {
+	t.Helper()
+	next, cmd := m.Update(registryKey(k))
+	if cmd != nil {
+		t.Fatalf("%s unexpectedly requested I/O", k)
+	}
+	return next.(operatorModel)
+}
+func TestBindingRegistry266MultilinePayloadThroughUpdate(t *testing.T) {
+	minimum, maximum := 0, 4096
+	schema := &api.OperatorPayloadSchema{Types: []string{"string"}, Constraints: api.OperatorPayloadConstraints{MinLength: &minimum, MaxLength: &maximum}, Properties: []api.OperatorPayloadProperty{}, Required: []string{}}
+	m := operatorModel{draft: operatorDraft{Action: "declared_action_run", Dirty: true, Payload: newOperatorPayloadNode(schema, true), InlinePayload: true}}
+	m.showPayloadFocus()
+	m.insertEditorText("line")
+	for _, k := range []string{"ctrl+n", "ctrl+j", "ctrl+t"} {
+		m = updateRegistryKey(t, m, k)
+	}
+	if m.draft.Text != "line\n\n\t" {
+		t.Fatalf("control input lost: %q", m.draft.Text)
+	}
+	m.draft.ReferenceMode = true
+	before := m.draft.Text
+	m = updateRegistryKey(t, m, "ctrl+n")
+	if m.draft.Text != before {
+		t.Fatal("reference picker acquired text controls")
+	}
+}
+func TestBindingRegistry266ConfigFieldAndNontextCatalogControls(t *testing.T) {
+	ready := api.OperatorAvailability{Supported: true, Available: true}
+	fields := []api.OperatorField{{Selector: "one", Type: "string", Value: []byte(`"first"`), Availability: ready}, {Selector: "two", Type: "string", Value: []byte(`"second"`), Availability: ready}}
+	targets := []api.OperatorCatalogTarget{{TargetHandle: "one", SourceHandles: []string{"a", "b"}}, {TargetHandle: "two", SourceHandles: []string{"c", "d"}}}
+	catalog := api.OperatorCatalog{Selector: "templates", Type: "template_entry", Availability: ready, Slots: []api.OperatorCatalogSlot{{Targets: targets}, {Targets: targets}}}
+	m := operatorModel{journey: "config", service: "demo", config: &api.OperatorConfigForm{Fields: fields, Catalogs: []api.OperatorCatalog{catalog}}, draft: operatorDraft{Dirty: true, Action: "config_patch", Fields: fields[:1], Selector: "one", Text: "first", Values: map[string][]byte{}}}
+	m = updateRegistryKey(t, m, "alt+f")
+	if m.draft.Selector != "two" || m.draft.Text != "second" {
+		t.Fatal("Alt+F lost field selection")
+	}
+	m = updateRegistryKey(t, m, "alt+k")
+	if m.draft.Catalog == nil || m.taskTextFocused() {
+		t.Fatal("Alt+K did not enter nontext template picker")
+	}
+	for _, check := range []struct {
+		key   string
+		value func(operatorModel) int
+	}{{"alt+s", func(m operatorModel) int { return m.draft.SlotIndex }}, {"alt+t", func(m operatorModel) int { return m.draft.TargetIndex }}, {"alt+r", func(m operatorModel) int { return m.draft.SourceIndex }}} {
+		m = updateRegistryKey(t, m, check.key)
+		if check.value(m) != 1 {
+			t.Fatalf("%s lost nontext collection control", check.key)
+		}
+	}
+	m = updateRegistryKey(t, m, "alt+f")
+	if m.draft.Catalog != nil || m.draft.Selector != "one" {
+		t.Fatal("Alt+F failed to return from collection")
+	}
+}
+func TestBindingRegistry266RootAndChoiceControlsThroughUpdate(t *testing.T) {
+	m := operatorModel{draft: operatorDraft{Dirty: true, Action: "config_patch", Catalog: &api.OperatorCatalog{Type: "root_entry"}, RootMode: "read-only", RootProtected: true}}
+	for _, k := range []string{"alt+w", "alt+h", "alt+b"} {
+		m = updateRegistryKey(t, m, k)
+	}
+	if m.draft.RootMode != "read-write" || !m.draft.RootHidden || m.draft.RootProtected {
+		t.Fatal("root control lost")
+	}
+	node := newOperatorPayloadNode(&api.OperatorPayloadSchema{Types: []string{"boolean"}, Properties: []api.OperatorPayloadProperty{}, Required: []string{}}, true)
+	m = operatorModel{draft: operatorDraft{Dirty: true, Action: "declared_action_run", Payload: node}}
+	m.showPayloadFocus()
+	m = updateRegistryKey(t, m, "alt+n")
+	if node.Text != "true" {
+		t.Fatal("nontext boolean choice lost")
+	}
+	for _, binding := range m.bindings() {
+		for _, candidate := range binding.Keys.Keys() {
+			if candidate == "alt+w" || candidate == "alt+f" {
+				t.Fatal("unrelated config controls leaked into boolean scope")
+			}
+		}
 	}
 }

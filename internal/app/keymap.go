@@ -48,6 +48,7 @@ type Binding struct {
 	Enabled     func(operatorModel) (bool, string)
 	Run         func(*operatorModel) tea.Cmd
 	Footer      bool
+	runKeys     map[string]func(*operatorModel) tea.Cmd
 }
 type Bindings []Binding
 type BindingGroup struct {
@@ -88,6 +89,9 @@ func (bindings Bindings) Match(scope Scope, msg tea.KeyMsg) (Binding, bool) {
 					}
 					return nil
 				}
+			}
+			if binding.runKeys != nil {
+				binding.Run = binding.runKeys[msg.String()]
 			}
 			if binding.Run == nil {
 				binding.Run = ownedKey(msg)
@@ -204,7 +208,15 @@ func (m operatorModel) bindings() Bindings {
 			}
 			seen[candidate] = true
 		}
-		result = append(result, Binding{key.NewBinding(key.WithKeys(keys...), key.WithHelp(strings.Join(keys, "/"), help)), help, group, kind, scope, enabled, run, footer})
+		binding := Binding{Keys: key.NewBinding(key.WithKeys(keys...), key.WithHelp(strings.Join(keys, "/"), help)), Help: help, Group: group, Kind: kind, Scope: scope, Enabled: enabled, Run: run, Footer: footer}
+		if run == nil {
+			binding.runKeys = map[string]func(*operatorModel) tea.Cmd{}
+			for _, candidate := range keys {
+				binding.runKeys[candidate] = m.commandForKey(candidate)
+			}
+			binding.Run = binding.runKeys[keys[0]]
+		}
+		result = append(result, binding)
 	}
 	owner := func(help string, keys ...string) {
 		group, kind := "Tools", Tool
@@ -279,17 +291,26 @@ func (m operatorModel) bindings() Bindings {
 			owner("Alt+PgUp/PgDn inspect", "alt+pgup", "alt+pgdown")
 		}
 		if m.terminal != nil {
-			owner("Ctrl+] detach", "ctrl+]")
-			owner("F2 input access", "f2")
+			owner("Ctrl+] Detach", "ctrl+]")
+			label := "F2 Request input"
+			if m.terminal.inputEnabled {
+				label = "F2 Read-only"
+			}
+			add(label, "Tools", Tool, true, func(m operatorModel) (bool, string) {
+				s := m.terminal
+				if s != nil && (s.inputEnabled || !s.previewUntil.IsZero() || s.inputAllowed && !s.closed && !s.failed) {
+					return true, ""
+				}
+				return false, "Core has not granted input access for this attachment"
+			}, nil, "f2")
 			if !m.terminal.previewUntil.IsZero() {
-				owner("Enter confirm input", "enter")
+				owner("Enter Enable", "enter")
 			}
 		}
-		// Editor controls are owner-local, including non-text choices and nested fields.
-		if m.navigationLevel() == 3 && !m.loading && !m.draft.Sent && (m.draft.Dirty || m.draft.Preview != nil) {
-			extra("Editor cursor", "left", "right", "up", "down", "home", "end", "backspace", "delete", "ctrl+u")
-			extra("Editor fields / choices", "tab", "shift+tab", "alt+n", "alt+s", "alt+u", "alt+v", "alt+a", "alt+d", "alt+q", "alt+m", "alt+r", "alt+c", "alt+enter", "alt+pgup", "alt+pgdown", "alt+home", "ctrl+f")
+		for _, binding := range m.editorControls() {
+			extra("Editor "+binding.Label, binding.Keys...)
 		}
+
 	}
 	terminal := m.terminal != nil && m.terminal.inputEnabled && !m.helpOpen && m.palette == nil
 	if (!scope.TextFocused || m.palette != nil) && !terminal && !m.discardQuitReview {
@@ -358,7 +379,7 @@ func (m operatorModel) dispatchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if literal && msg.Type != tea.KeyCtrlC {
 		return m.runOwnedKey(msg)
 	}
-	if m.taskTextFocused() && (msg.Type == tea.KeyRunes || msg.Type == tea.KeySpace) {
+	if m.taskTextFocused() && !msg.Alt && (msg.Type == tea.KeyRunes || msg.Type == tea.KeySpace) {
 		return m.runOwnedKey(msg)
 	}
 	// Palette keeps the established global host commands, while paste is literal.

@@ -18,6 +18,8 @@ type operatorLogViewer struct {
 	Query                   string
 	Search                  *operatorDraft
 	OriginRow, OriginScroll int
+	OriginID                string
+	OriginScope             operatorPageSelection
 	Tail                    operatorLogBuffer
 }
 
@@ -39,6 +41,11 @@ func (m *operatorModel) enterLogViewer() tea.Cmd {
 	}
 	m.logViewer.Active = true
 	m.logViewer.OriginRow, m.logViewer.OriginScroll = m.row, m.scroll
+	m.logViewer.OriginScope = m.pageSelection()
+	rows := m.logViewerRows()
+	if m.row >= 0 && m.row < len(rows) {
+		m.logViewer.OriginID = rows[m.row].RowID
+	}
 	return nil
 }
 func (m *operatorModel) logViewerMatch(forward bool) {
@@ -56,6 +63,7 @@ func (m *operatorModel) logViewerMatch(forward bool) {
 			i += len(rows)
 		}
 		if strings.Contains(rows[i].Text, m.logViewer.Query) {
+			m.stopLogFollow()
 			m.row = i
 			return
 		}
@@ -136,12 +144,16 @@ func (m *operatorModel) logViewerKey(msg tea.KeyMsg) tea.Cmd {
 		m.logViewer.Active = true
 		return m.load(nil)
 	case "up", "k":
+		m.stopLogFollow()
 		m.row = max(0, m.row-1)
 	case "down", "j":
+		m.stopLogFollow()
 		m.row = min(max(0, len(m.logViewerRows())-1), m.row+1)
 	case "pgup":
+		m.stopLogFollow()
 		m.row = max(0, m.row-max(1, m.height-10))
 	case "pgdown":
+		m.stopLogFollow()
 		m.row = min(max(0, len(m.logViewerRows())-1), m.row+max(1, m.height-10))
 	case "y":
 		rows := m.logViewerRows()
@@ -276,7 +288,16 @@ type operatorLogCopyResult struct {
 func (m *operatorModel) leaveLogViewer() {
 	m.logViewer.Active = false
 	m.logViewer.Search = nil
-	m.row, m.scroll = m.logViewer.OriginRow, m.logViewer.OriginScroll
+	if m.logViewer.OriginScope == m.pageSelection() {
+		m.row, m.scroll = m.logViewer.OriginRow, m.logViewer.OriginScroll
+		for i, row := range m.logViewerRows() {
+			if row.RowID == m.logViewer.OriginID {
+				m.row = i
+				break
+			}
+		}
+	}
+	m.clampJourneyPosition()
 	m.navigationTaskOpen = false
 	m.navigationTaskOrigin = nil
 }

@@ -157,3 +157,16 @@ func TestLogViewerHistoricalReceiptDoesNotRestartFollowOrHidePage(t *testing.T) 
 		t.Fatal("new admitted page absent from normal view")
 	}
 }
+
+func TestLogViewerEscapeRestoresIdentityAfterTailTrim(t *testing.T) {
+	m := logsViewTestModel()
+	m.logViewer.Tail = operatorLogBuffer{Scope: m.pageSelection(), Rows: logBufferRows(0, 10000)}
+	m.row = 100
+	m.enterLogViewer()
+	m.logViewer.Tail.merge(m.pageSelection(), logBufferRows(9999, 10025))
+	m.row = 9999
+	m.leaveLogViewer()
+	if m.logViewerRows()[m.row].RowID != "100" {
+		t.Fatal("trim retargeted Escape row")
+	}
+}

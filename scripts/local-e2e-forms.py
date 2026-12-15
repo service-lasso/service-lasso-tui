@@ -292,6 +292,10 @@ def main():
         renderer.apply_chunk(screen, 0, 0, decoded.encode('utf-8'))
         return '\n'.join(''.join(cell[0] for cell in row) for row in screen)
 
+    def frame_contains(*markers):
+        frame = terminal_frame()
+        return all(marker in frame for marker in markers)
+
     def text():
         return ANSI.sub('', decoded).replace('\r', '')
 
@@ -321,29 +325,29 @@ def main():
         nonlocal stage
         stage = 'lifecycle ' + action + ': return from result'
         key(b'x')
-        available_label = {'service_start': 'Start', 'service_stop': 'Stop', 'service_restart': 'Restart', 'service_reload': 'Reload'}[action] + ' available'
+        action_label = {'service_start': 'Start', 'service_stop': 'Stop', 'service_restart': 'Restart', 'service_reload': 'Reload'}[action]
+        available_label = action_label + ' available'
+        l3_breadcrumb = 'L3 · Stack > ' + selected_service + ' > Actions > ' + action_label + ' service'
         stage = 'lifecycle ' + action + ': Actions readiness'
-        journey('lifecycle', 'lifecycle-availability', available_label)
+        journey('lifecycle', 'lifecycle-availability', available_label, composed=True)
         capability_index(action)
         executions_before = execute_count()
-        offset = len(decoded)
         action_key = {'service_start': b'S', 'service_stop': b'X', 'service_restart': b'R', 'service_reload': b'L'}[action]
         stage = 'lifecycle ' + action + ': first preview'
         key(action_key)
-        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+        wait(lambda: frame_contains(l3_breadcrumb, 'Confirmation phrase:'), 20)
         availability_before = reads('lifecycle-availability')
         stage = 'lifecycle ' + action + ': decline availability read'
         key(b'\x1b')
         wait(lambda: reads('lifecycle-availability') > availability_before)
         stage = 'lifecycle ' + action + ': declined Actions frame'
-        redraw_with('L2 · Stack > ' + selected_service + ' > Actions', available_label)
+        wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Actions', available_label))
         if execute_count() != executions_before:
             raise RuntimeError(action + ' executed a declined preview')
-        offset = len(decoded)
         stage = 'lifecycle ' + action + ': second preview'
         key(action_key)
-        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
-        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', ANSI.sub('', decoded[offset:]).replace('\r', ''))[-1].strip()
+        wait(lambda: frame_contains(l3_breadcrumb, 'Confirmation phrase:'), 20)
+        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', terminal_frame())[-1].strip()
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')
@@ -394,7 +398,7 @@ def main():
         redraw_with('> ' + query + '▏', destination or '> L')
         key(b'\r')
 
-    def journey(name, suffix, marker):
+    def journey(name, suffix, marker, composed=False):
         before = reads(suffix)
         offset = len(decoded)
         # Navigate by stable journey identity, independent of the retired global
@@ -409,7 +413,10 @@ def main():
             detail_before = reads('')
             navigate(selected_service, '> L2 · Stack > ' + selected_service + ' > Overview')
             wait(lambda: reads('') > detail_before)
-            redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
+            if composed:
+                wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Overview'))
+            else:
+                redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
             key(section_keys[name])
         else:
             navigate(name)
@@ -438,7 +445,11 @@ def main():
                 key(b'n')
                 wait(lambda: reads('/audit', required=True) > audit_before)
             raise RuntimeError('seeded Audit row not rendered after bounded admitted scrolling/paging')
-        frame = redraw_with("NAME", "VALUE", "TYPE", "STATE", marker) if name == "config" else redraw_with(marker)
+        if composed:
+            wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Actions', marker))
+            frame = terminal_frame()
+        else:
+            frame = redraw_with("NAME", "VALUE", "TYPE", "STATE", marker) if name == "config" else redraw_with(marker)
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
 
@@ -1837,7 +1848,10 @@ def main():
             redraw_with('RUN UPTIME', '> operator-e2e')
             key(b'\r')
             wait(lambda: reads('') > detail_before)
-            redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
+            if composed:
+                wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Overview'))
+            else:
+                redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
             checks.append({'journey': 'navigation', 'levelOneObservedRowEntered': True,
                            'levelTwoReturnRestoredRow': True, 'freshDetailRead': True})
             for width, height in [(120, 32), (80, 24)]:
@@ -2131,10 +2145,14 @@ def main():
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
         if args.mode != 'admin':
-            # Include the actual composed screen, not only incremental header
-            # updates, so a failed action witness identifies its visible owner.
-            screen_frame = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
-                                  terminal_frame().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))
+            # Only the investigated Forms lifecycle publishes a composed
+            # diagnostic. Managed terminal output stays in private evidence.
+            if args.mode == 'forms' and stage.startswith('lifecycle '):
+                screen_frame = re.sub(r'confirm\s+[a-z-]+\s+(?:[a-f0-9]\s*){32}', 'confirm [REDACTED]',
+                                      terminal_frame().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))
+                normalized = ''.join(screen_frame.split())
+                if any(value and ''.join(value.split()) in normalized for value in (connection['token'], child_credential)):
+                    screen_frame = '[omitted: wrapped credential detected]'
             # Terminal mode keeps the redacted tail too; the raw capture stays private.
             screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
                                  text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]

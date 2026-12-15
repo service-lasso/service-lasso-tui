@@ -167,7 +167,7 @@ while True:
   if b==bytes([22]):continue
   if b!=bytes([13]):
    palette_query+=b
-   labels={'graph':'L2 · Stack > Graph','gph':'L2 · Stack > Graph','inbox':'L1 · Activity','queue':'L1 · Activity > Queue','audit':'L1 · Activity > Audit'}
+   labels={'graph':'L1 · Stack > Graph','gph':'L1 · Stack > Graph','inbox':'L1 · Activity','queue':'L1 · Activity > Queue','audit':'L1 · Activity > Audit'}
    query=palette_query.decode('ascii')
    if query.lower() in labels:print('> '+query+'▏'+chr(10)+'> '+labels[query.lower()],flush=True)
    continue

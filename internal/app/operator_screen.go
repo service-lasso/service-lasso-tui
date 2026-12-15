@@ -43,7 +43,7 @@ func (m operatorModel) renderScreen(screen ui.Screen) string {
 		}
 	}
 	if operatorASCII {
-		replacer := strings.NewReplacer("╭", "+", "╮", "+", "╰", "+", "╯", "+", "┌", "+", "┐", "+", "└", "+", "┘", "+", "─", "-", "│", "|", "●", "*", "○", "o", "▲", "!", "■", "#", "✕", "x", "◌", "o", "▏", "|", "━", "-", "▌", "|", "█", "#", "▁", "_", "▂", "_", "▃", "_", "▄", "#", "▅", "#", "▆", "#", "▇", "#", "←", "<", "→", ">", "↑", "^", "↓", "v", "−", "-", "·", ".", "×", "x")
+		replacer := strings.NewReplacer("├", "+", "┬", "+", "┴", "+", "┤", "+", "┼", "+", "▸", ">", "↻", "~", "↪", ">", "╭", "+", "╮", "+", "╰", "+", "╯", "+", "┌", "+", "┐", "+", "└", "+", "┘", "+", "─", "-", "│", "|", "●", "*", "○", "o", "▲", "!", "■", "#", "✕", "x", "◌", "o", "▏", "|", "━", "-", "▌", "|", "█", "#", "▁", "_", "▂", "_", "▃", "_", "▄", "#", "▅", "#", "▆", "#", "▇", "#", "←", "<", "→", ">", "↑", "^", "↓", "v", "−", "-", "·", ".", "×", "x")
 		screen.Header = replacer.Replace(screen.Header)
 		screen.Breadcrumb = replacer.Replace(screen.Breadcrumb)
 		groups := [][]string{screen.Tabs, screen.SubTabs, screen.ContextFooter, screen.GlobalFooter}

@@ -405,3 +405,10 @@ func TestLogViewerSearchUsesVisibleSeparatorCoordinates(t *testing.T) {
 		t.Fatal("next used raw source coordinates")
 	}
 }
+
+func TestFuzzyLogViewerAdjacentOccurrenceNavigation(t *testing.T) {
+ m:=logsViewTestModel();m.logs.Rows=[]api.OperatorLogRow{{RowID:"one",Text:"WARNWARN"}};m.row=0;m.logViewer.Query="WARN"
+ m.logViewerMatch(true);if m.logViewer.MatchByte!=0 {t.Fatal("first occurrence skipped")}
+ m.logViewerMatch(true);if m.logViewer.MatchByte!=4 {t.Fatal("adjacent occurrence skipped")}
+ m.logViewerMatch(false);if m.logViewer.MatchByte!=0 {t.Fatal("previous occurrence skipped")}
+}

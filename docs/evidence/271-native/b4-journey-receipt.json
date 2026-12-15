@@ -1,0 +1,291 @@
+{
+  "purpose": "Exact integrated issue-271 candidate runtime proof",
+  "stages": [
+    "owned-scratch",
+    "core-and-admin",
+    "real-browser-bootstrap",
+    "normal-browser-acknowledgement",
+    "normal-loopback-login",
+    "read-shortcuts",
+    "unpaired-web-journey-rehearsal",
+    "integrated-TUI-journey"
+  ],
+  "webRevision": "d5505ff55b8c99e344c955dba0c648ae12c1e48a",
+  "coreRevision": "929f6f89ef73cca9625dc9704a37b4bd569a4528",
+  "brokerTag": "2026.10.15-3590178",
+  "brokerBinarySHA256": "555c23a6f0925e34351e797f414c3a58db67aaa889a4c7462de8b000dcd2bf9a",
+  "editorResources": [],
+  "editorErrors": [],
+  "webHosting": "stock Vite preview, real configured API proxy; stub middleware disabled",
+  "corePort": 36897,
+  "adminPort": 44737,
+  "bootstrapStatus": 201,
+  "bootstrapState": "setup_complete",
+  "bootstrapCode": null,
+  "acknowledgementStatus": 200,
+  "actorKind": "local-token",
+  "browserTokenLoginStatus": 200,
+  "browserActorKind": "local-token",
+  "browserPermissions": [
+    "*"
+  ],
+  "directTokenPermissions": [
+    "*"
+  ],
+  "coreServiceStatus": 200,
+  "lifecycleReadiness": [
+    {
+      "label": "Start service",
+      "disabled": true,
+      "title": "The runtime did not provide an authoritative permission decision.",
+      "visible": true
+    },
+    {
+      "label": "Restart service",
+      "disabled": true,
+      "title": "The runtime requires explicit confirmation.",
+      "visible": true
+    },
+    {
+      "label": "Start service",
+      "disabled": true,
+      "title": "The runtime did not provide an authoritative permission decision.",
+      "visible": true
+    }
+  ],
+  "dashboardLifecycleReadiness": [
+    {
+      "id": "start",
+      "permission": "service:start",
+      "granted": true,
+      "requiresConfirmation": true,
+      "actor": "local-admin-token",
+      "mode": "signed-in",
+      "unavailableReason": null
+    },
+    {
+      "id": "restart",
+      "permission": "service:restart",
+      "granted": true,
+      "requiresConfirmation": true,
+      "actor": "local-admin-token",
+      "mode": "signed-in",
+      "unavailableReason": null
+    }
+  ],
+  "coreLifecycleReadiness": [
+    {
+      "id": "service_start",
+      "availability": {
+        "supported": true,
+        "available": true,
+        "reasonCode": null
+      }
+    },
+    {
+      "id": "service_restart",
+      "availability": {
+        "supported": true,
+        "available": true,
+        "reasonCode": null
+      }
+    }
+  ],
+  "webComparison": {
+    "status": "blocked",
+    "completed": false,
+    "reason": "Actual Start control disabled by authoritative confirmation mismatch",
+    "gesturesThroughBlocker": [
+      "Control+1 selects Overview",
+      "observe disabled Start service; ordinary click cannot dispatch"
+    ],
+    "noCompleteWebDuration": true
+  },
+  "candidateCommit": "b4ce2ef101b9a2fac9ed37e60e21547828a54d5a",
+  "candidateBinarySHA256": "60ca1727a38211062b9c5c5b587b49e3444b6d757242bb14e7d0b2d5240006bf",
+  "tuiJourney": {
+    "status": "passed",
+    "purpose": "Exact integrated issue-271 candidate actual TUI journey",
+    "serviceID": "operator-logs",
+    "field": "serviceorder",
+    "candidateCommit": "b4ce2ef101b9a2fac9ed37e60e21547828a54d5a",
+    "binary": "/home/maxbarrass/projects/service-lasso/_verification/tui-271-final-binary",
+    "events": [
+      {
+        "kind": "keyChord",
+        "label": "S",
+        "elapsedMs": 0
+      },
+      {
+        "kind": "keyChord",
+        "label": "Enter",
+        "elapsedMs": 1053
+      },
+      {
+        "kind": "verified",
+        "label": "service_start exact Core phrase visible",
+        "elapsedMs": 1578
+      },
+      {
+        "kind": "text",
+        "label": "service_start exact phrase",
+        "elapsedMs": 1578,
+        "characters": 54
+      },
+      {
+        "kind": "keyChord",
+        "label": "Enter",
+        "elapsedMs": 1593
+      },
+      {
+        "kind": "verified",
+        "label": "service_start durable success visible",
+        "elapsedMs": 4523
+      },
+      {
+        "kind": "keyChord",
+        "label": "Escape",
+        "elapsedMs": 4591
+      },
+      {
+        "kind": "keyChord",
+        "label": "x",
+        "elapsedMs": 4631
+      },
+      {
+        "kind": "keyChord",
+        "label": "l",
+        "elapsedMs": 4655
+      },
+      {
+        "kind": "verified",
+        "label": "actual startup log visible",
+        "elapsedMs": 4791
+      },
+      {
+        "kind": "keyChord",
+        "label": "c",
+        "elapsedMs": 4791
+      },
+      {
+        "kind": "keyChord",
+        "label": "/",
+        "elapsedMs": 4943
+      },
+      {
+        "kind": "text",
+        "label": "filter config field",
+        "elapsedMs": 4958,
+        "characters": 12
+      },
+      {
+        "kind": "keyChord",
+        "label": "Enter",
+        "elapsedMs": 4969
+      },
+      {
+        "kind": "keyChord",
+        "label": "Enter",
+        "elapsedMs": 4977
+      },
+      {
+        "kind": "keyChord",
+        "label": "C-u",
+        "elapsedMs": 5002
+      },
+      {
+        "kind": "text",
+        "label": "serviceorder value",
+        "elapsedMs": 5010,
+        "characters": 1
+      },
+      {
+        "kind": "keyChord",
+        "label": "Enter",
+        "elapsedMs": 5022
+      },
+      {
+        "kind": "verified",
+        "label": "config_patch exact Core phrase visible",
+        "elapsedMs": 5479
+      },
+      {
+        "kind": "text",
+        "label": "config_patch exact phrase",
+        "elapsedMs": 5479,
+        "characters": 53
+      },
+      {
+        "kind": "keyChord",
+        "label": "Enter",
+        "elapsedMs": 5486
+      },
+      {
+        "kind": "verified",
+        "label": "config_patch durable success visible",
+        "elapsedMs": 5774
+      },
+      {
+        "kind": "verified",
+        "label": "persisted config and operator field agree",
+        "elapsedMs": 5846
+      },
+      {
+        "kind": "keyChord",
+        "label": "Escape",
+        "elapsedMs": 5846
+      },
+      {
+        "kind": "keyChord",
+        "label": "x",
+        "elapsedMs": 5879
+      },
+      {
+        "kind": "keyChord",
+        "label": "R",
+        "elapsedMs": 5901
+      },
+      {
+        "kind": "verified",
+        "label": "service_restart exact Core phrase visible",
+        "elapsedMs": 7314
+      },
+      {
+        "kind": "text",
+        "label": "service_restart exact phrase",
+        "elapsedMs": 7314,
+        "characters": 56
+      },
+      {
+        "kind": "keyChord",
+        "label": "Enter",
+        "elapsedMs": 7324
+      },
+      {
+        "kind": "verified",
+        "label": "service_restart durable success visible",
+        "elapsedMs": 9645
+      },
+      {
+        "kind": "verified",
+        "label": "journey complete",
+        "elapsedMs": 9677
+      }
+    ],
+    "elapsedMs": 9677,
+    "tmuxStopped": true,
+    "keyChords": 17,
+    "textCharacters": 176
+  },
+  "status": "passed",
+  "childCleanup": {
+    "ownedChildrenTerminated": 0,
+    "forcedChildren": 0
+  },
+  "cleanup": {
+    "errors": [],
+    "adminPortClosed": true,
+    "corePortClosed": true,
+    "scratchRemoved": true
+  }
+}

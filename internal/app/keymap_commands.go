@@ -12,6 +12,20 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 	if m.palette != nil || m.helpOpen || m.discardQuitReview {
 		return nil
 	}
+	if k == "/" && m.listFilterEligible() {
+		return (*operatorModel).beginListFilter
+	}
+	if m.journey == "config" && m.configTab == 0 {
+		if k == "ctrl+s" {
+			return (*operatorModel).reviewConfigChanges
+		}
+		if m.navigationLevel() == 2 && k == "E" {
+			return (*operatorModel).beginConfigExternal
+		}
+		if m.navigationLevel() == 3 && m.draft.Action == "config_patch" && m.draft.Preview == nil && k == "alt+enter" {
+			return (*operatorModel).stageConfigAndReturn
+		}
+	}
 	if m.navigationLevel() == 2 && m.journey == "logs" && k == "enter" {
 		return (*operatorModel).enterLogViewer
 	}
@@ -277,6 +291,9 @@ func (m *operatorModel) openFleetShortcut(action string) tea.Cmd {
 func (m *operatorModel) openNavigationItem() tea.Cmd {
 	level := m.navigationLevel()
 	if level == 1 {
+		if m.journey == "graph" {
+			return m.openGraphService()
+		}
 		if m.journey == "overview" {
 			return m.openStackService("detail")
 		}

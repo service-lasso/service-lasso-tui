@@ -42,7 +42,7 @@ func operatorRoot(journey string) int {
 	return 0
 }
 func (m operatorModel) navigationTask() bool {
-	return m.logViewer.Active || m.reloadShortcutPending || m.navigationInspection != "" || m.terminal != nil || m.pinnedRelease != nil || m.catalogInstall != nil && !m.navigationTasksRetired || m.registerForm != nil && !m.navigationTasksRetired || m.logSearchDraft != nil || m.cancelReviewID != "" || m.declaredReadReview || m.configHistory.Restore != nil && !m.navigationTasksRetired || m.configHistory.Diff != nil && !m.navigationTasksRetired || !m.draft.Sent && !m.draft.Retired && (m.draft.Dirty || m.draft.Preview != nil)
+	return m.listFilterCurrent() && m.listFilter.Focused || m.configExternal != nil || m.logViewer.Active || m.reloadShortcutPending || m.navigationInspection != "" || m.terminal != nil || m.pinnedRelease != nil || m.catalogInstall != nil && !m.navigationTasksRetired || m.registerForm != nil && !m.navigationTasksRetired || m.logSearchDraft != nil || m.cancelReviewID != "" || m.declaredReadReview || m.configHistory.Restore != nil && !m.navigationTasksRetired || m.configHistory.Diff != nil && !m.navigationTasksRetired || !m.draft.Sent && !m.draft.Retired && (m.draft.Dirty || m.draft.Preview != nil)
 }
 func (m operatorModel) navigationLevel() int {
 	if m.navigationTask() || m.navigationTaskOpen {
@@ -94,7 +94,9 @@ func (m operatorModel) navigationBreadcrumb() string {
 
 	text := fmt.Sprintf("L%d · %s", m.navigationLevel(), operatorRootLabels[root])
 	if m.navigationLevel() == 1 && len(m.navigationPeers()) > 1 {
-		text += " > " + operatorViewLabel(m.journey)
+		if label := operatorViewLabel(m.journey); label != operatorRootLabels[root] {
+			text += " > " + label
+		}
 	}
 	if m.navigationLevel() > 1 {
 		if m.service != "" {
@@ -128,6 +130,12 @@ func (m operatorModel) navigationBreadcrumb() string {
 
 // Config task labels follow the current draft, including local field/collection switches.
 func (m operatorModel) navigationTaskLabel() string {
+	if m.listFilterCurrent() && m.listFilter.Focused {
+		return "Filter list"
+	}
+	if m.configExternal != nil {
+		return "External YAML editor"
+	}
 	if m.logViewer.Active {
 		return "Logs viewer"
 	}
@@ -164,6 +172,10 @@ func (m *operatorModel) navigationGo(journey string, root bool) tea.Cmd {
 	sectionTab := m.configTab
 	m.rememberJourneyPosition()
 	m.stopLogFollow()
+	if m.service != "" {
+		m.navigationItem = ""
+		m.navigationItemID = ""
+	}
 	m.invalidate()
 	if journey == "config" {
 		m.configTab = sectionTab
@@ -410,6 +422,10 @@ func (m operatorModel) navigationPeers() []operatorSection {
 		return nil
 	}
 	switch operatorRoot(m.journey) {
+	case 0:
+		if m.journey == "overview" || m.journey == "graph" {
+			return []operatorSection{{"", "Services", "overview"}, {"", "Graph", "graph"}}
+		}
 	case 2, 4:
 		return m.navigationSections()
 	}

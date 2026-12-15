@@ -54,11 +54,11 @@ func TestServiceDetailsPrimaryLayout(t *testing.T) {
 		m.detailTab = 1
 		for i := range 30 {
 			m.detail.Dependencies = append(m.detail.Dependencies, api.OperatorEdge{
-				FromServiceID: "@nginx", ToServiceID: fmt.Sprintf("dep-%02d", i), Kind: "runtime", State: "available",
+				FromServiceID: fmt.Sprintf("dep-%02d", i), ToServiceID: "@nginx", Kind: "service", State: "satisfied",
 			})
 		}
-		m.row = 30
-		if screen := check(); !strings.Contains(screen, "> @nginx -> dep-29") || !strings.Contains(screen, "of 30") {
+		m.row = 31
+		if screen := check(); !strings.Contains(screen, "dep-29 [satisfied]") || !strings.Contains(screen, "of 33") {
 			t.Fatalf("last dependency should be reachable at %v", size)
 		}
 		m.detailTab, m.row = 2, 0

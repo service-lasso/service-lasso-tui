@@ -118,3 +118,27 @@ func TestLogViewRetainedWrappedSelectedOccurrenceKeepsHighlight(t *testing.T) {
 		t.Fatal("other occurrence lost distinct highlight", lines)
 	}
 }
+
+func TestFuzzySelectedOccurrenceHighlightRetainedAndNormal(t *testing.T) {
+	previous := lipgloss.ColorProfile()
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	t.Cleanup(func() { lipgloss.SetColorProfile(previous) })
+	for _, retained := range []bool{false, true} {
+		for _, sample := range []struct {
+			text   string
+			match  int
+			cyan   int
+			yellow int
+		}{{"WARNWARN", 4, 1, 1}, {"w-a-r-n w-a-r-n", 8, 4, 4}} {
+			v := LogView{Rows: []LogLine{{Stream: "out", Text: sample.text}}, Selected: 0, Width: 60, Height: 3, Fuzzy: true, Retained: retained, Query: "WARN", FocusMatch: true, MatchByte: sample.match, Theme: Theme{Text: "7", Muted: "8", Bg: "0", Warn: "3", Accent: "6", Panel: "0"}}
+			v.prepareHighlight()
+			raw := strings.Join(v.Render(), "\n")
+			if got := strings.Count(raw, v.focusPrefix); got != sample.cyan {
+				t.Fatalf("retained=%v text=%q selected fragments=%d want%d: %q", retained, sample.text, got, sample.cyan, raw)
+			}
+			if got := strings.Count(raw, v.matchPrefix); got != sample.yellow {
+				t.Fatalf("other occurrence fragments=%d want%d", got, sample.yellow)
+			}
+		}
+	}
+}

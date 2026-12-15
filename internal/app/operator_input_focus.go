@@ -6,6 +6,9 @@ func (m operatorModel) taskTextFocused() bool {
 	if m.helpOpen || m.palette != nil || m.cancelReviewID != "" || m.navigationTasksRetired {
 		return false
 	}
+	if m.listFilterCurrent() && m.listFilter.Focused {
+		return true
+	}
 	if m.logViewer.Active && m.logViewer.Search != nil {
 		return true
 	}

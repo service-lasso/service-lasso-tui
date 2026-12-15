@@ -2,6 +2,7 @@
   SL  Service Lasso scratch · connecting · actor:? · inbox:?                    
  L1 · Stack                                                                     
  [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                
+ [ / ] sub-tabs: [Services]  Graph                                              
   updated 0s ago · Loading… incomplete observation; n next                      
  ▌ HEALTH           ▌ ATTENTION        ▌ OPERATION        ▌ CORE UPTIME         
  ▌ 0/2 checked      ▌ 0 services       ▌ Pending          ▌ Pending             
@@ -9,7 +10,6 @@
     NAME                            STATE               RUN UPTIME 15M CHECKS   
  ▌> demo-api                        ■ Intent pending               ──────────── 
     demo-web                        ■ Intent pending               ──────────── 
-                                                                                
                                                                                 
   running 0 · stopped 2 · unknown 0                         █ pass ▂ fail · gap 
   demo-api                                                      INTENT PENDING  
@@ -20,8 +20,8 @@
  ▌ NEEDS ATTENTION · 0 services · unverified 2                                  
   No conditions requiring attention observed.                                   
   Incident history: Pending                                                     
- ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh · f filter · F Favorites        
- Space Pause                                                                    
+ ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · f filter       
+ F Favorites · Space Pause                                                      
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
 
 === detail ===
@@ -52,8 +52,9 @@
 
 === graph ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
-  L1 · Stack                                                                    
+  L1 · Stack > Graph                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances               
+  [ / ] sub-tabs: Services  [Graph]                                             
 ╭ Graph ───────────────────────────────────────────────────────────────────────╮
 │  Graph                                                                       │
 │  Loading...                                                                  │
@@ -71,9 +72,8 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh                                
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === variables ===

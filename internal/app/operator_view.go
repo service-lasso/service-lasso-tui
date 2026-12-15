@@ -141,12 +141,7 @@ func (m operatorModel) rowLines() []string {
 			case 3:
 				rows = append(rows, "Enter opens the managed terminal attachment.")
 			case 1:
-				if len(r.Dependencies) == 0 {
-					rows = append(rows, "No dependencies reported.")
-				}
-				for _, edge := range r.Dependencies {
-					rows = append(rows, fmt.Sprintf("%s -> %s [%s %s]", edge.FromServiceID, edge.ToServiceID, edge.Kind, edge.State))
-				}
+				rows = append(rows, m.dependencySectionRows()...)
 			case 2:
 				if len(r.Endpoints) == 0 {
 					rows = append(rows, "No endpoints reported.")
@@ -163,13 +158,8 @@ func (m operatorModel) rowLines() []string {
 			}
 		}
 	case "graph":
-		for _, node := range m.graph.Nodes {
-			rows = append(rows, fmt.Sprintf("%s [%s %s] %s layout=%s", node.ServiceID, node.Role, node.Presence, operatorReason(node.Availability), m.layoutLabel(node.ServiceID)))
-			for _, edge := range m.graph.Edges {
-				if edge.ToServiceID == node.ServiceID {
-					rows = append(rows, fmt.Sprintf("  %s -> %s [%s %s]", edge.FromServiceID, edge.ToServiceID, edge.Kind, edge.State))
-				}
-			}
+		for _, row := range m.graphTreeRows() {
+			rows = append(rows, row.Label)
 		}
 	case "variables":
 		for _, r := range m.variables.Rows {
@@ -425,6 +415,15 @@ func (m operatorModel) View() string {
 	if m.pinnedRelease != nil {
 		return m.pinnedReleaseView()
 	}
+	if m.journey == "graph" && m.navigationLevel() == 1 && m.operation == nil && m.pageSelectionCurrent() && !m.observationDisplayBlocked() && !m.loading && m.errorText == "" && m.warning == "" && !m.useListFilterView() {
+		return m.operatorGraphTreeView()
+	}
+	if m.useListFilterView() {
+		return m.operatorListFilterView()
+	}
+	if m.useConfigTreeView() {
+		return m.operatorConfigTreeView()
+	}
 	if m.useServiceDetailsView() {
 		return m.operatorServiceDetailsView()
 	}
@@ -577,7 +576,13 @@ func (m operatorModel) View() string {
 		retainedLine = len(lines)
 		lines = append(lines, "Previous request was denied before dispatch; its original draft is retained read-only.")
 	} else if m.draft.Dirty || m.draft.Preview != nil {
-		lines = append(lines, "Draft: "+m.draft.Action, m.editorLine())
+		entryLine := m.editorLine()
+		if m.draft.Action == "config_patch" && m.draft.Preview != nil {
+			layout := m
+			layout.draft.Selector = "Type confirmation"
+			entryLine = layout.editorLine()
+		}
+		lines = append(lines, "Draft: "+m.draft.Action, entryLine)
 		editorLine = len(lines) - 1
 		focusLine = editorLine
 		payloadRows := m.payloadRows()
@@ -639,6 +644,9 @@ func (m operatorModel) View() string {
 		lines = append(lines, hint)
 	}
 	rows := m.displayRows()
+	if m.navigationLevel() == 3 && m.draft.Action == "config_patch" && m.draft.Preview != nil {
+		rows = nil
+	}
 	if m.navigationLevel() == 2 && m.navigationItem != "" {
 		rows = []string{m.navigationItem}
 	}

@@ -136,7 +136,7 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 				} else {
 					if m.draft.Action == "config_patch" && m.draft.Preview == nil {
 						add("Enter review all changes", "enter")
-						add("Alt+Enter stage", "alt+enter")
+						add("Alt+Enter stage and return", "alt+enter")
 					} else if m.draft.Preview != nil {
 						add("Enter confirm", "enter")
 					} else {
@@ -203,11 +203,11 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 		if shortcutReadReady && m.journey == "overview" && m.focus == 1 {
 			add("* Favorite", "*")
 		}
-		if shortcutReadReady && m.service == "" && m.journey == "inbox" {
+		if shortcutReadReady && m.filteredRowAvailable() && m.service == "" && m.journey == "inbox" {
 			add("m Mark read", "m")
 			add("H Hide/show", "H")
 		}
-		if shortcutReadReady && m.service == "" && m.journey == "queue" {
+		if shortcutReadReady && m.filteredRowAvailable() && m.service == "" && m.journey == "queue" {
 			add("P Run plan", "P")
 			add("K Acknowledge", "K")
 			add("Y Defer", "Y")
@@ -283,6 +283,9 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 // use the same admission predicate as beginEdit, rather than promising a task
 // for an unavailable or read-only selected action.
 func (m operatorModel) localEnterAvailable() bool {
+	if m.navigationLevel() < 3 && !m.filteredRowAvailable() {
+		return false
+	}
 	if m.loading || !m.pageSelectionCurrent() || m.formReadFailed() {
 		return false
 	}

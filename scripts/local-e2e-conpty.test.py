@@ -104,7 +104,7 @@ class Terminal:
             if value == '\x16':
                 return
             self.palette_query += value
-            labels = {'graph': 'L2 · Stack > Graph', 'inbox': 'L1 · Activity',
+            labels = {'graph': 'L1 · Stack > Graph', 'inbox': 'L1 · Activity',
                       'queue': 'L1 · Activity > Queue', 'audit': 'L1 · Activity > Audit'}
             if self.palette_query.lower() in labels:
                 self.chunks.append(('> ' + self.palette_query + '▏\n> ' + labels[self.palette_query.lower()]).encode())

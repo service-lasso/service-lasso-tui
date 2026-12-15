@@ -1,0 +1,129 @@
+=== config-modified ===
+ SL  Service Lasso default · ● live 2s · actor:? · inbox:?                      
+L2 · Stack > root > Config                                                      
+o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates        
+t Terminal  r Recovery                                                          
+more:  d Dependencies  e Endpoints  v Variables  h Health  i History            
+m Metadata                                                                      
+┌──────────────────────────────────────────────────────────────────────────┐    
+│ SERVICE  root · unknown                              ? UNKNOWN · unknown │    
+│ unknown                                              version unavailable │    
+└──────────────────────────────────────────────────────────────────────────┘    
+  * NAME / CONFIG TREE           VALUE               TYPE       STATE           
+  * enabled                      true                boolean    available       
+>   autostart                    false               boolean    available       
+FIELD CONSTRAINTS · autostart                                                   
+Type: boolean · Default: unknown (not reported)                                 
+Range: not supplied by Core                                                     
+1 staged changes · * marks pending edits                                        
+                                                                                
+                                                                                
+                                                                                
+←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop      
+R Restart · L Reload · D Remove · E External YAML · Ctrl+S Review changes       
+F5/Ctrl+R refresh · / Filter list                                               
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
+
+=== config-diff ===
+   SL  Service Lasso default · ● live 2s · actor:? · inbox:?                    
+  L3 · Stack > root > Config > Review configuration changes                     
+╭ Config ──────────────────────────────────────────────────────────────────────╮
+│  Config  ·  Editor                                                           │
+│  Form: available                                                             │
+│  Draft: config_patch                                                         │
+│  Type confirmation: ▏                                                        │
+│  Configuration diff:                                                         │
+│  enabled                                                                     │
+│  - false                                                                     │
+│  + true                                                                      │
+│  Original preview targets:                                                   │
+│    root                                                                      │
+│  Original effects:                                                           │
+│    materialize_config                                                        │
+│  Confirmation required: true                                                 │
+│  Confirmation phrase: confirm config-patch aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  │
+│  Confirmation expires: 2099-12-15T02:00:00.000Z                              │
+│  Preview expires: 2099-12-15T02:00:00.000Z                                   │
+│  Alt+PgUp/PgDn review; Alt+Home return to confirmation                       │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  Esc back · ←/→ cursor · Enter confirm · Backspace                             
+  Ctrl+C Quit                                                                   
+
+=== dependencies ===
+   SL  Service Lasso default · ● live 2s · actor:? · inbox:?                    
+  L2 · Stack > root > Dependencies                                              
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  [d Dependencies]  e Endpoints  v Variables  h Health  i History        
+  m Metadata                                                                    
+  ┌──────────────────────────────────────────────────────────────────────────┐  
+  │ SERVICE  root · Root service                         ? UNKNOWN · unknown │  
+  │ unknown                                              version unavailable │  
+  └──────────────────────────────────────────────────────────────────────────┘  
+   DEPENDENCIES                                                                 
+   > Depends on                                                                 
+     └── ● db [satisfied]                                                       
+     Dependents                                                                 
+     └── ! worker [blocked]                                                     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop    
+  R Restart · L Reload · D Remove · F5/Ctrl+R refresh · t Terminal              
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
+=== graph ===
+ SL  Service Lasso default · ● live 15s · actor:? · inbox:?                     
+L1 · Stack > Graph                                                              
+[1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                 
+[ / ] sub-tabs: Services  [Graph]                                               
+Dependency order (derived from admitted edges) · runtime state unknown unless cu
+        ↻ root [cycle] · unknown                                                
+>     ? db · unknown                                                            
+    ? root · unknown                                                            
+  ? worker · unknown                                                            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh      
+/ Filter list                                                                   
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
+
+=== filter ===
+ SL  Service Lasso default · ● live 2s · actor:? · inbox:?                      
+L3 · Stack > root > Config > Filter list                                        
+/ enb  · 1/2 · Enter accept · Esc clear                                         
+> enabled = false [boolean] available readonly=false                            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Esc clear filter · ↑↓ matches · Enter accept filter · Backspace                 
+Ctrl+U clear                                                                    
+Ctrl+C Quit                                                                     

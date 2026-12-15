@@ -124,9 +124,9 @@ func TestOperatorThemedDetailKeepsKeyboardSections(t *testing.T) {
 	if read == nil || m.detailTab != 1 || m.journey != "detail" || m.service != "demo-api" {
 		t.Fatal("dependency section lost selected service read")
 	}
-	loaded, _ := m.Update(operatorLoaded{Ticket: m.ticket(), Data: api.OperatorDetail{Summary: operatorJourneyService("demo-api"), Dependencies: []api.OperatorEdge{{FromServiceID: "demo-api", ToServiceID: "dependency", Kind: "runtime", State: "available"}}}})
+	loaded, _ := m.Update(operatorLoaded{Ticket: m.ticket(), Data: api.OperatorDetail{Summary: operatorJourneyService("demo-api"), Dependencies: []api.OperatorEdge{{FromServiceID: "dependency", ToServiceID: "demo-api", Kind: "service", State: "satisfied"}}}})
 	m = loaded.(operatorModel)
-	if !strings.Contains(m.View(), "demo-api -> dependency") {
+	if !strings.Contains(m.View(), "dependency [satisfied]") {
 		t.Fatal("dependency section omitted observed edge")
 	}
 	// Retained endpoint observations still require current read admission.

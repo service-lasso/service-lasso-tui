@@ -21,15 +21,12 @@ func (m operatorModel) observationRowIdentities() []string {
 		return observationKeys(m.overviewServices(), func(r api.OperatorService) string { return r.ServiceID })
 	case "graph":
 		keys := []string{}
-		for _, node := range m.graph.Nodes {
-			keys = append(keys, "node:"+node.ServiceID)
-			for _, edge := range m.graph.Edges {
-				if edge.ToServiceID == node.ServiceID {
-					keys = append(keys, "edge:"+edge.FromServiceID+"\x00"+edge.ToServiceID+"\x00"+edge.Kind)
-				}
-			}
+		counts := map[string]int{}
+		for _, row := range m.graphTreeRows() {
+			counts[row.ServiceID]++
+			keys = append(keys, fmt.Sprintf("node:%s:%d", row.ServiceID, counts[row.ServiceID]))
 		}
-		return observationUniqueKeys(keys)
+		return keys
 	case "recovery":
 		keys := observationKeys(m.recoveryHistory.Rows, func(r api.OperatorRecoveryRow) string {
 			phase := ""

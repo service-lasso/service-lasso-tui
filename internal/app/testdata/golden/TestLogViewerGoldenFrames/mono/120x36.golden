@@ -5,7 +5,7 @@ L3 · Stack > echo-service > Logs > Logs viewer
 │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │    
 │ unknown                                                                                      version unavailable │    
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘    
-30 rows · follow 1s · stream combined · 20 matches · / matched                                                          
+30 rows · follow 1s · stream combined · 20 matches · 1/30 rows · / matched                                              
   2026-11-28T13:04:05.123Z stdout observed log row 2                                                                    
   2026-11-28T13:04:05.123Z stdout observed log row 3                                                                    
   2026-11-28T13:04:05.123Z stdout observed log row 4                                                                    
@@ -44,7 +44,7 @@ L3 · Stack > echo-service > Logs > Logs viewer
 │ unknown                                                                                      version unavailable │    
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘    
 Find in logs: q?:▏                                                                                                      
-30 rows · paused · stream combined · 20 matches · / matched                                                             
+30 rows · paused · stream combined · 20 matches · 1/30 rows · / matched                                                 
   2026-11-28T13:04:05.123Z stdout observed log row 2                                                                    
   2026-11-28T13:04:05.123Z stdout observed log row 3                                                                    
   2026-11-28T13:04:05.123Z stdout observed log row 4                                                                    
@@ -81,7 +81,7 @@ L3 · Stack > echo-service > Logs > Logs viewer
 │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │    
 │ unknown                                                                                      version unavailable │    
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘    
-30 rows · paused · stream combined · 20 matches · / matched                                                             
+30 rows · paused · stream combined · 20 matches · 1/30 rows · / matched                                                 
 Stale retained logs · waiting for a current read                                                                        
   2026-11-28T13:04:05.123Z stdout observed log row 2                                                                    
   2026-11-28T13:04:05.123Z stdout observed log row 3                                                                    
@@ -119,7 +119,7 @@ L3 · Stack > echo-service > Logs > Logs viewer
 │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │    
 │ unknown                                                                                      version unavailable │    
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘    
-0 rows · paused · stream combined · 0 matches · / matched                                                               
+0 rows · paused · stream combined · 0 matches · 0/0 rows · / matched                                                    
 No logs yet. Esc returns to service controls.                                                                           
                                                                                                                         
                                                                                                                         

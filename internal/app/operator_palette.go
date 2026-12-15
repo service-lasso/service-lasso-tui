@@ -72,7 +72,7 @@ func (p *operatorPalette) matches() []operatorPaletteItem {
 // L1 destination without an item; service-addressed destinations remain L2.
 func operatorRootPeer(journey string) bool {
 	root := operatorRoot(journey)
-	return journey == operatorRoots[root] || root == 2 || root == 4
+	return journey == operatorRoots[root] || journey == "graph" || root == 2 || root == 4
 }
 func (m *operatorModel) openPalette() {
 	selected := m.service
@@ -92,7 +92,7 @@ func (m *operatorModel) openPalette() {
 			service = selected
 		}
 		label := fmt.Sprintf("L1 · %s", operatorRootLabels[operatorRoot(journey)])
-		if operatorRootPeer(journey) && (operatorRoot(journey) == 2 || operatorRoot(journey) == 4) {
+		if operatorRootPeer(journey) && (journey == "graph" || operatorRoot(journey) == 2 || operatorRoot(journey) == 4) {
 			label += " > " + operatorViewLabel(journey)
 		}
 		if service != "" {
@@ -209,12 +209,30 @@ func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
 func (m operatorModel) paletteView() string {
 	p := m.palette
 	items := p.matches()
-	lines := []string{"> " + operatorText(p.Query) + "▏", "Views and loaded services · read navigation"}
+	lines := []string{"> " + operatorText(p.Query) + "▏", fmt.Sprintf("Views and loaded services · %d/%d · read navigation", len(items), len(p.Items))}
 	visible := max(1, m.overlayContentHeight()-len(lines))
 	itemRows := make([][]string, len(items))
 	available := max(1, m.overlayBodyWidth()-2)
 	for i, item := range items {
 		rows := operatorReviewWrap(item.Label, available)
+		positions, _ := fuzzyPositions(strings.Join(rows, ""), p.Query)
+		selected := make(map[int]bool, len(positions))
+		for _, position := range positions {
+			selected[position] = true
+		}
+		offset := 0
+		for row, text := range rows {
+			styled := ""
+			for _, r := range text {
+				value := string(r)
+				if selected[offset] {
+					value = operatorRender(operatorBaseStyle.Bold(true).Foreground(operatorAmber), value)
+				}
+				styled += value
+				offset++
+			}
+			rows[row] = styled
+		}
 		hint := m.paletteKeys(item)
 		if hint != "" {
 			last := len(rows) - 1

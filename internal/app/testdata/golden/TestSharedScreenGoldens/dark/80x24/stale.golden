@@ -2,6 +2,7 @@
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L1 · Stack  all                                                               
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances               
+  [ / ] sub-tabs: [Services]  Graph                                             
 ╭ Stack ───────────────────────────────────────────────────────────────────────╮
 │  Stack                                                                       │
 │  Favorites: all (F changes local filter)                                     │
@@ -18,10 +19,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · * Favorite · F5/Ctrl+R refresh · f filter        
-  F Favorites · Space Pause                                                     
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · * Favorite · F5/Ctrl+R refresh    
+  f filter · F Favorites · Space Pause · / Filter list                          
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === detail ===
@@ -52,8 +52,9 @@
 
 === graph ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
-  L1 · Stack                                                                    
+  L1 · Stack > Graph                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances               
+  [ / ] sub-tabs: Services  [Graph]                                             
 ╭ Graph ───────────────────────────────────────────────────────────────────────╮
 │  Graph                                                                       │
 │  Retained warning: Stale retained observation; refresh required              │
@@ -70,10 +71,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh                                
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === variables ===
@@ -99,7 +99,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh · f filter                            
+  L Reload · D Remove · F5/Ctrl+R refresh · f filter · / Filter list            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === endpoints ===
@@ -125,7 +125,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh                                       
+  L Reload · D Remove · F5/Ctrl+R refresh · / Filter list                       
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === lifecycle ===
@@ -149,9 +149,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === metadata ===
@@ -201,9 +201,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === setup ===
@@ -227,9 +227,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === declared_actions ===
@@ -255,7 +255,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                
-  Alt+PgUp/PgDn inspect                                                         
+  Alt+PgUp/PgDn inspect · / Filter list                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === updates ===
@@ -307,7 +307,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh · f filter                            
+  L Reload · D Remove · F5/Ctrl+R refresh · f filter · / Filter list            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === history ===
@@ -333,7 +333,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh · f filter                            
+  L Reload · D Remove · F5/Ctrl+R refresh · f filter · / Filter list            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === inbox ===
@@ -359,7 +359,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · m Mark read          
-  H Hide/show · F5/Ctrl+R refresh · f filter                                    
+  H Hide/show · F5/Ctrl+R refresh · f filter · / Filter list                    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === queue ===
@@ -385,7 +385,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · P Run plan           
-  K Acknowledge · Y Defer · F5/Ctrl+R refresh · f filter                        
+  K Acknowledge · Y Defer · F5/Ctrl+R refresh · f filter · / Filter list        
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === audit ===
@@ -411,7 +411,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
-  f filter                                                                      
+  f filter · / Filter list                                                      
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === logs ===
@@ -515,7 +515,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh                                       
+  L Reload · D Remove · F5/Ctrl+R refresh · / Filter list                       
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === security ===
@@ -539,9 +539,9 @@
 │    Runtime policy             Credentials acknowledged: yes                  │
 │    Current actor: local-token Effective grants: workspace:read               │
 │    Current actor: local-token Effective grants: security:manage              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === mcp ===
@@ -565,9 +565,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === network ===
@@ -591,9 +591,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === installed ===
@@ -617,9 +617,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === routes ===
@@ -643,9 +643,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === telemetry ===
@@ -669,9 +669,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === secrets_broker ===
@@ -695,9 +695,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === catalog ===
@@ -723,7 +723,7 @@
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh                   
+  ←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · / Filter list   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === register ===
@@ -773,7 +773,7 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · Alt+C profile   
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

@@ -76,6 +76,9 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
 
     enter_state('Secrets Broker', '/secrets-broker',
                 ('Consuming services:', 'Core Secrets Broker source unavailable', 'Snapshot:'), status=None)
+    run_broker_sections(key=key, wait=wait, text=text, redraw_with=redraw_with,
+                        set_stage=set_stage, set_viewport=set_viewport,
+                        observations=observations, checks=checks)
     enter_state('Catalog', '/catalog',
                 ('admin-e2e-package:', 'Core Catalog source unavailable', 'Snapshot:'), status=None)
     enter_state('Instances', '/instances',
@@ -152,3 +155,35 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
         raise RuntimeError('Retained Security rows were visible after denial')
     checks.append({'journey': 'security', 'corePermissionDenied': True, 'previousRowsHidden': True,
                    'readOnly': True})
+
+
+def run_broker_sections(*, key, wait, text, redraw_with, set_stage, set_viewport, observations, checks):
+    """Exercise local L2 sections only after the real inventory read succeeds.
+
+    A source-unavailable result is retained as that result, never replaced with
+    invented metadata to make the ordinary workflow appear successful.
+    """
+    reads = [row for row in observations(required=True)
+             if row.get('method') == 'GET'
+             and row.get('pathname') == '/api/operator/v2/secrets-broker']
+    if not reads or reads[-1].get('statusCode') != 200:
+        checks.append({'journey': 'broker-sections', 'sourceUnavailable': True,
+                       'realRowRendered': False})
+        return
+    key(b'\r')
+    wait(lambda: 'L2 · Admin > Secrets Broker > Inventory' in text())
+    for shortcut, label in ((b'i', 'Inventory'), (b'p', 'Providers'), (b't', 'Topology'),
+                            (b'r', 'Review'), (b'f', 'RAM files')):
+        key(shortcut)
+        for width, height in ((120, 36), (80, 24)):
+            set_stage('broker section %s %dx%d' % (label, width, height))
+            set_viewport(width, height)
+            view = redraw_with('L2 · Admin > Secrets Broker > ' + label)
+            if 'i Inventory' not in view and '[i Inventory]' not in view:
+                raise RuntimeError('Broker section strip missing')
+            if any(canary in view for canary in PRIVATE_CANARIES):
+                raise RuntimeError('Broker section leaked private canary')
+            checks.append({'journey': 'broker-' + label.lower().replace(' ', '-'),
+                           'columns': width, 'rows': height, 'admittedInventory': True})
+    key(b'\x1b')
+    redraw_with('L1 · Admin > Secrets Broker')

@@ -225,6 +225,11 @@ func (m operatorModel) activitySummary() string {
 		if verified > 0 && unverified > 0 {
 			integrity = "mixed"
 		}
+		if m.observationRetained(m.observationTime()) {
+			integrity = "retained " + integrity
+		} else if !m.audit.Complete || m.audit.Truncated {
+			integrity = "partial " + integrity
+		}
 		return fmt.Sprintf("Audit: %s · %d projected rows · failed %d\nSource: operator/v2 Audit projection · %s / %s\nDurable count unknown; whole chain not reported; source may be capped.", integrity, len(m.audit.Rows), failed, scope, m.filter())
 	}
 	return ""

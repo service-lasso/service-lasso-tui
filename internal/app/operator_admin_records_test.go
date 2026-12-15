@@ -208,3 +208,23 @@ func TestActivity277FailedIntegrityIsNeverHiddenInMixedRows(t *testing.T) {
 		t.Fatal("scope-free Inbox counts")
 	}
 }
+
+func TestActivity277AuditRetainedAndPartialStayExplicitInCompactMono(t *testing.T) {
+	withForcedColor(t, false)
+	m := sharedScreenFixture("audit", "success", 80, 24)
+	for i := 0; i < 40; i++ {
+		m.audit.Rows = append(m.audit.Rows, api.OperatorAuditRow{RowID: fmt.Sprint(i), Integrity: "verified", Summary: "scoped row"})
+	}
+	m.row = len(m.audit.Rows) - 1
+	now := time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC)
+	m.observationClock = func() time.Time { return now }
+	m.audit.Expiry = "2026-12-15T09:59:00.000Z"
+	if !strings.Contains(m.View(), "Audit: retained verified rows") {
+		t.Fatal("expired far-row Audit lost textual retained context")
+	}
+	m.audit.Expiry = "2100-01-01T00:00:00.000Z"
+	m.audit.Complete = false
+	if !strings.Contains(m.View(), "Audit: partial verified rows") {
+		t.Fatal("partial far-row Audit lost textual window context")
+	}
+}

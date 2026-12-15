@@ -655,5 +655,5 @@ func (m operatorModel) observationTime() time.Time {
 }
 
 func (m operatorModel) observationOverlay() bool {
-	return m.helpOpen || m.palette != nil || m.discardQuitReview
+	return m.helpOpen || m.settingsOpen || m.palette != nil || m.discardQuitReview
 }

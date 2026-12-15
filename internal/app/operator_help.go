@@ -69,14 +69,7 @@ func (m operatorModel) operatorHelpLines() []string {
 			lines = append(lines, operatorReviewWrap(change, max(1, m.width))...)
 		}
 	}
-	lines = append(lines, "Palette destinations show their level and breadcrumb.", "How do I…",
-		"Start a stack: Fleet > Start all; review Core preview and type its exact phrase.",
-		"Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.",
-		"Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.",
-		"Restore a backup: service > Backups; select revision and B Restore; review and confirm.",
-		"Install from catalog: Catalog > select item > Enter; review and type Core phrase.",
-		"Register a release: Admin > Register; fill metadata, review and confirm.",
-		"Switch instance: Instances > select configured instance > Enter; Alt+C selects a profile.")
+	lines = append(lines, "Palette destinations show their level and breadcrumb.")
 	// Keep the full registry accessible, including aliases absent from the footer.
 	owner := m
 	owner.helpOpen = false
@@ -131,6 +124,19 @@ func (m operatorModel) operatorHelpContent() []string {
 		}
 		lines = filtered
 	}
+	topics := []string{}
+	for _, topic := range operatorHelpTopics() {
+		if m.helpQuery == "" || strings.Contains(strings.ToLower(topic), strings.ToLower(m.helpQuery)) {
+			topics = append(topics, operatorReviewWrap(topic, max(1, layout.width))...)
+		}
+	}
+	if len(topics) > 0 {
+		lines = append(lines, "How do I…")
+		lines = append(lines, topics...)
+	}
+	if m.helpQuery != "" && len(topics) > 0 && len(lines) > 0 && lines[0] == "No matching Help topics or bindings." {
+		lines = lines[1:]
+	}
 	status := "/ Search Help"
 	if m.helpSearching {
 		status = "Search: " + m.helpQuery + " · Enter accepts · Esc clears"
@@ -138,6 +144,15 @@ func (m operatorModel) operatorHelpContent() []string {
 		status = "Search: " + m.helpQuery + " · / edit"
 	}
 	return append([]string{status}, lines...)
+}
+func operatorHelpTopics() []string {
+	return []string{"Start a stack: Fleet > Start all; review Core preview and type its exact phrase.",
+		"Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.",
+		"Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.",
+		"Restore a backup: service > Backups; select revision and B Restore; review and confirm.",
+		"Install from catalog: Catalog > select item > Enter; review and type Core phrase.",
+		"Register a release: Admin > Register; fill metadata, review and confirm.",
+		"Switch instance: Instances > select configured instance > Enter; Alt+C selects a profile."}
 }
 func (m operatorModel) helpMaxOffset() int {
 	return max(0, len(m.operatorHelpContent())-m.overlayContentHeight())

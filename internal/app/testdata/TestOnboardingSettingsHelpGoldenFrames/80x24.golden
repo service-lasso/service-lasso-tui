@@ -167,9 +167,9 @@ L1 · Stack · Keyboard help
 │s                                                                             │
 │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                    │
 │Palette destinations show their level and breadcrumb.                         │
-│How do I…                                                                     │
-│Start a stack: Fleet > Start all; review Core preview and type its exact phra…│
-│Read logs: open a service > Logs > Enter; f follows, / searches inside the vi…│
+│Navigation:                                                                   │
+│left, right, 1, 2, 3, 4, 5, 6 · ←/→ / 1–6 views                               │
+│[, ] · [/] subviews                                                           │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings     
 :/Ctrl+K Palette · q Quit · Ctrl+C                                              
@@ -179,9 +179,9 @@ L1 · Stack · Keyboard help
 ╭ Keyboard help ───────────────────────────────────────────────────────────────╮
 │Search: restore · Enter accepts · Esc clears                                  │
 │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                    │
-│Restore a backup: service > Backups; select revision and B Restore; review an…│
-│                                                                              │
-│                                                                              │
+│How do I…                                                                     │
+│Restore a backup: service > Backups; select revision and B Restore; review and│
+│ confirm.                                                                     │
 │                                                                              │
 │                                                                              │
 │                                                                              │

@@ -218,3 +218,22 @@ func TestSettingsGlobalHelpRestoresSettings(t *testing.T) {
 		t.Fatal("Help did not restore settings")
 	}
 }
+
+func TestHelpCompactSearchRetainsWholeGuardedTopic(t *testing.T) {
+	for _, width := range []int{80, 120} {
+		m := operatorModel{width: width, height: 24, journey: "overview", helpOpen: true, helpQuery: "restore"}
+		view := m.View()
+		normalized := strings.Join(strings.Fields(ansi.Strip(view)), " ")
+		if !strings.Contains(normalized, "Restore a backup") || !strings.Contains(normalized, "confirm.") {
+			t.Fatal("compact search truncated guarded final step")
+		}
+		if !operatorModelSettingsOverlay(m) {
+			t.Fatal("test helper")
+		}
+	}
+}
+func operatorModelSettingsOverlay(m operatorModel) bool {
+	m.helpOpen = false
+	m.settingsOpen = true
+	return m.observationOverlay()
+}

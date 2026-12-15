@@ -514,18 +514,18 @@ L2 · Stack > demo-api > Overview · Keyboard help
 │p Endpoints → e · I History → i · H Health → h · D Declared actions → a Actions                                       │
 │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                                            │
 │Palette destinations show their level and breadcrumb.                                                                 │
-│How do I…                                                                                                             │
-│Start a stack: Fleet > Start all; review Core preview and type its exact phrase.                                      │
-│Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.                                    │
-│Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.                                   │
-│Restore a backup: service > Backups; select revision and B Restore; review and confirm.                               │
-│Install from catalog: Catalog > select item > Enter; review and type Core phrase.                                     │
-│Register a release: Admin > Register; fill metadata, review and confirm.                                              │
-│Switch instance: Instances > select configured instance > Enter; Alt+C selects a profile.                             │
 │Navigation:                                                                                                           │
 │left, right · ←/→/letters sections                                                                                    │
 │o · o Overview                                                                                                        │
 │a · a Actions                                                                                                         │
+│l · l Logs                                                                                                            │
+│c · c Config                                                                                                          │
+│b · b Backups                                                                                                         │
+│s · s Setup                                                                                                           │
+│u · u Updates                                                                                                         │
+│r · r Recovery                                                                                                        │
+│d · d Dependencies                                                                                                    │
+│e · e Endpoints                                                                                                       │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help                                                          
 :/Ctrl+K Palette · q Quit · Ctrl+C                                                                                      

@@ -59,3 +59,5 @@ Parent tracker: #159.
   THM-1, ROW-1, PROOF-1. Depends on Phase 0; coordinates footer contract with #266.
 
 - #266 (parent #263 Phase 1a) — active: typed scoped binding registry and dispatch, generated footer/help/palette hints; SPEC-266 KEY-1..3.
+
+- #272 (parent #263 Phase 2c) — active: SPEC-272 LOG-1..5; bounded admitted Logs tail, focused viewer/search, severity and copy. Lossless forward continuation remains Core #2153.

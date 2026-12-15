@@ -79,3 +79,5 @@ Parent tracker: #159.
 - #274 (parent #263 Phase 3a) — complete (PR #294, develop `bfaf373`): SPEC-274 SIGNAL-1..2, ROW-1,
   COPY-1 and PROOF-274; scoped fleet tiles and header Inbox without inferred
   socket health, provider health, recovery state or endpoint URLs.
+
+- #296 — active: SPEC-270 DOCK-296; newest visible admitted dock logs and restored wide capacity after #274.

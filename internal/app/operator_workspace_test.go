@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -568,5 +569,42 @@ func TestWorkspaceOverviewUsesPlanGroupingAndCompactReflow(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(m.serviceHeader(76), "\n"), "version unavailable") {
 		t.Fatal("targeted version contract gap hidden")
+	}
+}
+
+func TestStackDockNewestAdmittedRowsFitVisibleCapacity(t *testing.T) {
+	for _, size := range [][2]int{{80, 24}, {100, 18}, {100, 24}, {120, 36}, {140, 40}} {
+		t.Run(fmt.Sprintf("%dx%d", size[0], size[1]), func(t *testing.T) {
+			m := stackFixture()
+			m.width, m.height = size[0], size[1]
+			m.stackLogsDock, m.stackPane = true, 2
+			now := time.Now()
+			m.observationClock = func() time.Time { return now }
+			m.workspace = operatorWorkspace{Ticket: m.ticket(), Service: m.workspaceService(), Receipt: now, LogsLoaded: true, Logs: []api.OperatorLogRow{{Text: "Server ready"}, {Text: "Request failed"}, {Text: "Request recovered"}}}
+			summary := m.workspaceSummary()
+			m.workspace.Definition, m.workspace.Generation, m.workspace.ModelEpoch = summary.DefinitionRevision, summary.Generation, summary.ModelEpoch
+			view := ansi.Strip(m.View())
+			if !strings.Contains(view, "Request recovered") {
+				t.Fatalf("latest admitted line hidden:\n%s", view)
+			}
+			if size[0] < 100 || size == [2]int{100, 24} {
+				if strings.Contains(view, "Server ready") || strings.Contains(view, "Request failed") {
+					t.Fatal("compact dock did not retain newest single row")
+				}
+			} else if !(strings.Index(view, "Server ready") < strings.Index(view, "Request failed") && strings.Index(view, "Request failed") < strings.Index(view, "Request recovered")) || !strings.Contains(view, "Server ready") {
+				t.Fatalf("wide dock lost chronological capacity:\n%s", view)
+			}
+			for _, state := range []struct {
+				loaded, inflight bool
+				want             string
+			}{{true, false, "No logs yet"}, {false, true, "Loading recent logs"}, {false, false, "Not reported"}} {
+				m.workspace.Logs = nil
+				m.workspace.LogsLoaded = state.loaded
+				m.workspace.InFlight = state.inflight
+				if got := ansi.Strip(strings.Join(m.stackDockRows(76, 3), "\n")); !strings.Contains(got, state.want) {
+					t.Fatalf("missing %q: %s", state.want, got)
+				}
+			}
+		})
 	}
 }

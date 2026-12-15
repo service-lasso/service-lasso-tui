@@ -105,6 +105,9 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		updated.navigationTaskOrigin = nil
 	}
+	if workspace := updated.scheduleWorkspace(message); workspace != nil {
+		command = tea.Batch(command, workspace)
+	}
 	previous := m.terminal
 	if previous == nil || updated.terminal == previous && updated.current(previous.attachment.ticket) {
 		return updated, command
@@ -192,6 +195,14 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: message, Err: receivedErr})
 	}
 	switch msg := message.(type) {
+	case operatorWorkspaceTick:
+		if !m.current(msg.Ticket) || m.workspaceService() != msg.Service {
+			return m, nil
+		}
+		return m, m.refreshWorkspace(m.observationTime())
+	case operatorWorkspaceLoaded:
+		m.acceptWorkspace(msg)
+		return m, nil
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height

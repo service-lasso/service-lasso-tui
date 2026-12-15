@@ -159,7 +159,7 @@ func (m operatorModel) rowLines() []string {
 					rows = append(rows, fmt.Sprintf("%s %s port=%s %s", ep.Label, ep.Protocol, port, operatorReason(ep.Availability)))
 				}
 			default:
-				rows = append(rows, r.Summary.DisplayName, r.Summary.Description, "provider: "+r.Provider.Role+" "+operatorReason(r.Provider.Availability))
+				rows = m.serviceOverviewPanels(max(1, m.width-4))
 			}
 		}
 	case "graph":

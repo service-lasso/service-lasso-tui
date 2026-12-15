@@ -94,6 +94,10 @@ type operatorDraft struct {
 func (operatorDraft) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
 type operatorModel struct {
+	workspace                      operatorWorkspace
+	stackLogsDock                  bool
+	stackPane                      int
+	stackZoom                      bool
 	observationClock               func() time.Time
 	observationForegroundSelection observationSelection
 	observationSequence            uint64

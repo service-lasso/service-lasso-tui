@@ -24,7 +24,7 @@ var stackShortcuts = [...]struct{ label, journey string }{
 func (m operatorModel) operatorStackView() string {
 	w := m.width
 	now := m.observationTime()
-	wide := w >= 110
+	wide := w >= 100
 	gutter := 2
 	if w < 100 {
 		gutter = 1
@@ -245,7 +245,11 @@ func (m operatorModel) operatorStackView() string {
 		feedHeight = 3
 	}
 	footers := m.footerLines(inner)
-	bodyHeight := m.height - len(lines) - feedHeight - 1 - len(footers)
+	dockHeight := 0
+	if m.stackLogsDock {
+		dockHeight = 5
+	}
+	bodyHeight := m.height - len(lines) - feedHeight - 1 - len(footers) - dockHeight
 	// At the reference height, use spare rows inside the data panels. Keep
 	// the attention feed near the data on tall, sparse canvases.
 	if wide && m.height > 36 {
@@ -267,6 +271,9 @@ func (m operatorModel) operatorStackView() string {
 		leftWidth, rightWidth = inner, inner
 		inspectorHeight = 4
 		listHeight = max(3, bodyHeight-inspectorHeight)
+	}
+	if m.stackZoom {
+		leftWidth, rightWidth = inner, inner
 	}
 	const uptimeWidth = 10
 	stateWidth := 0
@@ -328,7 +335,11 @@ func (m operatorModel) operatorStackView() string {
 				style = operatorFocusStyle.Foreground(operatorTextColor)
 				rail, marker = operatorRender(operatorFocusStyle, "▌"), "> "
 			}
-			prefix := marker + padLine(operatorText(s.ServiceID), nameWidth) + "  "
+			name := operatorText(s.ServiceID)
+			if m.favoriteLabel(s.ServiceID, s.Generation) == "yes" {
+				name = "★ " + name
+			}
+			prefix := marker + padLine(name, nameWidth) + "  "
 			statusWidth := leftWidth - 1 - ansi.StringWidth(prefix)
 			if stripWidth > 0 {
 				statusWidth = stateWidth
@@ -392,13 +403,25 @@ func (m operatorModel) operatorStackView() string {
 		}
 		copy(detail[1:], content)
 	}
-	if wide {
+	if m.stackZoom {
+		pane := list
+		if m.stackPane == 1 {
+			pane = detail
+		}
+		if m.stackPane == 2 {
+			pane = m.stackDockRows(inner, bodyHeight)
+		}
+		lines = append(lines, pane...)
+	} else if wide {
 		for i := range list {
 			lines = append(lines, list[i]+"  "+detail[i])
 		}
 	} else {
 		lines = append(lines, list...)
 		lines = append(lines, detail...)
+	}
+	if m.stackLogsDock && !(m.stackZoom && m.stackPane == 2) {
+		lines = append(lines, m.stackDockRows(inner, dockHeight)...)
 	}
 	lines = append(lines, "")
 	if len(attentionRows) == 0 {

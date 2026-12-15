@@ -40,8 +40,6 @@ func detailObservation(value string) string {
 func (m operatorModel) operatorServiceDetailsView() string {
 	const inset = 2
 	width := m.width - inset*2
-	detail := m.detail
-	service := detail.Summary
 	lines := []string{m.operatorConnectionHeader(width)}
 	lines = append(lines, m.styledServiceChrome(width)...)
 
@@ -52,22 +50,7 @@ func (m operatorModel) operatorServiceDetailsView() string {
 	if tab == 3 {
 		lines = append(lines, operatorPane("TERMINAL", []string{"Enter opens a read-only managed terminal attachment."}, width, bodyHeight, -1, operatorTeal)...)
 	} else if tab == 0 {
-		leftWidth := width/2 - 1
-		rightWidth := width - leftWidth - 1
-		lifecycle := operatorPane("STATUS", []string{
-			"Process     " + operatorText(stackRunningLabel(service.Running)),
-			"Health      " + detailObservation(service.HealthStatus),
-			"Updates     " + detailObservation(service.UpdateStatus),
-		}, leftWidth, bodyHeight, -1, stackStatusColor(service))
-		preparation := operatorPane("PREPARATION", []string{
-			"Installed   " + detailObservation(service.Installed),
-			"Configured  " + detailObservation(service.Configured),
-			"Role        " + detailObservation(detail.Provider.Role),
-			"Provider    " + operatorReason(detail.Provider.Availability),
-		}, rightWidth, bodyHeight, -1, operatorMuted)
-		for index, left := range lifecycle {
-			lines = append(lines, left+" "+preparation[index])
-		}
+		lines = append(lines, m.serviceOverviewBody(width, bodyHeight)...)
 	} else {
 		lines = append(lines, m.serviceDetailsList(tab, width, bodyHeight)...)
 	}

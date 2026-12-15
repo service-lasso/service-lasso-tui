@@ -265,3 +265,24 @@ func TestStackFavoriteStripFitsLongMultipleFavorites(t *testing.T) {
 		}
 	}
 }
+
+func TestFleetBrokerUnavailableKeepsIndependentAllocatedObservation(t *testing.T) {
+	m, now := signalFixture274()
+	m.fleetSignals.poll.InFlight = true
+	m.fleetSignals.poll.Serial = 5
+	result := operatorFleetSignalsLoaded{state: m.fleetSignals, stack: true, serial: 5}
+	result.state.brokerErr = &api.OperatorError{Status: 503}
+	result.state.broker = api.OperatorPage[api.OperatorSecretsBrokerRow]{}
+	m.acceptFleetSignals(result, now)
+	if m.fleetBrokerLabel() != "unavailable" || m.fleetAllocatedLabel() != "1 allocated" || m.fleetTraefikLabel() != "2 intent EP" {
+		t.Fatal("Broker503 erased separate admitted projections or became ready")
+	}
+	for _, s := range []string{"yes", "no", "unknown"} {
+		m.services.Rows = append(m.services.Rows, api.OperatorService{ServiceID: "@traefik", Running: s})
+		want := map[string]string{"yes": "process up", "no": "process down", "unknown": "process N/R"}[s]
+		if m.fleetTraefikProcess() != want {
+			t.Fatal("proxy process summary promoted health or lost unknown")
+		}
+		m.services.Rows = m.services.Rows[:len(m.services.Rows)-1]
+	}
+}

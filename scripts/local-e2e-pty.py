@@ -151,7 +151,7 @@ def probe(binary, connection, output, mode, observations=None):
                 return [row for row in observed_rows() if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
             wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and b'\xe2\x97\x8f live 5s' in terminal_text(data), 10, 'initial-operator-read')
             wait_for(lambda: all(label in terminal_text(data) for label in [b'LISTEN PORTS', b'INBOX UNREAD', b'BROKER', b'TRAEFIK', b'CORE UPTIME']) and re.search(rb'inbox:[0-9]+\+? visible unread', terminal_text(data)) is not None, 15, 'stack-fleet-signals-and-scoped-inbox')
-            wait_for(lambda: all(any(row.get('pathname') == '/api/operator/v2/' + suffix for row in operator_reads()) for suffix in ['network', 'routes', 'secrets-broker', 'inbox']), 15, 'stack-signal-core-reads')
+            wait_for(lambda: all(any(row.get('pathname') == '/api/operator/v2/' + suffix for row in operator_reads()) for suffix in ['network', 'routes', 'inbox']) and any(row.get('pathname') == '/api/operator/v2/secrets-broker' and ((row.get('statusCode') == 200 and b'read OK' in terminal_text(data)) or (row.get('statusCode') == 503 and b'unavailable' in terminal_text(data))) for row in observed_rows()), 15, 'stack-signal-core-reads')
             palette('graph', 'L1 · Stack > Graph')
             wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
             for suffix, breadcrumb in [('/inbox', 'L1 · Activity'),

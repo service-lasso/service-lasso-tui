@@ -155,7 +155,7 @@ help_open=False
 palette_open=False
 tty.setraw(0)
 time.sleep(.25)
-print('Service\\x1b[32m Lasso\\x1b[0m  operator/v2\\n● live 5s · now · LISTEN PORTS · INBOX UNREAD · BROKER · TRAEFIK · CORE UPTIME · inbox:0 visible unread',flush=True)
+print('Service\\x1b[32m Lasso\\x1b[0m  operator/v2\\n● live 5s · now · LISTEN PORTS · INBOX UNREAD · BROKER · TRAEFIK · CORE UPTIME · read OK · inbox:0 visible unread',flush=True)
 while True:
  b=os.read(0,1)
  if b==b':':

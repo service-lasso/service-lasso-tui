@@ -75,10 +75,11 @@ Parent tracker: #159.
 
 - #273 Service parity — SPEC-273 §§Access and Secrets, Variables and Overview; active.
 
-
-- #276 (parent #263 Phase 3e) — active: SPEC-276 ONB-1..2, PREF-1,
+- #276 (parent #263 Phase 3e) — complete (PR #293, develop `919f4ef`): SPEC-276 ONB-1..2, PREF-1,
   HELP-1 and PROOF-276. Browser-owned setup, presentation settings and Help.
 
 - #274 (parent #263 Phase 3a) — complete (PR #294, develop `bfaf373`): SPEC-274 SIGNAL-1..2, ROW-1,
   COPY-1 and PROOF-274; scoped fleet tiles and header Inbox without inferred
   socket health, provider health, recovery state or endpoint URLs.
+
+- #296 — active: SPEC-270 DOCK-296; newest visible admitted dock logs and restored wide capacity after #274.

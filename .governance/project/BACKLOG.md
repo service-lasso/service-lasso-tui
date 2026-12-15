@@ -60,7 +60,7 @@ Parent tracker: #159.
 
 - #266 (parent #263 Phase 1a) — active: typed scoped binding registry and dispatch, generated footer/help/palette hints; SPEC-266 KEY-1..3.
 
-- #272 (parent #263 Phase 2c) — active: SPEC-272 LOG-1..5; bounded admitted Logs tail, focused viewer/search, severity and copy. Lossless forward continuation remains Core #2153.
+- #272 (parent #263 Phase 2c) — complete (PR #291, develop `bbb033c`): SPEC-272 LOG-1..5; bounded admitted Logs tail, focused viewer/search, severity and copy. Lossless forward continuation remains Core #2153.
 - #270 (parent #263 Phase 2b) — complete: responsive Stack workspace, optional Logs
   dock and service Overview panels; SPEC-270 VIEW-1..4 and PROOF-270. Shared
   navigation integrated after #269 in PR #290; verified closed, Logs owner coordinates with #272.
@@ -70,5 +70,5 @@ Parent tracker: #159.
 
 - #271 (parent #263 Phase 2d) — active: SPEC-271 CFG-1..2, EDIT-1,
   FILTER-1, TREE-1 and PROOF-271. Config tree, private allowlisted editor,
-  scoped fuzzy filters and dependency navigation. Shared presentation follows
-  #270/#272 integration; real scratch Core/Web proof retained separately.
+  scoped fuzzy filters and dependency navigation. Shared presentation composes
+  actual #270/#272 integration; real scratch Core/Web proof retained separately.

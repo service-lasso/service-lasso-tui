@@ -44,8 +44,13 @@ presentation integration with #270 and #272. Development targets develop only.
   L1/L2 level. Accepted L2 Esc must return to L1 in the same gesture; it may
   clear the filter while navigating. At L1, Esc can clear in place. Reopening
   with `/` then Esc provides an in-place L2 clear through a real L3 task.
+- Filter candidates and rendering use one admitted row sequence; denied/failed
+  forms cannot reintroduce retained selectors or accept editor results. Focused
+  L3 hides parent navigation strips and preserves current operation ID/status.
 - Logs retain their L2 Core source-search owner; focused L3 viewer search adds
   local fuzzy character highlights/counts without replacing source custody.
+  Adjacent occurrences retain separate navigation/highlight boundaries; every
+  selected fuzzy fragment keeps focus styling, including retained rows.
 - Graph order is derived from admitted edges, with unexpired same-actor Core
   Overview order breaking ties when available. Running/stopped glyphs require
   that admitted observation; otherwise state is explicitly unknown. Missing

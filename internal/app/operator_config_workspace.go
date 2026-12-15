@@ -82,6 +82,9 @@ func (m *operatorModel) acceptConfigExternal(result configExternalResult) tea.Cm
 	}
 	m.configExternal = nil
 	m.navigationTaskOpen = false
+	if m.observationDisplayBlocked() || m.formReadFailed() {
+		return nil
+	}
 	if owner == nil || result.Owner == nil || *owner != *result.Owner || !m.current(*owner) || m.config == nil || result.Form.ServiceID != m.service || result.Form.DefinitionRevision != m.config.DefinitionRevision || result.Form.ModelEpoch != m.config.ModelEpoch {
 		m.errorText = "Configuration editor result is stale; refresh and edit again."
 		return nil
@@ -205,7 +208,7 @@ func configOriginalFields(form api.OperatorConfigForm) []api.OperatorField {
 }
 
 func (m operatorModel) canStartConfigWorkspace() bool {
-	return m.journey == "config" && m.configTab == 0 && m.config != nil && m.config.ServiceID == m.service && m.config.Availability.Available && m.pageSelectionCurrent() && !m.formReadFailed() && !m.mutationBlocked() && !m.draft.Sent && !m.loading && m.discovery != nil && m.binding.Valid() && (m.operation == nil || m.operation.Operation.CanClear())
+	return m.journey == "config" && m.configTab == 0 && m.config != nil && m.config.ServiceID == m.service && m.config.Availability.Available && m.pageSelectionCurrent() && !m.formReadFailed() && !m.observationDisplayBlocked() && !m.mutationBlocked() && !m.draft.Sent && !m.loading && m.discovery != nil && m.binding.Valid() && (m.operation == nil || m.operation.Operation.CanClear())
 }
 func (m operatorModel) hasStagedConfig() bool {
 	return m.configWorkspace != nil && len(m.configWorkspace.Operations) > 0 && m.configWorkspace.Selection.Epoch == m.epoch && m.configWorkspace.Selection.Binding == m.binding

@@ -22,8 +22,11 @@ type operatorListFilter struct {
 func (m operatorModel) listFilterCurrent() bool {
 	return m.listFilter != nil && m.navigationItem == "" && m.navigationItemID == "" && m.listFilter.Scope == m.pageSelection() && m.listFilter.DetailTab == m.detailTab && m.listFilter.ConfigTab == m.configTab
 }
+func (m operatorModel) listFilterReadAdmitted() bool {
+	return m.pageSelectionCurrent() && !m.observationDisplayBlocked() && (!m.formReadFailed() || m.observationCanRenderRetained())
+}
 func (m operatorModel) listFilterEligible() bool {
-	if m.focus != 1 || m.navigationLevel() >= 3 || m.navigationItem != "" || m.navigationItemID != "" || !m.pageSelectionCurrent() || m.loading {
+	if m.focus != 1 || m.navigationLevel() >= 3 || m.navigationItem != "" || m.navigationItemID != "" || !m.listFilterReadAdmitted() || m.loading {
 		return false
 	}
 	switch m.journey {
@@ -74,12 +77,14 @@ func (m *operatorModel) clearListFilter() {
 	m.scroll = 0
 }
 func (m operatorModel) listFilterIndices() []int {
+	return m.listFilterIndicesForRows(m.rowLines())
+}
+func (m operatorModel) listFilterIndicesForRows(rows []string) []int {
 	query := ""
 	if m.listFilterCurrent() {
 		query = m.listFilter.Query
 	}
-	rows := m.rowLines()
-	if m.journey == "config" && m.configTab == 0 && m.config != nil {
+	if len(rows) > 0 && m.journey == "config" && m.configTab == 0 && m.config != nil && len(rows) == len(m.config.Fields)+len(m.config.Catalogs) {
 		rows = nil
 		for _, field := range m.config.Fields {
 			rows = append(rows, field.Selector)
@@ -218,13 +223,15 @@ func (m *operatorModel) handleListFilterKey(key tea.KeyMsg) bool {
 	return false
 }
 func (m operatorModel) useListFilterView() bool {
-	return m.listFilterCurrent() && (m.listFilter.Focused || m.navigationLevel() < 3) && (m.listFilter.Query != "" || m.listFilter.Focused)
+	return m.listFilterReadAdmitted() && m.listFilterCurrent() && (m.listFilter.Focused || m.navigationLevel() < 3) && (m.listFilter.Query != "" || m.listFilter.Focused)
 }
 func (m operatorModel) operatorListFilterView() string {
 	width := max(20, m.width-4)
 	lines := []string{m.operatorConnectionHeader(width)}
 	tabs := 0
-	if m.service != "" {
+	if m.listFilter.Focused {
+		lines = append(lines, m.navigationBreadcrumb())
+	} else if m.service != "" {
 		lines = append(lines, m.styledServiceChrome(width)...)
 		tabs = len(m.serviceSectionRows(width))
 	} else {
@@ -239,8 +246,12 @@ func (m operatorModel) operatorListFilterView() string {
 			lines = append(lines, notice.label+operatorText(notice.value))
 		}
 	}
+	if m.operation != nil {
+		op := m.operation.Operation
+		lines = append(lines, "Operation "+operatorText(op.OperationID), "  "+operatorText(op.ActionID+" "+op.Status+"/"+op.Phase))
+	}
 	rows := m.rowLines()
-	indices := m.listFilterIndices()
+	indices := m.listFilterIndicesForRows(rows)
 	if m.listFilter.Notice != "" {
 		lines = append(lines, "Filter: "+operatorText(m.listFilter.Notice))
 	}

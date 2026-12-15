@@ -36,3 +36,13 @@ func BenchmarkFuzzyCount4096(b *testing.B) {
 		FuzzyCount(text, "a")
 	}
 }
+
+func TestFuzzyAdjacentOccurrencesKeepSeparateSpans(t *testing.T) {
+	want := [][2]int{{0, 4}, {4, 8}}
+	if got := FuzzySpans("WARNWARN", "WARN"); !reflect.DeepEqual(got, want) {
+		t.Fatalf("adjacent occurrences merged: %v", got)
+	}
+	if got := FuzzyMatchBounds("WARNWARN", "WARN"); !reflect.DeepEqual(got, want) {
+		t.Fatalf("navigation bounds: %v", got)
+	}
+}

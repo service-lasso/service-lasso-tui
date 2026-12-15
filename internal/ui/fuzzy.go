@@ -65,8 +65,9 @@ func fuzzyLogMatches(text, query string) ([][2]int, [][2]int) {
 		next++
 		if next == len(wanted) {
 			bounds = append(bounds, [2]int{candidate[0][0], candidate[len(candidate)-1][1]})
+			firstSpan := len(spans)
 			for _, span := range candidate {
-				if len(spans) > 0 && spans[len(spans)-1][1] == span[0] {
+				if len(spans) > firstSpan && spans[len(spans)-1][1] == span[0] {
 					spans[len(spans)-1][1] = span[1]
 				} else {
 					spans = append(spans, span)

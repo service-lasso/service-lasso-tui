@@ -153,14 +153,14 @@ Dependency order (derived from admitted edges) · runtime state unknown unless c
 === filter ===
  SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:?                                                 
 L3 · Stack > root > Config > Filter list                                                                                
-o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                        
-┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
-│ SERVICE  root · unknown                                                                      ? UNKNOWN · unknown │    
-│ unknown                                                                                      version unavailable │    
-└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘    
 / enb  · 1/2 · Enter accept · Esc clear                                                                                 
 > enabled = false [boolean] available readonly=false                                                                    
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
                                                                                                                         
                                                                                                                         
                                                                                                                         

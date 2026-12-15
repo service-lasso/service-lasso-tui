@@ -209,7 +209,7 @@ class Tests(unittest.TestCase):
         self.assertTrue(result['readyBeforeKeys'])
 
     def test_v2_wrapped_visible_marker_requires_real_request_observations(self):
-        result, terminal = self.run_probe(mode='v2', startup_output=b'Service \x1b[32mLasso  operator/\r\nv2\x1b[0m \xe2\x97\x8f OBSERVED \xc2\xb7 now')
+        result, terminal = self.run_probe(mode='v2', startup_output=b'Service \x1b[32mLasso  operator/\r\nv2\x1b[0m \xe2\x97\x8f \x1b[32mlive 5s\x1b[0m \xc2\xb7 now')
         self.assertEqual(result['status'], 'passed')
         self.assertTrue(result['readyBeforeKeys'])
         expected = [':', 'graph', '\r', ':', 'inbox', '\r',

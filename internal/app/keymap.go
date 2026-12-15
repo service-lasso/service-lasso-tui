@@ -73,6 +73,8 @@ func (bindings Bindings) Match(scope Scope, msg tea.KeyMsg) (Binding, bool) {
 		if key.Matches(msg, binding.Keys) {
 			if scope.Task == "help" && binding.Help == "↑/↓ PgUp/PgDn scroll help" {
 				binding.Run = func(m *operatorModel) tea.Cmd {
+					limit := m.helpMaxOffset()
+					m.helpOffset = min(max(0, m.helpOffset), limit)
 					step := 1
 					if strings.HasPrefix(msg.String(), "pg") {
 						step = max(1, m.height-4)
@@ -85,8 +87,9 @@ func (bindings Bindings) Match(scope Scope, msg tea.KeyMsg) (Binding, bool) {
 					case "home":
 						m.helpOffset = 0
 					case "end":
-						m.helpOffset = 1000000
+						m.helpOffset = limit
 					}
+					m.helpOffset = min(max(0, m.helpOffset), limit)
 					return nil
 				}
 			}
@@ -314,7 +317,9 @@ func (m operatorModel) bindings() Bindings {
 	}
 	terminal := m.terminal != nil && m.terminal.inputEnabled && !m.helpOpen && m.palette == nil
 	if (!scope.TextFocused || m.palette != nil) && !terminal && !m.discardQuitReview {
-		add("? Help", "Global", Global, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.helpOpen = !m.helpOpen; m.helpOffset = 0; return nil }, "?")
+		if !m.helpOpen {
+			add("? Help", "Global", Global, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.helpOpen = true; m.helpOffset = 0; return nil }, "?")
+		}
 		add(":/Ctrl+K Palette", "Global", Global, true, alwaysEnabled, func(m *operatorModel) tea.Cmd {
 			if m.helpOpen {
 				m.helpOpen = false

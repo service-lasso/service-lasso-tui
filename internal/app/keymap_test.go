@@ -271,3 +271,35 @@ func TestBindingRegistry266RootAndChoiceControlsThroughUpdate(t *testing.T) {
 		}
 	}
 }
+
+func TestBindingRegistry266HelpFiniteReverseScroll(t *testing.T) {
+	m := configChrome249(t)
+	m.width, m.height = 80, 24
+	m = updateRegistryKey(t, m, "?")
+	if count := strings.Count(m.View(), "Esc / ? Close help"); count != 1 || strings.Contains(m.View(), "? Help") {
+		t.Fatal("Help close shortcut is duplicated or stale")
+	}
+	for _, reverse := range []string{"up", "pgup"} {
+		m = updateRegistryKey(t, m, "end")
+		bottom := m.View()
+		last := m.helpOffset
+		if last != m.helpMaxOffset() || last <= 0 {
+			t.Fatal("End did not store finite last offset")
+		}
+		m = updateRegistryKey(t, m, reverse)
+		if m.helpOffset >= last || m.View() == bottom {
+			t.Fatalf("%s could not reverse End", reverse)
+		}
+	}
+	for i := 0; i < 100; i++ {
+		m = updateRegistryKey(t, m, "pgdown")
+	}
+	if m.helpOffset != m.helpMaxOffset() {
+		t.Fatal("overscroll escaped finite budget")
+	}
+	bottom := m.View()
+	m = updateRegistryKey(t, m, "up")
+	if m.View() == bottom || m.helpOffset >= m.helpMaxOffset() {
+		t.Fatal("reverse overscroll stayed at bottom")
+	}
+}

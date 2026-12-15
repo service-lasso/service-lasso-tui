@@ -223,6 +223,7 @@ func TestObservationDoesNotChangeOperationPoll(t *testing.T) {
 
 func TestObservationSettlementRefreshIsReadOnlyAndScoped(t *testing.T) {
 	m, _ := observationDetailFixture(t)
+	m.pageSelections = map[string]operatorPageSelection{"overview": {Epoch: m.epoch, Binding: m.binding, Filter: "all"}}
 	operation, _, _ := terminalRefreshFixture(t)
 	m.operation = &api.OperatorReadback{Operation: operation}
 	m.saved = []byte("original-custody")
@@ -849,5 +850,185 @@ func TestObservationRetainedDisplayNeverReauthorizesFailedRead(t *testing.T) {
 				t.Fatal("stale display weakened admission or retained revoked values")
 			}
 		})
+	}
+}
+
+func TestObservationUpdateRetainsRejectedOriginalFailurePrivately(t *testing.T) {
+	m, _ := observationDetailFixture(t)
+	original := errors.New("private-late-observation-original")
+	ticket := m.ticket()
+	ticket.Connection++
+	message := operatorObserved{Scope: m.observationScope(), Ticket: ticket, Serial: 99, Loaded: operatorLoaded{Ticket: ticket, Err: original}}
+	updated, command := m.Update(message)
+	m = updated.(operatorModel)
+	if command != nil || len(m.receivedFailures) != 1 || !errors.Is(m.receivedFailures[0].Err, original) || m.receivedFailures[0].Message != message {
+		t.Fatal("late read failure lost its original private message/cause or gained authority")
+	}
+	encoded, _ := json.Marshal(message)
+	if strings.Contains(string(encoded), "private") {
+		t.Fatal("late cause leaked into public serialization")
+	}
+}
+
+func TestObservationForegroundRefreshPreservesActionableIDsAndCurrentMovement(t *testing.T) {
+	for _, journey := range []string{"inbox", "queue", "instances"} {
+		t.Run(journey, func(t *testing.T) {
+			m, _ := observationDetailFixture(t)
+			m.journey = journey
+			m.service = ""
+			m.focus = 1
+			m.row = 1
+			m.acceptPageSelection(m.ticket())
+			m.discovery.Capabilities = append(m.discovery.Capabilities, api.OperatorCapability{ID: "read_" + journey, Availability: api.OperatorAvailability{Supported: true, Available: true}})
+			var data any
+			const expiry = "2099-10-08T00:00:00.000Z"
+			switch journey {
+			case "inbox":
+				m.inbox = operatorPageState[api.OperatorInboxRow]{Rows: []api.OperatorInboxRow{{RowID: "first"}, {RowID: "selected"}}, Expiry: expiry}
+				data = api.OperatorPage[api.OperatorInboxRow]{SnapshotID: "new", SourceRevision: "revision", ExpiresAt: expiry, Rows: []api.OperatorInboxRow{{RowID: "selected", Summary: "changed display"}, {RowID: "first"}}}
+			case "queue":
+				m.queue = operatorPageState[api.OperatorQueueRow]{Rows: []api.OperatorQueueRow{{RowID: "first"}, {RowID: "selected"}}, Expiry: expiry}
+				data = api.OperatorPage[api.OperatorQueueRow]{SnapshotID: "new", SourceRevision: "revision", ExpiresAt: expiry, Rows: []api.OperatorQueueRow{{RowID: "selected", Summary: "changed display"}, {RowID: "first"}}}
+			case "instances":
+				m.instances = operatorPageState[api.OperatorInstanceRow]{Rows: []api.OperatorInstanceRow{{ID: "sl_0000000000000001"}, {ID: "sl_0000000000000002"}}, Expiry: expiry}
+				data = api.OperatorPage[api.OperatorInstanceRow]{SnapshotID: "new", SourceRevision: "revision", ExpiresAt: expiry, Rows: []api.OperatorInstanceRow{{ID: "sl_0000000000000002", Name: "renamed"}, {ID: "sl_0000000000000001"}}}
+			}
+			wanted := m.observationSelectedIdentity()
+			if m.refreshScopedRead() == nil {
+				t.Fatal("manual refresh absent")
+			}
+			defer m.cancel()
+			updated, _ := m.Update(operatorLoaded{Ticket: m.ticket(), Data: data})
+			m = updated.(operatorModel)
+			if m.row != 0 || m.observationSelectedIdentity() != wanted || m.observationForegroundSelection.Identity != "" {
+				t.Fatal("foreground refresh retargeted an admitted selected row")
+			}
+		})
+	}
+	m, _ := observationDetailFixture(t)
+	m.journey = "inbox"
+	m.service = ""
+	m.focus = 1
+	m.row = 1
+	m.inbox = operatorPageState[api.OperatorInboxRow]{Rows: []api.OperatorInboxRow{{RowID: "a"}, {RowID: "b"}, {RowID: "c"}}, Expiry: "2099-10-08T00:00:00.000Z"}
+	m.acceptPageSelection(m.ticket())
+	m.discovery.Capabilities = append(m.discovery.Capabilities, api.OperatorCapability{ID: "read_inbox", Availability: api.OperatorAvailability{Supported: true, Available: true}})
+	m.refreshScopedRead()
+	defer m.cancel()
+	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m = updated.(operatorModel)
+	page := api.OperatorPage[api.OperatorInboxRow]{SnapshotID: "new", SourceRevision: "revision", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorInboxRow{{RowID: "c"}, {RowID: "a"}, {RowID: "b"}}}
+	updated, _ = m.Update(operatorLoaded{Ticket: m.ticket(), Data: page})
+	m = updated.(operatorModel)
+	if m.row != 0 || m.observationSelectedIdentity() != "c" {
+		t.Fatal("refresh restored an old fence over the user's newer movement")
+	}
+}
+func TestObservationForegroundConfigFenceSurvivesDataInvalidation(t *testing.T) {
+	m, _ := observationDetailFixture(t)
+	m.journey = "config"
+	m.focus = 1
+	m.row = 1
+	ready := api.OperatorAvailability{Supported: true, Available: true}
+	m.discovery.Capabilities = append(m.discovery.Capabilities, api.OperatorCapability{ID: "config_patch", Availability: ready})
+	m.config = &api.OperatorConfigForm{ServiceID: m.service, DefinitionRevision: "old", ModelEpoch: "epoch", Availability: ready, Fields: []api.OperatorField{{Selector: "first", Type: "boolean", Value: json.RawMessage("false"), Availability: ready}, {Selector: "selected", Type: "boolean", Value: json.RawMessage("true"), Availability: ready}}}
+	m.acceptPageSelection(m.ticket())
+	if m.refreshScopedRead() == nil || m.config != nil || m.observationForegroundSelection.Identity != "field:selected" {
+		t.Fatal("refresh lost its presentation fence or retained an editable old form")
+	}
+	defer m.cancel()
+	form := api.OperatorConfigForm{ServiceID: m.service, DefinitionRevision: "new", ModelEpoch: "epoch", Availability: ready, Fields: []api.OperatorField{{Selector: "selected", Type: "boolean", Value: json.RawMessage("false"), Availability: ready}, {Selector: "first", Type: "boolean", Value: json.RawMessage("true"), Availability: ready}}}
+	updated, _ := m.Update(operatorLoaded{Ticket: m.ticket(), Data: form})
+	m = updated.(operatorModel)
+	if m.row != 0 || m.observationSelectedIdentity() != "field:selected" || m.config.DefinitionRevision != "new" || m.draft.Dirty {
+		t.Fatal("form refresh retargeted a field or donated a draft")
+	}
+}
+func TestObservationForegroundBackupFenceUsesRevisionID(t *testing.T) {
+	m, _ := observationDetailFixture(t)
+	m.journey = "config"
+	m.service = "demo-api"
+	m.configTab = 1
+	m.focus = 1
+	old := configHistoryBackupsFixture(true)
+	m.configHistory = operatorConfigHistoryState{Loaded: true, Revisions: []api.OperatorConfigRevision{old.Revisions[1], old.Revisions[0]}, CurrentHash: old.CurrentHash, Complete: true}
+	m.acceptPageSelection(m.ticket())
+	m.row = len(m.configHistoryHeaderRows()) + 1
+	wanted := m.observationSelectedIdentity()
+	if m.refreshScopedRead() == nil || len(m.configHistory.Revisions) != 0 {
+		t.Fatal("backup refresh did not invalidate the old form")
+	}
+	defer m.cancel()
+	drift := configHistoryDriftFixture()
+	updated, _ := m.Update(operatorConfigHistoryLoaded{Ticket: m.ticket(), Backups: old, Drift: &drift})
+	m = updated.(operatorModel)
+	if m.observationSelectedIdentity() != wanted || m.row != len(m.configHistoryHeaderRows()) || m.configHistory.Restore != nil {
+		t.Fatal("backup refresh retargeted a revision or opened restore")
+	}
+}
+func TestObservationIdentityNeverBorrowsForeignScopedRows(t *testing.T) {
+	m, _ := observationDetailFixture(t)
+	m.journey = "inbox"
+	m.inbox.Rows = []api.OperatorInboxRow{{RowID: "foreign"}}
+	m.acceptPageSelection(m.ticket())
+	m.service = "other"
+	if m.observationSelectedIdentity() != "" {
+		t.Fatal("foreign service rows donated a selected identity")
+	}
+	m.captureObservationSelection()
+	if m.observationForegroundSelection.Identity != "" {
+		t.Fatal("foreign rows entered a foreground fence")
+	}
+}
+
+func TestObservationHiddenSettlementKeepsExactFilteredSnapshotAndEscapeRow(t *testing.T) {
+	m, _ := observationDetailFixture(t)
+	now := time.Now()
+	_, _, detail := terminalRefreshFixture(t)
+	other := detail.Summary
+	other.ServiceID = "other"
+	rootScope := observationScope{Selection: operatorPageSelection{Epoch: m.epoch, Binding: m.binding, Filter: "running"}, Journey: "overview"}
+	if m.pageSelections == nil {
+		m.pageSelections = map[string]operatorPageSelection{}
+	}
+	m.pageSelections["overview"] = rootScope.Selection
+	m.filters = map[string]string{"overview": "all"}
+	m.services = operatorPageState[api.OperatorService]{Snapshot: "displayed-old", Revision: "old", Rows: []api.OperatorService{other, detail.Summary}, Complete: true, Expiry: "2099-10-08T00:00:00.000Z"}
+	m.overviewObservedAt = now.Add(-time.Minute)
+	m.navigationParent = &operatorNavigationFrame{Journey: "overview", Row: 1}
+	m.row = 2
+	p := observationPoll{Observed: m.overviewObservedAt, Displayed: m.overviewObservedAt}
+	serial, _ := p.begin(now, 5*time.Second, true, true)
+	m.setObservation(rootScope, p)
+	ticket := m.ticket()
+	ticket.Journey = "overview"
+	ticket.Service = ""
+	ticket.Filter = "running"
+	page := api.OperatorPage[api.OperatorService]{SnapshotID: "fresh-hidden", SourceRevision: "new", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorService{detail.Summary, other}}
+	msg := operatorObserved{Settlement: true, Scope: rootScope, Ticket: ticket, Serial: serial, Loaded: operatorLoaded{Ticket: ticket, Data: operatorOverviewRead{Page: page}}}
+	m.acceptObservation(msg, now)
+	if m.services.Snapshot != "displayed-old" || m.services.Rows[1].ServiceID != "root" || m.row != 2 || m.navigationParent.Row != 1 {
+		t.Fatal("hidden refresh replaced the displayed snapshot or return selection")
+	}
+	if p := m.observations[rootScope]; p.Observed != now || p.Displayed != m.overviewObservedAt {
+		t.Fatal("hidden and displayed receipts conflated")
+	}
+	if preview := m.observationPreviews[rootScope].Data.(operatorOverviewRead); preview.Page.SnapshotID != "fresh-hidden" {
+		t.Fatal("exact filtered hidden preview was not retained")
+	}
+	// Restore the last exact Stack filter, then normal Escape enters that read.
+	m.filters["overview"] = "running"
+	command := m.navigationBack()
+	if command == nil || m.row != 1 || m.observationSelectedIdentity() != "root" {
+		t.Fatal("Escape lost the original admitted selected service")
+	}
+	defer m.cancel()
+	if !m.observationHasUnpublishedPreview() || !m.observationRetained(now) || !strings.Contains(m.observationStatus(now), "retained read") {
+		t.Fatal("displayed old receipt was presented as the hidden refresh")
+	}
+	updated, _ := m.Update(operatorLoaded{Ticket: m.ticket(), Data: operatorOverviewRead{Page: page}})
+	m = updated.(operatorModel)
+	if m.services.Snapshot != "fresh-hidden" || m.observationSelectedIdentity() != "root" || m.row != 0 || m.observationHasUnpublishedPreview() {
+		t.Fatal("normal visible admission did not publish fresh data with stable identity")
 	}
 }

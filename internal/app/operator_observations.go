@@ -177,12 +177,17 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 		p.finish(msg.Serial, now, m.observationInterval(), err == nil)
 		if err != nil {
 			p.RetentionAllowed = observationRetentionAllowed(err)
+			if !p.RetentionAllowed {
+				m.observationForegroundSelection = observationSelection{}
+			}
 		}
 		m.setObservation(msg.Scope, p)
 		if err == nil {
 			m.setObservationPreview(msg.Scope, msg.Loaded)
 		} else {
-			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg.Loaded, Err: err})
+			if msg.Loaded.Err == nil {
+				m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg.Loaded, Err: err})
+			}
 			m.adminReadFailed(err)
 			if !p.RetentionAllowed {
 				m.markPageStale()
@@ -192,17 +197,22 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 		return nil
 	}
 	err := msg.Loaded.Err
-	selected, offset := m.observationSelectedIdentity(), m.row-m.scroll
+	selected, offset := m.foregroundObservationSelection(msg.Ticket)
 	if err == nil {
 		err = m.applyObservationLoaded(msg.Loaded)
 	}
 	p.finish(msg.Serial, now, m.observationInterval(), err == nil)
 	if err != nil {
 		p.RetentionAllowed = observationRetentionAllowed(err)
+		if !p.RetentionAllowed {
+			m.observationForegroundSelection = observationSelection{}
+		}
 	}
 	m.setObservation(msg.Scope, p)
 	if err != nil {
-		m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg.Loaded, Err: err})
+		if msg.Loaded.Err == nil {
+			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg.Loaded, Err: err})
+		}
 		m.adminReadFailed(err)
 		m.markPageStale()
 		m.markFormReadFailed()
@@ -216,6 +226,7 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 		m.overviewObservedAt = now
 	}
 	m.restoreObservationSelection(selected, offset)
+	m.observationForegroundSelection = observationSelection{}
 	if read, ok := msg.Loaded.Data.(operatorOverviewRead); ok {
 		return tea.Batch(m.refreshStackChecks(read, msg.Ticket, true), m.refreshStackRuntime(read, msg.Ticket, true))
 	}
@@ -228,13 +239,17 @@ func (m operatorModel) observationStatus(now time.Time) string {
 	if m.journey == "overview" && m.overviewPaused {
 		return "paused · Space resume"
 	}
-	if m.observationPaged() {
+	if m.observationPaged() || m.observationHasUnpublishedPreview() {
 		p := m.observations[m.observationScope()]
 		age := p.Displayed
 		if age.IsZero() {
 			age = p.Observed
 		}
-		return fmt.Sprintf("%s · retained pages %ds", p.status(now, m.observationInterval()), observationAge(now, age))
+		label := "retained read"
+		if m.observationPaged() {
+			label = "retained pages"
+		}
+		return fmt.Sprintf("%s · %s %ds", p.status(now, m.observationInterval()), label, observationAge(now, age))
 	}
 	p := m.observations[m.observationScope()]
 	if p.Failures == 0 && !p.Observed.IsZero() && m.pageSelectionExpired(now) {
@@ -277,6 +292,9 @@ func (m *operatorModel) observedForeground(msg operatorLoaded, now time.Time) {
 		p.InFlight = true
 		p.finish(p.Serial, now, m.observationInterval(), false)
 		p.RetentionAllowed = observationRetentionAllowed(msg.Err)
+		if !p.RetentionAllowed {
+			m.observationForegroundSelection = observationSelection{}
+		}
 	}
 	m.setObservation(scope, p)
 }
@@ -307,6 +325,14 @@ func (m *operatorModel) observeSettlementStack(now time.Time) tea.Cmd {
 	reader := *m
 	reader.journey = "overview"
 	reader.service = ""
+	if saved, ok := m.pageSelections["overview"]; ok && saved.Epoch == m.epoch && saved.Binding == m.binding {
+		reader.service = saved.Service
+		reader.filters = map[string]string{}
+		for k, v := range m.filters {
+			reader.filters[k] = v
+		}
+		reader.filters["overview"] = saved.Filter
+	}
 	reader.cancel = nil
 	reader.observations = nil
 	reader.request--
@@ -318,6 +344,12 @@ func (m *operatorModel) observeSettlementStack(now time.Time) tea.Cmd {
 	m.observationGate(scope)
 	reader.observationGates = m.observationGates
 	p := m.observations[scope]
+	if p.Observed.IsZero() {
+		p.Observed = m.overviewObservedAt
+	}
+	if p.Displayed.IsZero() {
+		p.Displayed = m.overviewObservedAt
+	}
 	if p.InFlight {
 		return nil
 	}
@@ -354,10 +386,15 @@ func (m *operatorModel) acceptSettlementStack(msg operatorObserved, now time.Tim
 	p.finish(msg.Serial, now, 5*time.Second, err == nil)
 	if err != nil {
 		p.RetentionAllowed = observationRetentionAllowed(err)
+		if !p.RetentionAllowed {
+			m.observationForegroundSelection = observationSelection{}
+		}
 	}
 	m.setObservation(msg.Scope, p)
 	if err != nil {
-		m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg.Loaded, Err: err})
+		if msg.Loaded.Err == nil {
+			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg.Loaded, Err: err})
+		}
 		if msg.Scope == m.observationScope() {
 			m.markPageStale()
 			m.markFormReadFailed()
@@ -367,27 +404,19 @@ func (m *operatorModel) acceptSettlementStack(msg operatorObserved, now time.Tim
 	m.setObservationPreview(msg.Scope, msg.Loaded)
 	// Publish only to an exact already-admitted Stack selection. A retained paging
 	// session or a concurrent foreground owner remains untouched.
-	selection, exists := m.pageSelections["overview"]
-	if exists && selection == msg.Scope.Selection && len(m.services.seenCursors) == 0 && !(m.journey == "overview" && m.loading) {
-		selected := ""
-		if m.journey == "overview" {
-			rows := m.overviewServices()
-			if m.row >= 0 && m.row < len(rows) {
-				selected = rows[m.row].ServiceID
-			}
-		}
+	retainedPaging := len(m.services.seenCursors) > 0 || p.Pending != nil && p.Pending.Cursor != nil
+	if m.journey == "overview" && m.focus == 1 && m.navigationLevel() < 3 && !m.navigationTask() && !m.navigationTaskOpen && m.current(msg.Ticket) && msg.Scope == m.observationScope() && !retainedPaging && !m.loading {
+		selected, offset := m.foregroundObservationSelection(msg.Ticket)
 		m.services = reader.services
-		if selected != "" {
-			for i, row := range m.overviewServices() {
-				if row.ServiceID == selected {
-					m.row = i
-					break
-				}
-			}
-			m.clampJourneyPosition()
-		}
+		m.acceptPageSelection(msg.Ticket)
 		m.overviewObservedAt = now
+		m.errorText = ""
+		p.Displayed = now
+		m.setObservation(msg.Scope, p)
+		m.restoreObservationSelection(selected, offset)
+		m.observationForegroundSelection = observationSelection{}
 	}
+
 	return nil
 }
 
@@ -397,7 +426,7 @@ func (m operatorModel) observationRetained(now time.Time) bool {
 		return false
 	}
 	p := m.observations[m.observationScope()]
-	return m.observationPaged() || m.pageSelectionExpired(now) || p.Failures > 0 || !p.Observed.IsZero() && now.Sub(p.Observed) > 2*m.observationInterval() || m.formReadFailed()
+	return m.observationPaged() || m.observationHasUnpublishedPreview() || m.pageSelectionExpired(now) || p.Failures > 0 || !p.Observed.IsZero() && now.Sub(p.Observed) > 2*m.observationInterval() || m.formReadFailed()
 }
 
 func (m *operatorModel) observationGate(scope observationScope) chan struct{} {
@@ -454,7 +483,11 @@ func (m *operatorModel) cancelObservation() {
 }
 
 func (m operatorModel) keepObservation(scope observationScope) bool {
-	return scope == m.observationScope() || scope.Selection.Epoch == m.epoch && scope.Selection.Binding == m.binding && scope.Journey == "overview" && scope.Selection.Service == "" && scope.Selection.Filter == "all"
+	if scope == m.observationScope() {
+		return true
+	}
+	saved, ok := m.pageSelections["overview"]
+	return ok && scope.Journey == "overview" && scope.Selection == saved && saved.Epoch == m.epoch && saved.Binding == m.binding
 }
 func (m *operatorModel) applyObservationLoaded(msg operatorLoaded) error {
 	if history, ok := msg.Data.(operatorConfigHistoryLoaded); ok {
@@ -501,4 +534,27 @@ func (m operatorModel) observationCanRenderRetained() bool {
 func (m operatorModel) observationDisplayBlocked() bool {
 	p := m.observations[m.observationScope()]
 	return p.Failures > 0 && !p.RetentionAllowed
+}
+
+func operatorObservationReceivedError(msg operatorObserved) error {
+	result := msg.Loaded.Err
+	switch read := msg.Loaded.Data.(type) {
+	case operatorOverviewRead:
+		for _, observation := range read.Metadata {
+			result = errors.Join(result, observation.Err)
+		}
+	case operatorGraphRead:
+		for _, observation := range read.Metadata {
+			result = errors.Join(result, observation.Err)
+		}
+	case operatorMetadataRead:
+		result = errors.Join(result, read.Observation.Err)
+	}
+	return result
+}
+
+func (m operatorModel) observationHasUnpublishedPreview() bool {
+	p := m.observations[m.observationScope()]
+	_, ok := m.observationPreviews[m.observationScope()]
+	return ok && m.pageSelectionCurrent() && !p.Displayed.IsZero() && p.Observed.After(p.Displayed)
 }

@@ -94,8 +94,9 @@ type operatorDraft struct {
 func (operatorDraft) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
 type operatorModel struct {
-	observationSequence     uint64
-	observationOverflowGate chan struct{}
+	observationForegroundSelection observationSelection
+	observationSequence            uint64
+	observationOverflowGate        chan struct{}
 
 	observationCancels map[observationScope]context.CancelFunc
 
@@ -291,6 +292,7 @@ func (m operatorModel) bootstrap() tea.Cmd {
 	}
 }
 func (m *operatorModel) invalidate() {
+	m.captureObservationSelection()
 	m.cancelObservation()
 	m.pendingLifecycleAction = ""
 	m.reloadShortcutOrigin = nil
@@ -312,6 +314,7 @@ func (m *operatorModel) invalidate() {
 	}
 	m.selection++
 	m.request++
+	m.bindObservationSelection(m.observationScope())
 	m.loading = false
 	m.row = 0
 	m.scroll = 0
@@ -375,6 +378,7 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 	ctx, cancel := context.WithCancel(m.ctx)
 	m.cancel = cancel
 	m.request++
+	m.bindObservationSelection(scope)
 	m.loading = true
 	if m.journey == "overview" || m.journey == "graph" || m.journey == "metadata" {
 		m.metadataCurrent = nil

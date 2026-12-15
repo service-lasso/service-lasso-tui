@@ -175,6 +175,7 @@ func (m *operatorModel) applySessionConnection(client *api.Client, name string) 
 	}
 	m.observationCancels = nil
 	m.observationGates = nil
+	m.observationForegroundSelection = observationSelection{}
 	m.observationBootstrap = observationPoll{}
 	m.observationScheduled = false
 	m.observations = nil

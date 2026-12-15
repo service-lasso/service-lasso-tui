@@ -118,6 +118,9 @@ func (m operatorModel) observationRowIdentities() []string {
 	return nil
 }
 func (m operatorModel) observationSelectedIdentity() string {
+	if !m.pageSelectionCurrent() || m.observationDisplayBlocked() {
+		return ""
+	}
 	keys := m.observationRowIdentities()
 	if m.focus == 1 && m.row >= 0 && m.row < len(keys) {
 		return keys[m.row]
@@ -145,4 +148,40 @@ func observationExpandedKeys[T any](rows []T, key func(T) string, render func([]
 		}
 	}
 	return keys
+}
+
+// A single presentation fence survives invalidation of a form's visible data.
+// It is scoped to the same read and never supplies a draft or mutation grant.
+type observationSelection struct {
+	Scope    observationScope
+	Ticket   operatorTicket
+	Identity string
+	Offset   int
+}
+
+func (m *operatorModel) captureObservationSelection() {
+	scope := m.observationScope()
+	identity, offset := m.observationSelectedIdentity(), m.row-m.scroll
+	if identity == "" && !m.observationDisplayBlocked() && m.observationForegroundSelection.Scope == scope && m.observationForegroundSelection.Ticket == m.ticket() {
+		identity = m.observationForegroundSelection.Identity
+		offset = m.observationForegroundSelection.Offset
+	}
+	m.observationForegroundSelection = observationSelection{scope, m.ticket(), identity, offset}
+}
+func (m *operatorModel) bindObservationSelection(scope observationScope) {
+	if m.observationForegroundSelection.Scope != scope {
+		m.observationForegroundSelection = observationSelection{}
+	} else {
+		m.observationForegroundSelection.Ticket = m.ticket()
+	}
+}
+func (m operatorModel) foregroundObservationSelection(ticket operatorTicket) (string, int) {
+	if identity := m.observationSelectedIdentity(); identity != "" {
+		return identity, m.row - m.scroll
+	}
+	retained := m.observationForegroundSelection
+	if retained.Ticket == ticket && retained.Scope == m.observationScope() && !m.observationDisplayBlocked() {
+		return retained.Identity, retained.Offset
+	}
+	return "", m.row - m.scroll
 }

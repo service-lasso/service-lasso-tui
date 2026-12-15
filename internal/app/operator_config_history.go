@@ -133,6 +133,7 @@ func (m *operatorModel) loadConfigHistory(cursor *string) tea.Cmd {
 		return nil
 	}
 	m.request++
+	m.bindObservationSelection(scope)
 	m.loading = true
 	if m.cancel != nil {
 		m.cancel()

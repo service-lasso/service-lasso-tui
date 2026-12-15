@@ -311,6 +311,8 @@ func (m operatorModel) localEnterAvailable() bool {
 		return m.configHistoryBackup() != nil
 	}
 	switch m.journey {
+	case "service_access", "service_secrets":
+		return false
 	case "fleet", "recovery", "lifecycle", "config", "setup", "declared_actions", "updates", "metadata", "removal", "inbox", "queue":
 		return m.canStartLocalEdit()
 	}

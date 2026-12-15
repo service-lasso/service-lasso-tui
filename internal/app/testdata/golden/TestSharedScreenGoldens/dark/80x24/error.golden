@@ -800,8 +800,8 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop    
-  R Restart · L Reload · D Remove · F5/Ctrl+R refresh                           
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
+  L Reload · D Remove · F5/Ctrl+R refresh                                       
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === service_secrets ===
@@ -826,6 +826,6 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop    
-  R Restart · L Reload · D Remove · F5/Ctrl+R refresh                           
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
+  L Reload · D Remove · F5/Ctrl+R refresh                                       
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

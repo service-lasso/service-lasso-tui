@@ -12,3 +12,6 @@ Shared Variables presentation reports name, scope and set/unset/masked observati
 Test scope, closed decoder rejection, actor changes, paging and copy refusal; verify native Access/Secrets at 80x24 and 120x36, full local checks and hosted platform/release gates.
 
 Upstream projection owners: Core #2160 service grants; #2161 public variable metadata/global inventory; #2162 mapping/provider/WebDAV metadata. Core #2156 retains process/header facts and #2157 fleet status.
+
+## Verification checkpoint
+Signed1976da5 passes full local Go/vet and native two-size actual Access/Variables/refusal proof. Actual normal Browser/Broker generated inventory is blocked by Core #2163: its sourceId contains colons rejected by Core's operator projection. Native Secrets is explicitly source-unavailable; positive closed-reference decoder/membership/renderer proof remains fixture evidence. Do not relabel that as genuine native inventory success. All owned native scratch/browser/Core/Broker/tmux resources were closed.

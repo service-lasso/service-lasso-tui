@@ -196,6 +196,11 @@ func (m operatorModel) rowLines() []string {
 				rows = append(rows, "Check new releases")
 			}
 		}
+		if m.actions != nil {
+			for _, action := range m.actions.Actions {
+				rows = append(rows, "Declared · "+action.ActionID+" · "+operatorReason(action.Availability))
+			}
+		}
 	case "metadata":
 		if m.meta != nil {
 			favorite := "unknown"
@@ -495,11 +500,7 @@ func (m operatorModel) View() string {
 		lines = append(lines, status)
 	}
 	if m.journey == "config" && m.navigationLevel() == 2 {
-		tabs := "Config tabs: [Form] History (h)"
-		if m.configTab == 1 {
-			tabs = "Config tabs: Form [History] (h)"
-		}
-		lines = append(lines, tabs)
+
 	}
 	if m.errorText != "" {
 		errorLine = len(lines)

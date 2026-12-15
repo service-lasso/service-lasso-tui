@@ -232,6 +232,9 @@ func (m operatorModel) bindings() Bindings {
 			}
 		}
 		footer := help != "" && !strings.HasPrefix(help, "Editor ")
+		if (m.width < 80 || m.height < 24) && (help == "S Start" || help == "X Stop" || help == "R Restart" || help == "L Reload" || help == "D Remove" || help == "* Favorite") {
+			footer = false
+		}
 		if help == "" {
 			for _, candidate := range keys {
 				for _, section := range m.navigationSections() {
@@ -277,7 +280,15 @@ func (m operatorModel) bindings() Bindings {
 		for _, binding := range m.bindingDeclarations() {
 			owner(binding.Label, binding.Keys...)
 		}
-		if m.navigationLevel() == 2 && !seen["e"] && m.navigationItem == "" {
+		if m.navigationLevel() == 2 && !seen["enter"] {
+			add("Enter task", "Actions", Action, true, func(m operatorModel) (bool, string) {
+				if m.localEnterAvailable() {
+					return true, ""
+				}
+				return false, "Current read, permission, or operation custody does not allow this task"
+			}, nil, "enter")
+		}
+		if m.navigationLevel() == 2 && m.service == "" && !seen["e"] && m.navigationItem == "" {
 			switch m.journey {
 			case "fleet", "recovery", "lifecycle", "config", "setup", "declared_actions", "updates", "metadata", "removal", "inbox", "queue":
 				if !(m.journey == "config" && m.configTab == 1) {
@@ -360,6 +371,9 @@ func (m operatorModel) bindings() Bindings {
 	return unique
 }
 func (m operatorModel) dispatchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.keysNotice && !m.helpOpen && msg.String() != "?" {
+		m.acknowledgeKeysNotice()
+	}
 	if m.terminal != nil && m.terminal.inputEnabled && !m.helpOpen && m.palette == nil {
 		return m.runOwnedKey(msg)
 	}

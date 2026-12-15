@@ -145,6 +145,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				receivedErr = errors.Join(receivedErr, observation.Err)
 			}
 		}
+	case operatorActionAvailability:
+		receivedErr = msg.Err
 	case operatorObserved:
 		receivedErr = operatorObservationReceivedError(msg)
 	case operatorChecksLoaded:
@@ -192,6 +194,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: message, Err: receivedErr})
 	}
 	switch msg := message.(type) {
+	case operatorActionAvailability:
+		return m, m.acceptActionAvailability(msg)
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
@@ -328,31 +332,29 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.scrollLogsToNewest()
 		}
 		m.clampJourneyPosition()
-		if _, ok := msg.Data.(api.OperatorLifecycleAvailability); ok && m.pendingLifecycleAction != "" && m.lifecycle != nil {
+		if m.serviceShortcutAction != "" {
+			m.selectServiceShortcut()
+			m.pendingLifecycleAction = ""
+			if m.reloadShortcutOrigin != nil {
+				return m, m.beginServiceShortcut()
+			}
+		} else if _, ok := msg.Data.(api.OperatorLifecycleAvailability); ok && m.pendingLifecycleAction != "" && m.lifecycle != nil {
 			for index, capability := range m.lifecycle.Capabilities {
 				if capability.ID == m.pendingLifecycleAction {
-					m.row = index
-					m.scroll = index
+					m.row, m.scroll = index, index
 					break
 				}
 			}
 			m.pendingLifecycleAction = ""
-			if m.reloadShortcutOrigin != nil {
-				if m.row >= 0 && m.row < len(m.lifecycle.Capabilities) && m.lifecycle.Capabilities[m.row].ID == "service_reload" {
-					m.beginEdit()
-					if m.draft.Action == "service_reload" && m.draft.Dirty {
-						m.reloadShortcutPending = false
-						command := m.previewDraft()
-						return m, command
-					}
-				}
-				m.warning = "Reload service unavailable in current Core response."
-			}
+		}
+
+		if m.fleetRestart != nil && m.fleetRestart.AwaitingStart {
+			return m, m.prepareFleetRestartStart()
 		}
 		navigationCommand := m.applyPendingNavigation(msg.Ticket)
 		if read, ok := msg.Data.(operatorOverviewRead); ok {
 			replace := msg.Cursor == nil
-			return m, tea.Batch(navigationCommand, m.refreshStackChecks(read, msg.Ticket, replace), m.refreshStackRuntime(read, msg.Ticket, replace))
+			return m, tea.Batch(navigationCommand, m.refreshStackChecks(read, msg.Ticket, replace), m.refreshStackRuntime(read, msg.Ticket, replace), m.prefetchServiceActions())
 		}
 	case operatorChecksLoaded:
 		m.acceptStackChecks(msg)
@@ -466,6 +468,11 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.cancelAttempted = false
 		m.cancelSequence++
 		m.operation = &api.OperatorReadback{Operation: op, Result: msg.Submission.Result}
+		if sequence := m.fleetRestart; sequence != nil && sequence.Epoch == m.epoch && sequence.Binding == m.binding && !sequence.AwaitingStart && op.ActionID == api.OperatorStopAll {
+			next := *sequence
+			next.StopID = op.OperationID
+			m.fleetRestart = &next
+		}
 		raw, err := persistOperator(m.store, msg.Expected, op, msg.Binding)
 		if err != nil {
 			m.storageWarning(err)
@@ -615,6 +622,11 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		// Every read replaces the authoritative targets, including a shrink to [];
 		// polling never replays an action or guesses an ID from an operation list.
 		m.operation = &msg.Readback
+		if sequence := m.fleetRestart; sequence != nil && sequence.StopID == msg.ID && sequence.Epoch == m.epoch && sequence.Binding == m.binding {
+			next := *sequence
+			next.Readback = msg.Readback.Operation.CanClear()
+			m.fleetRestart = &next
+		}
 		var refresh tea.Cmd
 		if msg.Readback.Operation.ActionID == "service_remove_retain_data" {
 			// A removed service no longer has a detail projection. Once Core

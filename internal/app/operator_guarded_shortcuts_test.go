@@ -41,7 +41,7 @@ func TestFleetShortcutsDescendOneLevelAndRestoreRow(t *testing.T) {
 	}
 }
 func TestGuardedShortcutScopesAndStaleSelection(t *testing.T) {
-	for _, journey := range []string{"overview", "logs", "inbox", "security"} {
+	for _, journey := range []string{"logs", "inbox", "security"} {
 		for _, key := range []string{"A", "Z", "L"} {
 			m := dashboardTestModel()
 			m.ctx = context.Background()

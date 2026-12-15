@@ -30,6 +30,9 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 		case m.cancelReviewID != "":
 			add("y confirm cancel", "y")
 		case m.navigationRetainedStatus():
+			if m.fleetRestartReady() {
+				add("Enter review Start all", "enter")
+			}
 			add("r status", "r")
 		case m.navigationInspection != "":
 			if m.navigationInspectionAction == "instance" {
@@ -42,7 +45,7 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			add("", "r")
 		case m.journey == "config" && m.configHistory.Diff != nil && m.configHistory.Restore == nil:
 			if m.configRestoreAvailable(m.configHistory.Diff.RevisionID) {
-				add("r Restore", "r")
+				add("B Restore", "B")
 			}
 		case m.terminal != nil:
 			// The managed terminal renders its own custody-specific controls.
@@ -154,13 +157,30 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 		if shortcutReadReady && level == 1 && m.journey == "fleet" {
 			add("A Start all", "A")
 			add("Z Stop all", "Z")
+			add("W Restart all", "W")
+			add("O Reload runtime", "O")
+			add("U Autostart", "U")
 		}
-		if shortcutReadReady && level == 2 && m.service != "" {
+		if shortcutReadReady && (level == 2 && m.service != "" || level == 1 && m.journey == "overview" && m.stackServiceOpenAvailable()) {
+			add("S Start", "S")
+			add("X Stop", "X")
+			add("R Restart", "R")
 			add("L Reload", "L")
+			add("D Remove", "D")
+		}
+		if shortcutReadReady && m.journey == "overview" && m.focus == 1 {
+			add("* Favorite", "*")
+		}
+		if shortcutReadReady && m.journey == "inbox" {
+			add("m Mark read", "m")
+			add("H Hide/show", "H")
+		}
+		if shortcutReadReady && m.journey == "queue" {
+			add("P Run plan", "P")
+			add("K Acknowledge", "K")
+			add("Y Defer", "Y")
 		}
 
-		// r is compatibility input except Backups, whose original handler restores.
-		add("", "r")
 		if level == 1 && m.journey == "instances" {
 			add("Alt+C profile", "alt+c")
 		}
@@ -202,18 +222,12 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			if m.journey == "detail" {
 				add("t Terminal", "t")
 			}
-			if m.journey == "config" {
-				if !m.loading {
-					label := "h Backups"
-					if m.configTab == 1 {
-						label = "h Config"
-					}
-					add(label, "h")
-				}
+			if m.journey == "config" && m.configTab == 1 {
 				if backup := m.configHistoryBackup(); backup != nil && m.configRestoreAvailable(backup.RevisionID) {
-					add("r Restore", "r")
+					add("B Restore", "B")
 				}
 			}
+
 			if m.journey == "logs" && m.focus == 1 {
 				if m.service != "" {
 					label := "w Follow"
@@ -226,13 +240,15 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			if m.focus == 1 && m.canStartLocalEdit() && !(m.journey == "config" && m.configTab == 1) {
 				switch m.journey {
 				case "fleet", "recovery", "lifecycle", "config", "setup", "declared_actions", "updates", "metadata", "removal", "inbox", "queue":
-					add("e edit", "e")
+					if m.service == "" {
+						add("e edit", "e")
+					}
 				}
 			}
 		}
 	}
-	if (level == 2 || m.navigationRetainedStatus()) && m.canReviewCancellation() {
-		add("C cancel", "C", "c")
+	if (level == 2 || level == 1 && m.journey == "overview" || m.navigationRetainedStatus()) && m.canReviewCancellation() {
+		add("C cancel", "C")
 	}
 	if (level != 3 || m.navigationRetainedStatus()) && !m.mutationBlocked() && m.operation != nil && m.operation.Operation.CanClear() && !m.legacyRecord {
 		add("x clear settled", "x")
@@ -244,7 +260,13 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 // use the same admission predicate as beginEdit, rather than promising a task
 // for an unavailable or read-only selected action.
 func (m operatorModel) localEnterAvailable() bool {
-	if m.loading || !m.pageSelectionCurrent() || m.formReadFailed() || m.row < 0 || m.row >= m.rowCount() {
+	if m.loading || !m.pageSelectionCurrent() || m.formReadFailed() {
+		return false
+	}
+	if m.serviceShortcutAction != "" || m.activityShortcutAction != "" {
+		return !m.mutationBlocked()
+	}
+	if m.row < 0 || m.row >= m.rowCount() {
 		return false
 	}
 	if m.navigationLevel() == 1 && m.journey == "overview" && m.focus == 1 {

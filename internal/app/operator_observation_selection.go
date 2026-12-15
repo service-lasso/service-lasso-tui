@@ -81,6 +81,11 @@ func (m operatorModel) observationRowIdentities() []string {
 			if pinnedClientService(m.service) {
 				keys = append(keys, "pinned-release-check")
 			}
+			if m.actions != nil {
+				for _, action := range m.actions.Actions {
+					keys = append(keys, "declared:"+action.ActionID)
+				}
+			}
 			return keys
 		}
 	case "fleet":

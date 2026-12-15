@@ -145,11 +145,21 @@ type operatorModel struct {
 	discovery                                 *api.OperatorDiscovery
 	binding                                   api.OperatorContext
 	service, journey                          string
+	actionAvailability                        *operatorActionAvailability
+	actionAvailabilityPending                 bool
+	actionAvailabilitySequence                uint64
+	actionAvailabilityCancel                  context.CancelFunc
+	actionAvailabilityGate                    chan struct{}
 	pendingLifecycleAction                    string
+	serviceShortcutAction                     string
+	activityShortcutAction                    string
 	reloadShortcutOrigin                      *operatorNavigationFrame
 	reloadShortcutPending                     bool
 	fleetShortcutAction                       string
+	fleetRestart                              *operatorFleetRestart
 	detailTab                                 int
+	keysNotice                                bool
+	keysNoticePath                            string
 	helpOpen                                  bool
 	helpOffset                                int
 	palette                                   *operatorPalette
@@ -296,8 +306,16 @@ func (m operatorModel) bootstrap() tea.Cmd {
 }
 func (m *operatorModel) invalidate() {
 	m.captureObservationSelection()
+	if m.actionAvailabilityCancel != nil {
+		m.actionAvailabilityCancel()
+		m.actionAvailabilityCancel = nil
+	}
+	m.actionAvailabilityPending = false
+	m.actionAvailabilitySequence++
 	m.cancelObservation()
 	m.pendingLifecycleAction = ""
+	m.serviceShortcutAction = ""
+	m.activityShortcutAction = ""
 	m.reloadShortcutOrigin = nil
 	m.reloadShortcutPending = false
 	m.fleetShortcutAction = ""
@@ -389,6 +407,13 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 	metadataAllowed, _ := operatorReadAdmission(m.discovery, "metadata")
 	ticket, client := m.ticket(), m.client
 	section := scope.Section
+	var availabilityGate chan struct{}
+	if m.journey == "lifecycle" || m.journey == "removal" {
+		if m.actionAvailabilityGate == nil {
+			m.actionAvailabilityGate = make(chan struct{}, 1)
+		}
+		availabilityGate = m.actionAvailabilityGate
+	}
 	gate := m.observationGate(scope)
 	var savedCursor *string
 	if cursor != nil {
@@ -405,6 +430,14 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 		}
 		if err := ctx.Err(); err != nil {
 			return operatorLoaded{Ticket: ticket, Cursor: savedCursor, Err: err}
+		}
+		if availabilityGate != nil {
+			select {
+			case availabilityGate <- struct{}{}:
+				defer func() { <-availabilityGate }()
+			case <-ctx.Done():
+				return operatorLoaded{Ticket: ticket, Cursor: savedCursor, Err: ctx.Err()}
+			}
 		}
 		if bracket {
 			if err := operatorSameContext(ctx, client, ticket.Binding); err != nil {
@@ -453,7 +486,17 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 		case "recovery":
 			data, err = client.OperatorRecovery(ctx, ticket.Service, savedCursor)
 		case "lifecycle":
-			data, err = client.OperatorLifecycleAvailability(ctx, ticket.Service)
+			lifecycle, readErr := client.OperatorLifecycleAvailability(ctx, ticket.Service)
+			err = readErr
+			if err == nil {
+				read := operatorActionsRead{Lifecycle: lifecycle}
+				declared, declaredErr := client.OperatorActionForm(ctx, ticket.Service)
+				read.DeclaredError = declaredErr
+				if declaredErr == nil {
+					read.Declared = &declared
+				}
+				data = read
+			}
 		case "config":
 			if bracket && section == 1 {
 				history := operatorConfigHistoryLoaded{Ticket: ticket}
@@ -523,6 +566,15 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 }
 func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 	switch value := msg.Data.(type) {
+	case operatorActionsRead:
+		if err := m.applyLoaded(operatorLoaded{Ticket: msg.Ticket, Data: value.Lifecycle}); err != nil {
+			return err
+		}
+		m.actions = value.Declared
+		if value.DeclaredError != nil {
+			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: value.DeclaredError})
+		}
+		return nil
 	case operatorMetadataRead:
 		if value.Observation.Err != nil {
 			return value.Observation.Err

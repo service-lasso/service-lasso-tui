@@ -90,12 +90,7 @@ func TestOperatorThemeCompactTabsKeepActiveView(t *testing.T) {
 	for _, section := range operatorServiceSections {
 		m := dashboardTestModel()
 		m.width, m.journey, m.service = 80, section.Journey, "demo-api"
-		switch section.Key {
-		case "B":
-			m.detailTab = 1
-		case "t":
-			m.detailTab = 3
-		}
+		m.navigationSectionMode(section)
 		if !strings.Contains(m.View(), "["+section.Key+" "+section.Label+"]") {
 			t.Fatalf("active section hidden for %s\n%s", section.Journey, m.View())
 		}
@@ -124,7 +119,7 @@ func TestOperatorThemedDetailKeepsKeyboardSections(t *testing.T) {
 			t.Fatalf("L2 digit %s escaped item", key)
 		}
 	}
-	updated, read := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'B'}})
+	updated, read := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'d'}})
 	m = updated.(operatorModel)
 	if read == nil || m.detailTab != 1 || m.journey != "detail" || m.service != "demo-api" {
 		t.Fatal("dependency section lost selected service read")
@@ -338,13 +333,13 @@ func TestOperatorResponsiveSemanticStatusAndBottomRecovery(t *testing.T) {
 	m := stackFixture()
 	m.width, m.height = 160, 45
 	rows := strings.Split(ansi.Strip(m.View()), "\n")
-	if len(rows) != m.height || !strings.Contains(rows[m.height-1], "q Quit") || !strings.Contains(rows[m.height-2], "Enter open") {
+	if len(rows) != m.height || !strings.Contains(rows[m.height-1], "q Quit") || !strings.Contains(strings.Join(m.footerLines(m.width), "\n"), "Enter open") {
 		t.Fatal("recovery keys not at terminal bottom")
 	}
 }
 
 func TestStackSectionsUseSelectedService(t *testing.T) {
-	for _, test := range []struct{ key, journey string }{{"o", "detail"}, {"I", "history"}, {"l", "logs"}} {
+	for _, test := range []struct{ key, journey string }{{"o", "detail"}, {"i", "history"}, {"l", "logs"}} {
 		m := stackFixture()
 		m.ctx = context.Background()
 		m.row = 1

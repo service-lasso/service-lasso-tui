@@ -47,19 +47,24 @@ func TestConfigEditorWindowsAndPosixArguments(t *testing.T) {
 }
 func TestConfigEditorOwnedFileAndRename(t *testing.T) {
 	directory := t.TempDir()
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
 	file := filepath.Join(directory, "editable.yaml")
 	replacement := filepath.Join(directory, "replacement.yaml")
 	if os.WriteFile(replacement, []byte("enabled: true\n"), 0600) != nil || os.Rename(replacement, file) != nil {
 		t.Fatal("fixture")
 	}
-	if _, err := configReadEditorDocument(directory); err != nil {
+	if _, err := configReadEditorDocument(root); err != nil {
 		t.Fatal("valid atomic save refused")
 	}
 	os.Remove(file)
 	outside := filepath.Join(t.TempDir(), "outside.yaml")
 	os.WriteFile(outside, []byte("private"), 0600)
 	if os.Symlink(outside, file) == nil {
-		if _, err := configReadEditorDocument(directory); err == nil {
+		if _, err := configReadEditorDocument(root); err == nil {
 			t.Fatal("foreign symlink read")
 		}
 	}
@@ -106,5 +111,33 @@ func TestConfigEditorActualProcessRoundTripCleanupAndRefusal(t *testing.T) {
 				t.Fatal("private workspace survived process completion")
 			}
 		})
+	}
+}
+
+func TestConfigEditorReaderKeepsOriginalOwnedRoot(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("directory rename with open handles is platform dependent")
+	}
+	parent := t.TempDir()
+	directory := filepath.Join(parent, "owned")
+	os.Mkdir(directory, 0700)
+	os.WriteFile(filepath.Join(directory, "editable.yaml"), []byte("enabled: true\n"), 0600)
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	moved := filepath.Join(parent, "moved")
+	if os.Rename(directory, moved) != nil {
+		t.Fatal("rename fixture")
+	}
+	outside := t.TempDir()
+	os.WriteFile(filepath.Join(outside, "editable.yaml"), []byte("foreign data"), 0600)
+	if os.Symlink(outside, directory) != nil {
+		t.Fatal("symlink fixture")
+	}
+	document, err := configReadEditorDocument(root)
+	if err != nil || string(document) != "enabled: true\n" {
+		t.Fatalf("reader lost owned root: %s %v", document, err)
 	}
 }

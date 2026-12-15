@@ -107,6 +107,13 @@ func (p *configExternalProcess) Run() error {
 		return nil
 	}
 	defer os.RemoveAll(directory)
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		p.result.Err = errors.New("Cannot open private editor workspace")
+		return nil
+	}
+	defer root.Close()
+	defer root.Remove("editable.yaml")
 	path := filepath.Join(directory, "editable.yaml")
 	if os.WriteFile(path, document, 0600) != nil {
 		p.result.Err = errors.New("Cannot create private editor projection")
@@ -122,7 +129,7 @@ func (p *configExternalProcess) Run() error {
 		p.result.Err = errors.New("Editor did not save successfully; no changes applied")
 		return nil
 	}
-	document, err = configReadEditorDocument(directory)
+	document, err = configReadEditorDocument(root)
 	if err != nil {
 		p.result.Err = err
 		return nil
@@ -130,12 +137,7 @@ func (p *configExternalProcess) Run() error {
 	p.result.Operations, p.result.Err = configProjectionOperations(p.form, document)
 	return nil
 }
-func configReadEditorDocument(directory string) ([]byte, error) {
-	root, err := os.OpenRoot(directory)
-	if err != nil {
-		return nil, errConfigProjection
-	}
-	defer root.Close()
+func configReadEditorDocument(root *os.Root) ([]byte, error) {
 	before, err := root.Lstat("editable.yaml")
 	if err != nil || !before.Mode().IsRegular() {
 		return nil, errConfigProjection

@@ -300,12 +300,11 @@ func (m operatorModel) operatorLogViewerView() string {
 		}
 	}
 	if len(rows) == 0 {
-		message := "No logs yet. Service state is not reported by Core."
-		if m.detail != nil && m.detail.Summary.ServiceID == m.service && m.detail.Summary.Running == "no" {
-			message = "No logs yet. Service is stopped; press S to start."
-			if m.logViewer.Active {
-				message = "No logs yet. Service is stopped. Esc returns to service controls."
-			}
+		message := "No logs yet for this service."
+		if m.logViewer.Active {
+			message = "No logs yet. Esc returns to service controls."
+		} else if m.bindingAllowed("S") {
+			message = "No logs yet. S opens the Start review."
 		}
 		body = append(body, message)
 	} else {

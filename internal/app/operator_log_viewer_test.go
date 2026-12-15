@@ -87,6 +87,7 @@ func BenchmarkOperatorLogViewer10000(b *testing.B) {
 	}{
 		{"normal", "WARN repeated request with a long display message", "WARN", false},
 		{"long-wrapped", strings.Repeat("WARN ", 819), "WARN", true},
+		{"single-character-max", strings.Repeat("a", 4096), "a", true},
 	} {
 		b.Run(test.name, func(b *testing.B) {
 			b.Setenv("NO_COLOR", "")

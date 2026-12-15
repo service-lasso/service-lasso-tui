@@ -435,3 +435,28 @@ next reserved character; bracketed paste remains literal.
 At L1/L2, F5 or Ctrl+R refreshes the current read.
 Config Backups keeps r for guarded Restore and refresh preserves its subtab and row.
 Footers wrap complete scoped key/label groups and omit unavailable continuation keys.
+
+### Service Logs
+
+Logs follows the selected service every second and retains up to 10,000 admitted
+rows. Enter focuses the viewer at L3. Its controls stay within Logs.
+
+| Key | Viewer action |
+| --- | --- |
+| `f` | Pause or resume follow |
+| `/` | Search the loaded rows and highlight every occurrence |
+| `n` / `N` | Next or previous occurrence |
+| `w` | Toggle line wrapping |
+| `T` | Toggle timestamps |
+| `s` | Cycle all, stdout and stderr |
+| `g` / `G` | Jump to the top and pause, or jump to the tail and follow |
+| `y` | Request a copy of the selected redacted line through OSC 52 |
+| Esc | Return to L2 Logs and restore the previous selected row |
+
+Arrow and page keys pause follow while reading. Escape from the inline search
+discards an uncommitted query and returns to L2. At L2, `/` retains the existing
+Core-backed source search. Older cursor pages remain in their original snapshot.
+
+When the newest read has no provable overlap with the retained tail, the viewer
+marks a gap and shows a new segment. Lossless forward continuation is tracked in
+[Core #2153](https://github.com/service-lasso/service-lasso/issues/2153).

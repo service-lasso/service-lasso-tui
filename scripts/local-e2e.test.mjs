@@ -37,14 +37,14 @@ test('Admin gets its own per-mode budget without changing other modes',()=>{
  assert.equal(modeTimeout('admin'),300_000);
  assert.equal(modeTimeout('terminal'),120_000);
  assert.equal(modeTimeout('fleet','linux'),120_000);
- assert.equal(modeTimeout('forms','linux'),120_000);
+ assert.equal(modeTimeout('forms','linux'),180_000);
 });
-test('platform Forms and Windows Fleet allowances preserve other budgets and the Core lease cap',()=>{
+test('shared Forms and Windows Fleet allowances preserve other budgets and the Core lease cap',()=>{
  assert.equal(modeTimeout('fleet','win32'),180_000);
  assert.equal(modeTimeout('fleet','darwin'),120_000);
  assert.equal(modeTimeout('forms','win32'),180_000);
  assert.equal(modeTimeout('forms','darwin'),180_000);
- assert.equal(modeTimeout('forms','linux'),120_000);
+ assert.equal(modeTimeout('forms','linux'),180_000);
  assert.equal(modeTimeout('shipped','darwin'),120_000);
  assert.equal(backendFixtureTimeout('all','darwin'),600_000);
  assert.equal(modeTimeout('shipped','win32'),120_000);

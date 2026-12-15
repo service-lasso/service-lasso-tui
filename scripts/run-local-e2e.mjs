@@ -62,13 +62,14 @@ const terminalAdminTimeoutMs = 300_000;
 const terminalFleetTimeoutMs = 120_000; // fleet covers autostart and reload
 const terminalWindowsFleetTimeoutMs = 180_000; // evidenced ConPTY render/lifecycle overhead
 // Phase 2 exercises separate declined and confirmed Start/Reload/Restart/Stop.
-// Exact f4f86c1 hosted macOS reached the final empty declarations at the old
-// 120s limit; Windows ConPTY also timed out in Forms (run 49456925576).
-const terminalNonLinuxFormsTimeoutMs = 180_000;
+// Expanded Forms also reached the final removal operation at the Linux120s
+// parent limit on exact949fc3c (job152313010214). Keep every transition bound
+// and the independent Core600s hard lease; all platforms share180s for Forms.
+const terminalFormsTimeoutMs = 180_000;
 const backendFixtureAllowanceMs = 60_000;
 const coreFixtureMaxLeaseMs = 600_000;
 export function modeTimeout(mode, platform = process.platform) {
-  if (mode === 'forms' && (platform === 'darwin' || platform === 'win32')) return terminalNonLinuxFormsTimeoutMs;
+  if (mode === 'forms') return terminalFormsTimeoutMs;
   return mode === 'fleet' ? (platform === 'win32' ? terminalWindowsFleetTimeoutMs : terminalFleetTimeoutMs) : mode === 'admin' ? terminalAdminTimeoutMs : terminalModeTimeoutMs;
 }
 export function backendFixtureTimeout(suite, platform = process.platform) {

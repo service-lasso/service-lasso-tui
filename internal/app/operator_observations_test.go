@@ -1097,3 +1097,46 @@ func TestObservationFullScreenOverlayPausesAndFencesPublication(t *testing.T) {
 		})
 	}
 }
+
+func TestObservationFollowPausesForHiddenOwnerAndResumes(t *testing.T) {
+	for _, owner := range []string{"help", "palette", "discard", "search"} {
+		t.Run(owner, func(t *testing.T) {
+			m := logsFollowTestModel()
+			m.followLogs = true
+			m.followEpoch = m.epoch
+			m.followService = m.service
+			m.followScheduled = true
+			m.followTimer = 4
+			switch owner {
+			case "help":
+				m.helpOpen = true
+			case "palette":
+				m.palette = &operatorPalette{}
+			case "discard":
+				m.discardQuitReview = true
+			case "search":
+				m.logSearchDraft = &operatorDraft{Dirty: true}
+			}
+			now := time.Now()
+			request := m.request
+			row := m.row
+			updated, command := m.acceptFollowTickAt(operatorFollowTick{Epoch: m.epoch, Sequence: m.followTimer}, now)
+			m = updated
+			if command == nil || !m.followScheduled || !m.followLogs || m.loading || m.request != request || m.row != row {
+				t.Fatal("hidden follow read stole request, selection or timer")
+			}
+			m.helpOpen = false
+			m.palette = nil
+			m.discardQuitReview = false
+			m.logSearchDraft = nil
+			updated, command = m.acceptFollowTickAt(operatorFollowTick{Epoch: m.epoch, Sequence: m.followTimer}, now.Add(2*time.Second))
+			m = updated
+			if command == nil || !m.loading || !m.followScheduled || m.request != request+1 {
+				t.Fatal("visible follow did not resume with one scheduled owner")
+			}
+			if m.cancel != nil {
+				m.cancel()
+			}
+		})
+	}
+}

@@ -12,6 +12,9 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 	if m.palette != nil || m.helpOpen || m.discardQuitReview {
 		return nil
 	}
+	if m.navigationLevel() == 2 && m.journey == "logs" && k == "enter" {
+		return (*operatorModel).enterLogViewer
+	}
 	if m.navigationLevel() == 3 {
 		if k == "enter" && m.fleetRestartReady() {
 			return (*operatorModel).advanceFleetRestart

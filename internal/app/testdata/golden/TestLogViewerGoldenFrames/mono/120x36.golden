@@ -1,0 +1,189 @@
+=== tail ===
+ SL  Service Lasso  operator/v2 default · ● live 1s · actor:? · inbox:?                                                 
+L3 · Stack > echo-service > Logs > Logs viewer                                                                          
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
+│ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │    
+│ unknown                                                                                      version unavailable │    
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘    
+30 rows · follow 1s · stream combined · 20 matches · / matched                                                          
+  2026-11-28T13:04:05.123Z stdout observed log row 2                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 3                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 4                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 5                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 6                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 7                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 8                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 9                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 10                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 11                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 12                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 13                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 14                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 15                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 16                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 17                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 18                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 19                                                                   
+> 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN matched payload WARN matched payload WARN matched payloa    
+                                  d WARN matched payload WARN matched payload WARN matched payload WARN matched payl    
+                                  oad WARN matched payload WARN matched payload WARN matched payload WARN matched pa    
+                                  yload WARN matched payload WARN matched payload WARN matched payload WARN matched     
+                                  payload WARN matched payload WARN matched payload WARN matched payload WARN matche    
+                                  d payload 終                                                                          
+                                                                                                                        
+                                                                                                                        
+Esc back · ↑/↓ PgUp/PgDn · f Pause · / Find · n/N match · w Wrap · T Timestamps · s Stream · g Top / G Tail             
+y Copy line                                                                                                             
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+
+=== search ===
+ SL  Service Lasso  operator/v2 default · paused · read 0s · actor:? · inbox:?                                          
+L3 · Stack > echo-service > Logs > Logs viewer                                                                          
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
+│ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │    
+│ unknown                                                                                      version unavailable │    
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘    
+Find in logs: q?:▏                                                                                                      
+30 rows · paused · stream combined · 20 matches · / matched                                                             
+  2026-11-28T13:04:05.123Z stdout observed log row 2                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 3                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 4                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 5                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 6                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 7                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 8                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 9                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 10                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 11                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 12                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 13                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 14                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 15                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 16                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 17                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 18                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 19                                                                   
+> 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN matched payload WARN matched payload WARN matched payloa    
+                                  d WARN matched payload WARN matched payload WARN matched payload WARN matched payl    
+                                  oad WARN matched payload WARN matched payload WARN matched payload WARN matched pa    
+                                  yload WARN matched payload WARN matched payload WARN matched payload WARN matched     
+                                  payload WARN matched payload WARN matched payload WARN matched payload WARN matche    
+                                  d payload 終                                                                          
+                                                                                                                        
+                                                                                                                        
+Esc back · ←/→ cursor · Home/End · Enter find · Backspace · Delete · Ctrl+U clear · Ctrl+V quote                        
+Ctrl+C Quit                                                                                                             
+
+=== stale ===
+ SL  Service Lasso  operator/v2 default · paused · stale 5s · actor:? · inbox:?                                         
+L3 · Stack > echo-service > Logs > Logs viewer                                                                          
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
+│ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │    
+│ unknown                                                                                      version unavailable │    
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘    
+30 rows · paused · stream combined · 20 matches · / matched                                                             
+Stale retained logs · waiting for a current read                                                                        
+  2026-11-28T13:04:05.123Z stdout observed log row 2                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 3                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 4                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 5                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 6                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 7                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 8                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 9                                                                    
+  2026-11-28T13:04:05.123Z stdout observed log row 10                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 11                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 12                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 13                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 14                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 15                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 16                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 17                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 18                                                                   
+  2026-11-28T13:04:05.123Z stdout observed log row 19                                                                   
+> 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN matched payload WARN matched payload WARN matched payloa    
+                                  d WARN matched payload WARN matched payload WARN matched payload WARN matched payl    
+                                  oad WARN matched payload WARN matched payload WARN matched payload WARN matched pa    
+                                  yload WARN matched payload WARN matched payload WARN matched payload WARN matched     
+                                  payload WARN matched payload WARN matched payload WARN matched payload WARN matche    
+                                  d payload 終                                                                          
+                                                                                                                        
+                                                                                                                        
+Esc back · ↑/↓ PgUp/PgDn · f Follow · / Find · n/N match · w Wrap · T Timestamps · s Stream · g Top / G Tail            
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+
+=== empty ===
+ SL  Service Lasso  operator/v2 default · paused · read 0s · actor:? · inbox:?                                          
+L3 · Stack > echo-service > Logs > Logs viewer                                                                          
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
+│ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │    
+│ unknown                                                                                      version unavailable │    
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘    
+0 rows · paused · stream combined · 0 matches · / matched                                                               
+No logs yet. Esc returns to service controls.                                                                           
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+Esc back · ↑/↓ PgUp/PgDn · f Follow · / Find · n/N match · w Wrap · T Timestamps · s Stream · g Top / G Tail            
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+
+=== denied ===
+ SL  Service Lasso  operator/v2 default · ✕ offline · retry 1s · actor:? · inbox:?                                      
+L3 · Stack > echo-service > Logs > Logs viewer                                                                          
+Logs unavailable · current read authorization required                                                                  
+Read failed · Log access denied.                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+Esc back · ↑/↓ PgUp/PgDn · f Follow · / Find · n/N match · w Wrap · T Timestamps · s Stream · g Top / G Tail            
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             

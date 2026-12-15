@@ -2093,32 +2093,48 @@ def main():
             wait(lambda: reads('logs', required=True) > before)
             wait(lambda: logs_token in ANSI.sub('', decoded[offset:]).replace('\r', ''), 10)
             checks.append({'journey': 'logs', 'realRowRendered': True})
-            stage = 'logs follow'
+            stage = 'logs default follow'
             before = reads('logs', required=True)
             offset = len(decoded)
-            key(b'w')
-            wait(lambda: 'following' in ANSI.sub('', decoded[offset:]).replace('\r', ''))
+            wait(lambda: 'follow 1s' in text())
             wait(lambda: reads('logs', required=True) > before, 8)
             wait(lambda: 'logs-follow-line' in ANSI.sub('', decoded[offset:]).replace('\r', ''), 6)
-            checks.append({'journey': 'logs', 'followRead': True, 'followRowRendered': True})
-            stage = 'logs follow stop'
-            key(b'w')
-            pump(.6)
-            # Phase 1c keeps visible Logs observations live after tail-follow
-            # stops. The switch owns tail movement, not all background reads.
-            stopped = redraw_with('w Follow', 'Selected log')
-            selected = re.findall(r'Selected log · (\d+) of', stopped)
+            checks.append({'journey': 'logs', 'defaultFollow': True,
+                           'followRead': True, 'followRowRendered': True})
+            stage = 'logs focused viewer'
+            key(b'\r')
+            wait(lambda: 'L3 · Stack > ' + selected_service + ' > Logs > Logs viewer' in text())
+            key(b'f')
+            stopped = redraw_with('paused')
+            selected = re.findall(r'(?m)^ *[>]+ +([^\n]+)', stopped)
             if not selected:
-                raise RuntimeError('stopped follow did not expose selected log row')
+                raise RuntimeError('paused viewer did not expose selected log row')
             stable_row = selected[-1]
             stable_reads = reads('logs', required=True)
-            wait(lambda: reads('logs', required=True) > stable_reads, 6)
-            refreshed = redraw_with('w Follow', 'Selected log')
-            selected = re.findall(r'Selected log · (\d+) of', refreshed)
-            if not selected or selected[-1] != stable_row or ' · following' in refreshed:
-                raise RuntimeError('visible log observation resumed tail movement after w stopped it')
-            checks.append({'journey': 'logs', 'followStopped': True,
-                           'visibleObservationContinued': True, 'selectedRowRetained': True})
+            pump(1.5)
+            paused = redraw_with('paused')
+            selected = re.findall(r'(?m)^ *[>]+ +([^\n]+)', paused)
+            if not selected or selected[-1] != stable_row or reads('logs', required=True) != stable_reads:
+                raise RuntimeError('paused focused viewer changed its selected row or issued a read')
+            key(b'w')
+            key(b'T')
+            stage = 'logs local highlighted search'
+            key(b'/')
+            key(logs_token.encode('utf-8'))
+            key(b'\r')
+            redraw_with(re.compile(r'\b[1-9]\d* match(?:es)? · / ' + re.escape(logs_token)),
+                        re.compile(r'(?m)^> .*' + re.escape(logs_token + ' initial observation')))
+            if reads('logs', required=True) != stable_reads:
+                raise RuntimeError('local viewer search dispatched a runtime read')
+            key(b'n')
+            key(b'N')
+            copy_offset = len(decoded)
+            key(b'y')
+            wait(lambda: '\x1b]52;c;' in decoded[copy_offset:], 8)
+            checks.append({'journey': 'logs', 'focusedViewer': True, 'localMatches': True,
+                           'osc52Emitted': True, 'followStopped': True, 'selectedRowRetained': True})
+            key(b'\x1b')
+            wait(lambda: 'L2 · Stack > ' + selected_service + ' > Logs' in text())
             stage = 'logs search'
             before = reads('logs', required=True)
             offset = len(decoded)

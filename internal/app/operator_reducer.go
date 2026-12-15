@@ -82,6 +82,22 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	if loaded, ok := message.(operatorLoaded); ok && !m.hiddenFollowResult(loaded.Ticket) {
 		updated.observedForeground(loaded, updated.observationTime())
+		if loaded.Err == nil && loaded.Cursor == nil && updated.current(loaded.Ticket) {
+			command = tea.Batch(command, updated.initializeLogFollow())
+		}
+	}
+	switch read := message.(type) {
+	case operatorLoaded:
+		if updated.current(read.Ticket) && read.Err == nil {
+			updated.refreshLogMatches()
+		}
+	case operatorObserved:
+		if updated.current(read.Ticket) && read.Loaded.Err == nil {
+			updated.refreshLogMatches()
+			if !updated.observationPaged() {
+				command = tea.Batch(command, updated.initializeLogFollow())
+			}
+		}
 	}
 	if refresh := updated.observeSettlementStack(updated.observationTime()); refresh != nil {
 		command = tea.Batch(command, refresh)
@@ -100,7 +116,7 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if updated.reloadShortcutOrigin != nil {
 			command = updated.restoreReloadShortcut()
 		}
-		if origin := m.navigationTaskOrigin; origin != nil && origin.Journey == updated.journey && origin.Service == updated.service {
+		if origin := m.navigationTaskOrigin; !m.logViewer.Active && origin != nil && origin.Journey == updated.journey && origin.Service == updated.service {
 			updated.row, updated.scroll, updated.detailTab, updated.configTab = origin.Row, origin.Scroll, origin.DetailTab, origin.ConfigTab
 		}
 		updated.navigationTaskOrigin = nil
@@ -202,6 +218,15 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: message, Err: receivedErr})
 	}
 	switch msg := message.(type) {
+	case operatorLogCopyResult:
+		if m.current(msg.Ticket) {
+			m.logsNotice = "Clipboard request sent (OSC 52)"
+			if msg.Err != nil {
+				m.logsNotice = "Clipboard request failed"
+				m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: msg.Err})
+			}
+		}
+		return m, nil
 	case operatorWorkspaceTick:
 		if !m.workspaceTicketCurrent(msg.Ticket, m.navigationLevel() == 2 && m.journey != "detail") || m.workspaceService() != msg.Service {
 			return m, nil

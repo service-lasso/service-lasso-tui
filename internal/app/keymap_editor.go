@@ -8,6 +8,8 @@ func (m operatorModel) editorControls() []operatorBinding {
 	var result []operatorBinding
 	add := func(label string, keys ...string) { result = append(result, operatorBinding{keys, label}) }
 	switch {
+	case m.logViewer.Active:
+		return nil
 	case m.logSearchDraft != nil:
 		add("Search cursor", "home", "end", "delete")
 	case m.registerForm != nil:

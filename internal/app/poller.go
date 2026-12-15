@@ -24,7 +24,10 @@ func observationCadence(journey string, service bool) time.Duration {
 	if journey == "overview" {
 		return 5 * time.Second
 	}
-	if service || journey == "logs" {
+	if journey == "logs" {
+		return time.Second
+	}
+	if service {
 		return 2 * time.Second
 	}
 	return 15 * time.Second

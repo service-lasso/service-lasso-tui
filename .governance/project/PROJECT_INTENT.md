@@ -44,6 +44,8 @@ contracts (SPEC-268).
 
 TUI #266 centralizes scoped keyboard dispatch and accessible key hints under SPEC-266 KEY-1..3, preserving guarded operation owners.
 
+Phase 2c #272 makes admitted service logs a bounded live viewport with focused
+search and explicit continuity limits under Core's operator/v2 read contract.
 TUI #270 adds the responsive Stack workspace and admitted service Overview
 panels under SPEC-270 VIEW-1..4, preserving scoped navigation and Core custody.
 TUI #269 makes service and runtime actions reachable through scoped shortcuts

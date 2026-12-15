@@ -59,6 +59,9 @@ func (m operatorModel) runOwnedKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if msg.Type == tea.KeyEsc {
 		m.declineFleetRestart()
 	}
+	if m.logViewer.Active {
+		return m, m.logViewerKey(msg)
+	}
 	if msg.Type == tea.KeyEsc && m.navigationEscapeOwnedTask() {
 		return m, nil
 	}

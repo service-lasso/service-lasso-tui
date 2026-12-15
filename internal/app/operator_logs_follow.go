@@ -9,7 +9,7 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-const operatorLogsFollowInterval = 2 * time.Second
+const operatorLogsFollowInterval = time.Second
 const operatorLogsRestartNotice = "Log output changed; restarted from the newest page."
 
 // operatorFollowTick is an owned timer ticket. A stale sequence cannot start a
@@ -17,6 +17,9 @@ const operatorLogsRestartNotice = "Log output changed; restarted from the newest
 type operatorFollowTick struct{ Epoch, Sequence uint64 }
 
 func (m *operatorModel) stopLogFollow() {
+	if m.journey != "logs" {
+		m.logViewer.FollowSet = false
+	}
 	m.logsNotice = ""
 	if !m.followLogs {
 		return
@@ -59,11 +62,11 @@ func (m *operatorModel) toggleLogFollow() tea.Cmd {
 // Core returns log rows oldest-first, including the newest window on page one.
 // Keeping the last row selected shows the newest rows without reordering data.
 func (m *operatorModel) scrollLogsToNewest() {
-	if m.journey != "logs" || len(m.logs.Rows) == 0 {
+	if m.journey != "logs" || len(m.logViewerRows()) == 0 {
 		m.row, m.scroll = 0, 0
 		return
 	}
-	m.row = len(m.logs.Rows) - 1
+	m.row = len(m.logViewerRows()) - 1
 	visible := m.height - 12
 	if visible < 1 {
 		visible = 1
@@ -93,11 +96,11 @@ func (m *operatorModel) acceptFollowTickAt(msg operatorFollowTick, now time.Time
 		return *m, nil
 	}
 	p := m.observations[m.observationScope()]
-	if m.loading || m.observationOverlay() || m.navigationTask() || m.navigationTaskOpen || p.Failures > 0 && now.Before(p.Due) {
+	if m.loading || m.logFollowHidden() || p.Failures > 0 && now.Before(p.Due) {
 		return *m, m.nextLogFollowTickAt(now)
 	}
 	next := m.nextLogFollowTickAt(now)
-	command := m.load(nil)
+	command := m.loadRead(nil, true)
 	if command != nil && m.loading {
 		ticket := m.ticket()
 		m.followReadTicket = &ticket
@@ -130,5 +133,5 @@ func (m *operatorModel) restartLogsFromNewest(cursor *string) tea.Cmd {
 }
 
 func (m operatorModel) hiddenFollowResult(ticket operatorTicket) bool {
-	return m.followReadTicket != nil && *m.followReadTicket == ticket && (m.observationOverlay() || m.navigationTask() || m.navigationTaskOpen)
+	return m.followReadTicket != nil && *m.followReadTicket == ticket && (!m.followLogs || m.logFollowHidden())
 }

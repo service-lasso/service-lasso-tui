@@ -291,6 +291,9 @@ func (m operatorModel) operatorStackView() string {
 	dockHeight := 0
 	if m.stackLogsDock && !m.stackZoom {
 		dockHeight = 3
+		if wide {
+			dockHeight = 5
+		}
 	}
 	gap := 1
 	if !wide || m.height < 24 {

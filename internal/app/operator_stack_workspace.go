@@ -35,7 +35,12 @@ func (m operatorModel) stackDockRows(width, height int) []string {
 	if m.stackPane == 2 {
 		title += " · focused"
 	}
-	return overviewPanel(title, m.workspaceLogRows(), width, max(2, height))
+	rows := m.workspaceLogRows()
+	capacity := max(1, height-2)
+	if len(rows) > capacity {
+		rows = rows[len(rows)-capacity:]
+	}
+	return overviewPanel(title, rows, width, max(3, height))
 }
 func (m operatorModel) stackPaneLabel() string {
 	names := []string{"Services", "Inspector", "Logs"}

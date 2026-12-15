@@ -58,3 +58,5 @@ Core-owned preview, confirmation, execution and durable readback.
 TUI #274 adds scoped Stack fleet signals, update metadata, favorites and live
 visible Inbox observation under SPEC-274, explicitly withholding unreported
 listening sockets, provider health, recovery state and endpoint URLs.
+
+TUI #296 restores the recent Stack Logs dock latest-line witness and wide capacity under SPEC-270 DOCK-296.

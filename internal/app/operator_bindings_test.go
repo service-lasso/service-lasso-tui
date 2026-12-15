@@ -723,6 +723,12 @@ func TestScopedBindings259PeerBracketsAndSingletonBar(t *testing.T) {
 			t.Fatal("declared peer bracket did not stay at L1")
 		}
 		m.navigationParent = &operatorNavigationFrame{Journey: m.journey}
+		if m.journey == "secrets_broker" {
+			if !strings.Contains(m.navigationFooter(), "←/→") || len(m.navigationSections()) != 5 {
+				t.Fatal("broker sections missing")
+			}
+			continue
+		}
 		if strings.Contains(m.navigationFooter(), "[/]") || strings.Contains(m.navigationTabs(), "o ") || strings.Contains(m.navigationFooter(), "←/→") {
 			t.Fatal("singleton item advertises nonexistent sections or peers")
 		}

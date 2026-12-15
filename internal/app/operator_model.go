@@ -127,6 +127,8 @@ type operatorModel struct {
 	pendingNavigation                         *operatorPendingNavigation
 	discardQuitReview                         bool
 	navigationTasksRetired                    bool
+	brokerSection                             int
+	brokerOffset                              int
 	navigationItemID                          string
 	navigationInspectionAction                string
 	navigationInspection                      string

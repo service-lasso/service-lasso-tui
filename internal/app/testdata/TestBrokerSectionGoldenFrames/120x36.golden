@@ -1,0 +1,1295 @@
+=== admitted / Inventory ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+[i Inventory]  p Providers  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Inventory ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: complete. Expires: 2099-12-07T00:00:00.000Z                                                                 │
+│Reference state is not provider health or mapping status.                                                             │
+│alpha/TOKEN [present]                                                                                                 │
+│  Provider: local · Namespace: alpha                                                                                  │
+│  Consuming services: demo-api, demo-web                                                                              │
+│beta/TOKEN [missing]                                                                                                  │
+│  Provider: local · Namespace: beta                                                                                   │
+│  Consuming services: none                                                                                            │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== admitted / Providers ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  [p Providers]  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Providers ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: complete. Expires: 2099-12-07T00:00:00.000Z                                                                 │
+│Providers observed in admitted inventory (not a provider catalogue):                                                  │
+│Provider: local                                                                                                       │
+│  Observed namespaces: alpha, beta                                                                                    │
+│Health, lifecycle, priority and last checked: not reported by Core.                                                   │
+│Provider test, refresh and reconnect: unavailable; guarded v2 flow not advertised.                                    │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== admitted / Topology ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  [t Topology]  r Review  f RAM files                                                           
+╭ Secrets Broker · Topology ───────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: complete. Expires: 2099-12-07T00:00:00.000Z                                                                 │
+│Observed provider > namespace > reference > consuming service:                                                        │
+│local                                                                                                                 │
+│  alpha                                                                                                               │
+│    alpha/TOKEN [present]                                                                                             │
+│      demo-api                                                                                                        │
+│      demo-web                                                                                                        │
+│  beta                                                                                                                │
+│    beta/TOKEN [missing]                                                                                              │
+│      Consuming services: none in this reference row                                                                  │
+│Secret-like variable mapping hints: not reported by Core.                                                             │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== admitted / Review ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  [r Review]  f RAM files                                                           
+╭ Secrets Broker · Review ─────────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: complete. Expires: 2099-12-07T00:00:00.000Z                                                                 │
+│Mapping review: not reported by Core.                                                                                 │
+│Unmapped secret-like variables and mapping status are unavailable.                                                    │
+│No zero-findings or resolved-mapping claim can be made from reference state.                                          │
+│Upstream projection: Core #2162.                                                                                      │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== admitted / RAM files ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  r Review  [f RAM files]                                                           
+╭ Secrets Broker · RAM files ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: complete. Expires: 2099-12-07T00:00:00.000Z                                                                 │
+│RAM/WebDAV file metadata: not reported by Core.                                                                       │
+│File names, sizes, grants and download counts are unavailable.                                                        │
+│Upstream projection: Core #2162.                                                                                      │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== empty / Inventory ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+[i Inventory]  p Providers  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Inventory ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: complete; no rows. Expires: 2099-12-07T00:00:00.000Z                                                        │
+│Reference state is not provider health or mapping status.                                                             │
+│No references in the admitted inventory.                                                                              │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== empty / Providers ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  [p Providers]  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Providers ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: complete; no rows. Expires: 2099-12-07T00:00:00.000Z                                                        │
+│Providers observed in admitted inventory (not a provider catalogue):                                                  │
+│No provider membership observed in the admitted inventory.                                                            │
+│Health, lifecycle, priority and last checked: not reported by Core.                                                   │
+│Provider test, refresh and reconnect: unavailable; guarded v2 flow not advertised.                                    │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== empty / Topology ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  [t Topology]  r Review  f RAM files                                                           
+╭ Secrets Broker · Topology ───────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: complete; no rows. Expires: 2099-12-07T00:00:00.000Z                                                        │
+│Observed provider > namespace > reference > consuming service:                                                        │
+│No relationships observed in the admitted inventory.                                                                  │
+│Secret-like variable mapping hints: not reported by Core.                                                             │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== empty / Review ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  [r Review]  f RAM files                                                           
+╭ Secrets Broker · Review ─────────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: complete; no rows. Expires: 2099-12-07T00:00:00.000Z                                                        │
+│Mapping review: not reported by Core.                                                                                 │
+│Unmapped secret-like variables and mapping status are unavailable.                                                    │
+│No zero-findings or resolved-mapping claim can be made from reference state.                                          │
+│Upstream projection: Core #2162.                                                                                      │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== empty / RAM files ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  r Review  [f RAM files]                                                           
+╭ Secrets Broker · RAM files ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: complete; no rows. Expires: 2099-12-07T00:00:00.000Z                                                        │
+│RAM/WebDAV file metadata: not reported by Core.                                                                       │
+│File names, sizes, grants and download counts are unavailable.                                                        │
+│Upstream projection: Core #2162.                                                                                      │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== loading / Inventory ===
+ SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+[i Inventory]  p Providers  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Inventory ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Loading Secrets Broker metadata...                                                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== loading / Providers ===
+ SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  [p Providers]  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Providers ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Loading Secrets Broker metadata...                                                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== loading / Topology ===
+ SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  [t Topology]  r Review  f RAM files                                                           
+╭ Secrets Broker · Topology ───────────────────────────────────────────────────────────────────────────────────────────╮
+│Loading Secrets Broker metadata...                                                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== loading / Review ===
+ SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  [r Review]  f RAM files                                                           
+╭ Secrets Broker · Review ─────────────────────────────────────────────────────────────────────────────────────────────╮
+│Loading Secrets Broker metadata...                                                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== loading / RAM files ===
+ SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  r Review  [f RAM files]                                                           
+╭ Secrets Broker · RAM files ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Loading Secrets Broker metadata...                                                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== denied / Inventory ===
+ SL  Service Lasso  operator/v2 default · ✕ offline · actor:? · inbox:? visible unread                                  
+L2 · Admin > Secrets Broker                                                                                             
+[i Inventory]  p Providers  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Inventory ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Secrets Broker access denied.                                                                                         │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== denied / Providers ===
+ SL  Service Lasso  operator/v2 default · ✕ offline · actor:? · inbox:? visible unread                                  
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  [p Providers]  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Providers ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Secrets Broker access denied.                                                                                         │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== denied / Topology ===
+ SL  Service Lasso  operator/v2 default · ✕ offline · actor:? · inbox:? visible unread                                  
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  [t Topology]  r Review  f RAM files                                                           
+╭ Secrets Broker · Topology ───────────────────────────────────────────────────────────────────────────────────────────╮
+│Secrets Broker access denied.                                                                                         │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== denied / Review ===
+ SL  Service Lasso  operator/v2 default · ✕ offline · actor:? · inbox:? visible unread                                  
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  [r Review]  f RAM files                                                           
+╭ Secrets Broker · Review ─────────────────────────────────────────────────────────────────────────────────────────────╮
+│Secrets Broker access denied.                                                                                         │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== denied / RAM files ===
+ SL  Service Lasso  operator/v2 default · ✕ offline · actor:? · inbox:? visible unread                                  
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  r Review  [f RAM files]                                                           
+╭ Secrets Broker · RAM files ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Secrets Broker access denied.                                                                                         │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== unavailable / Inventory ===
+ SL  Service Lasso  operator/v2 default · ✕ offline · actor:? · inbox:? visible unread                                  
+L2 · Admin > Secrets Broker                                                                                             
+[i Inventory]  p Providers  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Inventory ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: incomplete or retained; membership shown is observed only                                            │
+│Core Secrets Broker source unavailable. Press F5/Ctrl+R to retry.                                                     │
+│Snapshot: stale; retained rows need refresh. Expires: 2099-12-07T00:00:00.000Z                                        │
+│Reference state is not provider health or mapping status.                                                             │
+│alpha/TOKEN [present]                                                                                                 │
+│  Provider: local · Namespace: alpha                                                                                  │
+│  Consuming services: demo-api, demo-web                                                                              │
+│beta/TOKEN [missing]                                                                                                  │
+│  Provider: local · Namespace: beta                                                                                   │
+│  Consuming services: none                                                                                            │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== unavailable / Providers ===
+ SL  Service Lasso  operator/v2 default · ✕ offline · actor:? · inbox:? visible unread                                  
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  [p Providers]  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Providers ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: incomplete or retained; membership shown is observed only                                            │
+│Core Secrets Broker source unavailable. Press F5/Ctrl+R to retry.                                                     │
+│Snapshot: stale; retained rows need refresh. Expires: 2099-12-07T00:00:00.000Z                                        │
+│Providers observed in admitted inventory (not a provider catalogue):                                                  │
+│Provider: local                                                                                                       │
+│  Observed namespaces: alpha, beta                                                                                    │
+│Health, lifecycle, priority and last checked: not reported by Core.                                                   │
+│Provider test, refresh and reconnect: unavailable; guarded v2 flow not advertised.                                    │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== unavailable / Topology ===
+ SL  Service Lasso  operator/v2 default · ✕ offline · actor:? · inbox:? visible unread                                  
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  [t Topology]  r Review  f RAM files                                                           
+╭ Secrets Broker · Topology ───────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: incomplete or retained; membership shown is observed only                                            │
+│Core Secrets Broker source unavailable. Press F5/Ctrl+R to retry.                                                     │
+│Snapshot: stale; retained rows need refresh. Expires: 2099-12-07T00:00:00.000Z                                        │
+│Observed provider > namespace > reference > consuming service:                                                        │
+│local                                                                                                                 │
+│  alpha                                                                                                               │
+│    alpha/TOKEN [present]                                                                                             │
+│      demo-api                                                                                                        │
+│      demo-web                                                                                                        │
+│  beta                                                                                                                │
+│    beta/TOKEN [missing]                                                                                              │
+│      Consuming services: none in this reference row                                                                  │
+│Secret-like variable mapping hints: not reported by Core.                                                             │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== unavailable / Review ===
+ SL  Service Lasso  operator/v2 default · ✕ offline · actor:? · inbox:? visible unread                                  
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  [r Review]  f RAM files                                                           
+╭ Secrets Broker · Review ─────────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: incomplete or retained; membership shown is observed only                                            │
+│Core Secrets Broker source unavailable. Press F5/Ctrl+R to retry.                                                     │
+│Snapshot: stale; retained rows need refresh. Expires: 2099-12-07T00:00:00.000Z                                        │
+│Mapping review: not reported by Core.                                                                                 │
+│Unmapped secret-like variables and mapping status are unavailable.                                                    │
+│No zero-findings or resolved-mapping claim can be made from reference state.                                          │
+│Upstream projection: Core #2162.                                                                                      │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== unavailable / RAM files ===
+ SL  Service Lasso  operator/v2 default · ✕ offline · actor:? · inbox:? visible unread                                  
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  r Review  [f RAM files]                                                           
+╭ Secrets Broker · RAM files ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: incomplete or retained; membership shown is observed only                                            │
+│Core Secrets Broker source unavailable. Press F5/Ctrl+R to retry.                                                     │
+│Snapshot: stale; retained rows need refresh. Expires: 2099-12-07T00:00:00.000Z                                        │
+│RAM/WebDAV file metadata: not reported by Core.                                                                       │
+│File names, sizes, grants and download counts are unavailable.                                                        │
+│Upstream projection: Core #2162.                                                                                      │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== partial / Inventory ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+[i Inventory]  p Providers  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Inventory ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: incomplete or retained; membership shown is observed only                                            │
+│Snapshot: incomplete. Expires: 2099-12-07T00:00:00.000Z                                                               │
+│Reference state is not provider health or mapping status.                                                             │
+│alpha/TOKEN [present]                                                                                                 │
+│  Provider: local · Namespace: alpha                                                                                  │
+│  Consuming services: demo-api, demo-web                                                                              │
+│beta/TOKEN [missing]                                                                                                  │
+│  Provider: local · Namespace: beta                                                                                   │
+│  Consuming services: none                                                                                            │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== partial / Providers ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  [p Providers]  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Providers ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: incomplete or retained; membership shown is observed only                                            │
+│Snapshot: incomplete. Expires: 2099-12-07T00:00:00.000Z                                                               │
+│Providers observed in admitted inventory (not a provider catalogue):                                                  │
+│Provider: local                                                                                                       │
+│  Observed namespaces: alpha, beta                                                                                    │
+│Health, lifecycle, priority and last checked: not reported by Core.                                                   │
+│Provider test, refresh and reconnect: unavailable; guarded v2 flow not advertised.                                    │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== partial / Topology ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  [t Topology]  r Review  f RAM files                                                           
+╭ Secrets Broker · Topology ───────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: incomplete or retained; membership shown is observed only                                            │
+│Snapshot: incomplete. Expires: 2099-12-07T00:00:00.000Z                                                               │
+│Observed provider > namespace > reference > consuming service:                                                        │
+│local                                                                                                                 │
+│  alpha                                                                                                               │
+│    alpha/TOKEN [present]                                                                                             │
+│      demo-api                                                                                                        │
+│      demo-web                                                                                                        │
+│  beta                                                                                                                │
+│    beta/TOKEN [missing]                                                                                              │
+│      Consuming services: none in this reference row                                                                  │
+│Secret-like variable mapping hints: not reported by Core.                                                             │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== partial / Review ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  [r Review]  f RAM files                                                           
+╭ Secrets Broker · Review ─────────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: incomplete or retained; membership shown is observed only                                            │
+│Snapshot: incomplete. Expires: 2099-12-07T00:00:00.000Z                                                               │
+│Mapping review: not reported by Core.                                                                                 │
+│Unmapped secret-like variables and mapping status are unavailable.                                                    │
+│No zero-findings or resolved-mapping claim can be made from reference state.                                          │
+│Upstream projection: Core #2162.                                                                                      │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== partial / RAM files ===
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  r Review  [f RAM files]                                                           
+╭ Secrets Broker · RAM files ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: incomplete or retained; membership shown is observed only                                            │
+│Snapshot: incomplete. Expires: 2099-12-07T00:00:00.000Z                                                               │
+│RAM/WebDAV file metadata: not reported by Core.                                                                       │
+│File names, sizes, grants and download counts are unavailable.                                                        │
+│Upstream projection: Core #2162.                                                                                      │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== expired / Inventory ===
+ SL  Service Lasso  operator/v2 default · ◌ stale · age unavailable · actor:? · inbox:? visible unread                  
+L2 · Admin > Secrets Broker                                                                                             
+[i Inventory]  p Providers  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Inventory ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: stale; retained rows need refresh. Expires: 2000-12-07T00:00:00.000Z                                        │
+│Reference state is not provider health or mapping status.                                                             │
+│alpha/TOKEN [present]                                                                                                 │
+│  Provider: local · Namespace: alpha                                                                                  │
+│  Consuming services: demo-api, demo-web                                                                              │
+│beta/TOKEN [missing]                                                                                                  │
+│  Provider: local · Namespace: beta                                                                                   │
+│  Consuming services: none                                                                                            │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== expired / Providers ===
+ SL  Service Lasso  operator/v2 default · ◌ stale · age unavailable · actor:? · inbox:? visible unread                  
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  [p Providers]  t Topology  r Review  f RAM files                                                           
+╭ Secrets Broker · Providers ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: stale; retained rows need refresh. Expires: 2000-12-07T00:00:00.000Z                                        │
+│Providers observed in admitted inventory (not a provider catalogue):                                                  │
+│Provider: local                                                                                                       │
+│  Observed namespaces: alpha, beta                                                                                    │
+│Health, lifecycle, priority and last checked: not reported by Core.                                                   │
+│Provider test, refresh and reconnect: unavailable; guarded v2 flow not advertised.                                    │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== expired / Topology ===
+ SL  Service Lasso  operator/v2 default · ◌ stale · age unavailable · actor:? · inbox:? visible unread                  
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  [t Topology]  r Review  f RAM files                                                           
+╭ Secrets Broker · Topology ───────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: stale; retained rows need refresh. Expires: 2000-12-07T00:00:00.000Z                                        │
+│Observed provider > namespace > reference > consuming service:                                                        │
+│local                                                                                                                 │
+│  alpha                                                                                                               │
+│    alpha/TOKEN [present]                                                                                             │
+│      demo-api                                                                                                        │
+│      demo-web                                                                                                        │
+│  beta                                                                                                                │
+│    beta/TOKEN [missing]                                                                                              │
+│      Consuming services: none in this reference row                                                                  │
+│Secret-like variable mapping hints: not reported by Core.                                                             │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== expired / Review ===
+ SL  Service Lasso  operator/v2 default · ◌ stale · age unavailable · actor:? · inbox:? visible unread                  
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  [r Review]  f RAM files                                                           
+╭ Secrets Broker · Review ─────────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: stale; retained rows need refresh. Expires: 2000-12-07T00:00:00.000Z                                        │
+│Mapping review: not reported by Core.                                                                                 │
+│Unmapped secret-like variables and mapping status are unavailable.                                                    │
+│No zero-findings or resolved-mapping claim can be made from reference state.                                          │
+│Upstream projection: Core #2162.                                                                                      │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+=== expired / RAM files ===
+ SL  Service Lasso  operator/v2 default · ◌ stale · age unavailable · actor:? · inbox:? visible unread                  
+L2 · Admin > Secrets Broker                                                                                             
+i Inventory  p Providers  t Topology  r Review  [f RAM files]                                                           
+╭ Secrets Broker · RAM files ──────────────────────────────────────────────────────────────────────────────────────────╮
+│Inventory scope: complete admitted snapshot                                                                           │
+│Snapshot: stale; retained rows need refresh. Expires: 2000-12-07T00:00:00.000Z                                        │
+│RAM/WebDAV file metadata: not reported by Core.                                                                       │
+│File names, sizes, grants and download counts are unavailable.                                                        │
+│Upstream projection: Core #2162.                                                                                      │
+│Read-only metadata · reveal and KV writes remain browser-only.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                                                        
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             

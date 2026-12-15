@@ -418,6 +418,9 @@ func (m operatorModel) View() string {
 	if m.pinnedRelease != nil {
 		return m.pinnedReleaseView()
 	}
+	if m.brokerInspecting() {
+		return m.brokerView()
+	}
 	if m.journey == "graph" && m.navigationLevel() == 1 && m.operation == nil && m.pageSelectionCurrent() && !m.observationDisplayBlocked() && !m.loading && m.errorText == "" && m.warning == "" && !m.useListFilterView() {
 		return m.operatorGraphTreeView()
 	}

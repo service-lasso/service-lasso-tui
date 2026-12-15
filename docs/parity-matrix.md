@@ -187,3 +187,23 @@ Current operator/v2 endpoint DTOs contain no admitted public URL, so `y` copy
 is withheld rather than manufacturing an address. Core follow-up:
 [service-lasso#2157](https://github.com/service-lasso/service-lasso/issues/2157).
 These are contract gaps, not completed web parity or policy-only exclusions.
+
+## Phase 3d Secrets Broker (#275)
+
+The existing Admin Secrets Broker peer retains all six L1 roots and its stable
+route. Enter opens five read-only L2 sections (Inventory, Providers, Topology,
+Review, RAM files); arrows and i/p/t/r/f stay within that level, and Escape
+restores L1 selection. Inventory/provider namespace membership/topology use only
+closed admitted reference metadata. Partial/retained scope is explicit; observed
+provider membership is not a complete provider catalogue or provider health.
+
+Provider health/lifecycle/priority/last-check, mapping review and RAM/WebDAV
+metadata are **not reported by Core**, tracked by
+[Core #2162](https://github.com/service-lasso/service-lasso/issues/2162).
+Provider operations remain unavailable without advertised guarded v2 contracts.
+[Core #2163](https://github.com/service-lasso/service-lasso/issues/2163) tracks
+legitimate managed source identifiers making the real inventory unavailable.
+Reveal and KV writes remain web-only by policy. No values, hashes, prefixes,
+clipboard or substitute legacy routes are admitted. Synthetic two-size frames
+prove rendering and scope behavior; native receipts separately establish actual
+Core outcomes and do not close upstream parity gaps.

@@ -12,6 +12,9 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 	if m.palette != nil || m.helpOpen || m.discardQuitReview {
 		return nil
 	}
+	if command := m.brokerCommand(k); command != nil {
+		return command
+	}
 	if k == "/" && m.listFilterEligible() {
 		return (*operatorModel).beginListFilter
 	}
@@ -291,6 +294,12 @@ func (m *operatorModel) openFleetShortcut(action string) tea.Cmd {
 func (m *operatorModel) openNavigationItem() tea.Cmd {
 	level := m.navigationLevel()
 	if level == 1 {
+		if m.brokerOpenAvailable() {
+			m.navigationEnter()
+			m.navigationItem = "Secrets Broker metadata"
+			m.brokerSection, m.brokerOffset = 0, 0
+			return nil
+		}
 		if m.journey == "graph" {
 			return m.openGraphService()
 		}

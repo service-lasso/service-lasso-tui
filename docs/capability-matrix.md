@@ -102,3 +102,14 @@ separate from actual socket/proxy health. REC, Broker health/lockouts, Core lane
 log volume and public endpoint URLs are not reported by Core; no endpoint copy
 binding is admitted. Core #2157 owns the missing closed projections. Local
 source/golden, isolated-runtime, native capture and hosted evidence are distinct.
+
+Secrets Broker #275 (SPEC-275): Admin retains its existing peer and six roots.
+L2 Inventory, Providers, Topology, Review and RAM files use scoped arrows/letters;
+Escape restores the originating row. Reference/provider/namespace/consuming
+service metadata is read-only and page-bound. Provider names/namespaces are
+observed membership, never inferred lifecycle/health or a complete catalogue.
+Core #2162 owns missing provider, mapping/review and RAM/WebDAV projections and
+guarded provider flows; these render not reported/unavailable. Core #2163 owns
+normal managed source-ID rejection. Reveal/KV writes remain browser-only; no
+clipboard or unadvertised mutation exists. Two-size closed fixtures and native
+actual HTTP captures are separate evidence classes.

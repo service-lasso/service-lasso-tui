@@ -3,7 +3,7 @@
 Active; issue #275, parent #263. Extends SPEC-192 BRK-1..2 and SPEC-256.
 
 - **BRK-275-1:** Preserve all six L1 roots and the existing Admin Secrets Broker
-  peer/route. L1 Inventory uses one stable admitted row per reference. Enter
+  peer/route. L1 Inventory retains its existing stable reference expansion identities. Enter
   opens L2 Inventory, Providers, Topology, Review and RAM files sections; arrows
   and local i/p/t/r/f switch sections without changing levels. Escape restores
   the originating L1 row. Empty admitted inventory still permits inspection.

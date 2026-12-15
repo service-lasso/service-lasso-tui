@@ -168,6 +168,9 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			}
 			add("Esc back", "esc")
 		}
+		if m.brokerInspecting() {
+			add("↑/↓ scroll", "up", "down", "j", "k", "home", "end", "pgup", "pgdown")
+		}
 		if level == 1 || m.navigationItem == "" {
 			add("↑/↓ rows", "up", "down", "j", "k", "home", "end", "pgup", "pgdown")
 		}
@@ -283,6 +286,12 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 // use the same admission predicate as beginEdit, rather than promising a task
 // for an unavailable or read-only selected action.
 func (m operatorModel) localEnterAvailable() bool {
+	if m.brokerInspecting() {
+		return false
+	}
+	if m.brokerOpenAvailable() {
+		return true
+	}
 	if m.navigationLevel() < 3 && !m.filteredRowAvailable() {
 		return false
 	}

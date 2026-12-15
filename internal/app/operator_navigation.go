@@ -54,6 +54,9 @@ func (m operatorModel) navigationLevel() int {
 	return 1
 }
 func (m operatorModel) navigationSections() []operatorSection {
+	if m.brokerInspecting() {
+		return operatorBrokerSections
+	}
 	if m.service != "" {
 		return operatorServiceSections
 	}
@@ -253,6 +256,9 @@ func (m operatorModel) navigationTabs() string {
 const operatorGlobalFooter = "? Help · :/Ctrl+K Palette · q Quit · Ctrl+C"
 
 func (m operatorModel) navigationSectionCurrent(s operatorSection) bool {
+	if m.brokerInspecting() {
+		return s.Key == operatorBrokerSections[m.brokerSectionIndex()].Key
+	}
 	if s.Journey != m.journey {
 		return false
 	}

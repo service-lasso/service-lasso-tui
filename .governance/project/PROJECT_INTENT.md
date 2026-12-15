@@ -63,3 +63,7 @@ visible Inbox observation under SPEC-274, explicitly withholding unreported
 listening sockets, provider health, recovery state and endpoint URLs.
 
 TUI #296 restores the recent Stack Logs dock latest-line witness and wide capacity under SPEC-270 DOCK-296.
+
+TUI #275 extends the existing Admin Secrets Broker peer with read-only Inventory,
+Providers, Topology, Review and RAM-file metadata sections under SPEC-275,
+preserving six roots and explicit unavailable Core projections.

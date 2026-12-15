@@ -571,3 +571,20 @@ func TestObservationConfigBackupsUsesOwnSectionAndRead(t *testing.T) {
 		t.Fatal("backups missing own live receipt")
 	}
 }
+
+func TestObservationLogsRetainsStableSelectedRowWhenWindowMoves(t *testing.T) {
+	m := logsFollowTestModel()
+	m.row = 1
+	m.logs.Rows = []api.OperatorLogRow{{RowID: "old"}, {RowID: "selected"}, {RowID: "other"}}
+	m.acceptPageSelection(m.ticket())
+	now := time.Now()
+	scope := m.observationScope()
+	p := observationPoll{}
+	serial, _ := p.begin(now, 2*time.Second, true, false)
+	m.setObservation(scope, p)
+	page := api.OperatorPage[api.OperatorLogRow]{SnapshotID: "new", SourceRevision: "revision", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorLogRow{{RowID: "selected"}, {RowID: "other"}, {RowID: "new"}}}
+	m.acceptObservation(operatorObserved{Scope: scope, Ticket: m.ticket(), Serial: serial, Loaded: operatorLoaded{Ticket: m.ticket(), Data: page}}, now)
+	if m.row != 0 || m.logs.Rows[m.row].RowID != "selected" || m.followLogs {
+		t.Fatal("ordinary observation moved selection to a different log or resumed follow")
+	}
+}

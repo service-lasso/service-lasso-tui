@@ -184,6 +184,10 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 		return nil
 	}
 	err := msg.Loaded.Err
+	selectedLog := ""
+	if m.journey == "logs" && m.row >= 0 && m.row < len(m.logs.Rows) {
+		selectedLog = m.logs.Rows[m.row].RowID
+	}
 	selected := ""
 	if m.journey == "overview" {
 		rows := m.overviewServices()
@@ -206,6 +210,14 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 	p.Displayed = now
 	m.setObservation(msg.Scope, p)
 	m.acceptPageSelection(msg.Ticket)
+	if selectedLog != "" {
+		for i, row := range m.logs.Rows {
+			if row.RowID == selectedLog {
+				m.row = i
+				break
+			}
+		}
+	}
 	m.errorText = ""
 	if m.journey == "overview" {
 		m.overviewObservedAt = now

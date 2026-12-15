@@ -11,9 +11,9 @@ mutation admission or Core contracts.
   entrypoints are configuration intent, never evidence that the proxy is up.
   Broker reference inventory is not provider readiness or lockout evidence.
   Core uptime uses stack-runtime; generation lane and log volume are not reported.
-- SIGNAL-2. An independent bounded read polls visible Inbox under current actor/
+- SIGNAL-2. An independent bounded read polls visible unread Inbox under current actor/
   connection context, without changing Activity pages, filters or cursors. Only a
-  complete untruncated unexpired read supplies an exact visible unread count.
+  complete untruncated unexpired unread-filter read supplies an exact visible unread count.
   Partial reads say partial; denial or context change clears prior counts. Reads
   bracket the same Core context and use monotonic serial plus connection epoch.
   The header displays current scoped Inbox observations in every view.

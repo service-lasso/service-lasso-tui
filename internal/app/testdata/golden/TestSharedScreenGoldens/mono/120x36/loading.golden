@@ -3,10 +3,10 @@
   L1 · Stack                                                                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                [/] [Services]  Graph  
    updated 0s ago · Loading… incomplete observation; n next                                                             
-  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME        
-  ▌0/2 checked  ▌0 services   ▌Pending      ▌not reported ▌? vis unread ▌unavailable  ▌not reported ▌Pending            
-  ▌listed       ▌listed       ▌workspace    ▌listen N/R   ▌+ = partial  ▌health N/R   ▌up N/R       ▌lane/log N/R       
-   Ports · allocation unavailable · Broker locks / REC / public endpoint URLs: not reported by Core                     
+  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS   ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME      
+  ▌0/2 checked  ▌0 services   ▌Pending      ▌unavailable    ▌? vis unread ▌unavailable  ▌not reported ▌Pending          
+  ▌listed       ▌listed       ▌workspace    ▌listen N/R     ▌+ = partial  ▌health N/R   ▌process N/R  ▌lane/log N/R     
+   Ports · allocation unavailable · Proxy ready / Broker locks / REC / URLs: not reported by Core                       
    SERVICES                                           Runtime order    demo-api                        INTENT PENDING   
      NAME             STATE               RUN UPTIME UPD REC 15M CH…   HTTP check latency · last 15m                    
   ▌> demo-api         ■ Intent pending               ?   N/R ───────   ID: demo-api                           Pending   

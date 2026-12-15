@@ -3,10 +3,10 @@
   L1 · Stack                                                                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
    read age unavailable · complete observation                                                                          
-  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME        
-  ▌0/2 checked  ▌0 services   ▌Unavailable  ▌not reported ▌1 vis unread ▌read OK      ▌2 intent EP  ▌Unavailable        
-  ▌listed       ▌listed       ▌workspace    ▌listen N/R   ▌+ = partial  ▌health N/R   ▌up N/R       ▌lane/log N/R       
-   Ports · 1 allocated: 8080 · Broker locks / REC / public endpoint URLs: not reported by Core                          
+  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS   ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME      
+  ▌0/2 checked  ▌0 services   ▌Unavailable  ▌1 allocated    ▌1 vis unread ▌read OK      ▌2 intent EP  ▌Unavailable      
+  ▌listed       ▌listed       ▌workspace    ▌listen N/R     ▌+ = partial  ▌health N/R   ▌process N/R  ▌lane/log N/R     
+   Ports · 1 allocated: 8080 · Proxy ready / Broker locks / REC / URLs: not reported by Core                            
    SERVICES                                           Runtime order    demo-api                     STOPPED / UNKNOWN   
      NAME             STATE               RUN UPTIME UPD REC 15M CH…   HTTP check latency · last 15m                    
   ▌> demo-api         ■ Stopped / unknown            ?   N/R ───────   ID: demo-api                       Unavailable   
@@ -41,10 +41,10 @@
   L1 · Stack                                                                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
    read age unavailable · Loading… complete observation                                                                 
-  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME        
-  ▌0/2 checked  ▌0 services   ▌Pending      ▌not reported ▌? vis unread ▌unavailable  ▌not reported ▌Pending            
-  ▌listed       ▌listed       ▌workspace    ▌listen N/R   ▌+ = partial  ▌health N/R   ▌up N/R       ▌lane/log N/R       
-   Ports · allocation unavailable · Broker locks / REC / public endpoint URLs: not reported by Core                     
+  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS   ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME      
+  ▌0/2 checked  ▌0 services   ▌Pending      ▌unavailable    ▌? vis unread ▌unavailable  ▌not reported ▌Pending          
+  ▌listed       ▌listed       ▌workspace    ▌listen N/R     ▌+ = partial  ▌health N/R   ▌process N/R  ▌lane/log N/R     
+   Ports · allocation unavailable · Proxy ready / Broker locks / REC / URLs: not reported by Core                       
    SERVICES                                           Runtime order    demo-api                        INTENT PENDING   
      NAME             STATE               RUN UPTIME UPD REC 15M CH…   HTTP check latency · last 15m                    
   ▌> demo-api         ■ Intent pending               ?   N/R ───────   ID: demo-api                           Pending   
@@ -79,10 +79,10 @@
   L1 · Stack                                                                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
    read age unavailable · complete; no rows                                                                             
-  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME        
-  ▌0/0 checked  ▌0 services   ▌Unavailable  ▌not reported ▌0 vis unread ▌read OK      ▌2 intent EP  ▌Unavailable        
-  ▌listed       ▌listed       ▌workspace    ▌listen N/R   ▌+ = partial  ▌health N/R   ▌up N/R       ▌lane/log N/R       
-   Ports · 1 allocated: 8080 · Broker locks / REC / public endpoint URLs: not reported by Core                          
+  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS   ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME      
+  ▌0/0 checked  ▌0 services   ▌Unavailable  ▌1 allocated    ▌0 vis unread ▌read OK      ▌2 intent EP  ▌Unavailable      
+  ▌listed       ▌listed       ▌workspace    ▌listen N/R     ▌+ = partial  ▌health N/R   ▌process N/R  ▌lane/log N/R     
+   Ports · 1 allocated: 8080 · Proxy ready / Broker locks / REC / URLs: not reported by Core                            
    SERVICES                                           Runtime order    INSPECTOR                                        
      NAME             STATE               RUN UPTIME UPD REC 15M CH…   No selected service observation.                 
    No services in this observation.                                                                                     
@@ -117,10 +117,10 @@
   L1 · Stack                                                                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
    read age unavailable · complete observation                                                                          
-  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME        
-  ▌0/2 checked  ▌0 services   ▌Unavailable  ▌not reported ▌? vis unread ▌unavailable  ▌not reported ▌Unavailable        
-  ▌listed       ▌listed       ▌workspace    ▌listen N/R   ▌+ = partial  ▌health N/R   ▌up N/R       ▌lane/log N/R       
-   Ports · allocation unavailable · Broker locks / REC / public endpoint URLs: not reported by Core                     
+  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS   ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME      
+  ▌0/2 checked  ▌0 services   ▌Unavailable  ▌unavailable    ▌? vis unread ▌unavailable  ▌not reported ▌Unavailable      
+  ▌listed       ▌listed       ▌workspace    ▌listen N/R     ▌+ = partial  ▌health N/R   ▌process N/R  ▌lane/log N/R     
+   Ports · allocation unavailable · Proxy ready / Broker locks / REC / URLs: not reported by Core                       
    SERVICES                                           Runtime order    demo-api                     STOPPED / UNKNOWN   
      NAME             STATE               RUN UPTIME UPD REC 15M CH…   HTTP check latency · last 15m                    
   ▌> demo-api         ■ Stopped / unknown            ?   N/R ───────   ID: demo-api                       Unavailable   
@@ -155,10 +155,10 @@
   L1 · Stack                                                                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
    read age unavailable · incomplete observation; n next                                                                
-  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME        
-  ▌0/2 checked  ▌0 services   ▌Unavailable  ▌not reported ▌1+ vis unre… ▌read OK      ▌2+ intent EP ▌Unavailable        
-  ▌listed       ▌listed       ▌workspace    ▌listen N/R   ▌+ = partial  ▌health N/R   ▌up N/R       ▌lane/log N/R       
-   Ports · 1+ allocated: 8080 · Broker locks / REC / public endpoint URLs: not reported by Core                         
+  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS   ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME      
+  ▌0/2 checked  ▌0 services   ▌Unavailable  ▌1+ allocated   ▌1+ vis unre… ▌read OK      ▌2+ intent EP ▌Unavailable      
+  ▌listed       ▌listed       ▌workspace    ▌listen N/R     ▌+ = partial  ▌health N/R   ▌process N/R  ▌lane/log N/R     
+   Ports · 1+ allocated: 8080 · Proxy ready / Broker locks / REC / URLs: not reported by Core                           
    SERVICES                                           Runtime order    demo-api                     STOPPED / UNKNOWN   
      NAME             STATE               RUN UPTIME UPD REC 15M CH…   HTTP check latency · last 15m                    
   ▌> demo-api         ■ Stopped / unknown            ?   N/R ───────   ID: demo-api                       Unavailable   

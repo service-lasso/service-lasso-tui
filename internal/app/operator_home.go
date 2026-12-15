@@ -209,9 +209,9 @@ func (m operatorModel) operatorStackView() string {
 	if brokerTile == "read available" {
 		brokerTile = "read OK"
 	}
-	values = []string{values[0], values[1], values[2], m.fleetPortLabel(), inboxTile, brokerTile, m.fleetTraefikLabel(), values[3]}
+	values = []string{values[0], values[1], values[2], m.fleetAllocatedLabel(), inboxTile, brokerTile, m.fleetTraefikLabel(), values[3]}
 	colors = append(colors[:3], operatorMuted, operatorTeal, operatorMuted, operatorMuted, operatorTextColor)
-	details := []string{"listed", "listed", "workspace", "listen N/R", "+ = partial", "health N/R", "up N/R", "lane/log N/R"}
+	details := []string{"listed", "listed", "workspace", "listen N/R", "+ = partial", "health N/R", m.fleetTraefikProcess(), "lane/log N/R"}
 	if httpChecked != 0 {
 		details[0] = fmt.Sprintf("%d pass · %d fail", httpPassed, httpFailed)
 	}
@@ -220,6 +220,9 @@ func (m operatorModel) operatorStackView() string {
 		values = []string{values[0], values[1], values[2], values[7]}
 		colors = []lipgloss.Color{colors[0], colors[1], colors[2], colors[7]}
 		details = []string{details[0], details[1], details[2], details[7]}
+	}
+	if w < 120 && len(labels) == 8 {
+		labels[3] = "LISTEN PORTS N/R"
 	}
 	columns := 8
 	if w < 120 || len(labels) == 4 {
@@ -237,6 +240,14 @@ func (m operatorModel) operatorStackView() string {
 				tw := (inner - columns + 1) / columns
 				if col == columns-1 {
 					tw = inner - columns + 1 - (columns-1)*tw
+				}
+				if columns == 8 {
+					if col == 3 {
+						tw += 2
+					}
+					if col == 7 {
+						tw -= 2
+					}
 				}
 				text := labels[i]
 				style := operatorBaseStyle.Foreground(operatorMuted).Bold(true)
@@ -258,7 +269,7 @@ func (m operatorModel) operatorStackView() string {
 	}
 
 	if w >= 120 && m.height >= 30 {
-		lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" Ports · "+m.fleetPortDetail()+" · Broker locks / REC / public endpoint URLs: not reported by Core", inner)))
+		lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" Ports · "+m.fleetPortDetail()+" · Proxy ready / Broker locks / REC / URLs: not reported by Core", inner)))
 	}
 	incidentRows, provenance := m.stackIncidentRows(now, runtimeStatus, services)
 	if len(incidentRows) != 0 {
@@ -375,9 +386,9 @@ func (m operatorModel) operatorStackView() string {
 		if wide {
 			name, order := " SERVICES", "Runtime order "
 			if favorites := m.stackFavorites(services, current); strings.Contains(favorites, "listed:") {
-				order = favorites + " "
+				order = ansi.Truncate(favorites, max(1, leftWidth-ansi.StringWidth(name)-1), "…") + " "
 			}
-			list[0] = operatorRender(operatorBandStyle.Bold(true), padLine(name, leftWidth-len(order))) +
+			list[0] = operatorRender(operatorBandStyle.Bold(true), padLine(name, leftWidth-ansi.StringWidth(order))) +
 				operatorRender(operatorBandStyle.Foreground(operatorMuted), order)
 		}
 		for j := 0; j < visible && start+j < len(services); j++ {

@@ -4,8 +4,8 @@
  [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                
  [ / ] sub-tabs: [Services]  Graph                                              
   updated 0s ago · incomplete observation; n next                               
- ▌HEALTH            ▌ATTENTION         ▌OPERATIONS        ▌LISTEN PORTS         
- ▌0/0 checked       ▌0 services        ▌Unavailable       ▌not reported         
+ ▌HEALTH            ▌ATTENTION         ▌OPERATIONS        ▌LISTEN PORTS N/R     
+ ▌0/0 checked       ▌0 services        ▌Unavailable       ▌unavailable          
  ▌INBOX UNREAD      ▌BROKER            ▌TRAEFIK           ▌CORE UPTIME          
  ▌? vis unread      ▌unavailable       ▌not reported      ▌Unavailable          
   SERVICES · Favorites · none observed in listed services                       

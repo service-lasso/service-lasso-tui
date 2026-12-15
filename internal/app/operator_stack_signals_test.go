@@ -21,6 +21,7 @@ func signalFixture274() (operatorModel, time.Time) {
 	m.observationClock = func() time.Time { return now }
 	m.binding = selectedOperatorTestContext("a")
 	m.acceptPageSelection(m.ticket())
+	m.discovery.Capabilities = append(m.discovery.Capabilities, api.OperatorCapability{ID: "read_inbox", Availability: api.OperatorAvailability{Supported: true, Available: true}})
 	s := fleetSignalState{epoch: m.epoch, binding: m.binding, poll: observationPoll{Observed: now}, receipt: now}
 	s.inbox = api.OperatorPage[api.OperatorInboxRow]{SnapshotID: "inbox", ExpiresAt: "2099-01-01T00:00:00.000Z", Rows: []api.OperatorInboxRow{{Status: "unread", Visibility: "visible"}, {Status: "read", Visibility: "visible"}, {Status: "unread", Visibility: "hidden"}}}
 	port := 8080
@@ -33,7 +34,7 @@ func signalFixture274() (operatorModel, time.Time) {
 }
 func TestFleetSignalScopeFreshnessAndNoInventedHealth(t *testing.T) {
 	m, now := signalFixture274()
-	if m.fleetInboxLabel() != "1 visible unread" || m.fleetPortLabel() != "not reported" || m.fleetPortDetail() != "1 allocated: 8080" || m.fleetTraefikLabel() != "2 intent EP" || m.fleetBrokerLabel() != "read available" {
+	if m.fleetInboxLabel() != "1 visible unread" || m.fleetPortDetail() != "1 allocated: 8080" || m.fleetTraefikLabel() != "2 intent EP" || m.fleetBrokerLabel() != "read available" {
 		t.Fatal("lost explicit source scopes")
 	}
 	for _, change := range []string{"partial", "truncated", "expired", "denied", "actor", "connection", "old", "clock"} {
@@ -117,7 +118,6 @@ func TestFleetHeaderPollUsesSeparateVisibleRead(t *testing.T) {
 			m.service = "selected"
 			m.filters = map[string]string{"inbox": "hidden"}
 			m.inbox.Rows = []api.OperatorInboxRow{{RowID: "must-preserve"}}
-			m.discovery.Capabilities = append(m.discovery.Capabilities, api.OperatorCapability{ID: "read_inbox", Availability: api.OperatorAvailability{Supported: true, Available: true}})
 			contexts, reads := 0, 0
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Method != "GET" {
@@ -133,7 +133,7 @@ func TestFleetHeaderPollUsesSeparateVisibleRead(t *testing.T) {
 					json.NewEncoder(w).Encode(map[string]any{"contractVersion": "service-lasso-durable-reconciliation-context.v1", "context": binding})
 				case "/api/operator/v2/inbox":
 					reads++
-					if r.URL.Query().Get("serviceId") != "" || r.URL.Query().Get("filter") != "all" || r.URL.Query().Get("cursor") != "" {
+					if r.URL.Query().Get("serviceId") != "" || r.URL.Query().Get("filter") != "unread" || r.URL.Query().Get("cursor") != "" {
 						t.Error("header inherited selected Activity scope")
 					}
 					json.NewEncoder(w).Encode(api.OperatorEnvelope[api.OperatorPage[api.OperatorInboxRow]]{ContractVersion: api.OperatorContract, RequestID: "request", GeneratedAt: "2026-12-15T10:00:00.000Z", Data: api.OperatorPage[api.OperatorInboxRow]{SnapshotID: "header", SourceRevision: "source", Rows: []api.OperatorInboxRow{}, ExpiresAt: "2099-01-01T00:00:00.000Z"}})
@@ -231,5 +231,37 @@ func TestStackParityNeverAdmitsSyntheticEndpointCopy(t *testing.T) {
 	}
 	if stackUpdateLabel(api.OperatorService{UpdateStatus: "update_available"}) != "yes" {
 		t.Fatal("positive update observation lost")
+	}
+}
+
+func TestFleetInboxRevocationSuppressesWhileOverlayPausesReads(t *testing.T) {
+	m, _ := signalFixture274()
+	m.helpOpen = true
+	for i := range m.discovery.Capabilities {
+		if m.discovery.Capabilities[i].ID == "read_inbox" {
+			m.discovery.Capabilities[i].Availability.Available = false
+		}
+	}
+	if m.fleetInboxLabel() != "? visible unread" {
+		t.Fatal("revoked discovery retained inbox count under overlay")
+	}
+}
+func TestStackFavoriteStripFitsLongMultipleFavorites(t *testing.T) {
+	for _, width := range []int{80, 120, 140, 160} {
+		m, _ := signalFixture274()
+		m.width, m.height = width, 36
+		for i := 0; i < 20; i++ {
+			s := operatorJourneyService(fmt.Sprintf("favorite-with-a-long-identity-%02d", i))
+			m.services.Rows = append(m.services.Rows, s)
+		}
+		for _, s := range m.services.Rows {
+			fav := true
+			m.acceptMetadata(operatorMetaObservation{Key: operatorMetaKey{Connection: m.epoch, Binding: m.binding, Service: s.ServiceID, Generation: s.Generation}, Value: api.OperatorMeta{ServiceID: s.ServiceID, Favorite: &fav, Availability: api.OperatorAvailability{Supported: true, Available: true}}})
+		}
+		view := ansi.Strip(m.View())
+		assertScreenBounds(t, view, width, 36)
+		if !strings.Contains(view, "Favorites") || !strings.Contains(view, "ID: demo-api") {
+			t.Fatal("favorite strip displaced title or inspector")
+		}
 	}
 }

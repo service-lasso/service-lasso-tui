@@ -72,7 +72,7 @@ func (m *operatorModel) observeFleetSignals(now time.Time, stack bool) tea.Cmd {
 			result.state.routes, result.state.routesErr = client.OperatorRoutes(ctx, nil)
 			result.state.broker, result.state.brokerErr = client.OperatorSecretsBroker(ctx, nil)
 		} else {
-			result.state.inbox, result.state.err = client.OperatorInbox(ctx, "", "all", nil)
+			result.state.inbox, result.state.err = client.OperatorInbox(ctx, "", "unread", nil)
 		}
 		result.err = operatorSameContext(ctx, client, state.binding)
 		return result
@@ -114,6 +114,10 @@ func (m operatorModel) fleetSignalCurrent(s fleetSignalState) bool {
 }
 func (m operatorModel) fleetInboxLabel() string {
 	s := m.headerInbox
+	allowed, _ := operatorReadAdmission(m.discovery, "inbox")
+	if !allowed {
+		return "? visible unread"
+	}
 	if !m.fleetSignalCurrent(s) || s.err != nil || s.inbox.SnapshotID == "" || operatorSnapshotExpired(s.inbox.ExpiresAt, m.observationTime()) {
 		return "? visible unread"
 	}
@@ -129,12 +133,39 @@ func (m operatorModel) fleetInboxLabel() string {
 	}
 	return fmt.Sprintf("%d%s visible unread", n, partial)
 }
-func (m operatorModel) fleetPortLabel() string {
+
+func (m operatorModel) fleetAllocatedLabel() string {
 	s := m.fleetSignals
 	if !m.fleetSignalCurrent(s) || s.networkErr != nil || s.network.SnapshotID == "" || operatorSnapshotExpired(s.network.ExpiresAt, m.observationTime()) {
-		return "not reported"
+		return "unavailable"
 	}
-	return "not reported" // Allocation is not a listen observation.
+	ports := map[int]bool{}
+	for _, r := range s.network.Rows {
+		if r.Allocated && r.Port != nil {
+			ports[*r.Port] = true
+		}
+	}
+	partial := ""
+	if s.network.NextCursor != nil || s.network.Truncated {
+		partial = "+"
+	}
+	return fmt.Sprintf("%d%s allocated", len(ports), partial)
+}
+func (m operatorModel) fleetTraefikProcess() string {
+	if !m.pageSelectionCurrent() || m.services.Stale || operatorSnapshotExpired(m.services.Expiry, m.observationTime()) {
+		return "process N/R"
+	}
+	for _, s := range m.services.Rows {
+		if s.ServiceID == "@traefik" {
+			switch s.Running {
+			case "yes":
+				return "process up"
+			case "no":
+				return "process down"
+			}
+		}
+	}
+	return "process N/R"
 }
 func (m operatorModel) fleetPortDetail() string {
 	s := m.fleetSignals

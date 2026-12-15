@@ -50,7 +50,7 @@ func (m operatorModel) serviceHeader(width int) []string {
 
 func (m operatorModel) serviceSectionRows(width int) []string {
 	var rows []string
-	for group, keys := range [][]string{{"o", "a", "l", "c", "s", "u", "t", "R", "d"}, {"B", "D", "v", "p", "I", "H", "m"}} {
+	for group, keys := range [][]string{{"o", "a", "l", "c", "b", "s", "u", "t", "r"}, {"d", "e", "v", "h", "i", "m"}} {
 		line := ""
 		if group == 1 {
 			line = "more:"

@@ -7,7 +7,6 @@ import (
  "net/http/httptest"
  "testing"
 
- tea "github.com/charmbracelet/bubbletea"
  "github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
@@ -20,8 +19,8 @@ func TestOperatorPlanlessQueueRowDraftsProjectionCASReview(t *testing.T){
  model:=operatorModel{epoch:1,service:"root",journey:"queue",binding:binding,discovery:&discovery,queue:operatorPageState[api.OperatorQueueRow]{Revision:"revision",Expiry:"2099-10-08T00:00:00.000Z",Rows:rows}}
  model.acceptPageSelection(model.ticket());model.beginEdit()
  if model.draft.Action!="queue_acknowledge"||model.draft.Text!="acknowledge"||model.draft.Expected!="revision"||model.draft.QueueRow==nil||model.draft.QueueRow.RowID!="open-row"{t.Fatal("planless open queue row did not draft an acknowledgement")}
- model.editKey(tea.KeyMsg{Type:tea.KeyRunes,Runes:[]rune("q"),Alt:true})
- if model.draft.Action!="queue_defer"||model.draft.Text!=""{t.Fatal("alt+q did not switch to a defer draft")}
+ model.draft=operatorDraft{};model.activityShortcutAction="queue_defer";model.beginActivityShortcut()
+ if model.draft.Action!="queue_defer"||model.draft.Text!=""{t.Fatal("Activity defer selection did not create a defer draft")}
  model.draft=operatorDraft{};model.row=1;model.beginEdit()
  if model.draft.Action!=""{t.Fatal("acknowledged queue row opened a write draft")}
 }

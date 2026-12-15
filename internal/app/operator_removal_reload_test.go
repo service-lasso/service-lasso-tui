@@ -61,7 +61,7 @@ func TestHelpShowsServiceRemovalAndReloadBindings(t *testing.T) {
 		t.Fatal("L1 help advertises service task shortcuts")
 	}
 	m.journey, m.service = "detail", "demo-api"
-	if !strings.Contains(m.View(), "Reload service") || !strings.Contains(m.View(), "Remove service") || !strings.Contains(m.View(), "exact Core typed phrase required") || !strings.Contains(m.View(), "sections") || !strings.Contains(m.navigationTabs(), "a Actions") || !strings.Contains(m.navigationTabs(), "d Remove") {
+	if !strings.Contains(m.View(), "Reload service") || !strings.Contains(m.View(), "Remove service") || !strings.Contains(m.View(), "exact Core typed phrase required") || !strings.Contains(m.View(), "sections") || !strings.Contains(m.navigationTabs(), "a Actions") || !strings.Contains(m.navigationTabs(), "d Dependencies") {
 		t.Fatal("service actions/removal sections are unreachable")
 	}
 }

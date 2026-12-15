@@ -72,8 +72,8 @@ func TestQueueTimestampTransportNULKeepsQuoteAndSingleReviewedDispatch(t *testin
 			}
 			m := operatorModel{ctx: context.Background(), client: client, epoch: 1, journey: "queue", service: "root", focus: 1, binding: binding, discovery: &discovery, width: 120, height: 32, queue: operatorPageState[api.OperatorQueueRow]{Revision: "revision", Expiry: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorQueueRow{row}}}
 			m.acceptPageSelection(m.ticket())
-			m.beginEdit()
-			m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("q"), Alt: true})
+			m.activityShortcutAction = "queue_defer"
+			m.beginActivityShortcut()
 			parts := strings.Split(timestamp, ":")
 			m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: append([]rune{0}, []rune(parts[0])...)})
 			for _, part := range parts[1:] {

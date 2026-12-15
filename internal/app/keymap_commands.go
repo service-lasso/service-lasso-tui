@@ -13,7 +13,17 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 		return nil
 	}
 	if m.navigationLevel() == 3 {
+		if k == "enter" && m.fleetRestartReady() {
+			return (*operatorModel).advanceFleetRestart
+		}
+		if k == "B" && m.journey == "config" && m.configTab == 1 && m.configHistory.Diff != nil {
+			return func(m *operatorModel) tea.Cmd {
+				cmd, _ := m.configHistoryKeyScoped(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("r")})
+				return cmd
+			}
+		}
 		if k == "esc" {
+
 			if m.reloadShortcutPending || m.reloadShortcutOrigin != nil && m.navigationRetainedStatus() {
 				return (*operatorModel).restoreReloadShortcut
 			}
@@ -36,6 +46,9 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 				m.navigationTaskOpen = false
 				return m.selectInstance()
 			}
+		}
+		if m.navigationRetainedStatus() && k == "r" {
+			return (*operatorModel).refreshScopedRead
 		}
 		if !m.navigationRetainedStatus() {
 			return nil
@@ -78,28 +91,24 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 				return m.navigationGo(sections[(index+len(sections)+direction)%len(sections)].Journey, true)
 			}
 		}
-		if k == "A" || k == "Z" {
-			action := api.OperatorStartAll
-			if k == "Z" {
-				action = api.OperatorStopAll
-			}
+		if action := fleetShortcutForKey(k); action != "" {
 			return func(m *operatorModel) tea.Cmd { return m.openFleetShortcut(action) }
 		}
 		if k == "alt+c" {
 			return (*operatorModel).cycleConfiguredProfile
 		}
 	}
+	if action := serviceActionForKey(k); action != "" && (m.journey == "overview" && m.navigationLevel() == 1 || m.service != "" && m.navigationLevel() == 2) {
+		return func(m *operatorModel) tea.Cmd { return m.openServiceShortcut(action) }
+	}
+	if k == "*" {
+		return (*operatorModel).toggleFavorite
+	}
+	if action := activityActionForKey(m.journey, k); action != "" && m.service == "" && m.navigationLevel() < 3 {
+		return func(m *operatorModel) tea.Cmd { return m.openActivityShortcut(action) }
+	}
 	if m.navigationLevel() == 2 {
-		if k == "L" {
-			return func(m *operatorModel) tea.Cmd {
-				origin := operatorNavigationFrame{m.journey, m.service, m.row, m.scroll, m.detailTab, m.configTab}
-				cmd := m.openServiceAction("lifecycle")
-				m.reloadShortcutOrigin = &origin
-				m.reloadShortcutPending = true
-				m.pendingLifecycleAction = "service_reload"
-				return cmd
-			}
-		}
+
 		if k == "esc" {
 			if m.reloadShortcutOrigin != nil {
 				return (*operatorModel).restoreReloadShortcut
@@ -137,9 +146,13 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 			}
 		}
 	}
-	if m.journey == "config" && (k == "h" || m.configTab == 1 && (k == "r" || k == "enter" || k == "n")) {
+	if m.journey == "config" && (m.configTab == 1 && (k == "B" || k == "enter" || k == "n")) {
 		return func(m *operatorModel) tea.Cmd {
-			msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
+			ownerKey := k
+			if k == "B" {
+				ownerKey = "r"
+			}
+			msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(ownerKey)}
 			if k == "enter" {
 				msg = tea.KeyMsg{Type: tea.KeyEnter}
 			}
@@ -152,8 +165,6 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 		return func(m *operatorModel) tea.Cmd { m.moveNavigationRow(k); return nil }
 	case "enter":
 		return (*operatorModel).openNavigationItem
-	case "r":
-		return (*operatorModel).refreshScopedRead
 	case " ":
 		return func(m *operatorModel) tea.Cmd { m.overviewPaused = !m.overviewPaused; return nil }
 	case "F":
@@ -184,8 +195,17 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 			m.logSearchDraft = &operatorDraft{Selector: "Search logs", Text: m.logSearch, Cursor: len(m.logSearch)}
 			return nil
 		}
-	case "C", "c":
+	case "C":
 		return func(m *operatorModel) tea.Cmd {
+			if m.navigationLevel() == 1 && m.journey == "overview" && m.canReviewCancellation() {
+				id := m.operation.Operation.OperationID
+				command := m.openStackService("lifecycle")
+				if m.service != "" {
+					m.cancelShortcutID = id
+					m.navigationItem = "Cancel running operation"
+				}
+				return command
+			}
 			if m.canReviewCancellation() {
 				m.cancelReviewID = m.operation.Operation.OperationID
 			}
@@ -201,6 +221,7 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 	return func(*operatorModel) tea.Cmd { return nil }
 }
 func (m *operatorModel) closeRetainedTask() tea.Cmd {
+	m.declineFleetRestart()
 	if m.reloadShortcutOrigin != nil {
 		return m.restoreReloadShortcut()
 	}
@@ -215,12 +236,24 @@ func (m *operatorModel) closeRetainedTask() tea.Cmd {
 	return nil
 }
 func (m *operatorModel) openFleetShortcut(action string) tea.Cmd {
+	if m.fleetRestartStartDispatched() {
+		return nil
+	}
+	m.declineFleetRestart()
+	if action == "restart_all" {
+		m.fleetRestart = &operatorFleetRestart{Epoch: m.epoch, Binding: m.binding}
+		action = api.OperatorStopAll
+	}
+
 	for index, binding := range m.fleetBindings() {
 		if binding.ActionID == action {
 			m.navigationEnter()
 			m.row, m.scroll = index, index
 			m.navigationItemID = m.navigationSelectedIdentity()
 			m.navigationItem = fleetActionLabel(action, false)
+			if m.fleetRestart != nil {
+				m.navigationItem = "Restart all · Stop all"
+			}
 			m.fleetShortcutAction = action
 			return nil
 		}
@@ -272,6 +305,18 @@ func (m *operatorModel) openNavigationItem() tea.Cmd {
 			return m.previewDraft()
 		}
 		return nil
+	}
+	if m.cancelShortcutID != "" {
+		if m.canReviewCancellation() && m.operation.Operation.OperationID == m.cancelShortcutID {
+			m.cancelReviewID = m.cancelShortcutID
+		}
+		return nil
+	}
+	if m.serviceShortcutAction != "" {
+		return m.beginServiceShortcut()
+	}
+	if m.activityShortcutAction != "" {
+		return m.beginActivityShortcut()
 	}
 	if m.journey == "detail" && m.detailTab == 3 {
 		return m.beginTerminalView()

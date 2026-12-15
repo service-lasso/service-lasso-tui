@@ -56,6 +56,9 @@ func (m operatorModel) runOwnedKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		command := m.handleTerminalKey(msg)
 		return m, command
 	}
+	if msg.Type == tea.KeyEsc {
+		m.declineFleetRestart()
+	}
 	if msg.Type == tea.KeyEsc && m.navigationEscapeOwnedTask() {
 		return m, nil
 	}

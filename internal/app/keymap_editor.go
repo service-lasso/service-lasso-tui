@@ -112,13 +112,6 @@ func (m operatorModel) editorControls() []operatorBinding {
 		if d.Action == "service_meta_patch" {
 			add("Edit service position", "alt+l")
 		}
-		if d.InboxRow != nil {
-			add("Toggle notice visibility", "alt+v")
-		}
-		if d.QueueRow != nil {
-			add("Acknowledge queue item", "alt+a")
-			add("Defer queue item", "alt+q")
-		}
 		if d.Action == "config_patch" {
 			add("Select field", "alt+f")
 			add("Select collection", "alt+k")

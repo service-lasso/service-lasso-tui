@@ -59,3 +59,7 @@ Parent tracker: #159.
   THM-1, ROW-1, PROOF-1. Depends on Phase 0; coordinates footer contract with #266.
 
 - #266 (parent #263 Phase 1a) — active: typed scoped binding registry and dispatch, generated footer/help/palette hints; SPEC-266 KEY-1..3.
+
+- #269 (parent #263 Phase 2a) — active: SPEC-269 KEYS-1..5, PROOF-269;
+  section remap, guarded service/runtime shortcuts, Activity and favorite CAS,
+  metadata-only keys notice and native source evidence.

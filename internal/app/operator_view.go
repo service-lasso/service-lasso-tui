@@ -196,6 +196,14 @@ func (m operatorModel) rowLines() []string {
 				rows = append(rows, "Check new releases")
 			}
 		}
+		if m.actionsReadWarning != "" {
+			rows = append(rows, "Declared actions unavailable · "+m.actionsReadWarning)
+		}
+		if m.actions != nil {
+			for _, action := range m.actions.Actions {
+				rows = append(rows, "Declared · "+action.ActionID+" · "+operatorReason(action.Availability))
+			}
+		}
 	case "metadata":
 		if m.meta != nil {
 			favorite := "unknown"
@@ -385,6 +393,9 @@ func (m operatorModel) View() string {
 	if m.terminal != nil {
 		return m.terminalView()
 	}
+	if m.usesActionModal() {
+		return m.actionModalView()
+	}
 	if m.navigationInspection != "" {
 		width := m.width
 		if width < 1 {
@@ -423,7 +434,9 @@ func (m operatorModel) View() string {
 	custodyLine := -1
 	errorLine := -1
 	warningLine := -1
+	refreshWarningLine := -1
 	operationLine := -1
+	operationStatusLine := -1
 	retainedLine := -1
 	lines := []string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb() + "  " + m.filter()}
 	focus := ""
@@ -495,11 +508,7 @@ func (m operatorModel) View() string {
 		lines = append(lines, status)
 	}
 	if m.journey == "config" && m.navigationLevel() == 2 {
-		tabs := "Config tabs: [Form] History (h)"
-		if m.configTab == 1 {
-			tabs = "Config tabs: Form [History] (h)"
-		}
-		lines = append(lines, tabs)
+
 	}
 	if m.errorText != "" {
 		errorLine = len(lines)
@@ -510,9 +519,7 @@ func (m operatorModel) View() string {
 		lines = append(lines, "Retained warning: "+m.warning)
 	}
 	if m.terminalRefreshWarning != "" {
-		if warningLine < 0 {
-			warningLine = len(lines)
-		}
+		refreshWarningLine = len(lines)
 		lines = append(lines, "Original service refresh failed: "+m.terminalRefreshWarning+"; use read refresh to retry.")
 	}
 	if m.custodyWarning != "" {
@@ -531,7 +538,8 @@ func (m operatorModel) View() string {
 		if width >= 80 {
 			width -= 4
 		}
-		if (op.Scope == api.OperatorRuntimeScope || op.ActionID == api.OperatorDoctor) && ansi.StringWidth(id+" "+status) > width {
+		if ansi.StringWidth(id+" "+status) > width {
+			operationStatusLine = len(lines) + 1
 			lines = append(lines, id, "  "+status)
 		} else {
 			lines = append(lines, id+" "+status)
@@ -698,7 +706,7 @@ func (m operatorModel) View() string {
 	} else {
 		lines = append(lines, m.shellFooterLines()...)
 	}
-	pinned := []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 2, len(lines) - 1}
+	pinned := []int{custodyLine, editorLine, warningLine, refreshWarningLine, errorLine, retainedLine, operationLine, operationStatusLine, 0, 1, 2, len(lines) - 2, len(lines) - 1}
 	for i := tabLine; i < tabEnd && i >= 0; i++ {
 		pinned = append(pinned, i)
 	}

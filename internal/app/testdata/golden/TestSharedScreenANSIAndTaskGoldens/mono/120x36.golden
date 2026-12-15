@@ -1,5 +1,5 @@
 === overview ===
-   SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
   L1 · Stack                                                                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
    OBSERVED · read age unavailable · manual refresh · incomplete observation; n next                                    
@@ -37,7 +37,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === fleet ===
- SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                             
+ SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                           
 L1 · Fleet                                                                                                              
 1 Stack  [2 Fleet]  3 Activity  4 Catalog  5 Admin  6 Instances                                                         
 Runtime · Core-owned availability · available                                                                           
@@ -75,7 +75,7 @@ Runtime · Core-owned availability · available
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === security ===
-   SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
   L1 · Admin > Security                                                                                                 
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
@@ -113,7 +113,7 @@ Runtime · Core-owned availability · available
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === routes ===
-   SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
   L1 · Admin > Routes                                                                                                   
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register                      
@@ -151,7 +151,7 @@ Runtime · Core-owned availability · available
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === config ===
-   SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
   L2 · Stack > demo-api > Config                                                                                        
   o Overview  a Actions  l Logs  [c Config]  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
@@ -189,7 +189,7 @@ Runtime · Core-owned availability · available
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === inbox ===
-   SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
   L1 · Activity > Inbox  all                                                                                            
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] [Inbox]  Queue  Audit  
 ╭ Inbox ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -227,7 +227,7 @@ Runtime · Core-owned availability · available
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === lifecycle ===
-   SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
   L2 · Stack > demo-api > Lifecycle                                                                                     
   o Overview  [a Actions]  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
@@ -265,7 +265,7 @@ Runtime · Core-owned availability · available
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === setup ===
-   SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
   L2 · Stack > demo-api > Setup                                                                                         
   o Overview  a Actions  l Logs  c Config  [s Setup]  u Updates  t Terminal  R Recovery  d Remove                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
@@ -303,7 +303,7 @@ Runtime · Core-owned availability · available
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === declared_actions ===
-   SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
   L2 · Stack > demo-api > Actions                                                                                       
   o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
   more:  B Dependencies  [D Declared actions]  v Variables  p Endpoints  I History  H Health  m Metadata                
@@ -341,7 +341,7 @@ Runtime · Core-owned availability · available
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === removal ===
-   SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
   L2 · Stack > demo-api > Removal                                                                                       
   o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  [d Remove]                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
@@ -379,7 +379,7 @@ Runtime · Core-owned availability · available
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === logs ===
-   SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
   L2 · Stack > echo-service > Logs                                                                                      
   o Overview  a Actions  [l Logs]  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
@@ -417,7 +417,7 @@ Runtime · Core-owned availability · available
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === config-edit ===
-   SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
   L3 · Stack > demo-api > Config > Configuration editor                                                                 
 ╭ Config ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Config  ·  Editor                                                                                                   │
@@ -455,7 +455,7 @@ Runtime · Core-owned availability · available
   Ctrl+C Quit                                                                                                           
 
 === guarded-confirmation ===
-   SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
   L3 · Stack > demo-api > Lifecycle > Task                                                                              
 ╭ Lifecycle ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Lifecycle  ·  Editor                                                                                                │
@@ -515,7 +515,7 @@ Views and loaded services · read navigation
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === terminal-read-only ===
- SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                             
+ SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                           
 L3 · Stack > demo-api > Overview > Task · Terminal                                                                      
  Read-only · Esc Back · Ctrl+] Detach                                                                                   
                                                                                                                         

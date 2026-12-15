@@ -251,6 +251,7 @@ def main():
 
     raw = bytearray()
     screen_tail = None
+    screen_frame = None
     decoded = ''
     decoder = codecs.getincrementaldecoder('utf-8')('replace')
     checks = []
@@ -318,29 +319,35 @@ def main():
 
     def lifecycle(action):
         nonlocal stage
-        stage = 'lifecycle ' + action
+        stage = 'lifecycle ' + action + ': return from result'
         key(b'x')
         available_label = {'service_start': 'Start', 'service_stop': 'Stop', 'service_restart': 'Restart', 'service_reload': 'Reload'}[action] + ' available'
+        stage = 'lifecycle ' + action + ': Actions readiness'
         journey('lifecycle', 'lifecycle-availability', available_label)
         capability_index(action)
         executions_before = execute_count()
         offset = len(decoded)
         action_key = {'service_start': b'S', 'service_stop': b'X', 'service_restart': b'R', 'service_reload': b'L'}[action]
+        stage = 'lifecycle ' + action + ': first preview'
         key(action_key)
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
         availability_before = reads('lifecycle-availability')
+        stage = 'lifecycle ' + action + ': decline availability read'
         key(b'\x1b')
         wait(lambda: reads('lifecycle-availability') > availability_before)
+        stage = 'lifecycle ' + action + ': declined Actions frame'
         redraw_with('L2 · Stack > ' + selected_service + ' > Actions', available_label)
         if execute_count() != executions_before:
             raise RuntimeError(action + ' executed a declined preview')
         offset = len(decoded)
+        stage = 'lifecycle ' + action + ': second preview'
         key(action_key)
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
         phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', ANSI.sub('', decoded[offset:]).replace('\r', ''))[-1].strip()
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')
+        stage = 'lifecycle ' + action + ': composed durable readback'
         wait(lambda: action + ' succeeded/' in terminal_frame(), 45)
         if execute_count() != executions_before + 1:
             raise RuntimeError(action + ' was not submitted exactly once')
@@ -2124,6 +2131,10 @@ def main():
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
         if args.mode != 'admin':
+            # Include the actual composed screen, not only incremental header
+            # updates, so a failed action witness identifies its visible owner.
+            screen_frame = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
+                                  terminal_frame().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))
             # Terminal mode keeps the redacted tail too; the raw capture stays private.
             screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
                                  text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
@@ -2168,7 +2179,8 @@ def main():
     result = {'mode': args.mode, 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
               'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
               'failureStage': stage if failure is not None else None,
-              'screenTail': screen_tail if failure is not None else None}
+              'screenTail': screen_tail if failure is not None else None,
+              'screenFrame': screen_frame if failure is not None else None}
     if args.mode == 'admin':
         result['transport'] = 'ConPTY' if conpty is not None else 'POSIX PTY'
     if args.mode == 'terminal' and failure is not None:

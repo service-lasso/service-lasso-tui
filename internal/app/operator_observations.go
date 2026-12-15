@@ -1,7 +1,7 @@
 package app
 
 import (
-	"errors"
+	"context"
 	"fmt"
 	"time"
 
@@ -10,7 +10,11 @@ import (
 )
 
 func (m operatorModel) observationScope() observationScope {
-	return observationScope{m.pageSelection(), m.journey}
+	section := 0
+	if m.journey == "config" {
+		section = m.configTab
+	}
+	return observationScope{Selection: m.pageSelection(), Journey: m.journey, Section: section}
 }
 func (m operatorModel) observationInterval() time.Duration {
 	return observationCadence(m.journey, m.service != "" && operatorJourneyNeedsService(m.journey))
@@ -18,11 +22,13 @@ func (m operatorModel) observationInterval() time.Duration {
 func (m *operatorModel) setObservation(scope observationScope, p observationPoll) {
 	next := make(map[observationScope]observationPoll, len(m.observations)+1)
 	for k, v := range m.observations {
-		if k.Selection.Epoch == m.epoch && k.Selection.Binding == m.binding {
+		if k.Selection.Epoch == m.epoch && k.Selection.Binding == m.binding && (v.InFlight || m.keepObservation(k)) {
 			next[k] = v
 		}
 	}
-	next[scope] = p
+	if p.InFlight || m.keepObservation(scope) {
+		next[scope] = p
+	}
 	m.observations = next
 }
 func (m *operatorModel) nextObservationTick() tea.Cmd {
@@ -39,6 +45,8 @@ func (m *operatorModel) nextObservationTick() tea.Cmd {
 // page is kept separately, so no cursor or row crosses snapshot identities.
 func (m operatorModel) observationPaged() bool {
 	switch m.journey {
+	case "config":
+		return m.configTab == 1 && m.configHistory.Pages > 1
 	case "overview":
 		return len(m.services.seenCursors) > 0
 	case "graph":
@@ -95,50 +103,53 @@ func (m operatorModel) observationEligible() bool {
 	if m.journey == "logs" && m.followLogsCurrent() {
 		return false
 	}
+	if m.journey == "config" && m.configTab == 1 {
+		return m.binding.Valid() && api.OperatorServiceID(m.service)
+	}
 	allowed, _ := operatorReadAdmission(m.discovery, m.journey)
 	return allowed
 }
 func (m *operatorModel) observeVisible(now time.Time) tea.Cmd {
-	if !m.observationEligible() {
+	active := 0
+	for _, p := range m.observations {
+		if p.InFlight {
+			active++
+		}
+	}
+	if active >= 16 || !m.observationEligible() {
 		return nil
 	}
 	scope := m.observationScope()
 	p := m.observations[scope]
-	serial, ok := p.begin(now, m.observationInterval(), true, false)
+	_, ok := p.begin(now, m.observationInterval(), true, false)
 	if !ok {
 		return nil
 	}
+	m.observationSequence++
+	serial := m.observationSequence
+	p.Serial = serial
 	// load owns a foreground request, so create its command on an isolated value.
 	// Do not cancel a foreground owner or expose its loading flag to keyboard code.
+	m.observationGate(scope)
 	reader := *m
 	reader.cancel = nil
 	reader.observations = nil
 	reader.request--
-	command := reader.load(nil)
+	command := reader.loadRead(nil, true)
 	if command == nil {
 		return nil
 	}
 	ticket := m.ticket()
-	binding, client, ctx := m.binding, m.client, m.ctx
 	m.setObservation(scope, p)
+	if m.observationCancels == nil {
+		m.observationCancels = map[observationScope]context.CancelFunc{}
+	}
+	m.observationCancels[scope] = reader.cancel
 	return func() tea.Msg {
-		result := operatorObserved{Scope: scope, Ticket: ticket, Serial: serial}
-		before, err := client.OperatorContext(ctx)
-		if err != nil || before != binding {
-			result.Loaded = operatorLoaded{Ticket: ticket, Err: errors.Join(&api.OperatorError{Stage: "context"}, err)}
-			return result
-		}
-		result.Loaded = command().(operatorLoaded)
-		if result.Loaded.Err == nil {
-			after, err := client.OperatorContext(ctx)
-			if err != nil || after != binding {
-				result.Loaded.Err = errors.Join(&api.OperatorError{Stage: "context"}, err)
-			}
-		}
-		return result
+		return operatorObserved{Scope: scope, Ticket: ticket, Serial: serial, Loaded: command().(operatorLoaded)}
 	}
 }
-func (m *operatorModel) acceptObservation(msg operatorObserved, now time.Time) tea.Cmd {
+func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.Time) tea.Cmd {
 	if msg.Settlement {
 		return m.acceptSettlementStack(msg, now)
 	}
@@ -148,7 +159,7 @@ func (m *operatorModel) acceptObservation(msg operatorObserved, now time.Time) t
 	}
 	// A read may finish after navigation or a foreground refresh. Release its slot
 	// but never publish bytes into a different selection or active editor.
-	if !m.current(msg.Ticket) || m.loading || m.navigationTask() || m.terminal != nil {
+	if !m.current(msg.Ticket) || msg.Scope != m.observationScope() || m.loading || m.navigationTask() || m.terminal != nil {
 		p.InFlight = false
 		p.Due = now
 		m.setObservation(msg.Scope, p)
@@ -160,7 +171,7 @@ func (m *operatorModel) acceptObservation(msg operatorObserved, now time.Time) t
 			validator := *m
 			validator.metadata = nil
 			validator.metadataCurrent = nil
-			err = validator.applyLoaded(msg.Loaded)
+			err = validator.applyObservationLoaded(msg.Loaded)
 		}
 		p.finish(msg.Serial, now, m.observationInterval(), err == nil)
 		m.setObservation(msg.Scope, p)
@@ -181,7 +192,7 @@ func (m *operatorModel) acceptObservation(msg operatorObserved, now time.Time) t
 		}
 	}
 	if err == nil {
-		err = m.applyLoaded(msg.Loaded)
+		err = m.applyObservationLoaded(msg.Loaded)
 	}
 	p.finish(msg.Serial, now, m.observationInterval(), err == nil)
 	m.setObservation(msg.Scope, p)
@@ -236,7 +247,7 @@ func (m operatorModel) observationStatus(now time.Time) string {
 	if m.discovery == nil || m.loading {
 		return "connecting"
 	}
-	if m.pageSelectionCurrent() {
+	if m.pageSelectionCurrent() && !(m.journey == "config" && m.configTab == 1) {
 		return fmt.Sprintf("● live %ds", int(m.observationInterval()/time.Second))
 	}
 	return "connecting"
@@ -266,11 +277,13 @@ func (m *operatorModel) observedForeground(msg operatorLoaded, now time.Time) {
 func (m *operatorModel) setObservationPreview(scope observationScope, loaded operatorLoaded) {
 	previews := make(map[observationScope]operatorLoaded, len(m.observationPreviews)+1)
 	for k, v := range m.observationPreviews {
-		if k.Selection.Epoch == m.epoch && k.Selection.Binding == m.binding {
+		if k.Selection.Epoch == m.epoch && k.Selection.Binding == m.binding && m.keepObservation(k) {
 			previews[k] = v
 		}
 	}
-	previews[scope] = loaded
+	if m.keepObservation(scope) {
+		previews[scope] = loaded
+	}
 	m.observationPreviews = previews
 }
 
@@ -295,12 +308,17 @@ func (m *operatorModel) observeSettlementStack(now time.Time) tea.Cmd {
 		return nil
 	}
 	scope := reader.observationScope()
+	m.observationGate(scope)
+	reader.observationGates = m.observationGates
 	p := m.observations[scope]
 	if p.InFlight {
 		return nil
 	}
-	serial, _ := p.begin(now, 5*time.Second, true, true)
-	command := reader.load(nil)
+	p.begin(now, 5*time.Second, true, true)
+	m.observationSequence++
+	serial := m.observationSequence
+	p.Serial = serial
+	command := reader.loadRead(nil, true)
 	if command == nil {
 		return nil
 	}
@@ -308,22 +326,8 @@ func (m *operatorModel) observeSettlementStack(now time.Time) tea.Cmd {
 	m.setObservation(scope, p)
 	ticket := reader.ticket()
 	ticket.Request = m.request
-	binding, client, ctx := m.binding, m.client, m.ctx
 	return func() tea.Msg {
-		result := operatorObserved{Scope: scope, Ticket: ticket, Serial: serial, Settlement: true}
-		before, err := client.OperatorContext(ctx)
-		if err != nil || before != binding {
-			result.Loaded = operatorLoaded{Ticket: ticket, Err: errors.Join(&api.OperatorError{Stage: "context"}, err)}
-			return result
-		}
-		result.Loaded = command().(operatorLoaded)
-		if result.Loaded.Err == nil {
-			after, err := client.OperatorContext(ctx)
-			if err != nil || after != binding {
-				result.Loaded.Err = errors.Join(&api.OperatorError{Stage: "context"}, err)
-			}
-		}
-		return result
+		return operatorObserved{Scope: scope, Ticket: ticket, Serial: serial, Settlement: true, Loaded: command().(operatorLoaded)}
 	}
 }
 func (m *operatorModel) acceptSettlementStack(msg operatorObserved, now time.Time) tea.Cmd {
@@ -364,4 +368,76 @@ func (m operatorModel) observationRetained(now time.Time) bool {
 	}
 	p := m.observations[m.observationScope()]
 	return m.observationPaged() || p.Failures > 0 || !p.Observed.IsZero() && now.Sub(p.Observed) > 2*m.observationInterval() || m.formReadFailed()
+}
+
+func (m *operatorModel) observationGate(scope observationScope) chan struct{} {
+	if m.observationGates == nil {
+		m.observationGates = map[observationScope]chan struct{}{}
+	}
+	gate := m.observationGates[scope]
+	if gate == nil {
+		for k, g := range m.observationGates {
+			if k != scope && !m.keepObservation(k) && len(g) == 0 {
+				delete(m.observationGates, k)
+			}
+		}
+		if len(m.observationGates) >= 32 {
+			if m.observationOverflowGate == nil {
+				m.observationOverflowGate = make(chan struct{}, 1)
+			}
+			return m.observationOverflowGate
+		}
+		gate = make(chan struct{}, 1)
+		m.observationGates[scope] = gate
+	}
+	return gate
+}
+func (m *operatorModel) acceptObservation(msg operatorObserved, now time.Time) tea.Cmd {
+	before, owned := m.observations[msg.Scope]
+	owned = owned && before.InFlight && before.Serial == msg.Serial
+	command := m.acceptObservationResult(msg, now)
+	if owned && !msg.Settlement {
+		if cancel := m.observationCancels[msg.Scope]; cancel != nil {
+			cancel()
+			delete(m.observationCancels, msg.Scope)
+		}
+	}
+	p, ok := m.observations[msg.Scope]
+	if ok && !p.InFlight && p.Pending != nil {
+		pending := p.Pending
+		p.Pending = nil
+		m.setObservation(msg.Scope, p)
+		if msg.Scope == m.observationScope() && m.current(pending.Ticket) && !m.loading && !m.navigationTask() {
+			if m.journey == "config" && m.configTab == 1 {
+				return tea.Batch(command, m.loadConfigHistory(pending.Cursor))
+			}
+			return tea.Batch(command, m.load(pending.Cursor))
+		}
+	}
+	return command
+}
+
+func (m *operatorModel) cancelObservation() {
+	if cancel := m.observationCancels[m.observationScope()]; cancel != nil {
+		cancel()
+	}
+}
+
+func (m operatorModel) keepObservation(scope observationScope) bool {
+	return scope == m.observationScope() || scope.Selection.Epoch == m.epoch && scope.Selection.Binding == m.binding && scope.Journey == "overview" && scope.Selection.Service == "" && scope.Selection.Filter == "all"
+}
+func (m *operatorModel) applyObservationLoaded(msg operatorLoaded) error {
+	if history, ok := msg.Data.(operatorConfigHistoryLoaded); ok {
+		candidate := *m
+		candidate.errorText = ""
+		candidate.configHistory.Revisions = append([]api.OperatorConfigRevision(nil), m.configHistory.Revisions...)
+		candidate.acceptConfigHistoryLoaded(history)
+		if candidate.configHistory.Stale || candidate.errorText != "" {
+			return &api.OperatorError{Stage: "response"}
+		}
+		m.configHistory = candidate.configHistory
+		m.errorText = ""
+		return nil
+	}
+	return m.applyLoaded(msg)
 }

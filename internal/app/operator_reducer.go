@@ -68,6 +68,12 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		p.finish(p.Serial, time.Now(), time.Second, booted.Err == nil)
 		updated.observationBootstrap = p
 	}
+	if history, ok := message.(operatorConfigHistoryLoaded); ok && updated.current(history.Ticket) && updated.configTab == 1 {
+		if history.Err == nil {
+			updated.acceptPageSelection(history.Ticket)
+		}
+		updated.observedForeground(operatorLoaded{Ticket: history.Ticket, Err: history.Err}, time.Now())
+	}
 	if loaded, ok := message.(operatorLoaded); ok {
 		updated.observedForeground(loaded, time.Now())
 	}
@@ -76,6 +82,9 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	if updated.navigationTask() {
+		if !m.navigationTask() {
+			updated.cancelObservation()
+		}
 		updated.navigationTaskOpen = true
 		if !m.navigationTask() {
 			updated.navigationTaskOrigin = &operatorNavigationFrame{m.journey, m.service, m.row, m.scroll, m.detailTab, m.configTab}

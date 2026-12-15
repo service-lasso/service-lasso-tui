@@ -7,7 +7,12 @@ import (
 
 // observationPoll is a value owned by the reducer. Its clock is supplied by the
 // caller, so no goroutine, timer or mutable cache escapes Bubble Tea ownership.
+type observationPending struct {
+	Ticket operatorTicket
+	Cursor *string
+}
 type observationPoll struct {
+	Pending                             *observationPending
 	Observed, Displayed, Attempted, Due time.Time
 	Failures                            int
 	InFlight                            bool
@@ -90,6 +95,7 @@ func observationAge(now, observed time.Time) int {
 type observationScope struct {
 	Selection operatorPageSelection
 	Journey   string
+	Section   int
 }
 type operatorObservationTick struct {
 	Epoch, Serial uint64

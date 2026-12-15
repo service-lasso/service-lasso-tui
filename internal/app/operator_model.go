@@ -94,6 +94,13 @@ type operatorDraft struct {
 func (operatorDraft) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
 type operatorModel struct {
+	observationSequence     uint64
+	observationOverflowGate chan struct{}
+
+	observationCancels map[observationScope]context.CancelFunc
+
+	observationGates map[observationScope]chan struct{}
+
 	observationBootstrap observationPoll
 
 	observationPreviews map[observationScope]operatorLoaded
@@ -284,6 +291,7 @@ func (m operatorModel) bootstrap() tea.Cmd {
 	}
 }
 func (m *operatorModel) invalidate() {
+	m.cancelObservation()
 	m.pendingLifecycleAction = ""
 	m.reloadShortcutOrigin = nil
 	m.reloadShortcutPending = false
@@ -337,8 +345,17 @@ func (m operatorModel) ticket() operatorTicket {
 	return operatorTicket{m.epoch, m.selection, m.request, m.service, m.journey, m.filter(), m.readSearch(), m.binding}
 }
 func (m operatorModel) current(t operatorTicket) bool { return t == m.ticket() }
-func (m *operatorModel) load(cursor *string) tea.Cmd {
-	if m.observations[m.observationScope()].InFlight {
+func (m *operatorModel) load(cursor *string) tea.Cmd  { return m.loadRead(cursor, false) }
+func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
+	scope := m.observationScope()
+	if p := m.observations[scope]; p.InFlight {
+		var saved *string
+		if cursor != nil {
+			value := *cursor
+			saved = &value
+		}
+		p.Pending = &observationPending{m.ticket(), saved}
+		m.setObservation(scope, p)
 		return nil
 	}
 
@@ -347,7 +364,7 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 	if m.discovery == nil {
 		return nil
 	}
-	if allowed, code := operatorReadAdmission(m.discovery, m.journey); !allowed {
+	if allowed, code := operatorReadAdmission(m.discovery, m.journey); !allowed && !(bracket && m.journey == "config" && scope.Section == 1 && m.binding.Valid() && api.OperatorServiceID(m.service)) {
 		m.errorText = api.OperatorMessage(code)
 		m.loading = false
 		return nil
@@ -364,12 +381,29 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 	}
 	metadataAllowed, _ := operatorReadAdmission(m.discovery, "metadata")
 	ticket, client := m.ticket(), m.client
+	section := scope.Section
+	gate := m.observationGate(scope)
 	var savedCursor *string
 	if cursor != nil {
 		value := *cursor
 		savedCursor = &value
 	}
 	return func() tea.Msg {
+		defer cancel()
+		select {
+		case gate <- struct{}{}:
+			defer func() { <-gate }()
+		case <-ctx.Done():
+			return operatorLoaded{Ticket: ticket, Cursor: savedCursor, Err: ctx.Err()}
+		}
+		if err := ctx.Err(); err != nil {
+			return operatorLoaded{Ticket: ticket, Cursor: savedCursor, Err: err}
+		}
+		if bracket {
+			if err := operatorSameContext(ctx, client, ticket.Binding); err != nil {
+				return operatorLoaded{Ticket: ticket, Cursor: savedCursor, Err: err}
+			}
+		}
 		var data any
 		var err error
 		switch ticket.Journey {
@@ -414,7 +448,19 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 		case "lifecycle":
 			data, err = client.OperatorLifecycleAvailability(ctx, ticket.Service)
 		case "config":
-			data, err = client.OperatorConfigForm(ctx, ticket.Service)
+			if bracket && section == 1 {
+				history := operatorConfigHistoryLoaded{Ticket: ticket}
+				history.Backups, err = client.OperatorConfigBackups(ctx, ticket.Service, savedCursor)
+				if err == nil {
+					drift, readErr := client.OperatorConfigDrift(ctx, ticket.Service)
+					err = readErr
+					history.Drift = &drift
+				}
+				history.Err = err
+				data = history
+			} else {
+				data, err = client.OperatorConfigForm(ctx, ticket.Service)
+			}
 		case "setup":
 			data, err = client.OperatorSetupForm(ctx, ticket.Service)
 		case "declared_actions":
@@ -461,6 +507,9 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 			data, err = client.OperatorRegisterAvailability(ctx)
 		default:
 			err = &api.OperatorPublicError{Code: "unsupported_capability"}
+		}
+		if bracket && err == nil {
+			err = operatorSameContext(ctx, client, ticket.Binding)
 		}
 		return operatorLoaded{ticket, savedCursor, data, err}
 	}

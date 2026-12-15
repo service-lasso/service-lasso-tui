@@ -779,7 +779,7 @@ W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === service_access ===
-   SL  Service Lasso scratch · ● live 2s · actor:? · inbox:?                    
+   SL  Service Lasso scratch · ● live 2s · actor:? · inbox:? vis                
   L2 · Stack > demo-api > Access                                                
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
@@ -805,7 +805,7 @@ W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === service_secrets ===
-   SL  Service Lasso scratch · ● live 2s · actor:? · inbox:?                    
+   SL  Service Lasso scratch · ● live 2s · actor:? · inbox:? vis                
   L2 · Stack > demo-api > Secrets                                               
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        

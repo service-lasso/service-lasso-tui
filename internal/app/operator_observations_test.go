@@ -695,3 +695,24 @@ func TestObservationRetainedDraftBytesDoNotPauseNormalVisibleRead(t *testing.T) 
 		}
 	}
 }
+
+func TestObservationRetiredHiddenReadReleasesScopeBeforeReentry(t *testing.T) {
+	m, _ := observationDetailFixture(t)
+	now := time.Now()
+	scope := m.observationScope()
+	command := m.observeVisible(now)
+	message := command().(operatorObserved)
+	// The view changes before the old read result is delivered. Replacing a
+	// hidden completed record must not copy back its old InFlight=true value.
+	m.invalidate()
+	m.journey = "lifecycle"
+	updated, _ := m.Update(message)
+	m = updated.(operatorModel)
+	if p, ok := m.observations[scope]; ok && p.InFlight {
+		t.Fatal("retired hidden result kept a completed request in flight")
+	}
+	m.journey = "detail"
+	if m.load(nil) == nil || !m.loading {
+		t.Fatal("re-entered view queued forever behind a completed hidden read")
+	}
+}

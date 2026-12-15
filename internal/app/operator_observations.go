@@ -22,7 +22,7 @@ func (m operatorModel) observationInterval() time.Duration {
 func (m *operatorModel) setObservation(scope observationScope, p observationPoll) {
 	next := make(map[observationScope]observationPoll, len(m.observations)+1)
 	for k, v := range m.observations {
-		if k.Selection.Epoch == m.epoch && k.Selection.Binding == m.binding && (v.InFlight || m.keepObservation(k)) {
+		if k != scope && k.Selection.Epoch == m.epoch && k.Selection.Binding == m.binding && (v.InFlight || m.keepObservation(k)) {
 			next[k] = v
 		}
 	}

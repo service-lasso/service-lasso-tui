@@ -316,10 +316,10 @@ func (m operatorModel) shellFooterLines() []string {
 // Preserve presentation only. Invalidation retires old admission and every read
 // uses the same client, context and original selected service as the old r path.
 func (m *operatorModel) refreshScopedRead() tea.Cmd {
-	// A sent Reload keeps only its return frame during an owner-local status
+	// A retained Reload keeps only its return frame during an owner-local status
 	// read. Invalidation still retires every pending availability/preview intent.
 	var reloadOrigin *operatorNavigationFrame
-	if m.navigationRetainedStatus() && m.draft.Sent && m.draft.Action == "service_reload" {
+	if m.navigationRetainedStatus() {
 		reloadOrigin = m.reloadShortcutOrigin
 	}
 	if m.discovery == nil {

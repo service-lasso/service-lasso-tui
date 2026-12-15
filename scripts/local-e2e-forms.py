@@ -1848,10 +1848,7 @@ def main():
             redraw_with('RUN UPTIME', '> operator-e2e')
             key(b'\r')
             wait(lambda: reads('') > detail_before)
-            if composed:
-                wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Overview'))
-            else:
-                redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
+            redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
             checks.append({'journey': 'navigation', 'levelOneObservedRowEntered': True,
                            'levelTwoReturnRestoredRow': True, 'freshDetailRead': True})
             for width, height in [(120, 32), (80, 24)]:

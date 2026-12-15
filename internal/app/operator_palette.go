@@ -67,6 +67,13 @@ func (p *operatorPalette) matches() []operatorPaletteItem {
 	}
 	return items
 }
+
+// operatorRootPeer is shared by palette labels and target depth. A peer is an
+// L1 destination without an item; service-addressed destinations remain L2.
+func operatorRootPeer(journey string) bool {
+	root := operatorRoot(journey)
+	return journey == operatorRoots[root] || root == 2 || root == 4
+}
 func (m *operatorModel) openPalette() {
 	selected := m.service
 	if m.journey == "overview" && m.focus == 1 && m.pageSelectionCurrent() {
@@ -85,15 +92,15 @@ func (m *operatorModel) openPalette() {
 			service = selected
 		}
 		label := fmt.Sprintf("L1 · %s", operatorRootLabels[operatorRoot(journey)])
-		if journey == "security" {
-			label += " > Security"
+		if operatorRootPeer(journey) && (operatorRoot(journey) == 2 || operatorRoot(journey) == 4) {
+			label += " > " + operatorViewLabel(journey)
 		}
 		if service != "" {
 			label = "L2 · Stack > " + service + " > " + operatorViewLabel(journey)
 			if journey == "detail" {
 				label = "L2 · Stack > " + service + " > Overview"
 			}
-		} else if journey != operatorRoots[operatorRoot(journey)] {
+		} else if !operatorRootPeer(journey) {
 			label = "L2 · " + operatorRootLabels[operatorRoot(journey)] + " > " + operatorViewLabel(journey)
 		}
 		p.Items = append(p.Items, operatorPaletteItem{label, label + " " + journey, journey, service})
@@ -183,7 +190,7 @@ func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
 		m.rememberJourneyPosition()
 		m.invalidate()
 		m.navigationParent = nil
-		if target.Service != "" || target.Journey != operatorRoots[operatorRoot(target.Journey)] {
+		if target.Service != "" || !operatorRootPeer(target.Journey) {
 			m.navigationParent = &operatorNavigationFrame{Journey: operatorRoots[operatorRoot(target.Journey)]}
 			if parent != nil && operatorRoot(parent.Journey) == operatorRoot(target.Journey) {
 				m.navigationParent = parent

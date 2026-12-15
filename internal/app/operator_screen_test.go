@@ -1,11 +1,15 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/teatest"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -308,5 +312,95 @@ func TestPaletteSharedShellKeepsWrappedDestinationKey(t *testing.T) {
 	assertScreenBounds(t, view, 80, 24)
 	if m.palette.Selected != 0 {
 		t.Fatal("render changed logical selection")
+	}
+}
+
+func paletteRootReadFixture(t *testing.T) (operatorModel, <-chan string) {
+	t.Helper()
+	requests := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests <- r.Method
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	t.Cleanup(server.Close)
+	m := sharedScreenFixture("overview", "success", 80, 24)
+	m.ctx = context.Background()
+	m.client, _ = api.NewClient(server.URL, server.Client(), "palette-fixture")
+	seen := map[string]bool{}
+	for _, journey := range operatorViews {
+		capability := operatorReadCapability(journey)
+		if capability != "" && !seen[capability] {
+			seen[capability] = true
+			m.discovery.Capabilities = append(m.discovery.Capabilities, api.OperatorCapability{ID: capability, Availability: api.OperatorAvailability{Supported: true, Available: true}})
+		}
+	}
+	return m, requests
+}
+func TestPaletteRootPeerLabelAndActualTargetDepthAgree(t *testing.T) {
+	withForcedColor(t, false)
+	for _, journey := range []string{"inbox", "queue", "audit", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "register"} {
+		t.Run(journey, func(t *testing.T) {
+			m, requests := paletteRootReadFixture(t)
+			m.openPalette()
+			matches := m.palette.matches()
+			selected := -1
+			for i, item := range matches {
+				if item.Journey == journey && item.Service == "" {
+					selected = i
+					if !strings.HasPrefix(item.Label, "L1 · ") {
+						t.Fatalf("%s mislabeled %q", journey, item.Label)
+					}
+					break
+				}
+			}
+			if selected < 0 {
+				t.Fatalf("no palette destination %s", journey)
+			}
+			m.palette.Selected = selected
+			next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+			m = next.(operatorModel)
+			if cmd == nil || m.journey != journey || m.navigationLevel() != 1 || m.navigationParent != nil || m.service != "" || m.draft.Dirty {
+				t.Fatalf("%s escaped L1/read-only route", journey)
+			}
+			label := operatorViewLabel(journey)
+			for _, section := range m.navigationPeers() {
+				if m.navigationSectionCurrent(section) {
+					label = section.Label
+				}
+			}
+			if !strings.Contains(m.navigationBreadcrumb(), "L1 · ") || !strings.Contains(m.View(), "["+label+"]") {
+				t.Fatalf("%s lost L1 breadcrumb/bracket peer", journey)
+			}
+			cmd()
+			if method := <-requests; method != "GET" {
+				t.Fatalf("palette dispatched %s", method)
+			}
+		})
+	}
+	for _, journey := range []string{"detail", "lifecycle", "config"} {
+		t.Run(journey, func(t *testing.T) {
+			m, requests := paletteRootReadFixture(t)
+			m.openPalette()
+			selected := -1
+			for i, item := range m.palette.matches() {
+				if item.Journey == journey && item.Service != "" {
+					selected = i
+					break
+				}
+			}
+			if selected < 0 {
+				t.Fatal("service destination absent")
+			}
+			m.palette.Selected = selected
+			next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+			m = next.(operatorModel)
+			if cmd == nil || m.navigationLevel() != 2 || m.navigationParent == nil || m.service == "" || m.draft.Dirty {
+				t.Fatal("service target lost L2/read-only route")
+			}
+			cmd()
+			if method := <-requests; method != "GET" {
+				t.Fatal("service target dispatched mutation")
+			}
+		})
 	}
 }

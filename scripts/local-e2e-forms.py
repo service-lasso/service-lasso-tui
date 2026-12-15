@@ -397,7 +397,7 @@ def main():
             key(b'\x1b[H')
             for page in range(8):
                 for row in range(26):
-                    frame = redraw_with('L2 · Activity > Audit')
+                    frame = redraw_with('L1 · Activity > Audit')
                     if marker in frame:
                         return
                     if 'Loading...' in frame:
@@ -405,7 +405,7 @@ def main():
                         continue
                     key(b'\x1b[B')
                 key(b'\x1b[F')
-                frame = redraw_with('L2 · Activity > Audit')
+                frame = redraw_with('L1 · Activity > Audit')
                 if marker in frame:
                     return
                 if 'More rows: n.' not in frame:
@@ -920,6 +920,8 @@ def main():
         stage = 'shipped queue defer'
         offset = len(decoded)
         key(b'\r')
+        redraw_with('L2 · Activity > Queue', 'Owned shipped-path queue fixture')
+        key(b'\r')
         # An open failed_check row carries a Core plan, so Enter drafts the plan first.
         wait(lambda: 'Draft: queue_plan_execute' in ANSI.sub('', decoded[offset:]))
         key(b'\x1bq')
@@ -935,6 +937,8 @@ def main():
         journey('queue', '/queue', 'Owned shipped-path queue fixture')
         redraw_with('Owned shipped-path queue fixture')
         offset = len(decoded)
+        key(b'\r')
+        redraw_with('L2 · Activity > Queue', 'Owned shipped-path queue fixture')
         key(b'\r')
         wait(lambda: 'Draft: queue_acknowledge' in ANSI.sub('', decoded[offset:]))
         review_direct('queue_acknowledge', '/api/operator/v2/queue/queue-shipped-fixture/acknowledge', 'POST')
@@ -967,6 +971,8 @@ def main():
         audit_before = len(get_document('/api/audit?action=operator.action.plan_execute')['events'])
         offset = len(decoded)
         key(b'\x1b[H')
+        key(b'\r')
+        redraw_with('L2 · Activity > Queue', 'Owned shipped-path queue plan fixture')
         key(b'\r')
         wait(lambda: 'Draft: queue_plan_execute' in ANSI.sub('', decoded[offset:]))
         executions_before = confirm_preview('queue_plan_execute')

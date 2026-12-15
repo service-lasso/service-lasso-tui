@@ -35,3 +35,9 @@ return a Fleet availability failure before action rows. The shell must retain
 an explicit unavailable state. A valid shipped @archive-only subset returns the
 real four-action projection and proves populated Fleet rendering without
 installing unrelated providers. This is independent from renderer fixtures.
+
+Palette scope parity: rootless Activity and Admin peers remain L1 through the
+palette, using one classifier for destination labels and actual target depth.
+Service-addressed targets remain L2. Ordinary read-only palette proofs assert
+GET-only selection and complete breadcrumb/bracket-peer presentation; Queue
+and Register task proofs explicitly descend L1 → L2 → L3.

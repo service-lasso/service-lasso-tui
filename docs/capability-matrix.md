@@ -66,3 +66,11 @@ Core attaches a `planId` to open service queue rows whose kind has a closed reme
 ## Catalog install E2E
 
 The Core operator-e2e fixture serves an owned offline catalog: a loopback GitHub-style release API with one `catalog-e2e.zip` archive for package `catalog-e2e-package` (service `catalog-e2e`). The shipped driver declines one preview, then types the phrase, executes once and reads back the package as installed.
+
+Stack fleet signals (#274, SPEC-274): eight tiles, current actor-bound visible
+Inbox refresh (exact count only for complete untruncated pages; `+` marks partial),
+scoped favorites and update metadata. Network allocation/Traefik intent remain
+separate from actual socket/proxy health. REC, Broker health/lockouts, Core lane/
+log volume and public endpoint URLs are not reported by Core; no endpoint copy
+binding is admitted. Core #2157 owns the missing closed projections. Local
+source/golden, isolated-runtime, native capture and hosted evidence are distinct.

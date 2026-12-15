@@ -1,15 +1,15 @@
-   SL  Service Lasso  operator/v2 default · ● live 5s · actor:? · inbox:?                                               
+   SL  Service Lasso  operator/v2 default · ● live 5s · actor:? · inbox:? visible unread                                
   L1 · Stack                                                                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
    read age unavailable · complete observation                                                                          
-  ▌ HEALTH                     ▌ NEEDS ATTENTION            ▌ ACTIVE OPERATIONS          ▌ CORE UPTIME                  
-  ▌ 0 of 2 checked             ▌ 0 need attention           ▌ Count unavailable          ▌ Unavailable                  
-  ▌                            ▌                            ▌                            ▌                              
-                                                                                                                        
+  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME        
+  ▌0/2 checked  ▌0 services   ▌Unavailable  ▌not reported ▌? vis unread ▌unavailable  ▌not reported ▌Unavailable        
+  ▌listed       ▌listed       ▌workspace    ▌listen N/R   ▌+ = partial  ▌health N/R   ▌up N/R       ▌lane/log N/R       
+   Ports · allocation unavailable · Broker locks / REC / public endpoint URLs: not reported by Core                     
    SERVICES                                           Runtime order    demo-api                     STOPPED / UNKNOWN   
-     NAME             STATE               RUN UPTIME 15M CHECKS        HTTP check latency · last 15m                    
-  ▌> demo-api         ■ Stopped / unknown            ───────────────   ID: demo-api                       Unavailable   
-     demo-web         ■ Stopped / unknown            ───────────────                                                    
+     NAME             STATE               RUN UPTIME UPD REC 15M CH…   HTTP check latency · last 15m                    
+  ▌> demo-api         ■ Stopped / unknown            ?   N/R ───────   ID: demo-api                       Unavailable   
+     demo-web         ■ Stopped / unknown            ?   N/R ───────                                                    
                                                                                                                         
                                                                                                                         
                                                                                                                         
@@ -21,7 +21,7 @@
                                                                                                                         
                                                                                                                         
                                                                                                                         
-   running 0 · stopped 2 · unknown 0             █ pass ▂ fail · gap                                                    
+   running 0 · stopped 2 · unknown 0  15M CHECKS · █ pass ▂ fail · …                                                    
                                                                                                                         
   ▌ NEEDS ATTENTION · 0 services                                                                         unverified 2   
    No conditions requiring attention observed.                                                                          

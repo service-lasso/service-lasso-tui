@@ -192,41 +192,73 @@ func (m operatorModel) operatorStackView() string {
 			}
 		}
 	}
-	if w < 80 {
-		labels[3] = "UPTIME"
-	}
-	tileHeight := 2
-	if wide && m.height >= 30 {
-		tileHeight = 3
-	}
-	for line := 0; line < tileHeight; line++ {
-		row := ""
-		for i, label := range labels {
-			tw := (inner - 3) / 4
-			if i == 3 {
-				tw = inner - 3 - 3*tw
-			}
-			style := operatorBaseStyle.Foreground(operatorMuted).Bold(true)
-			text := label
-			if line == 1 {
-				style = style.Foreground(colors[i])
-				text = values[i]
-			} else if line == 2 {
-				text = ""
-				if i == 0 && httpChecked != 0 {
-					text = fmt.Sprintf("%d pass · %d fail", httpPassed, httpFailed)
-				}
-			}
-			if i > 0 {
-				row += operatorRender(operatorCanvasStyle, " ")
-			}
-			rail := operatorBaseStyle.Foreground(colors[i]).Background(colors[i])
-			row += operatorRender(rail, "▌") + operatorRender(style, padLine(" "+text, tw-1))
+	// Eight independent public signals. Narrow canvases use two tile rows.
+	labels = []string{labels[0], "ATTENTION", "OPERATIONS", "LISTEN PORTS", "INBOX UNREAD", "BROKER", "TRAEFIK", "CORE UPTIME"}
+	if w >= 120 && current {
+		values[0] = fmt.Sprintf("%d/%d checked", len(services)-unverified, len(services))
+		if httpChecked != 0 {
+			values[0] = fmt.Sprintf("%d/%d HTTP", httpChecked, len(services))
 		}
-		lines = append(lines, row)
+		values[1] = attentionCount
 	}
-	if w >= 110 && m.height >= 24 {
-		lines = append(lines, "")
+	if values[2] == "Count unavailable" {
+		values[2] = "Unavailable"
+	}
+	inboxTile := strings.ReplaceAll(m.fleetInboxLabel(), " visible unread", " vis unread")
+	brokerTile := m.fleetBrokerLabel()
+	if brokerTile == "read available" {
+		brokerTile = "read OK"
+	}
+	values = []string{values[0], values[1], values[2], m.fleetPortLabel(), inboxTile, brokerTile, m.fleetTraefikLabel(), values[3]}
+	colors = append(colors[:3], operatorMuted, operatorTeal, operatorMuted, operatorMuted, operatorTextColor)
+	details := []string{"listed", "listed", "workspace", "listen N/R", "+ = partial", "health N/R", "up N/R", "lane/log N/R"}
+	if httpChecked != 0 {
+		details[0] = fmt.Sprintf("%d pass · %d fail", httpPassed, httpFailed)
+	}
+	if w < 80 || m.height < 24 {
+		labels = []string{labels[0], labels[1], labels[2], labels[7]}
+		values = []string{values[0], values[1], values[2], values[7]}
+		colors = []lipgloss.Color{colors[0], colors[1], colors[2], colors[7]}
+		details = []string{details[0], details[1], details[2], details[7]}
+	}
+	columns := 8
+	if w < 120 || len(labels) == 4 {
+		columns = 4
+	}
+	tileHeight := 3
+	if m.height < 30 {
+		tileHeight = 2
+	}
+	for start := 0; start < len(labels); start += columns {
+		for line := 0; line < tileHeight; line++ {
+			row := ""
+			for col := 0; col < columns; col++ {
+				i := start + col
+				tw := (inner - columns + 1) / columns
+				if col == columns-1 {
+					tw = inner - columns + 1 - (columns-1)*tw
+				}
+				text := labels[i]
+				style := operatorBaseStyle.Foreground(operatorMuted).Bold(true)
+				if line == 1 {
+					text = values[i]
+					style = style.Foreground(colors[i])
+				}
+				if line == 2 {
+					text = details[i]
+				}
+				if col > 0 {
+					row += operatorRender(operatorCanvasStyle, " ")
+				}
+				rail := operatorBaseStyle.Foreground(colors[i]).Background(colors[i])
+				row += operatorRender(rail, "▌") + operatorRender(style, padLine(text, tw-1))
+			}
+			lines = append(lines, row)
+		}
+	}
+
+	if w >= 120 && m.height >= 30 {
+		lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" Ports · "+m.fleetPortDetail()+" · Broker locks / REC / public endpoint URLs: not reported by Core", inner)))
 	}
 	incidentRows, provenance := m.stackIncidentRows(now, runtimeStatus, services)
 	if len(incidentRows) != 0 {
@@ -242,14 +274,18 @@ func (m operatorModel) operatorStackView() string {
 	}
 	feedHeight := min(feedLimit, max(4, len(attentionRows)+2))
 	if m.height < 24 || !wide {
-		feedHeight = 3
+		feedHeight = 2
 	}
 	footers := m.footerLines(inner)
 	dockHeight := 0
 	if m.stackLogsDock && !m.stackZoom {
-		dockHeight = 5
+		dockHeight = 3
 	}
-	bodyHeight := m.height - len(lines) - feedHeight - 1 - len(footers) - dockHeight
+	gap := 1
+	if !wide || m.height < 24 {
+		gap = 0
+	}
+	bodyHeight := m.height - len(lines) - feedHeight - gap - len(footers) - dockHeight
 	// At the reference height, use spare rows inside the data panels. Keep
 	// the attention feed near the data on tall, sparse canvases.
 	if wide && m.height > 36 {
@@ -263,13 +299,13 @@ func (m operatorModel) operatorStackView() string {
 	listHeight, inspectorHeight := bodyHeight, bodyHeight
 	stripWidth := 0
 	if wide {
-		stripWidth = 15
+		stripWidth = 7
 	} else if w >= 80 {
-		stripWidth = 12
+		stripWidth = 4
 	}
 	if !wide {
 		leftWidth, rightWidth = inner, inner
-		inspectorHeight = 4
+		inspectorHeight = 3
 		if m.stackLogsDock && !m.stackZoom {
 			inspectorHeight = 2
 		}
@@ -285,7 +321,7 @@ func (m operatorModel) operatorStackView() string {
 	latencyWidth := 0
 	if w >= 140 {
 		latencyWidth = 5
-		stripWidth = 13
+		stripWidth = 5
 	}
 	stateWidth := 0
 	nameWidth := max(8, (leftWidth-5)*60/100)
@@ -293,9 +329,9 @@ func (m operatorModel) operatorStackView() string {
 		stateWidth = 19
 		if wide && w < 120 {
 			stateWidth = 12
-			stripWidth = 10
+			stripWidth = 2
 		}
-		nameWidth = leftWidth - 7 - stateWidth - uptimeWidth - stripWidth - latencyWidth
+		nameWidth = leftWidth - 15 - stateWidth - uptimeWidth - stripWidth - latencyWidth
 		if latencyWidth > 0 {
 			nameWidth--
 		}
@@ -304,7 +340,7 @@ func (m operatorModel) operatorStackView() string {
 	// viewport and selection offset are known.
 	listRows := make([]string, len(services))
 	selected := m.row
-	title := "SERVICES · runtime order"
+	title := "SERVICES · " + m.stackFavorites(services, current)
 	if m.focus == 0 {
 		title = "VIEWS · Enter opens"
 		listRows = m.displayRows()
@@ -338,6 +374,9 @@ func (m operatorModel) operatorStackView() string {
 	if m.focus == 1 {
 		if wide {
 			name, order := " SERVICES", "Runtime order "
+			if favorites := m.stackFavorites(services, current); strings.Contains(favorites, "listed:") {
+				order = favorites + " "
+			}
 			list[0] = operatorRender(operatorBandStyle.Bold(true), padLine(name, leftWidth-len(order))) +
 				operatorRender(operatorBandStyle.Foreground(operatorMuted), order)
 		}
@@ -397,7 +436,7 @@ func (m operatorModel) operatorStackView() string {
 				case "Read failed":
 					uptime = "Read error"
 				}
-				tail += operatorRender(style.Foreground(operatorMuted), " "+padLine(uptime, uptimeWidth)+" ") +
+				tail += operatorRender(style.Foreground(operatorMuted), " "+padLine(uptime, uptimeWidth)+" "+padLine(stackUpdateLabel(s), 3)+" "+padLine("N/R", 3)+" ") +
 					stackCheckStrip(checks, status, style, stripWidth)
 				if latencyWidth > 0 {
 					tail += operatorRender(style.Foreground(operatorMuted), " "+stackLatencyMini(checks, status, latencyWidth))
@@ -409,7 +448,7 @@ func (m operatorModel) operatorStackView() string {
 	if columnHeader {
 		header := "   " + padLine("NAME", nameWidth) + "  STATE"
 		if stripWidth > 0 {
-			header = "   " + padLine("NAME", nameWidth) + "  " + padLine("STATE", stateWidth) + " " + padLine("RUN UPTIME", uptimeWidth) + " 15M CHECKS"
+			header = "   " + padLine("NAME", nameWidth) + "  " + padLine("STATE", stateWidth) + " " + padLine("RUN UPTIME", uptimeWidth) + " UPD REC 15M CHECKS"
 			if latencyWidth > 0 {
 				header = padLine(header, leftWidth-latencyWidth-1) + " LAT"
 			}
@@ -418,7 +457,7 @@ func (m operatorModel) operatorStackView() string {
 	}
 	footer := fmt.Sprintf(" running %d · stopped %d · unknown %d", running, stopped, unknown)
 	if stripWidth > 0 && m.focus == 1 {
-		footer = padLine(footer, leftWidth-19) + "█ pass ▂ fail · gap"
+		footer = padLine(footer, leftWidth-30) + "15M CHECKS · █ pass ▂ fail · gap"
 	}
 	list[len(list)-1] = operatorRender(operatorBandStyle.Foreground(operatorMuted), padLine(footer, leftWidth))
 	inspector := []string{"No selected service observation."}
@@ -468,7 +507,9 @@ func (m operatorModel) operatorStackView() string {
 	if m.stackLogsDock && !m.stackZoom {
 		lines = append(lines, m.stackDockRows(inner, dockHeight)...)
 	}
-	lines = append(lines, "")
+	if gap > 0 {
+		lines = append(lines, "")
+	}
 	if len(attentionRows) == 0 {
 		observations := "No conditions requiring attention observed."
 		if !current {
@@ -479,11 +520,20 @@ func (m operatorModel) operatorStackView() string {
 	attentionRows = append(attentionRows, provenance)
 	// Keep the incident provenance visible even when many services need attention.
 	if len(attentionRows) > feedHeight-1 {
-		attentionRows = append(attentionRows[:feedHeight-2], attentionRows[len(attentionRows)-1])
+		if feedHeight == 2 && m.errorText != "" {
+			attentionRows = []string{"Error: " + operatorText(m.errorText)}
+		} else if feedHeight == 2 && len(incidentRows) > 0 {
+			attentionRows = []string{attentionRows[0] + " · " + provenance}
+		} else {
+			attentionRows = append(attentionRows[:feedHeight-2], attentionRows[len(attentionRows)-1])
+		}
 	}
 	feed := operatorPane("NEEDS ATTENTION", attentionRows, inner, feedHeight, -1, operatorCoral)
 	alert := operatorBandStyle.Background(operatorAlertBand).Foreground(operatorCoral)
 	heading := " NEEDS ATTENTION · " + attentionCount
+	if w < 80 && len(incidentRows) > 0 {
+		heading = " Core incidents · UTC · listed services"
+	}
 	count := fmt.Sprintf(" · unverified %d", unverified)
 	if wide {
 		count = fmt.Sprintf("unverified %d ", unverified)

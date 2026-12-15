@@ -31,3 +31,7 @@ mutation admission or Core contracts.
   rendering. Use distinct exact-head review, all hosted platform and native
   gates, isolated Core and audited 120×36/80×24 captures before normal merge.
   Missing projections are tracked upstream; no Core code or release work.
+
+Core source contract gaps: service-lasso/service-lasso#2157. At unsupported tiny
+canvases below 80×24 the established four-signal fallback preserves selected
+service/inspector and recovery controls. Supported compact 80×24 shows all eight.

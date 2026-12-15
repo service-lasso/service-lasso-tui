@@ -396,7 +396,7 @@ func (m operatorModel) View() string {
 		}
 		lines := append([]string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb(), m.operatorShellTitle() + "  ·  Focus: Rows"}, body...)
 		footerStart := len(lines)
-		lines = append(lines, m.navigationFooter(), m.operatorGlobalHints())
+		lines = append(lines, m.shellFooterLines()...)
 		visible := operatorShellViewport(lines, m.height, 3, []int{0, 1, 2, len(lines) - 2, len(lines) - 1}, footerStart, -1)
 		return m.operatorShell(visible)
 	}
@@ -677,11 +677,10 @@ func (m operatorModel) View() string {
 		lines = append(lines, "Alt+PgUp/PgDn inspect declared schema and reference labels (read-only)")
 	}
 	footerStart := len(lines)
-	footer := m.navigationFooter()
 	if m.cancelReviewID != "" {
 		lines = append(lines, "Cancel operation?  y confirm · Esc dismiss")
 	} else {
-		lines = append(lines, footer, m.operatorGlobalHints())
+		lines = append(lines, m.shellFooterLines()...)
 	}
 	pinned := []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 2, len(lines) - 1}
 	for i := 1; i < serviceChromeEnd; i++ {

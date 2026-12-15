@@ -139,7 +139,7 @@ func applyOperatorPalette(p operatorThemePalette) {
 }
 
 // rebuildOperatorThemeStyles re-derives every package-level style from the
-// active palette, including the shared view and dashboard styles.
+// active palette, including the shared view styles.
 func rebuildOperatorThemeStyles(p operatorThemePalette) {
 	operatorBaseStyle = lipgloss.NewStyle().Foreground(operatorTextColor).Background(operatorSurface)
 	operatorCanvasStyle = lipgloss.NewStyle().Foreground(operatorTextColor).Background(operatorCanvas)
@@ -164,14 +164,6 @@ func rebuildOperatorThemeStyles(p operatorThemePalette) {
 	tuiErrorStyle = operatorBaseStyle.Bold(true).Foreground(operatorCoral)
 	tuiWarningStyle = operatorBaseStyle.Foreground(operatorAmber)
 
-	dashboardTitle = operatorBandStyle.Bold(true).Foreground(operatorTeal)
-	dashboardMeta = operatorBaseStyle.Foreground(operatorMuted)
-	dashboardSelect = operatorFocusStyle
-	dashboardBar = operatorBandStyle
-	dashboardBorder = operatorBaseStyle.Foreground(operatorMuted)
-	dashboardGood = operatorBaseStyle.Foreground(operatorGreen)
-	dashboardWarn = operatorBaseStyle.Foreground(operatorAmber)
-	dashboardMuted = operatorBaseStyle.Foreground(operatorMuted)
 }
 
 func operatorRender(style lipgloss.Style, text string) string {

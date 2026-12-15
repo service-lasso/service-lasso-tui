@@ -47,12 +47,12 @@ func TestOperatorMcpReadFailureIsFinite(t *testing.T) {
 		{&api.OperatorPublicError{Code: "permission_denied", RequestID: "private-sentinel"}, "MCP access denied.", true},
 		{&api.OperatorPublicError{Code: "not_found"}, "This Core does not expose the MCP projection.", true},
 		{&api.OperatorError{Stage: "http", Status: http.StatusNotFound, Route: "private-sentinel"}, "This Core does not expose the MCP projection.", true},
-		{&api.OperatorPublicError{Code: "snapshot_expired"}, "MCP snapshot is stale. Press r to refresh.", false},
-		{&api.OperatorPublicError{Code: "binding_stale"}, "MCP snapshot is stale. Press r to refresh.", true},
-		{&api.OperatorPublicError{Code: "source_replaced"}, "MCP snapshot is stale. Press r to refresh.", false},
-		{&api.OperatorPublicError{Code: "source_unavailable"}, "Core MCP source unavailable. Press r to retry.", false},
-		{&api.OperatorError{Stage: "transport"}, "Core connection unavailable. Press r to retry.", false},
-		{errors.New("private-sentinel"), "MCP read failed. Press r to retry.", false},
+		{&api.OperatorPublicError{Code: "snapshot_expired"}, "MCP snapshot is stale. Press F5/Ctrl+R to refresh.", false},
+		{&api.OperatorPublicError{Code: "binding_stale"}, "MCP snapshot is stale. Press F5/Ctrl+R to refresh.", true},
+		{&api.OperatorPublicError{Code: "source_replaced"}, "MCP snapshot is stale. Press F5/Ctrl+R to refresh.", false},
+		{&api.OperatorPublicError{Code: "source_unavailable"}, "Core MCP source unavailable. Press F5/Ctrl+R to retry.", false},
+		{&api.OperatorError{Stage: "transport"}, "Core connection unavailable. Press F5/Ctrl+R to retry.", false},
+		{errors.New("private-sentinel"), "MCP read failed. Press F5/Ctrl+R to retry.", false},
 	}
 	for _, tc := range cases {
 		if got, clear := operatorMcpReadFailure(tc.err); got != tc.want || clear != tc.clear {

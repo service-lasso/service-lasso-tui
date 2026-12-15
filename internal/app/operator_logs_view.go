@@ -40,7 +40,7 @@ func (m operatorModel) operatorLogsView() string {
 			status += " · source truncated"
 		}
 		if m.logs.Stale || operatorSnapshotExpired(m.logs.Expiry, time.Now()) {
-			status = "Stale retained logs · r refresh"
+			status = "Stale retained logs · F5/Ctrl+R refresh"
 		}
 	}
 	if m.loading {
@@ -71,7 +71,8 @@ func (m operatorModel) operatorLogsView() string {
 		lines = append([]string{lines[0], operatorRender(operatorBandStyle.Bold(true), padLine(m.navigationBreadcrumb(), width)), m.operatorTabs(width)}, lines[1:]...)
 	}
 
-	visible := m.height - len(lines) - 6
+	footers := m.footerLines(width)
+	visible := m.height - len(lines) - 4 - len(footers)
 	start := operatorVisibleStart(m.row, len(rows), visible)
 	textWidth := width - 25
 	for offset := 0; offset < visible; offset++ {
@@ -123,7 +124,9 @@ func (m operatorModel) operatorLogsView() string {
 		}
 		lines = append(lines, operatorRender(style, padLine(line, width)))
 	}
-	lines = append(lines, padLine(m.navigationFooter(), width), padLine(operatorGlobalFooter, width))
+	for _, footer := range footers {
+		lines = append(lines, padLine(footer, width))
+	}
 	for index, line := range lines {
 		lines[index] = operatorRender(operatorCanvasStyle, strings.Repeat(" ", gutter)) + line + operatorRender(operatorCanvasStyle, strings.Repeat(" ", gutter))
 	}

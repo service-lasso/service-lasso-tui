@@ -18,11 +18,14 @@ func operatorJourneyNeedsService(journey string) bool {
 
 // Direct Stack navigation goes through the same selected observation and
 // admitted read path as Enter.
+func (m operatorModel) stackServiceOpenAvailable() bool {
+	return m.focus == 1 && !m.loading && !m.services.Stale && m.services.Snapshot != "" && !m.pageSelectionExpired(time.Now()) && m.pageSelectionCurrent() && m.row >= 0 && m.row < len(m.overviewServices())
+}
 func (m *operatorModel) openStackService(journey string) tea.Cmd {
-	services := m.overviewServices()
-	if m.focus != 1 || m.loading || m.services.Stale || m.services.Snapshot == "" || m.pageSelectionExpired(time.Now()) || !m.pageSelectionCurrent() || m.row < 0 || m.row >= len(services) {
+	if !m.stackServiceOpenAvailable() {
 		return nil
 	}
+	services := m.overviewServices()
 	service := services[m.row].ServiceID
 	m.stopLogFollow()
 	m.rememberJourneyPosition()
@@ -740,6 +743,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.Type == tea.KeyEsc && m.navigationEscapeOwnedTask() {
 			return m, nil
 		}
+		if m.navigationLevel() == 3 && msg.Type == tea.KeyEnter && !m.bindingAllowed("enter") {
+			return m, nil
+		}
 		if m.pinnedRelease != nil {
 			return m.pinnedReleaseKey(msg)
 		}
@@ -816,6 +822,16 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if cmd, handled := m.configHistoryKeyScoped(msg); handled {
 			return m, cmd
 		}
+		// Scoped local keys use the exact declaration rendered in the footer.
+		switch msg.String() {
+		case " ", "F", "f", "n", "w", "e", "/", "C", "c", "x", "r":
+			if !m.bindingAllowed(msg.String()) {
+				if msg.String() == "n" {
+					m.stopLogFollow()
+				}
+				return m, nil
+			}
+		}
 		switch msg.String() {
 		case " ":
 			if m.journey == "overview" && m.focus == 1 && m.operation == nil {
@@ -868,20 +884,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			command := m.beginTerminalView()
 			return m, command
 		case "r":
-			if m.discovery == nil {
-				if m.bootInFlight {
-					return m, nil
-				}
-				m.invalidate()
-				m.bootInFlight = true
-				return m, m.bootstrap()
-			}
-			row, scroll := m.row, m.scroll
-			m.invalidate()
-			m.row, m.scroll = row, scroll
-			cmd := m.load(nil)
-			refresh := m.refreshTerminalState(true)
-			return m, tea.Batch(cmd, refresh)
+			return m, m.refreshScopedRead()
 		case "F":
 			if m.journey == "overview" && m.focus == 1 {
 				m.favoritesOnly = !m.favoritesOnly

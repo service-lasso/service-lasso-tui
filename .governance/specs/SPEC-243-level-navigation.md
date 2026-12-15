@@ -50,3 +50,39 @@ Only row movement and Stack service inspection may defer; tasks, confirmations,
 and mutations are never replayed. Route, filter, selection, context or profile
 changes retire the intent. Existing scroll/follow/custody behavior remains owned
 by its current handlers.
+
+
+## Issue #259: scoped bindings and refresh
+
+NAV-9: F5/Ctrl+R performs an original-context read at L1/L2, including stale
+and failed reads. Legacy r remains unadvertised except the exact Config Backups
+guarded restore and retained L3 status actions. Config Backups refresh preserves
+its subtab and bounded selected row. Focused tasks, modal and terminal custody
+retain their handlers; refresh never executes an operation.
+NAV-10: One scoped binding declaration supplies footer labels and dispatch
+eligibility for navigation and local Phase 0 keys. Advertise page continuation,
+service log follow, editor quote and operation controls only in their owned
+scope. Preserve Config's single Enter review hint and Alt+Enter stage gesture.
+NAV-11: Complete key/label groups wrap before viewport selection. Ordinary,
+Stack, Logs and Service Overview renderers reserve their actual footer height;
+selected rows, warnings and previews retain their existing priority. Verify the
+actual renderers at 80×24 and 120×36. Instances ambiguity recovery returns to L1
+with Esc before Alt+C. Dead dashboard implementation is removed while padLine
+remains shared. Hosted and scratch-Core proofs remain distinct.
+
+Issue #259 compatibility with #257: Help and footer use the same permitted
+binding decisions, including current read admission for L2 service Reload and
+L1 Fleet A/Z. Their availability, preview and exact typed confirmation remain
+owned by SPEC-257. A pending or unavailable Reload is an explicit L3 task with
+only local Esc; it never borrows retained-operation status or draft controls.
+Pause/resume and follow/stop-follow labels describe their current state. Config
+Backups continuation requires a current, loaded, non-stale history read; Restore
+labels share the original guarded-preview readiness checks without granting
+execution authority.
+
+Issue #259 compatibility with #256: L1 peer brackets use the scoped declaration
+in dispatch and hints; L2 single-section items show compact item context and do
+not bind arrows or fabricate a section key. Named Fleet action selection survives
+both ignored arrows. Owner-local retained Reload status reads preserve only the
+original Logs/Config return frame; invalidation still retires all pending
+availability/preview intent and never replays a mutation.

@@ -4,36 +4,51 @@ import "strings"
 
 // Help describes the same scoped dispatch model as the footer.
 func (m operatorModel) operatorHelpView() string {
-	lines := []string{"Keyboard help", m.navigationBreadcrumb(), "View: " + m.journey, m.navigationFooter(), operatorGlobalFooter, "Esc / ? Close help"}
+	lines := []string{"Keyboard help", m.navigationBreadcrumb(), "View: " + m.journey, "Esc / ? Close help"}
+	lines = append(lines, m.footerLines(max(1, m.width))...)
 	switch m.navigationLevel() {
 	case 1:
-		lines = append(lines, "Enter opens the selected item at L2.", "Left/Right and 1–6 change only the six L1 views.")
+		lines = append(lines, "L1 selects an item before opening L2.", "Left/Right and 1–6 change only the six L1 views.")
 	case 2:
-		lines = append(lines, "Left/Right and section letters stay inside this item.", "Digits never change views here. Escape restores the L1 row.", m.navigationTabs())
+		if len(m.navigationSections()) > 1 {
+			lines = append(lines, "Left/Right and section letters stay inside this item.")
+		} else {
+			lines = append(lines, "Keys apply only to this selected item.")
+		}
+		lines = append(lines, "Digits never change views here. Escape restores the L1 row.")
+		if m.service != "" {
+			lines = append(lines, m.serviceSectionRows(max(1, m.width))...)
+		} else if len(m.navigationSections()) > 1 {
+			lines = append(lines, m.navigationTabs())
+		}
 	case 3:
-		lines = append(lines, "Keys act inside the focused task. Escape restores its section.", "Ctrl+V quotes the next reserved character; paste stays literal.")
+		lines = append(lines, "Keys act inside the focused task.")
+		if m.bindingAllowed("esc") {
+			lines = append(lines, "Escape restores its section.")
+		}
+		if m.bindingAllowed("ctrl+v") {
+			lines = append(lines, "Ctrl+V quotes the next reserved character; paste stays literal.")
+		}
 	}
 	if m.navigationLevel() != 3 {
-		if m.journey == "instances" && m.navigationLevel() == 1 {
-			lines = append(lines, "Alt+C Cycle configured profiles in this session")
-		}
 		if m.service != "" && m.navigationLevel() == 2 {
-			lines = append(lines, "L Reload service · d Remove service; exact Core typed phrase required")
+			if m.bindingAllowed("L") {
+				lines = append(lines, "L Reload service · d Remove service; exact Core typed phrase required")
+			} else {
+				lines = append(lines, "Reload service / Remove service: exact Core typed phrase required")
+			}
 		}
 		if m.journey == "fleet" && m.navigationLevel() == 1 {
-			lines = append(lines, "A Start all · Z Stop all: L2 review, Enter typed confirmation")
+			lines = append(lines, "Runtime actions descend to L2 review before typed confirmation.")
 		}
-		if m.journey == "overview" {
-			lines = append(lines, "Space Pause/resume stack refresh · F Favorites filter")
+		if m.bindingAllowed(" ") {
+			lines = append(lines, "Pause/resume affects periodic Stack reads only.")
+		}
+		if m.bindingAllowed("w") {
+			lines = append(lines, "Follow reads only the selected service logs.")
 		}
 		if m.journey == "config" {
-			lines = append(lines, "h Open Config history with backups, drift and guarded restore")
-		}
-		if len(operatorFilterValues(m.journey)) > 1 {
-			lines = append(lines, "f Cycle filter")
-		}
-		if operatorPagedJourney(m.journey) {
-			lines = append(lines, "n Next page when available")
+			lines = append(lines, "Config history provides backups, drift and guarded restore.")
 		}
 	}
 	lines = append(lines, "Palette destinations show their level and breadcrumb.")

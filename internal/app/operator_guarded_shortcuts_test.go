@@ -303,6 +303,8 @@ func TestShortcutFooterAndHelpAt80Columns(t *testing.T) {
 	m := dashboardTestModel()
 	m.width, m.height = 80, 24
 	m.journey, m.service = "fleet", ""
+	m.fleet = fleetAppFixture(true, false)
+	m.acceptPageSelection(m.ticket())
 	for _, label := range []string{"A Start all", "Z Stop all"} {
 		if !strings.Contains(m.View(), label) {
 			t.Fatalf("Fleet footer lost %s", label)
@@ -319,6 +321,7 @@ func TestShortcutFooterAndHelpAt80Columns(t *testing.T) {
 	for _, section := range operatorServiceSections {
 		m.journey, m.service = section.Journey, "demo-api"
 		m.navigationSectionMode(section)
+		m.acceptPageSelection(m.ticket())
 		m.helpOpen = false
 		if !strings.Contains(m.View(), "L Reload") {
 			t.Fatalf("service footer cropped Reload in %s", section.Label)

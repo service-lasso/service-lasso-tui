@@ -51,8 +51,7 @@ func(m *operatorModel)loadDraftLifecycleBinding()tea.Cmd{
 func(m *operatorModel)beginEdit()tea.Cmd{
  if m.pinnedReleaseRow(){return m.beginPinnedRelease()}
  m.expirePages(time.Now())
- if !m.pageSelectionCurrent()||m.formReadFailed(){return nil}
- if m.mutationBlocked()||m.draft.Sent||m.loading||m.discovery==nil||!m.binding.Valid()||m.operation!=nil&&!m.operation.Operation.CanClear(){return nil}
+ if !m.canStartDraft(){return nil}
  original:=m.draft
  d:=operatorDraft{ReadConnection:m.epoch,ReadSelection:m.selection,Service:m.service,ReadService:m.service,ReadJourney:m.journey,ReadFilter:m.filter(),Context:m.binding,Dirty:true,Values:map[string][]byte{},RootMode:"read-only",RootProtected:true}
  switch m.journey{

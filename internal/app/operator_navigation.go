@@ -169,6 +169,12 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 	m.navigationResumeLocalKeys()
 	k := key.String()
 	level := m.navigationLevel()
+	if (k == "f5" || k == "ctrl+r") && m.bindingAllowed(k) {
+		return m.refreshScopedRead(), true
+	}
+	if level < 3 && k == "enter" && !m.bindingAllowed(k) {
+		return nil, true
+	}
 	if level == 3 {
 		if m.reloadShortcutPending {
 			if k == "esc" {
@@ -214,7 +220,7 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, false
 	}
 	if k == "L" && level == 2 && m.service != "" {
-		if m.loading || !m.pageSelectionCurrent() || m.formReadFailed() || m.mutationBlocked() {
+		if !m.bindingAllowed(k) {
 			return nil, true
 		}
 		origin := operatorNavigationFrame{m.journey, m.service, m.row, m.scroll, m.detailTab, m.configTab}
@@ -225,7 +231,7 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 		return cmd, true
 	}
 	if (k == "A" || k == "Z") && level == 1 && m.journey == "fleet" {
-		if m.loading || !m.pageSelectionCurrent() || m.formReadFailed() || m.mutationBlocked() {
+		if !m.bindingAllowed(k) {
 			return nil, true
 		}
 		action := api.OperatorStartAll
@@ -270,6 +276,9 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, true
 	}
 	if level == 1 && (k == "[" || k == "]") {
+		if !m.bindingAllowed(k) {
+			return nil, true
+		}
 		sections := m.navigationPeers()
 		if len(sections) > 1 {
 			direction, index := 1, 0
@@ -287,6 +296,9 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 		return nil, true
 	}
 	if k == "left" || k == "right" {
+		if level == 2 && !m.bindingAllowed(k) {
+			return nil, true
+		}
 		direction := 1
 		if k == "left" {
 			direction = -1
@@ -308,7 +320,7 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 	}
 	if level == 2 && !(m.journey == "config" && k == "h") {
 		for _, section := range m.navigationSections() {
-			if k == section.Key {
+			if k == section.Key && m.bindingAllowed(k) {
 				m.navigationSectionMode(section)
 				return m.navigationGo(section.Journey, false), true
 			}
@@ -394,63 +406,12 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 	}
 	return nil, false
 }
-func (m operatorModel) navigationFooter() string {
-	local := "←/→ / 1–6 views · ↑/↓ rows · Enter open · r refresh"
-	if m.navigationLevel() == 1 && len(m.navigationPeers()) > 1 {
-		local += " · [/] subviews"
-	}
-	if m.navigationLevel() == 1 && m.journey == "instances" {
-		local += " · Alt+C profile"
-	}
-	if m.navigationLevel() == 1 && m.journey == "fleet" {
-		local = "←/→ views · ↑/↓ rows · Enter open · A Start all · Z Stop all"
-	}
-	if m.navigationLevel() == 2 {
-		local = "←/→/letters sections · Enter task · Esc back · r refresh"
-		if m.navigationItem == "" {
-			local = "←/→/letters sections · ↑/↓ rows · Enter task · Esc back · r refresh"
-		}
-	}
-	if m.navigationLevel() == 3 {
-		local = "Enter continue · Esc back · Ctrl+V quote"
-		if m.draft.Action == "config_patch" && m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired {
-			local = "Enter review all changes · Esc back · ←/→ cursor · Backspace"
-		}
-		if m.navigationRetainedStatus() {
-			local = "Esc back · r status"
-		}
-		if m.navigationInspection != "" && m.navigationInspectionAction == "" {
-			local = "Esc back"
-		}
-	}
-	if m.navigationLevel() == 2 {
-		if m.service != "" {
-			local = "←/→ sections · ↑/↓ rows · Enter task · Esc back · L Reload"
-		}
-		if m.journey == "detail" {
-			local += " · t Terminal"
-		}
-		if m.journey == "config" {
-			local += " · h Backups"
-		}
-		if m.journey == "logs" {
-			local += " · / Search · w Follow · f Stream"
-		}
-	}
-	if m.reloadShortcutPending {
-		local = "Esc back"
-	}
-	if (m.navigationLevel() == 2 || m.navigationRetainedStatus()) && m.canReviewCancellation() {
-		local += " · C cancel"
-	}
-	if (m.navigationLevel() != 3 || m.navigationRetainedStatus()) && !m.mutationBlocked() && m.operation != nil && m.operation.Operation.CanClear() && !m.legacyRecord {
-		local += " · x clear settled"
-	}
-	return local
-}
 func (m operatorModel) navigationTabs() string {
 	if m.navigationLevel() == 3 {
 		return ""
+	}
+	if m.navigationLevel() == 2 && len(m.navigationSections()) < 2 {
+		return operatorViewLabel(m.journey) + " item"
 	}
 	parts := []string{}
 	if m.navigationLevel() == 1 {

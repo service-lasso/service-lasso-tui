@@ -37,6 +37,10 @@ func operatorShellViewport(lines []string, height, focus int, pinned []int, foot
 			tagged[i].chrome = "tabs"
 		}
 	}
+	// Preserve the complete application-owned footer block when space permits.
+	for i := footerStart; i < len(lines); i++ {
+		pinned = append(pinned, i)
+	}
 	return operatorViewport(tagged, height, focus, pinned)
 }
 

@@ -12,6 +12,7 @@ type observationPending struct {
 	Cursor *string
 }
 type observationPoll struct {
+	RetentionAllowed                    bool
 	Pending                             *observationPending
 	Observed, Displayed, Attempted, Due time.Time
 	Failures                            int
@@ -48,6 +49,7 @@ func (p *observationPoll) finish(serial uint64, now time.Time, cadence time.Dura
 	p.InFlight = false
 	if success {
 		p.Failures = 0
+		p.RetentionAllowed = true
 		p.Observed = now
 		p.Due = now.Add(cadence)
 		return true

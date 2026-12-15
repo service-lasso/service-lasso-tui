@@ -828,3 +828,26 @@ func TestObservationReconnectRetiresFollowFailureScope(t *testing.T) {
 		t.Fatal("old failure imported into new connection")
 	}
 }
+
+func TestObservationRetainedDisplayNeverReauthorizesFailedRead(t *testing.T) {
+	m, _ := observationDetailFixture(t)
+	now := time.Now()
+	scope := m.observationScope()
+	for _, tc := range []struct {
+		name  string
+		err   error
+		allow bool
+	}{{"offline", &api.OperatorError{Stage: "transport"}, true}, {"source", &api.OperatorPublicError{Code: "source_unavailable"}, true}, {"actor changed", &api.OperatorError{Stage: "context"}, false}, {"permission", &api.OperatorPublicError{Code: "permission_denied"}, false}, {"sign-in", &api.OperatorError{Status: 401}, false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			state := m
+			state.setObservation(scope, observationPoll{Observed: now.Add(-time.Minute), RetentionAllowed: true})
+			p := state.observations[scope]
+			serial, _ := p.begin(now, 2*time.Second, true, false)
+			state.setObservation(scope, p)
+			state.acceptObservation(operatorObserved{Scope: scope, Ticket: state.ticket(), Serial: serial, Loaded: operatorLoaded{Ticket: state.ticket(), Err: tc.err}}, now)
+			if state.observationCanRenderRetained() != tc.allow || state.observationDisplayBlocked() == tc.allow || !state.formReadFailed() {
+				t.Fatal("stale display weakened admission or retained revoked values")
+			}
+		})
+	}
+}

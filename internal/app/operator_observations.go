@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -174,12 +175,19 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 			err = validator.applyObservationLoaded(msg.Loaded)
 		}
 		p.finish(msg.Serial, now, m.observationInterval(), err == nil)
+		if err != nil {
+			p.RetentionAllowed = observationRetentionAllowed(err)
+		}
 		m.setObservation(msg.Scope, p)
 		if err == nil {
 			m.setObservationPreview(msg.Scope, msg.Loaded)
 		} else {
 			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg.Loaded, Err: err})
 			m.adminReadFailed(err)
+			if !p.RetentionAllowed {
+				m.markPageStale()
+				m.markFormReadFailed()
+			}
 		}
 		return nil
 	}
@@ -189,6 +197,9 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 		err = m.applyObservationLoaded(msg.Loaded)
 	}
 	p.finish(msg.Serial, now, m.observationInterval(), err == nil)
+	if err != nil {
+		p.RetentionAllowed = observationRetentionAllowed(err)
+	}
 	m.setObservation(msg.Scope, p)
 	if err != nil {
 		m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg.Loaded, Err: err})
@@ -259,11 +270,13 @@ func (m *operatorModel) observedForeground(msg operatorLoaded, now time.Time) {
 		p.Observed = now
 		p.Displayed = now
 		p.Failures = 0
+		p.RetentionAllowed = true
 		p.Due = now.Add(m.observationInterval())
 	} else {
 		p.Serial++
 		p.InFlight = true
 		p.finish(p.Serial, now, m.observationInterval(), false)
+		p.RetentionAllowed = observationRetentionAllowed(msg.Err)
 	}
 	m.setObservation(scope, p)
 }
@@ -339,9 +352,16 @@ func (m *operatorModel) acceptSettlementStack(msg operatorObserved, now time.Tim
 		err = reader.applyLoaded(msg.Loaded)
 	}
 	p.finish(msg.Serial, now, 5*time.Second, err == nil)
+	if err != nil {
+		p.RetentionAllowed = observationRetentionAllowed(err)
+	}
 	m.setObservation(msg.Scope, p)
 	if err != nil {
 		m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg.Loaded, Err: err})
+		if msg.Scope == m.observationScope() {
+			m.markPageStale()
+			m.markFormReadFailed()
+		}
 		return nil
 	}
 	m.setObservationPreview(msg.Scope, msg.Loaded)
@@ -450,4 +470,35 @@ func (m *operatorModel) applyObservationLoaded(msg operatorLoaded) error {
 		return nil
 	}
 	return m.applyLoaded(msg)
+}
+
+// Rendering may retain only a prior successful observation under an unchanged
+// scope and a failure that does not revoke that observation's read admission.
+// This never clears formReadFailed or grants a mutation/continuation capability.
+func observationRetentionAllowed(err error) bool {
+	var transport *api.OperatorError
+	if errors.As(err, &transport) {
+		if transport.Stage == "context" || transport.Status == 401 || transport.Status == 403 {
+			return false
+		}
+		if transport.Stage == "transport" || transport.Status >= 500 {
+			return true
+		}
+	}
+	var public *api.OperatorPublicError
+	if errors.As(err, &public) {
+		switch public.Code {
+		case "source_unavailable", "source_corrupt", "storage_unavailable", "snapshot_expired", "source_replaced":
+			return true
+		}
+	}
+	return false
+}
+func (m operatorModel) observationCanRenderRetained() bool {
+	p := m.observations[m.observationScope()]
+	return m.pageSelectionCurrent() && p.Failures > 0 && p.RetentionAllowed && !p.Observed.IsZero()
+}
+func (m operatorModel) observationDisplayBlocked() bool {
+	p := m.observations[m.observationScope()]
+	return p.Failures > 0 && !p.RetentionAllowed
 }

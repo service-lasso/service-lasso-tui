@@ -430,7 +430,7 @@ func (m operatorModel) bindings() Bindings {
 	return unique
 }
 func (m operatorModel) dispatchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	if m.helpOpen && m.helpSearching {
+	if m.helpOpen && m.helpSearching && msg.Type != tea.KeyCtrlC {
 		return m.searchHelpKey(msg)
 	}
 	if m.handleListFilterKey(msg) {

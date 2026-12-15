@@ -81,7 +81,8 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 	configPath := startup.Flags.String("connections", "", "connection profile configuration file")
 	profile := startup.Flags.String("profile", "", "configured connection profile")
 	tokenEnv := startup.Flags.String("token-env", "", "credential environment variable name")
-	theme := startup.Flags.String("theme", "", "colour theme: default, light or high-contrast")
+	theme := startup.Flags.String("theme", "", "colour theme: auto, dark, light or high-contrast")
+	ascii := startup.Flags.Bool("ascii", false, "use ASCII borders and state markers")
 	startup.ParseFailure = startup.Flags.Parse(publicTail)
 	if startup.ParseFailure != nil {
 		startup.Failure = startup.ParseFailure
@@ -102,6 +103,7 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 		startup.Returned = true
 		return startup.Status
 	}
+	app.SetOperatorASCII(*ascii)
 	requestedTheme := strings.TrimSpace(*theme)
 	if err := app.ValidateOperatorTheme(requestedTheme); err != nil {
 		startup.Failure = err

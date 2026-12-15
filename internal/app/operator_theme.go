@@ -7,10 +7,13 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 )
 
 const (
 	OperatorThemeDefault      = "default"
+	OperatorThemeDark         = "dark"
+	OperatorThemeAuto         = "auto"
 	OperatorThemeLight        = "light"
 	OperatorThemeHighContrast = "high-contrast"
 )
@@ -99,8 +102,11 @@ func ValidateOperatorTheme(name string) error {
 	if name == "" {
 		return nil
 	}
+	if name == OperatorThemeAuto || name == OperatorThemeDark {
+		return nil
+	}
 	if _, ok := operatorThemes[name]; !ok {
-		return fmt.Errorf("invalid theme %q: choose default, light or high-contrast", name)
+		return fmt.Errorf("invalid theme %q: choose auto, dark, default, light or high-contrast", name)
 	}
 	return nil
 }
@@ -114,6 +120,16 @@ func SetOperatorTheme(name string) error {
 	}
 	if err := ValidateOperatorTheme(name); err != nil {
 		return err
+	}
+	if name == OperatorThemeAuto {
+		if termenv.HasDarkBackground() {
+			name = OperatorThemeDefault
+		} else {
+			name = OperatorThemeLight
+		}
+	}
+	if name == OperatorThemeDark {
+		name = OperatorThemeDefault
 	}
 	activeOperatorTheme = name
 	applyOperatorPalette(operatorThemes[name])
@@ -201,9 +217,7 @@ func operatorViewLabel(name string) string {
 // This is presentation only: it never fabricates shortcut keys or destinations.
 func (m operatorModel) operatorTabs(width int) string {
 	if m.navigationLevel() == 1 {
-		if peers := m.navigationRootTabs(width); peers != "" {
-			return peers
-		}
+		return strings.Join(m.rootTabRows(width), "\n")
 	}
 	text := m.navigationTabs()
 	parts := strings.Split(text, "  ")

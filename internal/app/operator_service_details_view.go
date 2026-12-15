@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/service-lasso/service-lasso-tui/internal/ui"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -77,7 +78,7 @@ func (m operatorModel) operatorServiceDetailsView() string {
 	for index, line := range lines {
 		lines[index] = gutter + padLine(line, width) + gutter
 	}
-	return strings.Join(lines, "\n")
+	return m.renderScreen(ui.Screen{Body: lines})
 }
 
 func (m operatorModel) serviceDetailsList(tab, width, height int) []string {

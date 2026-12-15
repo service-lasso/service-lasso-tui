@@ -50,3 +50,7 @@ Parent tracker: #159.
 - #258 (parent #253 Phase 0): scoped pending read navigation → SPEC-243 NAV-7..8; startup/refresh identity and rejection proofs, scratch Core latency PTY proof.
 
 - #259 (parent #253 Phase 0): scoped refresh/footer declarations and compact renderer parity → SPEC-243 NAV-9..11.
+
+- #268 (master #263 Phase 1b) — active: shared typed screen shell, components,
+  responsive migration, theme/ASCII and structured rows; SPEC-268 SHELL-1, UI-1,
+  THM-1, ROW-1, PROOF-1. Depends on Phase 0; coordinates footer contract with #266.

@@ -1,13 +1,13 @@
   SL  Service Lasso  operator/v2 · default · API CONNECTED                      
-  read age unavailable · manual refresh · complete observation                  
- L1 · Stack · [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances   
+ L1 · Stack                                                                     
+ [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                
+  OBSERVED · read age unavailable · manual refresh · complete observation       
  ▌ HEALTH           ▌ ATTENTION        ▌ OPERATION        ▌ CORE UPTIME         
  ▌ 0/2 checked      ▌ 0 services       ▌ Unavailable      ▌ Unavailable         
   SERVICES · runtime order                                                      
     NAME                              STATE             RUN UPTIME 15M CHECKS   
  ▌> demo-api                          Stopped / unknown            ──────────── 
     demo-web                          Stopped / unknown            ──────────── 
-                                                                                
                                                                                 
                                                                                 
   running 0 · stopped 2 · unknown 0                         █ pass ▂ fail · gap 

@@ -42,7 +42,7 @@ func TestEveryServiceSectionSharesChrome(t *testing.T) {
 						t.Fatalf("missing key %s: %s", s.Key, screen)
 					}
 				}
-				if strings.Index(screen, "└") > strings.Index(screen, "L2 ·") || strings.Index(screen, "L2 ·") > strings.Index(screen, "o Overview") && section.Key != "o" {
+				if strings.Index(screen, "L2 ·") > strings.Index(screen, "o Overview") || strings.Index(screen, "o Overview") > strings.Index(screen, "SERVICE  ") {
 					t.Fatalf("chrome order: %s", screen)
 				}
 			})

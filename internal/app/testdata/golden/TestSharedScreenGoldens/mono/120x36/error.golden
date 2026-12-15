@@ -688,7 +688,7 @@ L1 · Fleet
 1 Stack  [2 Fleet]  3 Activity  4 Catalog  5 Admin  6 Instances                                                         
 Error: Source unavailable; retained observation needs refresh · retained observation                                    
 ╭ Fleet actions · runtime scope ───────────────────────────────────╮ ╭ Selected action · inspector ────────────────────╮
-│ACTION                 STATE                                      │ │Action: Start all                                │
+│  ACTION                 STATE                                    │ │Action: Start all                                │
 │> Start all              available                                │ │Scope: runtime                                   │
 │  Stop all               available                                │ │Availability: available                          │
 │  Reload runtime         available                                │ │Effect: Start eligible services in dependency    │

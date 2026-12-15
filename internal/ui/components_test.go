@@ -117,3 +117,28 @@ func TestRetainedBodyUsesExplicitObservationState(t *testing.T) {
 		}
 	}
 }
+
+func TestTableSortKeepsSelectedSourceIdentity(t *testing.T) {
+	rows := [][]string{{"zeta", "selected"}, {"alpha", "first"}, {"beta", "second"}}
+	table := Table{Columns: []Column{{"NAME", 12}, {"VALUE", 12}}, Rows: rows, Selected: 0, Sort: "NAME", Height: 3, Width: 30, Theme: Theme{Mono: true}}
+	out := strings.Join(table.Render(), "\n")
+	if !strings.Contains(out, "> zeta") || strings.Index(out, "beta") > strings.Index(out, "> zeta") {
+		t.Fatal("sort lost selected source identity")
+	}
+	if rows[0][0] != "zeta" {
+		t.Fatal("sort mutated owner rows")
+	}
+	table.Descending = true
+	if !strings.Contains(strings.Join(table.Render(), "\n"), "> zeta") {
+		t.Fatal("reverse sort lost selected row")
+	}
+	for height := 0; height <= 3; height++ {
+		table.Height = height
+		table.Loading = true
+		table.Stale = true
+		table.Error = "Source unavailable"
+		if len(table.Render()) > height {
+			t.Fatal("table overflowed state budget")
+		}
+	}
+}

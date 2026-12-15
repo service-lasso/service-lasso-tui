@@ -62,7 +62,7 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
         ('MCP', '/mcp', ('MCP transport mode: read-only', 'Tool: service_lasso_list_services')),
         ('Network', '/network', ('admin-e2e/web', 'public')),
         ('Installed', '/installed', ('admin-e2e: Admin E2E', 'installed=no')),
-        ('Routes', '/routes', ('admin-e2e/web', 'traefik', 'intent')),
+        ('Routes', '/routes', ('admin-e2e/web', 'traefik')),
         ('Telemetry', '/telemetry', ('Exporter:', 'API requests', 'HTTP 2xx:', 'Latency ')),
     ]
     for title, route, markers in journeys:

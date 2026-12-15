@@ -37,7 +37,7 @@ func (m operatorModel) adminRecords() ([]operatorAdminRecord, bool) {
 		}
 	case "routes":
 		for _, r := range m.routes.Rows {
-			add(r.RowID, r.ServiceID+"/"+r.EndpointID, r.Provider+" · "+r.State, append(operatorRoutesRows([]api.OperatorRoutesRow{r}), "Host / path / target URL: not reported by Core."))
+			add(r.RowID, r.ServiceID+"/"+r.EndpointID, r.Provider+" · "+r.State+routeIntent277(r.IntentOnly), append(operatorRoutesRows([]api.OperatorRoutesRow{r}), "Host / path / target URL: not reported by Core."))
 		}
 	case "installed":
 		for _, r := range m.installed.Rows {
@@ -245,4 +245,11 @@ func (m *operatorModel) moveAdminDetail(key string) {
 		m.adminDetailOffset = last
 	}
 	m.adminDetailOffset = max(0, min(last, m.adminDetailOffset))
+}
+
+func routeIntent277(intent bool) string {
+	if intent {
+		return " [intent]"
+	}
+	return ""
 }

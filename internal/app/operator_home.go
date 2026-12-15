@@ -282,11 +282,12 @@ func (m operatorModel) operatorStackView() string {
 	latencyWidth := 0
 	if w >= 140 {
 		latencyWidth = 5
+		stripWidth = 13
 	}
 	stateWidth := 0
 	nameWidth := max(8, (leftWidth-5)*60/100)
 	if stripWidth > 0 {
-		stateWidth = 17
+		stateWidth = 19
 		if wide && w < 120 {
 			stateWidth = 12
 			stripWidth = 10
@@ -350,8 +351,12 @@ func (m operatorModel) operatorStackView() string {
 				rail, marker = operatorRender(operatorFocusStyle, "▌"), "> "
 			}
 			name := operatorText(s.ServiceID)
-			if m.favoriteLabel(s.ServiceID, s.Generation) == "yes" {
-				name = "★ " + name
+			if m.favoriteLabel(s.ServiceID, s.Generation) == "true" {
+				star := "★ "
+				if operatorASCII {
+					star = "* "
+				}
+				name = star + name
 			}
 			prefix := marker + padLine(name, nameWidth) + "  "
 			statusWidth := leftWidth - 1 - ansi.StringWidth(prefix)
@@ -360,7 +365,17 @@ func (m operatorModel) operatorStackView() string {
 			}
 			checks, status := m.stackCheckFor(s, now)
 			serviceStatus, serviceColor := m.stackIntentStatus(s, checks, status, now)
-			tail := operatorRender(style.Foreground(serviceColor), padLine(serviceStatus, statusWidth))
+			glyph := ""
+			if s.Running == "yes" {
+				glyph = "● "
+			}
+			if s.Running == "no" {
+				glyph = "■ "
+			}
+			if operatorASCII {
+				glyph = strings.NewReplacer("●", "*", "■", "#").Replace(glyph)
+			}
+			tail := operatorRender(style.Foreground(serviceColor), glyph+padLine(serviceStatus, max(1, statusWidth-ansi.StringWidth(glyph))))
 			if stripWidth > 0 {
 				runtime, runtimeStatus := m.stackServiceRuntimeFor(s, now)
 				uptime := ""
@@ -420,10 +435,7 @@ func (m operatorModel) operatorStackView() string {
 			operatorRender(band.Foreground(inspectorColor), " "+inspectorStatus+" ")
 		runtime, runtimeStatus := m.stackServiceRuntimeFor(s, now)
 		metrics := "Uptime " + stackRunUptime(s, runtime, runtimeStatus) + " · Restarts " + stackRestartCount(runtime, runtimeStatus)
-		content := stackCheckLatencyRows(checks, state, s, metrics, rightWidth, max(inspectorHeight-1, m.stackPaneScroll+inspectorHeight-1), m.overviewPaused)
-		if m.stackPane == 1 && len(content) > 0 {
-			content = content[min(m.stackPaneScroll, len(content)-1):]
-		}
+		content := stackCheckLatencyRows(checks, state, s, metrics, rightWidth, inspectorHeight-1, m.overviewPaused)
 		for i := 1; i < len(detail); i++ {
 			detail[i] = operatorRender(operatorBaseStyle, strings.Repeat(" ", rightWidth))
 		}

@@ -38,14 +38,14 @@
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
 │  │ unknown                                                                  ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
-│  > ╭ Status ───────────────────────────╮ ╭ Endpoints & dependencies ─────────│
-│    │Process     Running                │ │No endpoints or dependencies report│
-│    │Health      healthy                │ │                                   │
-│    │Installed   yes                    │ │                                   │
-│    │Configured  unknown                │ │                                   │
-│    │PID/build/isolation: not reported  │ │                                   │
-│    ╰───────────────────────────────────╯ ╰───────────────────────────────────│
-│    ╭ Actions ──────────────────────────╮ ╭ Recent logs ──────────────────────│
+│  >                                                                           │
+│    Status · Process     Running                                              │
+│    Status · Health      healthy                                              │
+│    Status · Installed   yes                                                  │
+│    Status · Configured  unknown                                              │
+│    Status · PID/build/isolation: not reported                                │
+│    Endpoints & dependencies · No endpoints or dependencies reported.         │
+│    Actions · S Start · Not reported by Core                                  │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · t Terminal   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

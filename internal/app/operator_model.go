@@ -97,7 +97,6 @@ type operatorModel struct {
 	workspace                      operatorWorkspace
 	stackLogsDock                  bool
 	stackPane                      int
-	stackPaneScroll                int
 	stackZoom                      bool
 	observationClock               func() time.Time
 	observationForegroundSelection observationSelection

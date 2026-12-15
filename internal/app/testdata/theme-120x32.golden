@@ -7,9 +7,9 @@
   ▌                            ▌                            ▌                            ▌                              
                                                                                                                         
    SERVICES                                           Runtime order    demo-api                     STOPPED / UNKNOWN   
-     NAME               STATE             RUN UPTIME 15M CHECKS        HTTP check latency · last 15m                    
-  ▌> demo-api           Stopped / unknown            ───────────────   ID: demo-api                       Unavailable   
-     demo-web           Stopped / unknown            ───────────────                                                    
+     NAME             STATE               RUN UPTIME 15M CHECKS        HTTP check latency · last 15m                    
+  ▌> demo-api         ■ Stopped / unknown            ───────────────   ID: demo-api                       Unavailable   
+     demo-web         ■ Stopped / unknown            ───────────────                                                    
                                                                                                                         
                                                                                                                         
                                                                                                                         

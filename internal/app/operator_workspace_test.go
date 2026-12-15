@@ -155,3 +155,20 @@ func TestWorkspaceDockUsesCombinedScopedReadWithoutTouchingLogsCursor(t *testing
 		}
 	}
 }
+
+func TestStackWorkspaceFavoriteGlyphRequiresAdmittedMetadata(t *testing.T) {
+	m := stackFixture()
+	m.width, m.height = 140, 40
+	m.acceptPageSelection(m.ticket())
+	service := m.overviewServices()[m.row]
+	favorite := true
+	revision := "revision"
+	m.acceptMetadata(operatorMetaObservation{Key: operatorMetaKey{m.epoch, m.binding, service.ServiceID, service.Generation}, Ticket: m.ticket(), Value: api.OperatorMeta{ServiceID: service.ServiceID, SourceRevision: &revision, Favorite: &favorite, Availability: api.OperatorAvailability{Supported: true, Available: true}}})
+	if !strings.Contains(ansi.Strip(m.View()), "★ "+service.ServiceID) {
+		t.Fatal("admitted favorite missing")
+	}
+	m.acceptMetadata(operatorMetaObservation{Key: operatorMetaKey{m.epoch, m.binding, service.ServiceID, service.Generation}, Err: &api.OperatorPublicError{Code: "permission_denied"}})
+	if strings.Contains(ansi.Strip(m.View()), "★ "+service.ServiceID) {
+		t.Fatal("denied metadata retained a favorite glyph")
+	}
+}

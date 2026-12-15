@@ -14,7 +14,6 @@ func (m *operatorModel) cycleStackPane(direction int) tea.Cmd {
 		return nil
 	}
 	m.stackPane = (m.stackPane + direction + 3) % 3
-	m.stackPaneScroll = 0
 	m.stackLogsDock = m.stackPane == 2
 	if m.stackLogsDock {
 		ticket, service := m.ticket(), m.workspaceService()
@@ -45,13 +44,6 @@ func (m operatorModel) stackPaneLabel() string {
 		return fmt.Sprintf("%s · zoomed", name)
 	}
 	return name
-}
-
-func (m *operatorModel) moveStackPane(delta int) tea.Cmd {
-	if m.stackWorkspaceAvailable() && m.stackPane != 0 {
-		m.stackPaneScroll = max(0, min(40, m.stackPaneScroll+delta))
-	}
-	return nil
 }
 
 func (m operatorModel) stackFocusStatus() string {

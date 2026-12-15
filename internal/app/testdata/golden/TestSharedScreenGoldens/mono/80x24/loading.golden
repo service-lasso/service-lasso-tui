@@ -6,9 +6,9 @@
  ▌ HEALTH           ▌ ATTENTION        ▌ OPERATION        ▌ CORE UPTIME         
  ▌ 0/2 checked      ▌ 0 services       ▌ Pending          ▌ Pending             
   SERVICES · runtime order                                                      
-    NAME                              STATE             RUN UPTIME 15M CHECKS   
- ▌> demo-api                          Intent pending               ──────────── 
-    demo-web                          Intent pending               ──────────── 
+    NAME                            STATE               RUN UPTIME 15M CHECKS   
+ ▌> demo-api                        ■ Intent pending               ──────────── 
+    demo-web                        ■ Intent pending               ──────────── 
                                                                                 
                                                                                 
   running 0 · stopped 2 · unknown 0                         █ pass ▂ fail · gap 
@@ -37,15 +37,15 @@
 │  │ Managed reverse proxy                                                    ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                  │
-│  > ╭ Status ───────────────────────────╮ ╭ Endpoints & dependencies ─────────│
-│    │Process     Running                │ │No endpoints or dependencies report│
-│    │Health      healthy                │ │                                   │
-│    │Installed   yes                    │ │                                   │
-│    │Configured  unknown                │ │                                   │
-│    │PID/build/isolation: not reported  │ │                                   │
-│    ╰───────────────────────────────────╯ ╰───────────────────────────────────│
-│    ╭ Actions ──────────────────────────╮ ╭ Recent logs ──────────────────────│
-│    │S Start · Not reported by Core     │ │Not reported by Core               │
+│  >                                                                           │
+│    Status · Process     Running                                              │
+│    Status · Health      healthy                                              │
+│    Status · Installed   yes                                                  │
+│    Status · Configured  unknown                                              │
+│    Status · PID/build/isolation: not reported                                │
+│    Endpoints & dependencies · No endpoints or dependencies reported.         │
+│    Actions · S Start · Not reported by Core                                  │
+│    Actions · X Stop · Not reported by Core                                   │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · t Terminal   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

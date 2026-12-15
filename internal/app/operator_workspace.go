@@ -218,7 +218,8 @@ func (m operatorModel) workspaceCachedFacts(now time.Time) (*api.OperatorLifecyc
 	var lifecycle *api.OperatorLifecycleAvailability
 	if saved, ok := m.pageSelections["lifecycle"]; ok && saved.Epoch == m.epoch && saved.Binding == m.binding && saved.Service == m.service && m.lifecycle != nil && m.lifecycle.ServiceID == m.service && m.lifecycle.DefinitionRevision != nil && *m.lifecycle.DefinitionRevision == service.DefinitionRevision && m.lifecycle.Generation != nil && *m.lifecycle.Generation == service.Generation && m.lifecycle.ModelEpoch != nil && *m.lifecycle.ModelEpoch == service.ModelEpoch {
 		failed, denied := m.failedFormSelections["lifecycle"]
-		if !denied || failed != saved {
+		receipt := m.observations[observationScope{Selection: saved, Journey: "lifecycle"}].Observed
+		if (!denied || failed != saved) && !receipt.IsZero() && !now.Before(receipt) && now.Sub(receipt) <= 2*time.Second {
 			lifecycle = m.lifecycle
 		}
 	}

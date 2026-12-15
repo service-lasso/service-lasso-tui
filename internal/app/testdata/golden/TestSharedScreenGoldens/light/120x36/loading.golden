@@ -8,9 +8,9 @@
   ▌                            ▌                            ▌                            ▌                              
                                                                                                                         
    SERVICES                                           Runtime order    demo-api                        INTENT PENDING   
-     NAME               STATE             RUN UPTIME 15M CHECKS        HTTP check latency · last 15m                    
-  ▌> demo-api           Intent pending               ───────────────   ID: demo-api                           Pending   
-     demo-web           Intent pending               ───────────────                                                    
+     NAME             STATE               RUN UPTIME 15M CHECKS        HTTP check latency · last 15m                    
+  ▌> demo-api         ■ Intent pending               ───────────────   ID: demo-api                           Pending   
+     demo-web         ■ Intent pending               ───────────────                                                    
                                                                                                                         
                                                                                                                         
                                                                                                                         
@@ -47,20 +47,20 @@
 │  │ Managed reverse proxy                                                                                            ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
-│  > ╭ Status ───────────────────────────────────────────────╮ ╭ Endpoints & dependencies ─────────────────────────────│
-│    │Process     Running                                    │ │No endpoints or dependencies reported.                 │
-│    │Health      healthy                                    │ │                                                       │
-│    │Installed   yes                                        │ │                                                       │
-│    │Configured  unknown                                    │ │                                                       │
-│    │PID/build/isolation: not reported                      │ │                                                       │
-│    ╰───────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────│
-│    ╭ Actions ──────────────────────────────────────────────╮ ╭ Recent logs ──────────────────────────────────────────│
-│    │S Start · Not reported by Core                         │ │Not reported by Core                                   │
-│    │X Stop · Not reported by Core                          │ │                                                       │
-│    │R Restart · Not reported by Core                       │ │                                                       │
-│    │L Reload · Not reported by Core                        │ │                                                       │
-│    │D Remove · Not reported by Core                        │ │                                                       │
-│    ╰───────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────│
+│  >                                                                                                                   │
+│    Status · Process     Running                                                                                      │
+│    Status · Health      healthy                                                                                      │
+│    Status · Installed   yes                                                                                          │
+│    Status · Configured  unknown                                                                                      │
+│    Status · PID/build/isolation: not reported                                                                        │
+│    Endpoints & dependencies · No endpoints or dependencies reported.                                                 │
+│    Actions · S Start · Not reported by Core                                                                          │
+│    Actions · X Stop · Not reported by Core                                                                           │
+│    Actions · R Restart · Not reported by Core                                                                        │
+│    Actions · L Reload · Not reported by Core                                                                         │
+│    Actions · D Remove · Not reported by Core                                                                         │
+│    Recent logs · Not reported by Core                                                                                │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

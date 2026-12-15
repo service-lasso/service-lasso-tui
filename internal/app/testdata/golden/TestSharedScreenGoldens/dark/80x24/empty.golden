@@ -6,7 +6,7 @@
  ▌ HEALTH           ▌ ATTENTION        ▌ OPERATION        ▌ CORE UPTIME         
  ▌ 0/0 checked      ▌ 0 services       ▌ Unavailable      ▌ Unavailable         
   SERVICES · runtime order                                                      
-    NAME                              STATE             RUN UPTIME 15M CHECKS   
+    NAME                            STATE               RUN UPTIME 15M CHECKS   
   No services in this observation.                                              
                                                                                 
                                                                                 

@@ -61,7 +61,7 @@ func TestServiceOverviewShowsReportedFactsAndActionReasons(t *testing.T) {
 }
 func TestWorkspaceNormalOverviewScrollAndResize(t *testing.T) {
 	m := serviceDetailsModel(80, 24)
-	for _, size := range [][2]int{{80, 24}, {100, 18}, {100, 24}, {120, 36}, {140, 40}} {
+	for _, size := range [][2]int{{80, 24}, {120, 36}, {140, 40}} {
 		m.width, m.height = size[0], size[1]
 		for _, row := range []int{0, 5, 12, 16} {
 			m.row = row

@@ -320,7 +320,8 @@ def main():
         nonlocal stage
         stage = 'lifecycle ' + action
         key(b'x')
-        journey('lifecycle', 'lifecycle-availability', 'Start available')
+        available_label = {'service_start': 'Start', 'service_stop': 'Stop', 'service_restart': 'Restart', 'service_reload': 'Reload'}[action] + ' available'
+        journey('lifecycle', 'lifecycle-availability', available_label)
         capability_index(action)
         executions_before = execute_count()
         offset = len(decoded)
@@ -330,7 +331,7 @@ def main():
         availability_before = reads('lifecycle-availability')
         key(b'\x1b')
         wait(lambda: reads('lifecycle-availability') > availability_before)
-        redraw_with('L2 · Stack > ' + selected_service + ' > Actions', 'Start available')
+        redraw_with('L2 · Stack > ' + selected_service + ' > Actions', available_label)
         if execute_count() != executions_before:
             raise RuntimeError(action + ' executed a declined preview')
         offset = len(decoded)

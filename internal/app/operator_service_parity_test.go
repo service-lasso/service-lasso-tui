@@ -72,6 +72,15 @@ func TestServiceParitySectionsOwnKeysOnlyAtL2(t *testing.T) {
 		m.ctx = context.Background()
 		next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(tc.key)})
 		got := next.(operatorModel)
+		if tc.key == "k" {
+			for _, binding := range m.scopedBindings() {
+				for _, key := range binding.Keys {
+					if key == "k" && strings.Contains(binding.Label, "rows") {
+						t.Fatal("Secrets key advertised as row movement")
+					}
+				}
+			}
+		}
 		if got.journey != tc.journey || got.service != "demo-api" || got.navigationLevel() != 2 {
 			t.Fatalf("%s: %s", tc.key, got.journey)
 		}

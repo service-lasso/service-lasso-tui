@@ -169,7 +169,12 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			add("Esc back", "esc")
 		}
 		if level == 1 || m.navigationItem == "" {
-			add("↑/↓ rows", "up", "down", "j", "k", "home", "end", "pgup", "pgdown")
+			if level == 2 && m.service != "" {
+				// k belongs to the service Secrets section at this level.
+				add("↑/↓ rows", "up", "down", "j", "home", "end", "pgup", "pgdown")
+			} else {
+				add("↑/↓ rows", "up", "down", "j", "k", "home", "end", "pgup", "pgdown")
+			}
 		}
 		if level == 2 && m.journey == "logs" && m.logViewerEnterAvailable() {
 			add("Enter focus viewer", "enter")

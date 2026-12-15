@@ -538,7 +538,7 @@ func (m operatorModel) View() string {
 		if width >= 80 {
 			width -= 4
 		}
-		if (op.Scope == api.OperatorRuntimeScope || op.ActionID == api.OperatorDoctor) && ansi.StringWidth(id+" "+status) > width {
+		if ansi.StringWidth(id+" "+status) > width {
 			lines = append(lines, id, "  "+status)
 		} else {
 			lines = append(lines, id+" "+status)

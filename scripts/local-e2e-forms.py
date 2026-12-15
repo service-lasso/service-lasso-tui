@@ -280,6 +280,17 @@ def main():
                     raise RuntimeError('terminal capture bound exceeded')
                 decoded += decoder.decode(block)
 
+    def terminal_frame():
+        # Compose the received VT updates. Unchanged cells need not be emitted
+        # again when an operation status changes or the outer border resizes.
+        spec = importlib.util.spec_from_file_location('ordinary_terminal_frame', pathlib.Path(__file__).with_name('render-terminal-video.py'))
+        renderer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(renderer)
+        renderer.COLS, renderer.ROWS = viewport
+        screen = renderer.blank()
+        renderer.apply_chunk(screen, 0, 0, decoded.encode('utf-8'))
+        return '\n'.join(''.join(cell[0] for cell in row) for row in screen)
+
     def text():
         return ANSI.sub('', decoded).replace('\r', '')
 
@@ -329,14 +340,7 @@ def main():
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')
-        result_deadline = time.monotonic() + 45
-        while True:
-            try:
-                redraw_with(action + ' succeeded/', seconds=1)
-                break
-            except RuntimeError:
-                if time.monotonic() >= result_deadline:
-                    raise
+        wait(lambda: action + ' succeeded/' in terminal_frame(), 45)
         if execute_count() != executions_before + 1:
             raise RuntimeError(action + ' was not submitted exactly once')
         checks.append({'journey': 'lifecycle', 'action': action, 'confirmedOperationReadback': True})

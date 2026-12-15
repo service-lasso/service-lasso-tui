@@ -7,7 +7,8 @@ import (
 )
 
 func (m operatorModel) usesActionModal() bool {
-	return m.navigationLevel() == 3 && !m.draft.Sent && !m.draft.Retired && (m.serviceShortcutAction != "" || m.journey == "fleet" && m.fleetShortcutAction != "")
+	active := m.navigationTask() || m.fleetRestart != nil && m.fleetRestart.AwaitingStart && m.fleetRestart.StartID == "" && m.operation == nil
+	return m.navigationLevel() == 3 && active && !m.draft.Sent && !m.draft.Retired && (m.serviceShortcutAction != "" || m.journey == "fleet" && m.fleetShortcutAction != "")
 }
 func (m operatorModel) actionModalView() string {
 	width := max(20, min(100, m.width-4))

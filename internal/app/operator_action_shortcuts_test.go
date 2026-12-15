@@ -344,3 +344,43 @@ func TestAction269StackCancellationDescendsThroughSelectedItem(t *testing.T) {
 		t.Fatal("declined cancel lost original operation or Stack row")
 	}
 }
+
+func TestAction269AcceptedOperationReplacesConfirmationModal(t *testing.T) {
+	for _, action := range []string{"service_start", api.OperatorStartAll} {
+		for _, width := range []int{80, 120} {
+			m := stackFixture()
+			m.width, m.height = width, 24
+			m.navigationTaskOpen = true
+			operation, _, _ := terminalRefreshFixture(t)
+			operation.OperationID = "mcp-operation-" + strings.Repeat("a", 36)
+			operation.ActionID = action
+			if action == api.OperatorStartAll {
+				m.journey, m.service = "fleet", ""
+				operation.Scope = api.OperatorRuntimeScope
+				operation.ServiceID = ""
+				m.fleetShortcutAction = action
+			} else {
+				m.journey = "lifecycle"
+				m.serviceShortcutAction = action
+			}
+			m.operation = &api.OperatorReadback{Operation: operation}
+			m.draft = operatorDraft{}
+			view := m.View()
+			if m.usesActionModal() || !strings.Contains(view, action+" succeeded/completed") || strings.Contains(view, "Core has not admitted an executable preview") {
+				t.Fatalf("admitted %s readback hidden at %d", action, width)
+			}
+		}
+	}
+}
+
+func TestAction269FleetRestartLoadingKeepsItsModal(t *testing.T) {
+	m := stackFixture()
+	m.journey, m.service = "fleet", ""
+	m.navigationTaskOpen = true
+	m.loading = true
+	m.fleetShortcutAction = api.OperatorStartAll
+	m.fleetRestart = &operatorFleetRestart{Epoch: m.epoch, Binding: m.binding, StopID: "stop", Readback: true, StopSucceeded: true, AwaitingStart: true}
+	if !m.usesActionModal() || !strings.Contains(m.View(), "Reading Core availability and preview") {
+		t.Fatal("second-stage availability lost the modal owner")
+	}
+}

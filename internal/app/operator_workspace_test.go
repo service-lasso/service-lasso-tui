@@ -77,10 +77,34 @@ func TestWorkspaceNormalOverviewScrollAndResize(t *testing.T) {
 		}
 	}
 	m.width, m.height = 80, 24
-	m.row = 12
-	if view := ansi.Strip(m.View()); !strings.Contains(view, "Actions") || !strings.Contains(view, "Recent logs") {
-		t.Fatal("overview blocks cannot be reached at compact size")
+	now := time.Now()
+	m.observationClock = func() time.Time { return now }
+	summary := m.workspaceSummary()
+	m.workspace = operatorWorkspace{Serial: m.workspaceSequence, Ticket: m.ticket(), Service: m.service, Receipt: now, Definition: summary.DefinitionRevision, Generation: summary.Generation, ModelEpoch: summary.ModelEpoch, LogsLoaded: true, Logs: []api.OperatorLogRow{{Text: "final recent record"}}}
+	for _, size := range [][2]int{{80, 24}, {120, 36}} {
+		m.width, m.height = size[0], size[1]
+		physical := m.serviceOverviewPanels(m.width - 4)
+		if len(m.rowLines()) != len(physical) {
+			t.Fatal("semantic navigation extent differs from visual Overview")
+		}
+		m.row = 0
+		n, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnd})
+		m = n.(operatorModel)
+		if m.row != len(physical)-1 || !strings.Contains(ansi.Strip(m.View()), "final recent record") {
+			t.Fatal("End cannot reach final admitted log")
+		}
+		n, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+		m = n.(operatorModel)
+		if m.row != len(physical)-1 {
+			t.Fatal("Down exceeded visual extent")
+		}
+		n, _ = m.Update(tea.KeyMsg{Type: tea.KeyHome})
+		m = n.(operatorModel)
+		if m.row != 0 || !strings.Contains(ansi.Strip(m.View()), "Status") {
+			t.Fatal("Home did not restore first status row")
+		}
 	}
+
 }
 func TestWorkspaceTimerDoesNotIssueReadsAtHiddenScope(t *testing.T) {
 	m := serviceDetailsModel(80, 24)
@@ -508,5 +532,41 @@ func TestWorkspaceHiddenTransitionCancelsOnlyItsOwnedTransport(t *testing.T) {
 	m = updated.(operatorModel)
 	if next != nil || m.workspace.InFlight || m.workspaceCancel != nil || len(m.receivedFailures) != 1 || m.receivedFailures[0].Err != message.Err {
 		t.Fatal("retired header did not close its slot and retain the original failure")
+	}
+}
+
+func TestWorkspaceOverviewUsesPlanGroupingAndCompactReflow(t *testing.T) {
+	m := serviceDetailsModel(120, 36)
+	wide := m.serviceOverviewPanels(116)
+	first := ansi.Strip(wide[0])
+	for _, title := range []string{"Status", "Endpoints & dependencies", "Actions"} {
+		if !strings.Contains(first, title) {
+			t.Fatalf("standard summary grouping missing %s", title)
+		}
+	}
+	logRow := -1
+	for i, row := range wide {
+		if strings.Contains(ansi.Strip(row), "Recent logs") {
+			logRow = i
+		}
+	}
+	if logRow <= 0 || ansi.StringWidth(wide[logRow]) != 116 {
+		t.Fatal("Recent logs must be separate full-width standard row")
+	}
+	compact := m.serviceOverviewPanels(76)
+	titles := []string{}
+	for _, row := range compact {
+		plain := ansi.Strip(row)
+		for _, title := range []string{"Status", "Endpoints & dependencies", "Actions", "Recent logs"} {
+			if strings.HasPrefix(plain, "╭ "+title) {
+				titles = append(titles, title)
+			}
+		}
+	}
+	if strings.Join(titles, "|") != "Status|Endpoints & dependencies|Actions|Recent logs" {
+		t.Fatalf("compact groups not stacked: %v", titles)
+	}
+	if !strings.Contains(strings.Join(m.serviceHeader(76), "\n"), "version unavailable") {
+		t.Fatal("targeted version contract gap hidden")
 	}
 }

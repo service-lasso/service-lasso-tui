@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/service-lasso/service-lasso-tui/internal/ui"
 )
 
@@ -15,7 +16,7 @@ func workspaceUnavailable(value string) string {
 }
 func (m operatorModel) serviceStatusRows() []string {
 	s := m.detail.Summary
-	rows := []string{"Process     " + operatorText(stackRunningLabel(s.Running)), "Health      " + detailObservation(s.HealthStatus), "Installed " + detailObservation(s.Installed) + " · Configured  " + detailObservation(s.Configured), "Updates     " + detailObservation(s.UpdateStatus)}
+	rows := []string{"Process     " + operatorText(stackRunningLabel(s.Running)), "Health      " + detailObservation(s.HealthStatus), "Installed   " + detailObservation(s.Installed), "Configured  " + detailObservation(s.Configured), "Updates     " + detailObservation(s.UpdateStatus)}
 	w := m.currentWorkspace()
 	if trend := workspaceCheckTrend(w.Checks); trend != "" {
 		rows[1] += " · " + trend
@@ -79,29 +80,61 @@ func (m operatorModel) workspaceLogRows() []string {
 func overviewPanel(title string, rows []string, width, height int) []string {
 	return (ui.Panel{Title: title, Lines: rows, Width: width, Height: height, Theme: operatorUITheme()}).Render()
 }
-func pairOverviewPanels(a, b []string) []string {
-	rows := make([]string, max(len(a), len(b)))
-	for i := range rows {
-		if i < len(a) {
-			rows[i] = a[i]
-		}
-		if i < len(b) {
-			rows[i] += " " + b[i]
-		}
+
+type overviewGroup struct {
+	title string
+	rows  []string
+}
+
+// The same layout extent drives presentation and keyboard scrolling.
+func (m operatorModel) overviewGroups(width int) [][]overviewGroup {
+	groups := []overviewGroup{{"Status", m.serviceStatusRows()}, {"Endpoints & dependencies", m.serviceEndpointRows()}, {"Actions", m.serviceActionRows()}, {"Recent logs", m.workspaceLogRows()}}
+	if width >= 96 {
+		return [][]overviewGroup{groups[:3], groups[3:]}
 	}
-	return rows
+	return [][]overviewGroup{{groups[0]}, {groups[1]}, {groups[2]}, {groups[3]}}
 }
-func (m operatorModel) serviceOverviewPanels(width int) []string {
-	left := (width - 1) / 2
-	right := width - left - 1
-	upper := max(len(m.serviceStatusRows()), len(m.serviceEndpointRows())) + 2
-	lower := max(len(m.serviceActionRows()), len(m.workspaceLogRows())) + 2
-	status := overviewPanel("Status", m.serviceStatusRows(), left, upper)
-	endpoints := overviewPanel("Endpoints & dependencies", m.serviceEndpointRows(), right, upper)
-	actions := overviewPanel("Actions", m.serviceActionRows(), left, lower)
-	logs := overviewPanel("Recent logs", m.workspaceLogRows(), right, lower)
-	return append(pairOverviewPanels(status, endpoints), pairOverviewPanels(actions, logs)...)
+func (m operatorModel) overviewRows(width int, styled bool) []string {
+	out := []string{}
+	for _, groups := range m.overviewGroups(width) {
+		count := len(groups)
+		base := (width - count + 1) / count
+		widths := make([]int, count)
+		wrapped := make([][]string, count)
+		height := 2
+		for i, g := range groups {
+			widths[i] = base
+			if i == count-1 {
+				widths[i] = width - (base+1)*(count-1)
+			}
+			for _, row := range g.rows {
+				wrapped[i] = append(wrapped[i], strings.Split(ansi.Wrap(row, max(1, widths[i]-4), ""), "\n")...)
+			}
+			height = max(height, len(wrapped[i])+2)
+		}
+		row := make([]string, height)
+		for i, g := range groups {
+			panel := make([]string, height)
+			if styled {
+				panel = overviewPanel(g.title, wrapped[i], widths[i], height)
+			} else {
+				panel[0] = g.title
+				for j, fact := range wrapped[i] {
+					panel[j+1] = g.title + " · " + fact
+				}
+			}
+			for j := range row {
+				if i > 0 {
+					row[j] += " "
+				}
+				row[j] += panel[j]
+			}
+		}
+		out = append(out, row...)
+	}
+	return out
 }
+func (m operatorModel) serviceOverviewPanels(width int) []string { return m.overviewRows(width, true) }
 func (m operatorModel) serviceOverviewBody(width, height int) []string {
 	rows := m.serviceOverviewPanels(width)
 	start := operatorVisibleStart(m.row, len(rows), height)
@@ -114,7 +147,7 @@ func (m operatorModel) serviceOverviewBody(width, height int) []string {
 }
 
 func workspaceFacts(w operatorWorkspace) string {
-	parts := []string{}
+	parts := []string{"version unavailable"}
 	if w.Runtime != nil {
 		if w.Runtime.UptimeMS != nil {
 			parts = append(parts, "uptime "+stackUptime(w.Runtime.UptimeMS, ""))
@@ -127,14 +160,5 @@ func workspaceFacts(w operatorWorkspace) string {
 }
 
 func (m operatorModel) serviceOverviewSemanticRows() []string {
-	rows := []string{""}
-	for _, group := range []struct {
-		label string
-		rows  []string
-	}{{"Status", m.serviceStatusRows()}, {"Endpoints & dependencies", m.serviceEndpointRows()}, {"Actions", m.serviceActionRows()}, {"Recent logs", m.workspaceLogRows()}} {
-		for _, row := range group.rows {
-			rows = append(rows, group.label+" · "+row)
-		}
-	}
-	return rows
+	return m.overviewRows(max(1, m.width-4), false)
 }

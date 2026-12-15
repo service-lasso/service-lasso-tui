@@ -112,7 +112,7 @@ W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh
 ╭ Config ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                             │
 │    NAME               VALUE                   TYPE       STATE               │
@@ -164,7 +164,7 @@ W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh
 ╭ Actions ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                             │
 │  > Start available                                                           │
@@ -190,7 +190,7 @@ W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh
 ╭ Setup ───────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                             │
 │  > prepare Prepare owned service [never_run] available                       │
@@ -216,7 +216,7 @@ W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh
 ╭ Declared actions ────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                             │
 │  > inspect Read owned marker available                                       │
@@ -242,7 +242,7 @@ W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh
 ╭ Removal ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                             │
 │  > data: retain                                                              │
@@ -267,7 +267,7 @@ W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh
  m Metadata                                                                     
  ┌────────────────────────────────────────────────────────────────────────────┐ 
  │ SERVICE  echo-service · unknown                        ? UNKNOWN · unknown │ 
- │ unknown                                                                    │ 
+ │ unknown                                                version unavailable │ 
  └────────────────────────────────────────────────────────────────────────────┘ 
   Stream combined · Search none                                                 
   30 logs · complete observation                                                

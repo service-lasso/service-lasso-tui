@@ -36,16 +36,16 @@
 │  Form: current read unavailable; retained values need refresh                │
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
-│  >                                                                           │
+│  > Status                                                                    │
 │    Status · Process     Running                                              │
 │    Status · Health      healthy                                              │
-│    Status · Installed yes · Configured  unknown                              │
+│    Status · Installed   yes                                                  │
+│    Status · Configured  unknown                                              │
 │    Status · Updates     unknown                                              │
 │    Status · PID/build/isolation: not reported                                │
-│    Endpoints & dependencies · No endpoints or dependencies reported.         │
-│    Endpoints & dependencies · Provider unknown · unavailable                 │
+│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · t Terminal   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
@@ -86,7 +86,7 @@
 ╭ Variables ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Retained warning: Stale retained observation; refresh required              │
 │  No rows to display.                                                         │
@@ -112,7 +112,7 @@
 ╭ Endpoints ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Retained warning: Stale retained observation; refresh required              │
 │  No rows to display.                                                         │
@@ -138,7 +138,7 @@
 ╭ Actions ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Retained warning: Stale retained observation; refresh required              │
@@ -164,7 +164,7 @@
 ╭ Metadata ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Retained warning: Stale retained observation; refresh required              │
@@ -190,7 +190,7 @@
 ╭ Config ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Retained warning: Stale retained observation; refresh required              │
@@ -216,7 +216,7 @@
 ╭ Setup ───────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Retained warning: Stale retained observation; refresh required              │
@@ -242,7 +242,7 @@
 ╭ Declared actions ────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Retained warning: Stale retained observation; refresh required              │
@@ -268,7 +268,7 @@
 ╭ Updates ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Retained warning: Stale retained observation; refresh required              │
@@ -294,7 +294,7 @@
 ╭ Health ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Retained warning: Stale retained observation; refresh required              │
 │  No rows to display.                                                         │
@@ -320,7 +320,7 @@
 ╭ History ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Retained warning: Stale retained observation; refresh required              │
 │  No rows to display.                                                         │
@@ -425,7 +425,7 @@
 │  Retained warning: Stale retained observation; refresh required              │
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  echo-service · unknown                      ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00.00│
 │  > 2026-11-28T13:04:05.123Z stdout observed log row 0                        │
@@ -450,7 +450,7 @@
 ╭ Removal ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Retained warning: Stale retained observation; refresh required              │
@@ -502,7 +502,7 @@
 ╭ Recovery ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Retained warning: Stale retained observation; refresh required              │
 │  No rows to display.                                                         │

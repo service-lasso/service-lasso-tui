@@ -220,7 +220,7 @@ func (m operatorModel) terminalView() string {
 		return ""
 	}
 
-	mode, keys := "Read-only", "Esc Back · Ctrl+] Detach"
+	mode := "Read-only"
 	switch {
 	case state.failed:
 		mode = "Unavailable"
@@ -232,14 +232,10 @@ func (m operatorModel) terminalView() string {
 		mode = "Opening read-only attachment…"
 	case state.inputEnabled:
 		mode = "Input enabled"
-		keys = "F2 Read-only · " + keys
 	case !state.previewUntil.IsZero():
-		mode = "Confirm terminal input and resize"
-		keys = "Enter Enable · " + keys
-	case state.inputAllowed:
-		keys = "F2 Request input · " + keys
+		mode = "Confirm terminal input and process resize"
 	}
-	lines := []string{" " + mode + " · " + keys}
+	lines := []string{" " + mode}
 	rows, cols := operatorTerminalViewport(width, height)
 	cells, gap := state.attachment.rendered(cols, rows)
 	if state.warning != "" {
@@ -254,7 +250,7 @@ func (m operatorModel) terminalView() string {
 	for index := range lines {
 		lines[index] = padLine(lines[index], width)
 	}
-	return m.renderScreen(ui.Screen{Header: m.operatorConnectionHeader(width), Breadcrumb: m.navigationBreadcrumb() + " · Terminal", Body: lines, GlobalFooter: []string{m.operatorGlobalHints()}, LiteralBody: true})
+	return m.renderScreen(ui.Screen{Header: m.operatorConnectionHeader(width), Breadcrumb: m.navigationBreadcrumb() + " · Terminal", Body: lines, ContextFooter: operatorWrapHints(m.navigationFooter(), width), GlobalFooter: operatorWrapHints(m.operatorGlobalHints(), width), LiteralBody: true})
 }
 
 // Program shutdown also happens on transport errors and external signals that

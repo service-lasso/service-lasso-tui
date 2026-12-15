@@ -271,3 +271,24 @@ func TestSecurityCompactPolicyAndActorStayVisible(t *testing.T) {
 		}
 	}
 }
+
+func TestFleetTaskBreadcrumbUsesBoundActionOnly(t *testing.T) {
+	for _, action := range []string{api.OperatorStartAll, api.OperatorStopAll, api.OperatorReload, api.OperatorSetAutostart} {
+		m := sharedScreenFixture("fleet", "success", 80, 24)
+		m.navigationTaskOpen = true
+		m.draft = operatorDraft{Dirty: true, Scope: api.OperatorRuntimeScope, Action: action}
+		label := fleetActionLabel(action, false)
+		if action == api.OperatorSetAutostart {
+			label = "Automatic startup"
+		}
+		if got := m.navigationBreadcrumb(); got != "L3 · Fleet > "+label {
+			t.Fatalf("wrong action breadcrumb %q", got)
+		}
+	}
+	m := sharedScreenFixture("fleet", "success", 80, 24)
+	m.navigationTaskOpen = true
+	m.draft = operatorDraft{Dirty: true, Scope: api.OperatorRuntimeScope, Action: "arbitrary row content"}
+	if strings.Contains(m.navigationBreadcrumb(), "arbitrary") {
+		t.Fatal("unadmitted row text became breadcrumb authority")
+	}
+}

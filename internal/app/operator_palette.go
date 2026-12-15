@@ -201,35 +201,52 @@ func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
 func (m operatorModel) paletteView() string {
 	p := m.palette
 	items := p.matches()
-	lines := []string{m.navigationBreadcrumb() + " · Command palette", "> " + operatorText(p.Query) + "▏", "Views and loaded services · read navigation"}
-	visible := m.height - 6
-	if visible < 1 {
-		visible = 1
-	}
-	if m.height == 0 {
-		visible = 12
-	}
+	lines := []string{"> " + operatorText(p.Query) + "▏", "Views and loaded services · read navigation"}
+	visible := max(1, m.overlayContentHeight()-len(lines))
 	start := operatorVisibleStart(p.Selected, len(items), visible)
 	for i := start; i < len(items) && i < start+visible; i++ {
 		marker := "  "
 		if i == p.Selected {
 			marker = "> "
 		}
-		lines = append(lines, marker+operatorText(items[i].Label))
+		lines = append(lines, marker+operatorText(items[i].Label+m.paletteKeys(items[i])))
 	}
 	if len(items) == 0 {
 		lines = append(lines, "No matching views or observed services.")
 	}
-	lines = append(lines, "↑↓ select · Enter open · Esc cancel · Ctrl+V quote", operatorGlobalFooter)
-	width := m.width
-	if width < 1 {
-		width = 80
+	return m.overlayScreen("Command palette", lines)
+}
+
+// Only expose destination keys that are admitted in the current scope.
+func (m operatorModel) paletteKeys(item operatorPaletteItem) string {
+	m.palette = nil
+	m.helpOpen = false
+	candidates := []string{}
+	if m.navigationLevel() == 1 && item.Service == "" && item.Journey == operatorRoots[operatorRoot(item.Journey)] {
+		candidates = append(candidates, fmt.Sprint(operatorRoot(item.Journey)+1))
 	}
-	for i := range lines {
-		lines[i] = padLine(lines[i], width)
+	if m.navigationLevel() == 2 && m.service != "" && item.Service == m.service {
+		for _, section := range m.navigationSections() {
+			if section.Journey == item.Journey {
+				candidates = append(candidates, section.Key)
+				break
+			}
+		}
 	}
-	if m.height > 0 && len(lines) > m.height {
-		lines = lines[:m.height]
+	var hints []string
+	for _, binding := range m.bindings().ForScope(m.keyScope()) {
+		if enabled, _ := binding.Enabled(m); enabled {
+			for _, candidate := range candidates {
+				for _, k := range binding.Keys.Keys() {
+					if candidate == k {
+						hints = append(hints, k)
+					}
+				}
+			}
+		}
 	}
-	return strings.Join(lines, "\n")
+	if len(hints) == 0 {
+		return ""
+	}
+	return " [" + strings.Join(hints, "/") + "]"
 }

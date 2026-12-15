@@ -154,15 +154,35 @@ func (m operatorModel) stackReadLabel(now time.Time) string {
 
 // overlayScreen presents opaque, already safety-selected overlay content. The
 // overlay owner retains all key resolution, scrolling and state transitions.
+func (m operatorModel) overlayFooterParts() ([]string, []string) {
+	width := max(1, m.width)
+	context := operatorWrapHints(m.bindings().ForScope(m.keyScope()).Footer(m, false), width)
+	return context, operatorWrapHints(m.operatorGlobalHints(), width)
+}
+func (m operatorModel) overlayBodyWidth() int {
+	width := m.width
+	if m.height >= 24 {
+		width -= 2
+	}
+	return max(1, width)
+}
+func (m operatorModel) overlayContentHeight() int {
+	context, global := m.overlayFooterParts()
+	height := m.height - 2 - len(context) - len(global)
+	if m.height >= 24 {
+		height -= 2
+	}
+	return max(1, height)
+}
 func (m operatorModel) overlayScreen(title string, content []string) string {
 	width := max(1, m.width)
-	footers := m.shellFooterLines()
-	budget := max(0, m.height-2-len(footers))
-	body := boundedScreenRows(content, width)
+	context, global := m.overlayFooterParts()
+	budget := max(0, m.height-2-len(context)-len(global))
+	body := boundedScreenRows(content, m.overlayBodyWidth())
 	if m.height >= 24 {
 		body = (ui.Panel{Title: title, Lines: body, Width: width, Height: budget, Theme: operatorUITheme()}).Render()
 	}
-	return m.renderScreen(ui.Screen{Header: m.operatorConnectionHeader(width), Breadcrumb: m.navigationBreadcrumb() + " · " + title, Body: body, ContextFooter: footers})
+	return m.renderScreen(ui.Screen{Header: m.operatorConnectionHeader(width), Breadcrumb: m.navigationBreadcrumb() + " · " + title, Body: body, ContextFooter: context, GlobalFooter: global})
 }
 
 // composeReadScreen accepts positions from the owning renderer, never inferred

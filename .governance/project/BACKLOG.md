@@ -54,3 +54,5 @@ Parent tracker: #159.
 - #268 (master #263 Phase 1b) — active: shared typed screen shell, components,
   responsive migration, theme/ASCII and structured rows; SPEC-268 SHELL-1, UI-1,
   THM-1, ROW-1, PROOF-1. Depends on Phase 0; coordinates footer contract with #266.
+
+- #266 (parent #263 Phase 1a) — active: typed scoped binding registry and dispatch, generated footer/help/palette hints; SPEC-266 KEY-1..3.

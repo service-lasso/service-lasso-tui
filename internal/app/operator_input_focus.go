@@ -56,10 +56,8 @@ func (m operatorModel) operatorGlobalHints() string {
 	if m.discardQuitReview {
 		return "y Discard and quit · N/Esc Keep draft · Ctrl+C Quit"
 	}
-	if m.taskTextFocused() || m.terminal != nil && m.terminal.inputEnabled && !m.helpOpen && m.palette == nil {
-		return "Ctrl+C Quit"
-	}
-	return operatorGlobalFooter
+	return m.bindings().ForScope(m.keyScope()).Footer(m, true)
+
 }
 
 func (m operatorModel) discardQuitView() string {

@@ -84,3 +84,51 @@ as separate receipts. No unavailable Web task duration is replaced with a stub.
 - Real guarded TUI edit/confirmation/readback and measured complete TUI journey.
 - Normal authorized merge, postmerge verification, issue closure and clean owned
   worktree/evidence disposition.
+
+## Subsequent private composition checkpoint
+
+Actual #270 PR #290 landed as develop
+`6af1b4e4b3b029dfda4042a6f4907e9b46f5641f`; owned #271 incorporated it in signed
+merge `e5436d5`, preserving its hardened E2E harness. Shared #271 integration is
+still sequenced behind the actual #272 squash.
+
+A private source composition combined reviewed #270 product `0a6cc2d7`, the #272
+worker's staged header/log overlay and helper head `48880a8`. It is not an actual
+integration candidate. Its patch and baseline manifest are retained at
+`/home/maxbarrass/projects/service-lasso/_verification/tui-271-private-integration.patch`
+and `tui-271-compose.iu1l5zyz/private-composition-receipt.json`.
+
+Preserved private patch SHA256
+`688e842d8b98a89271181390b976f04f1a8d3ba3031f61c911d4b69d16904b37`, built binary
+SHA256 `3d8857b5ac85bece663c3e171833686882f4c8b328c1ad8c9df342cd3efc4884`, completed
+a genuine scratch Core/Broker TUI journey via a private tmux server in 10.935s:
+17 key/chord events plus 176 typed characters (193 declared key gestures). This
+includes actual `x` receipt clears and direct persisted/operator/running
+readbacks for the same `operator-logs` service and `serviceorder`3→7. Auth,
+bootstrap and service selection were outside the clock. The same measured
+setup's real browser token actor was blocked at Start (#777), so no complete
+paired Web duration exists. This is instrumentation rehearsal, not final timing.
+
+The preserved private binary also passed actual `E`/ExecProcess proof with a
+read-only listener on the real Core HTTP server. Invalid YAML caused zero
+preview/execute requests. Two valid reviews returned config-preview200; declined
+review and wrong phrase caused zero execute; exact phrase caused exactly one
+execute200, succeeded own-operation readback, persisted/operator field7 and
+backup+1. Three editor invocations inherited no credential variables, observed
+0600 projection/0700 directory and left no temporary directory. The actual old
+binary result exposed a stale local wrong-phrase message beside durable success;
+that failed UI observation and regression are retained for the scoped fix.
+
+Private source tests additionally cover exact level/row Esc restoration,
+canonical filter identity, staged collection preservation, unknown/expired/other
+actor graph state, cycle/shared references, guarded quit, single execute/readback
+and matching-plan retry status. Full source tests/vet/build and sub-1.1ms 10k-row
+render measurements passed at recorded private checkpoints. Later private source
+refinements have their own source proofs and do not revise the older timed
+binary's provenance. No private time, frame or source test substitutes for the
+final actual composed candidate.
+
+Both real private rehearsals stopped their private tmux server, closed Core/Admin
+ports, found no surviving owned child services and removed scratch data. Exact
+receipts: `private-dry-tui-journey-summary.json` and
+`private-dry-tui-editor-summary.json` under the owned browser evidence root.

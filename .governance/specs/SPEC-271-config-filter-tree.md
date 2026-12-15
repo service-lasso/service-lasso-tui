@@ -28,3 +28,34 @@ presentation integration with #270 and #272. Development targets develop only.
   navigation. Record 80x24/120x36 native captures and paired real-Core/Web timing
   on the same service/field, exact candidate and environment. Required CI remains
   fully enabled. Source proof is separate from runtime and release qualification.
+
+## Composed behavior refinements
+
+- L3 Config `Enter` remains the existing review-all-changes owner. `Ctrl+S`
+  aliases that review; the distinct `Alt+Enter` stages and returns to L2 with
+  the same selected field. L2 `Ctrl+S` reviews retained staged operations.
+- External YAML includes admitted optional unset scalars as explicit `null`;
+  missing keys and required null are refused. Scalar round-trips retain staged
+  unprojected collection operations. The process receives no runtime credential
+  environment; its held private directory/file identity survives editor saves.
+- A focused L3 fuzzy filter consumes text and Esc clears it while returning to
+  the original list and selected canonical row. Enter accepts at the original
+  L1/L2 level. Accepted L2 Esc must return to L1 in the same gesture; it may
+  clear the filter while navigating. At L1, Esc can clear in place. Reopening
+  with `/` then Esc provides an in-place L2 clear through a real L3 task.
+- Logs retain their L2 Core source-search owner; focused L3 viewer search adds
+  local fuzzy character highlights/counts without replacing source custody.
+- Graph order is derived from admitted edges, with unexpired same-actor Core
+  Overview order breaking ties when available. Running/stopped glyphs require
+  that admitted observation; otherwise state is explicitly unknown. Missing
+  nodes never navigate as present services.
+- Service section navigation clears a prior named shortcut's presentation
+  label/ID, preserving the Stack parent and exact settled operation custody.
+  Only the actual scoped `x` clears the settled local receipt.
+- Valid retry retires only the local wrong-phrase error for that same owned
+  confirmation plan. Current server failures, warnings and unrelated receipts
+  remain scoped and retained.
+
+Actual #270 dependency landed as develop `6af1b4e4b3b029dfda4042a6f4907e9b46f5641f`.
+Private composition and real scratch rehearsals are readiness evidence only;
+final proof and merge still require the actual #272 integration.

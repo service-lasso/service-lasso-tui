@@ -178,3 +178,5 @@ L2 `p` Access shows the admitted current actor kind and **runtime** effective pe
 Variables show the admitted name, logical scope and set/unset/masked observation. RESOLVED/TEMPLATE, visibility, source and values are not reported; `y` refuses copy for every current DTO row, including masked rows. Admin Variables placement belongs to #277; no global inventory is inferred from a service read. Overview reports unavailable PID/start/run/isolation/build/install paths (Core #2156). Declared/installed versions remain on the existing Installed projection as package metadata; the service Overview does not infer a live process version.
 
 Proof: scoped service parity tests, existing closed Security/Broker/Variables decoder tests, actor/service custody, paging/expiry tests, two-size shared renderer goldens; native and hosted evidence recorded in the issue PR.
+
+Upstream projection owners: Core #2160 service grants; #2161 public variable metadata/global inventory; #2162 mapping/provider/WebDAV metadata. Core #2156 retains process/header facts and #2157 fleet status.

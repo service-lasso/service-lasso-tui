@@ -94,6 +94,8 @@ func sharedScreenFixture(journey, state string, width, height int) operatorModel
 		m.updates = nil
 		m.detail = nil
 	}
+	m.serviceSecurity = m.security
+	m.serviceBroker = m.secretsBroker
 	m.acceptPageSelection(m.ticket())
 	at := time.Date(2026, time.December, 15, 0, 0, 0, 0, time.UTC)
 	m.observationClock = func() time.Time { return at }

@@ -83,6 +83,9 @@ func (m operatorModel) inboxRow(r api.OperatorInboxRow) string {
 func (m operatorModel) structuredRowsHeading() string {
 	switch m.journey {
 	case "variables":
+		if m.variableCopyNotice != "" {
+			return m.variableCopyNotice
+		}
 		return "RESOLVED/TEMPLATE, visibility, source, value: not reported by Core"
 	case "security":
 		columns := m.securityColumns()

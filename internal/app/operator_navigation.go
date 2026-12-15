@@ -168,6 +168,7 @@ func (m operatorModel) navigationTaskLabel() string {
 }
 func (m *operatorModel) navigationGo(journey string, root bool) tea.Cmd {
 	m.navigationResumeLocalKeys()
+	m.variableCopyNotice = ""
 	if journey != "fleet" {
 		m.declineFleetRestart()
 	}

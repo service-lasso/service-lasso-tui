@@ -114,7 +114,7 @@ func (m operatorModel) observationRowIdentities() []string {
 		}
 	case "service_access":
 		keys := []string{"access:scope"}
-		for _, row := range m.security.Rows {
+		for _, row := range m.serviceSecurity.Rows {
 			if row.Actor != nil {
 				keys = append(keys, "access:actor", "access:permissions")
 				for _, permission := range row.Actor.Permissions {
@@ -122,13 +122,13 @@ func (m operatorModel) observationRowIdentities() []string {
 				}
 			}
 		}
-		if !m.security.Complete {
+		if !m.serviceSecurity.Complete {
 			keys = append(keys, "access:incomplete")
 		}
 		return keys
 	case "service_secrets":
 		keys := []string{"secrets:scope"}
-		for _, row := range m.secretsBroker.Rows {
+		for _, row := range m.serviceBroker.Rows {
 			for _, service := range row.ServiceIDs {
 				if service == m.service {
 					keys = append(keys, "secrets:ref:"+row.RowID)

@@ -10,3 +10,5 @@ Shared Variables presentation reports name, scope and set/unset/masked observati
 
 ## Proof
 Test scope, closed decoder rejection, actor changes, paging and copy refusal; verify native Access/Secrets at 80x24 and 120x36, full local checks and hosted platform/release gates.
+
+Upstream projection owners: Core #2160 service grants; #2161 public variable metadata/global inventory; #2162 mapping/provider/WebDAV metadata. Core #2156 retains process/header facts and #2157 fleet status.

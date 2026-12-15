@@ -222,6 +222,9 @@ type operatorModel struct {
 	audit                                     operatorPageState[api.OperatorAuditRow]
 	logs                                      operatorPageState[api.OperatorLogRow]
 	security                                  operatorPageState[api.OperatorSecurityRow]
+	serviceSecurity                           operatorPageState[api.OperatorSecurityRow]
+	serviceBroker                             operatorPageState[api.OperatorSecretsBrokerRow]
+	variableCopyNotice                        string
 	mcp                                       operatorPageState[api.OperatorMcpRow]
 	network                                   operatorPageState[api.OperatorNetworkRow]
 	installed                                 operatorPageState[api.OperatorInstalledRow]
@@ -320,6 +323,7 @@ func (m operatorModel) bootstrap() tea.Cmd {
 	}
 }
 func (m *operatorModel) invalidate() {
+	m.variableCopyNotice = ""
 	m.retireForeignLogQuery()
 	m.retireWorkspaceRead()
 	m.captureObservationSelection()
@@ -672,6 +676,9 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		m.logViewer.Version++
 		return nil
 	case api.OperatorPage[api.OperatorSecurityRow]:
+		if msg.Ticket.Journey == "service_access" {
+			return m.serviceSecurity.append(value, msg.Cursor, func(r api.OperatorSecurityRow) string { return r.RowID })
+		}
 		return m.security.append(value, msg.Cursor, func(r api.OperatorSecurityRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorMcpRow]:
 		return m.mcp.append(value, msg.Cursor, func(r api.OperatorMcpRow) string { return r.RowID })
@@ -684,6 +691,9 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 	case api.OperatorPage[api.OperatorTelemetryRow]:
 		return m.telemetry.append(value, msg.Cursor, func(r api.OperatorTelemetryRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorSecretsBrokerRow]:
+		if msg.Ticket.Journey == "service_secrets" {
+			return m.serviceBroker.append(value, msg.Cursor, func(r api.OperatorSecretsBrokerRow) string { return r.RowID })
+		}
 		return m.secretsBroker.append(value, msg.Cursor, func(r api.OperatorSecretsBrokerRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorCatalogRow]:
 		return m.catalog.append(value, msg.Cursor, func(r api.OperatorCatalogRow) string { return r.RowID })

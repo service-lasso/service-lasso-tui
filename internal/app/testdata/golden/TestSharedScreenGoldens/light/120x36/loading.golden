@@ -1,79 +1,3 @@
-=== service_access ===
-   SL  Service Lasso  operator/v2 scratch · connecting · actor:? · inbox:?                                              
-  L2 · Stack > demo-api > Access                                                                                        
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  [p Access]  k Secrets               
-╭ Access ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Loading...                                                                                                          │
-│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
-│  > Service-specific grants: not reported by Core                                                                     │
-│    Current actor kind: local-token                                                                                   │
-│    Effective permissions (runtime scope):                                                                            │
-│      workspace:read                                                                                                  │
-│      security:manage                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                        
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
-
-=== service_secrets ===
-   SL  Service Lasso  operator/v2 scratch · connecting · actor:? · inbox:?                                              
-  L2 · Stack > demo-api > Secrets                                                                                       
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  [k Secrets]               
-╭ Secrets ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Loading...                                                                                                          │
-│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
-│  > Mapping/provider lifecycle/WebDAV grants: not reported by Core                                                    │
-│    demo/public-reference · provider=vault · namespace=demo · reference=present                                       │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                        
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
-
 === overview ===
    SL  Service Lasso  operator/v2 scratch · connecting · actor:? · inbox:?                                              
   L1 · Stack                                                                                                            
@@ -1212,4 +1136,80 @@ Loading... · Runtime · Core-owned availability · available
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh · Alt+C profile                                                        
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== service_access ===
+   SL  Service Lasso  operator/v2 scratch · connecting · actor:? · inbox:?                                              
+  L2 · Stack > demo-api > Access                                                                                        
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  [p Access]  k Secrets               
+╭ Access ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                      version unavailable ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Loading...                                                                                                          │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│  > Service-specific grants: not reported by Core                                                                     │
+│    Current actor kind: local-token                                                                                   │
+│    Effective permissions (runtime scope):                                                                            │
+│      workspace:read                                                                                                  │
+│      security:manage                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                        
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== service_secrets ===
+   SL  Service Lasso  operator/v2 scratch · connecting · actor:? · inbox:?                                              
+  L2 · Stack > demo-api > Secrets                                                                                       
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  [k Secrets]               
+╭ Secrets ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                      version unavailable ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Loading...                                                                                                          │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│  > Mapping/provider lifecycle/WebDAV grants: not reported by Core                                                    │
+│    demo/public-reference · provider=vault · namespace=demo · reference=present                                       │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                        
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           

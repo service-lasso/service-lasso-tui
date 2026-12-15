@@ -667,7 +667,7 @@ def main():
         wait(lambda: 'Core Secrets Broker source unavailable' in text())
         checks.append({'journey': 'service-secrets', 'stockSourceUnavailable': True})
 
-        stage = 'projection history page' 
+        stage = 'projection history page'
         journey('history', 'history', 'L2 · Stack > ' + selected_service + ' > History')
         stage = 'projection history filter GET'
         before = reads('history', required=True)

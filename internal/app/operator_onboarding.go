@@ -73,6 +73,7 @@ func (m browserOnboardingModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.failed = msg.Err != nil
 		if msg.Status.SetupRequired || msg.Status.FirstRunPending {
 			m.pending = true
+			m.child = clearOnboardingNavigation(m.child)
 		} else if msg.Err == nil {
 			m.pending = false
 		}
@@ -88,6 +89,9 @@ func (m browserOnboardingModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyMsg:
 		if msg.String() == "q" || msg.Type == tea.KeyCtrlC {
 			return m, tea.Quit
+		}
+		if !m.pending {
+			m.child = deferOnboardingNavigation(m.child, msg)
 		}
 	}
 	return m, nil
@@ -110,4 +114,33 @@ func (m browserOnboardingModel) View() string {
 		body = append(body, "Policy read unavailable; setup completion is unverified.")
 	}
 	return (ui.Shell{Width: m.width, Height: m.height, Theme: operatorUITheme()}).Render(ui.Screen{Header: "Service Lasso · public setup policy", Breadcrumb: "First-run setup", Body: boundedScreenRows(body, max(1, m.width-4)), GlobalFooter: []string{"q Quit · Ctrl+C"}})
+}
+
+// Retain only the existing startup owner's bounded read-only navigation intent.
+// No general event queue, credential input or mutation can cross the gate.
+func deferOnboardingNavigation(child tea.Model, key tea.KeyMsg) tea.Model {
+	switch model := child.(type) {
+	case connectionModel:
+		if model.child != nil {
+			model.child = deferOnboardingNavigation(model.child, key)
+		}
+		return model
+	case operatorModel:
+		if model.bootInFlight && model.journey == "overview" && model.navigationLevel() == 1 {
+			model.deferNavigationKey(key)
+		}
+		return model
+	}
+	return child
+}
+func clearOnboardingNavigation(child tea.Model) tea.Model {
+	switch model := child.(type) {
+	case connectionModel:
+		model.child = clearOnboardingNavigation(model.child)
+		return model
+	case operatorModel:
+		model.pendingNavigation = nil
+		return model
+	}
+	return child
 }

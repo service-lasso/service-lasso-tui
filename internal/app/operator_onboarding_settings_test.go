@@ -237,3 +237,48 @@ func operatorModelSettingsOverlay(m operatorModel) bool {
 	m.settingsOpen = true
 	return m.observationOverlay()
 }
+
+func TestOnboardingDelayedNormalRetainsOnlyStartupNavigation(t *testing.T) {
+	makeModel := func() browserOnboardingModel {
+		return browserOnboardingModel{child: operatorModel{journey: "overview", bootInFlight: true, focus: 1, epoch: 1, connection: "default"}, width: 80, height: 24, checking: true}
+	}
+	m := makeModel()
+	first := m.View()
+	if !strings.Contains(first, "Checking public") {
+		t.Fatal("first frame not immediate")
+	}
+	for _, key := range []string{"down", "down", "enter"} {
+		n, cmd := m.Update(registryKey(key))
+		m = n.(browserOnboardingModel)
+		if cmd != nil {
+			t.Fatal("probe-time navigation executed command")
+		}
+	}
+	pending := m.child.(operatorModel).pendingNavigation
+	if pending == nil || !pending.open || len(pending.keys) != 2 {
+		t.Fatal("startup intent lost")
+	}
+	n, _ := m.Update(onboardingRead{})
+	m = n.(browserOnboardingModel)
+	if !m.started || m.child.(operatorModel).pendingNavigation == nil {
+		t.Fatal("clear gate lost startup owner's intent")
+	}
+	m = makeModel()
+	for _, key := range []string{"down", "down", "enter"} {
+		n, _ := m.Update(registryKey(key))
+		m = n.(browserOnboardingModel)
+	}
+	n, _ = m.Update(onboardingRead{Status: api.OnboardingStatus{SetupRequired: true}})
+	m = n.(browserOnboardingModel)
+	if m.child.(operatorModel).pendingNavigation != nil {
+		t.Fatal("notice retained navigation")
+	}
+	m = makeModel()
+	for _, key := range []string{"down", "S"} {
+		n, _ := m.Update(registryKey(key))
+		m = n.(browserOnboardingModel)
+	}
+	if m.child.(operatorModel).pendingNavigation != nil {
+		t.Fatal("mutation gesture retained navigation")
+	}
+}

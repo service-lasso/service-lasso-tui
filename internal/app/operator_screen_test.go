@@ -35,6 +35,7 @@ func sharedScreenFixture(journey, state string, width, height int) operatorModel
 	m.queue = operatorPageState[api.OperatorQueueRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorQueueRow{{ServiceID: "demo-api", Kind: "failed_check", Status: "pending", Summary: "Review failed check"}}}
 	m.audit = operatorPageState[api.OperatorAuditRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorAuditRow{{Time: "2026-12-15T10:00:00Z", Actor: "local-token", Action: "read", Status: "success", Integrity: "verified", Summary: "Observed read"}}}
 	m.security = operatorPageState[api.OperatorSecurityRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorSecurityRow{{Policy: &api.OperatorSecurityPolicy{RemoteAuthRequired: true, CredentialsAcknowledged: true}}, {Actor: &api.OperatorSecurityActor{ActorKind: "local-token", Permissions: []string{"workspace:read", "security:manage"}}}}}
+	m.secretsBroker = operatorPageState[api.OperatorSecretsBrokerRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorSecretsBrokerRow{{RowID: "demo/public-reference", Provider: "vault", Namespace: "demo", Ref: "demo/public-reference", Status: "present", ServiceIDs: []string{"demo-api"}}}}
 	m.routes = operatorPageState[api.OperatorRoutesRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorRoutesRow{{ServiceID: "demo-api", Label: "HTTP", Kind: "endpoint", Protocol: ptrScreen("http"), State: "available", Exposure: "local"}}}
 	m.catalog = operatorPageState[api.OperatorCatalogRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorCatalogRow{{PackageID: "demo-package", DisplayName: "Demo package", Category: "tools", Approved: true}}}
 	m.instances = operatorPageState[api.OperatorInstanceRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorInstanceRow{{Name: "Scratch runtime", ID: "sl_0123456789abcdef", Status: "running"}}}
@@ -80,6 +81,7 @@ func sharedScreenFixture(journey, state string, width, height int) operatorModel
 		m.queue.Rows = nil
 		m.audit.Rows = nil
 		m.security.Rows = nil
+		m.secretsBroker.Rows = nil
 		m.routes.Rows = nil
 		m.catalog.Rows = nil
 		m.instances.Rows = nil
@@ -92,6 +94,8 @@ func sharedScreenFixture(journey, state string, width, height int) operatorModel
 		m.updates = nil
 		m.detail = nil
 	}
+	m.serviceSecurity = m.security
+	m.serviceBroker = m.secretsBroker
 	m.acceptPageSelection(m.ticket())
 	at := time.Date(2026, time.December, 15, 0, 0, 0, 0, time.UTC)
 	m.observationClock = func() time.Time { return at }

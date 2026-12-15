@@ -169,9 +169,7 @@ func (m operatorModel) rowLines() []string {
 			rows = append(rows, row.Label)
 		}
 	case "variables":
-		for _, r := range m.variables.Rows {
-			rows = append(rows, fmt.Sprintf("%s [%s] %s", r.Name, r.Scope, r.Resolution))
-		}
+		rows = operatorVariableRows(m.variables.Rows)
 	case "endpoints":
 		for _, r := range m.endpoints.Rows {
 			port := "unknown"
@@ -306,6 +304,10 @@ func (m operatorModel) rowLines() []string {
 				rows = append(rows, r.Code+": "+r.Disposition)
 			}
 		}
+	case "service_access":
+		rows = m.serviceAccessRows()
+	case "service_secrets":
+		rows = m.serviceSecretsRows()
 	case "security":
 		rows = append(rows, m.securityTableRows(m.security.Rows)...)
 	case "mcp":

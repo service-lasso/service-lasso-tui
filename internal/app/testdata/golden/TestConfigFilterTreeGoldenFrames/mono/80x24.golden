@@ -4,7 +4,7 @@ L2 · Stack > root > Config
 o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates        
 t Terminal  r Recovery                                                          
 more:  d Dependencies  e Endpoints  v Variables  h Health  i History            
-m Metadata                                                                      
+m Metadata  p Access  k Secrets                                                 
 ┌──────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  root · unknown                              ? UNKNOWN · unknown │    
 │ unknown                                              version unavailable │    
@@ -56,7 +56,7 @@ F5/Ctrl+R refresh · / Filter list
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
   more:  [d Dependencies]  e Endpoints  v Variables  h Health  i History        
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
   ┌──────────────────────────────────────────────────────────────────────────┐  
   │ SERVICE  root · Root service                         ? UNKNOWN · unknown │  
   │ unknown                                              version unavailable │  

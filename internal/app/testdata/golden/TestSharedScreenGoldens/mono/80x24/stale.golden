@@ -82,7 +82,7 @@
   [o Overview]  a Actions  l Logs  c Config  b Backups  s Setup  u Updates      
   t Terminal  r Recovery                                                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ Services ────────────────────────────────────────────────────────────────────╮
 │  Retained warning: Stale retained observation; refresh required              │
 │  Form: current read unavailable; retained values need refresh                │
@@ -96,8 +96,8 @@
 │    Status · Installed   yes                                                  │
 │    Status · Configured  unknown                                              │
 │    Status · Updates     unknown                                              │
-│    Status · PID/build/isolation: not reported                                │
-│                                                                              │
+│    Status · PID/start/run ID: not reported by Core                           │
+│    Status · Build/isolation/install paths: not reported by Core              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · t Terminal   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
@@ -134,7 +134,7 @@
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
   more:  d Dependencies  e Endpoints  [v Variables]  h Health  i History        
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ Variables ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -148,10 +148,10 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh · f filter · / Filter list            
+  L Reload · D Remove · F5/Ctrl+R refresh · y Copy (restricted) · f filter      
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === endpoints ===
@@ -160,7 +160,7 @@
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
   more:  d Dependencies  [e Endpoints]  v Variables  h Health  i History        
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ Endpoints ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -186,7 +186,7 @@
   o Overview  [a Actions]  l Logs  c Config  b Backups  s Setup  u Updates      
   t Terminal  r Recovery                                                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ Actions ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -212,7 +212,7 @@
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  [m Metadata]                                                                  
+  [m Metadata]  p Access  k Secrets                                             
 ╭ Metadata ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -238,7 +238,7 @@
   o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates      
   t Terminal  r Recovery                                                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ Config ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -264,7 +264,7 @@
   o Overview  a Actions  l Logs  c Config  b Backups  [s Setup]  u Updates      
   t Terminal  r Recovery                                                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ Setup ───────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -290,7 +290,7 @@
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ Declared actions ────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -316,7 +316,7 @@
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  [u Updates]      
   t Terminal  r Recovery                                                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ Updates ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -342,7 +342,7 @@
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
   more:  d Dependencies  e Endpoints  v Variables  [h Health]  i History        
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ Health ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -368,7 +368,7 @@
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  [i History]        
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ History ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -472,7 +472,7 @@
   o Overview  a Actions  [l Logs]  c Config  b Backups  s Setup  u Updates      
   t Terminal  r Recovery                                                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ Logs ────────────────────────────────────────────────────────────────────────╮
 │  Retained warning: Stale retained observation; refresh required              │
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
@@ -498,7 +498,7 @@
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ Removal ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -550,7 +550,7 @@
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  [r Recovery]                                                      
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata                                                                    
+  m Metadata  p Access  k Secrets                                               
 ╭ Recovery ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -734,11 +734,11 @@
                   [Secrets broker]  Register  Runtime  Variables                
 ╭ Secrets Broker ──────────────────────────────────────────────────────────────╮
 │  Secrets Broker                                                              │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
 │  Retained warning: Stale retained observation; refresh required              │
-│  No rows to display.                                                         │
-│                                                                              │
-│                                                                              │
-│                                                                              │
+│  > demo/public-reference [present]                                           │
+│      Provider: vault · Namespace: demo                                       │
+│      Consuming services: demo-api                                            │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -748,8 +748,8 @@
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
-  / Filter list                                                                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings           
+  F5/Ctrl+R refresh · / Filter list                                             
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === catalog ===
@@ -828,4 +828,56 @@
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh      
   Alt+C profile · / Filter list                                                 
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
+=== service_access ===
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
+  L2 · Stack > demo-api > Access                                                
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata  [p Access]  k Secrets                                             
+╭ Access ──────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
+│  │ unknown                                              version unavailable ││
+│  └──────────────────────────────────────────────────────────────────────────┘│
+│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00.00│
+│  Retained warning: Stale retained observation; refresh required              │
+│  > Service-specific grants: not reported by Core                             │
+│    Current actor kind: local-token                                           │
+│    Effective permissions (runtime scope):                                    │
+│      workspace:read                                                          │
+│      security:manage                                                         │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
+  L Reload · D Remove · F5/Ctrl+R refresh                                       
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
+=== service_secrets ===
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
+  L2 · Stack > demo-api > Secrets                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata  p Access  [k Secrets]                                             
+╭ Secrets ─────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
+│  │ unknown                                              version unavailable ││
+│  └──────────────────────────────────────────────────────────────────────────┘│
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
+│  Retained warning: Stale retained observation; refresh required              │
+│  > Mapping/provider lifecycle/WebDAV grants: not reported by Core            │
+│    demo/public-reference · provider=vault · namespace=demo · reference=presen│
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
+  L Reload · D Remove · F5/Ctrl+R refresh                                       
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

@@ -45,6 +45,9 @@ func (m *operatorModel) deferNavigationKey(key tea.KeyMsg) bool {
 		return false
 	}
 	movement := operatorMovementKey(key)
+	if key.String() == "k" && m.navigationLevel() == 2 && m.service != "" {
+		movement = false
+	}
 	open := key.String() == "enter" && m.journey == "overview" && m.navigationLevel() == 1
 	if !movement && !open {
 		// Every intervening gesture ends the pending intent. Adjacent navigation and

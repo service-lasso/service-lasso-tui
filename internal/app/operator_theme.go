@@ -199,6 +199,10 @@ func operatorViewLabel(name string) string {
 		return "Variables"
 	case "runtime":
 		return "Runtime"
+	case "service_access":
+		return "Access"
+	case "service_secrets":
+		return "Secrets"
 	case "overview":
 		return "Stack"
 	case "detail":

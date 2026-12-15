@@ -4,6 +4,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 	"strings"
+	"time"
 )
 
 // commandForKey selects the callback while constructing the scope's registry.
@@ -132,6 +133,15 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 			return func(m *operatorModel) tea.Cmd { return m.cycleStackPane(-1) }
 		case "z":
 			return (*operatorModel).zoomStackPane
+		}
+	}
+	if m.navigationLevel() == 2 && m.journey == "variables" && k == "y" {
+		return func(m *operatorModel) tea.Cmd {
+			m.variableCopyNotice = "Copy refused: no admitted public variable value"
+			if m.pageSelectionCurrent() && !m.loading && !m.variables.Stale && !m.pageSelectionExpired(time.Now()) && !m.observationDisplayBlocked() && m.row >= 0 && m.row < len(m.variables.Rows) {
+				m.variableCopyNotice = operatorVariableCopyRefusal(m.variables.Rows[m.row])
+			}
+			return nil
 		}
 	}
 	if m.navigationLevel() == 2 {

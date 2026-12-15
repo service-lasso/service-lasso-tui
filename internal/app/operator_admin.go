@@ -4,7 +4,7 @@ package app
 // no entries in Core's closed discovery capability catalog.
 func operatorAdminJourney(journey string) bool {
 	switch journey {
-	case "runtime", "admin_variables", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances":
+	case "runtime", "admin_variables", "service_access", "service_secrets", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances":
 		return true
 	default:
 		return false
@@ -19,6 +19,8 @@ func (m *operatorModel) adminReadFailed(err error) bool {
 		m.adminRuntimeStale = true
 	case "admin_variables":
 		m.errorText = "Global Variables inventory not reported by Core (Core #2161)."
+	case "service_access":
+		adminPageReadFailed(m, &m.serviceSecurity, operatorSecurityReadFailure, err)
 	case "security":
 		adminPageReadFailed(m, &m.security, operatorSecurityReadFailure, err)
 	case "mcp":
@@ -31,6 +33,8 @@ func (m *operatorModel) adminReadFailed(err error) bool {
 		adminPageReadFailed(m, &m.routes, operatorRoutesReadFailure, err)
 	case "telemetry":
 		adminPageReadFailed(m, &m.telemetry, operatorTelemetryReadFailure, err)
+	case "service_secrets":
+		adminPageReadFailed(m, &m.serviceBroker, operatorSecretsBrokerReadFailure, err)
 	case "secrets_broker":
 		adminPageReadFailed(m, &m.secretsBroker, operatorSecretsBrokerReadFailure, err)
 	case "catalog":
@@ -74,6 +78,8 @@ func (m operatorModel) adminSnapshotStatus() string {
 		return ""
 	case "admin_variables":
 		return "Global Variables inventory not reported by Core."
+	case "service_access":
+		return m.serviceSecurity.status()
 	case "security":
 		return m.security.status()
 	case "mcp":
@@ -86,6 +92,8 @@ func (m operatorModel) adminSnapshotStatus() string {
 		return m.routes.status()
 	case "telemetry":
 		return m.telemetry.status()
+	case "service_secrets":
+		return m.serviceBroker.status()
 	case "secrets_broker":
 		return m.secretsBroker.status()
 	case "catalog":

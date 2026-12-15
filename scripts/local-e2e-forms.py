@@ -1861,6 +1861,7 @@ def main():
             checks.append({'journey': 'setup', 'previewCancelled': True, 'confirmedOperationReadback': True})
             lifecycle('service_start')
             lifecycle('service_reload')
+            lifecycle('service_restart')
             lifecycle('service_stop')
             stage = 'config history seed backup'
             original_document = request_json('/api/services/operator-e2e/config')

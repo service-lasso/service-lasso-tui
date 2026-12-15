@@ -50,7 +50,7 @@ func (m operatorModel) securityTableRows(rows []api.OperatorSecurityRow) []strin
 			}
 		case row.Permission != nil:
 			p := row.Permission
-			cells = append(cells, []string{"Permission: " + p.PermissionID, p.Label + " · " + strings.Join(p.Markers, ", ")})
+			cells = append(cells, []string{"Permission:", p.PermissionID + " · " + p.Label + " · " + strings.Join(p.Markers, ", ")})
 		case row.Provider != nil:
 			cells = append(cells, []string{"Identity provider kind", row.Provider.ProviderKind})
 		}

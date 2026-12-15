@@ -1396,7 +1396,7 @@ def main():
             raise RuntimeError('form terminal expectation not observed at fleet row selection')
 
         def settled(action, expected, scope, offset):
-            pattern = r'Operation ([A-Za-z0-9_-]+)\s+' + re.escape(action) + r' (succeeded|failed|skipped|cancelled|unknown_after_crash)/'
+            pattern = r'Operation ([A-Za-z0-9_-]+)[\s│|]+' + re.escape(action) + r' (succeeded|failed|skipped|cancelled|unknown_after_crash)/'
             wait(lambda: re.search(pattern, frame(offset)) is not None, 30)
             operation_id, status = re.findall(pattern, frame(offset))[-1]
             if status != 'succeeded':

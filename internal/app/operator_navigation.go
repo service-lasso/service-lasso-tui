@@ -75,13 +75,22 @@ func (m operatorModel) navigationSections() []operatorSection {
 }
 func (m operatorModel) navigationBreadcrumb() string {
 	root := operatorRoot(m.journey)
-	if m.journey == "fleet" && m.service == "" && m.navigationLevel() == 3 && m.draft.Scope == api.OperatorRuntimeScope && api.OperatorFleetAction(m.draft.Action) {
-		label := fleetActionLabel(m.draft.Action, false)
-		if m.draft.Action == api.OperatorSetAutostart {
-			label = "Automatic startup"
+	if m.journey == "fleet" && m.service == "" && m.navigationLevel() == 3 {
+		action := ""
+		if m.draft.Scope == api.OperatorRuntimeScope && api.OperatorFleetAction(m.draft.Action) {
+			action = m.draft.Action
+		} else if !m.draft.Dirty && m.operation != nil && m.operation.Operation.Scope == api.OperatorRuntimeScope && api.OperatorFleetAction(m.operation.Operation.ActionID) {
+			action = m.operation.Operation.ActionID
 		}
-		return "L3 · Fleet > " + label
+		if action != "" {
+			label := fleetActionLabel(action, false)
+			if action == api.OperatorSetAutostart {
+				label = "Automatic startup"
+			}
+			return "L3 · Fleet > " + label
+		}
 	}
+
 	text := fmt.Sprintf("L%d · %s", m.navigationLevel(), operatorRootLabels[root])
 	if m.navigationLevel() == 1 && len(m.navigationPeers()) > 1 {
 		text += " > " + operatorViewLabel(m.journey)

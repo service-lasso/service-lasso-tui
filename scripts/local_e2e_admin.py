@@ -116,7 +116,7 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
     key(b'n')
     wait(lambda: reads(200) == before + 1)
     key(b'\x1b[F')
-    redraw_with('Permission: broker:resolve-scoped')
+    redraw_with('Permission:', 'broker:resolve-scoped')
     checks.append({'journey': 'security', 'continuedCoreSnapshot': True, 'lastPermissionVisible': True})
 
     set_stage('security new owner snapshot before actor switch')

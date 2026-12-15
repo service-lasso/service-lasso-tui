@@ -404,3 +404,43 @@ func TestPaletteRootPeerLabelAndActualTargetDepthAgree(t *testing.T) {
 		})
 	}
 }
+
+func TestSecurityPermissionIdentifierRemainsWholeInCompactTable(t *testing.T) {
+	withForcedColor(t, false)
+	m := sharedScreenFixture("security", "success", 80, 24)
+	m.security.Rows = append(m.security.Rows, api.OperatorSecurityRow{Permission: &api.OperatorSecurityPermission{PermissionID: "broker:resolve-scoped", Label: "Scoped broker resolution", Markers: []string{"elevated"}}})
+	m.row = m.rowCount() - 1
+	view := m.View()
+	for _, want := range []string{"Permission:", "broker:resolve-scoped"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("permission identity hidden: %s", view)
+		}
+	}
+	assertScreenBounds(t, view, 80, 24)
+}
+
+func TestFleetSettledBreadcrumbKeepsAdmittedRuntimeAction(t *testing.T) {
+	withForcedColor(t, false)
+	m := sharedScreenFixture("fleet", "success", 80, 24)
+	m.navigationTaskOpen = true
+	m.navigationParent = &operatorNavigationFrame{Journey: "fleet", Row: 1}
+	outcome := "succeeded"
+	m.operation = &api.OperatorReadback{Operation: api.OperatorOperation{OperationID: "durable-runtime-stop", Scope: api.OperatorRuntimeScope, ActionID: api.OperatorStopAll, Status: "succeeded", Phase: "completed", Outcome: &outcome, Targets: []string{"dependent", "dependency"}}}
+	before := m.operation.Operation
+	if got := m.navigationBreadcrumb(); got != "L3 · Fleet > Stop all" {
+		t.Fatalf("settled action lost: %s", got)
+	}
+	view := m.View()
+	for _, want := range []string{"L3 · Fleet > Stop all", "durable-runtime-stop", "runtime_stop_all succeeded/completed", "dependent, dependency"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("settled result lost %q", want)
+		}
+	}
+	if m.operation.Operation.OperationID != before.OperationID || m.operation.Operation.ActionID != before.ActionID || m.operation.Operation.Status != before.Status || strings.Join(m.operation.Operation.Targets, ",") != strings.Join(before.Targets, ",") {
+		t.Fatal("breadcrumb changed operation authority")
+	}
+	m.navigationTaskOpen = false
+	if strings.HasPrefix(m.navigationBreadcrumb(), "L3") {
+		t.Fatal("result label escaped task presentation")
+	}
+}

@@ -291,15 +291,16 @@ func (m operatorModel) operatorStackView() string {
 	dockHeight := 0
 	if m.stackLogsDock && !m.stackZoom {
 		dockHeight = 3
-		if wide {
-			dockHeight = 5
-		}
 	}
 	gap := 1
 	if !wide || m.height < 24 {
 		gap = 0
 	}
 	bodyHeight := m.height - len(lines) - feedHeight - gap - len(footers) - dockHeight
+	if dockHeight != 0 && wide && bodyHeight >= 5 {
+		dockHeight = 5
+		bodyHeight -= 2
+	}
 	// At the reference height, use spare rows inside the data panels. Keep
 	// the attention feed near the data on tall, sparse canvases.
 	if wide && m.height > 36 {

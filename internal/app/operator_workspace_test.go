@@ -61,7 +61,7 @@ func TestServiceOverviewShowsReportedFactsAndActionReasons(t *testing.T) {
 }
 func TestWorkspaceNormalOverviewScrollAndResize(t *testing.T) {
 	m := serviceDetailsModel(80, 24)
-	for _, size := range [][2]int{{80, 24}, {120, 36}, {140, 40}} {
+	for _, size := range [][2]int{{80, 24}, {100, 18}, {100, 24}, {120, 36}, {140, 40}} {
 		m.width, m.height = size[0], size[1]
 		for _, row := range []int{0, 5, 12, 16} {
 			m.row = row
@@ -573,7 +573,7 @@ func TestWorkspaceOverviewUsesPlanGroupingAndCompactReflow(t *testing.T) {
 }
 
 func TestStackDockNewestAdmittedRowsFitVisibleCapacity(t *testing.T) {
-	for _, size := range [][2]int{{80, 24}, {120, 36}, {140, 40}} {
+	for _, size := range [][2]int{{80, 24}, {100, 18}, {100, 24}, {120, 36}, {140, 40}} {
 		t.Run(fmt.Sprintf("%dx%d", size[0], size[1]), func(t *testing.T) {
 			m := stackFixture()
 			m.width, m.height = size[0], size[1]
@@ -587,7 +587,7 @@ func TestStackDockNewestAdmittedRowsFitVisibleCapacity(t *testing.T) {
 			if !strings.Contains(view, "Request recovered") {
 				t.Fatalf("latest admitted line hidden:\n%s", view)
 			}
-			if size[0] < 100 {
+			if size[0] < 100 || size == [2]int{100, 24} {
 				if strings.Contains(view, "Server ready") || strings.Contains(view, "Request failed") {
 					t.Fatal("compact dock did not retain newest single row")
 				}

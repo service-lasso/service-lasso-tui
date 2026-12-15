@@ -81,7 +81,7 @@ func (m operatorModel) inboxRow(r api.OperatorInboxRow) string {
 	return ui.Fit(operatorText(r.CreatedAt), 20) + " " + ui.Fit(operatorText(r.Source+"/"+r.ServiceID), source) + " " + ui.Fit(operatorText(r.Summary), max(8, width-20-source-state-3)) + " " + ui.Fit(r.Status+"/"+r.Visibility, state)
 }
 func (m operatorModel) structuredRowsHeading() string {
-	if _, ok := m.adminRecords(); ok {
+	if operatorAdminRecordJourney(m.journey) {
 		if m.navigationItem != "" {
 			return ""
 		}
@@ -217,9 +217,6 @@ func (m operatorModel) composeReadScreen(lines []string, tabs, footerCount int) 
 func (m operatorModel) presentRow(index int, original string) string {
 	if m.focus != 1 || !m.pageSelectionCurrent() || m.navigationItem != "" {
 		return original
-	}
-	if records, ok := m.adminRecords(); ok && index >= 0 && index < len(records) {
-		return m.adminTableRow(records[index])
 	}
 	switch m.journey {
 	case "config":

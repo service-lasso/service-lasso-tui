@@ -5,10 +5,10 @@
                   Secrets broker  Register  [Runtime]  Variables                
 ╭ Runtime ─────────────────────────────────────────────────────────────────────╮
 │  Runtime                                                                     │
-│  Source: operator/v2 stack-runtime · observed 2026-12-15T10:00:00.000Z       │
+│  Source: operator/v2 stack-runtime · observed 0s ago                         │
 │  Core observation only; service runtimes remain scoped to Stack rows.        │
 │    SUBJECT                              REPORTED STATE                       │
-│  > Core                                 uptime 2m 00s                        │
+│  > Core                                 observed uptime 2m 00s               │
 │                                                                              │
 │                                                                              │
 │                                                                              │

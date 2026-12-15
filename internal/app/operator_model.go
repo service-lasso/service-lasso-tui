@@ -95,12 +95,16 @@ type operatorDraft struct {
 // for input bytes, values, context, references and mutation credentials together.
 func (operatorDraft) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
-type operatorAdminRuntimeRead struct{ Frame api.OperatorStackRuntimeFrame }
+type operatorAdminRuntimeRead struct {
+	Frame      api.OperatorStackRuntimeFrame
+	ReceivedAt time.Time
+}
 
 type operatorModel struct {
-	adminDetailOffset int
-	adminRuntime      *api.OperatorStackRuntimeFrame
-	adminRuntimeStale bool
+	adminRuntimeReceipt time.Time
+	adminDetailOffset   int
+	adminRuntime        *api.OperatorStackRuntimeFrame
+	adminRuntimeStale   bool
 
 	dependencyGraph                *operatorDependencyObservation
 	listFilter                     *operatorListFilter
@@ -583,7 +587,7 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 			frame, readErr := client.OperatorStackRuntime(ctx, nil)
 			err = readErr
 			if err == nil {
-				data = operatorAdminRuntimeRead{frame}
+				data = operatorAdminRuntimeRead{frame, time.Now()}
 			}
 		case "admin_variables":
 			err = &api.OperatorPublicError{Code: "unsupported_capability"}
@@ -620,6 +624,7 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 	switch value := msg.Data.(type) {
 	case operatorAdminRuntimeRead:
 		m.adminRuntime = &value.Frame
+		m.adminRuntimeReceipt = value.ReceivedAt
 		m.adminRuntimeStale = false
 		return nil
 	case operatorActionsRead:

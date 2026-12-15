@@ -26,7 +26,7 @@ func (m operatorModel) adminRecords() ([]operatorAdminRecord, bool) {
 	case "runtime":
 		if m.adminRuntime != nil {
 			f := m.adminRuntime
-			add("core-runtime", "Core", "uptime "+stackUptime(f.CoreUptimeMS, ""), []string{"Source: operator/v2 stack-runtime (Core only)", "Observed: " + f.ObservedAt, "Uptime: " + stackUptime(f.CoreUptimeMS, ""), "Status / summary / last check / last restart: not reported by Core."})
+			add("core-runtime", "Core", "observed uptime "+stackUptime(f.CoreUptimeMS, ""), []string{"Source: operator/v2 stack-runtime (Core only)", "Observed: " + f.ObservedAt, "Observed uptime: " + stackUptime(f.CoreUptimeMS, ""), "Receipt: " + m.adminRuntimeFreshness(), "Status / summary / last check / last restart: not reported by Core."})
 		}
 	case "admin_variables":
 	// Core's Variables route requires a service ID. A successful navigation is
@@ -37,7 +37,7 @@ func (m operatorModel) adminRecords() ([]operatorAdminRecord, bool) {
 		}
 	case "routes":
 		for _, r := range m.routes.Rows {
-			add(r.RowID, r.ServiceID+"/"+r.EndpointID, r.Provider+" · "+r.State+routeIntent277(r.IntentOnly), append(operatorRoutesRows([]api.OperatorRoutesRow{r}), "Host / path / target URL: not reported by Core."))
+			add(r.RowID, r.ServiceID+"/"+r.EndpointID, r.Provider+" · "+r.State+operatorRouteIntentLabel(r.IntentOnly), append(operatorRoutesRows([]api.OperatorRoutesRow{r}), "Host / path / target URL: not reported by Core."))
 		}
 	case "installed":
 		for _, r := range m.installed.Rows {
@@ -124,7 +124,7 @@ func (m operatorModel) adminItemDetail() ([]string, bool) {
 	if !ok {
 		return nil, false
 	}
-	if !m.pageSelectionCurrent() || m.observationDisplayBlocked() || m.pageSelectionExpired(time.Now()) {
+	if !m.pageSelectionCurrent() || m.observationDisplayBlocked() || m.formReadFailed() && !m.observationCanRenderRetained() || m.pageSelectionExpired(time.Now()) {
 		return []string{"Selected metadata unavailable; refresh the current scoped read."}, true
 	}
 	for _, r := range records {
@@ -143,13 +143,20 @@ func (m operatorModel) adminTableColumns() []ui.Column {
 	left := max(12, width/2)
 	return []ui.Column{{Name: "SUBJECT", Width: left}, {Name: "REPORTED STATE", Width: max(8, width-left-3)}}
 }
-func (m operatorModel) adminTableRow(r operatorAdminRecord) string {
-	t := ui.Table{Columns: m.adminTableColumns(), Rows: [][]string{{operatorText(r.Subject), operatorText(r.Summary)}}, Selected: -1, Width: max(1, m.width-4), Height: 2, Theme: operatorUITheme()}
-	rows := t.Render()
-	if len(rows) < 2 {
-		return ""
+func (m operatorModel) adminTableRows(records []operatorAdminRecord) []string {
+	cells := make([][]string, len(records))
+	for i, r := range records {
+		cells[i] = []string{operatorText(r.Subject), operatorText(r.Summary)}
 	}
-	return strings.TrimPrefix(rows[1], "  ")
+	t := ui.Table{Columns: m.adminTableColumns(), Rows: cells, Selected: -1, Width: max(1, m.width-4), Height: len(cells) + 1, Theme: operatorUITheme()}
+	lines := t.Render()
+	if len(lines) == 0 {
+		return nil
+	}
+	for i := 1; i < len(lines); i++ {
+		lines[i] = strings.TrimPrefix(lines[i], "  ")
+	}
+	return lines[1:]
 }
 func (m operatorModel) adminTableHeading() string {
 	c := m.adminTableColumns()
@@ -224,8 +231,7 @@ func (m operatorModel) activitySummary() string {
 }
 
 func (m operatorModel) adminDetailActive() bool {
-	_, ok := m.adminRecords()
-	return ok && m.navigationLevel() == 2 && m.navigationItem != ""
+	return operatorAdminRecordJourney(m.journey) && m.navigationLevel() == 2 && m.navigationItem != ""
 }
 func (m *operatorModel) moveAdminDetail(key string) {
 	lines, _ := m.adminItemDetail()
@@ -247,9 +253,28 @@ func (m *operatorModel) moveAdminDetail(key string) {
 	m.adminDetailOffset = max(0, min(last, m.adminDetailOffset))
 }
 
-func routeIntent277(intent bool) string {
+func operatorRouteIntentLabel(intent bool) string {
 	if intent {
 		return " [intent]"
 	}
 	return ""
+}
+
+func operatorAdminRecordJourney(journey string) bool {
+	switch journey {
+	case "runtime", "admin_variables", "security", "mcp", "network", "routes", "installed", "telemetry":
+		return true
+	}
+	return false
+}
+func (m operatorModel) adminRuntimeFreshness() string {
+	now := m.observationTime()
+	if m.adminRuntimeReceipt.IsZero() || now.Before(m.adminRuntimeReceipt) {
+		return "receipt time unavailable; refresh"
+	}
+	age := now.Sub(m.adminRuntimeReceipt).Truncate(time.Second)
+	if age > 3*m.observationInterval() {
+		return fmt.Sprintf("retained observation, %s old; refresh", age)
+	}
+	return fmt.Sprintf("observed %s ago", age)
 }

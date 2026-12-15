@@ -312,6 +312,9 @@ func (m operatorModel) navigationSelectedIdentity() string {
 		}
 		return ""
 	}
+	if m.journey == "queue" && m.row >= 0 && m.row < len(m.queue.Rows) {
+		return m.queue.Rows[m.row].RowID
+	}
 	if m.row < 0 {
 		return ""
 	}

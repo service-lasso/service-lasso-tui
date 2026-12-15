@@ -73,7 +73,7 @@ func (m operatorModel) adminSnapshotStatus() string {
 	switch m.journey {
 	case "runtime":
 		if m.adminRuntime != nil {
-			return "Source: operator/v2 stack-runtime · observed " + m.adminRuntime.ObservedAt
+			return "Source: operator/v2 stack-runtime · " + m.adminRuntimeFreshness()
 		}
 		return ""
 	case "admin_variables":

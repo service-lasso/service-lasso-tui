@@ -121,6 +121,10 @@ func SetOperatorTheme(name string) error {
 	if err := ValidateOperatorTheme(name); err != nil {
 		return err
 	}
+	operatorPresentationThemeChoice = name
+	if name == OperatorThemeDefault {
+		operatorPresentationThemeChoice = OperatorThemeDark
+	}
 	if name == OperatorThemeAuto {
 		if termenv.HasDarkBackground() {
 			name = OperatorThemeDefault

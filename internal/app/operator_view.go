@@ -387,6 +387,9 @@ func (m operatorModel) View() string {
 	if m.helpOpen {
 		return m.operatorHelpView()
 	}
+	if m.settingsOpen {
+		return m.settingsView()
+	}
 	if m.palette != nil {
 		return m.paletteView()
 	}

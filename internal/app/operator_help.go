@@ -1,6 +1,9 @@
 package app
 
-import "strings"
+import (
+	tea "github.com/charmbracelet/bubbletea"
+	"strings"
+)
 
 // Help describes the same scoped dispatch model as the footer.
 func (m operatorModel) operatorHelpLines() []string {
@@ -106,10 +109,50 @@ func (m operatorModel) operatorHelpContent() []string {
 	layout := m
 	layout.width = m.overlayBodyWidth()
 	lines := layout.operatorHelpLines()
-	if len(lines) >= 2 {
-		return append(append([]string{}, lines[2:3]...), lines[4:]...)
+	if len(lines) >= 4 {
+		lines = append(append([]string{}, lines[2:3]...), lines[4:]...)
 	}
-	return lines
+	if m.helpQuery != "" {
+		filtered := []string{}
+		for _, line := range lines {
+			if strings.Contains(strings.ToLower(line), strings.ToLower(m.helpQuery)) {
+				filtered = append(filtered, line)
+			}
+		}
+		if len(filtered) == 0 {
+			filtered = []string{"No matching Help topics or bindings."}
+		}
+		lines = filtered
+	}
+	topics := []string{}
+	for _, topic := range operatorHelpTopics() {
+		if m.helpQuery == "" || strings.Contains(strings.ToLower(topic), strings.ToLower(m.helpQuery)) {
+			topics = append(topics, operatorReviewWrap(topic, max(1, layout.width))...)
+		}
+	}
+	if len(topics) > 0 {
+		lines = append(lines, "How do I…")
+		lines = append(lines, topics...)
+	}
+	if m.helpQuery != "" && len(topics) > 0 && len(lines) > 0 && lines[0] == "No matching Help topics or bindings." {
+		lines = lines[1:]
+	}
+	status := "/ Search Help"
+	if m.helpSearching {
+		status = "Search: " + m.helpQuery + " · Enter accepts · Esc clears"
+	} else if m.helpQuery != "" {
+		status = "Search: " + m.helpQuery + " · / edit"
+	}
+	return append([]string{status}, lines...)
+}
+func operatorHelpTopics() []string {
+	return []string{"Start a stack: Fleet > Start all; review Core preview and type its exact phrase.",
+		"Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.",
+		"Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.",
+		"Restore a backup: service > Backups; select revision and B Restore; review and confirm.",
+		"Install from catalog: Catalog > select item > Enter; review and type Core phrase.",
+		"Register a release: Admin > Register; fill metadata, review and confirm.",
+		"Switch instance: Instances > select configured instance > Enter; Alt+C selects a profile."}
 }
 func (m operatorModel) helpMaxOffset() int {
 	return max(0, len(m.operatorHelpContent())-m.overlayContentHeight())
@@ -125,4 +168,33 @@ func (m operatorModel) operatorHelpView() string {
 		lines = lines[offset : offset+height]
 	}
 	return m.overlayScreen("Keyboard help", lines)
+}
+
+func (m operatorModel) searchHelpKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.Type {
+	case tea.KeyCtrlC:
+		return m, tea.Quit
+	case tea.KeyEscape:
+		m.helpSearching = false
+		m.helpQuery = ""
+	case tea.KeyEnter:
+		m.helpSearching = false
+	case tea.KeyBackspace, tea.KeyCtrlH:
+		r := []rune(m.helpQuery)
+		if len(r) > 0 {
+			m.helpQuery = string(r[:len(r)-1])
+		}
+	case tea.KeyCtrlU:
+		m.helpQuery = ""
+	case tea.KeyRunes:
+		if !msg.Alt && len([]rune(m.helpQuery))+len(msg.Runes) <= 120 {
+			m.helpQuery += operatorText(string(msg.Runes))
+		}
+	case tea.KeySpace:
+		if len(m.helpQuery) < 120 {
+			m.helpQuery += " "
+		}
+	}
+	m.helpOffset = 0
+	return m, nil
 }

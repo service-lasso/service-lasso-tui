@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -33,6 +34,9 @@ func configureKeysNotice(model tea.Model) tea.Model {
 		_ = json.Unmarshal(raw, &settings)
 	}
 	m.keysNotice = settings.KeysRevision < operatorKeysRevision
+	m.preferences = readOperatorPreferences()
+	m.preferences.Theme = operatorPresentationThemeChoice
+	m.preferences.ASCII = operatorASCII
 	return m
 }
 func (m *operatorModel) acknowledgeKeysNotice() {
@@ -48,6 +52,15 @@ func (m *operatorModel) acknowledgeKeysNotice() {
 	}
 }
 func persistKeysRevision(path string) error {
+	revision, _ := json.Marshal(operatorKeysRevision)
+	return persistPresentationMetadata(path, map[string]json.RawMessage{"keysRevision": revision})
+}
+
+var presentationMetadataMutex sync.Mutex
+
+func persistPresentationMetadata(path string, updates map[string]json.RawMessage) error {
+	presentationMetadataMutex.Lock()
+	defer presentationMetadataMutex.Unlock()
 	settings := map[string]json.RawMessage{}
 	if raw, err := os.ReadFile(path); err == nil {
 		if err = json.Unmarshal(raw, &settings); err != nil {
@@ -59,11 +72,9 @@ func persistKeysRevision(path string) error {
 	if settings == nil {
 		settings = map[string]json.RawMessage{}
 	}
-	revision, err := json.Marshal(operatorKeysRevision)
-	if err != nil {
-		return err
+	for key, value := range updates {
+		settings[key] = value
 	}
-	settings["keysRevision"] = revision
 	raw, err := json.MarshalIndent(settings, "", "  ")
 	if err != nil {
 		return err

@@ -255,7 +255,7 @@ func NewOperator(client *api.Client, ctx context.Context, connection string) tea
 	if w, h, err := term.GetSize(os.Stdout.Fd()); err == nil && w > 0 && h > 0 {
 		width, height = w, h
 	}
-	return operatorModel{client: client, ctx: ctx, connection: connection, store: store, epoch: 1, bootInFlight: true, journey: "overview", focus: 1, filters: map[string]string{}, width: width, height: height}
+	return configureKeysNotice(operatorModel{client: client, ctx: ctx, connection: connection, store: store, epoch: 1, bootInFlight: true, journey: "overview", focus: 1, filters: map[string]string{}, width: width, height: height})
 }
 func NewOperatorWithConnections(client *api.Client, connections connectionManager, ctx context.Context) tea.Model {
 	if connections == nil {

@@ -384,3 +384,55 @@ func TestAction269FleetRestartLoadingKeepsItsModal(t *testing.T) {
 		t.Fatal("second-stage availability lost the modal owner")
 	}
 }
+
+func TestAction269CompactReadbackPinsStatusBesideCustodyWarnings(t *testing.T) {
+	m := stackFixture()
+	m.width, m.height = 80, 24
+	m.journey = "lifecycle"
+	m.navigationTaskOpen = true
+	m.serviceShortcutAction = "service_start"
+	m.acceptPageSelection(m.ticket())
+	operation, _, _ := terminalRefreshFixture(t)
+	operation.OperationID = "mcp-operation-" + strings.Repeat("a", 36)
+	m.operation = &api.OperatorReadback{Operation: operation}
+	m.lifecycle = pointerLifecycle269()
+	m.custodyWarning = "Owned storage warning retained"
+	m.terminalRefreshWarning = "Original service unavailable"
+	m.warning = "Owned request warning retained"
+	m.errorText = "Owned current read unavailable"
+	for i := 0; i < 12; i++ {
+		m.fieldErrors = append(m.fieldErrors, api.OperatorFieldError{Selector: "owned-field", Code: "invalid_request"})
+	}
+	view := m.View()
+	for _, part := range []string{operation.OperationID, "service_start succeeded/completed", "Storage custody:", "Owned storage warning retained", "Original service refresh failed:"} {
+		if !strings.Contains(view, part) {
+			t.Fatalf("compact result lost %q\n%s", part, view)
+		}
+	}
+}
+
+func TestAction269KeysNoticeInitializesAtOperatorEntryAndIgnoresUnknownInput(t *testing.T) {
+	directory := t.TempDir()
+	t.Setenv("HOME", directory)
+	t.Setenv("XDG_CONFIG_HOME", directory)
+	t.Setenv("APPDATA", directory)
+	m := NewOperator(nil, context.Background(), "owned").(operatorModel)
+	if !m.keysNotice || m.keysNoticePath == "" {
+		t.Fatal("ordinary constructor missed the first-use notice")
+	}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyNull})
+	if !m.keysNotice {
+		t.Fatal("unhandled terminal response acknowledged the notice")
+	}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
+	if m.keysNotice {
+		t.Fatal("handled navigation did not acknowledge the notice")
+	}
+	if _, err := os.Stat(m.keysNoticePath); err != nil {
+		t.Fatal("presentation acknowledgement was not persisted")
+	}
+	again := NewOperator(nil, context.Background(), "owned").(operatorModel)
+	if again.keysNotice {
+		t.Fatal("acknowledged notice appeared again")
+	}
+}

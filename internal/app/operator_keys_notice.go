@@ -13,9 +13,9 @@ import (
 const operatorKeysRevision = 2
 const operatorKeysChanged = "Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R recovery → r · h backups → b · uppercase S/X/R/L/D actions"
 
-// ConfigureKeysNotice records presentation metadata in the user's config area.
+// configureKeysNotice records presentation metadata in the user's config area.
 // Runtime credentials and operation records have their own existing owners.
-func ConfigureKeysNotice(model tea.Model) tea.Model {
+func configureKeysNotice(model tea.Model) tea.Model {
 	m, ok := model.(operatorModel)
 	if !ok {
 		return model

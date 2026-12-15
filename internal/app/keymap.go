@@ -371,9 +371,6 @@ func (m operatorModel) bindings() Bindings {
 	return unique
 }
 func (m operatorModel) dispatchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	if m.keysNotice && !m.helpOpen && msg.String() != "?" {
-		m.acknowledgeKeysNotice()
-	}
 	if m.terminal != nil && m.terminal.inputEnabled && !m.helpOpen && m.palette == nil {
 		return m.runOwnedKey(msg)
 	}
@@ -421,6 +418,9 @@ func (m operatorModel) dispatchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 	if enabled, _ := binding.Enabled(m); !enabled {
 		return m, nil
+	}
+	if m.keysNotice && !m.helpOpen && msg.String() != "?" {
+		m.acknowledgeKeysNotice()
 	}
 	if binding.Run == nil {
 		binding.Run = ownedKey(msg)

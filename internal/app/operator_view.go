@@ -434,7 +434,9 @@ func (m operatorModel) View() string {
 	custodyLine := -1
 	errorLine := -1
 	warningLine := -1
+	refreshWarningLine := -1
 	operationLine := -1
+	operationStatusLine := -1
 	retainedLine := -1
 	lines := []string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb() + "  " + m.filter()}
 	focus := ""
@@ -517,9 +519,7 @@ func (m operatorModel) View() string {
 		lines = append(lines, "Retained warning: "+m.warning)
 	}
 	if m.terminalRefreshWarning != "" {
-		if warningLine < 0 {
-			warningLine = len(lines)
-		}
+		refreshWarningLine = len(lines)
 		lines = append(lines, "Original service refresh failed: "+m.terminalRefreshWarning+"; use read refresh to retry.")
 	}
 	if m.custodyWarning != "" {
@@ -539,6 +539,7 @@ func (m operatorModel) View() string {
 			width -= 4
 		}
 		if ansi.StringWidth(id+" "+status) > width {
+			operationStatusLine = len(lines) + 1
 			lines = append(lines, id, "  "+status)
 		} else {
 			lines = append(lines, id+" "+status)
@@ -705,7 +706,7 @@ func (m operatorModel) View() string {
 	} else {
 		lines = append(lines, m.shellFooterLines()...)
 	}
-	pinned := []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 2, len(lines) - 1}
+	pinned := []int{custodyLine, editorLine, warningLine, refreshWarningLine, errorLine, retainedLine, operationLine, operationStatusLine, 0, 1, 2, len(lines) - 2, len(lines) - 1}
 	for i := tabLine; i < tabEnd && i >= 0; i++ {
 		pinned = append(pinned, i)
 	}

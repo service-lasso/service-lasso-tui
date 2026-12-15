@@ -180,7 +180,6 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 		}
 	}
 
-	model = app.ConfigureKeysNotice(model)
 	startup.Initial = model
 	if terminal == nil {
 		startup.Final, startup.RunFailure = app.RunOwned(model, receiver, tea.WithAltScreen())

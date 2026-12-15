@@ -80,9 +80,9 @@ func (m operatorModel) serviceSectionRows(width int) []string {
 	return rows
 }
 func (m operatorModel) serviceChrome(width int) []string {
-	lines := m.serviceHeader(width)
-	lines = append(lines, m.navigationBreadcrumb())
-	return append(lines, m.serviceSectionRows(width)...)
+	lines := []string{m.navigationBreadcrumb()}
+	lines = append(lines, m.serviceSectionRows(width)...)
+	return append(lines, m.serviceHeader(width)...)
 }
 
 // Dedicated renderers use the same row roles as the ordinary shell.
@@ -90,9 +90,9 @@ func (m operatorModel) styledServiceChrome(width int) []string {
 	lines := m.serviceChrome(width)
 	for i, line := range lines {
 		style := operatorBaseStyle
-		if i == 4 {
+		if i == 0 {
 			style = operatorBandStyle.Bold(true).Foreground(operatorTeal)
-		} else if i > 4 {
+		} else if i <= len(m.serviceSectionRows(width)) {
 			style = operatorBandStyle
 		}
 		lines[i] = operatorRender(style, padLine(line, width))

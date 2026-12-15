@@ -231,8 +231,8 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
             palette('graph', 'L2 · Stack > Graph')
             wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
             for suffix, breadcrumb in [('/inbox', 'L1 · Activity'),
-                                       ('/queue', 'L2 · Activity > Queue'),
-                                       ('/audit', 'L2 · Activity > Audit')]:
+                                       ('/queue', 'L1 · Activity > Queue'),
+                                       ('/audit', 'L1 · Activity > Audit')]:
                 palette(suffix[1:], breadcrumb)
                 wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10, suffix[1:] + '-read')
             if os.environ.get('TUI_E2E_REGISTER') == '1':

@@ -130,5 +130,8 @@ func (m operatorModel) operatorLogsView() string {
 	for index, line := range lines {
 		lines[index] = operatorRender(operatorCanvasStyle, strings.Repeat(" ", gutter)) + line + operatorRender(operatorCanvasStyle, strings.Repeat(" ", gutter))
 	}
-	return strings.Join(lines, "\n")
+	if m.serviceSectionChrome() && m.width >= 80 && m.height >= 24 {
+		return m.composeReadScreen(lines, len(m.serviceSectionRows(width)), len(footers))
+	}
+	return m.composeReadScreen(lines, 1, len(footers))
 }

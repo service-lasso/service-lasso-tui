@@ -113,7 +113,7 @@ func TestPaletteQueryPreservesLiteralSearchAndEscapesObservedIDs(t *testing.T) {
 	m.services.Rows[0].ServiceID = "bad\x1b[31m\nservice"
 	m.openPalette()
 	m.palette.Query = "bad"
-	if strings.Contains(m.View(), "\x1b") || strings.Count(m.View(), "\n") > 5 {
+	if strings.Contains(m.View(), "\x1b") || strings.Count(m.View(), "\n") >= m.height {
 		t.Fatal("untrusted service escaped palette row boundary")
 	}
 }

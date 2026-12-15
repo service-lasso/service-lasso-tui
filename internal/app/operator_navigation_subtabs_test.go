@@ -29,7 +29,7 @@ func TestNavigation256EmptyPeersCycleAtL1(t *testing.T) {
 							t.Fatalf("root %s hidden: %s", root, m.operatorTabs(size[0]-4))
 						}
 					}
-					if !strings.Contains(m.View(), m.operatorTabs(size[0]-4)) {
+					if !strings.Contains(m.View(), "["+section.Label+"]") {
 						t.Fatalf("current peer invisible: %s", m.View())
 					}
 				}

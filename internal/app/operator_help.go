@@ -85,14 +85,29 @@ func (m operatorModel) operatorHelpLines() []string {
 	}
 	return lines
 }
+
+// Shared-shell presentation consumes the owner-generated help body unchanged.
+func (m operatorModel) operatorHelpContent() []string {
+	layout := m
+	layout.width = m.overlayBodyWidth()
+	lines := layout.operatorHelpLines()
+	if len(lines) >= 2 {
+		return append(append([]string{}, lines[2:3]...), lines[4:]...)
+	}
+	return lines
+}
 func (m operatorModel) helpMaxOffset() int {
-	return max(0, len(m.operatorHelpLines())-max(1, m.height))
+	return max(0, len(m.operatorHelpContent())-m.overlayContentHeight())
 }
 func (m operatorModel) operatorHelpView() string {
-	lines := m.operatorHelpLines()
-	if m.height > 0 && len(lines) > m.height {
-		offset := min(max(0, m.helpOffset), len(lines)-m.height)
-		lines = lines[offset : offset+m.height]
+	if m.width <= 0 || m.height <= 0 {
+		return strings.Join(m.operatorHelpLines(), "\n")
 	}
-	return strings.Join(lines, "\n")
+	lines := m.operatorHelpContent()
+	height := m.overlayContentHeight()
+	if len(lines) > height {
+		offset := min(max(0, m.helpOffset), len(lines)-height)
+		lines = lines[offset : offset+height]
+	}
+	return m.overlayScreen("Keyboard help", lines)
 }

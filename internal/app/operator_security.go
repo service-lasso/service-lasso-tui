@@ -60,14 +60,14 @@ func operatorSecurityYesNo(active bool) string {
 
 func operatorSecurityGrants(title string, grants []string) []string {
 	if len(grants) == 0 {
-		return []string{"  " + title + ": none"}
+		return []string{title + ": none"}
 	}
 	if len(grants) == 1 && grants[0] == "*" {
-		return []string{"  " + title + ": all (*)"}
+		return []string{title + ": all (*)"}
 	}
-	lines := []string{"  " + title}
+	lines := []string{title + "  | GRANT"}
 	for _, grant := range grants {
-		lines = append(lines, "    "+grant)
+		lines = append(lines, title+"  | "+grant)
 	}
 	return lines
 }

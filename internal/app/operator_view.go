@@ -295,7 +295,7 @@ func (m operatorModel) rowLines() []string {
 			}
 		}
 	case "security":
-		rows = append(rows, operatorSecurityRows(m.security.Rows)...)
+		rows = append(rows, m.securityTableRows(m.security.Rows)...)
 	case "mcp":
 		rows = append(rows, operatorMcpRows(m.mcp.Rows)...)
 	case "network":
@@ -366,7 +366,7 @@ func (m operatorModel) formStatus() (string, bool) {
 	return status, !availability.Available
 }
 func (m operatorModel) rowCount() int { return len(m.displayRows()) }
-func (m operatorModel) useStackView() bool {
+func (m operatorModel) stackDashboardReady() bool {
 	return m.journey == "overview" && m.width >= operatorStackMinWidth && m.height >= operatorStackMinHeight && !m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired && m.operation == nil && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0
 }
 func (m operatorModel) View() string {
@@ -394,7 +394,7 @@ func (m operatorModel) View() string {
 		if m.height > 5 && len(body) > m.height-5 {
 			body = body[:m.height-5]
 		}
-		lines := append([]string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb(), m.operatorShellTitle() + "  ·  Focus: Rows"}, body...)
+		lines := append([]string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb(), m.operatorShellTitle() + " "}, body...)
 		footerStart := len(lines)
 		lines = append(lines, m.shellFooterLines()...)
 		visible := operatorShellViewport(lines, m.height, 3, []int{0, 1, 2, len(lines) - 2, len(lines) - 1}, footerStart, -1)
@@ -406,7 +406,10 @@ func (m operatorModel) View() string {
 	if m.useServiceDetailsView() {
 		return m.operatorServiceDetailsView()
 	}
-	if m.useStackView() {
+	if m.fleetDashboardReady() {
+		return m.operatorFleetView()
+	}
+	if m.stackDashboardReady() {
 		return m.operatorStackView()
 	}
 	if m.useLogsView() {
@@ -420,7 +423,7 @@ func (m operatorModel) View() string {
 	operationLine := -1
 	retainedLine := -1
 	lines := []string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb() + "  " + m.filter()}
-	focus := "Rows"
+	focus := ""
 	if m.navigationLevel() == 3 {
 		focus = "Editor"
 	}
@@ -431,13 +434,17 @@ func (m operatorModel) View() string {
 	if tabWidth >= 80 {
 		tabWidth -= 4
 	}
-	navText := ansi.Strip(m.operatorTabs(tabWidth))
+	navRows := []string{ansi.Strip(m.operatorTabs(tabWidth))}
+	if m.navigationLevel() == 1 {
+		navRows = m.rootTabRows(tabWidth)
+	}
 	tabLine := -1
-	lines = append(lines, m.operatorShellTitle()+"  ·  Focus: "+focus)
+	lines = append(lines, strings.TrimSuffix(m.operatorShellTitle()+"  ·  "+focus, "  ·  "))
 	if m.navigationLevel() != 3 {
 		tabLine = len(lines)
-		lines = append(lines, navText)
+		lines = append(lines, navRows...)
 	}
+	tabEnd := len(lines)
 	serviceChromeEnd := 0
 	if m.serviceSectionChrome() {
 		lines = append([]string{lines[0]}, m.serviceChrome(tabWidth)...)
@@ -450,6 +457,9 @@ func (m operatorModel) View() string {
 			mode = "favorites and unknown"
 		}
 		lines = append(lines, "Favorites: "+mode+" (F changes local filter)")
+	}
+	if notice := m.screenMinimumNotice(); notice != "" && m.height >= 18 {
+		lines = append(lines, notice)
 	}
 	if m.discovery == nil {
 		lines = append(lines, "Connecting to authenticated operator API...")
@@ -613,6 +623,9 @@ func (m operatorModel) View() string {
 	if len(rows) == 0 && !m.loading && m.errorText == "" && m.pageSelectionCurrent() && !m.navigationTask() && m.operation == nil {
 		lines = append(lines, "No rows to display.")
 	}
+	if heading := m.structuredRowsHeading(); heading != "" && len(rows) > 0 {
+		lines = append(lines, heading)
+	}
 	for i := 0; i < len(rows); i++ {
 		prefix := "  "
 		if i == m.row || m.navigationLevel() == 2 && m.navigationItem != "" && i == 0 {
@@ -621,7 +634,7 @@ func (m operatorModel) View() string {
 				focusLine = len(lines)
 			}
 		}
-		lines = append(lines, prefix+rows[i])
+		lines = append(lines, prefix+m.presentRow(i, rows[i]))
 	}
 	if m.nextCursor() != nil {
 		lines = append(lines, "More rows: n. Current view is incomplete.")
@@ -683,9 +696,12 @@ func (m operatorModel) View() string {
 		lines = append(lines, m.shellFooterLines()...)
 	}
 	pinned := []int{custodyLine, editorLine, warningLine, errorLine, retainedLine, operationLine, 0, 1, 2, len(lines) - 2, len(lines) - 1}
+	for i := tabLine; i < tabEnd && i >= 0; i++ {
+		pinned = append(pinned, i)
+	}
 	for i := 1; i < serviceChromeEnd; i++ {
 		pinned = append(pinned, i)
 	}
-	visible := operatorShellViewport(lines, m.height, focusLine, pinned, footerStart, tabLine, serviceChromeEnd)
+	visible := operatorShellViewport(lines, m.height, focusLine, pinned, footerStart, tabLine, serviceChromeEnd, tabEnd)
 	return m.operatorShell(visible)
 }

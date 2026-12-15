@@ -77,7 +77,7 @@ func (m operatorModel) operatorServiceDetailsView() string {
 	for index, line := range lines {
 		lines[index] = gutter + padLine(line, width) + gutter
 	}
-	return strings.Join(lines, "\n")
+	return m.composeReadScreen(lines, len(m.serviceSectionRows(width)), len(footers))
 }
 
 func (m operatorModel) serviceDetailsList(tab, width, height int) []string {

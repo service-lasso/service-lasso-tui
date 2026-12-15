@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
+	"github.com/service-lasso/service-lasso-tui/internal/ui"
 )
 
 const operatorStackMinWidth, operatorStackMinHeight = 60, 18
@@ -127,20 +128,14 @@ func (m operatorModel) operatorStackView() string {
 			state = "Read failed · " + state
 		}
 	}
-	lines := []string{
-		m.operatorConnectionHeader(inner),
-		operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+age+" · "+m.overviewMonitorMode()+" · "+state, inner)),
+	lines := []string{m.operatorConnectionHeader(inner), m.navigationBreadcrumb()}
+	lines = append(lines, m.rootTabRows(inner)...)
+	lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+m.stackReadLabel(now)+" · "+m.overviewMonitorMode()+" · "+state, inner)))
+
+	if w < 80 || m.height < 24 {
+		lines = []string{m.operatorConnectionHeader(inner), operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+age+" · "+m.overviewMonitorMode()+" · "+state, inner)), padLine(m.navigationBreadcrumb()+" · "+m.navigationTabs(), inner)}
 	}
-	if wide {
-		lines = m.stackHeader(inner, state, age, current, now)
-		if m.height >= 30 {
-			lines = append([]string{""}, lines...)
-		}
-	}
-	lines = append(lines, padLine(m.navigationBreadcrumb()+" · "+m.navigationTabs(), inner))
-	if m.height >= 26 && w >= 110 {
-		lines = append(lines, "")
-	}
+
 	attentionCount := fmt.Sprintf("%d services", attention)
 	if attention == 1 {
 		attentionCount = "1 service"
@@ -451,7 +446,10 @@ func (m operatorModel) operatorStackView() string {
 	for i, line := range lines {
 		lines[i] = operatorRender(operatorCanvasStyle, strings.Repeat(" ", gutter)) + line + operatorRender(operatorCanvasStyle, strings.Repeat(" ", max(gutter, inner+gutter-ansi.StringWidth(line))))
 	}
-	return strings.Join(lines, "\n")
+	if w >= 80 && m.height >= 24 {
+		return m.composeReadScreen(lines, len(m.rootTabRows(inner)), len(footers))
+	}
+	return m.renderScreen(ui.Screen{Body: lines})
 }
 
 func (m operatorModel) stackHeader(width int, state, age string, current bool, now time.Time) []string {

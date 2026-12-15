@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 )
 
 type operatorPaletteItem struct{ Label, Search, Journey, Service string }
@@ -66,6 +67,13 @@ func (p *operatorPalette) matches() []operatorPaletteItem {
 	}
 	return items
 }
+
+// operatorRootPeer is shared by palette labels and target depth. A peer is an
+// L1 destination without an item; service-addressed destinations remain L2.
+func operatorRootPeer(journey string) bool {
+	root := operatorRoot(journey)
+	return journey == operatorRoots[root] || root == 2 || root == 4
+}
 func (m *operatorModel) openPalette() {
 	selected := m.service
 	if m.journey == "overview" && m.focus == 1 && m.pageSelectionCurrent() {
@@ -84,15 +92,15 @@ func (m *operatorModel) openPalette() {
 			service = selected
 		}
 		label := fmt.Sprintf("L1 · %s", operatorRootLabels[operatorRoot(journey)])
-		if journey == "security" {
-			label += " > Security"
+		if operatorRootPeer(journey) && (operatorRoot(journey) == 2 || operatorRoot(journey) == 4) {
+			label += " > " + operatorViewLabel(journey)
 		}
 		if service != "" {
 			label = "L2 · Stack > " + service + " > " + operatorViewLabel(journey)
 			if journey == "detail" {
 				label = "L2 · Stack > " + service + " > Overview"
 			}
-		} else if journey != operatorRoots[operatorRoot(journey)] {
+		} else if !operatorRootPeer(journey) {
 			label = "L2 · " + operatorRootLabels[operatorRoot(journey)] + " > " + operatorViewLabel(journey)
 		}
 		p.Items = append(p.Items, operatorPaletteItem{label, label + " " + journey, journey, service})
@@ -182,7 +190,7 @@ func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
 		m.rememberJourneyPosition()
 		m.invalidate()
 		m.navigationParent = nil
-		if target.Service != "" || target.Journey != operatorRoots[operatorRoot(target.Journey)] {
+		if target.Service != "" || !operatorRootPeer(target.Journey) {
 			m.navigationParent = &operatorNavigationFrame{Journey: operatorRoots[operatorRoot(target.Journey)]}
 			if parent != nil && operatorRoot(parent.Journey) == operatorRoot(target.Journey) {
 				m.navigationParent = parent
@@ -201,37 +209,51 @@ func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
 func (m operatorModel) paletteView() string {
 	p := m.palette
 	items := p.matches()
-	lines := []string{m.navigationBreadcrumb() + " · Command palette", "> " + operatorText(p.Query) + "▏", "Views and loaded services · read navigation"}
-	visible := m.height - 6
-	if visible < 1 {
-		visible = 1
-	}
-	if m.height == 0 {
-		visible = 12
-	}
-	start := operatorVisibleStart(p.Selected, len(items), visible)
-	for i := start; i < len(items) && i < start+visible; i++ {
-		marker := "  "
-		if i == p.Selected {
-			marker = "> "
+	lines := []string{"> " + operatorText(p.Query) + "▏", "Views and loaded services · read navigation"}
+	visible := max(1, m.overlayContentHeight()-len(lines))
+	itemRows := make([][]string, len(items))
+	available := max(1, m.overlayBodyWidth()-2)
+	for i, item := range items {
+		rows := operatorReviewWrap(item.Label, available)
+		hint := m.paletteKeys(item)
+		if hint != "" {
+			last := len(rows) - 1
+			if ansi.StringWidth(rows[last]+hint) <= available {
+				rows[last] += hint
+			} else {
+				rows = append(rows, strings.TrimSpace(hint))
+			}
 		}
-		lines = append(lines, marker+operatorText(items[i].Label+m.paletteKeys(items[i])))
+		for row := range rows {
+			marker := "  "
+			if i == p.Selected && row == 0 {
+				marker = "> "
+			}
+			rows[row] = marker + rows[row]
+		}
+		itemRows[i] = rows
 	}
+	if len(items) > 0 {
+		selected := min(max(0, p.Selected), len(items)-1)
+		start, end := selected, selected+1
+		used := len(itemRows[selected])
+		for start > 0 && used+len(itemRows[start-1]) <= visible {
+			start--
+			used += len(itemRows[start])
+		}
+		for end < len(items) && used+len(itemRows[end]) <= visible {
+			used += len(itemRows[end])
+			end++
+		}
+		for i := start; i < end; i++ {
+			lines = append(lines, itemRows[i]...)
+		}
+	}
+
 	if len(items) == 0 {
 		lines = append(lines, "No matching views or observed services.")
 	}
-	lines = append(lines, m.bindings().ForScope(m.keyScope()).Footer(m, false), m.operatorGlobalHints())
-	width := m.width
-	if width < 1 {
-		width = 80
-	}
-	for i := range lines {
-		lines[i] = padLine(lines[i], width)
-	}
-	if m.height > 0 && len(lines) > m.height {
-		lines = lines[:m.height]
-	}
-	return strings.Join(lines, "\n")
+	return m.overlayScreen("Command palette", lines)
 }
 
 // Only expose destination keys that are admitted in the current scope.

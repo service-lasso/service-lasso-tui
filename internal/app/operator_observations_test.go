@@ -790,7 +790,7 @@ func TestObservationFollowHonorsFailedScopeDueAndKeepsWarningsAndForce(t *testin
 	if m.observations[scope].Failures != 0 || m.errorText != "" || !m.followLogs {
 		t.Fatal("successful follow read did not recover its own scope")
 	}
-	if operatorLogsFollowInterval != 2*time.Second {
+	if operatorLogsFollowInterval != time.Second {
 		t.Fatal("successful follow cadence changed")
 	}
 	// Toggling changes tail ownership, never error receipts or explicit refresh.

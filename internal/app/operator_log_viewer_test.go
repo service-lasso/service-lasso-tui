@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/base64"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 	"strings"
 	"testing"
@@ -25,9 +27,10 @@ func TestLogViewerControlsAndLiteralSearch(t *testing.T) {
 		t.Fatal("search consumed globals")
 	}
 	m.logViewerKey(tea.KeyMsg{Type: tea.KeyEsc})
-	if !m.logViewer.Active || m.logViewer.Search != nil {
-		t.Fatal("search escaped its viewer")
+	if m.logViewer.Active || m.logViewer.Search != nil || m.row != 4 || m.scroll != 2 {
+		t.Fatal("search Escape did not restore L2")
 	}
+	m.enterLogViewer()
 	m.logViewer.Query = "row 10"
 	m.logViewerMatch(true)
 	if m.row != 10 {
@@ -72,5 +75,52 @@ func TestClipboardWritesOnlyEncodedSanitizedLine(t *testing.T) {
 	m.logs.Stale = true
 	if cmd := m.logViewerKey(logViewerRune("y")); cmd != nil {
 		t.Fatal("stale line copied")
+	}
+}
+
+func BenchmarkOperatorLogViewer10000(b *testing.B) {
+	m := logsViewTestModel()
+	m.width, m.height = 120, 36
+	m.logViewer.Active = true
+	m.logViewer.Query = "WARN"
+	m.logViewer.Tail = operatorLogBuffer{Scope: m.pageSelection(), Rows: logBufferRows(0, 10000)}
+	for i := range m.logViewer.Tail.Rows {
+		m.logViewer.Tail.Rows[i].Text = "WARN repeated request with a long display message"
+		m.logViewer.Tail.Rows[i].Time = "2026-12-15T02:00:00.000Z"
+		m.logViewer.Tail.Rows[i].Stream = "stderr"
+	}
+	m.row = 9999
+	previous, profile := tuiColorForced, lipgloss.ColorProfile()
+	enabled := true
+	tuiColorForced = &enabled
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	b.Cleanup(func() { tuiColorForced = previous; lipgloss.SetColorProfile(profile) })
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		m.View()
+	}
+}
+
+func TestLogViewerRetainsOperationAndL3EmptyHint(t *testing.T) {
+	m := logsViewTestModel()
+	m.enterLogViewer()
+	m.draft = operatorDraft{Dirty: true, Sent: true}
+	m.operation = &api.OperatorReadback{Operation: api.OperatorOperation{OperationID: "retained-operation", ActionID: "service_start", Status: "succeeded", Phase: "settled", Targets: []string{m.service}}}
+	if !m.useFocusedLogView() {
+		t.Fatal("retained custody disabled log viewer")
+	}
+	view := m.operatorLogViewerView()
+	for _, text := range []string{"retained-operation", "service_start succeeded/settled", "Targets: echo-service"} {
+		if !strings.Contains(view, text) {
+			t.Fatal("hidden operation", view)
+		}
+	}
+	m.operation = nil
+	m.draft = operatorDraft{}
+	m.logs.Rows = nil
+	m.detail = &api.OperatorDetail{Summary: api.OperatorService{Running: "no"}}
+	view = m.operatorLogViewerView()
+	if strings.Contains(view, "press S") || !strings.Contains(view, "Esc returns to service controls") {
+		t.Fatal("unhandled action advertised", view)
 	}
 }

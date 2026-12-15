@@ -12,6 +12,8 @@ import (
 )
 
 type operatorLogViewer struct {
+	FollowScope             operatorPageSelection
+	FollowSet               bool
 	Active, Wrap, HideTime  bool
 	Query                   string
 	Search                  *operatorDraft
@@ -62,6 +64,8 @@ func (m *operatorModel) logViewerKey(msg tea.KeyMsg) tea.Cmd {
 		switch msg.String() {
 		case "esc":
 			v.Search = nil
+			v.Active = false
+			m.row, m.scroll = v.OriginRow, v.OriginScroll
 		case "enter":
 			v.Query = editor.Text
 			v.Search = nil
@@ -194,6 +198,15 @@ func (m operatorModel) operatorLogViewerView() string {
 	}
 	body := m.serviceHeader(width)
 	body = append(body, m.logViewerStatus())
+	if m.operation != nil {
+		op := m.operation.Operation
+		for _, line := range []string{"Operation " + op.OperationID, op.ActionID + " " + op.Status + "/" + op.Phase, "Targets: " + strings.Join(op.Targets, ", ")} {
+			body = append(body, strings.Split(ansi.Wordwrap(operatorText(line), width, ""), "\n")...)
+		}
+		if m.operation.Result != nil {
+			body = append(body, strings.Split(ansi.Wordwrap(operatorText(m.operation.Result.Summary), width, ""), "\n")...)
+		}
+	}
 	if m.logs.Stale {
 		body = append(body, "Stale retained logs · waiting for a current read")
 	}
@@ -219,6 +232,9 @@ func (m operatorModel) operatorLogViewerView() string {
 		message := "No logs yet. Service state is not reported by Core."
 		if m.detail != nil && m.detail.Summary.Running == "no" {
 			message = "No logs yet. Service is stopped; press S to start."
+			if m.logViewer.Active {
+				message = "No logs yet. Service is stopped. Esc returns to service controls."
+			}
 		}
 		body = append(body, message)
 	} else {
@@ -226,4 +242,24 @@ func (m operatorModel) operatorLogViewerView() string {
 	}
 	screen.Body = body
 	return m.renderScreen(screen)
+}
+
+func (m *operatorModel) initializeLogFollow() tea.Cmd {
+	if m.journey != "logs" || !m.pageSelectionCurrent() || m.logs.Stale {
+		return nil
+	}
+	scope := m.pageSelection()
+	if m.logViewer.FollowSet && m.logViewer.FollowScope == scope {
+		return nil
+	}
+	m.logViewer.FollowSet = true
+	m.logViewer.FollowScope = scope
+	if m.followLogs {
+		return m.nextLogFollowTick()
+	}
+	return m.toggleLogFollow()
+}
+
+func (m operatorModel) useFocusedLogView() bool {
+	return m.journey == "logs" && m.service != "" && m.focus == 1 && m.width >= 60 && m.height >= 18 && m.logSearchDraft == nil && (!m.draft.Dirty && m.draft.Preview == nil || m.draft.Sent || m.draft.Retired) && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0 && (m.logViewer.Active || m.logViewer.Tail.Scope == m.pageSelection() && len(m.logViewer.Tail.Rows) > 0)
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-const operatorLogsFollowInterval = 2 * time.Second
+const operatorLogsFollowInterval = time.Second
 const operatorLogsRestartNotice = "Log output changed; restarted from the newest page."
 
 // operatorFollowTick is an owned timer ticket. A stale sequence cannot start a
@@ -59,11 +59,11 @@ func (m *operatorModel) toggleLogFollow() tea.Cmd {
 // Core returns log rows oldest-first, including the newest window on page one.
 // Keeping the last row selected shows the newest rows without reordering data.
 func (m *operatorModel) scrollLogsToNewest() {
-	if m.journey != "logs" || len(m.logs.Rows) == 0 {
+	if m.journey != "logs" || len(m.logViewerRows()) == 0 {
 		m.row, m.scroll = 0, 0
 		return
 	}
-	m.row = len(m.logs.Rows) - 1
+	m.row = len(m.logViewerRows()) - 1
 	visible := m.height - 12
 	if visible < 1 {
 		visible = 1

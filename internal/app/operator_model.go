@@ -579,7 +579,13 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 	case api.OperatorPage[api.OperatorAuditRow]:
 		return m.audit.append(value, msg.Cursor, func(r api.OperatorAuditRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorLogRow]:
-		return m.logs.append(value, msg.Cursor, func(r api.OperatorLogRow) string { return r.RowID })
+		if err := m.logs.append(value, msg.Cursor, func(r api.OperatorLogRow) string { return r.RowID }); err != nil {
+			return err
+		}
+		if msg.Cursor == nil {
+			m.logViewer.Tail.merge(m.pageSelection(), value.Rows)
+		}
+		return nil
 	case api.OperatorPage[api.OperatorSecurityRow]:
 		return m.security.append(value, msg.Cursor, func(r api.OperatorSecurityRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorMcpRow]:

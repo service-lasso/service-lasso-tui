@@ -281,7 +281,7 @@ func (m operatorModel) rowLines() []string {
 			rows = append(rows, r.Time+" "+r.Actor+" "+r.Action+" "+r.Status+" ["+r.Integrity+"] "+r.Summary)
 		}
 	case "logs":
-		for _, r := range m.logs.Rows {
+		for _, r := range m.logViewerRows() {
 			flag := ""
 			if r.Truncated {
 				flag = " [truncated]"
@@ -414,6 +414,9 @@ func (m operatorModel) View() string {
 	}
 	if m.stackDashboardReady() {
 		return m.operatorStackView()
+	}
+	if m.useFocusedLogView() {
+		return m.operatorLogViewerView()
 	}
 	if m.useLogsView() {
 		return m.operatorLogsView()

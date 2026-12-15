@@ -82,6 +82,9 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	if loaded, ok := message.(operatorLoaded); ok && !m.hiddenFollowResult(loaded.Ticket) {
 		updated.observedForeground(loaded, updated.observationTime())
+		if loaded.Err == nil && updated.current(loaded.Ticket) {
+			command = tea.Batch(command, updated.initializeLogFollow())
+		}
 	}
 	if refresh := updated.observeSettlementStack(updated.observationTime()); refresh != nil {
 		command = tea.Batch(command, refresh)

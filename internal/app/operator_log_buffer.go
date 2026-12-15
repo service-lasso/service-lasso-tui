@@ -18,6 +18,8 @@ func (b *operatorLogBuffer) merge(scope operatorPageSelection, rows []api.Operat
 		*b = operatorLogBuffer{Scope: scope}
 	}
 	if len(rows) == 0 {
+		b.Gap = len(b.Rows) > 0
+		b.Rows = nil
 		return
 	}
 	if len(b.Rows) == 0 {
@@ -25,6 +27,7 @@ func (b *operatorLogBuffer) merge(scope operatorPageSelection, rows []api.Operat
 		b.bound()
 		return
 	}
+	b.Rows = append([]api.OperatorLogRow(nil), b.Rows...)
 	positions := make(map[string]int, len(b.Rows))
 	for i, row := range b.Rows {
 		positions[row.RowID] = i

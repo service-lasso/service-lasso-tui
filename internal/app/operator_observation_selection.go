@@ -40,7 +40,7 @@ func (m operatorModel) observationRowIdentities() []string {
 		})
 		return observationUniqueKeys(keys)
 	case "logs":
-		return observationKeys(m.logs.Rows, func(r api.OperatorLogRow) string { return r.RowID })
+		return observationKeys(m.logViewerRows(), func(r api.OperatorLogRow) string { return r.RowID })
 	case "inbox":
 		return observationKeys(m.inbox.Rows, func(r api.OperatorInboxRow) string { return r.RowID })
 	case "queue":

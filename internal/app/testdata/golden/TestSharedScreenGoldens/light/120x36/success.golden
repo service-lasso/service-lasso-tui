@@ -40,7 +40,7 @@
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Overview                                                                                      
   [o Overview]  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
   ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐  
   │ SERVICE  demo-api · Demo API                                                                 ● RUNNING · healthy │  
   │ Managed reverse proxy                                                                        version unavailable │  
@@ -51,10 +51,10 @@
   │Installed   yes                     │ │Provider unknown · unavailable      │ │contract.                           │  
   │Configured  unknown                 │ │                                    │ │X Stop · This runtime does not      │  
   │Updates     unknown                 │ │                                    │ │support the requested operator      │  
-  │PID/build/isolation: not reported   │ │                                    │ │contract.                           │  
-  │                                    │ │                                    │ │R Restart · This runtime does not   │  
-  │                                    │ │                                    │ │support the requested operator      │  
-  │                                    │ │                                    │ │contract.                           │  
+  │PID/start/run ID: not reported by   │ │                                    │ │contract.                           │  
+  │Core                                │ │                                    │ │R Restart · This runtime does not   │  
+  │Build/isolation/install paths: not  │ │                                    │ │support the requested operator      │  
+  │reported by Core                    │ │                                    │ │contract.                           │  
   │                                    │ │                                    │ │L Reload · This runtime does not    │  
   │                                    │ │                                    │ │support the requested operator      │  
   │                                    │ │                                    │ │contract.                           │  
@@ -116,7 +116,7 @@ No graph nodes reported
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Variables                                                                                     
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  [v Variables]  h Health  i History  m Metadata                                    
+  more:  d Dependencies  e Endpoints  [v Variables]  h Health  i History  m Metadata  p Access  k Secrets               
 ╭ Variables ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -147,14 +147,14 @@ No graph nodes reported
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  f filter · / Filter list                                                                                              
+  y Copy (restricted) · f filter · / Filter list                                                                        
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === endpoints ===
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Endpoints                                                                                     
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  [e Endpoints]  v Variables  h Health  i History  m Metadata                                    
+  more:  d Dependencies  [e Endpoints]  v Variables  h Health  i History  m Metadata  p Access  k Secrets               
 ╭ Endpoints ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -192,7 +192,7 @@ No graph nodes reported
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Actions                                                                                       
   o Overview  [a Actions]  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
 ╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -230,7 +230,7 @@ No graph nodes reported
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Metadata                                                                                      
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  [m Metadata]                                    
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  [m Metadata]  p Access  k Secrets               
 ╭ Metadata ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -268,7 +268,7 @@ No graph nodes reported
  SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                  
 L2 · Stack > demo-api > Config                                                                                          
 o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                        
+more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                   
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown │    
 │ unknown                                                                                      version unavailable │    
@@ -306,7 +306,7 @@ F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Setup                                                                                         
   o Overview  a Actions  l Logs  c Config  b Backups  [s Setup]  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
 ╭ Setup ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -344,7 +344,7 @@ F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Declared actions                                                                              
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
 ╭ Declared actions ────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -382,7 +382,7 @@ F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Updates                                                                                       
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  [u Updates]  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
 ╭ Updates ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -420,7 +420,7 @@ F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Health                                                                                        
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  [h Health]  i History  m Metadata                                    
+  more:  d Dependencies  e Endpoints  v Variables  [h Health]  i History  m Metadata  p Access  k Secrets               
 ╭ Health ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -458,7 +458,7 @@ F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > History                                                                                       
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  [i History]  m Metadata                                    
+  more:  d Dependencies  e Endpoints  v Variables  h Health  [i History]  m Metadata  p Access  k Secrets               
 ╭ History ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -610,7 +610,7 @@ F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 scratch · ● live 1s · actor:? · inbox:? visible unread                                
   L2 · Stack > echo-service > Logs                                                                                      
   o Overview  a Actions  [l Logs]  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
   ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐  
   │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │  
   │ unknown                                                                                      version unavailable │  
@@ -648,7 +648,7 @@ F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Removal                                                                                       
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
 ╭ Removal ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -724,7 +724,7 @@ Runtime · Core-owned availability · available
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Recovery                                                                                      
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  [r Recovery]                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
 ╭ Recovery ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -993,10 +993,10 @@ Runtime · Core-owned availability · available
   [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  [Secrets broker]  Register                      
 ╭ Secrets Broker ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Secrets Broker                                                                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│  > demo/public-reference [present]                                                                                   │
+│      Provider: vault · Namespace: demo                                                                               │
+│      Consuming services: demo-api                                                                                    │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -1136,4 +1136,80 @@ Runtime · Core-owned availability · available
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh · Alt+C profile · / Filter list              
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== service_access ===
+   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
+  L2 · Stack > demo-api > Access                                                                                        
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  [p Access]  k Secrets               
+╭ Access ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                      version unavailable ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│  > Service-specific grants: not reported by Core                                                                     │
+│    Current actor kind: local-token                                                                                   │
+│    Effective permissions (runtime scope):                                                                            │
+│      workspace:read                                                                                                  │
+│      security:manage                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== service_secrets ===
+   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
+  L2 · Stack > demo-api > Secrets                                                                                       
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  [k Secrets]               
+╭ Secrets ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                      version unavailable ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│  > Mapping/provider lifecycle/WebDAV grants: not reported by Core                                                    │
+│    demo/public-reference · provider=vault · namespace=demo · reference=present                                       │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           

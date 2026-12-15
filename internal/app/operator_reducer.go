@@ -10,10 +10,10 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances"}
+var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances", "service_access", "service_secrets"}
 
 func operatorJourneyNeedsService(journey string) bool {
-	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && !operatorAdminJourney(journey)
+	return journey == "service_access" || journey == "service_secrets" || journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && !operatorAdminJourney(journey)
 }
 
 // Direct Stack navigation goes through the same selected observation and
@@ -744,6 +744,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 }
 func (m *operatorModel) markPageStale() {
 	switch m.journey {
+	case "service_access":
+		m.serviceSecurity.Stale = true
 	case "recovery":
 		m.recoveryHistory.Stale = true
 	case "overview":
@@ -766,6 +768,8 @@ func (m *operatorModel) markPageStale() {
 		m.audit.Stale = true
 	case "logs":
 		m.logs.Stale = true
+	case "service_secrets":
+		m.serviceBroker.Stale = true
 	case "secrets_broker":
 		m.secretsBroker.Stale = true
 	case "catalog":
@@ -787,6 +791,8 @@ func (m *operatorModel) expirePages(now time.Time) {
 	m.audit.expire(now)
 	m.logs.expire(now)
 	m.security.expire(now)
+	m.serviceSecurity.expire(now)
+	m.serviceBroker.expire(now)
 	m.mcp.expire(now)
 	m.network.expire(now)
 	m.installed.expire(now)
@@ -849,6 +855,10 @@ func (m operatorModel) nextCursor() *string {
 		if !m.logs.Stale {
 			return m.logs.Next
 		}
+	case "service_access":
+		if !m.serviceSecurity.Stale {
+			return m.serviceSecurity.Next
+		}
 	case "security":
 		if !m.security.Stale {
 			return m.security.Next
@@ -872,6 +882,10 @@ func (m operatorModel) nextCursor() *string {
 	case "telemetry":
 		if !m.telemetry.Stale {
 			return m.telemetry.Next
+		}
+	case "service_secrets":
+		if !m.serviceBroker.Stale {
+			return m.serviceBroker.Next
 		}
 	case "secrets_broker":
 		if !m.secretsBroker.Stale {

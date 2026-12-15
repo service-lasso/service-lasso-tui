@@ -172,7 +172,12 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			add("↑/↓ scroll", "up", "down", "j", "k", "home", "end", "pgup", "pgdown")
 		}
 		if level == 1 || m.navigationItem == "" {
-			add("↑/↓ rows", "up", "down", "j", "k", "home", "end", "pgup", "pgdown")
+			if level == 2 && m.service != "" {
+				// k belongs to the service Secrets section at this level.
+				add("↑/↓ rows", "up", "down", "j", "home", "end", "pgup", "pgdown")
+			} else {
+				add("↑/↓ rows", "up", "down", "j", "k", "home", "end", "pgup", "pgdown")
+			}
 		}
 		if level == 2 && m.journey == "logs" && m.logViewerEnterAvailable() {
 			add("Enter focus viewer", "enter")
@@ -184,6 +189,9 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			}
 		}
 		add("F5/Ctrl+R refresh", "f5", "ctrl+r")
+		if level == 2 && m.journey == "variables" {
+			add("y Copy (restricted)", "y")
+		}
 		if m.stackWorkspaceAvailable() {
 			add("Tab/Shift+Tab pane", "tab", "shift+tab")
 			add("z zoom", "z")
@@ -317,6 +325,8 @@ func (m operatorModel) localEnterAvailable() bool {
 		return m.configHistoryBackup() != nil
 	}
 	switch m.journey {
+	case "service_access", "service_secrets":
+		return false
 	case "fleet", "recovery", "lifecycle", "config", "setup", "declared_actions", "updates", "metadata", "removal", "inbox", "queue":
 		return m.canStartLocalEdit()
 	}

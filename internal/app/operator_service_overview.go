@@ -30,7 +30,7 @@ func (m operatorModel) serviceStatusRows() []string {
 	if w.Checks == nil && w.ChecksError != "" {
 		rows = append(rows, "Checks · "+operatorText(w.ChecksError))
 	}
-	rows = append(rows, "PID/build/isolation: not reported")
+	rows = append(rows, "PID/start/run ID: not reported by Core", "Build/isolation/install paths: not reported by Core")
 	return rows
 }
 func (m operatorModel) serviceEndpointRows() []string {

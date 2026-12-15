@@ -195,6 +195,10 @@ func operatorRender(style lipgloss.Style, text string) string {
 
 func operatorViewLabel(name string) string {
 	switch name {
+	case "service_access":
+		return "Access"
+	case "service_secrets":
+		return "Secrets"
 	case "overview":
 		return "Stack"
 	case "detail":

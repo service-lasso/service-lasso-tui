@@ -22,11 +22,13 @@ type operatorSection struct{ Key, Label, Journey string }
 
 var operatorServiceSections = []operatorSection{
 	{"o", "Overview", "detail"}, {"a", "Actions", "lifecycle"}, {"l", "Logs", "logs"}, {"c", "Config", "config"}, {"b", "Backups", "config"}, {"s", "Setup", "setup"}, {"u", "Updates", "updates"}, {"t", "Terminal", "detail"}, {"r", "Recovery", "recovery"},
-	{"d", "Dependencies", "detail"}, {"e", "Endpoints", "endpoints"}, {"v", "Variables", "variables"}, {"h", "Health", "health_history"}, {"i", "History", "history"}, {"m", "Metadata", "metadata"},
+	{"d", "Dependencies", "detail"}, {"e", "Endpoints", "endpoints"}, {"v", "Variables", "variables"}, {"h", "Health", "health_history"}, {"i", "History", "history"}, {"m", "Metadata", "metadata"}, {"p", "Access", "service_access"}, {"k", "Secrets", "service_secrets"},
 }
 
 func operatorRoot(journey string) int {
 	switch journey {
+	case "service_access", "service_secrets":
+		return 0
 	case "fleet":
 		return 1
 	case "inbox", "queue", "audit":
@@ -172,6 +174,7 @@ func (m operatorModel) navigationTaskLabel() string {
 }
 func (m *operatorModel) navigationGo(journey string, root bool) tea.Cmd {
 	m.navigationResumeLocalKeys()
+	m.variableCopyNotice = ""
 	if journey != "fleet" {
 		m.declineFleetRestart()
 	}

@@ -35,17 +35,17 @@
   │ SERVICE  demo-api · Demo API                         ● RUNNING · healthy │  
   │ Managed reverse proxy                                                    │  
   └──────────────────────────────────────────────────────────────────────────┘  
-   STATUS                                PREPARATION                            
-   Process     Running                   Installed   yes                        
-   Health      healthy                   Configured  unknown                    
-   Updates     unknown                   Role        unknown                    
-                                         Provider    unavailable                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
+  ╭ Status ───────────────────────────╮ ╭ Endpoints & dependencies ──────────╮  
+  │Process     Running                │ │No endpoints or dependencies reporte│  
+  │Health      healthy                │ │                                    │  
+  │Installed   yes                    │ │                                    │  
+  │Configured  unknown                │ │                                    │  
+  │PID/build/isolation: not reported  │ │                                    │  
+  ╰───────────────────────────────────╯ ╰────────────────────────────────────╯  
+  ╭ Actions ──────────────────────────╮ ╭ Recent logs ───────────────────────╮  
+  │S Start · Not reported by Core     │ │Not reported by Core                │  
+  │X Stop · Not reported by Core      │ │                                    │  
+  │R Restart · Not reported by Core   │ │                                    │  
   ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · L Reload            
   F5/Ctrl+R refresh · t Terminal                                                
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

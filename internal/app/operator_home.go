@@ -130,7 +130,7 @@ func (m operatorModel) operatorStackView() string {
 	}
 	lines := []string{m.operatorConnectionHeader(inner), m.navigationBreadcrumb()}
 	lines = append(lines, m.rootTabRows(inner)...)
-	lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+m.stackReadLabel(now)+" · "+state, inner)))
+	lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+m.stackReadLabel(now)+" · "+state+m.stackFocusStatus(), inner)))
 
 	if w < 80 || m.height < 24 {
 		lines = []string{m.operatorConnectionHeader(inner), operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+age+" · "+state, inner)), padLine(m.navigationBreadcrumb()+" · "+m.navigationTabs(), inner)}
@@ -246,7 +246,7 @@ func (m operatorModel) operatorStackView() string {
 	}
 	footers := m.footerLines(inner)
 	dockHeight := 0
-	if m.stackLogsDock {
+	if m.stackLogsDock && !m.stackZoom {
 		dockHeight = 5
 	}
 	bodyHeight := m.height - len(lines) - feedHeight - 1 - len(footers) - dockHeight
@@ -273,9 +273,12 @@ func (m operatorModel) operatorStackView() string {
 		listHeight = max(3, bodyHeight-inspectorHeight)
 	}
 	if m.stackZoom {
+		listHeight, inspectorHeight = bodyHeight, bodyHeight
+	}
+	if m.stackZoom {
 		leftWidth, rightWidth = inner, inner
 	}
-	const uptimeWidth = 10
+	uptimeWidth := 10
 	latencyWidth := 0
 	if w >= 140 {
 		latencyWidth = 5
@@ -284,6 +287,10 @@ func (m operatorModel) operatorStackView() string {
 	nameWidth := max(8, (leftWidth-5)*60/100)
 	if stripWidth > 0 {
 		stateWidth = 17
+		if wide && w < 120 {
+			stateWidth = 12
+			stripWidth = 10
+		}
 		nameWidth = leftWidth - 7 - stateWidth - uptimeWidth - stripWidth - latencyWidth
 		if latencyWidth > 0 {
 			nameWidth--
@@ -401,6 +408,9 @@ func (m operatorModel) operatorStackView() string {
 	if m.focus == 1 && m.row >= 0 && m.row < len(services) {
 		s := services[m.row]
 		inspectorTitle = operatorText(s.DisplayName)
+		if m.stackPane == 1 {
+			inspectorTitle = "▶ " + inspectorTitle
+		}
 		checks, state := m.stackCheckFor(s, now)
 		inspectorStatus, inspectorColor := m.stackIntentStatus(s, checks, state, now)
 		inspectorStatus = strings.ToUpper(inspectorStatus)
@@ -410,7 +420,10 @@ func (m operatorModel) operatorStackView() string {
 			operatorRender(band.Foreground(inspectorColor), " "+inspectorStatus+" ")
 		runtime, runtimeStatus := m.stackServiceRuntimeFor(s, now)
 		metrics := "Uptime " + stackRunUptime(s, runtime, runtimeStatus) + " · Restarts " + stackRestartCount(runtime, runtimeStatus)
-		content := stackCheckLatencyRows(checks, state, s, metrics, rightWidth, inspectorHeight-1, m.overviewPaused)
+		content := stackCheckLatencyRows(checks, state, s, metrics, rightWidth, max(inspectorHeight-1, m.stackPaneScroll+inspectorHeight-1), m.overviewPaused)
+		if m.stackPane == 1 && len(content) > 0 {
+			content = content[min(m.stackPaneScroll, len(content)-1):]
+		}
 		for i := 1; i < len(detail); i++ {
 			detail[i] = operatorRender(operatorBaseStyle, strings.Repeat(" ", rightWidth))
 		}
@@ -433,7 +446,7 @@ func (m operatorModel) operatorStackView() string {
 		lines = append(lines, list...)
 		lines = append(lines, detail...)
 	}
-	if m.stackLogsDock && !(m.stackZoom && m.stackPane == 2) {
+	if m.stackLogsDock && !m.stackZoom {
 		lines = append(lines, m.stackDockRows(inner, dockHeight)...)
 	}
 	lines = append(lines, "")

@@ -23,7 +23,7 @@ func (m operatorModel) serviceStatusRows() []string {
 	if w.Runtime != nil {
 		rows = append(rows, "Uptime      "+stackUptime(w.Runtime.UptimeMS, ""), "Restarts    "+stackRestartCount(*w.Runtime, ""))
 	}
-	rows = append(rows, "Isolation / build / PID: not reported by Core")
+	rows = append(rows, "PID/build/isolation: not reported")
 	return rows
 }
 func (m operatorModel) serviceEndpointRows() []string {
@@ -51,8 +51,11 @@ func (m operatorModel) serviceActionRows() []string {
 		state := workspaceUnavailable(w.ActionsError)
 		if w.Lifecycle != nil {
 			state = "Not advertised by Core"
+			if !w.Lifecycle.Availability.Available {
+				state = operatorReason(w.Lifecycle.Availability)
+			}
 			for _, c := range w.Lifecycle.Capabilities {
-				if c.ID == action.id {
+				if c.ID == action.id && w.Lifecycle.Availability.Available {
 					state = operatorReason(c.Availability)
 					break
 				}

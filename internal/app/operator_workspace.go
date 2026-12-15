@@ -174,7 +174,7 @@ func (m *operatorModel) scheduleWorkspace(message tea.Msg) tea.Cmd {
 	case operatorObserved:
 		ready = m.current(msg.Ticket) && msg.Loaded.Err == nil
 	}
-	if !ready || m.workspaceService() == "" || m.workspace.InFlight {
+	if !ready || m.workspaceService() == "" || m.workspace.InFlight || m.client == nil || m.ctx == nil || m.discovery == nil || !m.binding.Valid() {
 		return nil
 	}
 	ticket, service := m.ticket(), m.workspaceService()

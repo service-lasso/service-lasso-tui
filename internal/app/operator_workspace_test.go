@@ -43,9 +43,9 @@ func TestServiceOverviewShowsReportedFactsAndActionReasons(t *testing.T) {
 	m := serviceDetailsModel(120, 36)
 	uptime, restarts := int64(9000), int64(2)
 	reason := "service_not_running"
-	m.workspace = operatorWorkspace{Ticket: m.ticket(), Service: m.service, Runtime: &api.OperatorStackServiceRuntime{ServiceID: m.service, UptimeMS: &uptime, RestartCount: &restarts}, Lifecycle: &api.OperatorLifecycleAvailability{Capabilities: []api.OperatorCapability{{ID: "service_start", Availability: api.OperatorAvailability{Supported: true, Available: true}}, {ID: "service_stop", Availability: api.OperatorAvailability{Supported: true, ReasonCode: &reason}}}}, Logs: []api.OperatorLogRow{{Time: "2026-12-15T00:00:00.000Z", Stream: "stdout", Text: "safe log"}}}
+	m.workspace = operatorWorkspace{Ticket: m.ticket(), Service: m.service, Runtime: &api.OperatorStackServiceRuntime{ServiceID: m.service, UptimeMS: &uptime, RestartCount: &restarts}, Lifecycle: &api.OperatorLifecycleAvailability{Availability: api.OperatorAvailability{Supported: true, Available: true}, Capabilities: []api.OperatorCapability{{ID: "service_start", Availability: api.OperatorAvailability{Supported: true, Available: true}}, {ID: "service_stop", Availability: api.OperatorAvailability{Supported: true, ReasonCode: &reason}}}}, Logs: []api.OperatorLogRow{{Time: "2026-12-15T00:00:00.000Z", Stream: "stdout", Text: "safe log"}}}
 	body := ansi.Strip(strings.Join(m.serviceOverviewPanels(116), "\n"))
-	for _, want := range []string{"Status", "Endpoints & dependencies", "Actions", "Recent logs", "S Start · available", "X Stop", "9s", "Restarts", "safe log", "not reported by Core"} {
+	for _, want := range []string{"Status", "Endpoints & dependencies", "Actions", "Recent logs", "S Start · available", "X Stop", "9s", "Restarts", "safe log", "PID/build/isolation: not reported"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q", want)
 		}

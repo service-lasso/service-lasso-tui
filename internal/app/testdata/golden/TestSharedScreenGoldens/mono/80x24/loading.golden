@@ -37,15 +37,15 @@
 │  │ Managed reverse proxy                                                    ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                  │
-│  >                                                                           │
-│    Demo API                                                                  │
-│    Managed reverse proxy                                                     │
-│    provider:  unavailable                                                    │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
+│  > ╭ Status ───────────────────────────╮ ╭ Endpoints & dependencies ─────────│
+│    │Process     Running                │ │No endpoints or dependencies report│
+│    │Health      healthy                │ │                                   │
+│    │Installed   yes                    │ │                                   │
+│    │Configured  unknown                │ │                                   │
+│    │PID/build/isolation: not reported  │ │                                   │
+│    ╰───────────────────────────────────╯ ╰───────────────────────────────────│
+│    ╭ Actions ──────────────────────────╮ ╭ Recent logs ──────────────────────│
+│    │S Start · Not reported by Core     │ │Not reported by Core               │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · t Terminal   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

@@ -32,20 +32,20 @@
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
   I History  H Health  m Metadata                                               
 ╭ Services ────────────────────────────────────────────────────────────────────╮
+│  Retained warning: Stale retained observation; refresh required              │
+│  Form: current read unavailable; retained values need refresh                │
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
 │  │ unknown                                                                  ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                │
-│  Retained warning: Stale retained observation; refresh required              │
-│  >                                                                           │
-│    Demo API                                                                  │
-│    Managed reverse proxy                                                     │
-│    provider:  unavailable                                                    │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
+│  > ╭ Status ───────────────────────────╮ ╭ Endpoints & dependencies ─────────│
+│    │Process     Running                │ │No endpoints or dependencies report│
+│    │Health      healthy                │ │                                   │
+│    │Installed   yes                    │ │                                   │
+│    │Configured  unknown                │ │                                   │
+│    │PID/build/isolation: not reported  │ │                                   │
+│    ╰───────────────────────────────────╯ ╰───────────────────────────────────│
+│    ╭ Actions ──────────────────────────╮ ╭ Recent logs ──────────────────────│
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · t Terminal   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

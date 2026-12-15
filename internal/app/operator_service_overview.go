@@ -18,9 +18,6 @@ func (m operatorModel) serviceStatusRows() []string {
 	s := m.detail.Summary
 	rows := []string{"Process     " + operatorText(stackRunningLabel(s.Running)), "Health      " + detailObservation(s.HealthStatus), "Installed   " + detailObservation(s.Installed), "Configured  " + detailObservation(s.Configured), "Updates     " + detailObservation(s.UpdateStatus)}
 	w := m.currentWorkspace()
-	if trend := workspaceCheckTrend(w.Checks); trend != "" {
-		rows[1] += " · " + trend
-	}
 	if w.Runtime != nil {
 		rows = append(rows, "Uptime      "+stackUptime(w.Runtime.UptimeMS, ""), "Restarts    "+stackRestartCount(*w.Runtime, ""))
 	}
@@ -134,16 +131,41 @@ func (m operatorModel) overviewRows(width int, styled bool) []string {
 	}
 	return out
 }
-func (m operatorModel) serviceOverviewPanels(width int) []string { return m.overviewRows(width, true) }
+func (m operatorModel) serviceOverviewPanels(width int) []string {
+	return m.serviceOverviewContent(width)
+}
+func serviceOverviewHeadingLine(line string) bool {
+	switch strings.TrimSpace(ansi.Strip(line)) {
+	case "Service overview", "Endpoints & dependencies", "Actions", "Recent logs":
+		return true
+	}
+	return false
+}
+
+func trimOrphanOverviewHeading(lines []string) []string {
+	last := len(lines) - 1
+	for last >= 0 && strings.TrimSpace(ansi.Strip(lines[last])) == "" {
+		last--
+	}
+	if last < 0 || !serviceOverviewHeadingLine(lines[last]) {
+		return lines
+	}
+	lines = lines[:last]
+	for len(lines) > 0 && strings.TrimSpace(ansi.Strip(lines[len(lines)-1])) == "" {
+		lines = lines[:len(lines)-1]
+	}
+	return lines
+}
+
 func (m operatorModel) serviceOverviewBody(width, height int) []string {
 	rows := m.serviceOverviewPanels(width)
-	start := operatorVisibleStart(m.row, len(rows), height)
-	end := min(len(rows), start+max(0, height))
-	out := append([]string(nil), rows[start:end]...)
-	for len(out) < height {
-		out = append(out, strings.Repeat(" ", width))
+	wrapped := []string{}
+	for _, row := range rows {
+		wrapped = append(wrapped, wrapServiceLine(row, width)...)
 	}
-	return out
+	start := max(0, min(m.row, max(0, len(wrapped)-height)))
+	end := min(len(wrapped), start+max(0, height))
+	return append([]string(nil), trimOrphanOverviewHeading(wrapped[start:end])...)
 }
 
 func workspaceFacts(w operatorWorkspace) string {

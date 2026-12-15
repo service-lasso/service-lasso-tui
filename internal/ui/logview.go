@@ -204,7 +204,7 @@ func (v LogView) Render() []string {
 		if v.Wrap {
 			text = ansi.Hardwrap(text, width, true)
 		} else {
-			text = ansi.Truncate(text, width, "")
+			text = ansi.Truncate(text, width, "…")
 		}
 		fg := v.Theme.Text
 		upper := strings.ToUpper(row.Text)

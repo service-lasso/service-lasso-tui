@@ -314,8 +314,8 @@ func TestBindingRegistry266FocusedConfigKeepsQuitAction(t *testing.T) {
 	if !m.taskTextFocused() {
 		t.Fatal("fixture did not focus Config editor")
 	}
-	if !strings.Contains(m.View(), "Ctrl+C Quit") || m.operatorGlobalHints() != "Ctrl+C Quit" {
-		t.Fatal("focused renderer lost quit action")
+	if strings.Contains(m.View(), "Ctrl+C") || m.operatorGlobalHints() != "Ctrl+C Quit" {
+		t.Fatal("focused service footer leaked bare quit or lost global quit action")
 	}
 	binding, ok := m.bindings().Match(m.keyScope(), registryKey("ctrl+c"))
 	if !ok || binding.Help != "Ctrl+C Quit" {

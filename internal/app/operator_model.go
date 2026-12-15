@@ -151,6 +151,7 @@ type operatorModel struct {
 	terminalRefreshSequence                   uint64
 	terminalRefreshInFlight                   bool
 	terminalDetail                            *api.OperatorDetail
+	serviceFrameRetained                      operatorServiceFrameObservation
 	terminalRefreshFailures                   []operatorTerminalRefreshFailure
 	editorFailures                            []operatorEditorFailure
 	receivedFailures                          []operatorReceivedFailure
@@ -330,6 +331,7 @@ func (m operatorModel) bootstrap() tea.Cmd {
 	}
 }
 func (m *operatorModel) invalidate() {
+	m.retainServiceFrameObservation()
 	m.variableCopyNotice = ""
 	m.retireForeignLogQuery()
 	m.retireWorkspaceRead()

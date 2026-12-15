@@ -1,116 +1,116 @@
 === config-modified ===
- SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:? visible unread                                  
-L2 · Stack > root > Config                                                                                              
-o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                   
-┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
-│ SERVICE  root · unknown                                                                      ? UNKNOWN · unknown │    
-│ unknown                                                                                      version unavailable │    
-└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘    
-  * NAME / CONFIG TREE           VALUE                TYPE       STATE        │ FIELD CONSTRAINTS                       
-  * enabled                      true                 boolean    available    │ autostart                               
->   autostart                    false                boolean    available    │ Type: boolean                           
-                                                                              │ Default: unknown (not reported)         
-                                                                              │ Availability: available                 
-1 staged changes · * marks pending edits                                                                                
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop · R Restart · L Reload · D Remove            
-E External YAML · Ctrl+S Review changes · F5/Ctrl+R refresh · / Filter list                                             
-? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+ SL Service Lasso  default  ● live 2s                                                                                   
+╭ root ────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Config                                                                                               │
+│ a Actions    │                                                                                                       │
+│ l Logs       │    *  NAME / CONFIG TREE  VALUE  TYPE     STATE                     │ FIELD CONSTRAINTS · autostart   │
+│▌c Config     │    *  enabled             true   boolean  available                 │ Type: boolean · Default: —      │
+│ b Backups    │  >    autostart           false  boolean  available                 │ Range: —                        │
+│ s Setup      │  1 staged changes · * marks pending edits                                                             │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === config-diff ===
-   SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:? visible unread                                
-  L3 · Stack > root > Config > Review configuration changes                                                             
-╭ Config ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Config  ·  Editor                                                                                                   │
-│  Form: available                                                                                                     │
-│  Draft: config_patch                                                                                                 │
-│  Type confirmation: ▏                                                                                                │
-│  Configuration diff:                                                                                                 │
-│  enabled                                                                                                             │
-│  - false                                                                                                             │
-│  + true                                                                                                              │
-│  Original preview targets:                                                                                           │
-│    root                                                                                                              │
-│  Original effects:                                                                                                   │
-│    materialize_config                                                                                                │
-│  Confirmation required: true                                                                                         │
-│  Confirmation phrase: confirm config-patch aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa                                          │
-│  Confirmation expires: 2099-12-15T02:00:00.000Z                                                                      │
-│  Preview expires: 2099-12-15T02:00:00.000Z                                                                           │
-│  Alt+PgUp/PgDn review; Alt+Home return to confirmation                                                               │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  Esc back · ←/→ cursor · Enter confirm · Backspace                                                                     
-  Ctrl+C Quit                                                                                                           
+ SL Service Lasso  default  ● live 2s                                                                                   
+╭ root · L3 · Review configuration changes ────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Review configuration changes                                                                         │
+│ a Actions    │  Type confirmation: ▏                                                                                 │
+│ l Logs       │  Configuration diff:                                                                                  │
+│▌c Config     │  enabled                                                                                              │
+│ b Backups    │  - false                                                                                              │
+│ s Setup      │  + true                                                                                               │
+│ u Updates    │  Original preview targets:                                                                            │
+│ t Terminal   │    root                                                                                               │
+│ r Recovery   │  Original effects:                                                                                    │
+│ d Deps       │    materialize_config                                                                                 │
+│ e Endpoints  │  Confirmation required: true                                                                          │
+│ v Variables  │  Confirmation phrase: confirm config-patch aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa                           │
+│ h Health     │  Confirmation expires: 2099-12-15T02:00:00.000Z                                                       │
+│ i History    │  Preview expires: 2099-12-15T02:00:00.000Z                                                            │
+│ m Metadata   │  Alt+PgUp/PgDn review; Alt+Home return to confirmation                                                │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Esc back  Enter confirm  ←/→ cursor  Backspace                                                                          
 
 === dependencies ===
-   SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > root > Dependencies                                                                                      
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  [d Dependencies]  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets               
-  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐  
-  │ SERVICE  root · Root service                                                                 ? UNKNOWN · unknown │  
-  │ unknown                                                                                      version unavailable │  
-  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘  
-   DEPENDENCIES                                                                                                         
-   > Depends on                                                                                                         
-     └── ● db [satisfied]                                                                                               
-     Dependents                                                                                                         
-     └── ! worker [blocked]                                                                                             
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop · R Restart · L Reload · D Remove          
-  F5/Ctrl+R refresh · t Terminal                                                                                        
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  default  ● live 2s                                                                                   
+╭ root · Root service ─────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Dependencies                                                                                         │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  Depends on                                                                                           │
+│ c Config     │                                                                                                       │
+│ b Backups    │  ● db [satisfied]                                                                                     │
+│ s Setup      │                                                                                                       │
+│ u Updates    │  Dependents                                                                                           │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │  ! worker [blocked]                                                                                   │
+│▌d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === graph ===
  SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 

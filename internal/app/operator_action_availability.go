@@ -42,18 +42,6 @@ func (m *operatorModel) prefetchServiceActions() tea.Cmd {
 		return nil
 	}
 	service, generation := m.focusedActionService()
-	admitted := false
-	for _, capability := range m.discovery.Capabilities {
-		for _, action := range []string{"service_start", "service_stop", "service_restart", "service_reload", "service_remove_retain_data"} {
-			if capability.ID == action {
-				admitted = true
-				break
-			}
-		}
-	}
-	if !admitted {
-		return nil
-	}
 	if service == "" || generation == "" || m.client == nil || m.ctx == nil || m.actionAvailabilityPending {
 		return nil
 	}

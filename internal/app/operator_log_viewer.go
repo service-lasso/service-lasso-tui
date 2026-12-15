@@ -232,7 +232,7 @@ func (m operatorModel) logViewerStatus() string {
 	if m.followLogs {
 		state = "follow 1s"
 	}
-	status := fmt.Sprintf("%d rows · %s · stream %s", len(rows), state, operatorText(m.filter()))
+	status := fmt.Sprintf("%d rows · %s · %s", len(rows), state, operatorText(m.filter()))
 	if m.logViewer.Query != "" {
 		label := "matches"
 		if matches == 1 {
@@ -245,12 +245,22 @@ func (m operatorModel) logViewerStatus() string {
 }
 
 func (m operatorModel) operatorLogViewerView() string {
-	width := max(1, m.width-4)
-	context, global := m.overlayFooterParts()
-	screen := ui.Screen{Header: m.operatorConnectionHeader(width), Breadcrumb: m.navigationBreadcrumb(), ContextFooter: context, GlobalFooter: global}
-	if !m.logViewer.Active {
-		screen.Tabs = m.serviceSectionRows(width)
+	return m.operatorServiceLogViewer()
+}
+
+func (m operatorModel) logsEmptyHint() string {
+	if m.logViewer.Active {
+		return "No logs yet. Esc returns to service controls."
 	}
+	if m.serviceRunningState() == "no" && m.bindingAllowed("S") {
+		return "No logs yet. S opens the Start review."
+	}
+	return "No logs yet for this service."
+}
+
+func (m operatorModel) operatorServiceLogViewer() string {
+	width := m.serviceContentWidth()
+	contentHeight := m.serviceContentHeight()
 	if m.observationDisplayBlocked() {
 		body := []string{"Logs unavailable · current read authorization required"}
 		if m.errorText != "" {
@@ -260,19 +270,12 @@ func (m operatorModel) operatorLogViewerView() string {
 			copy := m
 			copy.draft = *editor
 			copy.draft.Selector = "Find in logs"
-			body = append(body, copy.editorLine())
+			body = append(body, copy.editorLineWidth(width))
 		}
-		screen.Body = body
-		return m.renderScreen(screen)
+		return m.renderServiceContent(body)
 	}
 	retained := m.observationRetained(m.observationTime())
-	body := m.serviceHeader(width)
-	if retained && m.logViewer.Active {
-		theme := operatorUITheme()
-		for i, line := range body {
-			body[i] = theme.Paint(ansi.Strip(line), theme.Muted, theme.Bg)
-		}
-	}
+	body := []string{}
 	pinned := []int{}
 	addNotice := func(line string) {
 		for _, part := range strings.Split(ansi.Wordwrap(operatorText(line), width, ""), "\n") {
@@ -285,13 +288,13 @@ func (m operatorModel) operatorLogViewerView() string {
 		copy.draft = *editor
 		copy.draft.Selector = "Find in logs"
 		pinned = append(pinned, len(body))
-		body = append(body, copy.editorLine())
+		body = append(body, copy.editorLineWidth(width))
 	}
 	if m.custodyWarning != "" {
 		addNotice("Storage custody: " + m.custodyWarning)
 	}
 	if m.warning != "" {
-		addNotice("Retained warning: " + m.warning)
+		addNotice(m.warningLineText())
 	}
 	if m.terminalRefreshWarning != "" {
 		addNotice("Original service refresh failed: " + m.terminalRefreshWarning + "; use read refresh to retry.")
@@ -299,9 +302,9 @@ func (m operatorModel) operatorLogViewerView() string {
 	for _, fieldError := range m.fieldErrors {
 		addNotice(fieldError.Selector + ": " + api.OperatorMessage(fieldError.Code))
 	}
-	body = append(body, m.logViewerStatus())
+	body = append(body, serviceDim(m.logViewerStatus()))
 	if m.logSearch != "" {
-		body = append(body, "Source search "+operatorText(m.logSearch))
+		body = append(body, serviceDim("Source search "+operatorText(m.logSearch)))
 	}
 	if m.logViewer.Tail.Gap && len(m.logs.seenCursors) == 0 {
 		body = append(body, "Gap: continuity unavailable; showing the newest segment.")
@@ -333,7 +336,7 @@ func (m operatorModel) operatorLogViewerView() string {
 	if m.row >= 0 && m.row < len(rows) && rows[m.row].Truncated {
 		body = append(body, "Selected log text was truncated by Core.")
 	}
-	height := max(1, m.height-2-len(screen.Tabs)-len(context)-len(global)-len(body)-2)
+	height := max(1, contentHeight-len(body)-1)
 	start := max(0, min(m.row, len(rows)-1)-height+1)
 	if m.logViewer.Wrap {
 		start = max(0, min(m.row, len(rows)-1))
@@ -370,19 +373,12 @@ func (m operatorModel) operatorLogViewerView() string {
 		}
 	}
 	if len(rows) == 0 {
-		message := "No logs yet for this service."
-		if m.logViewer.Active {
-			message = "No logs yet. Esc returns to service controls."
-		} else if m.bindingAllowed("S") {
-			message = "No logs yet. S opens the Start review."
-		}
-		body = append(body, message)
+		body = append(body, m.logsEmptyHint())
 	} else {
 		body = append(body, (ui.LogView{Fuzzy: true, Rows: projected, Selected: m.row - start, Width: width, Height: height, Query: operatorText(m.logViewer.Query), FocusMatch: m.row >= 0 && m.row < len(rows) && rows[m.row].RowID == m.logViewer.MatchRowID, MatchByte: m.logViewer.MatchByte, Wrap: m.logViewer.Wrap, Timestamps: !m.logViewer.HideTime, Retained: retained, Theme: operatorUITheme()}).Render()...)
 	}
-	budget := max(1, m.height-2-len(screen.Tabs)-len(context)-len(global)-2)
-	screen.Body = operatorViewport(body, budget, len(body)-1, pinned)
-	return m.renderScreen(screen)
+	visible := operatorViewport(body, contentHeight, len(body)-1, pinned)
+	return m.renderServiceContent(visible)
 }
 
 func (m *operatorModel) initializeLogFollow() tea.Cmd {

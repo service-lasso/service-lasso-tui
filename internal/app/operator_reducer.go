@@ -26,12 +26,14 @@ func (m *operatorModel) openStackService(journey string) tea.Cmd {
 		return nil
 	}
 	services := m.overviewServices()
-	service := services[m.row].ServiceID
+	selected := services[m.row]
+	service := selected.ServiceID
 	m.stopLogFollow()
 	m.rememberJourneyPosition()
 	m.navigationEnter()
 	m.invalidate()
 	m.service = service
+	m.retainServiceFrameSummary(selected)
 	m.journey = journey
 	if journey == "detail" {
 		m.detailTab = 0
@@ -403,8 +405,12 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		navigationCommand := m.applyPendingNavigation(msg.Ticket)
 		if read, ok := msg.Data.(operatorOverviewRead); ok {
 			replace := msg.Cursor == nil
-			return m, tea.Batch(navigationCommand, m.refreshStackChecks(read, msg.Ticket, replace), m.refreshStackRuntime(read, msg.Ticket, replace), m.prefetchServiceActions())
+			return m, tea.Batch(navigationCommand, m.refreshStackChecks(read, msg.Ticket, replace), m.refreshStackRuntime(read, msg.Ticket, replace))
 		}
+		if m.service != "" && m.navigationLevel() == 2 {
+			return m, tea.Batch(navigationCommand, m.prefetchServiceActions())
+		}
+		return m, navigationCommand
 	case operatorChecksLoaded:
 		m.acceptStackChecks(msg)
 	case operatorFleetSignalsLoaded:

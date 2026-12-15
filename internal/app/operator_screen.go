@@ -43,7 +43,7 @@ func (m operatorModel) renderScreen(screen ui.Screen) string {
 		}
 	}
 	if operatorASCII {
-		replacer := strings.NewReplacer("├", "+", "┬", "+", "┴", "+", "┤", "+", "┼", "+", "▸", ">", "↻", "~", "↪", ">", "╭", "+", "╮", "+", "╰", "+", "╯", "+", "┌", "+", "┐", "+", "└", "+", "┘", "+", "─", "-", "│", "|", "●", "*", "○", "o", "▲", "!", "■", "#", "✕", "x", "◌", "o", "▏", "|", "━", "-", "▌", "|", "█", "#", "▁", "_", "▂", "_", "▃", "_", "▄", "#", "▅", "#", "▆", "#", "▇", "#", "←", "<", "→", ">", "↑", "^", "↓", "v", "−", "-", "·", ".", "×", "x")
+		replacer := strings.NewReplacer("├", "+", "┬", "+", "┴", "+", "┤", "+", "┼", "+", "▸", ">", "↻", "~", "↪", ">", "╭", "+", "╮", "+", "╰", "+", "╯", "+", "┌", "+", "┐", "+", "└", "+", "┘", "+", "─", "-", "│", "|", "●", "*", "○", "o", "▲", "!", "■", "#", "✕", "x", "◌", "o", "▏", "|", "━", "-", "▌", "|", "█", "#", "▁", "_", "▂", "_", "▃", "_", "▄", "#", "▅", "#", "▆", "#", "▇", "#", "←", "<", "→", ">", "↑", "^", "↓", "v", "−", "-", "—", "-", "–", "-", "·", ".", "×", "x")
 		screen.Header = replacer.Replace(screen.Header)
 		screen.Breadcrumb = replacer.Replace(screen.Breadcrumb)
 		groups := [][]string{screen.Tabs, screen.SubTabs, screen.ContextFooter, screen.GlobalFooter}
@@ -55,6 +55,34 @@ func (m operatorModel) renderScreen(screen ui.Screen) string {
 				rows[i] = replacer.Replace(rows[i])
 			}
 		}
+		if screen.Service != nil {
+			service := *screen.Service
+			service.Header = replacer.Replace(service.Header)
+			service.Title = replacer.Replace(service.Title)
+			service.Subtitle = replacer.Replace(service.Subtitle)
+			service.Badge = replacer.Replace(service.Badge)
+			service.FooterHelp = replacer.Replace(service.FooterHelp)
+			for i := range service.FooterLines {
+				service.FooterLines[i] = replacer.Replace(service.FooterLines[i])
+			}
+			for i := range service.FooterGroups {
+				service.FooterGroups[i] = replacer.Replace(service.FooterGroups[i])
+			}
+			for i := range service.Rail {
+				service.Rail[i].Key = replacer.Replace(service.Rail[i].Key)
+				service.Rail[i].Label = replacer.Replace(service.Rail[i].Label)
+			}
+			screen.Service = &service
+		}
+	}
+	if screen.Service != nil {
+		service := *screen.Service
+		service.Width, service.Height = m.width, m.height
+		service.Theme = operatorUITheme()
+		service.Content = screen.Body
+		service.Retained = screen.BodyState == ui.ObservationRetained
+		lines := service.Render()
+		return strings.Join(lines, "\n")
 	}
 	return (ui.Shell{Width: m.width, Height: m.height, Theme: operatorUITheme()}).Render(screen)
 }

@@ -70,10 +70,13 @@ func TestOperatorThemeUsesActualViewsAndPreservesSafety(t *testing.T) {
 	m.custodyWarning = "custody retained"
 	m.errorText = "permission denied"
 	view := m.View()
-	for _, want := range []string{"[a Actions]", "L2 · Stack", "custody retained", "permission denied"} {
+	for _, want := range []string{"▌a Actions", "demo-api", "custody retained", "permission denied"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("missing %q\n%s", want, view)
 		}
+	}
+	if strings.Contains(view, "L2 · Stack") || strings.Contains(view, "[a Actions]") {
+		t.Fatalf("retired chrome rendered\n%s", view)
 	}
 	if strings.Contains(view, "\x1b") {
 		t.Fatal("monochrome contains ANSI")
@@ -91,8 +94,15 @@ func TestOperatorThemeCompactTabsKeepActiveView(t *testing.T) {
 		m := dashboardTestModel()
 		m.width, m.journey, m.service = 80, section.Journey, "demo-api"
 		m.navigationSectionMode(section)
-		if !strings.Contains(m.View(), "["+section.Key+" "+section.Label+"]") {
-			t.Fatalf("active section hidden for %s\n%s", section.Journey, m.View())
+		view := m.View()
+		found := false
+		for _, item := range m.serviceRailItems() {
+			if item.Active && strings.Contains(view, "▌"+item.Key+" "+item.Label) {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("active section hidden for %s\n%s", section.Journey, view)
 		}
 	}
 	for i, root := range operatorRoots {
@@ -133,7 +143,7 @@ func TestOperatorThemedDetailKeepsKeyboardSections(t *testing.T) {
 	m.detailTab = 2
 	port := 8080
 	m.detail.Endpoints = []api.OperatorEndpoint{{Label: "public-web", Protocol: "http", Port: &port, Availability: api.OperatorAvailability{Available: true}}}
-	if !strings.Contains(m.View(), "public-web http port=8080 available") {
+	if !strings.Contains(m.View(), "public-web") || !strings.Contains(m.View(), "http · 8080") {
 		t.Fatal("endpoint read panel lost")
 	}
 	m.epoch++

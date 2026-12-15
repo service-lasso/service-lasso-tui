@@ -32,21 +32,19 @@ func configTreeRows(form api.OperatorConfigForm, operations []api.OperatorConfig
 				value = "(unset)"
 			}
 		}
-		parts := strings.Split(field.Selector, ".")
-		label := strings.Join(parts, " ▸ ")
-		rows = append(rows, configTreeRow{field.Selector, label, value, field.Type, modified, i})
+		rows = append(rows, configTreeRow{field.Selector, field.Selector, value, field.Type, modified, i})
 	}
 	for i, catalog := range form.Catalogs {
 		modified := ""
 		if _, ok := staged[catalog.Selector]; ok {
 			modified = "*"
 		}
-		rows = append(rows, configTreeRow{catalog.Selector, strings.ReplaceAll(catalog.Selector, ".", " ▸ "), fmt.Sprintf("%d entries", len(catalog.Entries)), catalog.Type, modified, len(form.Fields) + i})
+		rows = append(rows, configTreeRow{catalog.Selector, catalog.Selector, fmt.Sprintf("%d entries", len(catalog.Entries)), catalog.Type, modified, len(form.Fields) + i})
 	}
 	return rows
 }
 func configFieldInspector(field api.OperatorField) []string {
-	rows := []string{operatorText(field.Selector), "Type: " + field.Type, "Default: unknown (not reported)"}
+	rows := []string{operatorText(field.Selector), "Type: " + field.Type, "Default: —"}
 	var constraints map[string]json.RawMessage
 	if json.Unmarshal(field.Constraints, &constraints) == nil {
 		if value, ok := constraints["default"]; ok {
@@ -58,7 +56,11 @@ func configFieldInspector(field api.OperatorField) []string {
 			}
 		}
 	}
-	rows = append(rows, "Availability: "+operatorReason(field.Availability))
+	if !field.Availability.Available {
+		if reason := opAvailabilityReason(field.Availability); reason != "" {
+			rows = append(rows, "Availability: "+reason)
+		}
+	}
 	if field.Readonly {
 		rows = append(rows, "Read only")
 	}
@@ -123,7 +125,7 @@ func compactConfigFieldInspector(field api.OperatorField) []string {
 	case constraints["pattern"] != nil:
 		rows = append(rows, "Pattern: "+operatorText(string(constraints["pattern"])))
 	default:
-		rows = append(rows, "Range: not supplied by Core")
+		rows = append(rows, "Range: —")
 	}
 	return rows
 }

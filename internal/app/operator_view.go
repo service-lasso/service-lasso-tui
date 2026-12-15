@@ -362,13 +362,22 @@ func (m operatorModel) formStatus() (string, bool) {
 	if availability == nil {
 		return "", false
 	}
-	status := "Form: " + operatorReason(*availability)
-	if availability.Available && len(m.rowLines()) == 0 {
-		status += "; no declared rows"
+	if availability.Available {
+		return "", false
 	}
-	return status, !availability.Available
+	return "Form: " + operatorReason(*availability), true
 }
 func (m operatorModel) rowCount() int {
+	if m.serviceReadOnlyScrollable() {
+		if lines, ok := m.serviceL2Lines(m.serviceContentWidth()); ok {
+			count := 0
+			width := m.serviceContentWidth()
+			for _, line := range lines {
+				count += len(wrapServiceLine(line, width))
+			}
+			return max(1, count)
+		}
+	}
 	if m.journey == "logs" && m.focus != 0 {
 		if m.formReadFailed() && !m.observationCanRenderRetained() {
 			return 0
@@ -453,7 +462,12 @@ func (m operatorModel) View() string {
 	operationLine := -1
 	operationStatusLine := -1
 	retainedLine := -1
-	lines := []string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb() + "  " + m.filter()}
+	serviceL2 := m.serviceSectionChrome()
+	serviceFrame := m.serviceFrameActive()
+	var lines []string
+	if !serviceFrame {
+		lines = []string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb() + "  " + m.filter()}
+	}
 	focus := ""
 	if m.navigationLevel() == 3 {
 		focus = "Editor"
@@ -470,17 +484,15 @@ func (m operatorModel) View() string {
 		navRows = m.rootTabRows(tabWidth)
 	}
 	tabLine := -1
-	lines = append(lines, strings.TrimSuffix(m.operatorShellTitle()+"  ·  "+focus, "  ·  "))
-	if m.navigationLevel() != 3 {
-		tabLine = len(lines)
-		lines = append(lines, navRows...)
-	}
-	tabEnd := len(lines)
+	tabEnd := 0
 	serviceChromeEnd := 0
-	if m.serviceSectionChrome() {
-		lines = append([]string{lines[0]}, m.serviceChrome(tabWidth)...)
-		tabLine = -1
-		serviceChromeEnd = len(lines)
+	if !serviceFrame {
+		lines = append(lines, strings.TrimSuffix(m.operatorShellTitle()+"  ·  "+focus, "  ·  "))
+		if m.navigationLevel() != 3 {
+			tabLine = len(lines)
+			lines = append(lines, navRows...)
+		}
+		tabEnd = len(lines)
 	}
 	if m.journey == "overview" {
 		mode := "all"
@@ -505,8 +517,10 @@ func (m operatorModel) View() string {
 		}
 		lines = append(lines, label)
 	}
-	if status := m.snapshotStatus(); status != "" {
-		lines = append(lines, status)
+	if !serviceFrame {
+		if status := m.snapshotStatus(); status != "" {
+			lines = append(lines, status)
+		}
 	}
 	if m.journey == "register" {
 		if status := m.registerStatus(); status != "" {
@@ -531,7 +545,7 @@ func (m operatorModel) View() string {
 	}
 	if m.warning != "" {
 		warningLine = len(lines)
-		lines = append(lines, "Retained warning: "+m.warning)
+		lines = append(lines, m.warningLineText())
 	}
 	if m.terminalRefreshWarning != "" {
 		refreshWarningLine = len(lines)
@@ -581,15 +595,30 @@ func (m operatorModel) View() string {
 		retainedLine = len(lines)
 		lines = append(lines, "Previous request was denied before dispatch; its original draft is retained read-only.")
 	} else if m.draft.Dirty || m.draft.Preview != nil {
-		entryLine := m.editorLine()
-		if m.draft.Action == "config_patch" && m.draft.Preview != nil {
+		entryWidth := m.width
+		if serviceFrame && m.navigationLevel() == 3 {
+			entryWidth = m.serviceContentWidth()
+		}
+		showEntry := true
+		switch m.draft.Action {
+		case "service_start", "service_stop", "service_restart", "service_reload", "service_remove_retain_data", "service_install", "service_configure":
+			showEntry = m.draft.Preview != nil
+		case "setup_step_run":
+			showEntry = m.draft.Preview != nil || len(m.draft.Fields) > 0 || m.draft.Selector != "" || m.draft.Text != ""
+		}
+		entryLine := m.editorLineWidth(entryWidth)
+		if m.draft.Preview != nil {
 			layout := m
 			layout.draft.Selector = "Type confirmation"
-			entryLine = layout.editorLine()
+			entryLine = layout.editorLineWidth(entryWidth)
 		}
-		lines = append(lines, "Draft: "+m.draft.Action, entryLine)
-		editorLine = len(lines) - 1
-		focusLine = editorLine
+		if showEntry {
+			lines = append(lines, m.draftStatusLine(), entryLine)
+			editorLine = len(lines) - 1
+			focusLine = editorLine
+		} else {
+			lines = append(lines, m.draftStatusLine())
+		}
 		payloadRows := m.payloadRows()
 		for i, line := range payloadRows {
 			if strings.HasPrefix(line, "> ") {
@@ -607,6 +636,9 @@ func (m operatorModel) View() string {
 		lines = append(lines, m.payloadReferenceRows()...)
 		if m.draft.Preview != nil {
 			review := m.previewRows()
+			if serviceFrame && m.navigationLevel() == 3 {
+				review = m.previewRowsWidth(m.serviceContentWidth())
+			}
 			if m.draft.PreviewReview && len(review) > 0 {
 				offset := m.draft.PreviewOffset
 				if offset < 0 {
@@ -655,23 +687,51 @@ func (m operatorModel) View() string {
 	if m.navigationLevel() == 2 && m.navigationItem != "" {
 		rows = []string{m.navigationItem}
 	}
-	if len(rows) == 0 && !m.loading && m.errorText == "" && m.pageSelectionCurrent() && !m.navigationTask() && m.operation == nil {
-		lines = append(lines, "No rows to display.")
+	paneCustom := false
+	paneStart := len(lines)
+	if serviceL2 && m.focus == 1 && m.navigationItem == "" {
+		if paneLines, ok := m.serviceL2Lines(m.serviceContentWidth()); ok {
+			paneCustom = true
+			if m.journey == "variables" && m.variableCopyNotice != "" {
+				lines = append(lines, m.variableCopyNotice)
+			}
+			lines = append(lines, paneLines...)
+		}
 	}
-	if heading := m.structuredRowsHeading(); heading != "" && len(rows) > 0 {
-		lines = append(lines, heading)
+	configTaskTable := serviceFrame && m.navigationLevel() == 3 && m.journey == "config" &&
+		m.draft.Action == "config_patch" && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired &&
+		m.config != nil && m.pageSelectionCurrent() && !m.formReadFailed()
+	if configTaskTable {
+		lines = append(lines, m.serviceConfigEditorTable(m.serviceContentWidth())...)
 	}
-	for i := 0; i < len(rows); i++ {
-		prefix := "  "
-		if i == m.row || m.navigationLevel() == 2 && m.navigationItem != "" && i == 0 {
-			prefix = "> "
-			if editorLine < 0 && !m.draft.PreviewReview && !m.draft.SetupReview && !(m.draft.ChoiceReview && m.draft.Preview == nil) {
-				focusLine = len(lines)
+	if !paneCustom && !configTaskTable {
+		if len(rows) == 0 && !m.loading && m.errorText == "" && m.pageSelectionCurrent() && !m.navigationTask() && m.operation == nil {
+			empty := "No rows to display."
+			if serviceL2 {
+				empty = "No rows reported for this section."
+				if m.journey == "removal" {
+					empty = "No removal categories declared."
+				}
+				lines = append(lines, serviceDim(empty))
+			} else {
+				lines = append(lines, empty)
 			}
 		}
-		lines = append(lines, prefix+m.presentRow(i, rows[i]))
+		if heading := m.structuredRowsHeading(); heading != "" && len(rows) > 0 {
+			lines = append(lines, heading)
+		}
+		for i := 0; i < len(rows); i++ {
+			prefix := "  "
+			if i == m.row || m.navigationLevel() == 2 && m.navigationItem != "" && i == 0 {
+				prefix = "> "
+				if editorLine < 0 && !m.draft.PreviewReview && !m.draft.SetupReview && !(m.draft.ChoiceReview && m.draft.Preview == nil) {
+					focusLine = len(lines)
+				}
+			}
+			lines = append(lines, prefix+m.presentRow(i, rows[i]))
+		}
 	}
-	if m.nextCursor() != nil {
+	if !serviceFrame && m.nextCursor() != nil {
 		lines = append(lines, "More rows: n. Current view is incomplete.")
 	}
 	if m.draft.Action == "config_patch" && m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent {
@@ -705,7 +765,11 @@ func (m operatorModel) View() string {
 			copy.draft = *m.logSearchDraft
 			editorLine = len(lines)
 			focusLine = editorLine
-			lines = append(lines, copy.editorLine())
+			searchWidth := m.width
+			if serviceFrame && m.navigationLevel() == 3 {
+				searchWidth = m.serviceContentWidth()
+			}
+			lines = append(lines, copy.editorLineWidth(searchWidth))
 		}
 	}
 	if m.declaredInspectionCurrent() {
@@ -723,6 +787,50 @@ func (m operatorModel) View() string {
 		}
 	} else if m.declaredInspectionAction() != nil {
 		lines = append(lines, "Alt+PgUp/PgDn inspect declared schema and reference labels (read-only)")
+	}
+	if serviceFrame {
+		if m.cancelReviewID != "" {
+			lines = append(lines, "Cancel operation?  y confirm · Esc dismiss")
+		}
+		width := m.serviceContentWidth()
+		height := m.serviceContentHeight()
+		if m.serviceReadOnlyScrollable() && len(lines) > height {
+			wrapped, _ := wrapServiceLinesWithMap(lines, width)
+			header := lines
+			body := []string{}
+			if paneCustom && paneStart >= 0 && paneStart <= len(lines) {
+				wrappedHeader, _ := wrapServiceLinesWithMap(lines[:paneStart], width)
+				wrappedBody, _ := wrapServiceLinesWithMap(lines[paneStart:], width)
+				header = wrappedHeader
+				body = wrappedBody
+			} else {
+				header = nil
+				body = wrapped
+			}
+			room := max(1, height-len(header))
+			start := max(0, min(m.row, max(0, len(body)-room)))
+			end := min(len(body), start+room)
+			visible := append(append([]string{}, header...), body[start:end]...)
+			if len(visible) > height {
+				visible = visible[:height]
+			}
+			return m.renderServiceContent(visible)
+		}
+		wrapped, starts := wrapServiceLinesWithMap(lines, width)
+		remap := func(index int) int {
+			if index < 0 || index >= len(starts) {
+				return index
+			}
+			return starts[index]
+		}
+		focusLine = remap(focusLine)
+		pinnedWarning := warningLine
+		if warningLine >= 0 && !m.observationRetained(m.observationTime()) {
+			pinnedWarning = -1
+		}
+		pinned := []int{remap(custodyLine), remap(editorLine), remap(pinnedWarning), remap(refreshWarningLine), remap(errorLine), remap(retainedLine), remap(operationLine), remap(operationStatusLine)}
+		visible := operatorViewport(wrapped, height, focusLine, pinned)
+		return m.renderServiceContent(visible)
 	}
 	footerStart := len(lines)
 	if m.cancelReviewID != "" {

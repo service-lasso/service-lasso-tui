@@ -226,21 +226,29 @@ func (m operatorModel) useListFilterView() bool {
 	return m.listFilterReadAdmitted() && m.listFilterCurrent() && (m.listFilter.Focused || m.navigationLevel() < 3) && (m.listFilter.Query != "" || m.listFilter.Focused)
 }
 func (m operatorModel) operatorListFilterView() string {
+	serviceL2 := m.serviceSectionChrome() && !m.listFilter.Focused
 	width := max(20, m.width-4)
-	lines := []string{m.operatorConnectionHeader(width)}
-	tabs := 0
-	if m.listFilter.Focused {
-		lines = append(lines, m.navigationBreadcrumb())
-	} else if m.service != "" {
-		lines = append(lines, m.styledServiceChrome(width)...)
-		tabs = len(m.serviceSectionRows(width))
-	} else {
-		lines = append(lines, m.navigationBreadcrumb())
-		root := m.rootTabRows(width)
-		lines = append(lines, root...)
-		tabs = len(root)
+	if serviceL2 {
+		width = m.serviceContentWidth()
 	}
-	footers := m.footerLines(width)
+	var lines []string
+	tabs := 0
+	var footers []string
+	if !serviceL2 {
+		lines = append(lines, m.operatorConnectionHeader(width))
+		if m.listFilter.Focused {
+			lines = append(lines, m.navigationBreadcrumb())
+		} else if m.service != "" {
+			lines = append(lines, m.styledServiceChrome(width)...)
+			tabs = len(m.serviceSectionRows(width))
+		} else {
+			lines = append(lines, m.navigationBreadcrumb())
+			root := m.rootTabRows(width)
+			lines = append(lines, root...)
+			tabs = len(root)
+		}
+		footers = m.footerLines(width)
+	}
 	for _, notice := range []struct{ label, value string }{{"Storage custody: ", m.custodyWarning}, {"Warning: ", m.warning}, {"Read failed: ", m.errorText}, {"Readback: ", m.terminalRefreshWarning}} {
 		if notice.value != "" {
 			lines = append(lines, notice.label+operatorText(notice.value))
@@ -261,6 +269,9 @@ func (m operatorModel) operatorListFilterView() string {
 	}
 	lines = append(lines, label)
 	available := max(1, m.height-len(lines)-len(footers))
+	if serviceL2 {
+		available = max(1, m.serviceContentHeight()-len(lines))
+	}
 	selected := 0
 	for i, index := range indices {
 		if index == m.row {
@@ -285,6 +296,9 @@ func (m operatorModel) operatorListFilterView() string {
 			notice = "No matching rows. Esc clears the filter."
 		}
 		lines = append(lines, notice)
+	}
+	if serviceL2 {
+		return m.renderServiceContent(lines)
 	}
 	lines = append(lines, footers...)
 	return m.composeReadScreen(lines, tabs, len(footers))

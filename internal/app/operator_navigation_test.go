@@ -99,7 +99,20 @@ func TestNavigation243FootersAndInspectionAreScoped(t *testing.T) {
 			m.draft.Dirty = true
 		}
 		view := m.View()
-		if !strings.Contains(view, "L"+string(rune('0'+level))) || !strings.Contains(view, "Ctrl+C") || level != 3 && (!strings.Contains(view, "Ctrl+K") || !strings.Contains(view, "q Quit")) {
+		if level == 2 {
+			if strings.Contains(view, "L2 ·") || strings.Contains(view, "[c Config]") || strings.Contains(view, "Ctrl+C") {
+				t.Fatalf("L2 service rendered retired chrome/footer: %s", view)
+			}
+			for _, want := range []string{"SL Service Lasso", "demo", "▌c Config", "F5 refresh", "esc back", "? help"} {
+				if !strings.Contains(view, want) {
+					t.Fatalf("L2 service missing %q: %s", want, view)
+				}
+			}
+		} else if level == 3 {
+			if !strings.Contains(view, "L3") || strings.Contains(view, "Ctrl+C") || !strings.Contains(view, "Esc back") {
+				t.Fatalf("L3 missing scoped service chrome/footer: %s", view)
+			}
+		} else if !strings.Contains(view, "L1") || !strings.Contains(view, "Ctrl+C") || !strings.Contains(view, "Ctrl+K") || !strings.Contains(view, "q Quit") {
 			t.Fatalf("L%d missing breadcrumb/global footer", level)
 		}
 		if level > 1 && strings.Contains(m.navigationFooter(), "1–6") {

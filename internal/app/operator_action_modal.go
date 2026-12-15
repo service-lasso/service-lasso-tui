@@ -16,11 +16,17 @@ func (m operatorModel) actionModalView() string {
 	layout := m
 	layout.width = inner
 	title := serviceShortcutLabel(m.serviceShortcutAction)
+	if m.serviceShortcutAction == "" {
+		title = serviceActionTitle(m.draft.Action)
+	}
 	if m.journey == "fleet" {
 		title = fleetActionLabel(m.fleetShortcutAction, false)
 		if m.fleetRestart != nil {
 			title = "Restart all · " + title
 		}
+	}
+	if title == "" {
+		title = "Action"
 	}
 	content := []string{}
 	pinned := []int{}
@@ -74,6 +80,22 @@ func (m operatorModel) actionModalView() string {
 		}
 	} else if !waiting && m.warning == "" && m.errorText == "" {
 		critical("Core has not admitted an executable preview.")
+	}
+	if m.serviceTaskFrameActive() {
+		contentWidth := max(1, m.width-2)
+		available := max(2, m.height-4)
+		height := min(available, max(3, len(content)+2))
+		rows := operatorViewport(content, max(1, height-2), max(0, editor), pinned)
+		modal := ui.Modal(title, rows, width, height, operatorUITheme())
+		left := max(0, (contentWidth-width)/2)
+		for i := range modal {
+			modal[i] = strings.Repeat(" ", left) + modal[i]
+		}
+		body := make([]string, max(0, (available-height)/2))
+		body = append(body, modal...)
+		frame := m.serviceFrame()
+		frame.Rail = nil
+		return m.renderScreen(ui.Screen{Body: body, Service: &frame})
 	}
 	context, global := m.overlayFooterParts()
 	available := max(2, m.height-2-len(context)-len(global))

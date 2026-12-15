@@ -15,12 +15,7 @@ func TestEveryServiceSectionSharesChrome(t *testing.T) {
 			t.Run(fmt.Sprintf("%dx%d/%s", size[0], size[1], section.Key), func(t *testing.T) {
 				m := serviceDetailsModel(size[0], size[1])
 				m.journey = section.Journey
-				if section.Key == "B" {
-					m.detailTab = 1
-				}
-				if section.Key == "t" {
-					m.detailTab = 3
-				}
+				m.navigationSectionMode(section)
 				m.acceptPageSelection(m.ticket())
 				screen := ansi.Strip(m.View())
 				lines := strings.Split(screen, "\n")
@@ -32,18 +27,26 @@ func TestEveryServiceSectionSharesChrome(t *testing.T) {
 						t.Fatalf("overflow: %q", line)
 					}
 				}
-				for _, want := range []string{"SERVICE  @nginx · NGINX", "● RUNNING · healthy", "Managed reverse proxy", "more:"} {
+				for _, want := range []string{"@nginx · NGINX", "● Running"} {
 					if !strings.Contains(screen, want) {
 						t.Fatalf("missing %q: %s", want, screen)
 					}
 				}
-				for _, s := range operatorServiceSections {
-					if !strings.Contains(screen, s.Key+" "+s.Label) {
-						t.Fatalf("missing key %s: %s", s.Key, screen)
+				for _, retired := range []string{"SERVICE  ", "L2 ·", "more:", "[p Access]"} {
+					if strings.Contains(screen, retired) {
+						t.Fatalf("retired chrome %q still rendered: %s", retired, screen)
 					}
 				}
-				if strings.Index(screen, "L2 ·") > strings.Index(screen, "o Overview") || strings.Index(screen, "o Overview") > strings.Index(screen, "SERVICE  ") {
-					t.Fatalf("chrome order: %s", screen)
+				for _, item := range m.serviceRailItems() {
+					if !strings.Contains(screen, item.Key+" "+item.Label) {
+						t.Fatalf("missing rail section %s %s: %s", item.Key, item.Label, screen)
+					}
+					if item.Active && !strings.Contains(screen, "▌"+item.Key+" "+item.Label) {
+						t.Fatalf("active rail section not marked: %s", screen)
+					}
+				}
+				if !strings.Contains(screen, "? help") || strings.Contains(screen, "Ctrl+C") {
+					t.Fatalf("footer contract missing: %s", screen)
 				}
 			})
 		}

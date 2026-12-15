@@ -37,42 +37,42 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === detail ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Overview                                                                                      
-  [o Overview]  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Services ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  t Terminal                                                                                                            
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│▌o Overview   │  Service overview                                                                                     │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  No service overview reported.                                                                        │
+│ c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === graph ===
  SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                                 
@@ -113,384 +113,384 @@ No graph nodes reported
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === variables ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Variables                                                                                     
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  [v Variables]  h Health  i History  m Metadata  p Access  k Secrets               
-╭ Variables ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  y Copy (restricted) · f filter · / Filter list                                                                        
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Variables                                                                                            │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  No variables on loaded pages; observation incomplete.                                                │
+│ c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│▌v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === endpoints ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Endpoints                                                                                     
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  [e Endpoints]  v Variables  h Health  i History  m Metadata  p Access  k Secrets               
-╭ Endpoints ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  / Filter list                                                                                                         
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Endpoints                                                                                            │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  No endpoints on loaded pages; observation incomplete.                                                │
+│ c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│▌e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === lifecycle ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Actions                                                                                       
-  o Overview  [a Actions]  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  / Filter list                                                                                                         
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Actions                                                                                              │
+│▌a Actions    │                                                                                                       │
+│ l Logs       │  No lifecycle actions reported.                                                                       │
+│ c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === metadata ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Metadata                                                                                      
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  [m Metadata]  p Access  k Secrets               
-╭ Metadata ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Metadata                                                                                             │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  No metadata reported.                                                                                │
+│ c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│▌m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === config ===
- SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                  
-L2 · Stack > demo-api > Config                                                                                          
-o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                   
-┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
-│ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown │    
-│ unknown                                                                                      version unavailable │    
-└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘    
-  * NAME / CONFIG TREE           VALUE                TYPE       STATE        │ FIELD CONSTRAINTS                       
-No rows to display.                                                           │ Collection editor uses Core-issued h    
-0 staged changes · * marks pending edits                                                                                
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh     
-/ Filter list                                                                                                           
-? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Config                                                                                               │
+│ a Actions    │                                                                                                       │
+│ l Logs       │    *  NAME / CONFIG TREE  VALUE  TYPE  STATE                        │ FIELD CONSTRAINTS               │
+│▌c Config     │  No configuration fields reported.                                  │ Collection editor uses Core-iss │
+│ b Backups    │  0 staged changes · * marks pending edits                                                             │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === setup ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Setup                                                                                         
-  o Overview  a Actions  l Logs  c Config  b Backups  [s Setup]  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Setup ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  / Filter list                                                                                                         
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Setup                                                                                                │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  No setup form reported.                                                                              │
+│ c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│▌s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === declared_actions ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Declared actions                                                                              
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Declared actions ────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  Alt+PgUp/PgDn inspect · / Filter list                                                                                 
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Declared actions                                                                                     │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  No declared actions reported.                                                                        │
+│ c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === updates ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Updates                                                                                       
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  [u Updates]  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Updates ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Updates                                                                                              │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  No update status reported.                                                                           │
+│ c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│▌u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === health_history ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Health                                                                                        
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  [h Health]  i History  m Metadata  p Access  k Secrets               
-╭ Health ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  f filter · / Filter list                                                                                              
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Health                                                                                               │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  No health records on loaded pages; observation incomplete.                                           │
+│ c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│▌h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === history ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > History                                                                                       
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  [i History]  m Metadata  p Access  k Secrets               
-╭ History ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  f filter · / Filter list                                                                                              
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  History                                                                                              │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  No history records on loaded pages; observation incomplete.                                          │
+│ c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│▌i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === inbox ===
    SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
@@ -607,80 +607,80 @@ No rows to display.                                                           �
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === logs ===
-   SL  Service Lasso  operator/v2 scratch · ● live 1s · actor:? · inbox:? visible unread                                
-  L2 · Stack > echo-service > Logs                                                                                      
-  o Overview  a Actions  [l Logs]  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐  
-  │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │  
-  │ unknown                                                                                      version unavailable │  
-  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘  
-   Stream combined · Search none                                                                                        
-   0 logs · complete observation                                                                                        
-     TIME (UTC)   STREAM   TEXT                                                                                         
-   No logs in this observation.                                                                                         
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-   Selected log                                                                                                         
-   Select a log row to inspect its timestamp and text.                                                                  
-                                                                                                                        
-                                                                                                                        
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter focus viewer · S Start · X Stop · R Restart · L Reload · D Remove  
-  F5/Ctrl+R refresh · f Stream · / Search                                                                               
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 1s                                                                                   
+╭ echo-service ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Logs                                                                                                 │
+│ a Actions    │                                                                                                       │
+│▌l Logs       │  combined · 0 logs · complete observation                                                             │
+│ c Config     │                                                                                                       │
+│ b Backups    │     TIME (UTC)   STREAM   TEXT                                                                        │
+│ s Setup      │   No logs in this observation.                                                                        │
+│ u Updates    │   Selected log                                                                                        │
+│ t Terminal   │   Select a log row to inspect its timestamp and text.                                                 │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === removal ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Removal                                                                                       
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Removal ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  No removal categories declared.                                                                      │
+│ a Actions    │                                                                                                       │
+│ l Logs       │                                                                                                       │
+│ c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === fleet ===
  SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                                 
@@ -721,42 +721,42 @@ F5/Ctrl+R refresh
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === recovery ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Recovery                                                                                      
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  [r Recovery]                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Recovery ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  / Filter list                                                                                                         
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Recovery                                                                                             │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  No recovery records reported.                                                                        │
+│ c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│▌r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === security ===
    SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
@@ -1139,77 +1139,77 @@ F5/Ctrl+R refresh
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === service_access ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Access                                                                                        
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  [p Access]  k Secrets               
-╭ Access ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
-│  > Service-specific grants: not reported by Core                                                                     │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Service access                                                                                       │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  ACTOR         SERVICE GRANTS                                                                         │
+│ c Config     │  Not reported  Unreported                                                                             │
+│ b Backups    │                                                                                                       │
+│ s Setup      │  Runtime permissions                                                                                  │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │  No runtime permissions reported.                                                                     │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │  Snapshot complete                                                                                    │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│▌p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === service_secrets ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
-  L2 · Stack > demo-api > Secrets                                                                                       
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  [k Secrets]               
-╭ Secrets ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
-│  > Mapping/provider lifecycle/WebDAV grants: not reported by Core                                                    │
-│    No references reported for this service in this snapshot.                                                         │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ● live 2s                                                                                   
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Service secrets                                                                                      │
+│ a Actions    │                                                                                                       │
+│ l Logs       │  Service grants  Unreported                                                                           │
+│ c Config     │                                                                                                       │
+│ b Backups    │  References                                                                                           │
+│ s Setup      │                                                                                                       │
+│ u Updates    │  No references reported for this service in this snapshot.                                            │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │  Snapshot complete                                                                                    │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│▌k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help

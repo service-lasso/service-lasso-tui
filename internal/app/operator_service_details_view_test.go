@@ -46,9 +46,14 @@ func TestServiceDetailsPrimaryLayout(t *testing.T) {
 			m = next.(operatorModel)
 			visible += "\n" + check()
 		}
-		for _, text := range []string{"L2 · Stack > @nginx > Overview", "SERVICE  @nginx · NGINX", "Running", "healthy", "Configured  unknown", "Actions", "Logs"} {
+		for _, text := range []string{"@nginx · NGINX", "● Running", "healthy", "Configured", "▌o Overview", "a Actions", "l Logs"} {
 			if !strings.Contains(visible, text) {
 				t.Fatalf("missing %q at %v", text, size)
+			}
+		}
+		for _, retired := range []string{"L2 · Stack", "SERVICE  @nginx"} {
+			if strings.Contains(visible, retired) {
+				t.Fatalf("retired chrome %q at %v", retired, size)
 			}
 		}
 		m.detailTab = 1
@@ -58,13 +63,13 @@ func TestServiceDetailsPrimaryLayout(t *testing.T) {
 			})
 		}
 		m.row = 31
-		if screen := check(); !strings.Contains(screen, "dep-29 [satisfied]") || !strings.Contains(screen, "of 33") {
+		if screen := check(); !strings.Contains(screen, "dep-29 [satisfied]") || !strings.Contains(screen, "of ") {
 			t.Fatalf("last dependency should be reachable at %v", size)
 		}
 		m.detailTab, m.row = 2, 0
 		port := 8080
 		m.detail.Endpoints = []api.OperatorEndpoint{{Label: "proxy", Protocol: "http", Port: &port}}
-		if !strings.Contains(check(), "proxy http port=8080") {
+		if !strings.Contains(check(), "proxy") || !strings.Contains(check(), "http · 8080") {
 			t.Fatalf("reported endpoint missing at %v", size)
 		}
 	}

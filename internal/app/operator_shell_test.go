@@ -103,7 +103,7 @@ func TestOperatorShellSelectedOverflowAndCustody(t *testing.T) {
 	m.acceptPageSelection(m.ticket())
 	m.custodyWarning = "retain original storage"
 	view := ansi.Strip(m.View())
-	if !strings.Contains(view, "> field-37") || !strings.Contains(view, "Storage custody: retain original storage") {
+	if !strings.Contains(view, "field-37") || strings.Contains(view, "> field-37") || !strings.Contains(view, "Storage custody: retain original storage") {
 		t.Fatalf("lost priority rows: %s", view)
 	}
 	if m.row != 37 || len(m.variables.Rows) != 50 {

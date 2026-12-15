@@ -56,6 +56,23 @@ func (v LogView) Render() []string {
 	}
 	out := make([]string, 0, v.Height)
 	start := max(0, min(v.Offset, len(v.Rows)))
+	if v.Selected >= start && v.Selected < len(v.Rows) {
+		used := 0
+		for i := start; i < v.Selected; i++ {
+			used++
+			if v.Wrap {
+				prefixWidth := 3 + ansi.StringWidth(v.Rows[i].Stream)
+				if v.Timestamps {
+					prefixWidth += ansi.StringWidth(v.Rows[i].Time) + 1
+				}
+				used += strings.Count(ansi.Hardwrap(v.Rows[i].Text, max(1, v.Width-prefixWidth), true), "\n")
+			}
+			if used >= v.Height {
+				start = v.Selected
+				break
+			}
+		}
+	}
 	for i := start; i < len(v.Rows) && len(out) < v.Height; i++ {
 		row := v.Rows[i]
 		prefix := "  "
@@ -66,7 +83,7 @@ func (v LogView) Render() []string {
 			prefix += row.Time + " "
 		}
 		prefix += row.Stream + " "
-		text := row.Text
+		text := v.highlight(row.Text)
 		width := max(1, v.Width-ansi.StringWidth(prefix))
 		if v.Wrap {
 			text = ansi.Hardwrap(text, width, true)
@@ -92,7 +109,7 @@ func (v LogView) Render() []string {
 			if n > 0 {
 				lead = strings.Repeat(" ", ansi.StringWidth(prefix))
 			}
-			out = append(out, v.Theme.Paint(Fit(lead+v.highlight(part), v.Width), fg, bg))
+			out = append(out, v.Theme.Paint(Fit(lead+part, v.Width), fg, bg))
 		}
 	}
 	for len(out) < v.Height {

@@ -34,3 +34,32 @@ func BenchmarkLogView10000(b *testing.B) {
 		v.Render()
 	}
 }
+
+func TestLogViewHighlightsAcrossWrapBoundary(t *testing.T) {
+	v := LogView{Rows: []LogLine{{Stream: "out", Text: "123456MATCHsuffix"}}, Width: 16, Height: 3, Wrap: true, Query: "MATCH", Theme: Theme{Text: "7", Bg: "0", Warn: "3", Panel: "0"}}
+	// The first line has ten text columns, so MATCH is split across two lines.
+	// Style before wrapping retains the highlight on both visible fragments.
+	text := v.highlight(v.Rows[0].Text)
+	if !strings.Contains(ansi.Strip(text), "MATCH") {
+		t.Fatal(text)
+	}
+	lines := v.Render()
+	if len(lines) != 3 || !strings.Contains(ansi.Strip(lines[0]), "MATC") || !strings.Contains(ansi.Strip(lines[1]), "Hsuffix") {
+		t.Fatal(lines)
+	}
+	if strings.Contains(text, "\x1b[") {
+		for _, line := range lines[:2] {
+			if !strings.Contains(line, "\x1b[") {
+				t.Fatal("wrapped highlight lost style")
+			}
+		}
+	}
+}
+
+func TestLogViewLongPriorRowCannotHideSelection(t *testing.T) {
+	v := LogView{Rows: []LogLine{{Stream: "out", Text: strings.Repeat("previous", 100)}, {Stream: "out", Text: "selected"}}, Selected: 1, Width: 20, Height: 3, Wrap: true, Theme: Theme{Mono: true}}
+	lines := v.Render()
+	if !strings.Contains(lines[0], "> out selected") || len(lines) != 3 {
+		t.Fatal(lines)
+	}
+}

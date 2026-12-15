@@ -314,6 +314,7 @@ func (m operatorModel) bootstrap() tea.Cmd {
 	}
 }
 func (m *operatorModel) invalidate() {
+	m.retireForeignLogQuery()
 	m.retireWorkspaceRead()
 	m.captureObservationSelection()
 	if m.actionAvailabilityCancel != nil {

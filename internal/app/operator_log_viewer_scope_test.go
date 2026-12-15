@@ -136,3 +136,26 @@ func TestLogViewerFeedbackReceiptReplay(t *testing.T) {
 		t.Fatal("feedback Stack return did not restore its row")
 	}
 }
+
+func TestLogViewerDelayedStreamReceiptRetiresOnlyPriorQuery(t *testing.T) {
+	m := logsFollowTestModel()
+	m.logViewer.Query = "previous-stream"
+	m.refreshLogMatches()
+	m = logViewerUpdate(m, tea.KeyMsg{Type: tea.KeyEnter})
+	m = logViewerUpdate(m, logViewerRune("s"))
+	if !m.loading || !m.logViewer.Active || strings.Contains(m.logViewerStatus(), "previous-stream") {
+		t.Fatal("old query survived pending stream change")
+	}
+	m = logViewerUpdate(m, logViewerRune("/"))
+	if m.logViewer.Search == nil || m.logViewer.Search.Text != "" {
+		t.Fatal("new stream seeded old search")
+	}
+	m = logViewerUpdate(m, logViewerRune("new-query"))
+	m = logViewerUpdate(m, tea.KeyMsg{Type: tea.KeyEnter})
+	rows := []api.OperatorLogRow{{RowID: "new-stream-row", ServiceID: m.service, RunID: "new-run", Stream: "stdout", Text: "new-query"}}
+	next, _ := m.Update(operatorLoaded{Ticket: m.ticket(), Data: api.OperatorPage[api.OperatorLogRow]{SnapshotID: "stream", SourceRevision: "stream-v1", ExpiresAt: "2099-12-15T02:00:00.000Z", Rows: rows}})
+	m = next.(operatorModel)
+	if m.logViewer.Query != "new-query" || m.logViewer.Matches.Count != 1 {
+		t.Fatal("new admitted stream lost its staged query", m.logViewer.Query, m.logViewer.Matches.Count)
+	}
+}

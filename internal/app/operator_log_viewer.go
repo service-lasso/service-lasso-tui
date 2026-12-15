@@ -433,16 +433,11 @@ func (m operatorModel) logFollowHidden() bool {
 // Counts are reducer-owned and scoped to the exact admitted row set and query.
 // Frames use the cached aggregate; unchanged Core IDs/text reuse their counts.
 func (m *operatorModel) refreshLogMatches() {
+	m.retireForeignLogQuery()
 	if m.journey != "logs" || !m.pageSelectionCurrent() {
 		return
 	}
 	scope := m.pageSelection()
-	if m.logViewer.QueryScoped && m.logViewer.QueryScope != scope {
-		m.logViewer.Query = ""
-		m.logViewer.MatchRowID = ""
-		m.logViewer.MatchByte = 0
-	}
-	m.logViewer.QueryScope, m.logViewer.QueryScoped = scope, true
 	prior := m.logViewer.Matches
 	query, version := m.logViewer.Query, m.logViewer.Version
 	if prior.Valid && prior.Scope == scope && prior.Query == query && prior.Version == version {
@@ -487,4 +482,15 @@ func logViewerRowHeight(row api.OperatorLogRow, width int, hideTime bool) int {
 	}
 	room := max(1, width-prefix)
 	return max(1, (ansi.StringWidth(operatorText(row.Text))+room-1)/room)
+}
+
+func (m *operatorModel) retireForeignLogQuery() {
+	scope := m.pageSelection()
+	if m.logViewer.QueryScoped && m.logViewer.QueryScope != scope {
+		m.logViewer.Query = ""
+		m.logViewer.MatchRowID = ""
+		m.logViewer.MatchByte = 0
+		m.logViewer.Matches = operatorLogMatchCache{}
+	}
+	m.logViewer.QueryScope, m.logViewer.QueryScoped = scope, true
 }

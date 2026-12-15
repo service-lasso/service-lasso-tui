@@ -63,3 +63,8 @@ Parent tracker: #159.
 - #269 (parent #263 Phase 2a) — active: SPEC-269 KEYS-1..5, PROOF-269;
   section remap, guarded service/runtime shortcuts, Activity and favorite CAS,
   metadata-only keys notice and native source evidence.
+
+- #271 (parent #263 Phase 2d) — active: SPEC-271 CFG-1..2, EDIT-1,
+  FILTER-1, TREE-1 and PROOF-271. Config tree, private allowlisted editor,
+  scoped fuzzy filters and dependency navigation. Shared presentation follows
+  #270/#272 integration; real scratch Core/Web proof retained separately.

@@ -46,3 +46,7 @@ TUI #266 centralizes scoped keyboard dispatch and accessible key hints under SPE
 
 TUI #269 makes service and runtime actions reachable through scoped shortcuts
 and Core's existing preview, confirmation and durable result flow (SPEC-269).
+
+TUI #271 adds typed grouped configuration, a private allowlisted external editor,
+scoped list search and admitted dependency navigation under SPEC-271, preserving
+Core-owned preview, confirmation, execution and durable readback.

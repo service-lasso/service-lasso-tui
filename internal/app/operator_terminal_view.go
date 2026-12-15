@@ -223,7 +223,7 @@ func (m operatorModel) terminalView() string {
 		operatorRender(operatorBandStyle.Bold(true).Foreground(operatorTeal), padLine(m.navigationBreadcrumb()+" · Terminal", width)),
 		m.operatorGlobalHints(),
 	}
-	mode, keys := "Read-only", "Esc Back · Ctrl+] Detach"
+	mode := "Read-only"
 	switch {
 	case state.failed:
 		mode = "Unavailable"
@@ -235,14 +235,10 @@ func (m operatorModel) terminalView() string {
 		mode = "Opening read-only attachment…"
 	case state.inputEnabled:
 		mode = "Input enabled"
-		keys = "F2 Read-only · " + keys
 	case !state.previewUntil.IsZero():
 		mode = "Confirm terminal input and process resize"
-		keys = "Enter Enable · " + keys
-	case state.inputAllowed:
-		keys = "F2 Request input · " + keys
 	}
-	lines = append(lines, " "+mode, " "+keys)
+	lines = append(lines, " "+mode, " "+m.navigationFooter())
 	rows, cols := operatorTerminalViewport(width, height)
 	cells, gap := state.attachment.rendered(cols, rows)
 	if state.warning != "" {

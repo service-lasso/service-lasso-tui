@@ -14,7 +14,7 @@ type operatorBinding struct {
 	Label string
 }
 
-func (m operatorModel) scopedBindings() []operatorBinding {
+func (m operatorModel) bindingDeclarations() []operatorBinding {
 	// Help describes the underlying owner, whose text focus resumes on Escape.
 	m.helpOpen = false
 	var bindings []operatorBinding
@@ -263,24 +263,34 @@ func (m operatorModel) localEnterAvailable() bool {
 	return true
 }
 
-func (m operatorModel) bindingAllowed(key string) bool {
-	for _, binding := range m.scopedBindings() {
-		for _, candidate := range binding.Keys {
-			if key == candidate {
-				return true
+func (m operatorModel) scopedBindings() []operatorBinding {
+	m.helpOpen = false
+	var result []operatorBinding
+	for _, binding := range m.bindings().ForScope(m.keyScope()) {
+		if binding.Kind != Global && (binding.Footer || binding.Help == "") {
+			if enabled, _ := binding.Enabled(m); enabled {
+				result = append(result, operatorBinding{binding.Keys.Keys(), binding.Help})
+			}
+		}
+	}
+	return result
+}
+func (m operatorModel) bindingAllowed(candidate string) bool {
+	m.helpOpen = false
+	for _, binding := range m.bindings().ForScope(m.keyScope()) {
+		if enabled, _ := binding.Enabled(m); enabled {
+			for _, key := range binding.Keys.Keys() {
+				if candidate == key {
+					return true
+				}
 			}
 		}
 	}
 	return false
 }
 func (m operatorModel) navigationFooter() string {
-	var labels []string
-	for _, binding := range m.scopedBindings() {
-		if binding.Label != "" {
-			labels = append(labels, binding.Label)
-		}
-	}
-	return strings.Join(labels, " · ")
+	m.helpOpen = false
+	return m.bindings().ForScope(m.keyScope()).Footer(m, false)
 }
 
 // Wrap between whole key/label groups, never through a key or a label.

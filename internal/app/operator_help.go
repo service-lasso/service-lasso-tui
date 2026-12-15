@@ -3,7 +3,7 @@ package app
 import "strings"
 
 // Help describes the same scoped dispatch model as the footer.
-func (m operatorModel) operatorHelpView() string {
+func (m operatorModel) operatorHelpLines() []string {
 	lines := []string{"Keyboard help", m.navigationBreadcrumb(), "View: " + m.journey, "Esc / ? Close help"}
 	lines = append(lines, m.footerLines(max(1, m.width))...)
 	switch m.navigationLevel() {
@@ -52,6 +52,30 @@ func (m operatorModel) operatorHelpView() string {
 		}
 	}
 	lines = append(lines, "Palette destinations show their level and breadcrumb.")
+	// Keep the full registry accessible, including aliases absent from the footer.
+	owner := m
+	owner.helpOpen = false
+	for _, group := range owner.bindings().ForScope(owner.keyScope()).Grouped() {
+		entries := []string{}
+		for _, binding := range group.Bindings {
+			if binding.Kind == Global && len(binding.Keys.Keys()) == 1 && binding.Keys.Keys()[0] == "?" {
+				continue
+			}
+			label := binding.Help
+			if label == "" {
+				label = "Compatibility"
+			}
+			entry := strings.Join(binding.Keys.Keys(), ", ") + " · " + label
+			if enabled, reason := binding.Enabled(owner); !enabled {
+				entry += " [unavailable: " + reason + "]"
+			}
+			entries = append(entries, entry)
+		}
+		lines = append(lines, group.Name+":")
+		for _, entry := range entries {
+			lines = append(lines, operatorReviewWrap(entry, max(1, m.width))...)
+		}
+	}
 	width := m.width
 	if width < 1 {
 		width = 80
@@ -59,8 +83,16 @@ func (m operatorModel) operatorHelpView() string {
 	for i := range lines {
 		lines[i] = padLine(operatorText(lines[i]), width)
 	}
+	return lines
+}
+func (m operatorModel) helpMaxOffset() int {
+	return max(0, len(m.operatorHelpLines())-max(1, m.height))
+}
+func (m operatorModel) operatorHelpView() string {
+	lines := m.operatorHelpLines()
 	if m.height > 0 && len(lines) > m.height {
-		lines = lines[:m.height]
+		offset := min(max(0, m.helpOffset), len(lines)-m.height)
+		lines = lines[offset : offset+m.height]
 	}
 	return strings.Join(lines, "\n")
 }

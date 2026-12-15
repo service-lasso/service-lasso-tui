@@ -182,3 +182,17 @@ Proof: scoped service parity tests, existing closed Security/Broker/Variables de
 Upstream projection owners: Core #2160 service grants; #2161 public variable metadata/global inventory; #2162 mapping/provider/WebDAV metadata. Core #2156 retains process/header facts and #2157 fleet status.
 
 Real Broker limitation: normal browser-generated secret inventory is unavailable through exact Core929f6f89 due to source-ID admission defect [Core #2163](https://github.com/service-lasso/service-lasso/issues/2163). Native unavailable rendering is verified separately from closed positive fixture membership rendering.
+
+## Phase 3a Stack signals (#274)
+
+SPEC-274 adds eight scoped tiles, UPD from the admitted service updateStatus,
+REC `N/R`, a generation-bound Favorites strip and an independent live visible
+Inbox chip. Network first-page allocations and Traefik entrypoint intent are
+reported as such; neither establishes listening sockets or proxy health.
+Broker inventory read availability does not establish provider health/lockouts.
+Core uptime is reported; lane/log volume remain unavailable. Ports, Broker
+locks, recovery state and public endpoint URL limits are explicit in Stack.
+Current operator/v2 endpoint DTOs contain no admitted public URL, so `y` copy
+is withheld rather than manufacturing an address. Core follow-up:
+[service-lasso#2157](https://github.com/service-lasso/service-lasso/issues/2157).
+These are contract gaps, not completed web parity or policy-only exclusions.

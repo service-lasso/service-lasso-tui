@@ -1,5 +1,5 @@
 === config-modified ===
- SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:?                                                 
+ SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:? visible unread                                  
 L2 · Stack > root > Config                                                                                              
 o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
 more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                   
@@ -37,7 +37,7 @@ E External YAML · Ctrl+S Review changes · F5/Ctrl+R refresh · / Filter list
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === config-diff ===
-   SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:?                                               
+   SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:? visible unread                                
   L3 · Stack > root > Config > Review configuration changes                                                             
 ╭ Config ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Config  ·  Editor                                                                                                   │
@@ -75,7 +75,7 @@ E External YAML · Ctrl+S Review changes · F5/Ctrl+R refresh · / Filter list
   Ctrl+C Quit                                                                                                           
 
 === dependencies ===
-   SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:?                                               
+   SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > root > Dependencies                                                                                      
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
   more:  [d Dependencies]  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets               
@@ -113,7 +113,7 @@ E External YAML · Ctrl+S Review changes · F5/Ctrl+R refresh · / Filter list
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === graph ===
- SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:?                                                
+ SL  Service Lasso  operator/v2 default · ● live 15s · actor:? · inbox:? visible unread                                 
 L1 · Stack > Graph                                                                                                      
 [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                [/] Services  [Graph]    
 Dependency order (derived from admitted edges) · runtime state unknown unless current Overview supplies it              
@@ -151,7 +151,7 @@ Dependency order (derived from admitted edges) · runtime state unknown unless c
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === filter ===
- SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:?                                                 
+ SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:? visible unread                                  
 L3 · Stack > root > Config > Filter list                                                                                
 / enb  · 1/2 · Enter accept · Esc clear                                                                                 
 > enabled = false [boolean] available readonly=false                                                                    

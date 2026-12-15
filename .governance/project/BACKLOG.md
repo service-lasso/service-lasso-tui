@@ -74,3 +74,7 @@ Parent tracker: #159.
   actual #270/#272 integration; real scratch Core/Web proof retained separately.
 
 - #273 Service parity — SPEC-273 §§Access and Secrets, Variables and Overview; active.
+
+- #274 (parent #263 Phase 3a) — active: SPEC-274 SIGNAL-1..2, ROW-1,
+  COPY-1 and PROOF-274; scoped fleet tiles and header Inbox without inferred
+  socket health, provider health, recovery state or endpoint URLs.

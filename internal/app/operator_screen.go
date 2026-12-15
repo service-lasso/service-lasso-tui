@@ -240,17 +240,6 @@ func (m operatorModel) headerIdentity() (string, string, string) {
 			}
 		}
 	}
-	if selected, ok := m.pageSelections["inbox"]; ok && selected.Epoch == m.epoch && selected.Binding == m.binding && selected.Service == "" && !m.inbox.Stale && !operatorSnapshotExpired(m.inbox.Expiry, time.Now()) {
-		n := 0
-		for _, row := range m.inbox.Rows {
-			if row.Status == "unread" {
-				n++
-			}
-		}
-		inbox = fmt.Sprint(n)
-		if !m.inbox.Complete || m.inbox.Truncated || m.filters["inbox"] != "" && m.filters["inbox"] != "all" {
-			inbox += "+"
-		}
-	}
+	inbox = m.fleetInboxLabel()
 	return origin, actor, inbox
 }

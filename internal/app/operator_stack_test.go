@@ -61,7 +61,7 @@ func TestStackObservationStatesAndUnknown(t *testing.T) {
 	m.services.Rows[0].HealthStatus = "unknown"
 	m.services.Rows[1].HealthStatus = "unknown"
 	view := m.View()
-	for _, want := range []string{"running 1", "stopped 0", "unknown 1", "0 of 2 checked", "unverified 2"} {
+	for _, want := range []string{"running 1", "stopped 0", "unknown 1", "0/2 checked", "unverified 2"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("missing %q: %s", want, view)
 		}
@@ -112,7 +112,7 @@ func TestStackAttentionAndSafetyFallback(t *testing.T) {
 	m.services.Rows[0].HealthStatus = "unhealthy"
 	m.services.Rows[1].Running = "yes"
 	view := m.View()
-	for _, want := range []string{"1 need attention", "Degraded", "Running"} {
+	for _, want := range []string{"1 service", "Degraded", "Running"} {
 		if !strings.Contains(view, want) {
 			t.Fatal(view)
 		}

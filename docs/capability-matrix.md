@@ -78,3 +78,11 @@ Proof: scoped service parity tests, existing closed Security/Broker/Variables de
 Upstream projection owners: Core #2160 service grants; #2161 public variable metadata/global inventory; #2162 mapping/provider/WebDAV metadata. Core #2156 retains process/header facts and #2157 fleet status.
 
 Real Broker limitation: normal browser-generated secret inventory is unavailable through exact Core929f6f89 due to source-ID admission defect [Core #2163](https://github.com/service-lasso/service-lasso/issues/2163). Native unavailable rendering is verified separately from closed positive fixture membership rendering.
+
+Stack fleet signals (#274, SPEC-274): eight tiles, current actor-bound visible
+Inbox refresh (exact count only for complete untruncated pages; `+` marks partial),
+scoped favorites and update metadata. Network allocation/Traefik intent remain
+separate from actual socket/proxy health. REC, Broker health/lockouts, Core lane/
+log volume and public endpoint URLs are not reported by Core; no endpoint copy
+binding is admitted. Core #2157 owns the missing closed projections. Local
+source/golden, isolated-runtime, native capture and hosted evidence are distinct.

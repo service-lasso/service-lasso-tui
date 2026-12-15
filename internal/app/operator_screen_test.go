@@ -30,13 +30,13 @@ func sharedScreenFixture(journey, state string, width, height int) operatorModel
 		m.service = "demo-api"
 	}
 	m.fleet = fleetAppFixture(true, false)
-	m.inbox = operatorPageState[api.OperatorInboxRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00Z", Rows: []api.OperatorInboxRow{{ServiceID: "demo-api", Source: "runtime", Kind: "system", Status: "unread", Visibility: "visible", CreatedAt: "2026-12-15T10:00:00Z", Summary: "Runtime observation available"}}}
-	m.queue = operatorPageState[api.OperatorQueueRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00Z", Rows: []api.OperatorQueueRow{{ServiceID: "demo-api", Kind: "failed_check", Status: "pending", Summary: "Review failed check"}}}
-	m.audit = operatorPageState[api.OperatorAuditRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00Z", Rows: []api.OperatorAuditRow{{Time: "2026-12-15T10:00:00Z", Actor: "local-token", Action: "read", Status: "success", Integrity: "verified", Summary: "Observed read"}}}
-	m.security = operatorPageState[api.OperatorSecurityRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00Z", Rows: []api.OperatorSecurityRow{{Policy: &api.OperatorSecurityPolicy{RemoteAuthRequired: true, CredentialsAcknowledged: true}}, {Actor: &api.OperatorSecurityActor{ActorKind: "local-token", Permissions: []string{"workspace:read", "security:manage"}}}}}
-	m.routes = operatorPageState[api.OperatorRoutesRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00Z", Rows: []api.OperatorRoutesRow{{ServiceID: "demo-api", Label: "HTTP", Kind: "endpoint", Protocol: ptrScreen("http"), State: "available", Exposure: "local"}}}
-	m.catalog = operatorPageState[api.OperatorCatalogRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00Z", Rows: []api.OperatorCatalogRow{{PackageID: "demo-package", DisplayName: "Demo package", Category: "tools", Approved: true}}}
-	m.instances = operatorPageState[api.OperatorInstanceRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00Z", Rows: []api.OperatorInstanceRow{{Name: "Scratch runtime", ID: "sl_0123456789abcdef", Status: "running"}}}
+	m.inbox = operatorPageState[api.OperatorInboxRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorInboxRow{{ServiceID: "demo-api", Source: "runtime", Kind: "system", Status: "unread", Visibility: "visible", CreatedAt: "2026-12-15T10:00:00Z", Summary: "Runtime observation available"}}}
+	m.queue = operatorPageState[api.OperatorQueueRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorQueueRow{{ServiceID: "demo-api", Kind: "failed_check", Status: "pending", Summary: "Review failed check"}}}
+	m.audit = operatorPageState[api.OperatorAuditRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorAuditRow{{Time: "2026-12-15T10:00:00Z", Actor: "local-token", Action: "read", Status: "success", Integrity: "verified", Summary: "Observed read"}}}
+	m.security = operatorPageState[api.OperatorSecurityRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorSecurityRow{{Policy: &api.OperatorSecurityPolicy{RemoteAuthRequired: true, CredentialsAcknowledged: true}}, {Actor: &api.OperatorSecurityActor{ActorKind: "local-token", Permissions: []string{"workspace:read", "security:manage"}}}}}
+	m.routes = operatorPageState[api.OperatorRoutesRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorRoutesRow{{ServiceID: "demo-api", Label: "HTTP", Kind: "endpoint", Protocol: ptrScreen("http"), State: "available", Exposure: "local"}}}
+	m.catalog = operatorPageState[api.OperatorCatalogRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorCatalogRow{{PackageID: "demo-package", DisplayName: "Demo package", Category: "tools", Approved: true}}}
+	m.instances = operatorPageState[api.OperatorInstanceRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorInstanceRow{{Name: "Scratch runtime", ID: "sl_0123456789abcdef", Status: "running"}}}
 	m.config = &api.OperatorConfigForm{ServiceID: m.service, Availability: ready, Fields: []api.OperatorField{{Selector: "PORT", Type: "integer", Value: json.RawMessage("18080"), Availability: ready}, {Selector: "ENABLED", Type: "boolean", Value: json.RawMessage("true"), Readonly: true, Availability: ready}}}
 	m.lifecycle = &api.OperatorLifecycleAvailability{ServiceID: m.service, Availability: ready, Capabilities: []api.OperatorCapability{{ID: "service_start", Availability: ready}, {ID: "service_stop", Availability: ready}}}
 	m.setup = &api.OperatorSetupForm{ServiceID: m.service, Availability: ready, Steps: []api.OperatorSetupStep{{StepID: "prepare", Description: "Prepare owned service", Availability: ready, Status: ptrScreen("never_run")}}}
@@ -53,7 +53,7 @@ func sharedScreenFixture(journey, state string, width, height int) operatorModel
 	if journey == "logs" {
 		logs := logsViewTestModel()
 		m.logs = logs.logs
-		m.logs.Expiry = "2100-01-01T00:00:00Z"
+		m.logs.Expiry = "2100-01-01T00:00:00.000Z"
 		m.service = logs.service
 	}
 	switch state {
@@ -443,4 +443,80 @@ func TestFleetSettledBreadcrumbKeepsAdmittedRuntimeAction(t *testing.T) {
 	if strings.HasPrefix(m.navigationBreadcrumb(), "L3") {
 		t.Fatal("result label escaped task presentation")
 	}
+}
+
+func assertOrderedBottomFooters(t *testing.T, m operatorModel, view string) {
+	t.Helper()
+	lines := strings.Split(ansi.Strip(view), "\n")
+	if len(lines) != m.height {
+		t.Fatalf("height budget %d/%d", len(lines), m.height)
+	}
+	last := -1
+	for _, hint := range m.shellFooterLines() {
+		found := -1
+		for i, line := range lines {
+			if strings.TrimSpace(line) == strings.TrimSpace(hint) {
+				found = i
+				break
+			}
+		}
+		if found <= last {
+			t.Fatalf("footer out of source order: %q at %d after %d\n%s", hint, found, last, view)
+		}
+		last = found
+	}
+	if last != m.height-1 || !strings.Contains(lines[last], "Ctrl+C") {
+		t.Fatal("global recovery is not at terminal bottom")
+	}
+}
+func TestCompactShellKeepsContextRowsBeforeGlobalsAndSafetyBody(t *testing.T) {
+	withForcedColor(t, false)
+	for _, journey := range []string{"config", "routes", "security"} {
+		m := sharedScreenFixture(journey, "success", 80, 24)
+		if journey == "config" {
+			for i := 0; i < 40; i++ {
+				m.config.Fields = append(m.config.Fields, api.OperatorField{Selector: fmt.Sprintf("field-%d", i), Type: "boolean", Value: json.RawMessage("true"), Availability: api.OperatorAvailability{Available: true}})
+			}
+		}
+		if journey == "routes" {
+			m.routes.Next = ptrScreen("next-page")
+			m.routes.Complete = false
+			for i := 0; i < 30; i++ {
+				m.routes.Rows = append(m.routes.Rows, api.OperatorRoutesRow{ServiceID: "demo-api", Label: fmt.Sprintf("route-%d", i), State: "active"})
+			}
+		}
+		if journey == "security" {
+			m.security.Next = ptrScreen("next-page")
+			m.security.Complete = false
+		}
+		if len(m.shellFooterLines()) < 3 {
+			t.Fatalf("%s fixture lacks both context rows: %v", journey, m.shellFooterLines())
+		}
+		assertOrderedBottomFooters(t, m, m.View())
+	}
+	editor := sharedScreenFixture("config", "success", 80, 24)
+	for i := 0; i < 50; i++ {
+		editor.config.Fields = append(editor.config.Fields, api.OperatorField{Selector: fmt.Sprintf("more-%d", i), Type: "boolean", Availability: api.OperatorAvailability{Available: true}})
+	}
+	editor.navigationTaskOpen = true
+	editor.custodyWarning = "keep original custody"
+	editor.draft = operatorDraft{Dirty: true, Action: "config_patch", Selector: "PORT", Text: "retained original draft", Cursor: 23}
+	view := editor.View()
+	for _, want := range []string{"keep original custody", "retained original draft"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("important editor line lost %q", want)
+		}
+	}
+	assertOrderedBottomFooters(t, editor, view)
+	outcome := "succeeded"
+	operation := sharedScreenFixture("fleet", "success", 80, 24)
+	operation.navigationTaskOpen = true
+	operation.operation = &api.OperatorReadback{Operation: api.OperatorOperation{OperationID: "mcp-operation-01234567-0123-0123-0123-0123456789ab", Scope: api.OperatorRuntimeScope, ActionID: api.OperatorStopAll, Status: "succeeded", Phase: "completed", Outcome: &outcome, Targets: []string{"dependent", "dependency"}}}
+	view = operation.View()
+	for _, want := range []string{operation.operation.Operation.OperationID, "runtime_stop_all succeeded/completed", "Targets: dependent, dependency"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("important operation line lost %q", want)
+		}
+	}
+	assertOrderedBottomFooters(t, operation, view)
 }

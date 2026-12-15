@@ -337,14 +337,14 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === inbox ===
-   SL  Service Lasso scratch · ● READING · actor:? · inbox:?                    
+   SL  Service Lasso scratch · ● READING · actor:? · inbox:1                    
   L1 · Activity > Inbox  all                                                    
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances               
   [ / ] sub-tabs: [Inbox]  Queue  Audit                                         
 ╭ Inbox ───────────────────────────────────────────────────────────────────────╮
 │  Inbox                                                                       │
 │  Loading...                                                                  │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
 │    TIME                 SOURCE       MESSAGE                 STATE           │
 │  > 2026-12-15T10:00:00Z runtime/demo Runtime observation ava unread/visible  │
 │                                                                              │
@@ -370,7 +370,7 @@
 ╭ Queue ───────────────────────────────────────────────────────────────────────╮
 │  Queue                                                                       │
 │  Loading...                                                                  │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
 │  > demo-api failed_check pending Review failed check                         │
 │                                                                              │
 │                                                                              │
@@ -396,7 +396,7 @@
 ╭ Audit ───────────────────────────────────────────────────────────────────────╮
 │  Audit                                                                       │
 │  Loading...                                                                  │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
 │  > 2026-12-15T10:00:00Z local-token read success [verified] Observed read    │
 │                                                                              │
 │                                                                              │
@@ -426,7 +426,7 @@
  │ unknown                                                                    │ 
  └────────────────────────────────────────────────────────────────────────────┘ 
   Stream combined · Search none                                                 
-  Loading… Stale retained logs · F5/Ctrl+R refresh                              
+  Loading… 30 logs · complete observation                                       
     TIME (UTC)   STREAM   TEXT                                                  
   > 13:04:05.123 stdout   observed log row 0                                    
     13:04:05.123 stdout   observed log row 1                                    
@@ -519,7 +519,7 @@ Loading... · Runtime · Core-owned availability · available
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === security ===
-   SL  Service Lasso scratch · ● READING · actor:? · inbox:?                    
+   SL  Service Lasso scratch · ● READING · actor:local-token · inbox:?          
   L1 · Admin > Security                                                         
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry        
@@ -527,7 +527,7 @@ Loading... · Runtime · Core-owned availability · available
 ╭ Security ────────────────────────────────────────────────────────────────────╮
 │  Security                                                                    │
 │  Loading...                                                                  │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
 │    SUBJECT                    POLICY / GRANT / DESCRIPTION                   │
 │  > Runtime policy             Remote authentication required: yes            │
 │    Runtime policy             Trust proxy headers: no                        │
@@ -631,7 +631,7 @@ Loading... · Runtime · Core-owned availability · available
 ╭ Routes ──────────────────────────────────────────────────────────────────────╮
 │  Routes                                                                      │
 │  Loading...                                                                  │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
 │  > demo-api: HTTP () ·  port=unknown                                         │
 │      Protocol: http · endpoint · local                                       │
 │      Route: available ·  · runtime stopped                                   │
@@ -707,7 +707,7 @@ Loading... · Runtime · Core-owned availability · available
 ╭ Catalog ─────────────────────────────────────────────────────────────────────╮
 │  Catalog                                                                     │
 │  Loading...                                                                  │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
 │  > demo-package: Demo package [tools] · not installed                        │
 │                                                                              │
 │                                                                              │
@@ -759,7 +759,7 @@ Loading... · Runtime · Core-owned availability · available
 ╭ Instances ───────────────────────────────────────────────────────────────────╮
 │  Instances                                                                   │
 │  Loading...                                                                  │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
 │  > Scratch runtime [running] · sl_0123456789abcdef · not selectable: no unamb│
 │                                                                              │
 │                                                                              │

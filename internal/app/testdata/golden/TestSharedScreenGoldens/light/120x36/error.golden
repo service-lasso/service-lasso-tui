@@ -493,12 +493,12 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === inbox ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:1                                           
   L1 · Activity > Inbox  all                                                                                            
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] [Inbox]  Queue  Audit  
 ╭ Inbox ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Inbox                                                                                                               │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │    TIME                 SOURCE             MESSAGE                                           STATE                   │
 │  > 2026-12-15T10:00:00Z runtime/demo-api   Runtime observation available                     unread/visible          │
@@ -536,7 +536,7 @@
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  [Queue]  Audit  
 ╭ Queue ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Queue                                                                                                               │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  > demo-api failed_check pending Review failed check                                                                 │
 │                                                                                                                      │
@@ -574,7 +574,7 @@
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  Queue  [Audit]  
 ╭ Audit ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Audit                                                                                                               │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  > 2026-12-15T10:00:00Z local-token read success [verified] Observed read                                            │
 │                                                                                                                      │
@@ -759,13 +759,13 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === security ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:local-token · inbox:?                                 
   L1 · Admin > Security                                                                                                 
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
 ╭ Security ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Security                                                                                                            │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │    SUBJECT                              POLICY / GRANT / DESCRIPTION                                                 │
 │  > Runtime policy                       Remote authentication required: yes                                          │
@@ -917,7 +917,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register                      
 ╭ Routes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Routes                                                                                                              │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  > demo-api: HTTP () ·  port=unknown                                                                                 │
 │      Protocol: http · endpoint · local                                                                               │
@@ -1030,7 +1030,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   1 Stack  2 Fleet  3 Activity  [4 Catalog]  5 Admin  6 Instances                                                       
 ╭ Catalog ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Catalog                                                                                                             │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  > demo-package: Demo package [tools] · not installed                                                                │
 │                                                                                                                      │
@@ -1106,7 +1106,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   1 Stack  2 Fleet  3 Activity  4 Catalog  5 Admin  [6 Instances]                                                       
 ╭ Instances ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Instances                                                                                                           │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  > Scratch runtime [running] · sl_0123456789abcdef · not selectable: no unambiguous loopback endpoint                │
 │                                                                                                                      │

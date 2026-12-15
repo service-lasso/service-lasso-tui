@@ -1,6 +1,7 @@
 package app
 
 import (
+	"sort"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
@@ -8,9 +9,10 @@ import (
 )
 
 type operatorShellLine struct {
-	text   string
-	footer bool
-	chrome string
+	text        string
+	footer      bool
+	chrome      string
+	sourceIndex int
 }
 
 // Run the established viewport algorithm on stable line identities so literal
@@ -18,7 +20,7 @@ type operatorShellLine struct {
 func operatorShellViewport(lines []string, height, focus int, pinned []int, footerStart, tabLine int, serviceChromeEnd ...int) []operatorShellLine {
 	tagged := make([]operatorShellLine, len(lines))
 	for i, line := range lines {
-		tagged[i] = operatorShellLine{text: line, footer: i >= footerStart}
+		tagged[i] = operatorShellLine{text: line, footer: i >= footerStart, sourceIndex: i}
 		switch i {
 		case 0:
 			tagged[i].chrome = "header"
@@ -72,6 +74,8 @@ func (m operatorModel) operatorShell(lines []operatorShellLine) string {
 			body = append(body, line)
 		}
 	}
+	// Selection priority must not reorder context rows below global recovery.
+	sort.SliceStable(footers, func(i, j int) bool { return footers[i].sourceIndex < footers[j].sourceIndex })
 	// Fill the canvas even for a single-row read. Footer movement is presentation
 	// only; omitted recovery lines in tiny safety-priority viewports stay omitted.
 	target := m.height

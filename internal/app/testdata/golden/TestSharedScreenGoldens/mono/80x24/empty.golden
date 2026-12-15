@@ -337,13 +337,13 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === inbox ===
-   SL  Service Lasso scratch · ● API CONNECTED · actor:? · inbox:?              
+   SL  Service Lasso scratch · ● API CONNECTED · actor:? · inbox:0              
   L1 · Activity > Inbox  all                                                    
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances               
   [ / ] sub-tabs: [Inbox]  Queue  Audit                                         
 ╭ Inbox ───────────────────────────────────────────────────────────────────────╮
 │  Inbox                                                                       │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z              │
 │  No rows to display.                                                         │
 │                                                                              │
 │                                                                              │
@@ -369,7 +369,7 @@
   [ / ] sub-tabs: Inbox  [Queue]  Audit                                         
 ╭ Queue ───────────────────────────────────────────────────────────────────────╮
 │  Queue                                                                       │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z              │
 │  No rows to display.                                                         │
 │                                                                              │
 │                                                                              │
@@ -395,7 +395,7 @@
   [ / ] sub-tabs: Inbox  Queue  [Audit]                                         
 ╭ Audit ───────────────────────────────────────────────────────────────────────╮
 │  Audit                                                                       │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z              │
 │  No rows to display.                                                         │
 │                                                                              │
 │                                                                              │
@@ -426,7 +426,7 @@
  │ unknown                                                                    │ 
  └────────────────────────────────────────────────────────────────────────────┘ 
   Stream combined · Search none                                                 
-  Stale retained logs · F5/Ctrl+R refresh                                       
+  0 logs · complete observation                                                 
     TIME (UTC)   STREAM   TEXT                                                  
   No logs in this observation.                                                  
                                                                                 
@@ -526,7 +526,7 @@ Runtime · No read loaded for this selection
                   Secrets broker  Register                                      
 ╭ Security ────────────────────────────────────────────────────────────────────╮
 │  Security                                                                    │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z              │
 │  No rows to display.                                                         │
 │                                                                              │
 │                                                                              │
@@ -630,7 +630,7 @@ Runtime · No read loaded for this selection
                   Secrets broker  Register                                      
 ╭ Routes ──────────────────────────────────────────────────────────────────────╮
 │  Routes                                                                      │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z              │
 │  No rows to display.                                                         │
 │                                                                              │
 │                                                                              │
@@ -706,7 +706,7 @@ Runtime · No read loaded for this selection
   1 Stack  2 Fleet  3 Activity  [4 Catalog]  5 Admin  6 Instances               
 ╭ Catalog ─────────────────────────────────────────────────────────────────────╮
 │  Catalog                                                                     │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z              │
 │  No rows to display.                                                         │
 │                                                                              │
 │                                                                              │
@@ -758,7 +758,7 @@ Runtime · No read loaded for this selection
   1 Stack  2 Fleet  3 Activity  4 Catalog  5 Admin  [6 Instances]               
 ╭ Instances ───────────────────────────────────────────────────────────────────╮
 │  Instances                                                                   │
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z              │
 │  No rows to display.                                                         │
 │                                                                              │
 │                                                                              │

@@ -73,7 +73,9 @@ Parent tracker: #159.
   scoped fuzzy filters and dependency navigation. Shared presentation composes
   actual #270/#272 integration; real scratch Core/Web proof retained separately.
 
-- #276 (parent #263 Phase 3e) — active: SPEC-276 ONB-1..2, PREF-1,
+- #273 Service parity — SPEC-273 §§Access and Secrets, Variables and Overview; active.
+
+- #276 (parent #263 Phase 3e) — complete (PR #293, develop `919f4ef`): SPEC-276 ONB-1..2, PREF-1,
   HELP-1 and PROOF-276. Browser-owned setup, presentation settings and Help.
 
 - #274 (parent #263 Phase 3a) — complete (PR #294, develop `bfaf373`): SPEC-274 SIGNAL-1..2, ROW-1,

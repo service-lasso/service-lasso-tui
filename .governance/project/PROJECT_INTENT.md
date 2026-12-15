@@ -62,4 +62,10 @@ TUI #274 adds scoped Stack fleet signals, update metadata, favorites and live
 visible Inbox observation under SPEC-274, explicitly withholding unreported
 listening sockets, provider health, recovery state and endpoint URLs.
 
+TUI #273 adds service-scoped Access and secret-reference metadata, with shared
+Variables presentation and refused copy when Core reports no public value
+(SPEC-273). Runtime effective permissions remain distinct from service grants;
+missing process/mapping/global-variable projections and real upstream inventory
+failures stay explicit and tracked. Admin Variables placement belongs to #277.
+
 TUI #296 restores the recent Stack Logs dock latest-line witness and wide capacity under SPEC-270 DOCK-296.

@@ -512,7 +512,7 @@ def main():
         section_keys = {'variables': b'v', 'endpoints': b'e', 'lifecycle': b'a',
                         'metadata': b'm', 'config': b'c', 'setup': b's',
                         'updates': b'u',
-                        'health_history': b'h', 'history': b'i'}
+                        'health_history': b'h', 'history': b'i', 'service_access': b'p', 'service_secrets': b'k'}
         if name in section_keys:
             # Cross-domain return is explicit; the actual section is selected
             # through the new level-scoped L2 key after its read has settled.
@@ -631,7 +631,8 @@ def main():
 
         journeys = [
             ('graph', '/graph', 'Dependency order (derived from admitted edges)'),
-            ('variables', 'variables', 'PARITY_API_TOKEN [manifest] masked'),
+            ('variables', 'variables', 'PARITY_API_TOKEN [manifest] observation=masked'),
+            ('service_access', '/security', 'Effective permissions (runtime scope)'),
             ('endpoints', 'endpoints', 'Parity Web http port=43219'),
             ('health_history', 'health-history', 'healthy Health healthy'),
             ('inbox', '/inbox', 'Parity Inbox row'),
@@ -652,6 +653,19 @@ def main():
                 checks.append({'journey': name, 'realRowRendered': True, 'coreEdgeAdmitted': True, 'treeDirectionRendered': True})
             else:
                 checks.append({'journey': 'health' if name == 'health_history' else name, 'realRowRendered': True})
+
+        stage = 'variable copy refusal'
+        journey('variables', 'variables', 'PARITY_API_TOKEN [manifest] observation=masked')
+        key(b'\x1b[H')
+        key(b'y')
+        redraw_with('Copy refused:')
+        checks.append({'journey': 'variables-copy', 'refusedWithoutPublicValue': True})
+
+        stage = 'service Secrets honest unavailable source'
+        # Stock fixture has no running Broker; do not count absence as inventory.
+        navigate('service_secrets', '> L2 · Stack > ' + selected_service + ' > Secrets')
+        wait(lambda: 'Core Secrets Broker source unavailable' in text())
+        checks.append({'journey': 'service-secrets', 'stockSourceUnavailable': True})
 
         stage = 'projection history page'
         journey('history', 'history', 'L2 · Stack > ' + selected_service + ' > History')

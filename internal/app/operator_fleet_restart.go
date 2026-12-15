@@ -103,7 +103,21 @@ func (m *operatorModel) recordFleetRestartReadback(operation api.OperatorOperati
 	}
 	m.fleetRestart = &next
 }
+func (m operatorModel) fleetRestartStartDispatched() bool {
+	sequence := m.fleetRestart
+	if sequence == nil {
+		return false
+	}
+	if sequence.StartID != "" {
+		return true
+	}
+	ticket := m.draft.MutationTicket
+	return sequence.AwaitingStart && m.draft.Sent && m.draft.Scope == api.OperatorRuntimeScope && m.draft.Action == api.OperatorStartAll && m.draft.Context == sequence.Binding && ticket != nil && ticket.Connection == sequence.Epoch && ticket.Binding == sequence.Binding
+}
 func (m *operatorModel) declineFleetRestart() {
+	if m.fleetRestartStartDispatched() {
+		return
+	}
 	if m.fleetRestart != nil && (m.fleetRestart.AwaitingStart || m.fleetRestart.StopSucceeded) {
 		m.warning = "Restart all partially complete · Stop all succeeded. Sequence cancelled."
 	}

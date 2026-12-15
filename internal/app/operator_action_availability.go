@@ -35,15 +35,17 @@ func (m operatorModel) focusedActionService() (string, string) {
 	return "", ""
 }
 func (m *operatorModel) prefetchServiceActions() tea.Cmd {
-	if m.observationOverlay() || m.loading || m.navigationTaskOpen {
+	if m.discovery == nil || m.observationOverlay() || m.loading || m.navigationTaskOpen {
 		return nil
 	}
 	service, generation := m.focusedActionService()
 	admitted := false
-	for _, action := range []string{"service_start", "service_stop", "service_restart", "service_reload", "service_remove_retain_data"} {
-		if ready, _ := operatorCapabilityAdmission(m.discovery, action); ready {
-			admitted = true
-			break
+	for _, capability := range m.discovery.Capabilities {
+		for _, action := range []string{"service_start", "service_stop", "service_restart", "service_reload", "service_remove_retain_data"} {
+			if capability.ID == action {
+				admitted = true
+				break
+			}
 		}
 	}
 	if !admitted {

@@ -134,6 +134,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case operatorLoaded:
 		receivedErr = msg.Err
 		switch data := msg.Data.(type) {
+		case operatorActionsRead:
+			receivedErr = errors.Join(receivedErr, data.DeclaredError)
 		case operatorMetadataRead:
 			receivedErr = errors.Join(receivedErr, data.Observation.Err)
 		case operatorOverviewRead:

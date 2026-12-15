@@ -565,6 +565,8 @@ func (m operatorModel) observationDisplayBlocked() bool {
 func operatorObservationReceivedError(msg operatorObserved) error {
 	result := msg.Loaded.Err
 	switch read := msg.Loaded.Data.(type) {
+	case operatorActionsRead:
+		result = errors.Join(result, read.DeclaredError)
 	case operatorOverviewRead:
 		for _, observation := range read.Metadata {
 			result = errors.Join(result, observation.Err)

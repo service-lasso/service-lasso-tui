@@ -31,7 +31,10 @@ func activityActionForKey(journey, key string) string {
 }
 
 func (m *operatorModel) openServiceShortcut(action string) tea.Cmd {
-	m.fleetRestart = nil
+	if m.fleetRestartStartDispatched() {
+		return nil
+	}
+	m.declineFleetRestart()
 	journey := "lifecycle"
 	if action == "service_remove_retain_data" {
 		journey = "removal"

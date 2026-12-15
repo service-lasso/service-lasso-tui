@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -141,7 +142,7 @@ func TestAction269KeysNoticePersistsOnlyPresentation(t *testing.T) {
 		t.Fatal("notice did not preserve metadata")
 	}
 	info, _ := os.Stat(path)
-	if info.Mode().Perm()&0077 != 0 {
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0 {
 		t.Fatal("presentation metadata is not private")
 	}
 }
@@ -202,7 +203,11 @@ func TestAction269FleetRestartLoadsFreshStartAfterDurableStop(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(t.TempDir(), "operation.json")
+	directory, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(directory, "operation.json")
 	if err = os.WriteFile(path, raw, 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +216,7 @@ func TestAction269FleetRestartLoadsFreshStartAfterDurableStop(t *testing.T) {
 	sequence := m.fleetRestart
 	command := m.advanceFleetRestart()
 	if command == nil || m.operation != nil || m.fleetRestart == nil || !m.fleetRestart.AwaitingStart || sequence.AwaitingStart || m.draft.Sent {
-		t.Fatal("Stop readback did not produce a fresh independently guarded Start stage")
+		t.Fatalf("Stop readback did not produce a fresh independently guarded Start stage: %s", m.custodyWarning)
 	}
 	nextFleet := fleetAppFixture(true, false)
 	nextFleet.RuntimeRevision = "fresh-start-revision"
@@ -257,5 +262,85 @@ func TestAction269ShortcutBreadcrumbUsesActionsSection(t *testing.T) {
 		if !strings.Contains(m.navigationBreadcrumb(), " > Actions > Start service") || strings.Contains(m.navigationBreadcrumb(), "Lifecycle") {
 			t.Fatal(m.navigationBreadcrumb())
 		}
+	}
+}
+
+func TestAction269FleetRestartEscapeAfterStartKeepsDurableOwner(t *testing.T) {
+	m := stackFixture()
+	m.ctx = context.Background()
+	m.journey, m.service = "fleet", ""
+	m.navigationTaskOpen = true
+	m.acceptPageSelection(m.ticket())
+	operation, _, _ := terminalRefreshFixture(t)
+	operation.Scope = api.OperatorRuntimeScope
+	operation.ServiceID = ""
+	operation.ActionID = api.OperatorStartAll
+	running := operation
+	running.Status = "running"
+	running.Phase = "executing"
+	running.Outcome = nil
+	m.operation = &api.OperatorReadback{Operation: running}
+	m.saved = []byte("original record")
+	m.draft = operatorDraft{Sent: true, Scope: api.OperatorRuntimeScope, Action: api.OperatorStartAll}
+	m.fleetRestart = &operatorFleetRestart{Epoch: m.epoch, Binding: m.binding, StopID: "stop", StartID: operation.OperationID, Readback: true, AwaitingStart: true, StopSucceeded: true}
+	next, command := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m = next.(operatorModel)
+	if command != nil || m.fleetRestart == nil || m.operation.Operation.Status != "running" || strings.Contains(m.warning, "cancelled") || string(m.saved) != "original record" {
+		t.Fatal("Escape retired dispatched Start or falsely reported cancellation")
+	}
+	m.pollInFlight = true
+	m.pollRequest = 1
+	next, _ = m.Update(operatorPoll{Epoch: m.epoch, Sequence: 1, ID: operation.OperationID, Binding: m.binding, Readback: api.OperatorReadback{Operation: operation}})
+	m = next.(operatorModel)
+	if m.fleetRestart != nil || !strings.Contains(m.warning, "Stop all and Start all succeeded") || m.operation.Operation.Status != "succeeded" || string(m.saved) != "original record" {
+		t.Fatal("hidden dispatched Start did not settle its original durable result")
+	}
+}
+
+func TestAction269FleetRestartEscapeBeforeStartIDRetainsDispatch(t *testing.T) {
+	m := stackFixture()
+	m.ctx = context.Background()
+	m.journey, m.service = "fleet", ""
+	m.navigationTaskOpen = true
+	m.acceptPageSelection(m.ticket())
+	m.fleetRestart = &operatorFleetRestart{Epoch: m.epoch, Binding: m.binding, StopID: "stop", Readback: true, AwaitingStart: true, StopSucceeded: true}
+	ticket := m.ticket()
+	m.draft = operatorDraft{Sent: true, Scope: api.OperatorRuntimeScope, Action: api.OperatorStartAll, Context: m.binding, MutationTicket: &ticket}
+	next, command := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m = next.(operatorModel)
+	if command != nil || m.fleetRestart == nil || m.fleetRestart.StartID != "" || !m.draft.Sent || m.draft.MutationTicket == nil || strings.Contains(m.warning, "cancelled") {
+		t.Fatal("Escape erased pending second-stage execute custody")
+	}
+	if m.openFleetShortcut(api.OperatorStartAll) != nil || m.fleetRestart == nil {
+		t.Fatal("new shortcut replaced pending Start dispatch")
+	}
+}
+
+func TestAction269StackCancellationDescendsThroughSelectedItem(t *testing.T) {
+	m := stackFixture()
+	m.ctx = context.Background()
+	m.service = ""
+	m.row = 1
+	m.acceptPageSelection(m.ticket())
+	operation, _, _ := terminalRefreshFixture(t)
+	operation.Status = "running"
+	operation.Phase = "executing"
+	operation.Outcome = nil
+	operation.CancellationSupported = true
+	m.operation = &api.OperatorReadback{Operation: operation}
+	m, _ = shortcutKey(m, "C")
+	if m.navigationLevel() != 2 || m.cancelShortcutID != operation.OperationID || m.cancelReviewID != "" || m.navigationParent == nil || m.navigationParent.Row != 1 {
+		t.Fatal("Stack cancellation skipped adjacent selected item")
+	}
+	m.loading = false
+	m.acceptPageSelection(m.ticket())
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+	if m.navigationLevel() != 3 || m.cancelReviewID != operation.OperationID || m.cancelAttempted {
+		t.Fatal("Enter did not select exact guarded cancellation review")
+	}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
+	if m.navigationLevel() != 1 || m.row != 1 || m.cancelAttempted || m.operation.Operation.OperationID != operation.OperationID {
+		t.Fatal("declined cancel lost original operation or Stack row")
 	}
 }

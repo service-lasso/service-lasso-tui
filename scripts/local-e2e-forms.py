@@ -329,7 +329,14 @@ def main():
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')
-        wait(lambda: action + ' succeeded/' in ANSI.sub('', decoded[offset:]), 45)
+        result_deadline = time.monotonic() + 45
+        while True:
+            try:
+                redraw_with(action + ' succeeded/', seconds=1)
+                break
+            except RuntimeError:
+                if time.monotonic() >= result_deadline:
+                    raise
         if execute_count() != executions_before + 1:
             raise RuntimeError(action + ' was not submitted exactly once')
         checks.append({'journey': 'lifecycle', 'action': action, 'confirmedOperationReadback': True})

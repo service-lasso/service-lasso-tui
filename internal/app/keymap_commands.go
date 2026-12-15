@@ -236,7 +236,10 @@ func (m *operatorModel) closeRetainedTask() tea.Cmd {
 	return nil
 }
 func (m *operatorModel) openFleetShortcut(action string) tea.Cmd {
-	m.fleetRestart = nil
+	if m.fleetRestartStartDispatched() {
+		return nil
+	}
+	m.declineFleetRestart()
 	if action == "restart_all" {
 		m.fleetRestart = &operatorFleetRestart{Epoch: m.epoch, Binding: m.binding}
 		action = api.OperatorStopAll

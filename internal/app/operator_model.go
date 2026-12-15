@@ -579,9 +579,7 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		if value.DeclaredError != nil {
 			m.actionsReadWarning = api.SafeError(value.DeclaredError)
 		}
-		if value.DeclaredError != nil {
-			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: value.DeclaredError})
-		}
+
 		return nil
 	case operatorMetadataRead:
 		if value.Observation.Err != nil {

@@ -93,7 +93,7 @@ func (m *operatorModel) acceptFollowTickAt(msg operatorFollowTick, now time.Time
 		return *m, nil
 	}
 	p := m.observations[m.observationScope()]
-	if m.loading || m.observationOverlay() || m.navigationTask() || m.navigationTaskOpen || p.Failures > 0 && now.Before(p.Due) {
+	if m.loading || m.logFollowHidden() || p.Failures > 0 && now.Before(p.Due) {
 		return *m, m.nextLogFollowTickAt(now)
 	}
 	next := m.nextLogFollowTickAt(now)
@@ -130,5 +130,5 @@ func (m *operatorModel) restartLogsFromNewest(cursor *string) tea.Cmd {
 }
 
 func (m operatorModel) hiddenFollowResult(ticket operatorTicket) bool {
-	return m.followReadTicket != nil && *m.followReadTicket == ticket && (m.observationOverlay() || m.navigationTask() || m.navigationTaskOpen)
+	return m.followReadTicket != nil && *m.followReadTicket == ticket && (m.logFollowHidden())
 }

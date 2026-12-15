@@ -379,7 +379,7 @@ Runtime · Core-owned availability · available
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === logs ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
+   SL  Service Lasso  operator/v2 scratch · ● live 1s · actor:? · inbox:?                                               
   L2 · Stack > echo-service > Logs                                                                                      
   o Overview  a Actions  [l Logs]  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  

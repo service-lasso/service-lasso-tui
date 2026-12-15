@@ -124,3 +124,36 @@ func TestLogViewerRetainsOperationAndL3EmptyHint(t *testing.T) {
 		t.Fatal("unhandled action advertised", view)
 	}
 }
+
+func TestLogViewerHistoricalPagesStayVisibleOutsideTail(t *testing.T) {
+	m := logsViewTestModel()
+	m.logViewer.Tail = operatorLogBuffer{Scope: m.pageSelection(), Rows: logBufferRows(100, 150)}
+	m.logs.seenCursors = map[string]bool{"older-page": true}
+	m.logs.Rows = logBufferRows(0, 100)
+	m.row = 40
+	if rows := m.logViewerRows(); len(rows) != 100 || rows[0].RowID != "0" || rows[m.row].RowID != "40" {
+		t.Fatal("tail hid admitted historical rows")
+	}
+	if len(m.logViewer.Tail.Rows) != 50 || m.logViewer.Tail.Rows[0].RowID != "100" {
+		t.Fatal("history changed tail")
+	}
+}
+
+func TestLogViewerHistoricalReceiptDoesNotRestartFollowOrHidePage(t *testing.T) {
+	m := logsViewTestModel()
+	m.logViewer.Tail = operatorLogBuffer{Scope: m.pageSelection(), Rows: logBufferRows(100, 150)}
+	cursor := "older"
+	m.logs.Next = &cursor
+	m.logs.Complete = false
+	page := api.OperatorPage[api.OperatorLogRow]{SnapshotID: m.logs.Snapshot, SourceRevision: m.logs.Revision, ExpiresAt: m.logs.Expiry, Rows: []api.OperatorLogRow{{RowID: "historical", Text: "historical admitted line"}}}
+	updated, _ := m.Update(operatorLoaded{Ticket: m.ticket(), Cursor: &cursor, Data: page})
+	m = updated.(operatorModel)
+	rows := m.logViewerRows()
+	if len(rows) != 31 || rows[len(rows)-1].RowID != "historical" || m.followLogs || m.logViewer.Tail.Rows[0].RowID != "100" {
+		t.Fatal("history receipt changed tail or became hidden")
+	}
+	m.row = len(rows) - 1
+	if !strings.Contains(m.operatorLogViewerView(), "historical admitted line") {
+		t.Fatal("new admitted page absent from normal view")
+	}
+}

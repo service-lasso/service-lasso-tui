@@ -25,6 +25,9 @@ func (m operatorModel) logViewerRows() []api.OperatorLogRow {
 	if !m.pageSelectionCurrent() || m.observationDisplayBlocked() {
 		return nil
 	}
+	if len(m.logs.seenCursors) > 0 {
+		return m.logs.Rows
+	}
 	if m.logViewer.Tail.Scope == m.pageSelection() && len(m.logViewer.Tail.Rows) > 0 {
 		return m.logViewer.Tail.Rows
 	}
@@ -63,9 +66,7 @@ func (m *operatorModel) logViewerKey(msg tea.KeyMsg) tea.Cmd {
 	if editor := v.Search; editor != nil {
 		switch msg.String() {
 		case "esc":
-			v.Search = nil
-			v.Active = false
-			m.row, m.scroll = v.OriginRow, v.OriginScroll
+			m.leaveLogViewer()
 		case "enter":
 			v.Query = editor.Text
 			v.Search = nil
@@ -96,8 +97,7 @@ func (m *operatorModel) logViewerKey(msg tea.KeyMsg) tea.Cmd {
 	}
 	switch msg.String() {
 	case "esc":
-		v.Active = false
-		m.row, m.scroll = v.OriginRow, v.OriginScroll
+		m.leaveLogViewer()
 	case "f":
 		return m.toggleLogFollow()
 	case "/":
@@ -271,4 +271,24 @@ func (m operatorModel) useFocusedLogView() bool {
 type operatorLogCopyResult struct {
 	Ticket operatorTicket
 	Err    error
+}
+
+func (m *operatorModel) leaveLogViewer() {
+	m.logViewer.Active = false
+	m.logViewer.Search = nil
+	m.row, m.scroll = m.logViewer.OriginRow, m.logViewer.OriginScroll
+	m.navigationTaskOpen = false
+	m.navigationTaskOrigin = nil
+}
+func (m operatorModel) logFollowHidden() bool {
+	if m.logViewer.Search != nil || m.observationOverlay() {
+		return true
+	}
+	if !m.logViewer.Active {
+		return m.navigationTask() || m.navigationTaskOpen
+	}
+	visible := m
+	visible.logViewer.Active = false
+	visible.navigationTaskOpen = false
+	return visible.navigationTask()
 }

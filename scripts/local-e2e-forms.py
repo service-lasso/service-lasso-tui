@@ -67,21 +67,25 @@ def current_stack_frame(frame, service=None, columns=None):
         return False
     if service is None:
         return True
-    selected = re.search(r'(?m)^[ \t]*(?:▌|\|)?>[ \t]+(\S+)[ \t]{2,}', frame)
-    if selected is None:
-        return False
-    visible = selected.group(1)
-    if visible == service:
-        return True
-    if not service.startswith(visible):
-        return False
-    # Standard Stack truncates long table IDs. Its inspector is the same
-    # selected-row projection; only its exact ID field may disambiguate.
     lines = frame.splitlines()
     columns = columns or max(map(len, lines), default=0)
     inspector_column = 1 if columns < 100 else 4 + (columns - 6) * 58 // 100
-    identity = re.compile(r'ID:[ \t]+' + re.escape(service) + r'[ \t]*$')
-    return any(identity.fullmatch(line[inspector_column:]) for line in lines)
+    identity = re.compile(r'[ ]?ID:[ \t]+' + re.escape(service) + r'(?:[ \t]{2,}|$)')
+    if not any(identity.match(line[inspector_column:]) for line in lines):
+        return False
+    # A composed stream may retain another old row mark. The exact current
+    # inspector identity must agree with an anchored matching target token.
+    selected = re.finditer(r'(?m)^[ \t]*(?:▌|\|)?>[ \t]+(\S+)[ \t]{2,}', frame)
+    for row in selected:
+        visible = row.group(1)
+        if visible == service:
+            return True
+        for marker in ['…', '...']:
+            if visible.endswith(marker):
+                prefix = visible[:-len(marker)]
+                if prefix and service.startswith(prefix):
+                    return True
+    return False
 
 
 

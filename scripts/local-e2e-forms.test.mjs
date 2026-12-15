@@ -116,39 +116,40 @@ assert 'PIL' not in sys.modules
   assert.equal(result.status, 0, result.stderr);
 });
 
+
 test('Stack selection waits for composed admitted table and exact target row', () => {
   const forms = fileURLToPath(new URL('./local-e2e-forms.py', import.meta.url));
-  const program = `import importlib.util,pathlib,sys
+  const program = String.raw`import importlib.util,pathlib,sys
 p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
 spec=importlib.util.spec_from_file_location('ordinary_forms',p);f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
 c=f.TerminalFrameCache(p.with_name('render-terminal-video.py'))
-stream='\\x1b[2J\\x1b[HL1 · Stack\\r\\nLoading… Pending: no snapshot\\r\\n▌> operator-empty  Unknown'
+stream='\x1b[2J\x1b[HL1 · Stack\r\nLoading… Pending: no snapshot\r\n▌> operator-empty  Unknown'
 assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
-stream+='\\x1b[2;1Hcomplete observation\\x1b[K\\x1b[3;1H▌> operator-other  Unknown\\x1b[K'
+stream+='\x1b[2;1Hcomplete observation\x1b[K\x1b[3;1H▌> operator-other  Unknown\x1b[K\x1b[3;59H ID: operator-other  Pending'
 frame=c.read(stream,(100,8));assert f.current_stack_frame(frame) and not f.current_stack_frame(frame,'operator-empty')
-stream+='\\x1b[3;1H▌> operator-empty-extra  Unknown\\x1b[K'
+stream+='\x1b[3;1H▌> operator-empty-extra  Unknown\x1b[K\x1b[3;59H ID: operator-empty-extra  Pending'
 assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
-stream+='\\x1b[3;1H▌> operator-empty  Unknown\\x1b[K'
+stream+='\x1b[3;1H▌> operator-empty  Unknown\x1b[K\x1b[3;59H ID: operator-empty  Pending'
 assert f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
 ready=c.read(stream,(100,8))
 for status in ['incomplete observation; n next','stale; retained rows need refresh','Loading… complete observation','Read failed · complete observation']:
  assert not f.current_stack_frame(ready.replace('complete observation',status),'operator-empty')
-stream+='\\x1b[2;1Hstale; retained rows need refresh\\x1b[K'
-assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
-assert not f.current_stack_frame('Command palette\\nL1 · Stack\\ncomplete observation\\n> operator-empty  Unknown','operator-empty')
-stream='\\x1b[2J\\x1b[HL1 · Stack\\r\\nupdated 0s ago · complete observation\\r\\n▌> operator-remova  Unknown'
+assert not f.current_stack_frame('Command palette\nL1 · Stack\ncomplete observation\n> operator-empty  Unknown','operator-empty')
+stream='\x1b[2J\x1b[HL1 · Stack\r\nupdated 0s ago · complete observation\r\n▌> operator-remov…  Unknown'
 assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
-stream+='\\x1b[3;59HID: operator-removal-extra\\x1b[K'
+stream+='\x1b[3;59H ID: operator-removal-extra\x1b[K'
 assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
-stream+='\\x1b[3;59HID: operator-removal\\x1b[K'
+stream+='\x1b[3;59H ID: operator-removal  Unavailable\x1b[K'
 assert f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
 assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal-extra',100)
-stream+='\\x1b[3;59HID: operator-elsewhere\\x1b[K'
+stream+='\x1b[3;59H ID: operator-elsewhere\x1b[K'
 assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
-# An ID-like description outside the inspector field is not its identity.
-stream+='\\x1b[4;65HID: operator-removal\\x1b[K'
+stream+='\x1b[4;65HID: operator-removal\x1b[K'
 assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
-
+# A retained old row mark must not hide the matching current target token.
+stream='\x1b[2J\x1b[HL1 · Stack\r\nupdated 0s ago · complete observation\r\n▌> operator-old  Unknown\r\n▌> operator-remov…  Unknown\x1b[3;59H ID: operator-removal  Pending'
+assert f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-old',100)
 assert 'PIL' not in sys.modules
 `;
   const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');

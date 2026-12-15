@@ -183,3 +183,36 @@ func TestStackLatencyMiniHandlesFullAdmittedIntegerRange(t *testing.T) {
 		t.Fatal("denied check samples were rendered")
 	}
 }
+
+func TestWorkspaceCommonHeaderRetainsOnlyMatchingFreshRuntimeFacts(t *testing.T) {
+	m := serviceDetailsModel(120, 36)
+	m.binding = selectedOperatorTestContext("a")
+	now := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
+	m.observationClock = func() time.Time { return now }
+	uptime, restarts := int64(9000), int64(2)
+	m.workspace = operatorWorkspace{Ticket: m.ticket(), Service: m.service, Receipt: now, Runtime: &api.OperatorStackServiceRuntime{UptimeMS: &uptime, RestartCount: &restarts}}
+	for _, journey := range []string{"detail", "logs", "config", "setup", "lifecycle", "updates", "recovery"} {
+		m.journey = journey
+		header := strings.Join(m.workspaceServiceHeader(m.detail.Summary, 116), "\n")
+		if !strings.Contains(header, "uptime 9s · restarts 2") {
+			t.Fatalf("common header lost reported facts on %s", journey)
+		}
+	}
+	for _, change := range []string{"actor", "connection", "generation", "age"} {
+		candidate := m
+		summary := m.detail.Summary
+		switch change {
+		case "actor":
+			candidate.binding = selectedOperatorTestContext("b")
+		case "connection":
+			candidate.epoch++
+		case "generation":
+			summary.Generation = "replacement"
+		case "age":
+			candidate.observationClock = func() time.Time { return now.Add(16 * time.Second) }
+		}
+		if strings.Contains(strings.Join(candidate.workspaceServiceHeader(summary, 116), "\n"), "uptime 9s") {
+			t.Fatalf("header borrowed %s facts", change)
+		}
+	}
+}

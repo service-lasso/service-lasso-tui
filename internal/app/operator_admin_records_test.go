@@ -224,6 +224,7 @@ func TestActivity277AuditRetainedAndPartialStayExplicitInCompactMono(t *testing.
 	}
 	m.audit.Expiry = "2100-01-01T00:00:00.000Z"
 	m.audit.Complete = false
+	m.observations = map[observationScope]observationPoll{m.observationScope(): {Observed: now, Displayed: now}}
 	if !strings.Contains(m.View(), "Audit: partial verified rows") {
 		t.Fatal("partial far-row Audit lost textual window context")
 	}

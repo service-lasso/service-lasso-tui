@@ -344,7 +344,7 @@ class TimestampInputTests(unittest.TestCase):
         value = '2026-12-13T16:00:00.000Z'
         namespace['type_defer_timestamp'](value, keys.append, lambda *markers: frames.append(markers))
         self.assertEqual(keys, [b'2026-12-13T16', b'\x16', b':', b'00', b'\x16', b':', b'00.000Z'])
-        self.assertEqual(frames, [('Draft: queue_defer', value + '▏')])
+        self.assertEqual(frames, [('queue defer', value + '▏')])
 
 
 class QueueConfirmationInputTests(unittest.TestCase):

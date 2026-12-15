@@ -72,6 +72,42 @@ def service_screen_markers(service, section):
     return (service_title_marker(service), service_section_marker(section))
 
 
+DRAFT_STATUS = re.compile(
+    r'\b(?:Editing(?=\s|$)|Review configuration changes|Review removal|Run declared action|'
+    r'Run setup step|Edit metadata|(?:Start|Stop|Restart|Reload) service|Install|Configure|'
+    r'Check updates|Download update|update install|inbox mark read|inbox set visibility|'
+    r'queue defer|queue acknowledge|queue plan execute|runtime start all|runtime stop all|'
+    r'runtime reload|runtime set autostart|service recovery doctor|service registration)\b')
+
+
+def draft_status_label(action, detail=''):
+    labels = {
+        'config_patch': 'Editing configuration',
+        'setup_step_run': 'Editing setup step',
+        'service_remove_retain_data': 'Review removal',
+        'declared_action_run': 'Run declared action',
+        'service_meta_patch': 'Edit metadata',
+        'update_check': 'Check updates',
+        'update_download': 'Download update',
+        'inbox_mark_read': 'inbox mark read',
+        'inbox_set_visibility': 'inbox set visibility',
+        'queue_defer': 'queue defer',
+        'queue_acknowledge': 'queue acknowledge',
+        'queue_plan_execute': 'queue plan execute',
+        'runtime_start_all': 'runtime start all',
+        'runtime_stop_all': 'runtime stop all',
+        'runtime_reload': 'runtime reload',
+        'runtime_set_autostart': 'runtime set autostart',
+        'service_recovery_doctor': 'service recovery doctor',
+    }
+    label = labels.get(action, action.replace('_', ' '))
+    if action == 'config_patch' and detail:
+        return 'Editing ' + detail
+    if detail:
+        return label + ' ' + detail
+    return label
+
+
 def graph_dependency_rendered(frame, dependency, consumer):
     """The dependency is indented under its consumer and rendered before it."""
     found = {}
@@ -90,7 +126,7 @@ CONFIG_COLUMNS = re.compile(r'enabled\s+true\s+boolean\s+available')
 FORMS = [('config', 'config-form', CONFIG_COLUMNS),
          ('setup', 'setup-form', 'write-marker'),
          ('declared_actions', 'action-form', 'inspect-marker'),
-         ('updates', 'update-form', 'mode: disabled'),
+         ('updates', 'update-form', re.compile(r'Mode\s+disabled\b')),
          ('removal', 'removal-form', 'userdata: retain')]
 
 
@@ -254,7 +290,7 @@ def type_defer_timestamp(value, key, redraw_with):
         key(b'\x16')
         key(b':')
         key(part.encode('utf-8'))
-    redraw_with('Draft: queue_defer', value + '▏')
+    redraw_with('queue defer', value + '▏')
 
 
 def type_queue_confirmation(phrase, key, redraw_with):
@@ -435,7 +471,7 @@ def main():
 
     def frame_contains(*markers):
         frame = terminal_frame()
-        return all(marker in frame for marker in markers)
+        return all(marker.search(frame) is not None if isinstance(marker, re.Pattern) else marker in frame for marker in markers)
 
     def text():
         return ANSI.sub('', decoded).replace('\r', '')
@@ -467,7 +503,7 @@ def main():
         stage = 'lifecycle ' + action + ': return from result'
         key(b'x')
         action_label = {'service_start': 'Start', 'service_stop': 'Stop', 'service_restart': 'Restart', 'service_reload': 'Reload'}[action]
-        available_label = action_label + ' available'
+        available_label = re.compile(re.escape(action_label) + r'\s+available\b')
         l3_task = (service_title_marker(selected_service), 'L3 · ' + action_label + ' service')
         stage = 'lifecycle ' + action + ': Actions readiness'
         journey('lifecycle', 'lifecycle-availability', available_label, composed=True)
@@ -679,10 +715,10 @@ def main():
 
         journeys = [
             ('graph', '/graph', 'Dependency order (derived from admitted edges)'),
-            ('variables', 'variables', 'PARITY_API_TOKEN [manifest] observation=masked'),
-            ('service_access', '/security', 'Effective permissions (runtime scope)'),
-            ('endpoints', 'endpoints', 'Parity Web http port=43219'),
-            ('health_history', 'health-history', 'healthy Health healthy'),
+            ('variables', 'variables', re.compile(r'PARITY_API_TOKEN\s+manifest\s+·\s+masked\b')),
+            ('service_access', '/security', 'Runtime permissions'),
+            ('endpoints', 'endpoints', re.compile(r'Parity Web\s+http\s+·\s+43219\b')),
+            ('health_history', 'health-history', 'healthy · Health healthy'),
             ('inbox', '/inbox', 'Parity Inbox row'),
             ('queue', '/queue', 'Parity Queue row'),
             ('audit', '/audit', 'Parity Audit row'),
@@ -703,7 +739,7 @@ def main():
                 checks.append({'journey': 'health' if name == 'health_history' else name, 'realRowRendered': True})
 
         stage = 'variable copy refusal'
-        journey('variables', 'variables', 'PARITY_API_TOKEN [manifest] observation=masked')
+        journey('variables', 'variables', re.compile(r'PARITY_API_TOKEN\s+manifest\s+·\s+masked\b'))
         key(b'\x1b[H')
         key(b'y')
         redraw_with('Copy refused:')
@@ -723,12 +759,12 @@ def main():
         key(b'f')
         wait(lambda: reads('history', required=True) > before)
         stage = 'projection history filtered row'
-        redraw_with('setup succeeded')
+        redraw_with('setup · succeeded')
         checks.append({'journey': 'history', 'realRowRendered': True})
 
         stage = 'favorite metadata read'
         meta_path = '/services/' + selected_service + '/meta'
-        journey('metadata', 'meta', 'favorite=false')
+        journey('metadata', 'meta', re.compile(r'Favorite\s+false\b'))
         old = api(meta_path)
         resource = '/api/operator/v2' + meta_path
         before = observations_count('PATCH', resource, successful=False)
@@ -737,7 +773,7 @@ def main():
         offset = len(decoded)
         key(b'\x1b[H')
         key(b'\r')
-        wait(lambda: 'Draft: service_meta_patch' in ANSI.sub('', decoded[offset:]))
+        wait(lambda: draft_status_label('service_meta_patch') in ANSI.sub('', decoded[offset:]))
         key(b'\r')
         stage = 'favorite review'
         if api(meta_path) != old or observations_count('PATCH', resource, successful=False) != before:
@@ -750,16 +786,16 @@ def main():
                 or observations_count('PATCH', resource, successful=False) != before + 1):
             raise RuntimeError('Favorite compare-and-swap readback failed')
         stage = 'favorite saved row'
-        favorite_view = redraw_with('favorite=true')
+        favorite_view = redraw_with(re.compile(r'Favorite\s+true\b'))
         if all(marker in favorite_view for marker in (service_title_marker(selected_service), 'L3 · Edit metadata')):
             key(b'\x1b')
-            redraw_with(*service_screen_markers(selected_service, 'Metadata'), 'favorite=true')
+            redraw_with(*service_screen_markers(selected_service, 'Metadata'), re.compile(r'Favorite\s+true\b'))
         stage = 'favorite fresh GET'
         before_refresh = reads('meta', required=True)
         key(b'\x1b[15~')
         wait(lambda: reads('meta', required=True) > before_refresh)
         stage = 'favorite refreshed row'
-        redraw_with('favorite=true')
+        redraw_with(re.compile(r'Favorite\s+true\b'))
         if observations_count('PATCH', resource, successful=False) != before + 1:
             raise RuntimeError('Favorite refresh dispatched an additional write')
         if 'fixture-projection-private-sentinel' in text():
@@ -963,7 +999,7 @@ def main():
         stage = 'shipped inbox and queue fixture'
         seed_inbox_queue(selected_service)
 
-        def confirm_preview(action):
+        def confirm_preview(action, draft_label):
             executions_before = execute_count()
             key(b'\r')
             wait(lambda: 'Confirmation phrase:' in text(), 20)
@@ -972,7 +1008,7 @@ def main():
                 raise RuntimeError(action + ' cancelled preview dispatched an operation')
             stage_offset = len(decoded)
             key(b'\r')
-            wait(lambda: 'Draft: ' + action in ANSI.sub('', decoded[stage_offset:]))
+            wait(lambda: draft_label in ANSI.sub('', decoded[stage_offset:]))
             return executions_before
 
         def review_direct(action, resource, method):
@@ -1000,7 +1036,7 @@ def main():
         key(b'\x1b[B')
         key(b'\x1b[B')
         key(b'\r')
-        wait(lambda: 'Draft: config_patch' in ANSI.sub('', decoded[offset:]))
+        wait(lambda: draft_status_label('config_patch', 'serviceorder') in ANSI.sub('', decoded[offset:]))
         key(b'\x15')
         key(b'7')
         stage = 'shipped config apply preview'
@@ -1017,7 +1053,7 @@ def main():
         key(b'\x1b[B')
         key(b'\x1b[B')
         key(b'\r')
-        wait(lambda: 'Draft: config_patch' in ANSI.sub('', decoded[offset:]))
+        wait(lambda: draft_status_label('config_patch', 'serviceorder') in ANSI.sub('', decoded[offset:]))
         key(b'\x15')
         key(b'7')
         key(b'\r')
@@ -1050,8 +1086,8 @@ def main():
         offset = len(decoded)
         key(b'\x1b[H')
         key(b'\r')
-        wait(lambda: 'Draft: declared_action_run' in ANSI.sub('', decoded[offset:]))
-        executions_before = confirm_preview('declared_action_run')
+        wait(lambda: draft_status_label('declared_action_run', 'inspect-marker') in ANSI.sub('', decoded[offset:]))
+        executions_before = confirm_preview('declared_action_run', draft_status_label('declared_action_run', 'inspect-marker'))
         offset = len(decoded)
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
@@ -1091,7 +1127,7 @@ def main():
         redraw_with('L2 · Activity', 'Owned shipped-path inbox fixture')
         offset = len(decoded)
         key(b'\r')
-        wait(lambda: 'Draft: inbox_mark_read' in ANSI.sub('', decoded[offset:]))
+        wait(lambda: draft_status_label('inbox_mark_read') in ANSI.sub('', decoded[offset:]))
         review_direct('inbox_mark_read', inbox_resource, 'PATCH')
         wait(lambda: next(row for row in get_document(inbox_query)['data']['rows']
                           if row['rowId'] == 'inbox-shipped-fixture')['status'] == 'read', 20)
@@ -1105,7 +1141,7 @@ def main():
         redraw_with('Owned shipped-path inbox fixture')
         offset = len(decoded)
         key(b'H')
-        wait(lambda: 'Draft: inbox_set_visibility' in ANSI.sub('', decoded[offset:]))
+        wait(lambda: draft_status_label('inbox_set_visibility') in ANSI.sub('', decoded[offset:]))
         review_direct('inbox_set_visibility', inbox_resource, 'PATCH')
         hidden = get_document('/api/operator/v2/inbox?serviceId=' + selected_service + '&filter=hidden')['data']['rows']
         if not any(row['rowId'] == 'inbox-shipped-fixture' and row['visibility'] == 'hidden' for row in hidden):
@@ -1134,7 +1170,7 @@ def main():
         key(b'\r')
         redraw_with('L2 · Activity > Queue', 'Owned shipped-path queue fixture')
         key(b'Y')
-        wait(lambda: 'Draft: queue_defer' in ANSI.sub('', decoded[offset:]))
+        wait(lambda: draft_status_label('queue_defer') in ANSI.sub('', decoded[offset:]))
         defer_until = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime(time.time() + 86400))
         type_defer_timestamp(defer_until, key, redraw_with)
         review_direct('queue_defer', '/api/operator/v2/queue/queue-shipped-fixture/defer', 'POST')
@@ -1149,7 +1185,7 @@ def main():
         key(b'\r')
         redraw_with('L2 · Activity > Queue', 'Owned shipped-path queue fixture')
         key(b'\r')
-        wait(lambda: 'Draft: queue_acknowledge' in ANSI.sub('', decoded[offset:]))
+        wait(lambda: draft_status_label('queue_acknowledge') in ANSI.sub('', decoded[offset:]))
         review_direct('queue_acknowledge', '/api/operator/v2/queue/queue-shipped-fixture/acknowledge', 'POST')
         wait(lambda: queue_status() == 'acknowledged', 20)
         checks.append({'journey': 'queue-acknowledge', 'reviewedBeforeDispatch': True, 'singlePost': True,
@@ -1183,8 +1219,8 @@ def main():
         key(b'\r')
         redraw_with('L2 · Activity > Queue', 'Owned shipped-path queue plan fixture')
         key(b'\r')
-        wait(lambda: 'Draft: queue_plan_execute' in ANSI.sub('', decoded[offset:]))
-        executions_before = confirm_preview('queue_plan_execute')
+        wait(lambda: draft_status_label('queue_plan_execute') in ANSI.sub('', decoded[offset:]))
+        executions_before = confirm_preview('queue_plan_execute', draft_status_label('queue_plan_execute'))
         offset = len(decoded)
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
@@ -1435,7 +1471,7 @@ def main():
         def frame(offset):
             return ANSI.sub('', decoded[offset:]).replace('\r', '')
 
-        def submit(action):
+        def submit(action, draft_label):
             before = execute_count()
             binding_before = completed_binding()
             offset = len(decoded)
@@ -1443,7 +1479,7 @@ def main():
             if action == 'update_download':
                 key(b'\x1b[B')
             key(b'\r')
-            wait(lambda: 'Draft: ' + action in frame(offset))
+            wait(lambda: draft_label in frame(offset))
             if action == 'update_download':
                 wait(lambda: completed_binding() > binding_before)
                 resize(121, 32)
@@ -1476,8 +1512,8 @@ def main():
         # admitted too late and the operation succeeds.
         for number, (result, outcome) in enumerate([('requested', 'cancelled'), ('too_late', 'succeeded')], 1):
             stage = 'cancellation ' + result
-            journey('updates', 'update-form', 'mode: notify')
-            resource = submit('update_download')
+            journey('updates', 'update-form', re.compile(r'Mode\s+notify\b'))
+            resource = submit('update_download', draft_status_label('update_download'))
             wait(lambda: get_document('/fixture/ready')['downloadsStarted'] == number)
             running = get_document(resource)['data']['operation']
             if running['outcome'] is not None or not running['cancellationSupported']:
@@ -1503,7 +1539,7 @@ def main():
         stage = 'cancellation not advertised'
         select_service('operator-no-cancel')
         journey('setup', 'setup-form', 'Wait for the owned test gate')
-        resource = submit('setup_step_run')
+        resource = submit('setup_step_run', draft_status_label('setup_step_run', 'hold'))
         wait(lambda: get_document('/fixture/ready')['setupStarted'])
         operation = get_document(resource)['data']['operation']
         if operation['outcome'] is not None or operation['cancellationSupported']:
@@ -1557,7 +1593,7 @@ def main():
         def open_preview(action):
             offset = len(decoded)
             key(b'\r')
-            wait(lambda: 'Draft: ' + action in frame(offset))
+            wait(lambda: draft_status_label(action) in frame(offset))
             key(b'\r')
             prefix = 'confirm ' + action.replace('_', '-') + ' '
             pattern = r'Confirmation phrase:[\s│|]+(' + re.escape(prefix) + r'[a-f0-9]{32})'
@@ -1740,7 +1776,7 @@ def main():
         key(b'\r')
         wait(lambda: reads('/services/a-fleet-dependent', required=True) > before and all(marker in frame(offset) for marker in service_screen_markers('a-fleet-dependent', 'Overview')))
         key(b'r')
-        redraw_with('Run doctor · available')
+        redraw_with(re.compile(r'Run doctor\s+available\b'))
         phrase = open_preview('service_recovery_doctor')
         offset = len(decoded)
         confirm(phrase)
@@ -1991,7 +2027,7 @@ def main():
         key(b'\x1b[H')
         key(b'\r')
         pump(1.5)
-        if 'Draft: ' in ANSI.sub('', decoded[offset:]):
+        if DRAFT_STATUS.search(ANSI.sub('', decoded[offset:])):
             raise RuntimeError('a denied lifecycle action opened a draft')
         if mutation_posts() != posts_before or posts_before != 0:
             raise RuntimeError('the denied identity dispatched a mutation from the TUI')
@@ -2041,7 +2077,7 @@ def main():
             journey('setup', 'setup-form', 'write-marker')
             executions_before = execute_count()
             key(b'\r')
-            wait(lambda: 'Draft: setup_step_run' in text())
+            wait(lambda: draft_status_label('setup_step_run', 'write-marker') in text())
             key(b'\r')
             wait(lambda: 'Confirmation phrase:' in text())
             key(b'\x1b')
@@ -2259,7 +2295,7 @@ def main():
             key(b'\r')
             wait(lambda: reads('', required=True) > detail_before_enter)
             wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Overview')))
-            empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
+            empty_markers = {'setup': 'No setup steps declared.', 'declared_actions': 'No declared actions reported.'}
             for name, suffix, marker in FORMS:
                 journey(name, suffix, empty_markers.get(name, marker))
                 checks.append({'journey': name, 'service': selected_service, 'emptyDeclaration': True, 'typedRead': True})
@@ -2299,7 +2335,7 @@ def main():
                 journey('removal', 'removal-form', 'runtime_artifacts')
                 offset = len(decoded)
                 key(b'\r')
-                wait(lambda: 'Draft: service_remove_retain_data' in ANSI.sub('', decoded[offset:]))
+                wait(lambda: draft_status_label('service_remove_retain_data') in ANSI.sub('', decoded[offset:]))
                 key(b'\r')
                 wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
                 preview = ANSI.sub('', decoded[offset:]).replace('\r', '')
@@ -2313,7 +2349,7 @@ def main():
                 stage = 'removal confirmed operation'
                 offset = len(decoded)
                 key(b'\r')
-                wait(lambda: 'Draft: service_remove_retain_data' in ANSI.sub('', decoded[offset:]))
+                wait(lambda: draft_status_label('service_remove_retain_data') in ANSI.sub('', decoded[offset:]))
                 key(b'\r')
                 wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
                 phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm service-remove-retain-data [a-f0-9]{32})',

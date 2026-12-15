@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 """Drive the real TUI through the implemented feature surface using tmux."""
-import argparse, base64, json, os, pathlib, subprocess, sys, tempfile, time
+import argparse, base64, json, os, pathlib, re, subprocess, sys, tempfile, time
+
+DRAFT_STATUS = re.compile(
+    r'\b(?:Editing(?=\s|$)|Review configuration changes|Review removal|Run declared action|'
+    r'Run setup step|Edit metadata|(?:Start|Stop|Restart|Reload) service|Install|Configure|'
+    r'Check updates|Download update|update install|inbox mark read|inbox set visibility|'
+    r'queue defer|queue acknowledge|queue plan execute|runtime start all|runtime stop all|'
+    r'runtime reload|runtime set autostart|service recovery doctor|service registration)\b')
 
 def main():
     parser = argparse.ArgumentParser()
@@ -27,7 +34,7 @@ def main():
         last = ''
         while time.monotonic() < deadline:
             last = capture()
-            if needle in last: return last
+            if (needle.search(last) is not None if isinstance(needle, re.Pattern) else needle in last): return last
             time.sleep(.1)
         raise RuntimeError(f'missing {needle!r}\n{last}')
 
@@ -78,7 +85,7 @@ def main():
             if 'LIFECYCLE' in view: break
         if 'LIFECYCLE' not in view: failures.append('lifecycle screen not reachable')
         else:
-            send('Down','Down','Down','Enter'); wait_for('Draft:')
+            send('Down','Down','Down','Enter'); wait_for(DRAFT_STATUS)
             send('Enter'); wait_for('Confirmation phrase:'); record('preview', 2.5); seen.append('PREVIEW')
 
         send('q'); time.sleep(.5)

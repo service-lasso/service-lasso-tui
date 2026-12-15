@@ -12,6 +12,8 @@ import (
 // Workspace observations are presentation only. Their ticket cannot create a
 // draft, a continuation cursor, or an availability grant for an action.
 type operatorWorkspace struct {
+	Removal                                            *api.OperatorRemovalForm
+	RemovalError                                       string
 	LogsLoaded                                         bool
 	Definition, Generation, ModelEpoch                 string
 	Receipt                                            time.Time
@@ -81,6 +83,7 @@ func (m *operatorModel) refreshWorkspace(now time.Time) tea.Cmd {
 		v := &result.Value
 		v.Definition, v.Generation, v.ModelEpoch = source.DefinitionRevision, source.Generation, source.ModelEpoch
 		if result.Err = operatorSameContext(ctx, client, ticket.Binding); result.Err != nil {
+			v.ActionsError, v.RemovalError, v.LogsError = api.SafeError(result.Err), api.SafeError(result.Err), api.SafeError(result.Err)
 			return result
 		}
 
@@ -109,6 +112,13 @@ func (m *operatorModel) refreshWorkspace(now time.Time) tea.Cmd {
 				v.ActionsError = api.SafeError(err)
 				result.Err = errors.Join(result.Err, err)
 			}
+			removal, removalErr := client.OperatorRemovalForm(ctx, service)
+			if removalErr == nil {
+				v.Removal = &removal
+			} else {
+				v.RemovalError = api.SafeError(removalErr)
+				result.Err = errors.Join(result.Err, removalErr)
+			}
 			runtime, err := api.OperatorStackRuntimeFrame{}, error(nil)
 			if cachedRuntime != nil {
 				runtime.Rows = []api.OperatorStackServiceRuntime{*cachedRuntime}
@@ -136,7 +146,7 @@ func (m *operatorModel) refreshWorkspace(now time.Time) tea.Cmd {
 		}
 		if err := operatorSameContext(ctx, client, ticket.Binding); err != nil {
 			result.Err = errors.Join(result.Err, err)
-			result.Value = operatorWorkspace{Ticket: ticket, Service: service}
+			result.Value = operatorWorkspace{Ticket: ticket, Service: service, Definition: source.DefinitionRevision, Generation: source.Generation, ModelEpoch: source.ModelEpoch, ActionsError: api.SafeError(err), RemovalError: api.SafeError(err), LogsError: api.SafeError(err), RuntimeError: api.SafeError(err), ChecksError: api.SafeError(err)}
 		}
 		return result
 	}

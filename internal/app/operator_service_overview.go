@@ -23,6 +23,12 @@ func (m operatorModel) serviceStatusRows() []string {
 	if w.Runtime != nil {
 		rows = append(rows, "Uptime      "+stackUptime(w.Runtime.UptimeMS, ""), "Restarts    "+stackRestartCount(*w.Runtime, ""))
 	}
+	if w.Runtime == nil && w.RuntimeError != "" {
+		rows = append(rows, "Runtime · "+operatorText(w.RuntimeError))
+	}
+	if w.Checks == nil && w.ChecksError != "" {
+		rows = append(rows, "Checks · "+operatorText(w.ChecksError))
+	}
 	rows = append(rows, "PID/build/isolation: not reported")
 	return rows
 }
@@ -59,6 +65,12 @@ func (m operatorModel) serviceActionRows() []string {
 					state = operatorReason(c.Availability)
 					break
 				}
+			}
+		}
+		if action.id == "service_remove_retain_data" {
+			state = workspaceUnavailable(w.RemovalError)
+			if w.Removal != nil {
+				state = operatorReason(w.Removal.Availability)
 			}
 		}
 		rows = append(rows, action.key+" "+action.label+" · "+state)

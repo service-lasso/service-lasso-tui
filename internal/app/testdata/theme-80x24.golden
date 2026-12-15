@@ -1,7 +1,7 @@
-  SL  Service Lasso default · ● API CONNECTED · actor:? · inbox:?               
+  SL  Service Lasso default · ● live 5s · actor:? · inbox:?                     
  L1 · Stack                                                                     
  [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                
-  OBSERVED · read age unavailable · manual refresh · complete observation       
+  read age unavailable · complete observation                                   
  ▌ HEALTH           ▌ ATTENTION        ▌ OPERATION        ▌ CORE UPTIME         
  ▌ 0/2 checked      ▌ 0 services       ▌ Unavailable      ▌ Unavailable         
   SERVICES · runtime order                                                      

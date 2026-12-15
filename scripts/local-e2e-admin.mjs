@@ -138,8 +138,10 @@ export async function startAdminRelay(connection, modeFile) {
           count('secrets-broker', 'owner', false, 200) + count('secrets-broker', 'owner', false, 503) < 1 ||
           count('catalog', 'owner', false, 200) + count('catalog', 'owner', false, 503) < 1 || sourceStates < 2 ||
           securityCount('owner', false, 200) < 2 || securityCount('owner', true, 200) < 1 ||
-          securityCount('viewer', true, 409, 'binding_stale') !== 1 || securityCount('viewer', false, 200) !== 1 ||
-          securityCount('denied', false, 403, 'permission_denied') !== 1) {
+          // Visible observation/retry GETs may repeat first-page reads. The stale
+          // continuation is still exactly one explicit cursor witness.
+          securityCount('viewer', true, 409, 'binding_stale') !== 1 || securityCount('viewer', false, 200) < 1 ||
+          securityCount('denied', false, 403, 'permission_denied') < 1) {
         throw new Error('Admin fixture did not observe the expected read-only Core traffic');
       }
       return { readOnly: true, coreCursorBindingStale: true, corePermissionDenied: true };

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -16,6 +17,7 @@ import (
 // operatorConfigHistoryState is the Config view's local, replaceable history
 // observation. It never carries backup content, only the bounded projection.
 type operatorConfigHistoryState struct {
+	Pages       int
 	Loaded      bool
 	Unsupported bool
 	Stale       bool
@@ -116,19 +118,49 @@ func configHistoryReadFailure(err error) (notice string, unsupported bool) {
 }
 
 func (m *operatorModel) loadConfigHistory(cursor *string) tea.Cmd {
+	scope := m.observationScope()
+	if p := m.observations[scope]; p.InFlight {
+		var saved *string
+		if cursor != nil {
+			value := *cursor
+			saved = &value
+		}
+		p.Pending = &observationPending{m.ticket(), saved}
+		m.setObservation(scope, p)
+		return nil
+	}
 	if m.discovery == nil || !api.OperatorServiceID(m.service) || !m.binding.Valid() {
 		return nil
 	}
 	m.request++
+	m.bindObservationSelection(scope)
 	m.loading = true
-	ticket, client, ctx, binding, service := m.ticket(), m.client, m.requestContext(), m.binding, m.service
+	if m.cancel != nil {
+		m.cancel()
+	}
+	ctx, cancel := context.WithCancel(m.ctx)
+	m.cancel = cancel
+	ticket, client, binding, service := m.ticket(), m.client, m.binding, m.service
+	gate := m.observationGate(scope)
 	var saved *string
 	if cursor != nil {
 		value := *cursor
 		saved = &value
 	}
 	return func() tea.Msg {
+		defer cancel()
 		result := operatorConfigHistoryLoaded{Ticket: ticket, Cursor: saved}
+		select {
+		case gate <- struct{}{}:
+			defer func() { <-gate }()
+		case <-ctx.Done():
+			result.Err = ctx.Err()
+			return result
+		}
+		if ctx.Err() != nil {
+			result.Err = ctx.Err()
+			return result
+		}
 		if err := operatorSameContext(ctx, client, binding); err != nil {
 			result.Err = err
 			return result
@@ -167,6 +199,7 @@ func (m *operatorModel) acceptConfigHistoryLoaded(msg operatorConfigHistoryLoade
 		return
 	}
 	if msg.Cursor == nil {
+		m.configHistory.Pages = 0
 		m.configHistory.Revisions = nil
 		m.configHistory.Next = nil
 	} else if m.configHistory.Next == nil || *m.configHistory.Next != *msg.Cursor {
@@ -193,6 +226,7 @@ func (m *operatorModel) acceptConfigHistoryLoaded(msg operatorConfigHistoryLoade
 		m.configHistory.Stale = true
 		return
 	}
+	m.configHistory.Pages++
 	m.configHistory.CurrentHash = msg.Backups.CurrentHash
 	m.configHistory.Next = msg.Backups.Page.NextCursor
 	m.configHistory.Complete = msg.Backups.Page.NextCursor == nil

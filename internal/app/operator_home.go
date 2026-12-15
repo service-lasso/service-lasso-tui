@@ -23,7 +23,7 @@ var stackShortcuts = [...]struct{ label, journey string }{
 // All selection consumers use overviewServices in its original order.
 func (m operatorModel) operatorStackView() string {
 	w := m.width
-	now := time.Now()
+	now := m.observationTime()
 	wide := w >= 110
 	gutter := 2
 	if w < 100 {
@@ -130,10 +130,10 @@ func (m operatorModel) operatorStackView() string {
 	}
 	lines := []string{m.operatorConnectionHeader(inner), m.navigationBreadcrumb()}
 	lines = append(lines, m.rootTabRows(inner)...)
-	lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+m.stackReadLabel(now)+" · "+m.overviewMonitorMode()+" · "+state, inner)))
+	lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+m.stackReadLabel(now)+" · "+state, inner)))
 
 	if w < 80 || m.height < 24 {
-		lines = []string{m.operatorConnectionHeader(inner), operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+age+" · "+m.overviewMonitorMode()+" · "+state, inner)), padLine(m.navigationBreadcrumb()+" · "+m.navigationTabs(), inner)}
+		lines = []string{m.operatorConnectionHeader(inner), operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+age+" · "+state, inner)), padLine(m.navigationBreadcrumb()+" · "+m.navigationTabs(), inner)}
 	}
 
 	attentionCount := fmt.Sprintf("%d services", attention)

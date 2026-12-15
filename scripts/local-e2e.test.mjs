@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
 import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command,recordAdminFixtureFailure,blockedJourneyStages} from './run-local-e2e.mjs';
-import {seedAdminService} from './local-e2e-admin.mjs';
+import {seedAdminService,startAdminRelay} from './local-e2e-admin.mjs';
 
 test('all requires v2, forms, cancellation, live parity, fleet, Admin and managed terminal journeys',()=>{
  assert.equal(suitePassed('all',[{mode:'compat',status:'passed'},{mode:'v2',status:'blocked'}]),false);
@@ -151,7 +151,7 @@ help_open=False
 palette_open=False
 tty.setraw(0)
 time.sleep(.25)
-print('Service\\x1b[32m Lasso\\x1b[0m  operator/v2\\n● LIVE · now',flush=True)
+print('Service\\x1b[32m Lasso\\x1b[0m  operator/v2\\n● live 5s · now',flush=True)
 while True:
  b=os.read(0,1)
  if b==b':':
@@ -263,4 +263,33 @@ test('checkout-scoped canonical LF bytes stay clean with isolated Git config',as
   assert.equal(await readFile(file, 'utf8'), 'line\n');
   assert.equal(git('false', 'status', '--porcelain'), '');
  }finally{await rm(root,{recursive:true});}
+});
+
+
+test('Admin relay admits repeated read-only observation responses without weakening actor or cursor witnesses', async () => {
+ const {createServer}=await import('node:http');const {writeFile}=await import('node:fs/promises');
+ const root=await realpath(await mkdtemp(path.join(tmpdir(),'tui-267-admin-retry-')));const mode=path.join(root,'identity');await writeFile(mode,'owner');const seen=[];
+ const backend=createServer((req,res)=>{
+  seen.push({method:req.method,path:req.url,role:req.headers['x-service-lasso-zitadel-roles'],local:req.headers['x-service-lasso-admin-token']});
+  res.setHeader('content-type','application/json');
+  const security=new URL(req.url,'http://local').pathname==='/api/operator/v2/security';const role=req.headers['x-service-lasso-zitadel-roles'];
+  if(security && role==='viewer' && req.url.includes('cursor=')){res.writeHead(409);res.end(JSON.stringify({error:{code:'binding_stale'}}));return}
+  if(security && role==='service-identity'){res.writeHead(403);res.end(JSON.stringify({error:{code:'permission_denied'}}));return}
+  res.end('{}');
+ });await new Promise(resolve=>backend.listen(0,'127.0.0.1',resolve));let relay;
+ try {
+  relay=await startAdminRelay({url:`http://127.0.0.1:${backend.address().port}`,token:'fixture-read-token'},mode);
+  const read=async path=>fetch(relay.url+path,{headers:{'x-service-lasso-admin-token':'fixture-read-token'}});
+  for(const name of ['security','security','mcp','network','installed','routes','telemetry','secrets-broker','catalog','instances'])assert.equal((await read('/api/operator/v2/'+name)).status,200);
+  assert.equal((await read('/api/operator/v2/security?cursor=owned-continuation')).status,200);
+  await writeFile(mode,'viewer');assert.equal((await read('/api/operator/v2/security?cursor=owned-continuation')).status,409);
+  for(let i=0;i<3;i++)assert.equal((await read('/api/operator/v2/security')).status,200);
+  await writeFile(mode,'denied');for(let i=0;i<3;i++)assert.equal((await read('/api/operator/v2/security')).status,403);
+  assert.deepEqual(relay.verify(),{readOnly:true,coreCursorBindingStale:true,corePermissionDenied:true});
+  const viewers=seen.filter(r=>r.role==='viewer');assert.equal(viewers.length,4);assert.ok(viewers.every(r=>r.local===undefined));
+  assert.ok(seen.every(r=>r.method==='GET'));
+  const before=seen.length;assert.equal((await read('/outside-allowed-api')).status,404);assert.equal(seen.length,before);
+  assert.equal((await fetch(relay.url+'/api/operator/v2/security',{method:'POST',headers:{'x-service-lasso-admin-token':'fixture-read-token'}})).status,405);
+  assert.equal(seen.length,before);assert.throws(()=>relay.verify(),/expected read-only/);
+ } finally {await relay?.stop();await new Promise(resolve=>backend.close(resolve));await rm(root,{recursive:true,force:true})}
 });

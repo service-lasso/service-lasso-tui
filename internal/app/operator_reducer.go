@@ -59,10 +59,38 @@ func (m *operatorModel) openServiceAction(journey string) tea.Cmd {
 }
 
 func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+	historyIdentity, historyOffset := "", 0
+	if history, ok := message.(operatorConfigHistoryLoaded); ok && m.current(history.Ticket) && m.configTab == 1 {
+		historyIdentity, historyOffset = m.foregroundObservationSelection(history.Ticket)
+	}
 	next, command := m.update(message)
 	updated := next.(operatorModel)
+	if booted, ok := message.(operatorBooted); ok && booted.Epoch == updated.epoch {
+		p := updated.observationBootstrap
+		p.Serial++
+		p.InFlight = true
+		p.finish(p.Serial, updated.observationTime(), time.Second, booted.Err == nil)
+		updated.observationBootstrap = p
+	}
+	if history, ok := message.(operatorConfigHistoryLoaded); ok && updated.current(history.Ticket) && updated.configTab == 1 {
+		if history.Err == nil && updated.errorText == "" && !updated.configHistory.Stale {
+			updated.acceptPageSelection(history.Ticket)
+			updated.restoreObservationSelection(historyIdentity, historyOffset)
+			updated.observationForegroundSelection = observationSelection{}
+		}
+		updated.observedForeground(operatorLoaded{Ticket: history.Ticket, Err: history.Err}, updated.observationTime())
+	}
+	if loaded, ok := message.(operatorLoaded); ok && !m.hiddenFollowResult(loaded.Ticket) {
+		updated.observedForeground(loaded, updated.observationTime())
+	}
+	if refresh := updated.observeSettlementStack(updated.observationTime()); refresh != nil {
+		command = tea.Batch(command, refresh)
+	}
 
 	if updated.navigationTask() {
+		if !m.navigationTask() {
+			updated.cancelObservation()
+		}
 		updated.navigationTaskOpen = true
 		if !m.navigationTask() {
 			updated.navigationTaskOrigin = &operatorNavigationFrame{m.journey, m.service, m.row, m.scroll, m.detailTab, m.configTab}
@@ -117,6 +145,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 				receivedErr = errors.Join(receivedErr, observation.Err)
 			}
 		}
+	case operatorObserved:
+		receivedErr = operatorObservationReceivedError(msg)
 	case operatorChecksLoaded:
 		receivedErr = msg.err
 	case operatorStackRuntimeLoaded:
@@ -201,7 +231,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.pendingNavigation = nil
 			m.saved = append([]byte(nil), msg.Restore.Raw...)
 			m.errorText = api.SafeError(msg.Err)
-			return m, nil
+			return m, m.nextObservationTick()
 		}
 		bootstrapTicket, bootstrapProfile := m.ticket(), m.connection
 		m.discovery = &msg.Discovery
@@ -231,12 +261,19 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.bindBootstrapNavigation(bootstrapTicket, bootstrapProfile)
 		refresh := m.refreshTerminalState(false)
 		next := m.nextPollTick()
-		return m, tea.Batch(cmd, refresh, next)
+		return m, tea.Batch(cmd, refresh, next, m.nextObservationTick())
 	case operatorLoaded:
 		if !m.current(msg.Ticket) {
 			return m, nil
 		}
+		hiddenFollow := m.hiddenFollowResult(msg.Ticket)
+		if m.followReadTicket != nil && *m.followReadTicket == msg.Ticket {
+			m.followReadTicket = nil
+		}
 		m.loading = false
+		if hiddenFollow {
+			return m, nil
+		}
 		if m.pendingNavigation != nil && !m.pendingNavigationScope(m.pendingNavigation) {
 			m.pendingNavigation = nil
 		}
@@ -259,13 +296,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.markFormReadFailed()
 			return m, nil
 		}
-		selectedOverviewID := ""
-		if m.journey == "overview" && m.focus == 1 && m.pageSelectionCurrent() {
-			old := m.overviewServices()
-			if m.row >= 0 && m.row < len(old) {
-				selectedOverviewID = old[m.row].ServiceID
-			}
-		}
+		selectedIdentity, selectedOffset := m.foregroundObservationSelection(msg.Ticket)
 		if err := m.applyLoaded(msg); err != nil {
 			m.pendingLifecycleAction = ""
 			m.pendingNavigation = nil
@@ -289,16 +320,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.acceptPageSelection(msg.Ticket)
 		if m.journey == "overview" {
 			m.overviewObservedAt = time.Now()
-			if selectedOverviewID != "" {
-				for i, service := range m.overviewServices() {
-					if service.ServiceID == selectedOverviewID {
-						m.row = i
-						m.scroll = i
-						break
-					}
-				}
-			}
 		}
+		m.restoreObservationSelection(selectedIdentity, selectedOffset)
+		m.observationForegroundSelection = observationSelection{}
 		m.errorText = ""
 		if m.journey == "logs" && m.followLogsCurrent() {
 			m.scrollLogsToNewest()
@@ -528,6 +552,22 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.invalidate()
 		cmd := m.load(nil)
 		return m, cmd
+	case operatorObservationTick:
+		if msg.Epoch != m.epoch || !m.observationScheduled || msg.Serial != m.observationTimer {
+			return m, nil
+		}
+		m.observationScheduled = false
+		m.expirePages(msg.At)
+		if m.discovery == nil && !m.bootInFlight {
+			if _, ok := m.observationBootstrap.begin(msg.At, time.Second, true, false); ok {
+				m.bootInFlight = true
+				return m, tea.Batch(m.bootstrap(), m.nextObservationTick())
+			}
+		}
+		refresh := m.observeVisible(msg.At)
+		return m, tea.Batch(refresh, m.nextObservationTick())
+	case operatorObserved:
+		return m, m.acceptObservation(msg, m.observationTime())
 	case operatorTick:
 		if msg.Epoch != m.epoch || !m.pollScheduled || msg.Sequence != m.pollTimer {
 			return m, nil
@@ -535,9 +575,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.pollScheduled = false
 		m.expirePages(time.Now())
 		if m.operation == nil {
-			refresh := m.refreshOverviewIfDue(time.Now())
 			next := m.nextPollTick()
-			return m, tea.Batch(refresh, next)
+			return m, next
 		}
 		m.pollRequest++
 		m.pollInFlight = true

@@ -237,16 +237,7 @@ func (m operatorModel) operatorTabs(width int) string {
 }
 
 func (m operatorModel) operatorConnectionHeader(width int) string {
-	status := "CONNECTING"
-	if m.discovery != nil {
-		status = "API CONNECTED"
-	}
-	if m.loading {
-		status = "READING"
-	}
-	if m.errorText != "" {
-		status = "READ FAILED"
-	}
+	status := m.observationStatus(m.observationTime())
 	profile := operatorText(m.connection)
 	if profile == "" {
 		profile = "default"
@@ -259,7 +250,7 @@ func (m operatorModel) operatorConnectionHeader(width int) string {
 	if width >= 100 {
 		brand = " Service Lasso  operator/v2 "
 	}
-	suffix := fmt.Sprintf(" · ● %s · actor:%s · inbox:%s", status, actor, inbox)
+	suffix := fmt.Sprintf(" · %s · actor:%s · inbox:%s", status, actor, inbox)
 	budget := max(1, width-4-ansi.StringWidth(brand+suffix))
 	profile = ansi.Truncate(profile, budget, "…")
 	return operatorRender(operatorBrandStyle, " SL ") + operatorRender(operatorBandStyle.Bold(true), padLine(brand+profile+suffix, width-4))

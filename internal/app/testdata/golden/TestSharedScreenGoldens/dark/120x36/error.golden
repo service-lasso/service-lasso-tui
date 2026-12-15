@@ -1,8 +1,8 @@
 === overview ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Stack                                                                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
-   READ FAILED · read age unavailable · manual refresh · Read failed · incomplete observation; n next                   
+   updated 12s ago · Read failed · incomplete observation; n next                                                       
   ▌ HEALTH                     ▌ NEEDS ATTENTION            ▌ ACTIVE OPERATIONS          ▌ CORE UPTIME                  
   ▌ 0 of 2 checked             ▌ 0 need attention           ▌ Count unavailable          ▌ Unavailable                  
   ▌                            ▌                            ▌                            ▌                              
@@ -37,15 +37,16 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === detail ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > Overview                                                                                      
   [o Overview]  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
 ╭ Services ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · Demo API                                                                 ● RUNNING · healthy ││
-│  │ Managed reverse proxy                                                                                            ││
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Form: current read unavailable; retained values need refresh                                                        │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  >                                                                                                                   │
 │    Demo API                                                                                                          │
@@ -69,13 +70,12 @@
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · L Reload · F5/Ctrl+R refresh · t Terminal                   
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · t Terminal                                           
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === graph ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Stack                                                                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
 ╭ Graph ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -113,7 +113,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === variables ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > Variables                                                                                     
   o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
   more:  B Dependencies  D Declared actions  [v Variables]  p Endpoints  I History  H Health  m Metadata                
@@ -151,7 +151,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === endpoints ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > Endpoints                                                                                     
   o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
   more:  B Dependencies  D Declared actions  v Variables  [p Endpoints]  I History  H Health  m Metadata                
@@ -189,7 +189,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === lifecycle ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > Lifecycle                                                                                     
   o Overview  [a Actions]  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
@@ -198,7 +198,7 @@
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: available                                                                                                     │
+│  Form: current read unavailable; retained values need refresh                                                        │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  > Start available                                                                                                   │
 │    Stop available                                                                                                    │
@@ -223,11 +223,11 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                        
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === metadata ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > Metadata                                                                                      
   o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  [m Metadata]                
@@ -236,11 +236,11 @@
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Form: current read unavailable; retained values need refresh                                                        │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+│  > favorite=unknown                                                                                                  │
+│    layout: unknown                                                                                                   │
+│    revision: unknown                                                                                                 │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -261,11 +261,11 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                        
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === config ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > Config                                                                                        
   o Overview  a Actions  l Logs  [c Config]  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
@@ -274,7 +274,7 @@
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: available                                                                                                     │
+│  Form: current read unavailable; retained values need refresh                                                        │
 │  Config tabs: [Form] History (h)                                                                                     │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │    NAME                         VALUE                                 TYPE             STATE                         │
@@ -299,11 +299,11 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · L Reload · e edit · F5/Ctrl+R refresh · h Backups           
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · h Backups                                            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === setup ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > Setup                                                                                         
   o Overview  a Actions  l Logs  c Config  [s Setup]  u Updates  t Terminal  R Recovery  d Remove                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
@@ -312,7 +312,7 @@
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: available                                                                                                     │
+│  Form: current read unavailable; retained values need refresh                                                        │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  > prepare Prepare owned service [never_run] available                                                               │
 │                                                                                                                      │
@@ -337,11 +337,11 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                        
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === declared_actions ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > Actions                                                                                       
   o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
   more:  B Dependencies  [D Declared actions]  v Variables  p Endpoints  I History  H Health  m Metadata                
@@ -350,10 +350,10 @@
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: available                                                                                                     │
+│  Form: current read unavailable; retained values need refresh                                                        │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  > inspect Read owned marker available                                                                               │
-│  Alt+PgUp/PgDn inspect declared schema and reference labels (read-only)                                              │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -375,11 +375,11 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · Alt+PgUp/PgDn inspect                     
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · Alt+PgUp/PgDn inspect                                
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === updates ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > Updates                                                                                       
   o Overview  a Actions  l Logs  c Config  s Setup  [u Updates]  t Terminal  R Recovery  d Remove                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
@@ -388,6 +388,7 @@
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Form: current read unavailable; retained values need refresh                                                        │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  > Check updates                                                                                                     │
 │    Download update                                                                                                   │
@@ -411,13 +412,12 @@
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · L Reload · e edit · F5/Ctrl+R refresh                       
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                        
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === health_history ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > Health                                                                                        
   o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  [H Health]  m Metadata                
@@ -455,7 +455,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === history ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > History                                                                                       
   o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  [I History]  H Health  m Metadata                
@@ -493,7 +493,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === inbox ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:1                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:1                                  
   L1 · Activity > Inbox  all                                                                                            
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] [Inbox]  Queue  Audit  
 ╭ Inbox ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -531,7 +531,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === queue ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Activity > Queue  all                                                                                            
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  [Queue]  Audit  
 ╭ Queue ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -569,7 +569,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === audit ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Activity > Audit  all                                                                                            
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  Queue  [Audit]  
 ╭ Audit ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -607,7 +607,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === logs ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > echo-service > Logs                                                                                      
   o Overview  a Actions  [l Logs]  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
@@ -645,7 +645,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === removal ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > Removal                                                                                       
   o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  [d Remove]                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
@@ -654,7 +654,7 @@
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: available                                                                                                     │
+│  Form: current read unavailable; retained values need refresh                                                        │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  > data: retain                                                                                                      │
 │    runtime: remove                                                                                                   │
@@ -679,11 +679,11 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                        
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === fleet ===
- SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                             
+ SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                    
 L1 · Fleet                                                                                                              
 1 Stack  [2 Fleet]  3 Activity  4 Catalog  5 Admin  6 Instances                                                         
 Error: Source unavailable; retained observation needs refresh · retained observation                                    
@@ -717,11 +717,11 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                  │ │                                                 │
 │                                                                  │ │                                                 │
 ╰──────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────╯
-←/→ / 1–6 views · ↑/↓ rows · Enter open · A Start all · Z Stop all · F5/Ctrl+R refresh                                  
+←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh                                                                          
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === recovery ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L2 · Stack > demo-api > Recovery                                                                                      
   o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  [R Recovery]  d Remove                       
   more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
@@ -759,7 +759,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === security ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:local-token · inbox:?                                 
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:local-token · inbox:?                        
   L1 · Admin > Security                                                                                                 
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
@@ -797,7 +797,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === mcp ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Admin > MCP                                                                                                      
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: Security  [MCP]  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
@@ -835,7 +835,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === network ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Admin > Network                                                                                                  
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: Security  MCP  [Network]  Installed  Routes  Telemetry  Secrets broker  Register                      
@@ -873,7 +873,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === installed ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Admin > Installed                                                                                                
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: Security  MCP  Network  [Installed]  Routes  Telemetry  Secrets broker  Register                      
@@ -911,7 +911,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === routes ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Admin > Routes                                                                                                   
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register                      
@@ -949,7 +949,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === telemetry ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Admin > Telemetry                                                                                                
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  [Telemetry]  Secrets broker  Register                      
@@ -987,7 +987,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === secrets_broker ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Admin > Secrets Broker                                                                                           
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  [Secrets broker]  Register                      
@@ -1025,7 +1025,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === catalog ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Catalog                                                                                                          
   1 Stack  2 Fleet  3 Activity  [4 Catalog]  5 Admin  6 Instances                                                       
 ╭ Catalog ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -1063,7 +1063,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === register ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Admin > Register                                                                                                 
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  Secrets broker  [Register]                      
@@ -1101,7 +1101,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === instances ===
-   SL  Service Lasso  operator/v2 scratch · ● READ FAILED · actor:? · inbox:?                                           
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
   L1 · Instances                                                                                                        
   1 Stack  2 Fleet  3 Activity  4 Catalog  5 Admin  [6 Instances]                                                       
 ╭ Instances ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮

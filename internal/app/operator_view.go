@@ -118,7 +118,10 @@ func (m operatorModel) rowLines() []string {
 	if !m.pageSelectionCurrent() {
 		return nil
 	}
-	if m.formReadFailed() {
+	if m.observationDisplayBlocked() && m.journey != "metadata" {
+		return nil
+	}
+	if m.formReadFailed() && !(m.journey != "metadata" && m.observationCanRenderRetained()) {
 		if m.journey == "metadata" {
 			return []string{"favorite=unknown", "layout: unknown", "revision: unknown"}
 		}

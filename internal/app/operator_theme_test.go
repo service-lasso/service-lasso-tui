@@ -155,7 +155,7 @@ func TestOperatorCompactInspectorAndConnectionProfile(t *testing.T) {
 	m.acceptPageSelection(m.ticket())
 	m.connection = "local\nprofile"
 	view := m.View()
-	for _, want := range []string{`local\nprofile`, "manual refresh", "Unavailable", "ID: demo-api", "Runtime:", "Enter open", "1–6 views"} {
+	for _, want := range []string{`local\nprofile`, "live 5s", "Unavailable", "ID: demo-api", "Runtime:", "Enter open", "1–6 views"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("missing %q\n%s", want, view)
 		}
@@ -297,7 +297,7 @@ func TestOperatorResponsiveStackMatrix(t *testing.T) {
 			m.errorText = "Source unavailable"
 			m.services.Stale = true
 			view = m.View()
-			for _, want := range []string{"READ FAILED", "Read failed", "Error: Source unavailable", "q Quit"} {
+			for _, want := range []string{"offline", "Read failed", "Error: Source unavailable", "q Quit"} {
 				if !strings.Contains(view, want) {
 					t.Fatalf("lost failure/recovery %q\n%s", want, view)
 				}
@@ -375,10 +375,10 @@ func TestStackWideHeaderShowsObservationAndMonitorStates(t *testing.T) {
 		want    string
 		prepare func()
 	}{
-		{"LIVE · updated", func() {}},
-		{"PAUSED · updated", func() { m.overviewPaused = true }},
-		{"STALE · updated", func() { m.services.Stale = true }},
-		{"READ FAILED · updated", func() { m.errorText = "Source unavailable" }},
+		{"live 5s", func() {}},
+		{"paused", func() { m.overviewPaused = true }},
+		{"stale", func() { m.services.Stale = true }},
+		{"offline", func() { m.errorText = "Source unavailable" }},
 	} {
 		state.prepare()
 		if view := ansi.Strip(m.View()); !strings.Contains(view, state.want) {

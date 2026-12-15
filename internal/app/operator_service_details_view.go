@@ -11,7 +11,7 @@ func (m operatorModel) useServiceDetailsView() bool {
 	return m.navigationLevel() == 2 && m.journey == "detail" && m.focus == 1 &&
 		m.width >= operatorStackMinWidth && m.height >= operatorStackMinHeight &&
 		m.detail != nil && m.detail.Summary.ServiceID == m.service &&
-		m.pageSelectionCurrent() && !m.formReadFailed() && !m.loading &&
+		m.pageSelectionCurrent() && (!m.formReadFailed() || m.observationCanRenderRetained()) && !m.loading &&
 		m.errorText == "" && m.warning == "" && m.custodyWarning == "" &&
 		m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0 &&
 		!m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired &&

@@ -1981,13 +1981,21 @@ def main():
             stage = 'logs follow stop'
             key(b'w')
             pump(.6)
-            stable = reads('logs', required=True)
-            until = time.monotonic() + 2.6
-            while time.monotonic() < until:
-                pump()
-                if reads('logs', required=True) != stable:
-                    raise RuntimeError('follow kept reading after w stopped it')
-            checks.append({'journey': 'logs', 'followStopped': True})
+            # Phase 1c keeps visible Logs observations live after tail-follow
+            # stops. The switch owns tail movement, not all background reads.
+            stopped = redraw_with('w Follow', 'Selected log')
+            selected = re.findall(r'Selected log · (\d+) of', stopped)
+            if not selected:
+                raise RuntimeError('stopped follow did not expose selected log row')
+            stable_row = selected[-1]
+            stable_reads = reads('logs', required=True)
+            wait(lambda: reads('logs', required=True) > stable_reads, 6)
+            refreshed = redraw_with('w Follow', 'Selected log')
+            selected = re.findall(r'Selected log · (\d+) of', refreshed)
+            if not selected or selected[-1] != stable_row or ' · following' in refreshed:
+                raise RuntimeError('visible log observation resumed tail movement after w stopped it')
+            checks.append({'journey': 'logs', 'followStopped': True,
+                           'visibleObservationContinued': True, 'selectedRowRetained': True})
             stage = 'logs search'
             before = reads('logs', required=True)
             offset = len(decoded)

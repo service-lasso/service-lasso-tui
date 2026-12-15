@@ -51,6 +51,9 @@ Parent tracker: #159.
 
 - #259 (parent #253 Phase 0): scoped refresh/footer declarations and compact renderer parity → SPEC-243 NAV-9..11.
 
+- #267 (parent #263 Phase 1c) — active: SPEC-267 LIVE-1..5; scoped visible
+  observations, independent scheduling/backoff, safe last-good receipts and
+  post-settlement refresh. No release/promotion authority.
 - #268 (master #263 Phase 1b) — active: shared typed screen shell, components,
   responsive migration, theme/ASCII and structured rows; SPEC-268 SHELL-1, UI-1,
   THM-1, ROW-1, PROOF-1. Depends on Phase 0; coordinates footer contract with #266.

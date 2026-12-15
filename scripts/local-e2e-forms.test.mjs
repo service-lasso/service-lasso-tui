@@ -136,6 +136,19 @@ for status in ['incomplete observation; n next','stale; retained rows need refre
 stream+='\\x1b[2;1Hstale; retained rows need refresh\\x1b[K'
 assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
 assert not f.current_stack_frame('Command palette\\nL1 · Stack\\ncomplete observation\\n> operator-empty  Unknown','operator-empty')
+stream='\\x1b[2J\\x1b[HL1 · Stack\\r\\nupdated 0s ago · complete observation\\r\\n▌> operator-remova  Unknown'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
+stream+='\\x1b[3;59HID: operator-removal-extra\\x1b[K'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
+stream+='\\x1b[3;59HID: operator-removal\\x1b[K'
+assert f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal-extra',100)
+stream+='\\x1b[3;59HID: operator-elsewhere\\x1b[K'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
+# An ID-like description outside the inspector field is not its identity.
+stream+='\\x1b[4;65HID: operator-removal\\x1b[K'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
+
 assert 'PIL' not in sys.modules
 `;
   const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');

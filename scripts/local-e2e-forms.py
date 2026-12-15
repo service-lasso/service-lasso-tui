@@ -59,7 +59,7 @@ class TerminalFrameCache:
         return frame
 
 
-def current_stack_frame(frame, service=None):
+def current_stack_frame(frame, service=None, columns=None):
     # HTTP completion precedes Metadata/context admission and the table redraw.
     # Only the composed current table can receive Home/Down/Enter safely.
     if ('L1 · Stack' not in frame or re.search(r'(?m)(?:^| · )complete observation(?:[ \t]*$| · )', frame) is None or
@@ -67,7 +67,22 @@ def current_stack_frame(frame, service=None):
         return False
     if service is None:
         return True
-    return re.search(r'(?m)^[ \t]*(?:▌|\|)?>[ \t]+' + re.escape(service) + r'(?:[ \t]{2,}|$)', frame) is not None
+    selected = re.search(r'(?m)^[ \t]*(?:▌|\|)?>[ \t]+(\S+)[ \t]{2,}', frame)
+    if selected is None:
+        return False
+    visible = selected.group(1)
+    if visible == service:
+        return True
+    if not service.startswith(visible):
+        return False
+    # Standard Stack truncates long table IDs. Its inspector is the same
+    # selected-row projection; only its exact ID field may disambiguate.
+    lines = frame.splitlines()
+    columns = columns or max(map(len, lines), default=0)
+    inspector_column = 1 if columns < 100 else 4 + (columns - 6) * 58 // 100
+    identity = re.compile(r'ID:[ \t]+' + re.escape(service) + r'[ \t]*$')
+    return any(identity.fullmatch(line[inspector_column:]) for line in lines)
+
 
 
 def is_colour_sgr(sequence):
@@ -2093,7 +2108,7 @@ def main():
             for _ in range(index):
                 key(b'\x1b[B')
             selected_service = empty_id
-            wait(lambda: current_stack_frame(terminal_frame(), selected_service))
+            wait(lambda: current_stack_frame(terminal_frame(), selected_service, viewport[0]))
             detail_before_enter = reads('', required=True)
             key(b'\r')
             wait(lambda: reads('', required=True) > detail_before_enter)
@@ -2115,7 +2130,7 @@ def main():
             for _ in range(index):
                 key(b'\x1b[B')
             selected_service = removal_id
-            wait(lambda: current_stack_frame(terminal_frame(), selected_service))
+            wait(lambda: current_stack_frame(terminal_frame(), selected_service, viewport[0]))
             detail_before_enter = reads('', required=True)
             key(b'\r')
             wait(lambda: reads('', required=True) > detail_before_enter)

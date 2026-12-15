@@ -61,6 +61,20 @@ func (m *operatorModel) openServiceAction(journey string) tea.Cmd {
 func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	next, command := m.update(message)
 	updated := next.(operatorModel)
+	if booted, ok := message.(operatorBooted); ok && booted.Epoch == updated.epoch {
+		p := updated.observationBootstrap
+		p.Serial++
+		p.InFlight = true
+		p.finish(p.Serial, time.Now(), time.Second, booted.Err == nil)
+		updated.observationBootstrap = p
+		command = tea.Batch(command, updated.nextObservationTick())
+	}
+	if loaded, ok := message.(operatorLoaded); ok {
+		updated.observedForeground(loaded, time.Now())
+	}
+	if refresh := updated.observeSettlementStack(time.Now()); refresh != nil {
+		command = tea.Batch(command, refresh)
+	}
 
 	if updated.navigationTask() {
 		updated.navigationTaskOpen = true
@@ -528,6 +542,22 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.invalidate()
 		cmd := m.load(nil)
 		return m, cmd
+	case operatorObservationTick:
+		if msg.Epoch != m.epoch || !m.observationScheduled || msg.Serial != m.observationTimer {
+			return m, nil
+		}
+		m.observationScheduled = false
+		m.expirePages(msg.At)
+		if m.discovery == nil && !m.bootInFlight {
+			if _, ok := m.observationBootstrap.begin(msg.At, time.Second, true, false); ok {
+				m.bootInFlight = true
+				return m, tea.Batch(m.bootstrap(), m.nextObservationTick())
+			}
+		}
+		refresh := m.observeVisible(msg.At)
+		return m, tea.Batch(refresh, m.nextObservationTick())
+	case operatorObserved:
+		return m, m.acceptObservation(msg, time.Now())
 	case operatorTick:
 		if msg.Epoch != m.epoch || !m.pollScheduled || msg.Sequence != m.pollTimer {
 			return m, nil
@@ -535,9 +565,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.pollScheduled = false
 		m.expirePages(time.Now())
 		if m.operation == nil {
-			refresh := m.refreshOverviewIfDue(time.Now())
 			next := m.nextPollTick()
-			return m, tea.Batch(refresh, next)
+			return m, next
 		}
 		m.pollRequest++
 		m.pollInFlight = true

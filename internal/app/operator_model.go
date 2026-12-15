@@ -94,6 +94,15 @@ type operatorDraft struct {
 func (operatorDraft) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
 type operatorModel struct {
+	observationBootstrap observationPoll
+
+	observationPreviews map[observationScope]operatorLoaded
+
+	observationTimer     uint64
+	observationScheduled bool
+	observations         map[observationScope]observationPoll
+	observationSettledID string
+
 	pendingNavigation                         *operatorPendingNavigation
 	discardQuitReview                         bool
 	navigationTasksRetired                    bool
@@ -329,6 +338,10 @@ func (m operatorModel) ticket() operatorTicket {
 }
 func (m operatorModel) current(t operatorTicket) bool { return t == m.ticket() }
 func (m *operatorModel) load(cursor *string) tea.Cmd {
+	if m.observations[m.observationScope()].InFlight {
+		return nil
+	}
+
 	m.declaredReadReview = false
 	m.declaredReadOffset = 0
 	if m.discovery == nil {

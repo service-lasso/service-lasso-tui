@@ -170,6 +170,11 @@ func (m *operatorModel) applySessionConnection(client *api.Client, name string) 
 	m.terminalDetail = nil
 	m.terminalRefreshInFlight = false
 	m.terminalRefreshSequence++
+	m.observationBootstrap = observationPoll{}
+	m.observationScheduled = false
+	m.observations = nil
+	m.observationPreviews = nil
+	m.observationSettledID = ""
 	m.pollScheduled = false
 	m.pollInFlight = false
 	m.pollRequest++

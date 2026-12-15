@@ -195,7 +195,7 @@ func sharedTaskFixtures(width, height int) map[string]operatorModel {
 	palette.palette = &operatorPalette{Query: "Fleet", Items: []operatorPaletteItem{{Label: "L1 · Fleet", Journey: "fleet", Search: "Fleet"}}}
 	terminal := sharedScreenFixture("detail", "success", width, height)
 	screen := newTerminalScreen(height-5, width-2)
-	screen.feed([]byte("Owned terminal observation\r\nRead-only attachment; no input authorization"))
+	screen.feed([]byte("\x1b[32mOwned terminal observation\x1b[0m\r\nRead-only attachment; no input authorization"))
 	terminal.terminal = &operatorTerminalViewState{attached: true, attachment: &operatorTerminalAttachment{screen: screen}}
 	return map[string]operatorModel{"config-edit": edit, "guarded-confirmation": confirm, "help": help, "palette": palette, "terminal-read-only": terminal}
 }
@@ -232,6 +232,9 @@ func TestSharedScreenANSIAndTaskGoldens(t *testing.T) {
 				for _, name := range []string{"config-edit", "guarded-confirmation", "help", "palette", "terminal-read-only"} {
 					m := tasks[name]
 					raw := m.View()
+					if theme == "mono" && strings.Contains(raw, "\x1b[") {
+						t.Fatalf("NO_COLOR task %s emitted ANSI", name)
+					}
 					assertScreenBounds(t, raw, size[0], size[1])
 					views = append(views, "=== "+name+" ===\n"+raw)
 				}
@@ -247,6 +250,21 @@ func TestSharedScreenANSIAndTaskGoldens(t *testing.T) {
 		mono := rawByTheme[fmt.Sprintf("mono/%d", width)]
 		if dark == light || dark == mono || light == mono {
 			t.Fatal("theme variants produced identical rendered output")
+		}
+	}
+}
+
+func TestSecurityCompactPolicyAndActorStayVisible(t *testing.T) {
+	withForcedColor(t, false)
+	for _, size := range [][2]int{{80, 24}, {120, 36}} {
+		m := sharedScreenFixture("security", "success", size[0], size[1])
+		m.security.Rows[0].Policy.RemoteAuthRequired = false
+		m.security.Rows[0].Policy.LocalTokenConfigured = true
+		view := m.View()
+		for _, want := range []string{"Current actor: local-token", "Runtime policy", "Remote authentication required: no", "Local token configured: yes", "Effective grants", "workspace:read"} {
+			if !strings.Contains(view, want) {
+				t.Fatalf("missing %q at %dx%d: %s", want, size[0], size[1], view)
+			}
 		}
 	}
 }

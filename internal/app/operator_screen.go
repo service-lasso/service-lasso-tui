@@ -222,7 +222,7 @@ func (m operatorModel) headerIdentity() (string, string, string) {
 			}
 		}
 		inbox = fmt.Sprint(n)
-		if !m.inbox.Complete || m.inbox.Truncated {
+		if !m.inbox.Complete || m.inbox.Truncated || m.filters["inbox"] != "" && m.filters["inbox"] != "all" {
 			inbox += "+"
 		}
 	}

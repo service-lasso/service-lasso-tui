@@ -519,7 +519,7 @@ Views and loaded services · read navigation
 [38;2;24;35;47;48;2;246;248;251m[38;2;11;113;133;48;2;246;248;251mL3 · Stack > demo-api > Overview > Task · Terminal                                                                      [0m[0m
 [38;2;24;35;47;48;2;246;248;251m Read-only · Esc Back · Ctrl+] Detach                                                                                   [0m
 [38;2;24;35;47;48;2;246;248;251m                                                                                                                        [0m
-[38;2;24;35;47;48;2;246;248;251mOwned terminal observation                                                                                              [0m
+[38;2;24;35;47;48;2;246;248;251m[32mOwned terminal observation[0m                                                                                              [0m
 [38;2;24;35;47;48;2;246;248;251mRead-only attachment; no input authorization                                                                            [0m
 [38;2;24;35;47;48;2;246;248;251m                                                                                                                        [0m
 [38;2;24;35;47;48;2;246;248;251m                                                                                                                        [0m

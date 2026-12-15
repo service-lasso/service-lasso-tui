@@ -74,6 +74,9 @@ func (s Shell) Render(screen Screen) string {
 		lines = lines[:s.Height]
 	}
 	for i := range lines {
+		if s.Theme.Mono {
+			lines[i] = ansi.Strip(lines[i])
+		}
 		if s.Height < 4 {
 			lines[i] = ansi.Truncate(lines[i], s.Width, "")
 		} else {

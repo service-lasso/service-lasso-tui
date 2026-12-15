@@ -195,6 +195,15 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: message, Err: receivedErr})
 	}
 	switch msg := message.(type) {
+	case operatorLogCopyResult:
+		if m.current(msg.Ticket) {
+			m.logsNotice = "Clipboard request sent (OSC 52)"
+			if msg.Err != nil {
+				m.logsNotice = "Clipboard request failed"
+				m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: msg.Err})
+			}
+		}
+		return m, nil
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height

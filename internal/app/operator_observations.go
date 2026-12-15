@@ -282,7 +282,7 @@ func (m operatorModel) observationStatus(now time.Time) string {
 		return retained(p.status(now, m.observationInterval()))
 	}
 	if m.journey == "logs" && m.followLogsCurrent() {
-		return "● live 2s"
+		return "● live 1s"
 	}
 	if !p.Observed.IsZero() {
 		return p.status(now, m.observationInterval())

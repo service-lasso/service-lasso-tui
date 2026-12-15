@@ -145,8 +145,9 @@ func (m *operatorModel) logViewerKey(msg tea.KeyMsg) tea.Cmd {
 		m.row = min(max(0, len(m.logViewerRows())-1), m.row+max(1, m.height-10))
 	case "y":
 		rows := m.logViewerRows()
-		if m.row >= 0 && m.row < len(rows) && !m.logs.Stale {
-			return tea.Exec(&operatorClipboardWrite{Text: operatorText(rows[m.row].Text)}, func(error) tea.Msg { return nil })
+		if m.row >= 0 && m.row < len(rows) && !m.logs.Stale && !m.pageSelectionExpired(m.observationTime()) {
+			ticket := m.ticket()
+			return tea.Exec(&operatorClipboardWrite{Text: operatorText(rows[m.row].Text)}, func(err error) tea.Msg { return operatorLogCopyResult{Ticket: ticket, Err: err} })
 		}
 	}
 	return nil
@@ -198,6 +199,9 @@ func (m operatorModel) operatorLogViewerView() string {
 	}
 	body := m.serviceHeader(width)
 	body = append(body, m.logViewerStatus())
+	if m.logsNotice != "" {
+		body = append(body, operatorText(m.logsNotice))
+	}
 	if m.operation != nil {
 		op := m.operation.Operation
 		for _, line := range []string{"Operation " + op.OperationID, op.ActionID + " " + op.Status + "/" + op.Phase, "Targets: " + strings.Join(op.Targets, ", ")} {
@@ -262,4 +266,9 @@ func (m *operatorModel) initializeLogFollow() tea.Cmd {
 
 func (m operatorModel) useFocusedLogView() bool {
 	return m.journey == "logs" && m.service != "" && m.focus == 1 && m.width >= 60 && m.height >= 18 && m.logSearchDraft == nil && (!m.draft.Dirty && m.draft.Preview == nil || m.draft.Sent || m.draft.Retired) && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0 && (m.logViewer.Active || m.logViewer.Tail.Scope == m.pageSelection() && len(m.logViewer.Tail.Rows) > 0)
+}
+
+type operatorLogCopyResult struct {
+	Ticket operatorTicket
+	Err    error
 }

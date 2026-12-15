@@ -150,7 +150,7 @@ def probe(binary, connection, output, mode, observations=None):
             def operator_reads():
                 return [row for row in observed_rows() if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
             wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and b'\xe2\x97\x8f live 5s' in terminal_text(data), 10, 'initial-operator-read')
-            palette('graph', 'L2 · Stack > Graph')
+            palette('graph', 'L1 · Stack > Graph')
             wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
             for suffix, breadcrumb in [('/inbox', 'L1 · Activity'),
                                        ('/queue', 'L1 · Activity > Queue'),
@@ -173,7 +173,7 @@ def probe(binary, connection, output, mode, observations=None):
             wait_for(lambda: b'Service Lasso' in terminal_text(data[before:]), 3, 'view-restored')
             dashboard_returned = True
             prior_graph = sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads())
-            palette('gph', 'L2 · Stack > Graph')
+            palette('gph', 'L1 · Stack > Graph')
             palette_opened = True
             wait_for(lambda: sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) > prior_graph, 10, 'palette-graph-read')
             palette_navigated = True

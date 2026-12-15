@@ -176,17 +176,30 @@ func configReadEditorDocument(root *os.Root) ([]byte, error) {
 	}
 	return document, nil
 }
-func configExternalCommand(form api.OperatorConfigForm, editor string, options ...configExternalOptions) (tea.Cmd, error) {
+func newConfigExternalProcess(form api.OperatorConfigForm, editor string, options ...configExternalOptions) (*configExternalProcess, error) {
 	words, err := configEditorWords(editor)
 	if err != nil {
 		return nil, err
 	}
-	if _, err = exec.LookPath(words[0]); err != nil {
+	resolved, err := exec.LookPath(words[0])
+	if err != nil {
 		return nil, errors.New("EDITOR executable is unavailable")
 	}
+	resolved, err = filepath.Abs(resolved)
+	if err != nil {
+		return nil, errors.New("EDITOR executable is unavailable")
+	}
+	words[0] = resolved
 	process := &configExternalProcess{form: form, words: words}
 	if len(options) > 0 {
 		process.options = options[0]
+	}
+	return process, nil
+}
+func configExternalCommand(form api.OperatorConfigForm, editor string, options ...configExternalOptions) (tea.Cmd, error) {
+	process, err := newConfigExternalProcess(form, editor, options...)
+	if err != nil {
+		return nil, err
 	}
 	return tea.Exec(process, func(err error) tea.Msg {
 		if err != nil {

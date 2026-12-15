@@ -150,3 +150,25 @@ func TestConfigExternalMessageNeverSerializesPrivateFormOrDraft(t *testing.T) {
 		t.Fatalf("private editor message serialized: %s %v", raw, err)
 	}
 }
+
+func TestConfigEditorConfiguredRelativeExecutableRunsInPrivateDirectory(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX executable fixture")
+	}
+	directory := t.TempDir()
+	t.Chdir(directory)
+	script := "#!/bin/sh\nset -eu\ntest \"$1\" = '--literal'\ncat > \"$2\" <<'YAML'\nenabled: true\nautostart: false\nYAML\n"
+	if err := os.WriteFile("editor", []byte(script), 0700); err != nil {
+		t.Fatal(err)
+	}
+	process, err := newConfigExternalProcess(projectionForm(), "./editor --literal")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = process.Run(); err != nil || process.result.Err != nil {
+		t.Fatalf("relative executable failed after private working directory: %v / %v", err, process.result.Err)
+	}
+	if !filepath.IsAbs(process.words[0]) || len(process.result.Operations) != 1 || process.result.Operations[0].Selector != "enabled" {
+		t.Fatal("relative editor or literal argument lost")
+	}
+}

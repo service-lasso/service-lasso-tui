@@ -18,7 +18,7 @@ func (m operatorModel) observationScope() observationScope {
 	return observationScope{Selection: m.pageSelection(), Journey: m.journey, Section: section}
 }
 func (m operatorModel) observationInterval() time.Duration {
-	return observationCadence(m.journey, m.service != "" && operatorJourneyNeedsService(m.journey))
+	return m.cadenceInterval(observationCadence(m.journey, m.service != "" && operatorJourneyNeedsService(m.journey)))
 }
 func (m *operatorModel) setObservation(scope observationScope, p observationPoll) {
 	next := make(map[observationScope]observationPoll, len(m.observations)+1)

@@ -20,8 +20,8 @@
  ▌ NEEDS ATTENTION · 0 services · unverified 2                                  
   No conditions requiring attention observed.                                   
   Incident history: Pending                                                     
- ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · f filter       
- F Favorites · Space Pause                                                      
+ ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh     
+ f filter · F Favorites · Space Pause                                           
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
 
 === detail ===
@@ -73,7 +73,7 @@
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === variables ===
@@ -357,9 +357,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · f filter      
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
+  f filter                                                                      
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === queue ===
@@ -383,9 +383,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · f filter      
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
+  f filter                                                                      
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === audit ===
@@ -409,9 +409,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · f filter      
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
+  f filter                                                                      
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === logs ===
@@ -489,7 +489,7 @@ Loading... · Runtime · Core-owned availability · available
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh                                  
+←/→ / 1–6 views · ↑/↓ rows · , Settings · F5/Ctrl+R refresh                     
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 
 === recovery ===
@@ -541,7 +541,7 @@ Loading... · Runtime · Core-owned availability · available
 │    Current actor: local-token Effective grants: security:manage              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === mcp ===
@@ -567,7 +567,7 @@ Loading... · Runtime · Core-owned availability · available
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === network ===
@@ -593,7 +593,7 @@ Loading... · Runtime · Core-owned availability · available
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === installed ===
@@ -619,7 +619,7 @@ Loading... · Runtime · Core-owned availability · available
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === routes ===
@@ -645,7 +645,7 @@ Loading... · Runtime · Core-owned availability · available
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === telemetry ===
@@ -671,7 +671,7 @@ Loading... · Runtime · Core-owned availability · available
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === secrets_broker ===
@@ -697,7 +697,7 @@ Loading... · Runtime · Core-owned availability · available
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === catalog ===
@@ -723,7 +723,7 @@ Loading... · Runtime · Core-owned availability · available
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh                                
+  ←/→ / 1–6 views · ↑/↓ rows · , Settings · F5/Ctrl+R refresh                   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === register ===
@@ -749,7 +749,7 @@ Loading... · Runtime · Core-owned availability · available
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === instances ===
@@ -775,5 +775,5 @@ Loading... · Runtime · Core-owned availability · available
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh · Alt+C profile                
+  ←/→ / 1–6 views · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · Alt+C profile   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

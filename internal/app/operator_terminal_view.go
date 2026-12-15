@@ -257,6 +257,8 @@ func (m operatorModel) terminalView() string {
 // never become a key in the model.
 func closeOperatorTerminalModel(model tea.Model) {
 	switch model := model.(type) {
+	case browserOnboardingModel:
+		closeOperatorTerminalModel(model.child)
 	case connectionModel:
 		closeOperatorTerminalModel(model.child)
 	case operatorModel:
@@ -271,6 +273,8 @@ func closeOperatorTerminalModel(model tea.Model) {
 
 func operatorTerminalViewActive(model tea.Model) bool {
 	switch model := model.(type) {
+	case browserOnboardingModel:
+		return operatorTerminalViewActive(model.child)
 	case connectionModel:
 		return operatorTerminalViewActive(model.child)
 	case operatorModel:

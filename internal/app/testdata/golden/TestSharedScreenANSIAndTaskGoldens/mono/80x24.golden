@@ -19,7 +19,7 @@
   No conditions requiring attention observed.                                   
   Incident history unavailable · summary observations only                      
  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · S Start · X Stop      
- R Restart · L Reload · D Remove · * Favorite · F5/Ctrl+R refresh               
+ R Restart · L Reload · D Remove · * Favorite · , Settings · F5/Ctrl+R refresh  
  Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause             
  / Filter list                                                                  
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
@@ -44,10 +44,10 @@ Runtime · Core-owned availability · available
 │Effect: Start eligible services in dependency order.                          │
 │Enter opens L2 review · preview before execute                                │
 │Core typed phrase required before one execution.                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ←/→ / 1–6 views · ↑/↓ rows · Enter open · A Start all · Z Stop all              
-W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh              
+W Restart all · O Reload runtime · U Autostart · , Settings                     
+F5/Ctrl+R refresh                                                               
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 
 === security ===
@@ -72,8 +72,8 @@ W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh
 │    Current actor: local-token Effective grants: security:manage              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
-  / Filter list                                                                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings           
+  F5/Ctrl+R refresh · / Filter list                                             
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === routes ===
@@ -98,8 +98,8 @@ W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
-  / Filter list                                                                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings           
+  F5/Ctrl+R refresh · / Filter list                                             
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === config ===
@@ -151,7 +151,7 @@ R Restart · L Reload · D Remove · F5/Ctrl+R refresh · / Filter list
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · m Mark read          
-  H Hide/show · F5/Ctrl+R refresh · f filter · / Filter list                    
+  H Hide/show · , Settings · F5/Ctrl+R refresh · f filter · / Filter list       
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === lifecycle ===
@@ -359,7 +359,7 @@ L2 · Stack > demo-api > Overview · Keyboard help
 │p Endpoints → e · I History → i · H Health → h · D Declared actions → a Action│
 │s                                                                             │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-↑/↓ PgUp/PgDn scroll help · Esc / ? Close help                                  
+↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help                  
 :/Ctrl+K Palette · q Quit · Ctrl+C                                              
 
 === palette ===

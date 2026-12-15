@@ -25,7 +25,6 @@
                                                                                                                         
                                                                                                                         
                                                                                                                         
-                                                                                                                        
    running 0 · stopped 2 · unknown 0             █ pass ▂ fail · gap                                                    
                                                                                                                         
   ▌ NEEDS ATTENTION · 0 services                                                                         unverified 2   
@@ -33,7 +32,8 @@
    Incident history unavailable · summary observations only                                                             
                                                                                                                         
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · S Start · X Stop · R Restart · L Reload · D Remove           
-  * Favorite · F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause · / Filter list   
+  * Favorite · , Settings · F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause      
+  / Filter list                                                                                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === fleet ===
@@ -71,7 +71,7 @@ Runtime · Core-owned availability · available
 │                                                                  │ │                                                 │
 ╰──────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────╯
 ←/→ / 1–6 views · ↑/↓ rows · Enter open · A Start all · Z Stop all · W Restart all · O Reload runtime · U Autostart     
-F5/Ctrl+R refresh                                                                                                       
+, Settings · F5/Ctrl+R refresh                                                                                          
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === security ===
@@ -109,7 +109,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · / Filter list                            
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh · / Filter list               
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === routes ===
@@ -147,7 +147,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · / Filter list                            
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh · / Filter list               
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === config ===
@@ -222,8 +222,8 @@ F5/Ctrl+R refresh · / Filter list
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · m Mark read · H Hide/show · F5/Ctrl+R refresh · f filter     
-  / Filter list                                                                                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · m Mark read · H Hide/show · , Settings · F5/Ctrl+R refresh   
+  f filter · / Filter list                                                                                              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === lifecycle ===
@@ -513,21 +513,21 @@ L2 · Stack > demo-api > Overview · Keyboard help
 │p Endpoints → e · I History → i · H Health → h · D Declared actions → a Actions                                       │
 │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                                            │
 │Palette destinations show their level and breadcrumb.                                                                 │
+│How do I…                                                                                                             │
+│Start a stack: Stack > Fleet actions > Start all; review Core preview and type its exact phrase.                      │
+│Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.                                    │
+│Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.                                   │
+│Restore a backup: service > Backups; select revision and B Restore; review and confirm.                               │
+│Install from catalog: Catalog > select item > Enter; review and type Core phrase.                                     │
+│Register a release: Admin > Register; fill metadata, review and confirm.                                              │
+│Switch instance: Instances > select configured instance > Enter; Alt+C selects a profile.                             │
 │Navigation:                                                                                                           │
 │left, right · ←/→/letters sections                                                                                    │
 │o · o Overview                                                                                                        │
 │a · a Actions                                                                                                         │
 │l · l Logs                                                                                                            │
-│c · c Config                                                                                                          │
-│b · b Backups                                                                                                         │
-│s · s Setup                                                                                                           │
-│u · u Updates                                                                                                         │
-│r · r Recovery                                                                                                        │
-│d · d Dependencies                                                                                                    │
-│e · e Endpoints                                                                                                       │
-│v · v Variables                                                                                                       │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-↑/↓ PgUp/PgDn scroll help · Esc / ? Close help                                                                          
+↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help                                                          
 :/Ctrl+K Palette · q Quit · Ctrl+C                                                                                      
 
 === palette ===

@@ -64,7 +64,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 |---|---|---|---|---|---|
 | Choose a runtime (URL, profile) | Done (proxy to one Core) | Done: `--api`, `--profile`, `--connections`, `--connect`, `p` selector | Done: `--core-url`, named `connection`, `config`; shared TUI profiles | `/api/health`, `/api/operator/v2/discovery` | TUI `docs/capability-matrix.md` TUI-CONNECTION-001..006; CLI README shared-profile contract; CLI [#95](https://github.com/service-lasso/service-lasso-cli/issues/95) |
 | Authenticate (local token, OAuth bearer) | Done (sign-in, first-run) | Done: local-admin token env, masked login, `oauth-bearer` profiles | Done: `SERVICE_LASSO_CORE_TOKEN` env; shared-profile credential env and auth mode, never saved | `x-service-lasso-admin-token`, Bearer | `internal/api/admission.go`, `internal/api/connections.go`; CLI `src/core-client.ts` |
-| First-run setup / break-glass | Done | Missing | n/a | `/api/runtime/auth/first-run*` | Low priority; Admin owns onboarding |
+| First-run setup / break-glass | Done | Browser-only setup; public policy notice and automatic resume | n/a | Public GET `/api/runtime/security`, `/api/setup/status` | SPEC-276: no TUI credential reveal, bootstrap or acknowledgement. Explicit validated Service Admin origin only; Core does not project its address. |
 | Show client version | Done | Done: `--version` and exact release version/commit stamping | Done: native and extracted portable versions agree; release workflows stamp the exact version | n/a | TUI [#183](https://github.com/service-lasso/service-lasso-tui/issues/183); CLI [#94](https://github.com/service-lasso/service-lasso-cli/issues/94) |
 | Local multi-instance picker | Partial | Develop: read-only local instance list; a non-null loopback endpoint switches only to an already-configured profile with the same normalised origin and uses that profile's own credential, without saving a token or origin | Partial (named connections) | v2 `instances` over the host registry | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
 
@@ -170,3 +170,6 @@ not exercised against a remote catalog.
 Admin template screens (`chats`, `users`, `tasks`, `apps`), a TypeScript/Ink
 rewrite (rejected in `framework-decision.md`), direct `POST /api/services/{id}/{action}`
 lifecycle calls, and any secret reveal.
+
+| Presentation settings | Done | L1 `,` and Help: theme, ASCII, cadence, future mouse preference | n/a | Metadata-only `tui-preferences.json` | SPEC-276 PREF-1; no runtime mutation. |
+| Help routines and search | Done | Generated current-level keymap plus `/` topic search | n/a | Scoped binding registry | SPEC-276 HELP-1; focused search keeps printable keys literal. |

@@ -19,7 +19,7 @@
   Error: Source unavailable; retained observation needs refresh                 
   Incident history unavailable · summary observations only                      
  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · S Start · X Stop      
- R Restart · L Reload · D Remove · * Favorite · F5/Ctrl+R refresh               
+ R Restart · L Reload · D Remove · * Favorite · , Settings · F5/Ctrl+R refresh  
  Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause             
  / Filter list                                                                  
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
@@ -72,7 +72,7 @@
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -359,7 +359,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · m Mark read          
-  H Hide/show · F5/Ctrl+R refresh · f filter · / Filter list                    
+  H Hide/show · , Settings · F5/Ctrl+R refresh · f filter · / Filter list       
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === queue ===
@@ -382,10 +382,10 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · P Run plan           
-  K Acknowledge · Y Defer · F5/Ctrl+R refresh · f filter · / Filter list        
+  K Acknowledge · Y Defer · , Settings · F5/Ctrl+R refresh · f filter           
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === audit ===
@@ -410,8 +410,8 @@
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
-  f filter · / Filter list                                                      
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings           
+  F5/Ctrl+R refresh · f filter · / Filter list                                  
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === logs ===
@@ -489,7 +489,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh                                  
+←/→ / 1–6 views · ↑/↓ rows · , Settings · F5/Ctrl+R refresh                     
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 
 === recovery ===
@@ -540,8 +540,8 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │    Current actor: local-token Effective grants: workspace:read               │
 │    Current actor: local-token Effective grants: security:manage              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
-  / Filter list                                                                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings           
+  F5/Ctrl+R refresh · / Filter list                                             
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === mcp ===
@@ -566,7 +566,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -592,7 +592,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -618,7 +618,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -644,8 +644,8 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
-  / Filter list                                                                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings           
+  F5/Ctrl+R refresh · / Filter list                                             
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === telemetry ===
@@ -670,7 +670,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -696,7 +696,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -721,9 +721,9 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · / Filter list   
+  ←/→ / 1–6 views · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh      
+  / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === register ===
@@ -747,9 +747,9 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings           
+  F5/Ctrl+R refresh                                                             
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === instances ===
@@ -774,6 +774,6 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · Alt+C profile   
-  / Filter list                                                                 
+  ←/→ / 1–6 views · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh      
+  Alt+C profile · / Filter list                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

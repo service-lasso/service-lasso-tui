@@ -19,9 +19,9 @@
  ▌ NEEDS ATTENTION · 0 services · unverified 0                                  
   No conditions requiring attention observed.                                   
   Incident history unavailable · summary observations only                      
- ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · * Favorite · F5/Ctrl+R refresh     
- Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause             
- / Filter list                                                                  
+ ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · * Favorite · , Settings            
+ F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites       
+ Space Pause · / Filter list                                                    
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
 
 === detail ===
@@ -72,7 +72,7 @@ No graph nodes reported
                                                                                 
                                                                                 
                                                                                 
-←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                   
+←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh      
 / Filter list                                                                   
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 
@@ -359,7 +359,7 @@ L Reload · D Remove · F5/Ctrl+R refresh · / Filter list
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · m Mark read · H Hide/show         
-  F5/Ctrl+R refresh · f filter · / Filter list                                  
+  , Settings · F5/Ctrl+R refresh · f filter · / Filter list                     
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === queue ===
@@ -385,7 +385,7 @@ L Reload · D Remove · F5/Ctrl+R refresh · / Filter list
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · P Run plan · K Acknowledge        
-  Y Defer · F5/Ctrl+R refresh · f filter · / Filter list                        
+  Y Defer · , Settings · F5/Ctrl+R refresh · f filter · / Filter list           
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === audit ===
@@ -410,8 +410,8 @@ L Reload · D Remove · F5/Ctrl+R refresh · / Filter list
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · f filter      
-  / Filter list                                                                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
+  f filter · / Filter list                                                      
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === logs ===
@@ -489,7 +489,7 @@ Runtime · No read loaded for this selection
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ←/→ / 1–6 views · ↑/↓ rows · A Start all · Z Stop all · W Restart all           
-O Reload runtime · U Autostart · F5/Ctrl+R refresh                              
+O Reload runtime · U Autostart · , Settings · F5/Ctrl+R refresh                 
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 
 === recovery ===
@@ -540,7 +540,7 @@ O Reload runtime · U Autostart · F5/Ctrl+R refresh
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -566,7 +566,7 @@ O Reload runtime · U Autostart · F5/Ctrl+R refresh
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -592,7 +592,7 @@ O Reload runtime · U Autostart · F5/Ctrl+R refresh
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -618,7 +618,7 @@ O Reload runtime · U Autostart · F5/Ctrl+R refresh
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -644,7 +644,7 @@ O Reload runtime · U Autostart · F5/Ctrl+R refresh
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -670,7 +670,7 @@ O Reload runtime · U Autostart · F5/Ctrl+R refresh
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -696,7 +696,7 @@ O Reload runtime · U Autostart · F5/Ctrl+R refresh
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
@@ -723,7 +723,7 @@ O Reload runtime · U Autostart · F5/Ctrl+R refresh
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                
+  ←/→ / 1–6 views · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === register ===
@@ -747,9 +747,9 @@ O Reload runtime · U Autostart · F5/Ctrl+R refresh
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings           
+  F5/Ctrl+R refresh                                                             
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === instances ===
@@ -774,6 +774,6 @@ O Reload runtime · U Autostart · F5/Ctrl+R refresh
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh · Alt+C profile                
+  ←/→ / 1–6 views · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · Alt+C profile   
   / Filter list                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

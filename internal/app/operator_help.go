@@ -1,6 +1,9 @@
 package app
 
-import "strings"
+import (
+	tea "github.com/charmbracelet/bubbletea"
+	"strings"
+)
 
 // Help describes the same scoped dispatch model as the footer.
 func (m operatorModel) operatorHelpLines() []string {
@@ -66,7 +69,14 @@ func (m operatorModel) operatorHelpLines() []string {
 			lines = append(lines, operatorReviewWrap(change, max(1, m.width))...)
 		}
 	}
-	lines = append(lines, "Palette destinations show their level and breadcrumb.")
+	lines = append(lines, "Palette destinations show their level and breadcrumb.", "How do I…",
+		"Start a stack: Stack > Fleet actions > Start all; review Core preview and type its exact phrase.",
+		"Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.",
+		"Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.",
+		"Restore a backup: service > Backups; select revision and B Restore; review and confirm.",
+		"Install from catalog: Catalog > select item > Enter; review and type Core phrase.",
+		"Register a release: Admin > Register; fill metadata, review and confirm.",
+		"Switch instance: Instances > select configured instance > Enter; Alt+C selects a profile.")
 	// Keep the full registry accessible, including aliases absent from the footer.
 	owner := m
 	owner.helpOpen = false
@@ -109,7 +119,25 @@ func (m operatorModel) operatorHelpContent() []string {
 	if len(lines) >= 2 {
 		return append(append([]string{}, lines[2:3]...), lines[4:]...)
 	}
-	return lines
+	if m.helpQuery != "" {
+		filtered := []string{}
+		for _, line := range lines {
+			if strings.Contains(strings.ToLower(line), strings.ToLower(m.helpQuery)) {
+				filtered = append(filtered, line)
+			}
+		}
+		if len(filtered) == 0 {
+			filtered = []string{"No matching Help topics or bindings."}
+		}
+		lines = filtered
+	}
+	status := "/ Search Help"
+	if m.helpSearching {
+		status = "Search: " + m.helpQuery + " · Enter accepts · Esc clears"
+	} else if m.helpQuery != "" {
+		status = "Search: " + m.helpQuery + " · / edit"
+	}
+	return append([]string{status}, lines...)
 }
 func (m operatorModel) helpMaxOffset() int {
 	return max(0, len(m.operatorHelpContent())-m.overlayContentHeight())
@@ -125,4 +153,33 @@ func (m operatorModel) operatorHelpView() string {
 		lines = lines[offset : offset+height]
 	}
 	return m.overlayScreen("Keyboard help", lines)
+}
+
+func (m operatorModel) searchHelpKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.Type {
+	case tea.KeyCtrlC:
+		return m, tea.Quit
+	case tea.KeyEscape:
+		m.helpSearching = false
+		m.helpQuery = ""
+	case tea.KeyEnter:
+		m.helpSearching = false
+	case tea.KeyBackspace, tea.KeyCtrlH:
+		r := []rune(m.helpQuery)
+		if len(r) > 0 {
+			m.helpQuery = string(r[:len(r)-1])
+		}
+	case tea.KeyCtrlU:
+		m.helpQuery = ""
+	case tea.KeyRunes:
+		if !msg.Alt && len([]rune(m.helpQuery))+len(msg.Runes) <= 120 {
+			m.helpQuery += operatorText(string(msg.Runes))
+		}
+	case tea.KeySpace:
+		if len(m.helpQuery) < 120 {
+			m.helpQuery += " "
+		}
+	}
+	m.helpOffset = 0
+	return m, nil
 }

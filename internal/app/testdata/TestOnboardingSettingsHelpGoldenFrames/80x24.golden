@@ -1,0 +1,225 @@
+=== checking ===
+Service Lasso · public setup policy                                             
+First-run setup                                                                 
+Checking public first-run policy…                                               
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+q Quit · Ctrl+C                                                                 
+=== notice ===
+Service Lasso · public setup policy                                             
+First-run setup                                                                 
+Finish first-run setup in your browser.                                         
+                                                                                
+Service Admin: https://admin.example.test/                                      
+                                                                                
+Browser owns vault setup and credential acknowledgement.                        
+Waiting for both public setup gates to clear; resumes automatically.            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+q Quit · Ctrl+C                                                                 
+=== no-url ===
+Service Lasso · public setup policy                                             
+First-run setup                                                                 
+Finish first-run setup in your browser.                                         
+                                                                                
+Service Admin setup URL: not reported by Core.                                  
+Use your configured Service Admin browser origin.                               
+Set --service-admin-origin to display its verified address.                     
+                                                                                
+Browser owns vault setup and credential acknowledgement.                        
+Waiting for both public setup gates to clear; resumes automatically.            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+q Quit · Ctrl+C                                                                 
+=== unavailable ===
+Service Lasso · public setup policy                                             
+First-run setup                                                                 
+Finish first-run setup in your browser.                                         
+                                                                                
+Service Admin: https://admin.example.test/                                      
+                                                                                
+Browser owns vault setup and credential acknowledgement.                        
+Waiting for both public setup gates to clear; resumes automatically.            
+Policy read unavailable; setup completion is unverified.                        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+q Quit · Ctrl+C                                                                 
+=== settings ===
+ SL  Service Lasso default · connecting · actor:? · inbox:?                     
+L1 · Stack · Settings                                                           
+╭ Settings ────────────────────────────────────────────────────────────────────╮
+│Presentation preferences (metadata only)                                      │
+│Use arrows or Enter to change; Esc returns.                                   │
+│                                                                              │
+│> Theme: auto                                                                 │
+│  ASCII borders: false                                                        │
+│  Live cadence: normal                                                        │
+│  Mouse preference: false (Phase 4; inactive)                                 │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Esc back · ↑/↓ select · ←/→ change · Enter change                               
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
+=== save-error ===
+ SL  Service Lasso default · connecting · actor:? · inbox:?                     
+L1 · Stack · Settings                                                           
+╭ Settings ────────────────────────────────────────────────────────────────────╮
+│Presentation preferences (metadata only)                                      │
+│Use arrows or Enter to change; Esc returns.                                   │
+│                                                                              │
+│> Theme: auto                                                                 │
+│  ASCII borders: false                                                        │
+│  Live cadence: normal                                                        │
+│  Mouse preference: false (Phase 4; inactive)                                 │
+│                                                                              │
+│Preferences could not be saved; session only.                                 │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Esc back · ↑/↓ select · ←/→ change · Enter change                               
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
+=== help ===
+ SL  Service Lasso default · connecting · actor:? · inbox:?                     
+L1 · Stack · Keyboard help                                                      
+╭ Keyboard help ───────────────────────────────────────────────────────────────╮
+│View: overview                                                                │
+│←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    │
+│f filter                                                                      │
+│:/Ctrl+K Palette · q Quit · Ctrl+C                                            │
+│L1 selects an item before opening L2.                                         │
+│Left/Right and 1–6 change only the six L1 views.                              │
+│[/] switches Services / Graph.                                                │
+│What changed                                                                  │
+│Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R r│
+│ecovery → r · h backups → b · uppercase S/X/R/L/D actions                     │
+│p Endpoints → e · I History → i · H Health → h · D Declared actions → a Action│
+│s                                                                             │
+│Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                    │
+│Palette destinations show their level and breadcrumb.                         │
+│How do I…                                                                     │
+│Start a stack: Stack > Fleet actions > Start all; review Core preview and typ…│
+│Read logs: open a service > Logs > Enter; f follows, / searches inside the vi…│
+│Change config: open a service > Config; Enter edits, Ctrl+S reviews staged ch…│
+╰──────────────────────────────────────────────────────────────────────────────╯
+↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings     
+:/Ctrl+K Palette · q Quit · Ctrl+C                                              
+=== help-search ===
+ SL  Service Lasso default · connecting · actor:? · inbox:?                     
+L1 · Stack · Keyboard help                                                      
+╭ Keyboard help ───────────────────────────────────────────────────────────────╮
+│View: overview                                                                │
+│←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    │
+│f filter                                                                      │
+│Ctrl+C                                                                        │
+│L1 selects an item before opening L2.                                         │
+│Left/Right and 1–6 change only the six L1 views.                              │
+│[/] switches Services / Graph.                                                │
+│What changed                                                                  │
+│Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R r│
+│ecovery → r · h backups → b · uppercase S/X/R/L/D actions                     │
+│p Endpoints → e · I History → i · H Health → h · D Declared actions → a Action│
+│s                                                                             │
+│Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                    │
+│Palette destinations show their level and breadcrumb.                         │
+│How do I…                                                                     │
+│Start a stack: Stack > Fleet actions > Start all; review Core preview and typ…│
+│Read logs: open a service > Logs > Enter; f follows, / searches inside the vi…│
+│Change config: open a service > Config; Enter edits, Ctrl+S reviews staged ch…│
+╰──────────────────────────────────────────────────────────────────────────────╯
+↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings     
+Ctrl+C                                                                          
+=== help-empty ===
+ SL  Service Lasso default · connecting · actor:? · inbox:?                     
+L1 · Stack · Keyboard help                                                      
+╭ Keyboard help ───────────────────────────────────────────────────────────────╮
+│View: overview                                                                │
+│←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    │
+│f filter                                                                      │
+│Ctrl+C                                                                        │
+│L1 selects an item before opening L2.                                         │
+│Left/Right and 1–6 change only the six L1 views.                              │
+│[/] switches Services / Graph.                                                │
+│What changed                                                                  │
+│Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R r│
+│ecovery → r · h backups → b · uppercase S/X/R/L/D actions                     │
+│p Endpoints → e · I History → i · H Health → h · D Declared actions → a Action│
+│s                                                                             │
+│Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                    │
+│Palette destinations show their level and breadcrumb.                         │
+│How do I…                                                                     │
+│Start a stack: Stack > Fleet actions > Start all; review Core preview and typ…│
+│Read logs: open a service > Logs > Enter; f follows, / searches inside the vi…│
+│Change config: open a service > Config; Enter edits, Ctrl+S reviews staged ch…│
+╰──────────────────────────────────────────────────────────────────────────────╯
+↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings     
+Ctrl+C                                                                          

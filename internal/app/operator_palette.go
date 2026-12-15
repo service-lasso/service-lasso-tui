@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 )
 
 type operatorPaletteItem struct{ Label, Search, Journey, Service string }
@@ -203,14 +204,45 @@ func (m operatorModel) paletteView() string {
 	items := p.matches()
 	lines := []string{"> " + operatorText(p.Query) + "▏", "Views and loaded services · read navigation"}
 	visible := max(1, m.overlayContentHeight()-len(lines))
-	start := operatorVisibleStart(p.Selected, len(items), visible)
-	for i := start; i < len(items) && i < start+visible; i++ {
-		marker := "  "
-		if i == p.Selected {
-			marker = "> "
+	itemRows := make([][]string, len(items))
+	available := max(1, m.overlayBodyWidth()-2)
+	for i, item := range items {
+		rows := operatorReviewWrap(item.Label, available)
+		hint := m.paletteKeys(item)
+		if hint != "" {
+			last := len(rows) - 1
+			if ansi.StringWidth(rows[last]+hint) <= available {
+				rows[last] += hint
+			} else {
+				rows = append(rows, strings.TrimSpace(hint))
+			}
 		}
-		lines = append(lines, marker+operatorText(items[i].Label+m.paletteKeys(items[i])))
+		for row := range rows {
+			marker := "  "
+			if i == p.Selected && row == 0 {
+				marker = "> "
+			}
+			rows[row] = marker + rows[row]
+		}
+		itemRows[i] = rows
 	}
+	if len(items) > 0 {
+		selected := min(max(0, p.Selected), len(items)-1)
+		start, end := selected, selected+1
+		used := len(itemRows[selected])
+		for start > 0 && used+len(itemRows[start-1]) <= visible {
+			start--
+			used += len(itemRows[start])
+		}
+		for end < len(items) && used+len(itemRows[end]) <= visible {
+			used += len(itemRows[end])
+			end++
+		}
+		for i := start; i < end; i++ {
+			lines = append(lines, itemRows[i]...)
+		}
+	}
+
 	if len(items) == 0 {
 		lines = append(lines, "No matching views or observed services.")
 	}

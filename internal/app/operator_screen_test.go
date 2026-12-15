@@ -292,3 +292,21 @@ func TestFleetTaskBreadcrumbUsesBoundActionOnly(t *testing.T) {
 		t.Fatal("unadmitted row text became breadcrumb authority")
 	}
 }
+
+func TestPaletteSharedShellKeepsWrappedDestinationKey(t *testing.T) {
+	withForcedColor(t, false)
+	m := sharedScreenFixture("overview", "success", 80, 24)
+	m.palette = &operatorPalette{Items: []operatorPaletteItem{{Label: strings.Repeat("Long destination ", 9), Journey: "fleet", Search: "fleet"}}}
+	hint := m.paletteKeys(m.palette.Items[0])
+	if hint == "" {
+		t.Fatal("fixture lacks admitted destination key")
+	}
+	view := m.View()
+	if !strings.Contains(view, strings.TrimSpace(hint)) || strings.Contains(view, "…") {
+		t.Fatalf("destination hint truncated: %s", view)
+	}
+	assertScreenBounds(t, view, 80, 24)
+	if m.palette.Selected != 0 {
+		t.Fatal("render changed logical selection")
+	}
+}

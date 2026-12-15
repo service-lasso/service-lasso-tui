@@ -310,6 +310,8 @@ func (m *operatorModel) invalidate() {
 	m.stackRuntime = stackRuntimeState{}
 	m.metadataCurrent = nil
 	m.logSearchDraft = nil
+	m.logViewer.Active = false
+	m.logViewer.Search = nil
 	m.declaredReadReview = false
 	m.declaredReadOffset = 0
 	if m.cancel != nil {

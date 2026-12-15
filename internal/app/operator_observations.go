@@ -249,6 +249,16 @@ func (m operatorModel) observationStatus(now time.Time) string {
 		return m.observationBootstrap.status(now, time.Second)
 	}
 	p := m.observations[m.observationScope()]
+	if m.journey == "logs" && m.logViewer.Active && !m.followLogs && !m.observationDisplayBlocked() {
+		if p.Observed.IsZero() {
+			return "paused"
+		}
+		label := "read"
+		if p.Failures > 0 {
+			label = "stale"
+		}
+		return fmt.Sprintf("paused · %s %ds", label, observationAge(now, p.Observed))
+	}
 	retained := func(status string) string {
 		if !m.observationPaged() && !m.observationHasUnpublishedPreview() {
 			return status

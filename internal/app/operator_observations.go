@@ -91,7 +91,7 @@ func (m operatorModel) observationPaged() bool {
 	return false
 }
 func (m operatorModel) observationEligible() bool {
-	if m.client == nil || m.ctx == nil || m.discovery == nil || m.bootInFlight || m.loading || m.navigationTask() || m.terminal != nil || m.draft.Dirty || m.draft.Sent || m.draft.Retired || m.draft.Preview != nil {
+	if m.client == nil || m.ctx == nil || m.discovery == nil || m.bootInFlight || m.loading || m.navigationTask() || m.navigationTaskOpen || m.terminal != nil {
 		return false
 	}
 	if m.terminalRefreshInFlight && m.operation != nil && m.operation.Operation.ServiceID == m.service && m.journey == "detail" {
@@ -159,7 +159,7 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 	}
 	// A read may finish after navigation or a foreground refresh. Release its slot
 	// but never publish bytes into a different selection or active editor.
-	if !m.current(msg.Ticket) || msg.Scope != m.observationScope() || m.loading || m.navigationTask() || m.terminal != nil {
+	if !m.current(msg.Ticket) || msg.Scope != m.observationScope() || m.loading || m.navigationTask() || m.navigationTaskOpen || m.terminal != nil {
 		p.InFlight = false
 		p.Due = now
 		m.setObservation(msg.Scope, p)

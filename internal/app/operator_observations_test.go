@@ -648,3 +648,50 @@ func TestObservationMissingSelectedIdentityUsesNearestRemainingRow(t *testing.T)
 		t.Fatal("missing ID did not fall back to nearest row")
 	}
 }
+
+func TestObservationUpdatePersistsReadAndRescheduledTimerOwnership(t *testing.T) {
+	m, _ := observationDetailFixture(t)
+	now := time.Now()
+	m.nextObservationTick()
+	serial := m.observationTimer
+	updated, command := m.Update(operatorObservationTick{Epoch: m.epoch, Serial: serial, At: now})
+	m = updated.(operatorModel)
+	if command == nil || !m.observationScheduled || m.observationTimer != serial+1 || !m.observations[m.observationScope()].InFlight {
+		t.Fatal("Update discarded timer or read ownership")
+	}
+	batch := command().(tea.BatchMsg)
+	var observed operatorObserved
+	found := false
+	for _, child := range batch {
+		msg := child()
+		if read, ok := msg.(operatorObserved); ok {
+			observed = read
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("actual observation command missing")
+	}
+	updated, _ = m.Update(observed)
+	m = updated.(operatorModel)
+	if m.observations[m.observationScope()].InFlight || m.observations[m.observationScope()].Observed.IsZero() || m.detail == nil {
+		t.Fatal("Update discarded accepted read state")
+	}
+}
+
+func TestObservationRetainedDraftBytesDoNotPauseNormalVisibleRead(t *testing.T) {
+	for _, retired := range []bool{false, true} {
+		m, _ := observationDetailFixture(t)
+		m.draft = operatorDraft{Dirty: true, Sent: !retired, Retired: retired, Preview: &api.OperatorPreview{}}
+		if m.observeVisible(time.Now()) == nil {
+			t.Fatal("retained draft custody permanently paused normal browsing")
+		}
+		m, _ = observationDetailFixture(t)
+		m.draft = operatorDraft{Dirty: true, Sent: !retired, Retired: retired, Preview: &api.OperatorPreview{}}
+		m.navigationTaskOpen = true
+		if m.observeVisible(time.Now()) != nil {
+			t.Fatal("visible retained task was not paused")
+		}
+	}
+}

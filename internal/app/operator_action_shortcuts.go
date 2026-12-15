@@ -74,6 +74,24 @@ func (m *operatorModel) openServiceShortcut(action string) tea.Cmd {
 	return command
 }
 
+// Only a still-owned shortcut may acquire its queued foreground read while
+// its L3 loading view suppresses ordinary background publication.
+func (m operatorModel) ownsServiceShortcutRead(pending *observationPending) bool {
+	if pending == nil || pending.Cursor != nil || !m.current(pending.Ticket) || !m.reloadShortcutPending || m.reloadShortcutOrigin == nil || m.reloadShortcutOrigin.Service != m.service || m.serviceShortcutAction == "" || m.pendingLifecycleAction != m.serviceShortcutAction || m.draft.Dirty || m.draft.Sent || m.draft.Preview != nil {
+		return false
+	}
+	switch m.serviceShortcutAction {
+	case "service_start", "service_stop", "service_restart", "service_reload":
+		return m.journey == "lifecycle"
+	case "service_remove_retain_data":
+		return m.journey == "removal"
+	}
+	return false
+}
+func (m operatorModel) queuedServiceShortcutRead() bool {
+	return m.ownsServiceShortcutRead(m.observations[m.observationScope()].Pending)
+}
+
 func (m *operatorModel) selectServiceShortcut() {
 	if m.serviceShortcutAction == "service_remove_retain_data" {
 		m.row, m.scroll = 0, 0

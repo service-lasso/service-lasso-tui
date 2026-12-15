@@ -30,7 +30,8 @@ func (m operatorModel) actionModalView() string {
 			content = append(content, row)
 		}
 	}
-	if m.loading {
+	waiting := m.loading || m.queuedServiceShortcutRead()
+	if waiting {
 		critical("Reading Core availability and preview…")
 	}
 	if m.warning != "" {
@@ -71,7 +72,7 @@ func (m operatorModel) actionModalView() string {
 			}
 			content = append(content, "Alt+PgUp/PgDn review · Alt+Home confirmation")
 		}
-	} else if !m.loading && m.warning == "" && m.errorText == "" {
+	} else if !waiting && m.warning == "" && m.errorText == "" {
 		critical("Core has not admitted an executable preview.")
 	}
 	context, global := m.overlayFooterParts()

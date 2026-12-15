@@ -36,13 +36,13 @@ func (m operatorModel) observationRowIdentities() []string {
 	case "catalog":
 		return observationKeys(m.catalog.Rows, func(r api.OperatorCatalogRow) string { return r.RowID })
 	case "installed":
-		return observationKeys(m.installed.Rows, func(r api.OperatorInstalledRow) string { return r.RowID })
+		return observationExpandedKeys(m.installed.Rows, func(r api.OperatorInstalledRow) string { return r.RowID }, operatorInstalledRows)
 	case "network":
-		return observationKeys(m.network.Rows, func(r api.OperatorNetworkRow) string { return r.RowID })
+		return observationExpandedKeys(m.network.Rows, func(r api.OperatorNetworkRow) string { return r.RowID }, operatorNetworkRows)
 	case "routes":
-		return observationKeys(m.routes.Rows, func(r api.OperatorRoutesRow) string { return r.RowID })
+		return observationExpandedKeys(m.routes.Rows, func(r api.OperatorRoutesRow) string { return r.RowID }, operatorRoutesRows)
 	case "secrets_broker":
-		return observationKeys(m.secretsBroker.Rows, func(r api.OperatorSecretsBrokerRow) string { return r.RowID })
+		return observationExpandedKeys(m.secretsBroker.Rows, func(r api.OperatorSecretsBrokerRow) string { return r.RowID }, operatorSecretsBrokerRows)
 	case "variables":
 		return observationKeys(m.variables.Rows, func(r api.OperatorVariable) string { return r.Scope + "\x00" + r.Name })
 	case "endpoints":
@@ -135,4 +135,14 @@ func (m *operatorModel) restoreObservationSelection(identity string, offset int)
 		}
 	}
 	m.clampJourneyPosition()
+}
+
+func observationExpandedKeys[T any](rows []T, key func(T) string, render func([]T) []string) []string {
+	keys := []string{}
+	for _, row := range rows {
+		for i := range render([]T{row}) {
+			keys = append(keys, fmt.Sprintf("%s:%d", key(row), i))
+		}
+	}
+	return keys
 }

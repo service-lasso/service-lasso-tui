@@ -11,7 +11,7 @@ func TestObservationCadences(t *testing.T) {
 		journey string
 		service bool
 		want    time.Duration
-	}{{"overview", false, 5 * time.Second}, {"detail", true, 2 * time.Second}, {"logs", true, 2 * time.Second}, {"inbox", false, 15 * time.Second}, {"security", false, 15 * time.Second}, {"catalog", false, 15 * time.Second}, {"instances", false, 15 * time.Second}, {"fleet", false, 15 * time.Second}} {
+	}{{"overview", false, 5 * time.Second}, {"detail", true, 2 * time.Second}, {"logs", true, time.Second}, {"inbox", false, 15 * time.Second}, {"security", false, 15 * time.Second}, {"catalog", false, 15 * time.Second}, {"instances", false, 15 * time.Second}, {"fleet", false, 15 * time.Second}} {
 		if got := observationCadence(tc.journey, tc.service); got != tc.want {
 			t.Fatalf("%s: %s", tc.journey, got)
 		}

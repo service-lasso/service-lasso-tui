@@ -42,7 +42,7 @@ func operatorRoot(journey string) int {
 	return 0
 }
 func (m operatorModel) navigationTask() bool {
-	return m.reloadShortcutPending || m.navigationInspection != "" || m.terminal != nil || m.pinnedRelease != nil || m.catalogInstall != nil && !m.navigationTasksRetired || m.registerForm != nil && !m.navigationTasksRetired || m.logSearchDraft != nil || m.cancelReviewID != "" || m.declaredReadReview || m.configHistory.Restore != nil && !m.navigationTasksRetired || m.configHistory.Diff != nil && !m.navigationTasksRetired || !m.draft.Sent && !m.draft.Retired && (m.draft.Dirty || m.draft.Preview != nil)
+	return m.logViewer.Active || m.reloadShortcutPending || m.navigationInspection != "" || m.terminal != nil || m.pinnedRelease != nil || m.catalogInstall != nil && !m.navigationTasksRetired || m.registerForm != nil && !m.navigationTasksRetired || m.logSearchDraft != nil || m.cancelReviewID != "" || m.declaredReadReview || m.configHistory.Restore != nil && !m.navigationTasksRetired || m.configHistory.Diff != nil && !m.navigationTasksRetired || !m.draft.Sent && !m.draft.Retired && (m.draft.Dirty || m.draft.Preview != nil)
 }
 func (m operatorModel) navigationLevel() int {
 	if m.navigationTask() || m.navigationTaskOpen {
@@ -128,6 +128,9 @@ func (m operatorModel) navigationBreadcrumb() string {
 
 // Config task labels follow the current draft, including local field/collection switches.
 func (m operatorModel) navigationTaskLabel() string {
+	if m.logViewer.Active {
+		return "Logs viewer"
+	}
 	if m.serviceShortcutAction != "" {
 		return serviceShortcutLabel(m.serviceShortcutAction)
 	}

@@ -172,6 +172,7 @@ type operatorModel struct {
 	helpOffset                                int
 	palette                                   *operatorPalette
 	filters                                   map[string]string
+	logViewer                                 operatorLogViewer
 	logSearch                                 string
 	logSearchDraft                            *operatorDraft
 	followLogs                                bool
@@ -313,6 +314,7 @@ func (m operatorModel) bootstrap() tea.Cmd {
 	}
 }
 func (m *operatorModel) invalidate() {
+	m.retireForeignLogQuery()
 	m.retireWorkspaceRead()
 	m.captureObservationSelection()
 	if m.actionAvailabilityCancel != nil {
@@ -337,6 +339,8 @@ func (m *operatorModel) invalidate() {
 	m.stackRuntime = stackRuntimeState{}
 	m.metadataCurrent = nil
 	m.logSearchDraft = nil
+	m.logViewer.Active = false
+	m.logViewer.Search = nil
 	m.declaredReadReview = false
 	m.declaredReadOffset = 0
 	if m.cancel != nil {
@@ -643,7 +647,14 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 	case api.OperatorPage[api.OperatorAuditRow]:
 		return m.audit.append(value, msg.Cursor, func(r api.OperatorAuditRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorLogRow]:
-		return m.logs.append(value, msg.Cursor, func(r api.OperatorLogRow) string { return r.RowID })
+		if err := m.logs.append(value, msg.Cursor, func(r api.OperatorLogRow) string { return r.RowID }); err != nil {
+			return err
+		}
+		if msg.Cursor == nil {
+			m.logViewer.Tail.merge(m.pageSelection(), value.Rows)
+		}
+		m.logViewer.Version++
+		return nil
 	case api.OperatorPage[api.OperatorSecurityRow]:
 		return m.security.append(value, msg.Cursor, func(r api.OperatorSecurityRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorMcpRow]:

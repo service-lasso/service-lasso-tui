@@ -183,7 +183,7 @@ func TestScopedBindings259UnavailableLocalKeys(t *testing.T) {
 	m.operation = nil
 	m.loading = false
 	footer := m.navigationFooter()
-	if strings.Contains(footer, "n next page") || !strings.Contains(footer, "w Follow") || strings.Contains(footer, "Ctrl+V") {
+	if strings.Contains(footer, "n next page") || strings.Contains(footer, "w Follow") || strings.Contains(footer, "Ctrl+V") {
 		t.Fatalf("incorrect logs scope %s", footer)
 	}
 	m.service = ""
@@ -492,22 +492,22 @@ func TestScopedBindings259HelpReflectsPauseFollowAndContinuation(t *testing.T) {
 		t.Fatal("stale continuation advertised in Help")
 	}
 	m.services.Stale = false
-	m.journey = "logs"
-	m.service = "demo-api"
-	m.acceptPageSelection(m.ticket())
-	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'w'}})
+	m = logsFollowTestModel()
+	m.enterLogViewer()
+	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'f'}})
 	m = updated.(operatorModel)
-	if cmd == nil || !m.followLogs || !strings.Contains(m.operatorHelpView(), "w Stop follow") || !strings.Contains(m.View(), "w Stop follow") {
+	if cmd == nil || !m.followLogs || !strings.Contains(m.operatorHelpView(), "f Pause") || !strings.Contains(m.View(), "f Pause") {
 		t.Fatal("active service follow lost truthful shared stop hint")
 	}
-	updated, cmd = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'w'}})
+	updated, cmd = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'f'}})
 	m = updated.(operatorModel)
-	if cmd != nil || m.followLogs || !strings.Contains(m.operatorHelpView(), "w Follow") {
+	if cmd != nil || m.followLogs || !strings.Contains(m.operatorHelpView(), "f Follow") {
 		t.Fatal("follow stop gesture changed")
 	}
+	m.leaveLogViewer()
 	m.service = ""
 	m.acceptPageSelection(m.ticket())
-	if strings.Contains(m.operatorHelpView(), "w Follow") || strings.Contains(m.operatorHelpView(), "Follow reads") {
+	if strings.Contains(m.operatorHelpView(), "f Follow") || strings.Contains(m.operatorHelpView(), "Follow reads") {
 		t.Fatal("global logs advertise service follow")
 	}
 }

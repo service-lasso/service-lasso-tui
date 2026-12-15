@@ -17,6 +17,8 @@ type operatorLogViewer struct {
 	FollowSet               bool
 	Active, Wrap, HideTime  bool
 	Query                   string
+	MatchRowID              string
+	MatchByte               int
 	Search                  *operatorDraft
 	OriginRow, OriginScroll int
 	OriginID                string
@@ -58,18 +60,29 @@ func (m *operatorModel) logViewerMatch(forward bool) {
 	if !forward {
 		step = -1
 	}
-	for offset := 1; offset <= len(rows); offset++ {
+	for offset := 0; offset <= len(rows); offset++ {
 		i := (m.row + step*offset) % len(rows)
 		if i < 0 {
 			i += len(rows)
 		}
-		if strings.Contains(rows[i].Text, m.logViewer.Query) {
+		spans := ui.MatchSpans(rows[i].Text, m.logViewer.Query)
+		if !forward {
+			for left, right := 0, len(spans)-1; left < right; left, right = left+1, right-1 {
+				spans[left], spans[right] = spans[right], spans[left]
+			}
+		}
+		for _, span := range spans {
+			if offset == 0 && rows[i].RowID == m.logViewer.MatchRowID && (forward && span[0] <= m.logViewer.MatchByte || !forward && span[0] >= m.logViewer.MatchByte) {
+				continue
+			}
 			m.stopLogFollow()
 			m.row = i
+			m.logViewer.MatchRowID, m.logViewer.MatchByte = rows[i].RowID, span[0]
 			return
 		}
 	}
 }
+
 func (m *operatorModel) logViewerKey(msg tea.KeyMsg) tea.Cmd {
 	v := &m.logViewer
 	if editor := v.Search; editor != nil {
@@ -78,6 +91,8 @@ func (m *operatorModel) logViewerKey(msg tea.KeyMsg) tea.Cmd {
 			m.leaveLogViewer()
 		case "enter":
 			v.Query = editor.Text
+			v.MatchRowID = ""
+			v.MatchByte = -1
 			v.Search = nil
 			m.logViewerMatch(true)
 		case "left":
@@ -189,15 +204,15 @@ func (m operatorModel) logViewerStatus() string {
 	rows := m.logViewerRows()
 	matches := 0
 	for _, row := range rows {
-		if len(ui.MatchSpans(row.Text, m.logViewer.Query)) > 0 {
-			matches++
+		if m.logViewer.Query != "" {
+			matches += strings.Count(row.Text, m.logViewer.Query)
 		}
 	}
 	state := "paused"
 	if m.followLogs {
 		state = "follow 1s"
 	}
-	status := fmt.Sprintf("%d rows · %s", len(rows), state)
+	status := fmt.Sprintf("%d rows · %s · stream %s", len(rows), state, operatorText(m.filter()))
 	if m.logViewer.Query != "" {
 		status += fmt.Sprintf(" · %d matches · / %s", matches, operatorText(m.logViewer.Query))
 	}
@@ -260,7 +275,7 @@ func (m operatorModel) operatorLogViewerView() string {
 		}
 		body = append(body, message)
 	} else {
-		body = append(body, (ui.LogView{Rows: projected, Selected: m.row - start, Width: width, Height: height, Query: operatorText(m.logViewer.Query), Wrap: m.logViewer.Wrap, Timestamps: !m.logViewer.HideTime, Theme: operatorUITheme()}).Render()...)
+		body = append(body, (ui.LogView{Rows: projected, Selected: m.row - start, Width: width, Height: height, Query: operatorText(m.logViewer.Query), FocusMatch: m.row >= 0 && m.row < len(rows) && rows[m.row].RowID == m.logViewer.MatchRowID, MatchByte: m.logViewer.MatchByte, Wrap: m.logViewer.Wrap, Timestamps: !m.logViewer.HideTime, Theme: operatorUITheme()}).Render()...)
 	}
 	screen.Body = body
 	return m.renderScreen(screen)
@@ -283,7 +298,7 @@ func (m *operatorModel) initializeLogFollow() tea.Cmd {
 }
 
 func (m operatorModel) useFocusedLogView() bool {
-	return m.journey == "logs" && m.service != "" && m.focus == 1 && m.width >= 60 && m.height >= 18 && m.logSearchDraft == nil && (!m.draft.Dirty && m.draft.Preview == nil || m.draft.Sent || m.draft.Retired) && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0 && (m.logViewer.Active || m.logViewer.Tail.Scope == m.pageSelection() && len(m.logViewer.Tail.Rows) > 0)
+	return m.journey == "logs" && m.service != "" && m.focus == 1 && m.width >= 60 && m.height >= 18 && m.logSearchDraft == nil && (!m.draft.Dirty && m.draft.Preview == nil || m.draft.Sent || m.draft.Retired) && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0 && (m.logViewer.Active || m.logViewer.FollowSet && m.logViewer.FollowScope == m.pageSelection() || m.logViewer.Tail.Scope == m.pageSelection() && len(m.logViewer.Tail.Rows) > 0)
 }
 
 type operatorLogCopyResult struct {

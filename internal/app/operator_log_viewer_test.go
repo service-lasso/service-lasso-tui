@@ -202,3 +202,35 @@ func TestLogClipboardResultKeepsFailurePrivate(t *testing.T) {
 		t.Fatal("clipboard result exposed original error")
 	}
 }
+
+func TestLogViewerInitialEmptyReadUsesUsefulNormalView(t *testing.T) {
+	m := logsFollowTestModel()
+	m.logs.Rows = nil
+	m.initializeLogFollow()
+	if !m.useFocusedLogView() || !strings.Contains(m.View(), "No logs yet") {
+		t.Fatal("empty current log read used legacy empty table")
+	}
+}
+
+func TestLogViewerNavigatesIndividualOccurrences(t *testing.T) {
+	m := logsViewTestModel()
+	m.logs.Rows = []api.OperatorLogRow{{RowID: "one", Text: "match and match"}, {RowID: "two", Text: "match"}}
+	m.row = 0
+	m.logViewer.Query = "match"
+	m.logViewerMatch(true)
+	if m.row != 0 || m.logViewer.MatchByte != 0 {
+		t.Fatal("first occurrence skipped")
+	}
+	m.logViewerMatch(true)
+	if m.row != 0 || m.logViewer.MatchByte != 10 {
+		t.Fatal("same-row occurrence skipped")
+	}
+	m.logViewerMatch(true)
+	if m.row != 1 || m.logViewer.MatchByte != 0 {
+		t.Fatal("next row occurrence skipped")
+	}
+	m.logViewerMatch(false)
+	if m.row != 0 || m.logViewer.MatchByte != 10 {
+		t.Fatal("previous occurrence wrong")
+	}
+}

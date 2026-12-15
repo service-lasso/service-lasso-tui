@@ -45,7 +45,7 @@ func TestLogViewHighlightsAcrossWrapBoundary(t *testing.T) {
 	v := LogView{Rows: []LogLine{{Stream: "out", Text: "123456MATCHsuffix"}}, Width: 16, Height: 3, Wrap: true, Query: "MATCH", Theme: Theme{Text: "7", Bg: "0", Warn: "3", Panel: "0"}}
 	// The first line has ten text columns, so MATCH is split across two lines.
 	// Style before wrapping retains the highlight on both visible fragments.
-	text := v.highlight(v.Rows[0].Text)
+	text := v.highlightPart(v.Rows[0].Text, 0, MatchSpans(v.Rows[0].Text, v.Query))
 	if !strings.Contains(ansi.Strip(text), "MATCH") {
 		t.Fatal(text)
 	}
@@ -65,5 +65,16 @@ func TestLogViewLongPriorRowCannotHideSelection(t *testing.T) {
 	lines := v.Render()
 	if !strings.Contains(lines[0], "> out selected") || len(lines) != 3 {
 		t.Fatal(lines)
+	}
+}
+
+func TestLogViewScrollsToFocusedOccurrence(t *testing.T) {
+	for _, wrap := range []bool{false, true} {
+		text := strings.Repeat("prefix ", 100) + "TARGET end"
+		v := LogView{Rows: []LogLine{{Stream: "out", Text: text}}, Selected: 0, Width: 40, Height: 3, Wrap: wrap, Query: "TARGET", FocusMatch: true, MatchByte: len(text) - len("TARGET end"), Theme: Theme{Mono: true}}
+		lines := v.Render()
+		if len(lines) != 3 || !strings.Contains(strings.Join(lines, ""), "TARGET") || !strings.HasPrefix(lines[0], "> ") {
+			t.Fatal("focused match hidden", wrap, lines)
+		}
 	}
 }

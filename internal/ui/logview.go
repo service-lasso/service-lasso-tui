@@ -10,6 +10,8 @@ import (
 // decodes terminal commands, grants read authority or controls a tail cursor.
 type LogLine struct{ Time, Stream, Text string }
 type LogView struct {
+	FocusMatch                      bool
+	MatchByte                       int
 	Rows                            []LogLine
 	Selected, Offset, Width, Height int
 	Query                           string
@@ -35,9 +37,6 @@ func MatchSpans(text, query string) [][2]int {
 	}
 	return spans
 }
-func (v LogView) highlight(text string) string {
-	return v.highlightPart(text, 0, MatchSpans(text, v.Query))
-}
 func (v LogView) highlightPart(text string, offset int, spans [][2]int) string {
 	var out strings.Builder
 	from := 0
@@ -50,7 +49,11 @@ func (v LogView) highlightPart(text string, offset int, spans [][2]int) string {
 		if v.Theme.Mono {
 			out.WriteString(text[left:right])
 		} else {
-			out.WriteString(v.Theme.Paint(text[left:right], v.Theme.Bg, v.Theme.Warn))
+			color := v.Theme.Warn
+			if v.FocusMatch && span[0] == v.MatchByte {
+				color = v.Theme.Accent
+			}
+			out.WriteString(v.Theme.Paint(text[left:right], v.Theme.Bg, color))
 		}
 		from = right
 	}
@@ -93,7 +96,12 @@ func (v LogView) Render() []string {
 		prefix += row.Stream + " "
 		text := row.Text
 		spans := MatchSpans(text, v.Query)
+		byteOffset := 0
 		width := max(1, v.Width-ansi.StringWidth(prefix))
+		if !v.Wrap && i == v.Selected && v.FocusMatch && v.MatchByte >= 0 && v.MatchByte < len(text) && ansi.StringWidth(text[:v.MatchByte]) >= width {
+			byteOffset = v.MatchByte
+			text = text[byteOffset:]
+		}
 		if v.Wrap {
 			text = ansi.Hardwrap(text, width, true)
 		} else {
@@ -110,8 +118,15 @@ func (v LogView) Render() []string {
 		if i == v.Selected {
 			bg = v.Theme.Selection
 		}
-		byteOffset := 0
+		selectedStarted := false
 		for n, part := range strings.Split(text, "\n") {
+			if i == v.Selected && v.FocusMatch && v.Wrap && byteOffset+len(part) <= v.MatchByte {
+				byteOffset += len(part)
+				if byteOffset < len(row.Text) && row.Text[byteOffset] == '\n' {
+					byteOffset++
+				}
+				continue
+			}
 			if len(out) >= v.Height {
 				break
 			}
@@ -119,7 +134,18 @@ func (v LogView) Render() []string {
 			if n > 0 {
 				lead = strings.Repeat(" ", ansi.StringWidth(prefix))
 			}
-			out = append(out, v.Theme.Paint(Fit(lead+v.highlightPart(part, byteOffset, spans), v.Width), fg, bg))
+			if i == v.Selected && !selectedStarted {
+				lead = "> " + strings.TrimPrefix(lead, "> ")
+				if n > 0 {
+					lead = "> " + strings.Repeat(" ", max(0, ansi.StringWidth(prefix)-2))
+				}
+				selectedStarted = true
+			}
+			painter := v
+			if i != v.Selected {
+				painter.FocusMatch = false
+			}
+			out = append(out, v.Theme.Paint(Fit(lead+painter.highlightPart(part, byteOffset, spans), v.Width), fg, bg))
 			byteOffset += len(part)
 			if byteOffset < len(row.Text) && row.Text[byteOffset] == '\n' {
 				byteOffset++

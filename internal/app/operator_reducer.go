@@ -69,7 +69,7 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		p := updated.observationBootstrap
 		p.Serial++
 		p.InFlight = true
-		p.finish(p.Serial, time.Now(), time.Second, booted.Err == nil)
+		p.finish(p.Serial, updated.observationTime(), time.Second, booted.Err == nil)
 		updated.observationBootstrap = p
 	}
 	if history, ok := message.(operatorConfigHistoryLoaded); ok && updated.current(history.Ticket) && updated.configTab == 1 {
@@ -78,12 +78,12 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			updated.restoreObservationSelection(historyIdentity, historyOffset)
 			updated.observationForegroundSelection = observationSelection{}
 		}
-		updated.observedForeground(operatorLoaded{Ticket: history.Ticket, Err: history.Err}, time.Now())
+		updated.observedForeground(operatorLoaded{Ticket: history.Ticket, Err: history.Err}, updated.observationTime())
 	}
 	if loaded, ok := message.(operatorLoaded); ok {
-		updated.observedForeground(loaded, time.Now())
+		updated.observedForeground(loaded, updated.observationTime())
 	}
-	if refresh := updated.observeSettlementStack(time.Now()); refresh != nil {
+	if refresh := updated.observeSettlementStack(updated.observationTime()); refresh != nil {
 		command = tea.Batch(command, refresh)
 	}
 
@@ -560,7 +560,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		refresh := m.observeVisible(msg.At)
 		return m, tea.Batch(refresh, m.nextObservationTick())
 	case operatorObserved:
-		return m, m.acceptObservation(msg, time.Now())
+		return m, m.acceptObservation(msg, m.observationTime())
 	case operatorTick:
 		if msg.Epoch != m.epoch || !m.pollScheduled || msg.Sequence != m.pollTimer {
 			return m, nil

@@ -189,9 +189,15 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 				m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg.Loaded, Err: err})
 			}
 			m.adminReadFailed(err)
+			if !p.RetentionAllowed && !operatorAdminJourney(m.journey) {
+				m.errorText = api.SafeError(err)
+			}
 			if !p.RetentionAllowed {
 				m.markPageStale()
 				m.markFormReadFailed()
+				if m.journey == "config" && m.configTab == 1 {
+					m.configHistory.Stale = true
+				}
 			}
 		}
 		return nil
@@ -214,8 +220,14 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg.Loaded, Err: err})
 		}
 		m.adminReadFailed(err)
+		if !p.RetentionAllowed && !operatorAdminJourney(m.journey) {
+			m.errorText = api.SafeError(err)
+		}
 		m.markPageStale()
 		m.markFormReadFailed()
+		if m.journey == "config" && m.configTab == 1 {
+			m.configHistory.Stale = true
+		}
 		return nil
 	}
 	p.Displayed = now
@@ -236,11 +248,11 @@ func (m operatorModel) observationStatus(now time.Time) string {
 	if m.discovery == nil {
 		return m.observationBootstrap.status(now, time.Second)
 	}
-	if m.journey == "overview" && m.overviewPaused {
-		return "paused · Space resume"
-	}
-	if m.observationPaged() || m.observationHasUnpublishedPreview() {
-		p := m.observations[m.observationScope()]
+	p := m.observations[m.observationScope()]
+	retained := func(status string) string {
+		if !m.observationPaged() && !m.observationHasUnpublishedPreview() {
+			return status
+		}
 		age := p.Displayed
 		if age.IsZero() {
 			age = p.Observed
@@ -249,22 +261,33 @@ func (m operatorModel) observationStatus(now time.Time) string {
 		if m.observationPaged() {
 			label = "retained pages"
 		}
-		return fmt.Sprintf("%s · %s %ds", p.status(now, m.observationInterval()), label, observationAge(now, age))
+		return fmt.Sprintf("%s · %s %ds", status, label, observationAge(now, age))
 	}
-	p := m.observations[m.observationScope()]
-	if p.Failures == 0 && !p.Observed.IsZero() && m.pageSelectionExpired(now) {
-		return fmt.Sprintf("◌ stale %ds", observationAge(now, p.Observed))
-	}
-	if m.journey == "logs" && m.followLogsCurrent() && p.Failures == 0 {
-		return "● live 2s"
-	}
-	if !p.Observed.IsZero() || p.Failures > 0 {
-		return p.status(now, m.observationInterval())
+	if p.Failures > 0 {
+		return retained(p.status(now, m.observationInterval()))
 	}
 	if m.errorText != "" {
 		return "✕ offline"
 	}
-	if m.discovery == nil || m.loading {
+	if m.observationPageStale() || m.pageSelectionExpired(now) {
+		if !p.Observed.IsZero() {
+			return fmt.Sprintf("◌ stale %ds", observationAge(now, p.Observed))
+		}
+		return "◌ stale · age unavailable"
+	}
+	if m.journey == "overview" && m.overviewPaused {
+		return "paused"
+	}
+	if m.observationPaged() || m.observationHasUnpublishedPreview() {
+		return retained(p.status(now, m.observationInterval()))
+	}
+	if m.journey == "logs" && m.followLogsCurrent() {
+		return "● live 2s"
+	}
+	if !p.Observed.IsZero() {
+		return p.status(now, m.observationInterval())
+	}
+	if m.loading {
 		return "connecting"
 	}
 	if m.pageSelectionCurrent() && !(m.journey == "config" && m.configTab == 1) {
@@ -398,6 +421,12 @@ func (m *operatorModel) acceptSettlementStack(msg operatorObserved, now time.Tim
 		if msg.Scope == m.observationScope() {
 			m.markPageStale()
 			m.markFormReadFailed()
+			if m.journey == "config" && m.configTab == 1 {
+				m.configHistory.Stale = true
+			}
+			if m.journey == "config" && m.configTab == 1 {
+				m.configHistory.Stale = true
+			}
 		}
 		return nil
 	}
@@ -426,7 +455,7 @@ func (m operatorModel) observationRetained(now time.Time) bool {
 		return false
 	}
 	p := m.observations[m.observationScope()]
-	return m.observationPaged() || m.observationHasUnpublishedPreview() || m.pageSelectionExpired(now) || p.Failures > 0 || !p.Observed.IsZero() && now.Sub(p.Observed) > 2*m.observationInterval() || m.formReadFailed()
+	return m.observationPaged() || m.observationHasUnpublishedPreview() || m.observationPageStale() || m.pageSelectionExpired(now) || p.Failures > 0 || !p.Observed.IsZero() && now.Sub(p.Observed) > 2*m.observationInterval() || m.formReadFailed()
 }
 
 func (m *operatorModel) observationGate(scope observationScope) chan struct{} {
@@ -557,4 +586,61 @@ func (m operatorModel) observationHasUnpublishedPreview() bool {
 	p := m.observations[m.observationScope()]
 	_, ok := m.observationPreviews[m.observationScope()]
 	return ok && m.pageSelectionCurrent() && !p.Displayed.IsZero() && p.Observed.After(p.Displayed)
+}
+
+func (m operatorModel) observationPageStale() bool {
+	switch m.journey {
+	case "overview":
+		return m.services.Stale
+	case "graph":
+		return m.graph.Stale
+	case "variables":
+		return m.variables.Stale
+	case "endpoints":
+		return m.endpoints.Stale
+	case "health_history":
+		return m.health.Stale
+	case "history":
+		return m.history.Stale
+	case "inbox":
+		return m.inbox.Stale
+	case "queue":
+		return m.queue.Stale
+	case "audit":
+		return m.audit.Stale
+	case "logs":
+		return m.logs.Stale
+	case "recovery":
+		return m.recoveryHistory.Stale
+	case "security":
+		return m.security.Stale
+	case "mcp":
+		return m.mcp.Stale
+	case "network":
+		return m.network.Stale
+	case "installed":
+		return m.installed.Stale
+	case "routes":
+		return m.routes.Stale
+	case "telemetry":
+		return m.telemetry.Stale
+	case "secrets_broker":
+		return m.secretsBroker.Stale
+	case "catalog":
+		return m.catalog.Stale
+	case "instances":
+		return m.instances.Stale
+	case "config":
+		if m.configTab == 1 {
+			return m.configHistory.Stale
+		}
+	}
+	return m.formReadFailed()
+}
+
+func (m operatorModel) observationTime() time.Time {
+	if m.observationClock != nil {
+		return m.observationClock()
+	}
+	return time.Now()
 }

@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 type shellGoldenTB struct{ testing.TB }
@@ -92,6 +93,26 @@ func sharedScreenFixture(journey, state string, width, height int) operatorModel
 		m.detail = nil
 	}
 	m.acceptPageSelection(m.ticket())
+	at := time.Date(2026, time.December, 15, 0, 0, 0, 0, time.UTC)
+	m.observationClock = func() time.Time { return at }
+	p := observationPoll{Observed: at, Displayed: at, RetentionAllowed: true}
+	if journey == "overview" {
+		m.overviewObservedAt = at
+	}
+	switch state {
+	case "loading":
+		p = observationPoll{}
+	case "stale", "error":
+		p.Observed = at.Add(-12 * time.Second)
+		p.Displayed = p.Observed
+		p.Failures = 1
+		p.Due = at.Add(4 * time.Second)
+		if journey == "overview" {
+			m.overviewObservedAt = p.Observed
+		}
+		m.markFormReadFailed()
+	}
+	m.setObservation(m.observationScope(), p)
 	return m
 }
 func ptrScreen(s string) *string { return &s }

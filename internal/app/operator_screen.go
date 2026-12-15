@@ -20,6 +20,19 @@ func operatorUITheme() ui.Theme {
 // renderScreen is the only final compositor. Read status is supplied as text by
 // the read owner; rendering cannot manufacture a receipt or claim live state.
 func (m operatorModel) renderScreen(screen ui.Screen) string {
+	if !screen.LiteralBody && m.navigationLevel() < 3 && !m.helpOpen && m.palette == nil {
+		if m.observationDisplayBlocked() && m.journey != "metadata" {
+			notice := m.errorText
+			if notice == "" {
+				notice = "Current read unavailable; refresh or reconnect to re-establish this view."
+			}
+			screen.Body = []string{operatorText(notice)}
+			screen.BodyState = ui.ObservationUnknown
+		} else if m.observationRetained(m.observationTime()) {
+			screen.BodyState = ui.ObservationRetained
+		}
+	}
+
 	if notice := m.screenMinimumNotice(); notice != "" && m.height >= 18 {
 		for i := len(screen.Body) - 1; i >= 0; i-- {
 			if strings.TrimSpace(ansi.Strip(screen.Body[i])) == "" {
@@ -136,20 +149,7 @@ func boundedScreenRows(rows []string, width int) []string {
 }
 
 func (m operatorModel) stackReadLabel(now time.Time) string {
-	status := "OBSERVED"
-	switch {
-	case m.errorText != "":
-		status = "READ FAILED"
-	case m.loading:
-		status = "READING"
-	case m.services.Stale || operatorSnapshotExpired(m.services.Expiry, now):
-		status = "STALE"
-	case m.overviewPaused:
-		status = "PAUSED"
-	case m.overviewMonitorEligible() && !m.overviewObservedAt.IsZero() && !now.Before(m.overviewObservedAt) && now.Sub(m.overviewObservedAt) <= 2*overviewRefreshInterval:
-		status = "LIVE"
-	}
-	return status + " · " + m.overviewReadAge(now)
+	return m.overviewReadAge(now)
 }
 
 // overlayScreen presents opaque, already safety-selected overlay content. The

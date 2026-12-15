@@ -161,6 +161,7 @@ type operatorModel struct {
 	followScheduled                           bool
 	followEpoch                               uint64
 	followService                             string
+	followReadTicket                          *operatorTicket
 	logsNotice                                string
 	journeyPositions                          map[string]operatorJourneyPosition
 	pageSelections                            map[string]operatorPageSelection

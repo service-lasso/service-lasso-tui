@@ -80,7 +80,7 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		updated.observedForeground(operatorLoaded{Ticket: history.Ticket, Err: history.Err}, updated.observationTime())
 	}
-	if loaded, ok := message.(operatorLoaded); ok {
+	if loaded, ok := message.(operatorLoaded); ok && !m.hiddenFollowResult(loaded.Ticket) {
 		updated.observedForeground(loaded, updated.observationTime())
 	}
 	if refresh := updated.observeSettlementStack(updated.observationTime()); refresh != nil {
@@ -266,7 +266,14 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if !m.current(msg.Ticket) {
 			return m, nil
 		}
+		hiddenFollow := m.hiddenFollowResult(msg.Ticket)
+		if m.followReadTicket != nil && *m.followReadTicket == msg.Ticket {
+			m.followReadTicket = nil
+		}
 		m.loading = false
+		if hiddenFollow {
+			return m, nil
+		}
 		if m.pendingNavigation != nil && !m.pendingNavigationScope(m.pendingNavigation) {
 			m.pendingNavigation = nil
 		}

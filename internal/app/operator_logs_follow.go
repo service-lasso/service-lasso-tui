@@ -97,7 +97,12 @@ func (m *operatorModel) acceptFollowTickAt(msg operatorFollowTick, now time.Time
 		return *m, m.nextLogFollowTickAt(now)
 	}
 	next := m.nextLogFollowTickAt(now)
-	return *m, tea.Batch(m.load(nil), next)
+	command := m.load(nil)
+	if command != nil && m.loading {
+		ticket := m.ticket()
+		m.followReadTicket = &ticket
+	}
+	return *m, tea.Batch(command, next)
 }
 
 func operatorLogsRestartable(err error) bool {
@@ -122,4 +127,8 @@ func (m *operatorModel) restartLogsFromNewest(cursor *string) tea.Cmd {
 	m.logsNotice = operatorLogsRestartNotice
 	m.markPageStale()
 	return m.load(nil)
+}
+
+func (m operatorModel) hiddenFollowResult(ticket operatorTicket) bool {
+	return m.followReadTicket != nil && *m.followReadTicket == ticket && (m.observationOverlay() || m.navigationTask() || m.navigationTaskOpen)
 }

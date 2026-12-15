@@ -1140,3 +1140,32 @@ func TestObservationFollowPausesForHiddenOwnerAndResumes(t *testing.T) {
 		})
 	}
 }
+
+func TestObservationHiddenInflightFollowRetiresWithoutPublication(t *testing.T) {
+	for _, owner := range []string{"help", "search"} {
+		t.Run(owner, func(t *testing.T) {
+			m := logsFollowTestModel()
+			m.followLogs = true
+			m.followEpoch = m.epoch
+			m.followService = m.service
+			ticket := m.ticket()
+			m.followReadTicket = &ticket
+			m.loading = true
+			m.acceptPageSelection(ticket)
+			now := time.Now()
+			scope := m.observationScope()
+			m.setObservation(scope, observationPoll{Observed: now, Displayed: now})
+			before := m.logs
+			if owner == "help" {
+				m.helpOpen = true
+			} else {
+				m.logSearchDraft = &operatorDraft{Text: "draft"}
+			}
+			updated, _ := m.Update(operatorLoaded{Ticket: ticket, Data: api.OperatorPage[api.OperatorLogRow]{SnapshotID: "new", SourceRevision: "new", ExpiresAt: "2099-10-08T00:00:00.000Z"}})
+			m = updated.(operatorModel)
+			if m.loading || m.followReadTicket != nil || m.logs.Snapshot != before.Snapshot || len(m.logs.Rows) != len(before.Rows) || m.observations[scope].Observed != now {
+				t.Fatal("hidden in-flight follow published or advanced receipt")
+			}
+		})
+	}
+}

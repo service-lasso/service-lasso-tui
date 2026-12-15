@@ -588,3 +588,63 @@ func TestObservationLogsRetainsStableSelectedRowWhenWindowMoves(t *testing.T) {
 		t.Fatal("ordinary observation moved selection to a different log or resumed follow")
 	}
 }
+
+func TestObservationActionableTablesKeepContractIdentityAcrossRefresh(t *testing.T) {
+	now := time.Now()
+	tests := []struct {
+		name  string
+		setup func(*operatorModel)
+		data  func() any
+		want  string
+	}{
+		{"inbox", func(m *operatorModel) {
+			m.inbox.Rows = []api.OperatorInboxRow{{RowID: "first", Summary: "same"}, {RowID: "selected", Summary: "old text"}}
+		}, func() any {
+			return api.OperatorPage[api.OperatorInboxRow]{SnapshotID: "new", SourceRevision: "revision", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorInboxRow{{RowID: "selected", Summary: "new status and text"}, {RowID: "first", Summary: "same"}}}
+		}, "selected"},
+		{"queue", func(m *operatorModel) {
+			m.queue.Rows = []api.OperatorQueueRow{{RowID: "first"}, {RowID: "selected", Summary: "before"}}
+		}, func() any {
+			return api.OperatorPage[api.OperatorQueueRow]{SnapshotID: "new", SourceRevision: "revision", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorQueueRow{{RowID: "selected", Summary: "after"}, {RowID: "first"}}}
+		}, "selected"},
+		{"instances", func(m *operatorModel) {
+			m.instances.Rows = []api.OperatorInstanceRow{{ID: "first", Name: "old first"}, {ID: "selected", Name: "old selected"}}
+		}, func() any {
+			return api.OperatorPage[api.OperatorInstanceRow]{SnapshotID: "new", SourceRevision: "revision", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorInstanceRow{{ID: "selected", Name: "renamed selected"}, {ID: "first", Name: "renamed first"}}}
+		}, "selected"},
+		{"catalog", func(m *operatorModel) {
+			m.catalog.Rows = []api.OperatorCatalogRow{{RowID: "first"}, {RowID: "selected", DisplayName: "old name"}}
+		}, func() any {
+			return api.OperatorPage[api.OperatorCatalogRow]{SnapshotID: "new", SourceRevision: "revision", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorCatalogRow{{RowID: "selected", DisplayName: "new name"}, {RowID: "first"}}}
+		}, "selected"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := operatorModel{epoch: 1, journey: tc.name, focus: 1, row: 1}
+			tc.setup(&m)
+			m.acceptPageSelection(m.ticket())
+			scope := m.observationScope()
+			p := observationPoll{}
+			serial, _ := p.begin(now, 15*time.Second, true, false)
+			m.setObservation(scope, p)
+			m.acceptObservation(operatorObserved{Scope: scope, Ticket: m.ticket(), Serial: serial, Loaded: operatorLoaded{Ticket: m.ticket(), Data: tc.data()}}, now)
+			if m.row != 0 || m.observationSelectedIdentity() != tc.want {
+				t.Fatal("refresh silently retargeted selection or used mutable display text")
+			}
+		})
+	}
+}
+func TestObservationMissingSelectedIdentityUsesNearestRemainingRow(t *testing.T) {
+	m := operatorModel{epoch: 1, journey: "queue", focus: 1, row: 2, queue: operatorPageState[api.OperatorQueueRow]{Rows: []api.OperatorQueueRow{{RowID: "a"}, {RowID: "b"}, {RowID: "removed"}}}}
+	m.acceptPageSelection(m.ticket())
+	now := time.Now()
+	scope := m.observationScope()
+	p := observationPoll{}
+	serial, _ := p.begin(now, 15*time.Second, true, false)
+	m.setObservation(scope, p)
+	page := api.OperatorPage[api.OperatorQueueRow]{SnapshotID: "new", SourceRevision: "revision", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorQueueRow{{RowID: "a"}, {RowID: "b"}}}
+	m.acceptObservation(operatorObserved{Scope: scope, Ticket: m.ticket(), Serial: serial, Loaded: operatorLoaded{Ticket: m.ticket(), Data: page}}, now)
+	if m.row != 1 || m.observationSelectedIdentity() != "b" {
+		t.Fatal("missing ID did not fall back to nearest row")
+	}
+}

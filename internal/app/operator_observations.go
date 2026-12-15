@@ -184,17 +184,7 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 		return nil
 	}
 	err := msg.Loaded.Err
-	selectedLog := ""
-	if m.journey == "logs" && m.row >= 0 && m.row < len(m.logs.Rows) {
-		selectedLog = m.logs.Rows[m.row].RowID
-	}
-	selected := ""
-	if m.journey == "overview" {
-		rows := m.overviewServices()
-		if m.row >= 0 && m.row < len(rows) {
-			selected = rows[m.row].ServiceID
-		}
-	}
+	selected, offset := m.observationSelectedIdentity(), m.row-m.scroll
 	if err == nil {
 		err = m.applyObservationLoaded(msg.Loaded)
 	}
@@ -210,25 +200,11 @@ func (m *operatorModel) acceptObservationResult(msg operatorObserved, now time.T
 	p.Displayed = now
 	m.setObservation(msg.Scope, p)
 	m.acceptPageSelection(msg.Ticket)
-	if selectedLog != "" {
-		for i, row := range m.logs.Rows {
-			if row.RowID == selectedLog {
-				m.row = i
-				break
-			}
-		}
-	}
 	m.errorText = ""
 	if m.journey == "overview" {
 		m.overviewObservedAt = now
-		for i, row := range m.overviewServices() {
-			if row.ServiceID == selected {
-				m.row = i
-				break
-			}
-		}
 	}
-	m.clampJourneyPosition()
+	m.restoreObservationSelection(selected, offset)
 	if read, ok := msg.Loaded.Data.(operatorOverviewRead); ok {
 		return tea.Batch(m.refreshStackChecks(read, msg.Ticket, true), m.refreshStackRuntime(read, msg.Ticket, true))
 	}
@@ -250,6 +226,9 @@ func (m operatorModel) observationStatus(now time.Time) string {
 		return fmt.Sprintf("%s · retained pages %ds", p.status(now, m.observationInterval()), observationAge(now, age))
 	}
 	p := m.observations[m.observationScope()]
+	if p.Failures == 0 && !p.Observed.IsZero() && m.pageSelectionExpired(now) {
+		return fmt.Sprintf("◌ stale %ds", observationAge(now, p.Observed))
+	}
 	if m.journey == "logs" && m.followLogsCurrent() && p.Failures == 0 {
 		return "● live 2s"
 	}
@@ -398,7 +377,7 @@ func (m operatorModel) observationRetained(now time.Time) bool {
 		return false
 	}
 	p := m.observations[m.observationScope()]
-	return m.observationPaged() || p.Failures > 0 || !p.Observed.IsZero() && now.Sub(p.Observed) > 2*m.observationInterval() || m.formReadFailed()
+	return m.observationPaged() || m.pageSelectionExpired(now) || p.Failures > 0 || !p.Observed.IsZero() && now.Sub(p.Observed) > 2*m.observationInterval() || m.formReadFailed()
 }
 
 func (m *operatorModel) observationGate(scope observationScope) chan struct{} {

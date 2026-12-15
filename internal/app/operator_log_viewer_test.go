@@ -170,3 +170,17 @@ func TestLogViewerEscapeRestoresIdentityAfterTailTrim(t *testing.T) {
 		t.Fatal("trim retargeted Escape row")
 	}
 }
+
+func TestLogViewerPausedHeaderDoesNotAdvertiseAReadTimer(t *testing.T) {
+	m := logsFollowTestModel()
+	m.enterLogViewer()
+	now := m.observationTime()
+	m.setObservation(m.observationScope(), observationPoll{Observed: now})
+	if status := m.observationStatus(now); status != "paused · read 0s" {
+		t.Fatal(status)
+	}
+	m.invalidate()
+	if m.logViewer.Active || m.logViewer.Search != nil {
+		t.Fatal("navigation retained editor ownership")
+	}
+}

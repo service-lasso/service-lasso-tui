@@ -53,3 +53,17 @@ func TestLogBufferGapAndScope(t *testing.T) {
 		t.Fatal("run replacement hid reset")
 	}
 }
+
+func TestLogBufferUnorderedOverlapCannotProveAppend(t *testing.T) {
+	var b operatorLogBuffer
+	scope := operatorPageSelection{Service: "a"}
+	b.merge(scope, logBufferRows(0, 4))
+	b.merge(scope, []api.OperatorLogRow{{RowID: "2", RunID: "run"}, {RowID: "1", RunID: "run"}, {RowID: "3", RunID: "run"}, {RowID: "4", RunID: "run"}})
+	if !b.Gap || len(b.Rows) != 4 {
+		t.Fatal("unordered intersection claimed continuity")
+	}
+	b.merge(scope, nil)
+	if len(b.Rows) != 0 || !b.Gap {
+		t.Fatal("empty replacement retained an unknown old source")
+	}
+}

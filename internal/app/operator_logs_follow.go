@@ -130,5 +130,5 @@ func (m *operatorModel) restartLogsFromNewest(cursor *string) tea.Cmd {
 }
 
 func (m operatorModel) hiddenFollowResult(ticket operatorTicket) bool {
-	return m.followReadTicket != nil && *m.followReadTicket == ticket && (m.logFollowHidden())
+	return m.followReadTicket != nil && *m.followReadTicket == ticket && (!m.followLogs || m.logFollowHidden())
 }

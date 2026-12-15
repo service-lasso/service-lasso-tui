@@ -158,6 +158,8 @@ func (m *operatorModel) acceptObservation(msg operatorObserved, now time.Time) t
 		err := msg.Loaded.Err
 		if err == nil {
 			validator := *m
+			validator.metadata = nil
+			validator.metadataCurrent = nil
 			err = validator.applyLoaded(msg.Loaded)
 		}
 		p.finish(msg.Serial, now, m.observationInterval(), err == nil)
@@ -330,6 +332,8 @@ func (m *operatorModel) acceptSettlementStack(msg operatorObserved, now time.Tim
 		return nil
 	}
 	reader := *m
+	reader.metadata = nil
+	reader.metadataCurrent = nil
 	reader.journey = "overview"
 	reader.service = ""
 	err := msg.Loaded.Err
@@ -351,4 +355,13 @@ func (m *operatorModel) acceptSettlementStack(msg operatorObserved, now time.Tim
 		m.overviewObservedAt = now
 	}
 	return nil
+}
+
+// Typed presentation state is scoped admission, never inferred from a label.
+func (m operatorModel) observationRetained(now time.Time) bool {
+	if !m.pageSelectionCurrent() {
+		return false
+	}
+	p := m.observations[m.observationScope()]
+	return m.observationPaged() || p.Failures > 0 || !p.Observed.IsZero() && now.Sub(p.Observed) > 2*m.observationInterval() || m.formReadFailed()
 }

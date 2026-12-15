@@ -12,8 +12,9 @@ Active; issue #267, Phase 1c of #263. Development only.
   cannot overwrite a foreground request, navigation, profile or editor.
 - LIVE-3: Headers show live cadence, stale receipt age, or offline retry delay.
   Background reads preserve input, row and scroll. Accumulated/paginated pages
-  retain their snapshot and display a paused status rather than replacing the
-  selected snapshot with page one. F5/Ctrl+R retain explicit refresh semantics.
+  retain their displayed snapshot/cursors and observe page one independently,
+  with an explicit retained-page age distinct from the fresh preview receipt;
+  no rows or cursors cross snapshot identities. F5/Ctrl+R retain explicit refresh semantics.
 - LIVE-4: Terminal operation readback triggers an admitted Stack observation and
   the existing exact affected-service refresh, without replaying mutation or
   changing durable operation custody, authority, or ticket identity.

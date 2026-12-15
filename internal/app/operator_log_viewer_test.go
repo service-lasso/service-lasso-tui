@@ -89,6 +89,7 @@ func BenchmarkOperatorLogViewer10000(b *testing.B) {
 		{"long-wrapped", strings.Repeat("WARN ", 819), "WARN", true},
 	} {
 		b.Run(test.name, func(b *testing.B) {
+			b.Setenv("NO_COLOR", "")
 			m := logsViewTestModel()
 			m.width, m.height = 120, 36
 			m.logViewer.Active = true

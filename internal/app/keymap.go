@@ -287,7 +287,7 @@ func (m operatorModel) bindings() Bindings {
 	case m.helpOpen:
 		add("/ Search Help", "Tools", Tool, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.helpSearching = true; m.helpOffset = 0; return nil }, "/")
 		if m.navigationLevel() == 1 && m.palette == nil {
-			add(", Settings", "Tools", Tool, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.helpOpen = false; m.settingsOpen = true; return nil }, ",")
+			add(", Settings", "Tools", Tool, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.helpOpen = false; return m.beginSettings() }, ",")
 		}
 		add("↑/↓ PgUp/PgDn scroll help", "Navigation", Nav, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { return nil }, "up", "down", "pgup", "pgdown", "home", "end")
 		add("Esc / ? Close help", "Navigation", Nav, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.helpOpen = false; return nil }, "esc", "?")
@@ -305,7 +305,7 @@ func (m operatorModel) bindings() Bindings {
 		owner("Ctrl+V quote", "ctrl+v")
 	default:
 		if m.navigationLevel() == 1 {
-			add(", Settings", "Tools", Tool, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.settingsOpen = true; return nil }, ",")
+			add(", Settings", "Tools", Tool, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { return m.beginSettings() }, ",")
 		}
 		for _, binding := range m.bindingDeclarations() {
 			owner(binding.Label, binding.Keys...)

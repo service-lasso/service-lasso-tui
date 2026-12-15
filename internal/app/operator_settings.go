@@ -140,3 +140,10 @@ func (m operatorModel) cadenceInterval(base time.Duration) time.Duration {
 	}
 	return base
 }
+
+func (m *operatorModel) beginSettings() tea.Cmd {
+	m.settingsOpen = true
+	m.preferences.Theme = operatorPresentationThemeChoice
+	m.preferences.ASCII = operatorASCII
+	return nil
+}

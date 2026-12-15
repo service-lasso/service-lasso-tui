@@ -55,6 +55,7 @@ func TestOnboardingValidatedOrigin(t *testing.T) {
 func TestSettingsScopedPersistenceAndHelpSearch(t *testing.T) {
 	oldTheme, oldASCII := ActiveOperatorTheme(), operatorASCII
 	t.Cleanup(func() { _ = SetOperatorTheme(oldTheme); SetOperatorASCII(oldASCII) })
+	_ = SetOperatorTheme("dark")
 	path := filepath.Join(t.TempDir(), "tui-preferences.json")
 	os.WriteFile(path, []byte(`{"keysRevision":2,"foreign":{"keep":true}}`), 0600)
 	m := operatorModel{journey: "overview", keysNoticePath: path, preferences: operatorPreferences{Theme: "dark", Cadence: "normal"}, width: 80, height: 24}
@@ -280,5 +281,23 @@ func TestOnboardingDelayedNormalRetainsOnlyStartupNavigation(t *testing.T) {
 	}
 	if m.child.(operatorModel).pendingNavigation != nil {
 		t.Fatal("mutation gesture retained navigation")
+	}
+}
+
+func TestSettingsOpensFromEffectiveStartupChoice(t *testing.T) {
+	oldTheme, oldASCII := operatorPresentationThemeChoice, operatorASCII
+	t.Cleanup(func() { _ = SetOperatorTheme(oldTheme); SetOperatorASCII(oldASCII) })
+	m := operatorModel{journey: "overview", preferences: operatorPreferences{Theme: "dark", Cadence: "normal"}}
+	if err := ConfigurePresentation("light", true, true); err != nil {
+		t.Fatal(err)
+	}
+	n, _ := m.Update(registryKey(","))
+	m = n.(operatorModel)
+	if m.preferences.Theme != "light" || !m.preferences.ASCII {
+		t.Fatal("settings ignored explicit startup selection after model construction")
+	}
+	n, _ = m.Update(registryKey("right"))
+	if n.(operatorModel).preferences.Theme != "high-contrast" {
+		t.Fatal("cycling did not start at active choice")
 	}
 }

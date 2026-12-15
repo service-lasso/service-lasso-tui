@@ -24,7 +24,7 @@ var stackShortcuts = [...]struct{ label, journey string }{
 func (m operatorModel) operatorStackView() string {
 	w := m.width
 	now := m.observationTime()
-	wide := w >= 110
+	wide := w >= 100
 	gutter := 2
 	if w < 100 {
 		gutter = 1
@@ -130,7 +130,7 @@ func (m operatorModel) operatorStackView() string {
 	}
 	lines := []string{m.operatorConnectionHeader(inner), m.navigationBreadcrumb()}
 	lines = append(lines, m.rootTabRows(inner)...)
-	lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+m.stackReadLabel(now)+" · "+state, inner)))
+	lines = append(lines, operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+m.stackReadLabel(now)+" · "+state+m.stackFocusStatus(), inner)))
 
 	if w < 80 || m.height < 24 {
 		lines = []string{m.operatorConnectionHeader(inner), operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(" "+age+" · "+state, inner)), padLine(m.navigationBreadcrumb()+" · "+m.navigationTabs(), inner)}
@@ -245,7 +245,11 @@ func (m operatorModel) operatorStackView() string {
 		feedHeight = 3
 	}
 	footers := m.footerLines(inner)
-	bodyHeight := m.height - len(lines) - feedHeight - 1 - len(footers)
+	dockHeight := 0
+	if m.stackLogsDock && !m.stackZoom {
+		dockHeight = 5
+	}
+	bodyHeight := m.height - len(lines) - feedHeight - 1 - len(footers) - dockHeight
 	// At the reference height, use spare rows inside the data panels. Keep
 	// the attention feed near the data on tall, sparse canvases.
 	if wide && m.height > 36 {
@@ -266,14 +270,35 @@ func (m operatorModel) operatorStackView() string {
 	if !wide {
 		leftWidth, rightWidth = inner, inner
 		inspectorHeight = 4
+		if m.stackLogsDock && !m.stackZoom {
+			inspectorHeight = 2
+		}
 		listHeight = max(3, bodyHeight-inspectorHeight)
 	}
-	const uptimeWidth = 10
+	if m.stackZoom {
+		listHeight, inspectorHeight = bodyHeight, bodyHeight
+	}
+	if m.stackZoom {
+		leftWidth, rightWidth = inner, inner
+	}
+	uptimeWidth := 10
+	latencyWidth := 0
+	if w >= 140 {
+		latencyWidth = 5
+		stripWidth = 13
+	}
 	stateWidth := 0
 	nameWidth := max(8, (leftWidth-5)*60/100)
 	if stripWidth > 0 {
-		stateWidth = 17
-		nameWidth = leftWidth - 7 - stateWidth - uptimeWidth - stripWidth
+		stateWidth = 19
+		if wide && w < 120 {
+			stateWidth = 12
+			stripWidth = 10
+		}
+		nameWidth = leftWidth - 7 - stateWidth - uptimeWidth - stripWidth - latencyWidth
+		if latencyWidth > 0 {
+			nameWidth--
+		}
 	}
 	// Reserve the service rows here. Render only the visible rows once the
 	// viewport and selection offset are known.
@@ -328,14 +353,36 @@ func (m operatorModel) operatorStackView() string {
 				style = operatorFocusStyle.Foreground(operatorTextColor)
 				rail, marker = operatorRender(operatorFocusStyle, "▌"), "> "
 			}
-			prefix := marker + padLine(operatorText(s.ServiceID), nameWidth) + "  "
+			name := operatorText(s.ServiceID)
+			if m.favoriteLabel(s.ServiceID, s.Generation) == "true" {
+				star := "★ "
+				if operatorASCII {
+					star = "* "
+				}
+				name = star + name
+			}
+			prefix := marker + padLine(name, nameWidth) + "  "
 			statusWidth := leftWidth - 1 - ansi.StringWidth(prefix)
 			if stripWidth > 0 {
 				statusWidth = stateWidth
 			}
 			checks, status := m.stackCheckFor(s, now)
 			serviceStatus, serviceColor := m.stackIntentStatus(s, checks, status, now)
-			tail := operatorRender(style.Foreground(serviceColor), padLine(serviceStatus, statusWidth))
+			glyph := ""
+			if s.Running == "yes" {
+				glyph = "● "
+			}
+			if s.Running == "no" {
+				glyph = "■ "
+			}
+			if operatorASCII {
+				glyph = strings.NewReplacer("●", "*", "■", "#").Replace(glyph)
+			}
+			statusText := serviceStatus
+			if glyph == "" {
+				statusText += " ?"
+			}
+			tail := operatorRender(style.Foreground(serviceColor), glyph+padLine(statusText, max(1, statusWidth-ansi.StringWidth(glyph))))
 			if stripWidth > 0 {
 				runtime, runtimeStatus := m.stackServiceRuntimeFor(s, now)
 				uptime := ""
@@ -352,6 +399,9 @@ func (m operatorModel) operatorStackView() string {
 				}
 				tail += operatorRender(style.Foreground(operatorMuted), " "+padLine(uptime, uptimeWidth)+" ") +
 					stackCheckStrip(checks, status, style, stripWidth)
+				if latencyWidth > 0 {
+					tail += operatorRender(style.Foreground(operatorMuted), " "+stackLatencyMini(checks, status, latencyWidth))
+				}
 			}
 			list[1+j] = rail + operatorRender(style, prefix) + tail
 		}
@@ -360,6 +410,9 @@ func (m operatorModel) operatorStackView() string {
 		header := "   " + padLine("NAME", nameWidth) + "  STATE"
 		if stripWidth > 0 {
 			header = "   " + padLine("NAME", nameWidth) + "  " + padLine("STATE", stateWidth) + " " + padLine("RUN UPTIME", uptimeWidth) + " 15M CHECKS"
+			if latencyWidth > 0 {
+				header = padLine(header, leftWidth-latencyWidth-1) + " LAT"
+			}
 		}
 		list = append(list[:1], append([]string{operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(header, leftWidth))}, list[1:]...)...)
 	}
@@ -377,6 +430,9 @@ func (m operatorModel) operatorStackView() string {
 	if m.focus == 1 && m.row >= 0 && m.row < len(services) {
 		s := services[m.row]
 		inspectorTitle = operatorText(s.DisplayName)
+		if m.stackPane == 1 {
+			inspectorTitle = "▶ " + inspectorTitle
+		}
 		checks, state := m.stackCheckFor(s, now)
 		inspectorStatus, inspectorColor := m.stackIntentStatus(s, checks, state, now)
 		inspectorStatus = strings.ToUpper(inspectorStatus)
@@ -392,13 +448,25 @@ func (m operatorModel) operatorStackView() string {
 		}
 		copy(detail[1:], content)
 	}
-	if wide {
+	if m.stackZoom {
+		pane := list
+		if m.stackPane == 1 {
+			pane = detail
+		}
+		if m.stackPane == 2 {
+			pane = m.stackDockRows(inner, bodyHeight)
+		}
+		lines = append(lines, pane...)
+	} else if wide {
 		for i := range list {
 			lines = append(lines, list[i]+"  "+detail[i])
 		}
 	} else {
 		lines = append(lines, list...)
 		lines = append(lines, detail...)
+	}
+	if m.stackLogsDock && !m.stackZoom {
+		lines = append(lines, m.stackDockRows(inner, dockHeight)...)
 	}
 	lines = append(lines, "")
 	if len(attentionRows) == 0 {

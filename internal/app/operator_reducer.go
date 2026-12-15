@@ -105,6 +105,10 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		updated.navigationTaskOrigin = nil
 	}
+	updated.retireHiddenWorkspaceRead()
+	if workspace := updated.scheduleWorkspace(message); workspace != nil {
+		command = tea.Batch(command, workspace)
+	}
 	previous := m.terminal
 	if previous == nil || updated.terminal == previous && updated.current(previous.attachment.ticket) {
 		return updated, command
@@ -151,6 +155,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		receivedErr = errors.Join(msg.Err, msg.RemovalError)
 	case operatorObserved:
 		receivedErr = operatorObservationReceivedError(msg)
+	case operatorWorkspaceLoaded:
+		receivedErr = msg.Err
 	case operatorChecksLoaded:
 		receivedErr = msg.err
 	case operatorStackRuntimeLoaded:
@@ -196,6 +202,19 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: message, Err: receivedErr})
 	}
 	switch msg := message.(type) {
+	case operatorWorkspaceTick:
+		if !m.workspaceTicketCurrent(msg.Ticket, m.navigationLevel() == 2 && m.journey != "detail") || m.workspaceService() != msg.Service {
+			return m, nil
+		}
+		return m, m.refreshWorkspace(m.observationTime())
+	case operatorWorkspaceLoaded:
+		if m.acceptWorkspace(msg) {
+			if command := m.refreshWorkspace(m.observationTime()); command != nil {
+				return m, command
+			}
+			return m, m.nextWorkspaceTick()
+		}
+		return m, nil
 	case operatorActionAvailability:
 		return m, m.acceptActionAvailability(msg)
 	case tea.WindowSizeMsg:

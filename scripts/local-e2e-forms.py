@@ -34,6 +34,89 @@ FORMS = [('config', 'config-form', CONFIG_COLUMNS),
          ('removal', 'removal-form', 'userdata: retain')]
 
 
+class TerminalFrameCache:
+    """One exact composed frame; unchanged stream/viewport polls do no replay."""
+    def __init__(self, renderer_path):
+        self.renderer_path = renderer_path
+        self.renderer = None
+        self.key = None
+        self.source = None
+        self.frame = None
+
+    def read(self, decoded, viewport):
+        key = (len(decoded), viewport)
+        if key == self.key and decoded == self.source:
+            return self.frame
+        if self.renderer is None:
+            spec = importlib.util.spec_from_file_location('ordinary_terminal_frame', self.renderer_path)
+            self.renderer = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(self.renderer)
+        self.renderer.COLS, self.renderer.ROWS = viewport
+        screen = self.renderer.blank()
+        self.renderer.apply_chunk(screen, 0, 0, decoded.encode('utf-8'))
+        frame = '\n'.join(''.join(cell[0] for cell in row) for row in screen)
+        self.key, self.source, self.frame = key, decoded, frame
+        return frame
+
+
+def preview_read_observation(rows, before_sequence, service, action, start_ms, elapsed_ms):
+    """Finite completed-response observations; never request/credential bytes."""
+    result = {'action': action if action in ('service_start', 'service_stop', 'service_restart', 'service_reload') else 'unknown',
+              'startedAtMS': start_ms, 'elapsedMS': elapsed_ms,
+              'snapshotAvailable': rows is not None, 'completedResponses': {'context': {}, 'preview': {}}, 'lastCompleted': []}
+    if rows is None:
+        return result
+    for row in rows:
+        sequence = row.get('sequence')
+        if type(sequence) is not int or sequence <= before_sequence:
+            continue
+        route = None
+        if row.get('method') == 'GET' and row.get('pathname') == '/api/operator/v2/reconciliation-context':
+            route = 'context'
+        elif row.get('method') == 'POST' and row.get('pathname') == '/api/operator/v2/services/' + service + '/preview':
+            route = 'preview'
+        if route is None:
+            continue
+        status = row.get('statusCode')
+        status = status if type(status) is int and 100 <= status <= 599 else None
+        label = str(status) if status is not None else 'unknown'
+        counts = result['completedResponses'][route]
+        counts[label] = counts.get(label, 0) + 1
+        result['lastCompleted'].append({'route': route, 'sequence': sequence, 'status': status})
+    result['lastCompleted'] = result['lastCompleted'][-8:]
+    return result
+
+
+def current_stack_frame(frame, service=None, columns=None):
+    # HTTP completion precedes Metadata/context admission and the table redraw.
+    # Only the composed current table can receive Home/Down/Enter safely.
+    if ('L1 · Stack' not in frame or re.search(r'(?m)(?:^| · )complete observation(?:[ \t]*$| · )', frame) is None or
+            'Loading' in frame or 'Read failed' in frame or 'Command palette' in frame):
+        return False
+    if service is None:
+        return True
+    lines = frame.splitlines()
+    columns = columns or max(map(len, lines), default=0)
+    inspector_column = 1 if columns < 100 else 4 + (columns - 6) * 58 // 100
+    identity = re.compile(r'[ ]?ID:[ \t]+' + re.escape(service) + r'(?:[ \t]{2,}|$)')
+    if not any(identity.match(line[inspector_column:]) for line in lines):
+        return False
+    # A composed stream may retain another old row mark. The exact current
+    # inspector identity must agree with an anchored matching target token.
+    selected = re.finditer(r'(?m)^[ \t]*(?:▌|\|)?>[ \t]+(\S+)[ \t]{2,}', frame)
+    for row in selected:
+        visible = row.group(1)
+        if visible == service:
+            return True
+        for marker in ['…', '...']:
+            if visible.endswith(marker):
+                prefix = visible[:-len(marker)]
+                if prefix and service.startswith(prefix):
+                    return True
+    return False
+
+
+
 def is_colour_sgr(sequence):
     body = sequence[2:-1]
     codes = [part for part in body.split(b';') if part]
@@ -255,6 +338,8 @@ def main():
     decoded = ''
     decoder = codecs.getincrementaldecoder('utf-8')('replace')
     checks = []
+    preview_observations = []
+    mode_started = time.monotonic()
     selected_service = 'operator-e2e'
     viewport = (120, 32)
     failure = None
@@ -281,16 +366,12 @@ def main():
                     raise RuntimeError('terminal capture bound exceeded')
                 decoded += decoder.decode(block)
 
+    frame_cache = TerminalFrameCache(pathlib.Path(__file__).with_name('render-terminal-video.py'))
+
     def terminal_frame():
-        # Compose the received VT updates. Unchanged cells need not be emitted
-        # again when an operation status changes or the outer border resizes.
-        spec = importlib.util.spec_from_file_location('ordinary_terminal_frame', pathlib.Path(__file__).with_name('render-terminal-video.py'))
-        renderer = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(renderer)
-        renderer.COLS, renderer.ROWS = viewport
-        screen = renderer.blank()
-        renderer.apply_chunk(screen, 0, 0, decoded.encode('utf-8'))
-        return '\n'.join(''.join(cell[0] for cell in row) for row in screen)
+        # The composed cells are identical until stream bytes or dimensions
+        # change; retain one frame instead of replaying megabytes per poll.
+        return frame_cache.read(decoded, viewport)
 
     def frame_contains(*markers):
         frame = terminal_frame()
@@ -334,8 +415,19 @@ def main():
         executions_before = execute_count()
         action_key = {'service_start': b'S', 'service_stop': b'X', 'service_restart': b'R', 'service_reload': b'L'}[action]
         stage = 'lifecycle ' + action + ': first preview'
-        key(action_key)
-        wait(lambda: frame_contains(l3_breadcrumb, 'Confirmation phrase:'), 20)
+        before_sequence = max((row.get('sequence', 0) for row in observation_rows(required=True)), default=0)
+        started = time.monotonic()
+        try:
+            key(action_key)
+            wait(lambda: frame_contains(l3_breadcrumb, 'Confirmation phrase:'), 20)
+        finally:
+            completed = None
+            try:
+                completed = observation_rows(required=True)
+            except RuntimeError:
+                pass  # Preserve the actual preview failure, not a diagnostic read failure.
+            preview_observations.append(preview_read_observation(completed, before_sequence, selected_service, action,
+                round((started - mode_started) * 1000), round((time.monotonic() - started) * 1000)))
         availability_before = reads('lifecycle-availability')
         stage = 'lifecycle ' + action + ': decline availability read'
         key(b'\x1b')
@@ -2053,6 +2145,7 @@ def main():
             overview_before_empty = observations_count('GET', '/api/operator/v2/services', required=True)
             navigate('overview')
             wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_empty, 20)
+            wait(lambda: current_stack_frame(terminal_frame()), 20)
             rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
             empty_id = 'operator-empty'
             index = next(i for i, row in enumerate(rows) if row['serviceId'] == empty_id)
@@ -2060,8 +2153,11 @@ def main():
             for _ in range(index):
                 key(b'\x1b[B')
             selected_service = empty_id
+            wait(lambda: current_stack_frame(terminal_frame(), selected_service, viewport[0]))
+            detail_before_enter = reads('', required=True)
             key(b'\r')
-            wait(lambda: reads('') > 0)
+            wait(lambda: reads('', required=True) > detail_before_enter)
+            wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Overview', 'SERVICE  ' + selected_service))
             empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
             for name, suffix, marker in FORMS:
                 journey(name, suffix, empty_markers.get(name, marker))
@@ -2071,6 +2167,7 @@ def main():
             overview_before_selection = observations_count('GET', '/api/operator/v2/services', required=True)
             navigate('overview')
             wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_selection, 20)
+            wait(lambda: current_stack_frame(terminal_frame()), 20)
             rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
             removal_id = 'operator-removal'
             index = next(i for i, row in enumerate(rows) if row['serviceId'] == removal_id)
@@ -2078,8 +2175,11 @@ def main():
             for _ in range(index):
                 key(b'\x1b[B')
             selected_service = removal_id
+            wait(lambda: current_stack_frame(terminal_frame(), selected_service, viewport[0]))
+            detail_before_enter = reads('', required=True)
             key(b'\r')
-            wait(lambda: reads('') > 0)
+            wait(lambda: reads('', required=True) > detail_before_enter)
+            wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Overview', 'SERVICE  ' + selected_service))
             removal_executions = execute_count()
             if sys.platform == 'win32':
                 stage = 'removal platform unavailable'
@@ -2192,7 +2292,7 @@ def main():
             failure = failure or 'private Admin fixture material entered the terminal'
         checks.append({'journey': 'admin', 'privateFixtureMaterialLeaked': private_leaked})
     result = {'mode': args.mode, 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
-              'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
+              'checks': checks, 'previewReadObservations': preview_observations, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
               'failureStage': stage if failure is not None else None,
               'screenTail': screen_tail if failure is not None else None,
               'screenFrame': screen_frame if failure is not None else None}

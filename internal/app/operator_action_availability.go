@@ -25,7 +25,10 @@ func (m operatorModel) focusedActionService() (string, string) {
 		return selected.ServiceID, selected.Generation
 	}
 	if m.navigationLevel() == 2 && m.service != "" && m.pageSelectionCurrent() {
-		if m.detail != nil {
+		if header, ready := m.workspaceHeaderSummary(); ready {
+			return m.service, header.Generation
+		}
+		if m.detail != nil && m.detail.Summary.ServiceID == m.service {
 			return m.service, m.detail.Summary.Generation
 		}
 		if cached := m.actionAvailability; cached != nil && cached.Service == m.service && cached.Ticket.Connection == m.epoch && cached.Ticket.Binding == m.binding {

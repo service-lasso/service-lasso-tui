@@ -62,7 +62,7 @@ class TerminalFrameCache:
 def current_stack_frame(frame, service=None):
     # HTTP completion precedes Metadata/context admission and the table redraw.
     # Only the composed current table can receive Home/Down/Enter safely.
-    if ('L1 · Stack' not in frame or 'complete observation' not in frame or
+    if ('L1 · Stack' not in frame or re.search(r'(?m)(?:^| · )complete observation(?:[ \t]*$| · )', frame) is None or
             'Loading' in frame or 'Read failed' in frame or 'Command palette' in frame):
         return False
     if service is None:
@@ -2094,8 +2094,10 @@ def main():
                 key(b'\x1b[B')
             selected_service = empty_id
             wait(lambda: current_stack_frame(terminal_frame(), selected_service))
+            detail_before_enter = reads('', required=True)
             key(b'\r')
-            wait(lambda: reads('') > 0)
+            wait(lambda: reads('', required=True) > detail_before_enter)
+            wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Overview', 'SERVICE  ' + selected_service))
             empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
             for name, suffix, marker in FORMS:
                 journey(name, suffix, empty_markers.get(name, marker))
@@ -2114,8 +2116,10 @@ def main():
                 key(b'\x1b[B')
             selected_service = removal_id
             wait(lambda: current_stack_frame(terminal_frame(), selected_service))
+            detail_before_enter = reads('', required=True)
             key(b'\r')
-            wait(lambda: reads('') > 0)
+            wait(lambda: reads('', required=True) > detail_before_enter)
+            wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Overview', 'SERVICE  ' + selected_service))
             removal_executions = execute_count()
             if sys.platform == 'win32':
                 stage = 'removal platform unavailable'

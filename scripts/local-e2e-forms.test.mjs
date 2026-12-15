@@ -130,6 +130,9 @@ stream+='\\x1b[3;1H▌> operator-empty-extra  Unknown\\x1b[K'
 assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
 stream+='\\x1b[3;1H▌> operator-empty  Unknown\\x1b[K'
 assert f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
+ready=c.read(stream,(100,8))
+for status in ['incomplete observation; n next','stale; retained rows need refresh','Loading… complete observation','Read failed · complete observation']:
+ assert not f.current_stack_frame(ready.replace('complete observation',status),'operator-empty')
 stream+='\\x1b[2;1Hstale; retained rows need refresh\\x1b[K'
 assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
 assert not f.current_stack_frame('Command palette\\nL1 · Stack\\ncomplete observation\\n> operator-empty  Unknown','operator-empty')

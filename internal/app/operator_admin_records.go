@@ -199,7 +199,7 @@ func (m operatorModel) activitySummary() string {
 		if m.filter() == "hidden" {
 			other = "visible total unknown"
 		}
-		return fmt.Sprintf("Inbox %s: unread %d · visible %d · hidden %d\n%s; %s", m.filter(), unread, visible, hidden, limit, other)
+		return fmt.Sprintf("Inbox %s loaded rows: unread %d · visible %d · hidden %d\n%s; %s", m.filter(), unread, visible, hidden, limit, other)
 	case "audit":
 		if m.audit.Snapshot == "" {
 			return "Audit integrity / source / durable count: not yet reported."
@@ -225,7 +225,7 @@ func (m operatorModel) activitySummary() string {
 		if verified > 0 && unverified > 0 {
 			integrity = "mixed"
 		}
-		return fmt.Sprintf("Audit: %s · %d projected rows · durable count unknown\nSource: operator/v2 Audit projection · %s / %s\nWhole chain: not reported by Core; source window may be capped.", integrity, len(m.audit.Rows), scope, m.filter())
+		return fmt.Sprintf("Audit: %s · %d projected rows · failed %d\nSource: operator/v2 Audit projection · %s / %s\nDurable count unknown; whole chain not reported; source may be capped.", integrity, len(m.audit.Rows), failed, scope, m.filter())
 	}
 	return ""
 }

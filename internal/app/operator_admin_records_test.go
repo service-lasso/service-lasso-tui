@@ -101,7 +101,7 @@ func TestActivity277ScopesAndIntegrity(t *testing.T) {
 	m = sharedScreenFixture("audit", "success", 120, 36)
 	m.audit.Rows = append(m.audit.Rows, api.OperatorAuditRow{RowID: "fanout-target", Integrity: "failed"})
 	summary = m.activitySummary()
-	if !strings.Contains(summary, "mixed") || !strings.Contains(summary, "2 projected rows") || !strings.Contains(summary, "durable count unknown") || !strings.Contains(summary, "Whole chain: not reported") {
+	if !strings.Contains(summary, "mixed") || !strings.Contains(summary, "2 projected rows") || !strings.Contains(summary, "Durable count unknown") || !strings.Contains(summary, "whole chain not reported") {
 		t.Fatal(summary)
 	}
 	m.journey = "queue"
@@ -168,7 +168,7 @@ func TestActivity277AuditHeaderSurvivesFarSelection(t *testing.T) {
 	}
 	m.row = len(m.audit.Rows) - 1
 	view := m.View()
-	for _, s := range []string{"Audit: mixed", "durable count unknown", "Source: operator/v2 Audit", "Whole chain: not reported"} {
+	for _, s := range []string{"Audit: mixed", "Durable count unknown", "Source: operator/v2 Audit", "whole chain not reported"} {
 		if !strings.Contains(view, s) {
 			t.Fatalf("lost Audit scope: %s", s)
 		}
@@ -192,5 +192,19 @@ func TestActivity277QueueBadgeKeepsFullPlanInScopedDetail(t *testing.T) {
 	detail, _ = m.queueItemDetail()
 	if strings.Contains(strings.Join(detail, ""), plan) {
 		t.Fatal("foreign Queue handle retained")
+	}
+}
+
+func TestActivity277FailedIntegrityIsNeverHiddenInMixedRows(t *testing.T) {
+	for _, other := range []string{"verified", "unverified"} {
+		m := sharedScreenFixture("audit", "success", 80, 24)
+		m.audit.Rows = []api.OperatorAuditRow{{Integrity: "failed"}, {Integrity: other}}
+		if summary := m.activitySummary(); !strings.Contains(summary, "failed 1") || strings.Contains(summary, "Audit: verified rows") {
+			t.Fatal(summary)
+		}
+	}
+	m := sharedScreenFixture("inbox", "success", 80, 24)
+	if !strings.Contains(m.activitySummary(), "loaded rows:") {
+		t.Fatal("scope-free Inbox counts")
 	}
 }

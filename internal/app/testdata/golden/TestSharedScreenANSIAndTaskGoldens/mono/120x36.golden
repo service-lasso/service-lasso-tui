@@ -195,7 +195,7 @@ F5/Ctrl+R refresh · / Filter list
 ╭ Inbox ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Inbox                                                                                                               │
 │  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
-│  Inbox all: unread 1 · visible 1 · hidden 0                                                                          │
+│  Inbox all loaded rows: unread 1 · visible 1 · hidden 0                                                              │
 │  complete filter; hidden total unknown                                                                               │
 │    TIME                 SOURCE             MESSAGE                                           STATE                   │
 │  > 2026-12-15T10:00:00Z runtime/demo-api   Runtime observation available                     unread/visible          │

@@ -34,6 +34,11 @@ func sharedScreenFixture(journey, state string, width, height int) operatorModel
 	m.catalog = operatorPageState[api.OperatorCatalogRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00Z", Rows: []api.OperatorCatalogRow{{PackageID: "demo-package", DisplayName: "Demo package", Category: "tools", Approved: true}}}
 	m.instances = operatorPageState[api.OperatorInstanceRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00Z", Rows: []api.OperatorInstanceRow{{Name: "Scratch runtime", ID: "sl_0123456789abcdef", Status: "running"}}}
 	m.config = &api.OperatorConfigForm{ServiceID: m.service, Availability: ready, Fields: []api.OperatorField{{Selector: "PORT", Type: "integer", Value: json.RawMessage("18080"), Availability: ready}, {Selector: "ENABLED", Type: "boolean", Value: json.RawMessage("true"), Readonly: true, Availability: ready}}}
+	m.lifecycle = &api.OperatorLifecycleAvailability{ServiceID: m.service, Availability: ready, Capabilities: []api.OperatorCapability{{ID: "service_start", Availability: ready}, {ID: "service_stop", Availability: ready}}}
+	m.setup = &api.OperatorSetupForm{ServiceID: m.service, Availability: ready, Steps: []api.OperatorSetupStep{{StepID: "prepare", Description: "Prepare owned service", Availability: ready, Status: ptrScreen("never_run")}}}
+	m.actions = &api.OperatorActionForm{ServiceID: m.service, Availability: ready, Actions: []api.OperatorAction{{ActionID: "inspect", Description: "Read owned marker", Availability: ready}}}
+	m.removal = &api.OperatorRemovalForm{ServiceID: m.service, Availability: ready, Categories: []api.OperatorRemovalCategory{{Code: "data", Disposition: "retain"}, {Code: "runtime", Disposition: "remove"}}}
+	m.updates = &api.OperatorUpdateForm{ServiceID: m.service, Availability: ready, Mode: "manual", RunningService: "no", CheckStatus: "not_checked"}
 	if journey == "detail" {
 		detail := serviceDetailsModel(width, height)
 		detail.service = "demo-api"
@@ -75,6 +80,11 @@ func sharedScreenFixture(journey, state string, width, height int) operatorModel
 		m.instances.Rows = nil
 		m.logs.Rows = nil
 		m.config.Fields = nil
+		m.lifecycle = nil
+		m.setup = nil
+		m.actions = nil
+		m.removal = nil
+		m.updates = nil
 		m.detail = nil
 	}
 	m.acceptPageSelection(m.ticket())
@@ -167,6 +177,76 @@ func TestFleetInspectorKeepsCompleteObservedReasons(t *testing.T) {
 					t.Fatalf("%dx%d missing %q: %s", size[0], size[1], want, ansi.Strip(view))
 				}
 			}
+		}
+	}
+}
+
+func sharedTaskFixtures(width, height int) map[string]operatorModel {
+	edit := sharedScreenFixture("config", "success", width, height)
+	edit.navigationTaskOpen = true
+	edit.draft = operatorDraft{Dirty: true, Action: "config_patch", Service: edit.service, Text: "18081", Cursor: 5, Fields: edit.config.Fields}
+	confirm := sharedScreenFixture("lifecycle", "success", width, height)
+	confirm.navigationTaskOpen = true
+	phrase, id, expiry := "confirm service-start 0123456789abcdef0123456789abcdef", "confirmation", "2100-01-01T00:00:00.000Z"
+	confirm.draft = operatorDraft{Dirty: true, Action: "service_start", Service: confirm.service, Preview: &api.OperatorPreview{PlanID: "plan", ServiceID: confirm.service, ActionID: "service_start", DefinitionRevision: "definition", ExpectedRevision: "revision", Generation: "generation", ModelEpoch: "epoch", Targets: []string{confirm.service}, Effects: []string{"start_runtime"}, Availability: api.OperatorAvailability{Supported: true, Available: true}, Confirmation: api.OperatorConfirmation{Required: true, ID: &id, PhraseKey: &phrase, ExpiresAt: &expiry}, ExpiresAt: expiry}}
+	help := sharedScreenFixture("detail", "success", width, height)
+	help.helpOpen = true
+	palette := sharedScreenFixture("overview", "success", width, height)
+	palette.palette = &operatorPalette{Query: "Fleet", Items: []operatorPaletteItem{{Label: "L1 · Fleet", Journey: "fleet", Search: "Fleet"}}}
+	terminal := sharedScreenFixture("detail", "success", width, height)
+	screen := newTerminalScreen(height-5, width-2)
+	screen.feed([]byte("Owned terminal observation\r\nRead-only attachment; no input authorization"))
+	terminal.terminal = &operatorTerminalViewState{attached: true, attachment: &operatorTerminalAttachment{screen: screen}}
+	return map[string]operatorModel{"config-edit": edit, "guarded-confirmation": confirm, "help": help, "palette": palette, "terminal-read-only": terminal}
+}
+func TestSharedScreenANSIAndTaskGoldens(t *testing.T) {
+	withForcedColor(t, true)
+	t.Cleanup(func() { _ = SetOperatorTheme(OperatorThemeDefault) })
+	rawByTheme := map[string]string{}
+	for _, theme := range []string{"dark", "light", "high-contrast", "mono"} {
+		for _, size := range [][2]int{{80, 24}, {120, 36}} {
+			t.Run(fmt.Sprintf("%s/%dx%d", theme, size[0], size[1]), func(t *testing.T) {
+				t.Setenv("NO_COLOR", "")
+				selected := theme
+				if theme == "mono" {
+					t.Setenv("NO_COLOR", "1")
+					selected = "dark"
+				}
+				if err := SetOperatorTheme(selected); err != nil {
+					t.Fatal(err)
+				}
+				views := []string{}
+				for _, journey := range []string{"overview", "fleet", "security", "routes", "config", "inbox", "lifecycle", "setup", "declared_actions", "removal", "logs"} {
+					m := sharedScreenFixture(journey, "success", size[0], size[1])
+					raw := m.View()
+					if theme == "mono" && strings.Contains(raw, "\x1b[") {
+						t.Fatal("NO_COLOR emitted ANSI")
+					}
+					if theme != "mono" && !strings.Contains(raw, "\x1b[") {
+						t.Fatalf("%s did not exercise color", journey)
+					}
+					assertScreenBounds(t, raw, size[0], size[1])
+					views = append(views, "=== "+journey+" ===\n"+raw)
+				}
+				tasks := sharedTaskFixtures(size[0], size[1])
+				for _, name := range []string{"config-edit", "guarded-confirmation", "help", "palette", "terminal-read-only"} {
+					m := tasks[name]
+					raw := m.View()
+					assertScreenBounds(t, raw, size[0], size[1])
+					views = append(views, "=== "+name+" ===\n"+raw)
+				}
+				joined := strings.Join(views, "\n\n")
+				teatest.RequireEqualOutput(shellGoldenTB{t}, []byte(joined))
+				rawByTheme[fmt.Sprintf("%s/%d", theme, size[0])] = joined
+			})
+		}
+	}
+	for _, width := range []int{80, 120} {
+		dark := rawByTheme[fmt.Sprintf("dark/%d", width)]
+		light := rawByTheme[fmt.Sprintf("light/%d", width)]
+		mono := rawByTheme[fmt.Sprintf("mono/%d", width)]
+		if dark == light || dark == mono || light == mono {
+			t.Fatal("theme variants produced identical rendered output")
 		}
 	}
 }

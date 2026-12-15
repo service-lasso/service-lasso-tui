@@ -1,0 +1,388 @@
+=== overview ===
+  SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                 
+ L1 · Stack                                                                     
+ [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                
+  OBSERVED · read age unavailable · manual refresh · incomplete observation; n… 
+ ▌ HEALTH           ▌ ATTENTION        ▌ OPERATION        ▌ CORE UPTIME         
+ ▌ 0/2 checked      ▌ 0 services       ▌ Unavailable      ▌ Unavailable         
+  SERVICES · runtime order                                                      
+    NAME                              STATE             RUN UPTIME 15M CHECKS   
+ ▌> demo-api                          Stopped / unknown            ──────────── 
+    demo-web                          Stopped / unknown            ──────────── 
+                                                                                
+                                                                                
+  running 0 · stopped 2 · unknown 0                         █ pass ▂ fail · gap 
+  demo-api                                                   STOPPED / UNKNOWN  
+  ID: demo-api                                                                  
+  ──────────────────────────────────────────────────────────────── Unavailable  
+  Runtime: Stopped · Uptime Stopped · Restarts Unavailable                      
+                                                                                
+ ▌ NEEDS ATTENTION · 0 services · unverified 2                                  
+  No conditions requiring attention observed.                                   
+  Incident history unavailable · summary observations only                      
+ ←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · f filter         
+ F Favorites · Space Pause                                                      
+ ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
+
+=== fleet ===
+ SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                  
+L1 · Fleet                                                                      
+1 Stack  [2 Fleet]  3 Activity  4 Catalog  5 Admin  6 Instances                 
+Runtime · Core-owned availability · available                                   
+╭ Fleet actions · runtime scope ───────────────────────────────────────────────╮
+│ACTION                 STATE                                                  │
+│> Start all              available                                            │
+│  Stop all               available                                            │
+│  Reload runtime         available                                            │
+│  Automatic startup: off available                                            │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭ Selected action · inspector ─────────────────────────────────────────────────╮
+│Action: Start all                                                             │
+│Scope: runtime                                                                │
+│Availability: available                                                       │
+│Effect: Start eligible services in dependency order.                          │
+│Enter opens L2 review · preview before execute                                │
+│Core typed phrase required before one execution.                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · A Start all       
+Z Stop all                                                                      
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
+
+=== security ===
+   SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                
+  L1 · Admin > Security                                                         
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
+  [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry        
+                  Secrets broker  Register                                      
+╭ Security ────────────────────────────────────────────────────────────────────╮
+│  Security                                                                    │
+│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│    SUBJECT                    POLICY / GRANT / DESCRIPTION                   │
+│  > Runtime policy             Remote authentication required: yes            │
+│    Runtime policy             Trust proxy headers: no                        │
+│    Runtime policy             SSO enabled: no                                │
+│    Runtime policy             Local token configured: no                     │
+│    Runtime policy             Local operator configured: no                  │
+│    Runtime policy             Force SSO: no                                  │
+│    Runtime policy             First run pending: no                          │
+│    Runtime policy             Credentials acknowledged: yes                  │
+│    Current actor: local-token Effective grants: workspace:read               │
+│    Current actor: local-token Effective grants: security:manage              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
+=== routes ===
+   SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                
+  L1 · Admin > Routes                                                           
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
+  [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry        
+                  Secrets broker  Register                                      
+╭ Routes ──────────────────────────────────────────────────────────────────────╮
+│  Routes                                                                      │
+│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│  > demo-api: HTTP () ·  port=unknown                                         │
+│      Protocol: http · endpoint · local                                       │
+│      Route: available ·  · runtime stopped                                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
+=== config ===
+   SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                
+  L2 · Stack > demo-api > Config                                                
+  o Overview  a Actions  l Logs  [c Config]  s Setup  u Updates  t Terminal     
+  R Recovery  d Remove                                                          
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
+  I History  H Health  m Metadata                                               
+╭ Config ──────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
+│  │ unknown                                                                  ││
+│  └──────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                             │
+│  Config tabs: [Form] History (h)                                             │
+│    NAME               VALUE                   TYPE       STATE               │
+│  > PORT               18080                   integer    available           │
+│    ENABLED            true                    boolean    available · read-o  │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · F5/Ctrl+R refresh   
+  L Reload · h Backups · e edit                                                 
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
+=== inbox ===
+   SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                
+  L1 · Activity > Inbox  all                                                    
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances               
+  [ / ] sub-tabs: [Inbox]  Queue  Audit                                         
+╭ Inbox ───────────────────────────────────────────────────────────────────────╮
+│  Inbox                                                                       │
+│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
+│    TIME                 SOURCE       MESSAGE                 STATE           │
+│  > 2026-12-15T10:00:00Z runtime/demo Runtime observation ava unread/visible  │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
+  f filter                                                                      
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
+=== lifecycle ===
+   SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                
+  L2 · Stack > demo-api > Lifecycle                                             
+  o Overview  [a Actions]  l Logs  c Config  s Setup  u Updates  t Terminal     
+  R Recovery  d Remove                                                          
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
+  I History  H Health  m Metadata                                               
+╭ Lifecycle ───────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
+│  │ unknown                                                                  ││
+│  └──────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                             │
+│  > Start available                                                           │
+│    Stop available                                                            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · L Reload     
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
+=== setup ===
+   SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                
+  L2 · Stack > demo-api > Setup                                                 
+  o Overview  a Actions  l Logs  c Config  [s Setup]  u Updates  t Terminal     
+  R Recovery  d Remove                                                          
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
+  I History  H Health  m Metadata                                               
+╭ Setup ───────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
+│  │ unknown                                                                  ││
+│  └──────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                             │
+│  > prepare Prepare owned service [never_run] available                       │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · L Reload     
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
+=== declared_actions ===
+   SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                
+  L2 · Stack > demo-api > Actions                                               
+  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
+  R Recovery  d Remove                                                          
+  more:  B Dependencies  [D Declared actions]  v Variables  p Endpoints         
+  I History  H Health  m Metadata                                               
+╭ Actions ─────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
+│  │ unknown                                                                  ││
+│  └──────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                             │
+│  > inspect Read owned marker available                                       │
+│  Alt+PgUp/PgDn inspect declared schema and reference labels (read-only)      │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · L Reload     
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
+=== removal ===
+   SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                
+  L2 · Stack > demo-api > Removal                                               
+  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
+  R Recovery  [d Remove]                                                        
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
+  I History  H Health  m Metadata                                               
+╭ Removal ─────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
+│  │ unknown                                                                  ││
+│  └──────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                             │
+│  > data: retain                                                              │
+│    runtime: remove                                                           │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · L Reload     
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
+=== logs ===
+  SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                 
+ L2 · Stack > echo-service > Logs                                               
+ o Overview  a Actions  [l Logs]  c Config  s Setup  u Updates  t Terminal      
+ R Recovery  d Remove                                                           
+ more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History 
+ H Health  m Metadata                                                           
+ ┌────────────────────────────────────────────────────────────────────────────┐ 
+ │ SERVICE  echo-service · unknown                        ? UNKNOWN · unknown │ 
+ │ unknown                                                                    │ 
+ └────────────────────────────────────────────────────────────────────────────┘ 
+  Stream combined · Search none                                                 
+  Stale retained logs · F5/Ctrl+R refresh                                       
+    TIME (UTC)   STREAM   TEXT                                                  
+  > 13:04:05.123 stdout   observed log row 0                                    
+    13:04:05.123 stdout   observed log row 1                                    
+    13:04:05.123 stdout   observed log row 2                                    
+    13:04:05.123 stdout   observed log row 3                                    
+  Selected log · 1 of 30                                                        
+  2026-11-28T13:04:05.123Z · stdout                                             
+  observed log row 0                                                            
+                                                                                
+ ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · F5/Ctrl+R refresh    
+ L Reload · f Stream · / Search · w Follow                                      
+ ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
+
+=== config-edit ===
+   SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                
+  L3 · Stack > demo-api > Config > Configuration editor                         
+╭ Config ──────────────────────────────────────────────────────────────────────╮
+│  Config  ·  Editor                                                           │
+│  Form: available                                                             │
+│  Draft: config_patch                                                         │
+│  : 18081▏                                                                    │
+│    NAME               VALUE                   TYPE       STATE               │
+│  > PORT               18080                   integer    available           │
+│    ENABLED            true                    boolean    available · read-o  │
+│  Staged configuration changes: 0                                             │
+│  Alt+Enter stage field  Alt+f next field  Alt+k add collection entry         │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  Esc back · Enter review all changes · Alt+Enter stage · ←/→ cursor            
+  Backspace                                                                     
+  Ctrl+C Quit                                                                   
+
+=== guarded-confirmation ===
+   SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                
+  L3 · Stack > demo-api > Lifecycle > Task                                      
+╭ Lifecycle ───────────────────────────────────────────────────────────────────╮
+│  Lifecycle  ·  Editor                                                        │
+│  Form: available                                                             │
+│  Draft: service_start                                                        │
+│  : ▏                                                                         │
+│  Original preview targets:                                                   │
+│    demo-api                                                                  │
+│  Original effects:                                                           │
+│    start_runtime                                                             │
+│  Confirmation required: true                                                 │
+│  Confirmation phrase: confirm service-start 0123456789abcdef0123456789abcdef │
+│  Confirmation expires: 2100-01-01T00:00:00.000Z                              │
+│  Preview expires: 2100-01-01T00:00:00.000Z                                   │
+│  Alt+PgUp/PgDn review; Alt+Home return to confirmation                       │
+│  > Start available                                                           │
+│    Stop available                                                            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  Esc back · Enter confirm · ←/→ cursor · Backspace                             
+  Ctrl+C Quit                                                                   
+
+=== help ===
+Keyboard help                                                                   
+L2 · Stack > demo-api > Overview                                                
+View: detail                                                                    
+Esc / ? Close help                                                              
+←/→/letters sections · Esc back · ↑/↓ rows · Enter task · F5/Ctrl+R refresh     
+L Reload · t Terminal                                                           
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
+Left/Right and section letters stay inside this item.                           
+Digits never change views here. Escape restores the L1 row.                     
+[o Overview]  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
+R Recovery  d Remove                                                            
+more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  
+H Health  m Metadata                                                            
+L Reload service · d Remove service; exact Core typed phrase required           
+Palette destinations show their level and breadcrumb.                           
+
+=== palette ===
+L1 · Stack · Command palette                                                    
+> Fleet▏                                                                        
+Views and loaded services · read navigation                                     
+> L1 · Fleet                                                                    
+↑↓ select · Enter open · Esc cancel · Ctrl+V quote                              
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
+
+=== terminal-read-only ===
+ SL  Service Lasso scratch · API CONNECTED · actor:? · inbox:?                  
+L3 · Stack > demo-api > Overview > Task · Terminal                              
+ Read-only · Esc Back · Ctrl+] Detach                                           
+                                                                                
+Owned terminal observation                                                      
+Read-only attachment; no input authorization                                    
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     

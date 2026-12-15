@@ -32,7 +32,11 @@ func (m operatorModel) renderScreen(screen ui.Screen) string {
 		replacer := strings.NewReplacer("╭", "+", "╮", "+", "╰", "+", "╯", "+", "┌", "+", "┐", "+", "└", "+", "┘", "+", "─", "-", "│", "|", "●", "*", "○", "o", "▲", "!", "■", "#", "✕", "x", "◌", "o", "▏", "|")
 		screen.Header = replacer.Replace(screen.Header)
 		screen.Breadcrumb = replacer.Replace(screen.Breadcrumb)
-		for _, rows := range [][]string{screen.Tabs, screen.SubTabs, screen.Body, screen.ContextFooter, screen.GlobalFooter} {
+		groups := [][]string{screen.Tabs, screen.SubTabs, screen.ContextFooter, screen.GlobalFooter}
+		if !screen.LiteralBody {
+			groups = append(groups, screen.Body)
+		}
+		for _, rows := range groups {
 			for i := range rows {
 				rows[i] = replacer.Replace(rows[i])
 			}
@@ -100,6 +104,13 @@ func (m operatorModel) rootTabRows(width int) []string {
 			}
 		}
 		peerRows := ui.Tabs(labels, selected, max(1, width-16))
+		if len(rows) == 1 && len(peerRows) == 1 {
+			peer := "[/] " + peerRows[0]
+			if ansi.StringWidth(rows[0])+2+ansi.StringWidth(peer) <= width {
+				rows[0] = ui.Fit(rows[0], width-ansi.StringWidth(peer)) + peer
+				return rows
+			}
+		}
 		for i := range peerRows {
 			prefix := "                "
 			if i == 0 {

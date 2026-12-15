@@ -9,7 +9,7 @@ import (
 
 func (m operatorModel) securityColumns() []ui.Column {
 	width := max(20, m.width-10)
-	subject := max(16, width/3)
+	subject := max(26, width/3)
 	return []ui.Column{{Name: "SUBJECT", Width: subject}, {Name: "POLICY / GRANT / DESCRIPTION", Width: max(12, width-subject-1)}}
 }
 func (m operatorModel) securityTableRows(rows []api.OperatorSecurityRow) []string {

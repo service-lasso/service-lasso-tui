@@ -198,8 +198,8 @@
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: available                                                                                                     │
-│  > Stop available                                                                                                    │
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -223,7 +223,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · F5/Ctrl+R refresh · L Reload · e edit                       
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · L Reload                                             
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === metadata ===
@@ -495,12 +495,12 @@
 === inbox ===
    SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
   L1 · Activity > Inbox  all                                                                                            
-  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                                                       
-  [ / ] sub-tabs: [Inbox]  Queue  Audit                                                                                 
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] [Inbox]  Queue  Audit  
 ╭ Inbox ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Inbox                                                                                                               │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
 │  No rows to display.                                                                                                 │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -533,12 +533,12 @@
 === queue ===
    SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
   L1 · Activity > Queue  all                                                                                            
-  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                                                       
-  [ / ] sub-tabs: Inbox  [Queue]  Audit                                                                                 
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  [Queue]  Audit  
 ╭ Queue ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Queue                                                                                                               │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
 │  No rows to display.                                                                                                 │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -571,12 +571,12 @@
 === audit ===
    SL  Service Lasso  operator/v2 scratch · API CONNECTED · actor:? · inbox:?                                           
   L1 · Activity > Audit  all                                                                                            
-  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                                                       
-  [ / ] sub-tabs: Inbox  Queue  [Audit]                                                                                 
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  Queue  [Audit]  
 ╭ Audit ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Audit                                                                                                               │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
 │  No rows to display.                                                                                                 │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

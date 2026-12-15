@@ -29,3 +29,9 @@ Core-advertised action order as a list with a selected-action inspector, using
 scope, effect, availability and existing L2 preview/confirmation entry point.
 At >=120 columns panes are adjacent; at 80 columns the inspector stacks below
 the list. Selection is presentation only and never dispatches a mutation.
+
+Read-only runtime evidence found Core #2155: the all-17 shipped inventory can
+return a Fleet availability failure before action rows. The shell must retain
+an explicit unavailable state. A valid shipped @archive-only subset returns the
+real four-action projection and proves populated Fleet rendering without
+installing unrelated providers. This is independent from renderer fixtures.

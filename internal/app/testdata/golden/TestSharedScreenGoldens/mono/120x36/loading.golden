@@ -200,8 +200,8 @@
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │  Form: available                                                                                                     │
-│  > Stop available                                                                                                    │
-│                                                                                                                      │
+│  > Start available                                                                                                   │
+│    Stop available                                                                                                    │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -313,8 +313,8 @@
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
-│                                                                                                                      │
-│                                                                                                                      │
+│  Form: available                                                                                                     │
+│  > prepare Prepare owned service [never_run] available                                                               │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -351,8 +351,8 @@
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
-│                                                                                                                      │
-│                                                                                                                      │
+│  Form: available                                                                                                     │
+│  > inspect Read owned marker available                                                                               │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -389,13 +389,13 @@
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+│  > Check updates                                                                                                     │
+│    Download update                                                                                                   │
+│    Install update — unavailable                                                                                      │
+│    mode: manual                                                                                                      │
+│    running service: no                                                                                               │
+│    check status: not_checked                                                                                         │
+│    available                                                                                                         │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -495,14 +495,14 @@
 === inbox ===
    SL  Service Lasso  operator/v2 scratch · READING · actor:? · inbox:?                                                 
   L1 · Activity > Inbox  all                                                                                            
-  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                                                       
-  [ / ] sub-tabs: [Inbox]  Queue  Audit                                                                                 
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] [Inbox]  Queue  Audit  
 ╭ Inbox ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Inbox                                                                                                               │
 │  Loading...                                                                                                          │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
 │    TIME                 SOURCE             MESSAGE                                           STATE                   │
 │  > 2026-12-15T10:00:00Z runtime/demo-api   Runtime observation available                     unread/visible          │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -533,13 +533,13 @@
 === queue ===
    SL  Service Lasso  operator/v2 scratch · READING · actor:? · inbox:?                                                 
   L1 · Activity > Queue  all                                                                                            
-  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                                                       
-  [ / ] sub-tabs: Inbox  [Queue]  Audit                                                                                 
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  [Queue]  Audit  
 ╭ Queue ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Queue                                                                                                               │
 │  Loading...                                                                                                          │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
 │  > demo-api failed_check pending Review failed check                                                                 │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -571,13 +571,13 @@
 === audit ===
    SL  Service Lasso  operator/v2 scratch · READING · actor:? · inbox:?                                                 
   L1 · Activity > Audit  all                                                                                            
-  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                                                       
-  [ / ] sub-tabs: Inbox  Queue  [Audit]                                                                                 
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  Queue  [Audit]  
 ╭ Audit ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Audit                                                                                                               │
 │  Loading...                                                                                                          │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
 │  > 2026-12-15T10:00:00Z local-token read success [verified] Observed read                                            │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -655,9 +655,9 @@
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+│  Form: available                                                                                                     │
+│  > data: retain                                                                                                      │
+│    runtime: remove                                                                                                   │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

@@ -200,8 +200,8 @@
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                                                                     │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
-│  > Stop available                                                                                                    │
-│                                                                                                                      │
+│  > Start available                                                                                                   │
+│    Stop available                                                                                                    │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -223,7 +223,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · F5/Ctrl+R refresh · L Reload · e edit                       
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · L Reload                                             
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === metadata ===
@@ -312,9 +312,9 @@
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                                                                     │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
-│                                                                                                                      │
-│                                                                                                                      │
+│  > prepare Prepare owned service [never_run] available                                                               │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -350,10 +350,10 @@
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                                                                     │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+│  > inspect Read owned marker available                                                                               │
+│  Alt+PgUp/PgDn inspect declared schema and reference labels (read-only)                                              │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -389,13 +389,13 @@
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Error: Source unavailable; retained observation needs refresh                                                       │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+│  > Check updates                                                                                                     │
+│    Download update                                                                                                   │
+│    Install update — unavailable                                                                                      │
+│    mode: manual                                                                                                      │
+│    running service: no                                                                                               │
+│    check status: not_checked                                                                                         │
+│    available                                                                                                         │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -413,7 +413,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · L Reload                                             
+  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · F5/Ctrl+R refresh · L Reload · e edit                       
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === health_history ===
@@ -495,14 +495,14 @@
 === inbox ===
    SL  Service Lasso  operator/v2 scratch · READ FAILED · actor:? · inbox:?                                             
   L1 · Activity > Inbox  all                                                                                            
-  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                                                       
-  [ / ] sub-tabs: [Inbox]  Queue  Audit                                                                                 
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] [Inbox]  Queue  Audit  
 ╭ Inbox ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Inbox                                                                                                               │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │    TIME                 SOURCE             MESSAGE                                           STATE                   │
 │  > 2026-12-15T10:00:00Z runtime/demo-api   Runtime observation available                     unread/visible          │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -533,13 +533,13 @@
 === queue ===
    SL  Service Lasso  operator/v2 scratch · READ FAILED · actor:? · inbox:?                                             
   L1 · Activity > Queue  all                                                                                            
-  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                                                       
-  [ / ] sub-tabs: Inbox  [Queue]  Audit                                                                                 
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  [Queue]  Audit  
 ╭ Queue ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Queue                                                                                                               │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  > demo-api failed_check pending Review failed check                                                                 │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -571,13 +571,13 @@
 === audit ===
    SL  Service Lasso  operator/v2 scratch · READ FAILED · actor:? · inbox:?                                             
   L1 · Activity > Audit  all                                                                                            
-  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                                                       
-  [ / ] sub-tabs: Inbox  Queue  [Audit]                                                                                 
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  Queue  [Audit]  
 ╭ Audit ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Audit                                                                                                               │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z                                          │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
 │  > 2026-12-15T10:00:00Z local-token read success [verified] Observed read                                            │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -654,10 +654,10 @@
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                                                                     │
 │  Error: Source unavailable; retained observation needs refresh                                                       │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+│  > data: retain                                                                                                      │
+│    runtime: remove                                                                                                   │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

@@ -16,6 +16,7 @@ const (
 )
 
 type Screen struct {
+	LiteralBody                 bool
 	BodyState                   ObservationState
 	Header, Breadcrumb          string
 	Tabs, SubTabs               []string

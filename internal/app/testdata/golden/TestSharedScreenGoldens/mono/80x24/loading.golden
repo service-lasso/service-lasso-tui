@@ -142,8 +142,8 @@
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                  │
 │  Form: available                                                             │
-│  > Stop available                                                            │
-│                                                                              │
+│  > Start available                                                           │
+│    Stop available                                                            │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -219,8 +219,8 @@
 │  │ unknown                                                                  ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                  │
-│                                                                              │
-│                                                                              │
+│  Form: available                                                             │
+│  > prepare Prepare owned service [never_run] available                       │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -245,8 +245,8 @@
 │  │ unknown                                                                  ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                  │
-│                                                                              │
-│                                                                              │
+│  Form: available                                                             │
+│  > inspect Read owned marker available                                       │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -271,13 +271,13 @@
 │  │ unknown                                                                  ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                  │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
+│  > Check updates                                                             │
+│    Download update                                                           │
+│    Install update — unavailable                                              │
+│    mode: manual                                                              │
+│    running service: no                                                       │
+│    check status: not_checked                                                 │
+│    available                                                                 │
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
@@ -453,9 +453,9 @@
 │  │ unknown                                                                  ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                  │
-│                                                                              │
-│                                                                              │
-│                                                                              │
+│  Form: available                                                             │
+│  > data: retain                                                              │
+│    runtime: remove                                                           │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -528,18 +528,18 @@ Loading... · Runtime · Core-owned availability · available
 │  Security                                                                    │
 │  Loading...                                                                  │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00Z  │
-│    SUBJECT                 POLICY / GRANT / DESCRIPTION                      │
-│  > Runtime policy          Remote authentication required: yes               │
-│    Runtime policy          Trust proxy headers: no                           │
-│    Runtime policy          SSO enabled: no                                   │
-│    Runtime policy          Local token configured: no                        │
-│    Runtime policy          Local operator configured: no                     │
-│    Runtime policy          Force SSO: no                                     │
-│    Runtime policy          First run pending: no                             │
-│    Runtime policy          Credentials acknowledged: yes                     │
-│    Current actor: local-to Effective grants: workspace:read                  │
-│    ken                                                                       │
-│    Current actor: local-to Effective grants: security:manage                 │
+│    SUBJECT                    POLICY / GRANT / DESCRIPTION                   │
+│  > Runtime policy             Remote authentication required: yes            │
+│    Runtime policy             Trust proxy headers: no                        │
+│    Runtime policy             SSO enabled: no                                │
+│    Runtime policy             Local token configured: no                     │
+│    Runtime policy             Local operator configured: no                  │
+│    Runtime policy             Force SSO: no                                  │
+│    Runtime policy             First run pending: no                          │
+│    Runtime policy             Credentials acknowledged: yes                  │
+│    Current actor: local-token Effective grants: workspace:read               │
+│    Current actor: local-token Effective grants: security:manage              │
+│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

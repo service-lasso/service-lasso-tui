@@ -301,3 +301,28 @@ func TestSettingsOpensFromEffectiveStartupChoice(t *testing.T) {
 		t.Fatal("cycling did not start at active choice")
 	}
 }
+
+func TestSettingsUnrelatedChangePreservesSavedStartupDefaults(t *testing.T) {
+	oldTheme, oldASCII := operatorPresentationThemeChoice, operatorASCII
+	t.Cleanup(func() { _ = SetOperatorTheme(oldTheme); SetOperatorASCII(oldASCII) })
+	file := filepath.Join(t.TempDir(), "tui-preferences.json")
+	os.WriteFile(file, []byte(`{"theme":"dark","ascii":false,"keysRevision":2,"foreign":{"keep":true}}`), 0600)
+	m := operatorModel{journey: "overview", keysNoticePath: file, preferences: operatorPreferences{Theme: "dark", Cadence: "normal"}}
+	_ = ConfigurePresentation("light", true, true)
+	m.beginSettings()
+	for _, row := range []int{2, 3} {
+		m.settingsRow = row
+		m.settingsKey("right")
+	}
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved map[string]json.RawMessage
+	if json.Unmarshal(raw, &saved) != nil {
+		t.Fatal("invalid preferences")
+	}
+	if string(saved["theme"]) != `"dark"` || string(saved["ascii"]) != "false" || string(saved["keysRevision"]) != "2" || saved["foreign"] == nil || string(saved["cadence"]) != `"slow"` || string(saved["mouse"]) != "true" {
+		t.Fatal("unrelated settings persisted temporary startup overrides")
+	}
+}

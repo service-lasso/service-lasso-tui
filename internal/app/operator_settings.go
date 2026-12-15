@@ -103,11 +103,10 @@ func (m *operatorModel) settingsKey(k string) tea.Cmd {
 		case 3:
 			m.preferences.Mouse = !m.preferences.Mouse
 		}
-		values := map[string]json.RawMessage{}
-		for key, value := range map[string]any{"theme": m.preferences.Theme, "ascii": m.preferences.ASCII, "cadence": m.preferences.Cadence, "mouse": m.preferences.Mouse} {
-			raw, _ := json.Marshal(value)
-			values[key] = raw
-		}
+		key := []string{"theme", "ascii", "cadence", "mouse"}[m.settingsRow]
+		value := []any{m.preferences.Theme, m.preferences.ASCII, m.preferences.Cadence, m.preferences.Mouse}[m.settingsRow]
+		raw, _ := json.Marshal(value)
+		values := map[string]json.RawMessage{key: raw}
 		m.settingsError = ""
 		if m.keysNoticePath == "" {
 			m.settingsError = "Preferences could not be saved; session only."

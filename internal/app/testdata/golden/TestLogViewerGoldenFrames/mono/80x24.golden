@@ -3,7 +3,7 @@
 L3 · Stack > echo-service > Logs > Logs viewer                                  
 ┌──────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  echo-service · unknown                      ? UNKNOWN · unknown │    
-│ unknown                                                                  │    
+│ unknown                                              version unavailable │    
 └──────────────────────────────────────────────────────────────────────────┘    
 30 rows · follow 1s · stream combined · 20 matches · / matched                  
 > 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN matched payload     
@@ -29,7 +29,7 @@ s Stream · g Top / G Tail · y Copy line
 L3 · Stack > echo-service > Logs > Logs viewer                                  
 ┌──────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  echo-service · unknown                      ? UNKNOWN · unknown │    
-│ unknown                                                                  │    
+│ unknown                                              version unavailable │    
 └──────────────────────────────────────────────────────────────────────────┘    
 Find in logs: q?:▏                                                              
 30 rows · paused · stream combined · 20 matches · / matched                     
@@ -55,7 +55,7 @@ Ctrl+C Quit
 L3 · Stack > echo-service > Logs > Logs viewer                                  
 ┌──────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  echo-service · unknown                      ? UNKNOWN · unknown │    
-│ unknown                                                                  │    
+│ unknown                                              version unavailable │    
 └──────────────────────────────────────────────────────────────────────────┘    
 30 rows · paused · stream combined · 20 matches · / matched                     
 Stale retained logs · waiting for a current read                                
@@ -81,7 +81,7 @@ s Stream · g Top / G Tail
 L3 · Stack > echo-service > Logs > Logs viewer                                  
 ┌──────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  echo-service · unknown                      ? UNKNOWN · unknown │    
-│ unknown                                                                  │    
+│ unknown                                              version unavailable │    
 └──────────────────────────────────────────────────────────────────────────┘    
 0 rows · paused · stream combined · 0 matches · / matched                       
 No logs yet. Esc returns to service controls.                                   

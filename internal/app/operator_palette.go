@@ -215,12 +215,12 @@ func (m operatorModel) paletteView() string {
 		if i == p.Selected {
 			marker = "> "
 		}
-		lines = append(lines, marker+operatorText(items[i].Label))
+		lines = append(lines, marker+operatorText(items[i].Label+m.paletteKeys(items[i])))
 	}
 	if len(items) == 0 {
 		lines = append(lines, "No matching views or observed services.")
 	}
-	lines = append(lines, "↑↓ select · Enter open · Esc cancel · Ctrl+V quote", operatorGlobalFooter)
+	lines = append(lines, m.bindings().ForScope(m.keyScope()).Footer(m, false), m.operatorGlobalHints())
 	width := m.width
 	if width < 1 {
 		width = 80
@@ -232,4 +232,38 @@ func (m operatorModel) paletteView() string {
 		lines = lines[:m.height]
 	}
 	return strings.Join(lines, "\n")
+}
+
+// Only expose destination keys that are admitted in the current scope.
+func (m operatorModel) paletteKeys(item operatorPaletteItem) string {
+	m.palette = nil
+	m.helpOpen = false
+	candidates := []string{}
+	if m.navigationLevel() == 1 && item.Service == "" && item.Journey == operatorRoots[operatorRoot(item.Journey)] {
+		candidates = append(candidates, fmt.Sprint(operatorRoot(item.Journey)+1))
+	}
+	if m.navigationLevel() == 2 && m.service != "" && item.Service == m.service {
+		for _, section := range m.navigationSections() {
+			if section.Journey == item.Journey {
+				candidates = append(candidates, section.Key)
+				break
+			}
+		}
+	}
+	var hints []string
+	for _, binding := range m.bindings().ForScope(m.keyScope()) {
+		if enabled, _ := binding.Enabled(m); enabled {
+			for _, candidate := range candidates {
+				for _, k := range binding.Keys.Keys() {
+					if candidate == k {
+						hints = append(hints, k)
+					}
+				}
+			}
+		}
+	}
+	if len(hints) == 0 {
+		return ""
+	}
+	return " [" + strings.Join(hints, "/") + "]"
 }

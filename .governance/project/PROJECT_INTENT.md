@@ -35,3 +35,5 @@ execute, durable operation readback) and a session-only local instance picker
 under SPEC-192 BRK-1..2, CAT-1..4, INS-1..2 and E2E-192.
 
 TUI #243 scopes navigation to the current level, preserving operator task access under SPEC-243 NAV-1..6.
+
+TUI #266 centralizes scoped keyboard dispatch and accessible key hints under SPEC-266 KEY-1..3, preserving guarded operation owners.

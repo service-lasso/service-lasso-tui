@@ -165,7 +165,10 @@ func (m *operatorModel) navigationBack() tea.Cmd {
 	m.navigationItemID = ""
 	return m.load(nil)
 }
-func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
+
+// runNavigationBinding executes an already matched registry binding. It never
+// admits additional keys; nested editor owners retain their own state machines.
+func (m *operatorModel) runNavigationBinding(key tea.KeyMsg) (tea.Cmd, bool) {
 	m.navigationResumeLocalKeys()
 	k := key.String()
 	level := m.navigationLevel()
@@ -254,12 +257,7 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 	if k == "alt+c" && level == 1 && m.journey == "instances" {
 		return m.cycleConfiguredProfile(), true
 	}
-	if level == 1 && (k == "e" || k == "C" || k == "c") {
-		return nil, true
-	}
-	if k == "tab" || k == "shift+tab" {
-		return nil, true
-	} // Row selection is always focused.
+
 	if k == "esc" {
 		if m.reloadShortcutOrigin != nil {
 			return m.restoreReloadShortcut(), true
@@ -326,11 +324,7 @@ func (m *operatorModel) navigationKey(key tea.KeyMsg) (tea.Cmd, bool) {
 			}
 		}
 	}
-	// These former shortcuts crossed item/view boundaries. Their destinations
-	// remain available in the palette; L2 service letters are handled above.
-	if k == "g" || k == "alt+c" || k == "R" || k == "a" || k == "d" || k == "l" {
-		return nil, true
-	}
+
 	if level == 2 && m.navigationItem != "" && (k == "up" || k == "down" || k == "j" || k == "k" || k == "home" || k == "end" || k == "pgup" || k == "pgdown") {
 		return nil, true
 	}

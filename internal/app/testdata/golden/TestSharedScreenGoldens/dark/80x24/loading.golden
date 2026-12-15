@@ -432,12 +432,12 @@
     13:04:05.123 stdout   observed log row 1                                    
     13:04:05.123 stdout   observed log row 2                                    
     13:04:05.123 stdout   observed log row 3                                    
+    13:04:05.123 stdout   observed log row 4                                    
   Selected log · 1 of 30                                                        
   2026-11-28T13:04:05.123Z · stdout                                             
   observed log row 0                                                            
                                                                                 
  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · f Stream      
- w Follow                                                                       
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
 
 === removal ===

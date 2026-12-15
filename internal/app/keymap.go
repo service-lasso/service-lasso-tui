@@ -160,6 +160,11 @@ func (m operatorModel) keyScope() Scope {
 	default:
 		task := m.navigationTaskLabel()
 		switch {
+		case m.logViewer.Active:
+			task = "log-viewer"
+			if m.logViewer.Search != nil {
+				task = "log-viewer-search"
+			}
 		case m.terminal != nil:
 			task = "terminal"
 		case m.pinnedRelease != nil:

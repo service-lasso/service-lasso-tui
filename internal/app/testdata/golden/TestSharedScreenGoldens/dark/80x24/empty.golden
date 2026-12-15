@@ -431,13 +431,13 @@
   No logs in this observation.                                                  
                                                                                 
                                                                                 
-                                                                                
   Selected log                                                                  
   Select a log row to inspect its timestamp and text.                           
                                                                                 
                                                                                 
- ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart      
- L Reload · D Remove · F5/Ctrl+R refresh · f Stream · / Search · w Follow       
+ ←/→/letters sections · Esc back · ↑/↓ rows · Enter focus viewer · S Start      
+ X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh · f Stream        
+ / Search                                                                       
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
 
 === removal ===

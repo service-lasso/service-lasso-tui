@@ -279,9 +279,9 @@ W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh
   2026-11-28T13:04:05.123Z · stdout                                             
   observed log row 0                                                            
                                                                                 
- ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop     
- R Restart · L Reload · D Remove · F5/Ctrl+R refresh · f Stream · / Search      
- w Follow                                                                       
+ ←/→/letters sections · Esc back · ↑/↓ rows · Enter focus viewer · S Start      
+ X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh · f Stream        
+ / Search                                                                       
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
 
 === config-edit ===

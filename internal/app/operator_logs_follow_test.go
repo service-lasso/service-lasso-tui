@@ -40,24 +40,26 @@ func TestOperatorLogStreamCycleExcludesDeclared(t *testing.T) {
 	}
 }
 
-func TestOperatorLogFollowWTogglesAndOwnsOneTimer(t *testing.T) {
+func TestOperatorLogFollowFTogglesAndOwnsOneTimer(t *testing.T) {
 	m := logsFollowTestModel()
+	m.enterLogViewer()
 	m.followTimer = 7
-	updated, command := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'w'}})
+	updated, command := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'f'}})
 	m = updated.(operatorModel)
 	if command == nil || !m.followLogs || !m.followScheduled || m.followTimer != 8 {
-		t.Fatal("w did not start an owned follow timer")
+		t.Fatal("f did not start an owned follow timer")
 	}
-	updated, command = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'w'}})
+	updated, command = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'f'}})
 	m = updated.(operatorModel)
 	if command != nil || m.followLogs || m.followScheduled || m.followTimer <= 8 {
-		t.Fatal("second w did not stop follow and retire its timer")
+		t.Fatal("second f did not stop follow and retire its timer")
 	}
 }
 
 func TestOperatorLogFollowTickReadsOnlyWhenNotLoadingAndInLogs(t *testing.T) {
 	m := logsFollowTestModel()
-	m = logsFollowKey(m, 'w')
+	m.enterLogViewer()
+	m = logsFollowKey(m, 'f')
 	m.loading = true
 	request := m.request
 	updated, command := m.Update(operatorFollowTick{Epoch: m.epoch, Sequence: m.followTimer})

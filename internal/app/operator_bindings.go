@@ -25,6 +25,32 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			add("Esc back", "esc")
 		}
 		switch {
+		case m.logViewer.Active:
+			if m.logViewer.Search != nil {
+				add("Enter find", "enter")
+				add("←/→ cursor", "left", "right")
+				add("Home/End", "home", "end")
+				add("Backspace", "backspace", "ctrl+h")
+				add("Delete", "delete")
+				add("Ctrl+U clear", "ctrl+u")
+				add("Ctrl+V quote", "ctrl+v")
+			} else {
+				label := "f Follow"
+				if m.followLogs {
+					label = "f Pause"
+				}
+				add(label, "f")
+				add("/ Find", "/")
+				add("n/N match", "n", "N")
+				add("w Wrap", "w")
+				add("T Timestamps", "T")
+				add("s Stream", "s")
+				add("g Top / G Tail", "g", "G")
+				add("↑/↓ PgUp/PgDn", "up", "down", "j", "k", "pgup", "pgdown")
+				if m.logCopyAvailable() {
+					add("y Copy line", "y")
+				}
+			}
 		case m.reloadShortcutPending:
 			// The original availability read owns this nonexecutable task.
 		case m.cancelReviewID != "":
@@ -145,7 +171,9 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 		if level == 1 || m.navigationItem == "" {
 			add("↑/↓ rows", "up", "down", "j", "k", "home", "end", "pgup", "pgdown")
 		}
-		if m.localEnterAvailable() {
+		if level == 2 && m.journey == "logs" && m.logViewerEnterAvailable() {
+			add("Enter focus viewer", "enter")
+		} else if m.localEnterAvailable() {
 			if level == 1 {
 				add("Enter open", "enter")
 			} else {
@@ -228,15 +256,6 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 				}
 			}
 
-			if m.journey == "logs" && m.focus == 1 {
-				if m.service != "" {
-					label := "w Follow"
-					if m.followLogs {
-						label = "w Stop follow"
-					}
-					add(label, "w")
-				}
-			}
 			if m.focus == 1 && m.canStartLocalEdit() && !(m.journey == "config" && m.configTab == 1) {
 				switch m.journey {
 				case "fleet", "recovery", "lifecycle", "config", "setup", "declared_actions", "updates", "metadata", "removal", "inbox", "queue":

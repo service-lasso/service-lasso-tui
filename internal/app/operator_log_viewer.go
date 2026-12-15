@@ -256,6 +256,9 @@ func (m operatorModel) operatorLogViewerView() string {
 		screen.Body = body
 		return m.renderScreen(screen)
 	}
+	if m.observationRetained(m.observationTime()) {
+		screen.BodyState = ui.ObservationRetained
+	}
 	body := m.serviceHeader(width)
 	pinned := []int{}
 	addNotice := func(line string) {
@@ -434,4 +437,19 @@ func (m *operatorModel) refreshLogMatches() {
 		}
 	}
 	m.logViewer.Matches = next
+}
+
+func (m operatorModel) logViewerEnterAvailable() bool {
+	return m.journey == "logs" && m.focus == 1 && !m.loading && m.pageSelectionCurrent() && !m.observationDisplayBlocked()
+}
+func (m operatorModel) logCopyAvailable() bool {
+	rows := m.logViewerRows()
+	return os.Getenv("TERM") != "dumb" && m.row >= 0 && m.row < len(rows) && !m.logs.Stale && !m.pageSelectionExpired(m.observationTime())
+}
+
+func (m operatorModel) logViewerSearchLine() string {
+	copy := m
+	copy.draft = *m.logViewer.Search
+	copy.draft.Selector = "Find in logs"
+	return copy.editorLine()
 }

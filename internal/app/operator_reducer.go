@@ -10,10 +10,10 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances"}
+var operatorViews = []string{"service_access", "service_secrets", "overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances"}
 
 func operatorJourneyNeedsService(journey string) bool {
-	return journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && !operatorAdminJourney(journey)
+	return journey == "service_access" || journey == "service_secrets" || journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && !operatorAdminJourney(journey)
 }
 
 // Direct Stack navigation goes through the same selected observation and
@@ -764,7 +764,7 @@ func (m *operatorModel) markPageStale() {
 		m.audit.Stale = true
 	case "logs":
 		m.logs.Stale = true
-	case "secrets_broker":
+	case "secrets_broker", "service_secrets":
 		m.secretsBroker.Stale = true
 	case "catalog":
 		m.catalog.Stale = true
@@ -847,7 +847,7 @@ func (m operatorModel) nextCursor() *string {
 		if !m.logs.Stale {
 			return m.logs.Next
 		}
-	case "security":
+	case "security", "service_access":
 		if !m.security.Stale {
 			return m.security.Next
 		}
@@ -871,7 +871,7 @@ func (m operatorModel) nextCursor() *string {
 		if !m.telemetry.Stale {
 			return m.telemetry.Next
 		}
-	case "secrets_broker":
+	case "secrets_broker", "service_secrets":
 		if !m.secretsBroker.Stale {
 			return m.secretsBroker.Next
 		}

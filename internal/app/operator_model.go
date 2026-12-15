@@ -562,7 +562,7 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 			data = operatorMetadataRead{observation}
 		case "removal":
 			data, err = client.OperatorRemovalForm(ctx, ticket.Service)
-		case "security":
+		case "security", "service_access":
 			data, err = client.OperatorSecurity(ctx, savedCursor)
 		case "mcp":
 			data, err = client.OperatorMcp(ctx, savedCursor)
@@ -574,7 +574,7 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 			data, err = client.OperatorRoutes(ctx, savedCursor)
 		case "telemetry":
 			data, err = client.OperatorTelemetry(ctx, savedCursor)
-		case "secrets_broker":
+		case "secrets_broker", "service_secrets":
 			data, err = client.OperatorSecretsBroker(ctx, savedCursor)
 		case "catalog":
 			data, err = client.OperatorCatalog(ctx, savedCursor)

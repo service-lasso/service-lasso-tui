@@ -154,7 +154,7 @@ F5/Ctrl+R refresh
  SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                                 
 L2 · Stack > demo-api > Config                                                                                          
 o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                        
+more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                   
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown │    
 │ unknown                                                                                      version unavailable │    
@@ -230,7 +230,7 @@ F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
   L2 · Stack > demo-api > Actions                                                                                       
   o Overview  [a Actions]  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
 ╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -268,7 +268,7 @@ F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
   L2 · Stack > demo-api > Setup                                                                                         
   o Overview  a Actions  l Logs  c Config  b Backups  [s Setup]  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
 ╭ Setup ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -306,7 +306,7 @@ F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
   L2 · Stack > demo-api > Declared actions                                                                              
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
 ╭ Declared actions ────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -344,7 +344,7 @@ F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
   L2 · Stack > demo-api > Removal                                                                                       
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
 ╭ Removal ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -382,7 +382,7 @@ F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 scratch · ● live 1s · actor:? · inbox:?                                               
   L2 · Stack > echo-service > Logs                                                                                      
   o Overview  a Actions  [l Logs]  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
   ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐  
   │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │  
   │ unknown                                                                                      version unavailable │  
@@ -503,7 +503,7 @@ L2 · Stack > demo-api > Overview · Keyboard help
 │Left/Right and section letters stay inside this item.                                                                 │
 │Digits never change views here. Escape restores the L1 row.                                                           │
 │[o Overview]  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      │
-│more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      │
+│more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 │
 │S Start · X Stop · R Restart                                                                                          │
 │L Reload service · D Remove service                                                                                   │
 │exact Core typed phrase required                                                                                      │

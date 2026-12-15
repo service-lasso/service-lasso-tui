@@ -170,3 +170,11 @@ not exercised against a remote catalog.
 Admin template screens (`chats`, `users`, `tasks`, `apps`), a TypeScript/Ink
 rewrite (rejected in `framework-decision.md`), direct `POST /api/services/{id}/{action}`
 lifecycle calls, and any secret reveal.
+
+## Phase 3b service scope (#273)
+
+L2 `p` Access shows the admitted current actor kind and **runtime** effective permission names. Service-specific grants are **not reported by Core**; group templates/catalogue never establish grants. L2 `k` Secrets filters exact consuming service membership from the closed reference inventory, with reference/provider/namespace/reference-state only. Mapping, provider lifecycle/health and WebDAV grants are not reported. Partial/truncated inventory cannot establish an empty service inventory. Reveal and KV write remain web-only by policy.
+
+Variables show the admitted name, logical scope and set/unset/masked observation. RESOLVED/TEMPLATE, visibility, source and values are not reported; `y` refuses copy for every current DTO row, including masked rows. Admin Variables placement belongs to #277; no global inventory is inferred from a service read. Overview reports unavailable PID/start/run/isolation/build/install paths (Core #2156). Declared/installed versions remain on the existing Installed projection as package metadata; the service Overview does not infer a live process version.
+
+Proof: scoped service parity tests, existing closed Security/Broker/Variables decoder tests, actor/service custody, paging/expiry tests, two-size shared renderer goldens; native and hosted evidence recorded in the issue PR.

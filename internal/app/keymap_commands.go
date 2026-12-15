@@ -134,6 +134,15 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 			return (*operatorModel).zoomStackPane
 		}
 	}
+	if m.navigationLevel() == 2 && m.journey == "variables" && k == "y" {
+		return func(m *operatorModel) tea.Cmd {
+			m.warning = "Copy refused: no admitted public variable value"
+			if m.pageSelectionCurrent() && !m.loading && !m.variables.Stale && m.row >= 0 && m.row < len(m.variables.Rows) {
+				m.warning = operatorVariableCopyRefusal(m.variables.Rows[m.row])
+			}
+			return nil
+		}
+	}
 	if m.navigationLevel() == 2 {
 
 		if k == "esc" {

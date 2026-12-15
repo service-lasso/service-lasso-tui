@@ -181,6 +181,9 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			}
 		}
 		add("F5/Ctrl+R refresh", "f5", "ctrl+r")
+		if level == 2 && m.journey == "variables" {
+			add("y Copy (restricted)", "y")
+		}
 		if m.stackWorkspaceAvailable() {
 			add("Tab/Shift+Tab pane", "tab", "shift+tab")
 			add("z zoom", "z")

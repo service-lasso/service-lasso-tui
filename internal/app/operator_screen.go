@@ -82,6 +82,8 @@ func (m operatorModel) inboxRow(r api.OperatorInboxRow) string {
 }
 func (m operatorModel) structuredRowsHeading() string {
 	switch m.journey {
+	case "variables":
+		return "RESOLVED/TEMPLATE, visibility, source, value: not reported by Core"
 	case "security":
 		columns := m.securityColumns()
 		return "  " + ui.Fit(columns[0].Name, columns[0].Width) + " " + columns[1].Name

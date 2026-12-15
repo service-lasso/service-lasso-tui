@@ -70,7 +70,7 @@ func (m operatorModel) observationPaged() bool {
 		return len(m.logs.seenCursors) > 0
 	case "recovery":
 		return len(m.recoveryHistory.seenCursors) > 0
-	case "security":
+	case "security", "service_access":
 		return len(m.security.seenCursors) > 0
 	case "mcp":
 		return len(m.mcp.seenCursors) > 0
@@ -82,7 +82,7 @@ func (m operatorModel) observationPaged() bool {
 		return len(m.routes.seenCursors) > 0
 	case "telemetry":
 		return len(m.telemetry.seenCursors) > 0
-	case "secrets_broker":
+	case "secrets_broker", "service_secrets":
 		return len(m.secretsBroker.seenCursors) > 0
 	case "catalog":
 		return len(m.catalog.seenCursors) > 0
@@ -621,7 +621,7 @@ func (m operatorModel) observationPageStale() bool {
 		return m.logs.Stale
 	case "recovery":
 		return m.recoveryHistory.Stale
-	case "security":
+	case "security", "service_access":
 		return m.security.Stale
 	case "mcp":
 		return m.mcp.Stale
@@ -633,7 +633,7 @@ func (m operatorModel) observationPageStale() bool {
 		return m.routes.Stale
 	case "telemetry":
 		return m.telemetry.Stale
-	case "secrets_broker":
+	case "secrets_broker", "service_secrets":
 		return m.secretsBroker.Stale
 	case "catalog":
 		return m.catalog.Stale

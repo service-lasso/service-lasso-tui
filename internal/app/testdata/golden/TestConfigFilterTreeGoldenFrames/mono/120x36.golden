@@ -2,7 +2,7 @@
  SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:?                                                 
 L2 · Stack > root > Config                                                                                              
 o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                        
+more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                   
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  root · unknown                                                                      ? UNKNOWN · unknown │    
 │ unknown                                                                                      version unavailable │    
@@ -78,7 +78,7 @@ E External YAML · Ctrl+S Review changes · F5/Ctrl+R refresh · / Filter list
    SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:?                                               
   L2 · Stack > root > Dependencies                                                                                      
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  [d Dependencies]  e Endpoints  v Variables  h Health  i History  m Metadata                                    
+  more:  [d Dependencies]  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets               
   ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐  
   │ SERVICE  root · Root service                                                                 ? UNKNOWN · unknown │  
   │ unknown                                                                                      version unavailable │  

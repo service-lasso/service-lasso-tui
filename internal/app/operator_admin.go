@@ -4,7 +4,7 @@ package app
 // no entries in Core's closed discovery capability catalog.
 func operatorAdminJourney(journey string) bool {
 	switch journey {
-	case "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances":
+	case "service_access", "service_secrets", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances":
 		return true
 	default:
 		return false
@@ -13,7 +13,7 @@ func operatorAdminJourney(journey string) bool {
 
 func (m *operatorModel) adminReadFailed(err error) bool {
 	switch m.journey {
-	case "security":
+	case "security", "service_access":
 		adminPageReadFailed(m, &m.security, operatorSecurityReadFailure, err)
 	case "mcp":
 		adminPageReadFailed(m, &m.mcp, operatorMcpReadFailure, err)
@@ -25,7 +25,7 @@ func (m *operatorModel) adminReadFailed(err error) bool {
 		adminPageReadFailed(m, &m.routes, operatorRoutesReadFailure, err)
 	case "telemetry":
 		adminPageReadFailed(m, &m.telemetry, operatorTelemetryReadFailure, err)
-	case "secrets_broker":
+	case "secrets_broker", "service_secrets":
 		adminPageReadFailed(m, &m.secretsBroker, operatorSecretsBrokerReadFailure, err)
 	case "catalog":
 		adminPageReadFailed(m, &m.catalog, operatorCatalogReadFailure, err)
@@ -61,7 +61,7 @@ func adminPageReadFailed[T any](m *operatorModel, page *operatorPageState[T], cl
 
 func (m operatorModel) adminSnapshotStatus() string {
 	switch m.journey {
-	case "security":
+	case "security", "service_access":
 		return m.security.status()
 	case "mcp":
 		return m.mcp.status()
@@ -73,7 +73,7 @@ func (m operatorModel) adminSnapshotStatus() string {
 		return m.routes.status()
 	case "telemetry":
 		return m.telemetry.status()
-	case "secrets_broker":
+	case "secrets_broker", "service_secrets":
 		return m.secretsBroker.status()
 	case "catalog":
 		return m.catalog.status()

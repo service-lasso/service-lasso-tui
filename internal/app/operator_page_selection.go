@@ -97,7 +97,7 @@ func (m operatorModel) pageSelectionExpired(now time.Time) bool {
 		expiry = m.logs.Expiry
 	case "recovery":
 		expiry = m.recoveryHistory.Expiry
-	case "security":
+	case "security", "service_access":
 		expiry = m.security.Expiry
 	case "mcp":
 		expiry = m.mcp.Expiry
@@ -109,7 +109,7 @@ func (m operatorModel) pageSelectionExpired(now time.Time) bool {
 		expiry = m.routes.Expiry
 	case "telemetry":
 		expiry = m.telemetry.Expiry
-	case "secrets_broker":
+	case "secrets_broker", "service_secrets":
 		expiry = m.secretsBroker.Expiry
 	case "catalog":
 		expiry = m.catalog.Expiry

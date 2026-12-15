@@ -276,11 +276,18 @@ func (m operatorModel) operatorStackView() string {
 		leftWidth, rightWidth = inner, inner
 	}
 	const uptimeWidth = 10
+	latencyWidth := 0
+	if w >= 140 {
+		latencyWidth = 5
+	}
 	stateWidth := 0
 	nameWidth := max(8, (leftWidth-5)*60/100)
 	if stripWidth > 0 {
 		stateWidth = 17
-		nameWidth = leftWidth - 7 - stateWidth - uptimeWidth - stripWidth
+		nameWidth = leftWidth - 7 - stateWidth - uptimeWidth - stripWidth - latencyWidth
+		if latencyWidth > 0 {
+			nameWidth--
+		}
 	}
 	// Reserve the service rows here. Render only the visible rows once the
 	// viewport and selection offset are known.
@@ -363,6 +370,9 @@ func (m operatorModel) operatorStackView() string {
 				}
 				tail += operatorRender(style.Foreground(operatorMuted), " "+padLine(uptime, uptimeWidth)+" ") +
 					stackCheckStrip(checks, status, style, stripWidth)
+				if latencyWidth > 0 {
+					tail += operatorRender(style.Foreground(operatorMuted), " "+stackLatencyMini(checks, status, latencyWidth))
+				}
 			}
 			list[1+j] = rail + operatorRender(style, prefix) + tail
 		}
@@ -371,6 +381,9 @@ func (m operatorModel) operatorStackView() string {
 		header := "   " + padLine("NAME", nameWidth) + "  STATE"
 		if stripWidth > 0 {
 			header = "   " + padLine("NAME", nameWidth) + "  " + padLine("STATE", stateWidth) + " " + padLine("RUN UPTIME", uptimeWidth) + " 15M CHECKS"
+			if latencyWidth > 0 {
+				header = padLine(header, leftWidth-latencyWidth-1) + " LAT"
+			}
 		}
 		list = append(list[:1], append([]string{operatorRender(operatorBaseStyle.Foreground(operatorMuted), padLine(header, leftWidth))}, list[1:]...)...)
 	}

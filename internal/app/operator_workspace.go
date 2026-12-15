@@ -12,16 +12,17 @@ import (
 // Workspace observations are presentation only. Their ticket cannot create a
 // draft, a continuation cursor, or an availability grant for an action.
 type operatorWorkspace struct {
-	Ticket                                                          operatorTicket
-	Service                                                         string
-	Due                                                             time.Time
-	InFlight                                                        bool
-	Detail                                                          *api.OperatorDetail
-	Lifecycle                                                       *api.OperatorLifecycleAvailability
-	Logs                                                            []api.OperatorLogRow
-	Runtime                                                         *api.OperatorStackServiceRuntime
-	Checks                                                          *api.OperatorServiceChecks
-	DetailError, ActionsError, LogsError, RuntimeError, ChecksError string
+	Receipt                                            time.Time
+	Failures                                           int
+	Ticket                                             operatorTicket
+	Service                                            string
+	Due                                                time.Time
+	InFlight                                           bool
+	Lifecycle                                          *api.OperatorLifecycleAvailability
+	Logs                                               []api.OperatorLogRow
+	Runtime                                            *api.OperatorStackServiceRuntime
+	Checks                                             *api.OperatorServiceChecks
+	ActionsError, LogsError, RuntimeError, ChecksError string
 }
 type operatorWorkspaceTick struct {
 	Ticket  operatorTicket
@@ -36,7 +37,7 @@ type operatorWorkspaceLoaded struct {
 }
 
 func (m operatorModel) workspaceService() string {
-	if m.navigationLevel() == 2 && m.service != "" {
+	if m.navigationLevel() == 2 && m.journey == "detail" && m.detailTab == 0 && m.service != "" && m.pageSelectionCurrent() && !m.formReadFailed() {
 		return m.service
 	}
 	if m.journey == "overview" && m.navigationLevel() == 1 && m.stackLogsDock && m.pageSelectionCurrent() && !m.services.Stale {
@@ -67,9 +68,9 @@ func (m *operatorModel) refreshWorkspace(now time.Time) tea.Cmd {
 	m.workspace.Due = now.Add(2 * time.Second)
 	m.workspace.InFlight = true
 	client, parent := m.client, m.ctx
-	detailAllowed, _ := operatorReadAdmission(m.discovery, "detail")
 	logsAllowed, _ := operatorReadAdmission(m.discovery, "logs")
 	overview := m.journey == "detail" && m.detailTab == 0
+	cachedLifecycle, cachedRuntime, cachedChecks := m.workspaceCachedFacts(now)
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(parent, 3*time.Second)
 		defer cancel()
@@ -78,19 +79,9 @@ func (m *operatorModel) refreshWorkspace(now time.Time) tea.Cmd {
 		if result.Err = operatorSameContext(ctx, client, ticket.Binding); result.Err != nil {
 			return result
 		}
-		if detailAllowed {
-			detail, err := client.OperatorDetail(ctx, service)
-			if err == nil {
-				v.Detail = &detail
-			} else {
-				v.DetailError = api.SafeError(err)
-				result.Err = errors.Join(result.Err, err)
-			}
-		} else {
-			v.DetailError = "Service detail unavailable"
-		}
+
 		if logsAllowed {
-			page, err := client.OperatorSearchLogs(ctx, service, "all", "", nil)
+			page, err := client.OperatorSearchLogs(ctx, service, "combined", "", nil)
 			if err == nil {
 				v.Logs = append([]api.OperatorLogRow(nil), page.Rows[max(0, len(page.Rows)-3):]...)
 			} else {
@@ -101,21 +92,36 @@ func (m *operatorModel) refreshWorkspace(now time.Time) tea.Cmd {
 			v.LogsError = "Logs unavailable for this actor"
 		}
 		if overview {
-			lifecycle, err := client.OperatorLifecycleAvailability(ctx, service)
+			lifecycle, err := api.OperatorLifecycleAvailability{}, error(nil)
+			if cachedLifecycle != nil {
+				lifecycle = *cachedLifecycle
+			} else {
+				lifecycle, err = client.OperatorLifecycleAvailability(ctx, service)
+			}
 			if err == nil {
 				v.Lifecycle = &lifecycle
 			} else {
 				v.ActionsError = api.SafeError(err)
 				result.Err = errors.Join(result.Err, err)
 			}
-			runtime, err := client.OperatorStackRuntime(ctx, []string{service})
+			runtime, err := api.OperatorStackRuntimeFrame{}, error(nil)
+			if cachedRuntime != nil {
+				runtime.Rows = []api.OperatorStackServiceRuntime{*cachedRuntime}
+			} else {
+				runtime, err = client.OperatorStackRuntime(ctx, []string{service})
+			}
 			if err == nil && len(runtime.Rows) == 1 {
 				v.Runtime = &runtime.Rows[0]
 			} else if err != nil {
 				v.RuntimeError = api.SafeError(err)
 				result.Err = errors.Join(result.Err, err)
 			}
-			checks, err := client.OperatorHealthChecks(ctx, []string{service})
+			checks, err := api.OperatorCheckFrame{}, error(nil)
+			if cachedChecks != nil {
+				checks.Rows = []api.OperatorServiceChecks{*cachedChecks}
+			} else {
+				checks, err = client.OperatorHealthChecks(ctx, []string{service})
+			}
 			if err == nil && len(checks.Rows) == 1 {
 				v.Checks = &checks.Rows[0]
 			} else if err != nil {
@@ -139,11 +145,19 @@ func (m *operatorModel) acceptWorkspace(msg operatorWorkspaceLoaded) {
 		m.workspace = operatorWorkspace{}
 		return
 	}
+	failures := m.workspace.Failures
 	m.workspace = msg.Value
-	m.workspace.Due = m.observationTime().Add(2 * time.Second)
+	m.workspace.Receipt = m.observationTime()
+	delay := 2 * time.Second
 	if msg.Err != nil {
-		m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: msg.Err})
+		m.workspace.Failures = failures + 1
+		delay = time.Second
+		for i := 1; i < m.workspace.Failures && delay < 15*time.Second; i++ {
+			delay *= 2
+		}
+		delay = min(delay, 15*time.Second)
 	}
+	m.workspace.Due = m.observationTime().Add(delay)
 }
 func (m operatorModel) currentWorkspace() operatorWorkspace {
 	if m.workspace.Ticket != m.ticket() || m.workspace.Service != m.workspaceService() {
@@ -165,4 +179,37 @@ func (m *operatorModel) scheduleWorkspace(message tea.Msg) tea.Cmd {
 	}
 	ticket, service := m.ticket(), m.workspaceService()
 	return tea.Tick(time.Millisecond, func(time.Time) tea.Msg { return operatorWorkspaceTick{ticket, service} })
+}
+
+func (m operatorModel) nextWorkspaceTick() tea.Cmd {
+	if m.workspaceService() == "" || m.workspace.Ticket != m.ticket() {
+		return nil
+	}
+	ticket, service := m.ticket(), m.workspaceService()
+	delay := max(time.Millisecond, m.workspace.Due.Sub(m.observationTime()))
+	return tea.Tick(delay, func(time.Time) tea.Msg { return operatorWorkspaceTick{ticket, service} })
+}
+func (m operatorModel) workspaceCachedFacts(now time.Time) (*api.OperatorLifecycleAvailability, *api.OperatorStackServiceRuntime, *api.OperatorServiceChecks) {
+	if m.detail == nil || m.detail.Summary.ServiceID != m.service {
+		return nil, nil, nil
+	}
+	service := m.detail.Summary
+	var lifecycle *api.OperatorLifecycleAvailability
+	if saved, ok := m.pageSelections["lifecycle"]; ok && saved.Epoch == m.epoch && saved.Binding == m.binding && saved.Service == m.service && m.lifecycle != nil && m.lifecycle.ServiceID == m.service && m.lifecycle.DefinitionRevision != nil && *m.lifecycle.DefinitionRevision == service.DefinitionRevision && m.lifecycle.Generation != nil && *m.lifecycle.Generation == service.Generation && m.lifecycle.ModelEpoch != nil && *m.lifecycle.ModelEpoch == service.ModelEpoch {
+		failed, denied := m.failedFormSelections["lifecycle"]
+		if !denied || failed != saved {
+			lifecycle = m.lifecycle
+		}
+	}
+	var runtime *api.OperatorStackServiceRuntime
+	if row, ok := m.stackRuntime.rows[m.service]; ok && row.matches(service) && row.status == "" && !row.receipt.IsZero() && !now.Before(row.receipt) && now.Sub(row.receipt) <= 15*time.Second {
+		value := row.row
+		runtime = &value
+	}
+	var checks *api.OperatorServiceChecks
+	if row, ok := m.stackChecks[m.service]; ok && row.matches(service) && row.status == "" && !row.receipt.IsZero() && !now.Before(row.receipt) && now.Sub(row.receipt) <= 15*time.Second {
+		value := row.observation
+		checks = &value
+	}
+	return lifecycle, runtime, checks
 }

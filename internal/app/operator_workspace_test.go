@@ -1,7 +1,10 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -88,5 +91,67 @@ func TestWorkspaceTimerDoesNotIssueReadsAtHiddenScope(t *testing.T) {
 	_, cmd = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("1")})
 	if cmd != nil {
 		t.Fatal("disabled L1 digit issued a preview read")
+	}
+}
+
+func TestWorkspaceDockUsesCombinedScopedReadWithoutTouchingLogsCursor(t *testing.T) {
+	m := dashboardTestModel()
+	m.ctx = context.Background()
+	m.stackLogsDock = true
+	m.binding = selectedOperatorTestContext("a")
+	m.discovery = &api.OperatorDiscovery{Capabilities: []api.OperatorCapability{{ID: "read_logs", Availability: api.OperatorAvailability{Supported: true, Available: true}}}}
+	m.acceptPageSelection(m.ticket())
+	service := m.overviewServices()[m.row].ServiceID
+	logs := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" {
+			t.Error("workspace performed a write")
+		}
+		switch r.URL.Path {
+		case "/api/operator/v2/reconciliation-context":
+			json.NewEncoder(w).Encode(struct {
+				ContractVersion string              `json:"contractVersion"`
+				Context         api.OperatorContext `json:"context"`
+			}{"service-lasso-durable-reconciliation-context.v1", m.binding})
+		case "/api/operator/v2/services/" + service + "/logs":
+			logs++
+			if r.URL.Query().Get("stream") != "combined" || r.URL.Query().Get("cursor") != "" || r.URL.Query().Get("search") != "" {
+				t.Error("dock changed log scope")
+			}
+			rows := []api.OperatorLogRow{}
+			for _, id := range []string{"one", "two", "three", "four"} {
+				rows = append(rows, api.OperatorLogRow{RowID: id, ServiceID: service, RunID: "run", Stream: "stdout", Time: "2026-12-15T00:00:00.000Z", Text: id})
+			}
+			json.NewEncoder(w).Encode(api.OperatorEnvelope[api.OperatorPage[api.OperatorLogRow]]{ContractVersion: api.OperatorContract, RequestID: "request", GeneratedAt: "2026-12-15T00:00:00.000Z", Data: api.OperatorPage[api.OperatorLogRow]{SnapshotID: "snapshot", SourceRevision: "source", ExpiresAt: "2099-12-15T00:00:00.000Z", Rows: rows}})
+		default:
+			t.Errorf("unexpected workspace read %s", r.URL.Path)
+			w.WriteHeader(404)
+		}
+	}))
+	defer server.Close()
+	client, err := api.NewClient(server.URL, server.Client(), "fixture-only")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.client = client
+	before := m.logs
+	cmd := m.refreshWorkspace(time.Now())
+	if cmd == nil {
+		t.Fatal("dock did not read")
+	}
+	msg := cmd().(operatorWorkspaceLoaded)
+	if msg.Err != nil {
+		t.Fatal(msg.Err)
+	}
+	m.acceptWorkspace(msg)
+	if logs != 1 || len(m.workspace.Logs) != 3 || m.workspace.Logs[0].Text != "two" || m.logs.Snapshot != before.Snapshot {
+		t.Fatal("dock did not admit exactly newest3 or changed full Logs owner")
+	}
+	for _, journey := range []string{"logs", "config", "setup", "lifecycle"} {
+		m.journey, m.service = journey, service
+		m.acceptPageSelection(m.ticket())
+		if m.workspaceService() != "" || m.refreshWorkspace(time.Now()) != nil {
+			t.Fatalf("hidden overview issued companion read from %s", journey)
+		}
 	}
 }

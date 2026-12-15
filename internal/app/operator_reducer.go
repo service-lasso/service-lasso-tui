@@ -150,6 +150,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case operatorObserved:
 		receivedErr = operatorObservationReceivedError(msg)
+	case operatorWorkspaceLoaded:
+		receivedErr = msg.Err
 	case operatorChecksLoaded:
 		receivedErr = msg.err
 	case operatorStackRuntimeLoaded:
@@ -202,7 +204,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.refreshWorkspace(m.observationTime())
 	case operatorWorkspaceLoaded:
 		m.acceptWorkspace(msg)
-		return m, nil
+		return m, m.nextWorkspaceTick()
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height

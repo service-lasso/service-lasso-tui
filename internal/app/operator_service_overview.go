@@ -17,6 +17,9 @@ func (m operatorModel) serviceStatusRows() []string {
 	s := m.detail.Summary
 	rows := []string{"Process     " + operatorText(stackRunningLabel(s.Running)), "Health      " + detailObservation(s.HealthStatus), "Installed   " + detailObservation(s.Installed), "Configured  " + detailObservation(s.Configured)}
 	w := m.currentWorkspace()
+	if trend := workspaceCheckTrend(w.Checks); trend != "" {
+		rows[1] += " · " + trend
+	}
 	if w.Runtime != nil {
 		rows = append(rows, "Uptime      "+stackUptime(w.Runtime.UptimeMS, ""), "Restarts    "+stackRestartCount(*w.Runtime, ""))
 	}

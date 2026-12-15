@@ -10,7 +10,7 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances", "service_access", "service_secrets"}
+var operatorViews = []string{"overview", "detail", "graph", "variables", "endpoints", "lifecycle", "metadata", "config", "setup", "declared_actions", "updates", "health_history", "history", "inbox", "queue", "audit", "logs", "removal", "fleet", "recovery", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances", "service_access", "service_secrets", "runtime", "admin_variables"}
 
 func operatorJourneyNeedsService(journey string) bool {
 	return journey == "service_access" || journey == "service_secrets" || journey != "overview" && journey != "fleet" && journey != "graph" && journey != "inbox" && journey != "queue" && journey != "audit" && !operatorAdminJourney(journey)

@@ -1,0 +1,36 @@
+   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
+  L1 · Admin > Routes                                                                                                   
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register  Runtime  Variables  
+╭ Routes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Routes                                                                                                              │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│  Host / path / target URL: not reported by Core.                                                                     │
+│    SUBJECT                                                  REPORTED STATE                                           │
+│  > demo-api/http                                            traefik · intent [intent]                                │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh · / Filter list               
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           

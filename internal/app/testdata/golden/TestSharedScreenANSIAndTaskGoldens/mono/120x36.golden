@@ -78,21 +78,21 @@ Runtime · Core-owned availability · available
    SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:local-token · inbox:? visible unread                     
   L1 · Admin > Security                                                                                                 
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
+  [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register  Runtime  Variables  
 ╭ Security ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Security                                                                                                            │
 │  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
-│    SUBJECT                              POLICY / GRANT / DESCRIPTION                                                 │
-│  > Runtime policy                       Remote authentication required: yes                                          │
-│    Runtime policy                       Trust proxy headers: no                                                      │
-│    Runtime policy                       SSO enabled: no                                                              │
-│    Runtime policy                       Local token configured: no                                                   │
-│    Runtime policy                       Local operator configured: no                                                │
-│    Runtime policy                       Force SSO: no                                                                │
-│    Runtime policy                       First run pending: no                                                        │
-│    Runtime policy                       Credentials acknowledged: yes                                                │
-│    Current actor: local-token           Effective grants: workspace:read                                             │
-│    Current actor: local-token           Effective grants: security:manage                                            │
+│  Actor IDs / assignments / mappings: not reported by Core.                                                           │
+│    SUBJECT                                                  REPORTED STATE                                           │
+│  > Runtime policy                                           read-only                                                │
+│    Current actor: local-token                               local-token                                              │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -116,13 +116,13 @@ Runtime · Core-owned availability · available
    SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
   L1 · Admin > Routes                                                                                                   
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register                      
+  [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register  Runtime  Variables  
 ╭ Routes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Routes                                                                                                              │
 │  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
-│  > demo-api: HTTP () ·  port=unknown                                                                                 │
-│      Protocol: http · endpoint · local                                                                               │
-│      Route: available ·  · runtime stopped                                                                           │
+│  Host / path / target URL: not reported by Core.                                                                     │
+│    SUBJECT                                                  REPORTED STATE                                           │
+│  > demo-api/                                                 · available                                             │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -195,10 +195,10 @@ F5/Ctrl+R refresh · / Filter list
 ╭ Inbox ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Inbox                                                                                                               │
 │  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│  Inbox all loaded rows: unread 1 · visible 1 · hidden 0                                                              │
+│  complete filter; hidden total unknown                                                                               │
 │    TIME                 SOURCE             MESSAGE                                           STATE                   │
 │  > 2026-12-15T10:00:00Z runtime/demo-api   Runtime observation available                     unread/visible          │
-│                                                                                                                      │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

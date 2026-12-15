@@ -95,7 +95,16 @@ type operatorDraft struct {
 // for input bytes, values, context, references and mutation credentials together.
 func (operatorDraft) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
+type operatorAdminRuntimeRead struct {
+	Frame      api.OperatorStackRuntimeFrame
+	ReceivedAt time.Time
+}
+
 type operatorModel struct {
+	adminRuntimeReceipt time.Time
+	adminDetailOffset   int
+	adminRuntime        *api.OperatorStackRuntimeFrame
+
 	dependencyGraph                *operatorDependencyObservation
 	listFilter                     *operatorListFilter
 	configWorkspace                *configWorkspace
@@ -573,6 +582,14 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 			data = operatorMetadataRead{observation}
 		case "removal":
 			data, err = client.OperatorRemovalForm(ctx, ticket.Service)
+		case "runtime":
+			frame, readErr := client.OperatorStackRuntime(ctx, nil)
+			err = readErr
+			if err == nil {
+				data = operatorAdminRuntimeRead{frame, time.Now()}
+			}
+		case "admin_variables":
+			err = &api.OperatorPublicError{Code: "unsupported_capability"}
 		case "security", "service_access":
 			data, err = client.OperatorSecurity(ctx, savedCursor)
 		case "mcp":
@@ -604,6 +621,10 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 }
 func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 	switch value := msg.Data.(type) {
+	case operatorAdminRuntimeRead:
+		m.adminRuntime = &value.Frame
+		m.adminRuntimeReceipt = value.ReceivedAt
+		return nil
 	case operatorActionsRead:
 		if err := m.applyLoaded(operatorLoaded{Ticket: msg.Ticket, Data: value.Lifecycle}); err != nil {
 			return err

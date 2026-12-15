@@ -127,6 +127,13 @@ func (m operatorModel) rowLines() []string {
 		}
 		return nil
 	}
+	if records, ok := m.adminRecords(); ok {
+		rows := make([]string, len(records))
+		for i, r := range records {
+			rows[i] = r.Subject + " · " + r.Summary
+		}
+		return rows
+	}
 	rows := []string{}
 	switch m.journey {
 	case "overview":
@@ -270,7 +277,11 @@ func (m operatorModel) rowLines() []string {
 		}
 	case "queue":
 		for _, r := range m.queue.Rows {
-			rows = append(rows, r.ServiceID+" "+r.Kind+" "+r.Status+" "+r.Summary)
+			badge := ""
+			if r.PlanID != nil {
+				badge = "▶ plan available · "
+			}
+			rows = append(rows, badge+r.ServiceID+" "+r.Kind+" "+r.Status+" "+r.Summary)
 		}
 	case "audit":
 		for _, r := range m.audit.Rows {
@@ -648,17 +659,39 @@ func (m operatorModel) View() string {
 		}
 		lines = append(lines, hint)
 	}
+	if note := m.adminCoverageNote(); note != "" {
+		lines = append(lines, strings.Split(note, "\n")...)
+	}
+	activityHeaderStart := len(lines)
+	if note := m.activitySummary(); note != "" {
+		lines = append(lines, strings.Split(note, "\n")...)
+	}
+	activityHeaderEnd := len(lines)
 	rows := m.displayRows()
 	if m.navigationLevel() == 3 && m.draft.Action == "config_patch" && m.draft.Preview != nil {
 		rows = nil
 	}
 	if m.navigationLevel() == 2 && m.navigationItem != "" {
 		rows = []string{m.navigationItem}
+		if detail, ok := m.queueItemDetail(); ok {
+			rows = detail
+		}
+		if detail, ok := m.adminItemDetail(); ok {
+			rows = detail[min(m.adminDetailOffset, max(0, len(detail)-1)):]
+		}
 	}
 	if len(rows) == 0 && !m.loading && m.errorText == "" && m.pageSelectionCurrent() && !m.navigationTask() && m.operation == nil {
 		lines = append(lines, "No rows to display.")
 	}
+	adminRenderedRows := []string(nil)
+	if m.focus == 1 && m.navigationItem == "" && m.pageSelectionCurrent() && !m.observationDisplayBlocked() && (!m.formReadFailed() || m.observationCanRenderRetained()) {
+		if records, ok := m.adminRecords(); ok {
+			adminRenderedRows = m.adminTableRows(records)
+		}
+	}
+	tableHeadingLine := -1
 	if heading := m.structuredRowsHeading(); heading != "" && len(rows) > 0 {
+		tableHeadingLine = len(lines)
 		lines = append(lines, heading)
 	}
 	for i := 0; i < len(rows); i++ {
@@ -669,7 +702,11 @@ func (m operatorModel) View() string {
 				focusLine = len(lines)
 			}
 		}
-		lines = append(lines, prefix+m.presentRow(i, rows[i]))
+		row := m.presentRow(i, rows[i])
+		if i < len(adminRenderedRows) {
+			row = adminRenderedRows[i]
+		}
+		lines = append(lines, prefix+row)
 	}
 	if m.nextCursor() != nil {
 		lines = append(lines, "More rows: n. Current view is incomplete.")
@@ -731,6 +768,12 @@ func (m operatorModel) View() string {
 		lines = append(lines, m.shellFooterLines()...)
 	}
 	pinned := []int{custodyLine, editorLine, warningLine, refreshWarningLine, errorLine, retainedLine, operationLine, operationStatusLine, 0, 1, 2, len(lines) - 2, len(lines) - 1}
+	for i := activityHeaderStart; i < activityHeaderEnd; i++ {
+		pinned = append(pinned, i)
+	}
+	if tableHeadingLine >= 0 {
+		pinned = append(pinned, tableHeadingLine)
+	}
 	for i := tabLine; i < tabEnd && i >= 0; i++ {
 		pinned = append(pinned, i)
 	}

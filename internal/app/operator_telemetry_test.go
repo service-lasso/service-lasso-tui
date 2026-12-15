@@ -75,7 +75,7 @@ func TestOperatorTelemetryReadFailureIsFinite(t *testing.T) {
 }
 
 func TestOperatorTelemetryEmptyStaleAndDeniedReadsStayDistinct(t *testing.T) {
-	const source = "API requests: 10 retained of 256 capacity"
+	const source = "10/256 retained"
 	outcome := "populated"
 	next := "continuation"
 	handler := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

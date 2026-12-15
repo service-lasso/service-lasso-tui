@@ -168,7 +168,7 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			}
 			add("Esc back", "esc")
 		}
-		if level == 1 || m.navigationItem == "" {
+		if level == 1 || m.navigationItem == "" || m.adminDetailActive() {
 			if level == 2 && m.service != "" {
 				// k belongs to the service Secrets section at this level.
 				add("↑/↓ rows", "up", "down", "j", "home", "end", "pgup", "pgdown")
@@ -291,6 +291,9 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 // use the same admission predicate as beginEdit, rather than promising a task
 // for an unavailable or read-only selected action.
 func (m operatorModel) localEnterAvailable() bool {
+	if m.adminDetailActive() {
+		return false
+	}
 	if m.navigationLevel() < 3 && !m.filteredRowAvailable() {
 		return false
 	}

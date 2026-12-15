@@ -81,6 +81,12 @@ func (m operatorModel) inboxRow(r api.OperatorInboxRow) string {
 	return ui.Fit(operatorText(r.CreatedAt), 20) + " " + ui.Fit(operatorText(r.Source+"/"+r.ServiceID), source) + " " + ui.Fit(operatorText(r.Summary), max(8, width-20-source-state-3)) + " " + ui.Fit(r.Status+"/"+r.Visibility, state)
 }
 func (m operatorModel) structuredRowsHeading() string {
+	if operatorAdminRecordJourney(m.journey) {
+		if m.navigationItem != "" {
+			return ""
+		}
+		return "  " + m.adminTableHeading()
+	}
 	switch m.journey {
 	case "variables":
 		if m.variableCopyNotice != "" {

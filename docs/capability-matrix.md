@@ -114,3 +114,16 @@ separate from actual socket/proxy health. REC, Broker health/lockouts, Core lane
 log volume and public endpoint URLs are not reported by Core; no endpoint copy
 binding is admitted. Core #2157 owns the missing closed projections. Local
 source/golden, isolated-runtime, native capture and hosted evidence are distinct.
+
+### Admin/Activity Phase 3c (#277)
+
+Admin metadata tables use existing actor-bound closed v2 reads; Enter opens one
+DTO by stable row identity at L2 and Escape restores its L1 row. Runtime adds a
+Core-only stack-runtime read. Admin Variables is a navigation placement reporting
+Core #2161's missing global inventory, never an aggregation of service variables.
+Network/Routes/Installed copy remains unavailable without admitted public fields.
+MCP and Security are read-only. Missing Web metadata is explicit under Core #2164.
+Inbox counts cover only the current admitted filter and label partial/retained
+windows; hidden and visible global totals are not inferred. Queue badges show
+only planId and do not authorize execution. Audit integrity is per projected row,
+with mixed/unverified states and unknown durable count/whole-chain coverage.

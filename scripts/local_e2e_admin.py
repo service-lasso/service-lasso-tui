@@ -60,10 +60,11 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
 
     journeys = [
         ('MCP', '/mcp', ('MCP transport mode: read-only', 'Tool: service_lasso_list_services')),
-        ('Network', '/network', ('admin-e2e: Admin Web (web)', 'port=18387')),
-        ('Installed', '/installed', ('admin-e2e: Admin E2E [service]', '4.5.6', 'not installed')),
-        ('Routes', '/routes', ('admin-e2e: Admin Web (web)', 'traefik port=18387', '[intent]')),
-        ('Telemetry', '/telemetry', ('Exporter:', 'API requests:', 'HTTP 2xx:', 'Latency ')),
+        ('Network', '/network', ('admin-e2e/web', 'public')),
+        ('Installed', '/installed', ('admin-e2e: Admin E2E', 'installed=no')),
+        ('Routes', '/routes', ('admin-e2e/web', 'traefik')),
+        ('Telemetry', '/telemetry', ('Exporter:', 'API requests', 'HTTP 2xx:', 'Latency ')),
+        ('Runtime', '/stack-runtime', ('Core', 'observed uptime')),
     ]
     for title, route, markers in journeys:
         enter(title, route)
@@ -73,6 +74,15 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
             redraw_with(*markers)
             checks.append({'journey': title.lower(), 'columns': width, 'rows': height,
                            'realRowRendered': True})
+
+    set_stage('admin global Variables unsupported contract')
+    key(b':')
+    redraw_with('Command palette')
+    key(b'Variables')
+    redraw_with('L1 · Admin > Variables')
+    key(b'\r')
+    redraw_with('Global Variables inventory not reported by Core')
+    checks.append({'journey': 'admin-variables', 'globalInventoryNotReported': True})
 
     enter_state('Secrets Broker', '/secrets-broker',
                 ('Consuming services:', 'Core Secrets Broker source unavailable', 'Snapshot:'), status=None)
@@ -95,8 +105,18 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
         set_stage('security owner policy and grants %dx%d' % (width, height))
         set_viewport(width, height)
         key(b'\x1b[H')
-        redraw_with('Current actor: local-token', 'Runtime policy', 'Remote authentication required: no',
-                    'Local token configured: yes', 'Effective grants', 'workspace:read')
+        redraw_with('Current actor: local-token', 'Runtime policy')
+        key(b'\r')
+        redraw_with('Remote authentication required: no', 'Local token configured: yes')
+        key(b'\x1b')
+        wait(lambda: reads(200) > 0)
+        redraw_with('Runtime policy')
+        key(b'\x1b[B')
+        key(b'\r')
+        redraw_with('Effective grants', 'workspace:read')
+        key(b'\x1b')
+        redraw_with('Runtime policy')
+        key(b'\x1b[H')
         checks.append({'journey': 'security', 'columns': width, 'rows': height,
                        'corePolicy': True, 'coreEffectiveGrants': True})
 
@@ -136,8 +156,14 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
 
     set_stage('security actual scoped viewer policy')
     refresh_success()
-    view = redraw_with('Current actor: zitadel', 'Remote authentication required: yes',
-                       'SSO enabled: yes', 'audit:read')
+    redraw_with('Current actor: zitadel', 'Runtime policy')
+    key(b'\r')
+    redraw_with('Remote authentication required: yes', 'SSO enabled: yes')
+    key(b'\x1b')
+    redraw_with('Runtime policy')
+    key(b'\x1b[B')
+    key(b'\r')
+    view = redraw_with('Current actor: zitadel', 'audit:read')
     if 'security:manage' in view:
         raise RuntimeError('The viewer inherited an owner grant')
     checks.append({'journey': 'security', 'coreRejectedForeignCursor': True, 'scopedActorVisible': True})

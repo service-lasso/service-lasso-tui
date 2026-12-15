@@ -73,7 +73,7 @@ Parent tracker: #159.
   scoped fuzzy filters and dependency navigation. Shared presentation composes
   actual #270/#272 integration; real scratch Core/Web proof retained separately.
 
-- #273 Service parity — SPEC-273 §§Access and Secrets, Variables and Overview; active.
+- #273 Service parity — complete (PR #295, develop `44cb18d`): SPEC-273 §§Access and Secrets, Variables and Overview.
 
 - #276 (parent #263 Phase 3e) — complete (PR #293, develop `919f4ef`): SPEC-276 ONB-1..2, PREF-1,
   HELP-1 and PROOF-276. Browser-owned setup, presentation settings and Help.
@@ -82,4 +82,8 @@ Parent tracker: #159.
   COPY-1 and PROOF-274; scoped fleet tiles and header Inbox without inferred
   socket health, provider health, recovery state or endpoint URLs.
 
-- #296 — active: SPEC-270 DOCK-296; newest visible admitted dock logs and restored wide capacity after #274.
+- #296 — complete (PR #297, develop `3936dc3`): SPEC-270 DOCK-296; newest visible admitted dock logs and restored wide capacity after #274.
+
+- #277 (parent #263 Phase 3c) — active: SPEC-277 ADM-1..3, ACT-1..2,
+  PROOF-277. Admin tables/detail and honest Activity scopes. Variables composes
+  actual #273; no release or promotion authority.

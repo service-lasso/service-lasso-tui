@@ -4,7 +4,7 @@ package app
 // no entries in Core's closed discovery capability catalog.
 func operatorAdminJourney(journey string) bool {
 	switch journey {
-	case "service_access", "service_secrets", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances":
+	case "runtime", "admin_variables", "service_access", "service_secrets", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances":
 		return true
 	default:
 		return false
@@ -13,6 +13,11 @@ func operatorAdminJourney(journey string) bool {
 
 func (m *operatorModel) adminReadFailed(err error) bool {
 	switch m.journey {
+	case "runtime":
+		m.errorText = "Runtime read unavailable. Press F5/Ctrl+R to retry."
+		m.adminRuntime = nil
+	case "admin_variables":
+		m.errorText = "Global Variables inventory not reported by Core (Core #2161)."
 	case "service_access":
 		adminPageReadFailed(m, &m.serviceSecurity, operatorSecurityReadFailure, err)
 	case "security":
@@ -65,6 +70,13 @@ func adminPageReadFailed[T any](m *operatorModel, page *operatorPageState[T], cl
 
 func (m operatorModel) adminSnapshotStatus() string {
 	switch m.journey {
+	case "runtime":
+		if m.adminRuntime != nil {
+			return "Source: operator/v2 stack-runtime · " + m.adminRuntimeFreshness()
+		}
+		return ""
+	case "admin_variables":
+		return "Global Variables inventory not reported by Core."
 	case "service_access":
 		return m.serviceSecurity.status()
 	case "security":

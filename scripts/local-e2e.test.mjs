@@ -284,7 +284,7 @@ test('Admin relay admits repeated read-only observation responses without weaken
  try {
   relay=await startAdminRelay({url:`http://127.0.0.1:${backend.address().port}`,token:'fixture-read-token'},mode);
   const read=async path=>fetch(relay.url+path,{headers:{'x-service-lasso-admin-token':'fixture-read-token'}});
-  for(const name of ['security','security','mcp','network','installed','routes','telemetry','secrets-broker','catalog','instances'])assert.equal((await read('/api/operator/v2/'+name)).status,200);
+  for(const name of ['security','security','mcp','network','installed','routes','telemetry','secrets-broker','catalog','instances','stack-runtime'])assert.equal((await read('/api/operator/v2/'+name)).status,200);
   assert.equal((await read('/api/operator/v2/security?cursor=owned-continuation')).status,200);
   await writeFile(mode,'viewer');assert.equal((await read('/api/operator/v2/security?cursor=owned-continuation')).status,409);
   for(let i=0;i<3;i++)assert.equal((await read('/api/operator/v2/security')).status,200);

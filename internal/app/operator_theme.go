@@ -257,6 +257,9 @@ func (m operatorModel) operatorConnectionHeader(width int) string {
 		brand = " Service Lasso  operator/v2 "
 	}
 	suffix := fmt.Sprintf(" · %s · actor:%s · inbox:%s", status, actor, inbox)
+	if width < 100 {
+		suffix = fmt.Sprintf(" · %s · actor:%s · inbox:%s", status, actor, strings.ReplaceAll(inbox, " visible unread", " vis"))
+	}
 	budget := max(1, width-4-ansi.StringWidth(brand+suffix))
 	profile = ansi.Truncate(profile, budget, "…")
 	return operatorRender(operatorBrandStyle, " SL ") + operatorRender(operatorBandStyle.Bold(true), padLine(brand+profile+suffix, width-4))

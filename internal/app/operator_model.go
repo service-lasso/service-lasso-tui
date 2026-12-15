@@ -217,6 +217,7 @@ type operatorModel struct {
 	stackChecks                               map[string]stackServiceChecks
 	stackChecksPending                        bool
 	stackRuntime                              stackRuntimeState
+	headerInbox, fleetSignals                 fleetSignalState
 	services                                  operatorPageState[api.OperatorService]
 	graph                                     operatorGraphState
 	variables                                 operatorPageState[api.OperatorVariable]

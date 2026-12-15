@@ -1,5 +1,5 @@
 === tail ===
- SL  Service Lasso  operator/v2 default · ● live 1s · actor:? · inbox:?                                                 
+ SL  Service Lasso  operator/v2 default · ● live 1s · actor:? · inbox:? visible unread                                  
 L3 · Stack > echo-service > Logs > Logs viewer                                                                          
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │    
@@ -37,7 +37,7 @@ y Copy line
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === search ===
- SL  Service Lasso  operator/v2 default · paused · read 0s · actor:? · inbox:?                                          
+ SL  Service Lasso  operator/v2 default · paused · read 0s · actor:? · inbox:? visible unread                           
 L3 · Stack > echo-service > Logs > Logs viewer                                                                          
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │    
@@ -75,7 +75,7 @@ Esc back · ←/→ cursor · Home/End · Enter find · Backspace · Delete · C
 Ctrl+C Quit                                                                                                             
 
 === stale ===
- SL  Service Lasso  operator/v2 default · paused · stale 5s · actor:? · inbox:?                                         
+ SL  Service Lasso  operator/v2 default · paused · stale 5s · actor:? · inbox:? visible unread                          
 L3 · Stack > echo-service > Logs > Logs viewer                                                                          
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │    
@@ -113,7 +113,7 @@ Esc back · ↑/↓ PgUp/PgDn · f Follow · / Find · n/N match · w Wrap · T 
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === empty ===
- SL  Service Lasso  operator/v2 default · paused · read 0s · actor:? · inbox:?                                          
+ SL  Service Lasso  operator/v2 default · paused · read 0s · actor:? · inbox:? visible unread                           
 L3 · Stack > echo-service > Logs > Logs viewer                                                                          
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │    
@@ -151,7 +151,7 @@ Esc back · ↑/↓ PgUp/PgDn · f Follow · / Find · n/N match · w Wrap · T 
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === denied ===
- SL  Service Lasso  operator/v2 default · ✕ offline · retry 1s · actor:? · inbox:?                                      
+ SL  Service Lasso  operator/v2 default · ✕ offline · retry 1s · actor:? · inbox:? visible unread                       
 L3 · Stack > echo-service > Logs > Logs viewer                                                                          
 Logs unavailable · current read authorization required                                                                  
 Read failed · Log access denied.                                                                                        

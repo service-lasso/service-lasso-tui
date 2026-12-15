@@ -79,7 +79,7 @@ func (m operatorModel) serviceDetailsList(tab, width, height int) []string {
 	}
 	title := "DEPENDENCIES"
 	if tab == 2 {
-		title = "ENDPOINTS"
+		title = "ENDPOINTS · public URLs not reported by Core"
 	}
 	if len(rows) > visible {
 		title += fmt.Sprintf("  %d–%d of %d · ↑↓ Scroll", start+1, end, len(rows))

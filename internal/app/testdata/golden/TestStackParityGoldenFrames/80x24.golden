@@ -1,0 +1,129 @@
+=== success ===
+  SL  Service Lasso default · ● live 5s · actor:? · inbox:1 vis                 
+ L1 · Stack                                                                     
+ [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                
+  read age unavailable · complete observation                                   
+ ▌HEALTH            ▌ATTENTION         ▌OPERATIONS        ▌LISTEN PORTS N/R     
+ ▌0/2 checked       ▌0 services        ▌Unavailable       ▌1 allocated          
+ ▌INBOX UNREAD      ▌BROKER            ▌TRAEFIK           ▌CORE UPTIME          
+ ▌1 vis unread      ▌read OK           ▌2 intent EP       ▌Unavailable          
+  SERVICES · Favorites · none observed in listed services                       
+    NAME                            STATE               RUN UPTIME UPD REC 15M… 
+ ▌> demo-api                        ■ Stopped / unknown            ?   N/R ──── 
+    demo-web                        ■ Stopped / unknown            ?   N/R ──── 
+                                                                                
+  running 0 · stopped 2 · unknown 0              15M CHECKS · █ pass ▂ fail · … 
+  demo-api                                                   STOPPED / UNKNOWN  
+  ID: demo-api · ─────────────────────────────────────────────── Unavailable    
+  Runtime: Stopped · Uptime Stopped · Restarts Unavailable                      
+ ▌ NEEDS ATTENTION · 0 services · unverified 2                                  
+  Incident history unavailable · summary observations only                      
+ ←/→ / 1–6 views · ↑/↓ rows · Enter open · S Start · X Stop · R Restart         
+ L Reload · D Remove · * Favorite · , Settings · F5/Ctrl+R refresh              
+ Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause             
+ / Filter list                                                                  
+ ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
+
+=== loading ===
+  SL  Service Lasso default · connecting · actor:? · inbox:? vis                
+ L1 · Stack                                                                     
+ [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                
+  read age unavailable · Loading… complete observation                          
+ ▌HEALTH            ▌ATTENTION         ▌OPERATIONS        ▌LISTEN PORTS N/R     
+ ▌0/2 checked       ▌0 services        ▌Pending           ▌unavailable          
+ ▌INBOX UNREAD      ▌BROKER            ▌TRAEFIK           ▌CORE UPTIME          
+ ▌? vis unread      ▌unavailable       ▌not reported      ▌Pending              
+  SERVICES · Favorites · none observed in listed services                       
+    NAME                            STATE               RUN UPTIME UPD REC 15M… 
+ ▌> demo-api                        ■ Intent pending               ?   N/R ──── 
+    demo-web                        ■ Intent pending               ?   N/R ──── 
+                                                                                
+                                                                                
+                                                                                
+  running 0 · stopped 2 · unknown 0              15M CHECKS · █ pass ▂ fail · … 
+  demo-api                                                      INTENT PENDING  
+  ID: demo-api · ─────────────────────────────────────────────────── Pending    
+  Runtime: Stopped · Uptime Stopped · Restarts Pending                          
+ ▌ NEEDS ATTENTION · 0 services · unverified 2                                  
+  Incident history: Pending                                                     
+ ←/→ / 1–6 views · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · f filter         
+ F Favorites · Space Pause                                                      
+ ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
+
+=== empty ===
+  SL  Service Lasso default · ● live 5s · actor:? · inbox:0 vis                 
+ L1 · Stack                                                                     
+ [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                
+  read age unavailable · complete; no rows                                      
+ ▌HEALTH            ▌ATTENTION         ▌OPERATIONS        ▌LISTEN PORTS N/R     
+ ▌0/0 checked       ▌0 services        ▌Unavailable       ▌1 allocated          
+ ▌INBOX UNREAD      ▌BROKER            ▌TRAEFIK           ▌CORE UPTIME          
+ ▌0 vis unread      ▌read OK           ▌2 intent EP       ▌Unavailable          
+  SERVICES · Favorites · none observed in listed services                       
+    NAME                            STATE               RUN UPTIME UPD REC 15M… 
+  No services in this observation.                                              
+                                                                                
+                                                                                
+                                                                                
+  running 0 · stopped 0 · unknown 0              15M CHECKS · █ pass ▂ fail · … 
+  INSPECTOR                                                                     
+  No selected service observation.                                              
+                                                                                
+ ▌ NEEDS ATTENTION · 0 services · unverified 0                                  
+  Incident history unavailable · summary observations only                      
+ ←/→ / 1–6 views · ↑/↓ rows · * Favorite · , Settings · F5/Ctrl+R refresh       
+ Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause             
+ / Filter list                                                                  
+ ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
+
+=== unavailable ===
+  SL  Service Lasso default · ● live 5s · actor:? · inbox:? vis                 
+ L1 · Stack                                                                     
+ [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                
+  read age unavailable · complete observation                                   
+ ▌HEALTH            ▌ATTENTION         ▌OPERATIONS        ▌LISTEN PORTS N/R     
+ ▌0/2 checked       ▌0 services        ▌Unavailable       ▌unavailable          
+ ▌INBOX UNREAD      ▌BROKER            ▌TRAEFIK           ▌CORE UPTIME          
+ ▌? vis unread      ▌unavailable       ▌not reported      ▌Unavailable          
+  SERVICES · Favorites · none observed in listed services                       
+    NAME                            STATE               RUN UPTIME UPD REC 15M… 
+ ▌> demo-api                        ■ Stopped / unknown            ?   N/R ──── 
+    demo-web                        ■ Stopped / unknown            ?   N/R ──── 
+                                                                                
+  running 0 · stopped 2 · unknown 0              15M CHECKS · █ pass ▂ fail · … 
+  demo-api                                                   STOPPED / UNKNOWN  
+  ID: demo-api · ─────────────────────────────────────────────── Unavailable    
+  Runtime: Stopped · Uptime Stopped · Restarts Unavailable                      
+ ▌ NEEDS ATTENTION · 0 services · unverified 2                                  
+  Incident history unavailable · summary observations only                      
+ ←/→ / 1–6 views · ↑/↓ rows · Enter open · S Start · X Stop · R Restart         
+ L Reload · D Remove · * Favorite · , Settings · F5/Ctrl+R refresh              
+ Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause             
+ / Filter list                                                                  
+ ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
+
+=== partial ===
+  SL  Service Lasso default · ● live 5s · actor:? · inbox:1+ vis                
+ L1 · Stack                                                                     
+ [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                
+  read age unavailable · incomplete observation; n next                         
+ ▌HEALTH            ▌ATTENTION         ▌OPERATIONS        ▌LISTEN PORTS N/R     
+ ▌0/2 checked       ▌0 services        ▌Unavailable       ▌1+ allocated         
+ ▌INBOX UNREAD      ▌BROKER            ▌TRAEFIK           ▌CORE UPTIME          
+ ▌1+ vis unread     ▌read OK           ▌2+ intent EP      ▌Unavailable          
+  SERVICES · Favorites · none observed in listed services                       
+    NAME                            STATE               RUN UPTIME UPD REC 15M… 
+ ▌> demo-api                        ■ Stopped / unknown            ?   N/R ──── 
+    demo-web                        ■ Stopped / unknown            ?   N/R ──── 
+                                                                                
+  running 0 · stopped 2 · unknown 0              15M CHECKS · █ pass ▂ fail · … 
+  demo-api                                                   STOPPED / UNKNOWN  
+  ID: demo-api · ─────────────────────────────────────────────── Unavailable    
+  Runtime: Stopped · Uptime Stopped · Restarts Unavailable                      
+ ▌ NEEDS ATTENTION · 0 services · unverified 2                                  
+  Incident history unavailable · summary observations only                      
+ ←/→ / 1–6 views · ↑/↓ rows · Enter open · S Start · X Stop · R Restart         
+ L Reload · D Remove · * Favorite · , Settings · F5/Ctrl+R refresh              
+ Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause             
+ / Filter list                                                                  
+ ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    

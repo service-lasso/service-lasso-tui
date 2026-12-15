@@ -173,3 +173,17 @@ lifecycle calls, and any secret reveal.
 
 | Presentation settings | Done | L1 `,` and Help: theme, ASCII, cadence, future mouse preference | n/a | Metadata-only `tui-preferences.json` | SPEC-276 PREF-1; no runtime mutation. |
 | Help routines and search | Done | Generated current-level keymap plus `/` topic search | n/a | Scoped binding registry | SPEC-276 HELP-1; focused search keeps printable keys literal. |
+
+## Phase 3a Stack signals (#274)
+
+SPEC-274 adds eight scoped tiles, UPD from the admitted service updateStatus,
+REC `N/R`, a generation-bound Favorites strip and an independent live visible
+Inbox chip. Network first-page allocations and Traefik entrypoint intent are
+reported as such; neither establishes listening sockets or proxy health.
+Broker inventory read availability does not establish provider health/lockouts.
+Core uptime is reported; lane/log volume remain unavailable. Ports, Broker
+locks, recovery state and public endpoint URL limits are explicit in Stack.
+Current operator/v2 endpoint DTOs contain no admitted public URL, so `y` copy
+is withheld rather than manufacturing an address. Core follow-up:
+[service-lasso#2157](https://github.com/service-lasso/service-lasso/issues/2157).
+These are contract gaps, not completed web parity or policy-only exclusions.

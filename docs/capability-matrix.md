@@ -94,3 +94,11 @@ is generated from scoped bindings and includes searchable task routines.
 Core #2158 tracks the missing authoritative Service Admin origin projection.
 Core #2159 records the investigated ordinary-fixture readiness distinction;
 configured acknowledged identity is established even when Broker setupMode remains.
+
+Stack fleet signals (#274, SPEC-274): eight tiles, current actor-bound visible
+Inbox refresh (exact count only for complete untruncated pages; `+` marks partial),
+scoped favorites and update metadata. Network allocation/Traefik intent remain
+separate from actual socket/proxy health. REC, Broker health/lockouts, Core lane/
+log volume and public endpoint URLs are not reported by Core; no endpoint copy
+binding is admitted. Core #2157 owns the missing closed projections. Local
+source/golden, isolated-runtime, native capture and hosted evidence are distinct.

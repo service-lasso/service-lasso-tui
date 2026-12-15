@@ -147,7 +147,7 @@ Policy read unavailable; setup completion is unverified.
                                                                                                                         
 q Quit · Ctrl+C                                                                                                         
 === settings ===
- SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:?                                                
+ SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:? visible unread                                 
 L1 · Stack · Settings                                                                                                   
 ╭ Settings ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │Presentation preferences (metadata only)                                                                              │
@@ -184,7 +184,7 @@ L1 · Stack · Settings
 Esc back · ↑/↓ select · ←/→ change · Enter change                                                                       
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 === save-error ===
- SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:?                                                
+ SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:? visible unread                                 
 L1 · Stack · Settings                                                                                                   
 ╭ Settings ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │Presentation preferences (metadata only)                                                                              │
@@ -221,7 +221,7 @@ L1 · Stack · Settings
 Esc back · ↑/↓ select · ←/→ change · Enter change                                                                       
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 === help ===
- SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:?                                                
+ SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:? visible unread                                 
 L1 · Stack · Keyboard help                                                                                              
 ╭ Keyboard help ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │/ Search Help                                                                                                         │
@@ -258,7 +258,7 @@ L1 · Stack · Keyboard help
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings                                             
 :/Ctrl+K Palette · q Quit · Ctrl+C                                                                                      
 === help-search ===
- SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:?                                                
+ SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:? visible unread                                 
 L1 · Stack · Keyboard help                                                                                              
 ╭ Keyboard help ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │Search: restore · Enter accepts · Esc clears                                                                          │
@@ -295,7 +295,7 @@ L1 · Stack · Keyboard help
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings                                             
 Ctrl+C                                                                                                                  
 === help-empty ===
- SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:?                                                
+ SL  Service Lasso  operator/v2 default · connecting · actor:? · inbox:? visible unread                                 
 L1 · Stack · Keyboard help                                                                                              
 ╭ Keyboard help ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │Search: nothing-matches · Enter accepts · Esc clears                                                                  │

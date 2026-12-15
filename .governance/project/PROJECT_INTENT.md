@@ -57,3 +57,7 @@ Core-owned preview, confirmation, execution and durable readback.
 
 TUI #276 adds browser-owned first-run discovery, metadata-only scoped settings,
 and searchable generated Help under SPEC-276 ONB-1..2, PREF-1, HELP-1, PROOF-276.
+
+TUI #274 adds scoped Stack fleet signals, update metadata, favorites and live
+visible Inbox observation under SPEC-274, explicitly withholding unreported
+listening sockets, provider health, recovery state and endpoint URLs.

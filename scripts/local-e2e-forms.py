@@ -2146,7 +2146,7 @@ def main():
             key(b'/')
             key(logs_token.encode('utf-8'))
             key(b'\r')
-            redraw_with(re.compile(r'\b[1-9]\d* match(?:es)? · / ' + re.escape(logs_token)),
+            redraw_with(re.compile(r'\b[1-9]\d* match(?:es)? · [1-9]\d*/[1-9]\d* rows · / ' + re.escape(logs_token)),
                         re.compile(r'(?m)^> .*' + re.escape(logs_token + ' initial observation')))
             if reads('logs', required=True) != stable_reads:
                 raise RuntimeError('local viewer search dispatched a runtime read')

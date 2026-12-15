@@ -1,0 +1,159 @@
+{
+  "purpose": "Exact integrated issue-271 candidate actual external editor proof",
+  "stages": [
+    "owned-scratch",
+    "core-and-admin",
+    "real-browser-bootstrap",
+    "normal-browser-acknowledgement",
+    "normal-loopback-login",
+    "read-shortcuts",
+    "unpaired-web-journey-rehearsal",
+    "integrated-TUI-editor"
+  ],
+  "webRevision": "d5505ff55b8c99e344c955dba0c648ae12c1e48a",
+  "coreRevision": "929f6f89ef73cca9625dc9704a37b4bd569a4528",
+  "brokerTag": "2026.10.15-3590178",
+  "brokerBinarySHA256": "555c23a6f0925e34351e797f414c3a58db67aaa889a4c7462de8b000dcd2bf9a",
+  "editorResources": [],
+  "editorErrors": [],
+  "webHosting": "stock Vite preview, real configured API proxy; stub middleware disabled",
+  "httpObservations": [
+    {
+      "method": "POST",
+      "path": "/api/operator/v2/services/operator-logs/config-preview",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/operator/v2/services/operator-logs/config-preview",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/operator/v2/services/operator-logs/execute",
+      "status": 200
+    }
+  ],
+  "corePort": 46805,
+  "adminPort": 36505,
+  "bootstrapStatus": 201,
+  "bootstrapState": "setup_complete",
+  "bootstrapCode": null,
+  "acknowledgementStatus": 200,
+  "actorKind": "local-token",
+  "browserTokenLoginStatus": 200,
+  "browserActorKind": "local-token",
+  "browserPermissions": [
+    "*"
+  ],
+  "directTokenPermissions": [
+    "*"
+  ],
+  "coreServiceStatus": 200,
+  "lifecycleReadiness": [
+    {
+      "label": "Start service",
+      "disabled": true,
+      "title": "The runtime did not provide an authoritative permission decision.",
+      "visible": true
+    },
+    {
+      "label": "Restart service",
+      "disabled": true,
+      "title": "The runtime requires explicit confirmation.",
+      "visible": true
+    },
+    {
+      "label": "Start service",
+      "disabled": true,
+      "title": "The runtime did not provide an authoritative permission decision.",
+      "visible": true
+    }
+  ],
+  "dashboardLifecycleReadiness": [
+    {
+      "id": "start",
+      "permission": "service:start",
+      "granted": true,
+      "requiresConfirmation": true,
+      "actor": "local-admin-token",
+      "mode": "signed-in",
+      "unavailableReason": null
+    },
+    {
+      "id": "restart",
+      "permission": "service:restart",
+      "granted": true,
+      "requiresConfirmation": true,
+      "actor": "local-admin-token",
+      "mode": "signed-in",
+      "unavailableReason": null
+    }
+  ],
+  "coreLifecycleReadiness": [
+    {
+      "id": "service_start",
+      "availability": {
+        "supported": true,
+        "available": true,
+        "reasonCode": null
+      }
+    },
+    {
+      "id": "service_restart",
+      "availability": {
+        "supported": true,
+        "available": true,
+        "reasonCode": null
+      }
+    }
+  ],
+  "webComparison": {
+    "status": "blocked",
+    "completed": false,
+    "reason": "Actual Start control disabled by authoritative confirmation mismatch",
+    "gesturesThroughBlocker": [
+      "Control+1 selects Overview",
+      "observe disabled Start service; ordinary click cannot dispatch"
+    ],
+    "noCompleteWebDuration": true
+  },
+  "candidateCommit": "b4ce2ef101b9a2fac9ed37e60e21547828a54d5a",
+  "candidateBinarySHA256": "60ca1727a38211062b9c5c5b587b49e3444b6d757242bb14e7d0b2d5240006bf",
+  "tuiEditor": {
+    "purpose": "Exact integrated issue-271 candidate actual E/ExecProcess proof",
+    "candidateCommit": "b4ce2ef101b9a2fac9ed37e60e21547828a54d5a",
+    "status": "passed",
+    "invalidLocallyRefused": true,
+    "validPreviewOnly": true,
+    "declinedZeroExecute": true,
+    "wrongPhraseZeroExecute": true,
+    "retiredLocalPhraseErrorCleared": true,
+    "exactPhraseSingleExecute": true,
+    "operationReadback": true,
+    "persistedOrder": 7,
+    "backupIncrement": 1,
+    "previewRequests": 2,
+    "executeRequests": 1,
+    "nativeCaptureSizes": [
+      "80x24",
+      "120x36"
+    ],
+    "tmuxStopped": true,
+    "editorInvocations": 3,
+    "credentialFree": true,
+    "privateModes": true,
+    "allTemporaryDirectoriesRemoved": true
+  },
+  "status": "passed",
+  "childCleanup": {
+    "ownedChildrenTerminated": 0,
+    "forcedChildren": 0
+  },
+  "cleanup": {
+    "errors": [],
+    "adminPortClosed": true,
+    "corePortClosed": true,
+    "scratchRemoved": true
+  }
+}

@@ -139,7 +139,7 @@ func TestSharedScreenResizeAndASCII(t *testing.T) {
 				m := sharedScreenFixture(journey, "success", width, height)
 				view := m.View()
 				assertScreenBounds(t, view, width, height)
-				if strings.ContainsAny(view, "╭╮╰╯┌┐└┘│─●○▲■✕") {
+				if strings.ContainsAny(view, "╭╮╰╯┌┐└┘│─●○▲■✕━▌█▁▂▃▄▅▆▇←→↑↓−·×") {
 					t.Fatalf("non-ASCII chrome %s at %dx%d", journey, width, height)
 				}
 			}

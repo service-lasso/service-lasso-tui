@@ -61,9 +61,14 @@ const denialModeTimeoutMs = 90_000;
 const terminalAdminTimeoutMs = 300_000;
 const terminalFleetTimeoutMs = 120_000; // fleet covers autostart and reload
 const terminalWindowsFleetTimeoutMs = 180_000; // evidenced ConPTY render/lifecycle overhead
+// Phase 2 exercises separate declined and confirmed Start/Reload/Restart/Stop.
+// Exact f4f86c1 hosted macOS reached the final empty declarations at the old
+// 120s limit; Windows ConPTY also timed out in Forms (run 49456925576).
+const terminalNonLinuxFormsTimeoutMs = 180_000;
 const backendFixtureAllowanceMs = 60_000;
 const coreFixtureMaxLeaseMs = 600_000;
 export function modeTimeout(mode, platform = process.platform) {
+  if (mode === 'forms' && (platform === 'darwin' || platform === 'win32')) return terminalNonLinuxFormsTimeoutMs;
   return mode === 'fleet' ? (platform === 'win32' ? terminalWindowsFleetTimeoutMs : terminalFleetTimeoutMs) : mode === 'admin' ? terminalAdminTimeoutMs : terminalModeTimeoutMs;
 }
 export function backendFixtureTimeout(suite, platform = process.platform) {

@@ -82,3 +82,60 @@ assert 'PIL' not in sys.modules
   const result = spawnSync(python, ['-S', '-c', program, renderer], {encoding:'utf8'});
   assert.equal(result.status, 0, result.stderr);
 });
+
+test('composed witness caches unchanged input and preserves update and viewport parity', () => {
+  const forms = fileURLToPath(new URL('./local-e2e-forms.py', import.meta.url));
+  const program = `import importlib.util, pathlib, sys
+p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
+spec=importlib.util.spec_from_file_location('ordinary_forms',p)
+f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
+c=f.TerminalFrameCache(p.with_name('render-terminal-video.py'))
+stream='\\x1b[2JOperation original service_start running/executing'
+first=c.read(stream,(100,5));r=c.renderer;original=r.apply_chunk;calls=[]
+def counted(*args,**kwargs):
+ calls.append(1);return original(*args,**kwargs)
+r.apply_chunk=counted
+for _ in range(30):assert c.read(stream,(100,5)) == first
+assert calls == []
+column=len('Operation original service_start ')+1
+stream+='\\x1b[1;'+str(column)+'Hsucceeded/completed\\x1b[K'
+for viewport in [(100,5),(80,4),(100,5)]:
+ before=len(calls);actual=c.read(stream,viewport)
+ assert len(calls)==before+1
+ r.COLS,r.ROWS=viewport;screen=r.blank();original(screen,0,0,stream.encode())
+ expected='\\n'.join(''.join(cell[0] for cell in row) for row in screen)
+ assert actual==expected and 'succeeded/completed' in actual and 'running/executing' not in actual
+ assert c.renderer is r
+# A replaced same-length stream must also invalidate the cache.
+changed=stream.replace('original','replaced');before=len(calls)
+assert 'replaced' in c.read(changed,(100,5)) and len(calls)==before+1
+assert 'PIL' not in sys.modules
+`;
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('Stack selection waits for composed admitted table and exact target row', () => {
+  const forms = fileURLToPath(new URL('./local-e2e-forms.py', import.meta.url));
+  const program = `import importlib.util,pathlib,sys
+p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
+spec=importlib.util.spec_from_file_location('ordinary_forms',p);f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
+c=f.TerminalFrameCache(p.with_name('render-terminal-video.py'))
+stream='\\x1b[2J\\x1b[HL1 · Stack\\r\\nLoading… Pending: no snapshot\\r\\n▌> operator-empty  Unknown'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
+stream+='\\x1b[2;1Hcomplete observation\\x1b[K\\x1b[3;1H▌> operator-other  Unknown\\x1b[K'
+frame=c.read(stream,(100,8));assert f.current_stack_frame(frame) and not f.current_stack_frame(frame,'operator-empty')
+stream+='\\x1b[3;1H▌> operator-empty-extra  Unknown\\x1b[K'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
+stream+='\\x1b[3;1H▌> operator-empty  Unknown\\x1b[K'
+assert f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
+stream+='\\x1b[2;1Hstale; retained rows need refresh\\x1b[K'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
+assert not f.current_stack_frame('Command palette\\nL1 · Stack\\ncomplete observation\\n> operator-empty  Unknown','operator-empty')
+assert 'PIL' not in sys.modules
+`;
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});

@@ -34,6 +34,42 @@ FORMS = [('config', 'config-form', CONFIG_COLUMNS),
          ('removal', 'removal-form', 'userdata: retain')]
 
 
+class TerminalFrameCache:
+    """One exact composed frame; unchanged stream/viewport polls do no replay."""
+    def __init__(self, renderer_path):
+        self.renderer_path = renderer_path
+        self.renderer = None
+        self.key = None
+        self.source = None
+        self.frame = None
+
+    def read(self, decoded, viewport):
+        key = (len(decoded), viewport)
+        if key == self.key and decoded == self.source:
+            return self.frame
+        if self.renderer is None:
+            spec = importlib.util.spec_from_file_location('ordinary_terminal_frame', self.renderer_path)
+            self.renderer = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(self.renderer)
+        self.renderer.COLS, self.renderer.ROWS = viewport
+        screen = self.renderer.blank()
+        self.renderer.apply_chunk(screen, 0, 0, decoded.encode('utf-8'))
+        frame = '\n'.join(''.join(cell[0] for cell in row) for row in screen)
+        self.key, self.source, self.frame = key, decoded, frame
+        return frame
+
+
+def current_stack_frame(frame, service=None):
+    # HTTP completion precedes Metadata/context admission and the table redraw.
+    # Only the composed current table can receive Home/Down/Enter safely.
+    if ('L1 · Stack' not in frame or 'complete observation' not in frame or
+            'Loading' in frame or 'Read failed' in frame or 'Command palette' in frame):
+        return False
+    if service is None:
+        return True
+    return re.search(r'(?m)^[ \t]*(?:▌|\|)?>[ \t]+' + re.escape(service) + r'(?:[ \t]{2,}|$)', frame) is not None
+
+
 def is_colour_sgr(sequence):
     body = sequence[2:-1]
     codes = [part for part in body.split(b';') if part]
@@ -281,16 +317,12 @@ def main():
                     raise RuntimeError('terminal capture bound exceeded')
                 decoded += decoder.decode(block)
 
+    frame_cache = TerminalFrameCache(pathlib.Path(__file__).with_name('render-terminal-video.py'))
+
     def terminal_frame():
-        # Compose the received VT updates. Unchanged cells need not be emitted
-        # again when an operation status changes or the outer border resizes.
-        spec = importlib.util.spec_from_file_location('ordinary_terminal_frame', pathlib.Path(__file__).with_name('render-terminal-video.py'))
-        renderer = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(renderer)
-        renderer.COLS, renderer.ROWS = viewport
-        screen = renderer.blank()
-        renderer.apply_chunk(screen, 0, 0, decoded.encode('utf-8'))
-        return '\n'.join(''.join(cell[0] for cell in row) for row in screen)
+        # The composed cells are identical until stream bytes or dimensions
+        # change; retain one frame instead of replaying megabytes per poll.
+        return frame_cache.read(decoded, viewport)
 
     def frame_contains(*markers):
         frame = terminal_frame()
@@ -2053,6 +2085,7 @@ def main():
             overview_before_empty = observations_count('GET', '/api/operator/v2/services', required=True)
             navigate('overview')
             wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_empty, 20)
+            wait(lambda: current_stack_frame(terminal_frame()), 20)
             rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
             empty_id = 'operator-empty'
             index = next(i for i, row in enumerate(rows) if row['serviceId'] == empty_id)
@@ -2060,6 +2093,7 @@ def main():
             for _ in range(index):
                 key(b'\x1b[B')
             selected_service = empty_id
+            wait(lambda: current_stack_frame(terminal_frame(), selected_service))
             key(b'\r')
             wait(lambda: reads('') > 0)
             empty_markers = {'setup': 'no declared rows', 'declared_actions': 'no declared rows'}
@@ -2071,6 +2105,7 @@ def main():
             overview_before_selection = observations_count('GET', '/api/operator/v2/services', required=True)
             navigate('overview')
             wait(lambda: observations_count('GET', '/api/operator/v2/services', required=True) > overview_before_selection, 20)
+            wait(lambda: current_stack_frame(terminal_frame()), 20)
             rows = get_document('/api/operator/v2/services?limit=25&filter=all')['data']['rows']
             removal_id = 'operator-removal'
             index = next(i for i, row in enumerate(rows) if row['serviceId'] == removal_id)
@@ -2078,6 +2113,7 @@ def main():
             for _ in range(index):
                 key(b'\x1b[B')
             selected_service = removal_id
+            wait(lambda: current_stack_frame(terminal_frame(), selected_service))
             key(b'\r')
             wait(lambda: reads('') > 0)
             removal_executions = execute_count()

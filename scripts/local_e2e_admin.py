@@ -64,6 +64,7 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
         ('Installed', '/installed', ('admin-e2e: Admin E2E', 'installed=no')),
         ('Routes', '/routes', ('admin-e2e/web', 'traefik')),
         ('Telemetry', '/telemetry', ('Exporter:', 'API requests', 'HTTP 2xx:', 'Latency ')),
+        ('Runtime', '/stack-runtime', ('Core', 'observed uptime')),
     ]
     for title, route, markers in journeys:
         enter(title, route)
@@ -73,6 +74,15 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
             redraw_with(*markers)
             checks.append({'journey': title.lower(), 'columns': width, 'rows': height,
                            'realRowRendered': True})
+
+    set_stage('admin global Variables unsupported contract')
+    key(b':')
+    redraw_with('Command palette')
+    key(b'Variables')
+    redraw_with('L1 · Admin > Variables')
+    key(b'\r')
+    redraw_with('Global Variables inventory not reported by Core')
+    checks.append({'journey': 'admin-variables', 'globalInventoryNotReported': True})
 
     enter_state('Secrets Broker', '/secrets-broker',
                 ('Consuming services:', 'Core Secrets Broker source unavailable', 'Snapshot:'), status=None)

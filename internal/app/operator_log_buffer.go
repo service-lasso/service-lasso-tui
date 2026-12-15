@@ -30,12 +30,27 @@ func (b *operatorLogBuffer) merge(scope operatorPageSelection, rows []api.Operat
 		positions[row.RowID] = i
 	}
 	last := -1
+	first := -1
 	for i, row := range rows {
 		if _, exists := positions[row.RowID]; exists {
+			if first < 0 {
+				first = i
+			}
 			last = i
 		}
 	}
-	if last < 0 || rows[len(rows)-1].RunID != b.Rows[len(b.Rows)-1].RunID {
+	// The visible replacement window must end its overlap at the old tail and
+	// preserve the intervening row order. Otherwise it describes a different
+	// segment even if an individual ID happens to be shared.
+	continuous := last >= 0 && positions[rows[last].RowID] == len(b.Rows)-1
+	if continuous {
+		start := positions[rows[first].RowID]
+		continuous = first == 0 && last-first+1 == len(b.Rows)-start
+		for i := first; continuous && i <= last; i++ {
+			continuous = b.Rows[start+i-first].RowID == rows[i].RowID
+		}
+	}
+	if !continuous || rows[len(rows)-1].RunID != b.Rows[len(b.Rows)-1].RunID {
 		b.Rows = append([]api.OperatorLogRow(nil), rows...)
 		b.Gap = true
 		b.bound()

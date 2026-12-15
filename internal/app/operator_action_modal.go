@@ -13,7 +13,7 @@ func (m operatorModel) actionModalView() string {
 	width := max(20, min(100, m.width-4))
 	inner := width - 2
 	layout := m
-	layout.width = inner + 4
+	layout.width = inner
 	title := serviceShortcutLabel(m.serviceShortcutAction)
 	if m.journey == "fleet" {
 		title = fleetActionLabel(m.fleetShortcutAction, false)
@@ -52,8 +52,11 @@ func (m operatorModel) actionModalView() string {
 		}
 		critical("Confirmation expires: " + preview.ExpiresAt)
 		editor = len(content)
+		layout.draft.Selector = "Type confirmation"
 		critical(layout.editorLine())
-		review := layout.previewRows()
+		reviewLayout := layout
+		reviewLayout.width = inner + 4
+		review := reviewLayout.previewRows()
 		if m.draft.PreviewReview {
 			content = append(statusRows, review...)
 			pinned = statusPinned

@@ -43,6 +43,7 @@ func dependencyTreeRows(nodes []api.OperatorNode, edges []api.OperatorEdge) []de
 			return
 		}
 		if visited[id] {
+			rows = append(rows, dependencyTreeRow{id, prefix + "↪ " + id + " [shared dependency]", false})
 			return
 		}
 		path[id] = true
@@ -64,12 +65,14 @@ func dependencyTreeRows(nodes []api.OperatorNode, edges []api.OperatorEdge) []de
 	}
 	// Start with consumers to retain the tree indentation, then disconnected nodes.
 	for _, id := range ids {
-		if !consumers[id] {
+		if !consumers[id] && !visited[id] {
 			visit(id, 0)
 		}
 	}
 	for _, id := range ids {
-		visit(id, 0)
+		if !visited[id] {
+			visit(id, 0)
+		}
 	}
 	return rows
 }

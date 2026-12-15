@@ -26,3 +26,19 @@ func TestDependencyTreeOrderCyclesAndMissing(t *testing.T) {
 		t.Fatalf("cycle=%d missing=%v", cycles, missing)
 	}
 }
+
+func TestDependencyTreePreservesSharedEdges(t *testing.T) {
+	nodes := []api.OperatorNode{{ServiceID: "app"}, {ServiceID: "worker"}, {ServiceID: "db"}}
+	rows := dependencyTreeRows(nodes, []api.OperatorEdge{{FromServiceID: "db", ToServiceID: "app"}, {FromServiceID: "db", ToServiceID: "worker"}})
+	references := 0
+	services := map[string]int{}
+	for _, row := range rows {
+		services[row.ServiceID]++
+		if strings.Contains(row.Label, "shared dependency") {
+			references++
+		}
+	}
+	if references != 1 || services["db"] != 2 || services["app"] != 1 || services["worker"] != 1 {
+		t.Fatalf("shared edges lost or unrelated rows duplicated: %#v", rows)
+	}
+}

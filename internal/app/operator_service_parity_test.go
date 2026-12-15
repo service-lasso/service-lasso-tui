@@ -73,12 +73,19 @@ func TestServiceParitySectionsOwnKeysOnlyAtL2(t *testing.T) {
 		next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(tc.key)})
 		got := next.(operatorModel)
 		if tc.key == "k" {
-			for _, binding := range m.scopedBindings() {
-				for _, key := range binding.Keys {
-					if key == "k" && strings.Contains(binding.Label, "rows") {
-						t.Fatal("Secrets key advertised as row movement")
+			found := false
+			for _, binding := range m.bindings().ForScope(m.keyScope()) {
+				for _, key := range binding.Keys.Keys() {
+					if key == "k" {
+						found = true
+						if binding.Help != "k Secrets" {
+							t.Fatalf("Secrets key advertised as %q", binding.Help)
+						}
 					}
 				}
+			}
+			if !found {
+				t.Fatal("Secrets absent from generated binding registry")
 			}
 		}
 		if got.journey != tc.journey || got.service != "demo-api" || got.navigationLevel() != 2 {

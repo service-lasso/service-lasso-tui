@@ -1032,3 +1032,68 @@ func TestObservationHiddenSettlementKeepsExactFilteredSnapshotAndEscapeRow(t *te
 		t.Fatal("normal visible admission did not publish fresh data with stable identity")
 	}
 }
+
+func TestObservationGraphTypedIdentitySurvivesReorder(t *testing.T) {
+	m := monitorFixture(t)
+	m.journey = "graph"
+	m.graph.Nodes = []api.OperatorNode{{ServiceID: "a"}, {ServiceID: "b"}}
+	m.graph.Edges = []api.OperatorEdge{{FromServiceID: "a", ToServiceID: "b", Kind: "depends_on"}}
+	m.acceptPageSelection(m.ticket())
+	for _, row := range []int{0, 2} {
+		m.row = row
+		identity := m.observationSelectedIdentity()
+		if identity == "" {
+			t.Fatal("missing typed graph identity")
+		}
+		m.graph.Nodes[0], m.graph.Nodes[1] = m.graph.Nodes[1], m.graph.Nodes[0]
+		m.restoreObservationSelection(identity, 0)
+		if m.observationSelectedIdentity() != identity {
+			t.Fatal("graph reorder retargeted selection")
+		}
+		m.graph.Nodes[0], m.graph.Nodes[1] = m.graph.Nodes[1], m.graph.Nodes[0]
+	}
+	m.recoveryHistory.Rows = []api.OperatorRecoveryRow{{Kind: "monitor", At: "same"}, {Kind: "monitor", At: "same"}}
+	m.journey = "recovery"
+	for _, key := range m.observationRowIdentities() {
+		if key != "" {
+			t.Fatal("ambiguous recovery tuple inferred identity")
+		}
+	}
+}
+
+func TestObservationFullScreenOverlayPausesAndFencesPublication(t *testing.T) {
+	for _, overlay := range []string{"help", "palette", "discard"} {
+		t.Run(overlay, func(t *testing.T) {
+			m, _ := observationDetailFixture(t)
+			now := time.Now()
+			command := m.observeVisible(now)
+			if command == nil {
+				t.Fatal("missing initial read")
+			}
+			before := m.detail
+			switch overlay {
+			case "help":
+				m.helpOpen = true
+			case "palette":
+				m.palette = &operatorPalette{}
+			case "discard":
+				m.discardQuitReview = true
+			}
+			msg := command().(operatorObserved)
+			m.acceptObservation(msg, now)
+			if m.detail != before || m.observations[msg.Scope].InFlight {
+				t.Fatal("overlay published underlying read or retained transport slot")
+			}
+			if m.observeVisible(now.Add(time.Hour)) != nil {
+				t.Fatal("overlay started hidden read")
+			}
+			m.helpOpen = false
+			m.palette = nil
+			m.discardQuitReview = false
+			if m.observeVisible(now.Add(time.Hour)) == nil {
+				t.Fatal("visible owner did not resume")
+			}
+			m.cancelObservation()
+		})
+	}
+}

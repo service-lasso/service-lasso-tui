@@ -19,6 +19,26 @@ func (m operatorModel) observationRowIdentities() []string {
 	switch m.journey {
 	case "overview":
 		return observationKeys(m.overviewServices(), func(r api.OperatorService) string { return r.ServiceID })
+	case "graph":
+		keys := []string{}
+		for _, node := range m.graph.Nodes {
+			keys = append(keys, "node:"+node.ServiceID)
+			for _, edge := range m.graph.Edges {
+				if edge.ToServiceID == node.ServiceID {
+					keys = append(keys, "edge:"+edge.FromServiceID+"\x00"+edge.ToServiceID+"\x00"+edge.Kind)
+				}
+			}
+		}
+		return observationUniqueKeys(keys)
+	case "recovery":
+		keys := observationKeys(m.recoveryHistory.Rows, func(r api.OperatorRecoveryRow) string {
+			phase := ""
+			if r.Phase != nil {
+				phase = *r.Phase
+			}
+			return r.Kind + "\x00" + r.At + "\x00" + phase
+		})
+		return observationUniqueKeys(keys)
 	case "logs":
 		return observationKeys(m.logs.Rows, func(r api.OperatorLogRow) string { return r.RowID })
 	case "inbox":
@@ -184,4 +204,18 @@ func (m operatorModel) foregroundObservationSelection(ticket operatorTicket) (st
 		return retained.Identity, retained.Offset
 	}
 	return "", m.row - m.scroll
+}
+
+// Ambiguous source tuples cannot safely identify a row after reorder.
+func observationUniqueKeys(keys []string) []string {
+	count := map[string]int{}
+	for _, key := range keys {
+		count[key]++
+	}
+	for i, key := range keys {
+		if count[key] != 1 {
+			keys[i] = ""
+		}
+	}
+	return keys
 }

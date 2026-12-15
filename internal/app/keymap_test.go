@@ -303,3 +303,30 @@ func TestBindingRegistry266HelpFiniteReverseScroll(t *testing.T) {
 		t.Fatal("reverse overscroll stayed at bottom")
 	}
 }
+
+func TestBindingRegistry266FocusedConfigKeepsQuitAction(t *testing.T) {
+	m := configChrome249(t)
+	m.width, m.height = 80, 24
+	m = updateRegistryKey(t, m, "enter")
+	if !m.taskTextFocused() {
+		t.Fatal("fixture did not focus Config editor")
+	}
+	if !strings.Contains(m.View(), "Ctrl+C Quit") || m.operatorGlobalHints() != "Ctrl+C Quit" {
+		t.Fatal("focused renderer lost quit action")
+	}
+	binding, ok := m.bindings().Match(m.keyScope(), registryKey("ctrl+c"))
+	if !ok || binding.Help != "Ctrl+C Quit" {
+		t.Fatal("focused label differs from dispatch")
+	}
+	_, cmd := m.Update(registryKey("ctrl+c"))
+	if cmd == nil {
+		t.Fatal("focused Ctrl+C did not quit")
+	}
+	if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatal("focused Ctrl+C dispatched something else")
+	}
+	broad := stackFixture()
+	if broad.operatorGlobalHints() != operatorGlobalFooter {
+		t.Fatal("broad footer changed")
+	}
+}

@@ -345,7 +345,11 @@ func (m operatorModel) bindings() Bindings {
 			return tea.Quit
 		}, "q")
 	}
-	add("Ctrl+C", "Global", Global, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.stopLogFollow(); m.invalidate(); return tea.Quit }, "ctrl+c")
+	quitLabel := "Ctrl+C"
+	if m.taskTextFocused() || terminal {
+		quitLabel = "Ctrl+C Quit"
+	}
+	add(quitLabel, "Global", Global, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.stopLogFollow(); m.invalidate(); return tea.Quit }, "ctrl+c")
 	// Fill owner callbacks after matching so aliases preserve their exact KeyMsg.
 	var unique Bindings
 	for _, binding := range result {

@@ -71,7 +71,12 @@ The Core operator-e2e fixture serves an owned offline catalog: a loopback GitHub
 
 Startup reads only public GET `/api/runtime/security` policy.firstRunPending and
 GET `/api/setup/status` setupMode. The closed public decoder returns only two
-booleans. Setup, credential reveal and acknowledgement remain browser-only.
+first-run booleans. A public configured local operator/token identity with
+credentialsAcknowledged=true and no firstRunPending is established; Broker
+setupMode alone then describes operational vault availability and does not reopen
+first-run. This decision never uses presence of a TUI token. A fresh blank vault
+without acknowledged configured identity still gates startup; pending credential
+acknowledgement always dominates. Setup, credential reveal and acknowledgement remain browser-only.
 No browser launches or TUI setup mutations exist. `--service-admin-origin` wins
 above profile `serviceAdminOrigin`; both require a validated origin without
 userinfo, path, query or fragment (HTTPS except loopback HTTP). Core does not
@@ -85,3 +90,7 @@ metadata-only preferences file, preserving keysRevision and foreign keys. Explic
 CLI/profile/file theme selection takes precedence at startup, as does explicit
 CLI ASCII. Save failures retain session choices and display a safe error. Help
 is generated from scoped bindings and includes searchable task routines.
+
+Core #2158 tracks the missing authoritative Service Admin origin projection.
+Core #2159 records the investigated ordinary-fixture readiness distinction;
+configured acknowledged identity is established even when Broker setupMode remains.

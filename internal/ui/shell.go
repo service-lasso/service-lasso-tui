@@ -7,7 +7,16 @@ import (
 
 // Screen is a view's presentation contract. Footer strings remain owned by the
 // binding registry; components never synthesize shortcuts.
+type ObservationState uint8
+
+const (
+	ObservationUnknown ObservationState = iota
+	ObservationCurrent
+	ObservationRetained
+)
+
 type Screen struct {
+	BodyState                   ObservationState
 	Header, Breadcrumb          string
 	Tabs, SubTabs               []string
 	Body                        []string
@@ -50,6 +59,9 @@ func (s Shell) Render(screen Screen) string {
 		if i < len(screen.Body) {
 			row = screen.Body[i]
 		}
+		if screen.BodyState == ObservationRetained {
+			row = s.Theme.Paint(ansi.Strip(row), s.Theme.Muted, s.Theme.Bg)
+		}
 		if s.Height < 4 {
 			lines = append(lines, ansi.Truncate(row, s.Width, ""))
 		} else {
@@ -64,7 +76,7 @@ func (s Shell) Render(screen Screen) string {
 		if s.Height < 4 {
 			lines[i] = ansi.Truncate(lines[i], s.Width, "")
 		} else {
-			lines[i] = Fit(lines[i], s.Width)
+			lines[i] = s.Theme.Paint(Fit(lines[i], s.Width), s.Theme.Text, s.Theme.Bg)
 		}
 	}
 	return strings.Join(lines, "\n")

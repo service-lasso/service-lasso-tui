@@ -247,14 +247,22 @@ func (m operatorModel) operatorConnectionHeader(width int) string {
 	if m.errorText != "" {
 		status = "READ FAILED"
 	}
-	profile := ansi.Truncate(operatorText(m.connection), max(8, width/4), "…")
+	profile := operatorText(m.connection)
 	if profile == "" {
 		profile = "default"
 	}
-	if width < 78 {
-		return operatorRender(operatorBrandStyle, " SL ") + operatorRender(operatorBandStyle.Bold(true), padLine(fmt.Sprintf(" Service Lasso · %s · %s", profile, status), width-4))
+	origin, actor, inbox := m.headerIdentity()
+	if origin != "" {
+		profile += "@" + origin
 	}
-	return operatorRender(operatorBrandStyle, " SL ") + operatorRender(operatorBandStyle.Bold(true), padLine(fmt.Sprintf(" Service Lasso  operator/v2 · %s · %s", profile, status), width-4))
+	brand := " Service Lasso "
+	if width >= 100 {
+		brand = " Service Lasso  operator/v2 "
+	}
+	suffix := fmt.Sprintf(" · %s · actor:%s · inbox:%s", status, actor, inbox)
+	budget := max(1, width-4-ansi.StringWidth(brand+suffix))
+	profile = ansi.Truncate(profile, budget, "…")
+	return operatorRender(operatorBrandStyle, " SL ") + operatorRender(operatorBandStyle.Bold(true), padLine(brand+profile+suffix, width-4))
 }
 
 // Read receipt age is a local successful observation, never probe latency,

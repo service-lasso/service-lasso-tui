@@ -218,7 +218,7 @@ func (m operatorModel) rowLines() []string {
 			rows = append(rows, m.configHistoryRows()...)
 		} else if m.config != nil {
 			for _, f := range m.config.Fields {
-				rows = append(rows, m.configFieldRow(f))
+				rows = append(rows, f.Selector+operatorConfigValue(f)+" ["+f.Type+"] "+operatorReason(f.Availability)+fmt.Sprintf(" readonly=%t", f.Readonly))
 			}
 			for _, c := range m.config.Catalogs {
 				rows = append(rows, fmt.Sprintf("%s [%s] entries=%d slots=%d %s", c.Selector, c.Type, len(c.Entries), len(c.Slots), operatorReason(c.Availability)))
@@ -267,7 +267,7 @@ func (m operatorModel) rowLines() []string {
 		}
 	case "inbox":
 		for _, r := range m.inbox.Rows {
-			rows = append(rows, m.inboxRow(r))
+			rows = append(rows, r.ServiceID+" "+r.Kind+" "+r.Status+" "+r.Visibility+" "+r.Summary)
 		}
 	case "queue":
 		for _, r := range m.queue.Rows {
@@ -295,7 +295,7 @@ func (m operatorModel) rowLines() []string {
 			}
 		}
 	case "security":
-		rows = append(rows, operatorSecurityRows(m.security.Rows)...)
+		rows = append(rows, m.securityTableRows(m.security.Rows)...)
 	case "mcp":
 		rows = append(rows, operatorMcpRows(m.mcp.Rows)...)
 	case "network":
@@ -405,6 +405,9 @@ func (m operatorModel) View() string {
 	}
 	if m.useServiceDetailsView() {
 		return m.operatorServiceDetailsView()
+	}
+	if m.fleetDashboardReady() {
+		return m.operatorFleetView()
 	}
 	if m.stackDashboardReady() {
 		return m.operatorStackView()
@@ -631,7 +634,7 @@ func (m operatorModel) View() string {
 				focusLine = len(lines)
 			}
 		}
-		lines = append(lines, prefix+rows[i])
+		lines = append(lines, prefix+m.presentRow(i, rows[i]))
 	}
 	if m.nextCursor() != nil {
 		lines = append(lines, "More rows: n. Current view is incomplete.")

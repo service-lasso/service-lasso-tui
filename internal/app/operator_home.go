@@ -446,6 +446,9 @@ func (m operatorModel) operatorStackView() string {
 	for i, line := range lines {
 		lines[i] = operatorRender(operatorCanvasStyle, strings.Repeat(" ", gutter)) + line + operatorRender(operatorCanvasStyle, strings.Repeat(" ", max(gutter, inner+gutter-ansi.StringWidth(line))))
 	}
+	if w >= 80 && m.height >= 24 {
+		return m.composeReadScreen(lines, len(m.rootTabRows(inner)), len(footers))
+	}
 	return m.renderScreen(ui.Screen{Body: lines})
 }
 

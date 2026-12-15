@@ -7,7 +7,6 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
-	"github.com/service-lasso/service-lasso-tui/internal/ui"
 )
 
 func (m operatorModel) useLogsView() bool {
@@ -131,5 +130,8 @@ func (m operatorModel) operatorLogsView() string {
 	for index, line := range lines {
 		lines[index] = operatorRender(operatorCanvasStyle, strings.Repeat(" ", gutter)) + line + operatorRender(operatorCanvasStyle, strings.Repeat(" ", gutter))
 	}
-	return m.renderScreen(ui.Screen{Body: lines})
+	if m.serviceSectionChrome() && m.width >= 80 && m.height >= 24 {
+		return m.composeReadScreen(lines, len(m.serviceSectionRows(width)), len(footers))
+	}
+	return m.composeReadScreen(lines, 1, len(footers))
 }

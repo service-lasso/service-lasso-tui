@@ -5,6 +5,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 	"github.com/service-lasso/service-lasso-tui/internal/ui"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -19,8 +20,16 @@ func operatorUITheme() ui.Theme {
 // renderScreen is the only final compositor. Read status is supplied as text by
 // the read owner; rendering cannot manufacture a receipt or claim live state.
 func (m operatorModel) renderScreen(screen ui.Screen) string {
+	if notice := m.screenMinimumNotice(); notice != "" && m.height >= 18 {
+		for i := len(screen.Body) - 1; i >= 0; i-- {
+			if strings.TrimSpace(ansi.Strip(screen.Body[i])) == "" {
+				screen.Body[i] = operatorText(notice)
+				break
+			}
+		}
+	}
 	if operatorASCII {
-		replacer := strings.NewReplacer("╭", "+", "╮", "+", "╰", "+", "╯", "+", "┌", "+", "┐", "+", "└", "+", "┘", "─", "-", "│", "|", "●", "*", "○", "o", "▲", "!", "■", "#", "✕", "x", "◌", "o", "▏", "|")
+		replacer := strings.NewReplacer("╭", "+", "╮", "+", "╰", "+", "╯", "+", "┌", "+", "┐", "+", "└", "+", "┘", "+", "─", "-", "│", "|", "●", "*", "○", "o", "▲", "!", "■", "#", "✕", "x", "◌", "o", "▏", "|")
 		screen.Header = replacer.Replace(screen.Header)
 		screen.Breadcrumb = replacer.Replace(screen.Breadcrumb)
 		for _, rows := range [][]string{screen.Tabs, screen.SubTabs, screen.Body, screen.ContextFooter, screen.GlobalFooter} {
@@ -55,6 +64,9 @@ func (m operatorModel) inboxRow(r api.OperatorInboxRow) string {
 }
 func (m operatorModel) structuredRowsHeading() string {
 	switch m.journey {
+	case "security":
+		columns := m.securityColumns()
+		return "  " + ui.Fit(columns[0].Name, columns[0].Width) + " " + columns[1].Name
 	case "config":
 		if m.configTab == 0 {
 			a, b, c, d := m.rowColumnWidths()
@@ -140,4 +152,68 @@ func (m operatorModel) overlayScreen(title string, content []string) string {
 		body = (ui.Panel{Title: title, Lines: body, Width: width, Height: budget, Theme: operatorUITheme()}).Render()
 	}
 	return m.renderScreen(ui.Screen{Header: m.operatorConnectionHeader(width), Breadcrumb: m.navigationBreadcrumb() + " · " + title, Body: body, ContextFooter: footers})
+}
+
+// composeReadScreen accepts positions from the owning renderer, never inferred
+// from literal runtime output. Dedicated bodies share exactly the same chrome.
+func (m operatorModel) composeReadScreen(lines []string, tabs, footerCount int) string {
+	if len(lines) < 2+tabs+footerCount {
+		return m.renderScreen(ui.Screen{Body: lines})
+	}
+	end := len(lines) - footerCount
+	screen := ui.Screen{Header: lines[0], Breadcrumb: lines[1], Tabs: lines[2 : 2+tabs], Body: lines[2+tabs : end]}
+	if footerCount > 0 {
+		screen.ContextFooter = lines[end : len(lines)-1]
+		screen.GlobalFooter = lines[len(lines)-1:]
+	}
+	return m.renderScreen(screen)
+}
+
+// Semantic rows stay complete for inspection and reducer selection. Column
+// truncation is presentation only and never rewrites canonical row content.
+func (m operatorModel) presentRow(index int, original string) string {
+	if m.focus != 1 || !m.pageSelectionCurrent() || m.navigationItem != "" {
+		return original
+	}
+	switch m.journey {
+	case "config":
+		if m.configTab == 0 && m.config != nil && index >= 0 && index < len(m.config.Fields) {
+			return m.configFieldRow(m.config.Fields[index])
+		}
+	case "inbox":
+		if index >= 0 && index < len(m.inbox.Rows) {
+			return m.inboxRow(m.inbox.Rows[index])
+		}
+	}
+	return original
+}
+
+func (m operatorModel) headerIdentity() (string, string, string) {
+	origin, actor, inbox := "", "?", "?"
+	if metadata, ok := m.connections.(interface{ CurrentProfile() api.ConnectionProfile }); ok {
+		if parsed, err := url.Parse(metadata.CurrentProfile().URL); err == nil {
+			origin = operatorText(parsed.Host)
+		}
+	}
+	if selected, ok := m.pageSelections["security"]; ok && selected.Epoch == m.epoch && selected.Binding == m.binding && !m.security.Stale && !operatorSnapshotExpired(m.security.Expiry, time.Now()) {
+		for _, row := range m.security.Rows {
+			if row.Actor != nil {
+				actor = operatorText(row.Actor.ActorKind)
+				break
+			}
+		}
+	}
+	if selected, ok := m.pageSelections["inbox"]; ok && selected.Epoch == m.epoch && selected.Binding == m.binding && selected.Service == "" && !m.inbox.Stale && !operatorSnapshotExpired(m.inbox.Expiry, time.Now()) {
+		n := 0
+		for _, row := range m.inbox.Rows {
+			if row.Status == "unread" {
+				n++
+			}
+		}
+		inbox = fmt.Sprint(n)
+		if !m.inbox.Complete || m.inbox.Truncated {
+			inbox += "+"
+		}
+	}
+	return origin, actor, inbox
 }

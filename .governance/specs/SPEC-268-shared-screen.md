@@ -23,3 +23,9 @@ contracts.
 Footer/help/key rules belong to #266; the shell consumes their opaque generated
 strings. Read cadences and read admission belong to the live-engine issue.
 No release or production operation is authorized by this specification.
+
+Fleet design clarification: the normal L1 Fleet presents the exact existing
+Core-advertised action order as a list with a selected-action inspector, using
+scope, effect, availability and existing L2 preview/confirmation entry point.
+At >=120 columns panes are adjacent; at 80 columns the inspector stacks below
+the list. Selection is presentation only and never dispatches a mutation.

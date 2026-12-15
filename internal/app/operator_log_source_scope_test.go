@@ -3,6 +3,7 @@ package app
 import (
 	"strings"
 	"testing"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -71,5 +72,34 @@ func TestLogViewerViewKeepsQueryAndCustodyVisible(t *testing.T) {
 	}
 	if strings.Contains(view, "[l Logs]") {
 		t.Fatal("L3 leaked tabs")
+	}
+}
+
+func TestLogViewerAgedPausedNormalViewKeepsHighlight(t *testing.T) {
+	t.Setenv("NO_COLOR", "")
+	withForcedColor(t, true)
+	for _, size := range [][2]int{{80, 24}, {120, 36}} {
+		m := logsFollowTestModel()
+		m.width, m.height = size[0], size[1]
+		now := time.Date(2026, 12, 15, 2, 0, 0, 0, time.UTC)
+		m.observationClock = func() time.Time { return now }
+		m.logs.Expiry = "2099-12-15T02:00:00.000Z"
+		m.logs.Rows = m.logs.Rows[:1]
+		m.logs.Rows[0].Text = "WARN aged selected log"
+		m.enterLogViewer()
+		m.followLogs = false
+		m.logViewer.Query = "warn"
+		m.refreshLogMatches()
+		m.logViewerMatch(true)
+		m.setObservation(m.observationScope(), observationPoll{Observed: now.Add(-3 * time.Second), Displayed: now.Add(-3 * time.Second), RetentionAllowed: true})
+		if !m.observationRetained(now) {
+			t.Fatal("fixture did not cross retained threshold")
+		}
+		theme := operatorUITheme()
+		highlight := theme.Paint("WARN", theme.Bg, theme.Accent)
+		frame := m.View()
+		if !strings.Contains(frame, highlight) || !strings.Contains(ansi.Strip(frame), "Retained admitted logs") {
+			t.Fatal("retained compositor erased local highlight or read state", frame)
+		}
 	}
 }

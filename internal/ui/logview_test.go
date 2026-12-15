@@ -102,3 +102,19 @@ func TestLogViewCaseFoldKeepsOriginalUTF8Offsets(t *testing.T) {
 		t.Fatal("count overlap differs from navigation")
 	}
 }
+
+func TestLogViewRetainedWrappedSelectedOccurrenceKeepsHighlight(t *testing.T) {
+	previous := lipgloss.ColorProfile()
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	t.Cleanup(func() { lipgloss.SetColorProfile(previous) })
+	v := LogView{Rows: []LogLine{{Stream: "out", Text: "123456MATCHsuffix MATCH"}}, Width: 16, Height: 3, Wrap: true, Retained: true, Query: "MATCH", FocusMatch: true, MatchByte: 6, Theme: Theme{Text: "7", Muted: "8", Bg: "0", Warn: "3", Accent: "6", Panel: "0"}}
+	lines := v.Render()
+	for _, line := range lines[:2] {
+		if !regexp.MustCompile("\x1b\\[[0-9;]*46m").MatchString(line) {
+			t.Fatalf("retained wrapped selected occurrence lost cyan background: %q", line)
+		}
+	}
+	if !regexp.MustCompile("\x1b\\[[0-9;]*43m").MatchString(lines[1]) {
+		t.Fatal("other occurrence lost distinct highlight", lines)
+	}
+}

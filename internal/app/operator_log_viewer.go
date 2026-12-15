@@ -262,10 +262,14 @@ func (m operatorModel) operatorLogViewerView() string {
 		screen.Body = body
 		return m.renderScreen(screen)
 	}
-	if m.observationRetained(m.observationTime()) {
-		screen.BodyState = ui.ObservationRetained
-	}
+	retained := m.observationRetained(m.observationTime())
 	body := m.serviceHeader(width)
+	if retained && m.logViewer.Active {
+		theme := operatorUITheme()
+		for i, line := range body {
+			body[i] = theme.Paint(ansi.Strip(line), theme.Muted, theme.Bg)
+		}
+	}
 	pinned := []int{}
 	addNotice := func(line string) {
 		for _, part := range strings.Split(ansi.Wordwrap(operatorText(line), width, ""), "\n") {
@@ -313,6 +317,8 @@ func (m operatorModel) operatorLogViewerView() string {
 	}
 	if m.logs.Stale {
 		body = append(body, "Stale retained logs · waiting for a current read")
+	} else if retained {
+		body = append(body, "Retained admitted logs · last observed read")
 	}
 	if m.errorText != "" {
 		body = append(body, "Read failed · "+operatorText(m.errorText))
@@ -369,7 +375,7 @@ func (m operatorModel) operatorLogViewerView() string {
 		}
 		body = append(body, message)
 	} else {
-		body = append(body, (ui.LogView{Rows: projected, Selected: m.row - start, Width: width, Height: height, Query: operatorText(m.logViewer.Query), FocusMatch: m.row >= 0 && m.row < len(rows) && rows[m.row].RowID == m.logViewer.MatchRowID, MatchByte: m.logViewer.MatchByte, Wrap: m.logViewer.Wrap, Timestamps: !m.logViewer.HideTime, Theme: operatorUITheme()}).Render()...)
+		body = append(body, (ui.LogView{Rows: projected, Selected: m.row - start, Width: width, Height: height, Query: operatorText(m.logViewer.Query), FocusMatch: m.row >= 0 && m.row < len(rows) && rows[m.row].RowID == m.logViewer.MatchRowID, MatchByte: m.logViewer.MatchByte, Wrap: m.logViewer.Wrap, Timestamps: !m.logViewer.HideTime, Retained: retained, Theme: operatorUITheme()}).Render()...)
 	}
 	budget := max(1, m.height-2-len(screen.Tabs)-len(context)-len(global)-2)
 	screen.Body = operatorViewport(body, budget, len(body)-1, pinned)

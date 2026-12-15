@@ -20,7 +20,7 @@ type LogView struct {
 	Rows                                               []LogLine
 	Selected, Offset, Width, Height                    int
 	Query                                              string
-	Wrap, Timestamps                                   bool
+	Wrap, Timestamps, Retained                         bool
 	Theme                                              Theme
 }
 
@@ -197,6 +197,9 @@ func (v LogView) Render() []string {
 			fg = v.Theme.Danger
 		} else if strings.Contains(upper, "WARN") {
 			fg = v.Theme.Warn
+		}
+		if v.Retained {
+			fg = v.Theme.Muted
 		}
 		bg := v.Theme.Panel
 		if i == v.Selected {

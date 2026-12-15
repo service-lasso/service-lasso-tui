@@ -174,6 +174,12 @@ type operatorModel struct {
 	detailTab                                 int
 	keysNotice                                bool
 	keysNoticePath                            string
+	settingsOpen                              bool
+	settingsRow                               int
+	settingsError                             string
+	preferences                               operatorPreferences
+	helpQuery                                 string
+	helpSearching                             bool
 	helpOpen                                  bool
 	helpOffset                                int
 	palette                                   *operatorPalette

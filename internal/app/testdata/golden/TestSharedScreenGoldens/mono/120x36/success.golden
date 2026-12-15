@@ -25,7 +25,6 @@
                                                                                                                         
                                                                                                                         
                                                                                                                         
-                                                                                                                        
    running 0 · stopped 2 · unknown 0  15M CHECKS · █ pass ▂ fail · …                                                    
                                                                                                                         
   ▌ NEEDS ATTENTION · 0 services                                                                         unverified 2   
@@ -33,7 +32,8 @@
    Incident history unavailable · summary observations only                                                             
                                                                                                                         
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · S Start · X Stop · R Restart · L Reload · D Remove           
-  * Favorite · F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause · / Filter list   
+  * Favorite · , Settings · F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause      
+  / Filter list                                                                                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === detail ===
@@ -109,7 +109,7 @@ No graph nodes reported
                                                                                                                         
                                                                                                                         
                                                                                                                         
-←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                           
+←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                              
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === variables ===
@@ -526,8 +526,8 @@ F5/Ctrl+R refresh · / Filter list
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · m Mark read · H Hide/show · F5/Ctrl+R refresh · f filter     
-  / Filter list                                                                                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · m Mark read · H Hide/show · , Settings · F5/Ctrl+R refresh   
+  f filter · / Filter list                                                                                              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === queue ===
@@ -564,8 +564,8 @@ F5/Ctrl+R refresh · / Filter list
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · P Run plan · K Acknowledge · Y Defer · F5/Ctrl+R refresh     
-  f filter · / Filter list                                                                                              
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · P Run plan · K Acknowledge · Y Defer · , Settings            
+  F5/Ctrl+R refresh · f filter · / Filter list                                                                          
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === audit ===
@@ -603,7 +603,7 @@ F5/Ctrl+R refresh · / Filter list
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · f filter · / Filter list                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh · f filter · / Filter list    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === logs ===
@@ -717,7 +717,7 @@ Runtime · Core-owned availability · available
 │                                                                  │ │                                                 │
 ╰──────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────╯
 ←/→ / 1–6 views · ↑/↓ rows · Enter open · A Start all · Z Stop all · W Restart all · O Reload runtime · U Autostart     
-F5/Ctrl+R refresh                                                                                                       
+, Settings · F5/Ctrl+R refresh                                                                                          
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === recovery ===
@@ -793,7 +793,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · / Filter list                            
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh · / Filter list               
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === mcp ===
@@ -831,7 +831,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === network ===
@@ -869,7 +869,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === installed ===
@@ -907,7 +907,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === routes ===
@@ -945,7 +945,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · / Filter list                            
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh · / Filter list               
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === telemetry ===
@@ -983,7 +983,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === secrets_broker ===
@@ -1021,7 +1021,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === catalog ===
@@ -1059,7 +1059,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · / Filter list                                           
+  ←/→ / 1–6 views · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh · / Filter list                              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === register ===
@@ -1097,7 +1097,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh                                            
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh                               
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === instances ===
@@ -1135,5 +1135,5 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · Alt+C profile · / Filter list                           
+  ←/→ / 1–6 views · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh · Alt+C profile · / Filter list              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           

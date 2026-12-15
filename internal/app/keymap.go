@@ -135,8 +135,11 @@ func (m operatorModel) keyScope() Scope {
 	if m.discardQuitReview {
 		return L3("discard-quit", false)
 	}
+	if m.settingsOpen && !m.helpOpen {
+		return L3("settings", false)
+	}
 	if m.helpOpen {
-		return L3("help", false)
+		return L3("help", m.helpSearching)
 	}
 	if m.palette != nil {
 		return L3("palette", true)
@@ -276,7 +279,16 @@ func (m operatorModel) bindings() Bindings {
 	case m.discardQuitReview:
 		owner("y Discard and quit", "y")
 		owner("N/Esc Keep draft", "N", "n", "esc")
+	case m.settingsOpen && !m.helpOpen:
+		for _, k := range []string{"esc", "up", "down", "left", "right", "enter", " "} {
+			current := k
+			add(map[string]string{"esc": "Esc back", "up": "↑/↓ select", "left": "←/→ change", "enter": "Enter change"}[k], "Navigation", Nav, k == "esc" || k == "up" || k == "left" || k == "enter", alwaysEnabled, func(m *operatorModel) tea.Cmd { return m.settingsKey(current) }, k)
+		}
 	case m.helpOpen:
+		add("/ Search Help", "Tools", Tool, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.helpSearching = true; m.helpOffset = 0; return nil }, "/")
+		if m.navigationLevel() == 1 && m.palette == nil {
+			add(", Settings", "Tools", Tool, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.helpOpen = false; return m.beginSettings() }, ",")
+		}
 		add("↑/↓ PgUp/PgDn scroll help", "Navigation", Nav, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { return nil }, "up", "down", "pgup", "pgdown", "home", "end")
 		add("Esc / ? Close help", "Navigation", Nav, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.helpOpen = false; return nil }, "esc", "?")
 	case m.listFilterCurrent() && m.listFilter.Focused:
@@ -292,6 +304,9 @@ func (m operatorModel) bindings() Bindings {
 		owner("Backspace", "backspace", "ctrl+h")
 		owner("Ctrl+V quote", "ctrl+v")
 	default:
+		if m.navigationLevel() == 1 {
+			add(", Settings", "Tools", Tool, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { return m.beginSettings() }, ",")
+		}
 		for _, binding := range m.bindingDeclarations() {
 			owner(binding.Label, binding.Keys...)
 		}
@@ -364,9 +379,18 @@ func (m operatorModel) bindings() Bindings {
 	terminal := m.terminal != nil && m.terminal.inputEnabled && !m.helpOpen && m.palette == nil
 	if (!scope.TextFocused || m.palette != nil) && !terminal && !m.discardQuitReview {
 		if !m.helpOpen {
-			add("? Help", "Global", Global, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.helpOpen = true; m.helpOffset = 0; return nil }, "?")
+			add("? Help", "Global", Global, true, alwaysEnabled, func(m *operatorModel) tea.Cmd {
+				m.helpOpen = true
+				m.helpOffset = 0
+				m.helpQuery = ""
+				m.helpSearching = false
+				return nil
+			}, "?")
 		}
 		add(":/Ctrl+K Palette", "Global", Global, true, alwaysEnabled, func(m *operatorModel) tea.Cmd {
+			if m.settingsOpen {
+				m.settingsOpen = false
+			}
 			if m.helpOpen {
 				m.helpOpen = false
 				if m.palette == nil {
@@ -406,6 +430,9 @@ func (m operatorModel) bindings() Bindings {
 	return unique
 }
 func (m operatorModel) dispatchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.helpOpen && m.helpSearching && msg.Type != tea.KeyCtrlC {
+		return m.searchHelpKey(msg)
+	}
 	if m.handleListFilterKey(msg) {
 		return m, nil
 	}

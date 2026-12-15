@@ -68,11 +68,14 @@ Parent tracker: #159.
   section remap, guarded service/runtime shortcuts, Activity and favorite CAS,
   metadata-only keys notice and native source evidence.
 
-- #271 (parent #263 Phase 2d) — active: SPEC-271 CFG-1..2, EDIT-1,
+- #271 (parent #263 Phase 2d) — complete (PR #292, develop `3077fde`): SPEC-271 CFG-1..2, EDIT-1,
   FILTER-1, TREE-1 and PROOF-271. Config tree, private allowlisted editor,
   scoped fuzzy filters and dependency navigation. Shared presentation composes
   actual #270/#272 integration; real scratch Core/Web proof retained separately.
 
-- #274 (parent #263 Phase 3a) — active: SPEC-274 SIGNAL-1..2, ROW-1,
+- #276 (parent #263 Phase 3e) — active: SPEC-276 ONB-1..2, PREF-1,
+  HELP-1 and PROOF-276. Browser-owned setup, presentation settings and Help.
+
+- #274 (parent #263 Phase 3a) — complete (PR #294, develop `bfaf373`): SPEC-274 SIGNAL-1..2, ROW-1,
   COPY-1 and PROOF-274; scoped fleet tiles and header Inbox without inferred
   socket health, provider health, recovery state or endpoint URLs.

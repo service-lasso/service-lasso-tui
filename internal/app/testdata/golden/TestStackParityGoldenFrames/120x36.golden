@@ -33,7 +33,7 @@
    Incident history unavailable · summary observations only                                                             
                                                                                                                         
   ←/→ / 1–6 views · ↑/↓ rows · Enter open · S Start · X Stop · R Restart · L Reload · D Remove · * Favorite             
-  F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause · / Filter list                
+  , Settings · F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause · / Filter list   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === loading ===
@@ -71,7 +71,7 @@
    No conditions requiring attention observed.                                                                          
    Incident history: Pending                                                                                            
                                                                                                                         
-  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh · f filter · F Favorites · Space Pause                                 
+  ←/→ / 1–6 views · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · f filter · F Favorites · Space Pause                    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === empty ===
@@ -108,8 +108,8 @@
    No conditions requiring attention observed.                                                                          
    Incident history unavailable · summary observations only                                                             
                                                                                                                         
-  ←/→ / 1–6 views · ↑/↓ rows · * Favorite · F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites    
-  Space Pause · / Filter list                                                                                           
+  ←/→ / 1–6 views · ↑/↓ rows · * Favorite · , Settings · F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter     
+  F Favorites · Space Pause · / Filter list                                                                             
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === unavailable ===
@@ -147,7 +147,7 @@
    Incident history unavailable · summary observations only                                                             
                                                                                                                         
   ←/→ / 1–6 views · ↑/↓ rows · Enter open · S Start · X Stop · R Restart · L Reload · D Remove · * Favorite             
-  F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause · / Filter list                
+  , Settings · F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause · / Filter list   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === partial ===
@@ -185,5 +185,5 @@
    Incident history unavailable · summary observations only                                                             
                                                                                                                         
   ←/→ / 1–6 views · ↑/↓ rows · Enter open · S Start · X Stop · R Restart · L Reload · D Remove · * Favorite             
-  F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause · / Filter list                
+  , Settings · F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause · / Filter list   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           

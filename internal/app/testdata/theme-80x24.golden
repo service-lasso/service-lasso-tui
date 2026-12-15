@@ -11,7 +11,6 @@
  ▌> demo-api                        ■ Stopped / unknown            ?   N/R ──── 
     demo-web                        ■ Stopped / unknown            ?   N/R ──── 
                                                                                 
-                                                                                
   running 0 · stopped 2 · unknown 0              15M CHECKS · █ pass ▂ fail · … 
   demo-api                                                   STOPPED / UNKNOWN  
   ID: demo-api · ─────────────────────────────────────────────── Unavailable    
@@ -19,6 +18,7 @@
  ▌ NEEDS ATTENTION · 0 services · unverified 2                                  
   Incident history unavailable · summary observations only                      
  ←/→ / 1–6 views · ↑/↓ rows · Enter open · S Start · X Stop · R Restart         
- L Reload · D Remove · * Favorite · F5/Ctrl+R refresh · Tab/Shift+Tab pane      
- z zoom · f filter · F Favorites · Space Pause · / Filter list                  
+ L Reload · D Remove · * Favorite · , Settings · F5/Ctrl+R refresh              
+ Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause             
+ / Filter list                                                                  
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    

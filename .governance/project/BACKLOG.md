@@ -81,3 +81,7 @@ Parent tracker: #159.
   socket health, provider health, recovery state or endpoint URLs.
 
 - #296 — active: SPEC-270 DOCK-296; newest visible admitted dock logs and restored wide capacity after #274.
+
+- #277 (parent #263 Phase 3c) — active: SPEC-277 ADM-1..3, ACT-1..2,
+  PROOF-277. Admin tables/detail and honest Activity scopes. Variables composes
+  actual #273; no release or promotion authority.

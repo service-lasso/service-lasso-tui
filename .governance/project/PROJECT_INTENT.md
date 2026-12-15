@@ -63,3 +63,7 @@ visible Inbox observation under SPEC-274, explicitly withholding unreported
 listening sockets, provider health, recovery state and endpoint URLs.
 
 TUI #296 restores the recent Stack Logs dock latest-line witness and wide capacity under SPEC-270 DOCK-296.
+
+TUI #277 adds scoped read-only Admin tables and L2 metadata details, Runtime
+and global Variables placement, plus explicitly bounded Activity counters,
+plan badges and Audit integrity/source context under SPEC-277.

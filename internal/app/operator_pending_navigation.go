@@ -131,6 +131,10 @@ func (m *operatorModel) applyPendingNavigation(ticket operatorTicket) tea.Cmd {
 
 // moveNavigationRow owns presentation-only row arithmetic for live and deferred input.
 func (m *operatorModel) moveNavigationRow(key string) {
+	if m.adminDetailActive() {
+		m.moveAdminDetail(key)
+		return
+	}
 	switch key {
 	case "up", "k":
 		if m.row > 0 {

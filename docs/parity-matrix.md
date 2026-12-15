@@ -187,3 +187,21 @@ Current operator/v2 endpoint DTOs contain no admitted public URL, so `y` copy
 is withheld rather than manufacturing an address. Core follow-up:
 [service-lasso#2157](https://github.com/service-lasso/service-lasso/issues/2157).
 These are contract gaps, not completed web parity or policy-only exclusions.
+
+## Phase 3c Admin and Activity (#277)
+
+| Surface | TUI admission and evidence | Remaining Core contract |
+| --- | --- | --- |
+| Runtime | Read-only Core observation/uptime table and L2 detail from stack-runtime | Status/summary and last check/restart times: Core #2164 |
+| Network / Routes | One scoped endpoint record per table row; stable-ID L2 detail | Bind/public URL and route host/path/target URL: Core #2164; no inferred copy |
+| Installed | Scoped declared version/tag and installed/configured/running metadata | Package and filesystem paths: Core #2164 |
+| Variables | Admin placement explicitly reports global inventory unavailable; service Variables stays under its service | Global and public metadata: Core #2161 |
+| MCP / Security | Closed read-only metadata tables; L2 separates template grants from actor grants | Connection/clients/role matrix/approvals and assignments/mappings: Core #2164 |
+| Telemetry | Admitted aggregate signal records and L2 detail | No reported time series; TUI #281 owns subsequent chart scope |
+| Activity | Filter-bound Inbox counters, admitted Queue plan badge, row-level Audit integrity/source limits | Hidden totals require their own read; durable event counts and whole-chain/source coverage: Core #2164 |
+
+These are admitted terminal views, not claims that absent Web fields are implemented.
+No secret values, clipboard URL/path inference, v1 fallback or new mutation authority.
+SPEC-277 and `operator_admin_records_test.go` bind table/detail/loading/empty/error
+renderer evidence to 80×24 and 120×36. Native/hosted exact-candidate proof is
+recorded in the issue-linked delivery report.

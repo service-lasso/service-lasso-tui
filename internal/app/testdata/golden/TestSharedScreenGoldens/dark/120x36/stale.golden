@@ -1,3 +1,79 @@
+=== runtime ===
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
+  L1 · Admin > Runtime                                                                                                  
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register  [Runtime]  Variables  
+╭ Runtime ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Runtime                                                                                                             │
+│  Retained warning: Stale retained observation; refresh required                                                      │
+│  Core observation only; service runtimes remain scoped to Stack rows.                                                │
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh                                            
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== admin_variables ===
+   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
+  L1 · Admin > Variables                                                                                                
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register  Runtime  [Variables]  
+╭ Variables ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Variables                                                                                                           │
+│  Global Variables inventory not reported by Core.                                                                    │
+│  Retained warning: Stale retained observation; refresh required                                                      │
+│  Global Variables inventory: not reported by Core (Core #2161).                                                      │
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh                                            
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
 === overview ===
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
   L1 · Stack  all                                                                                                       
@@ -500,10 +576,10 @@
 │  Inbox                                                                                                               │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00.000Z                                      │
 │  Retained warning: Stale retained observation; refresh required                                                      │
+│  Inbox all: unread 1 · visible 1 · hidden 0                                                                          │
+│  retained filter; hidden total unknown                                                                               │
 │    TIME                 SOURCE             MESSAGE                                           STATE                   │
 │  > 2026-12-15T10:00:00Z runtime/demo-api   Runtime observation available                     unread/visible          │
-│                                                                                                                      │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -576,10 +652,10 @@
 │  Audit                                                                                                               │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00.000Z                                      │
 │  Retained warning: Stale retained observation; refresh required                                                      │
+│  Audit: verified rows · 1 projected rows · durable count unknown                                                     │
+│  Source: operator/v2 Audit projection · actor-visible services / all                                                 │
+│  Whole chain: not reported by Core; source window may be capped.                                                     │
 │  > 2026-12-15T10:00:00Z local-token read success [verified] Observed read                                            │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -762,22 +838,22 @@
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
   L1 · Admin > Security                                                                                                 
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
+  [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register  Runtime  Variables  
 ╭ Security ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Security                                                                                                            │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00.000Z                                      │
 │  Retained warning: Stale retained observation; refresh required                                                      │
-│    SUBJECT                              POLICY / GRANT / DESCRIPTION                                                 │
-│  > Runtime policy                       Remote authentication required: yes                                          │
-│    Runtime policy                       Trust proxy headers: no                                                      │
-│    Runtime policy                       SSO enabled: no                                                              │
-│    Runtime policy                       Local token configured: no                                                   │
-│    Runtime policy                       Local operator configured: no                                                │
-│    Runtime policy                       Force SSO: no                                                                │
-│    Runtime policy                       First run pending: no                                                        │
-│    Runtime policy                       Credentials acknowledged: yes                                                │
-│    Current actor: local-token           Effective grants: workspace:read                                             │
-│    Current actor: local-token           Effective grants: security:manage                                            │
+│  Actor IDs / assignments / mappings: not reported by Core.                                                           │
+│    SUBJECT                                                  REPORTED STATE                                           │
+│  > Runtime policy                                           read-only                                                │
+│    Current actor: local-token                               local-token                                              │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -800,12 +876,12 @@
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
   L1 · Admin > MCP                                                                                                      
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  [MCP]  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
+  [ / ] sub-tabs: Security  [MCP]  Network  Installed  Routes  Telemetry  Secrets broker  Register  Runtime  Variables  
 ╭ MCP ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  MCP                                                                                                                 │
 │  Retained warning: Stale retained observation; refresh required                                                      │
+│  Connection / clients / role matrix / approvals: not reported by Core.                                               │
 │  No rows to display.                                                                                                 │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -838,12 +914,12 @@
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
   L1 · Admin > Network                                                                                                  
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  [Network]  Installed  Routes  Telemetry  Secrets broker  Register                      
+  [ / ] sub-tabs: Security  MCP  [Network]  Installed  Routes  Telemetry  Secrets broker  Register  Runtime  Variables  
 ╭ Network ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Network                                                                                                             │
 │  Retained warning: Stale retained observation; refresh required                                                      │
+│  Bind / URL: not reported by Core.                                                                                   │
 │  No rows to display.                                                                                                 │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -876,12 +952,12 @@
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
   L1 · Admin > Installed                                                                                                
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  [Installed]  Routes  Telemetry  Secrets broker  Register                      
+  [ / ] sub-tabs: Security  MCP  Network  [Installed]  Routes  Telemetry  Secrets broker  Register  Runtime  Variables  
 ╭ Installed ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Installed                                                                                                           │
 │  Retained warning: Stale retained observation; refresh required                                                      │
+│  Package / install / config / data paths: not reported by Core.                                                      │
 │  No rows to display.                                                                                                 │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -914,14 +990,14 @@
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
   L1 · Admin > Routes                                                                                                   
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register                      
+  [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register  Runtime  Variables  
 ╭ Routes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Routes                                                                                                              │
 │  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00.000Z                                      │
 │  Retained warning: Stale retained observation; refresh required                                                      │
-│  > demo-api: HTTP () ·  port=unknown                                                                                 │
-│      Protocol: http · endpoint · local                                                                               │
-│      Route: available ·  · runtime stopped                                                                           │
+│  Host / path / target URL: not reported by Core.                                                                     │
+│    SUBJECT                                                  REPORTED STATE                                           │
+│  > demo-api/                                                 · available                                             │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -952,12 +1028,12 @@
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
   L1 · Admin > Telemetry                                                                                                
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  [Telemetry]  Secrets broker  Register                      
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  [Telemetry]  Secrets broker  Register  Runtime  Variables  
 ╭ Telemetry ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Telemetry                                                                                                           │
 │  Retained warning: Stale retained observation; refresh required                                                      │
+│  Time series: not reported by Core; aggregate signals below.                                                         │
 │  No rows to display.                                                                                                 │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -990,7 +1066,7 @@
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
   L1 · Admin > Secrets Broker                                                                                           
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  [Secrets broker]  Register                      
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  [Secrets broker]  Register  Runtime  Variables  
 ╭ Secrets Broker ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Secrets Broker                                                                                                      │
 │  Retained warning: Stale retained observation; refresh required                                                      │
@@ -1066,7 +1142,7 @@
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
   L1 · Admin > Register                                                                                                 
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  Secrets broker  [Register]                      
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  Secrets broker  [Register]  Runtime  Variables  
 ╭ Register ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Register                                                                                                            │
 │  Retained warning: Stale retained observation; refresh required                                                      │

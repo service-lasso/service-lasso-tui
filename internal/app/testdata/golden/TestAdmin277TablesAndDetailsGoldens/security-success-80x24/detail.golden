@@ -1,0 +1,24 @@
+   SL  Service Lasso scratch · ● live 15s · actor:local-token · inbox:? vis     
+  L2 · Admin > Security                                                         
+  Security item                                                                 
+╭ Security ────────────────────────────────────────────────────────────────────╮
+│  Security                                                                    │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
+│  Actor IDs / assignments / mappings: not reported by Core.                   │
+│  > Runtime policy · read-only                                                │
+│    Runtime policy                                                            │
+│      Remote authentication required: yes                                     │
+│      Trust proxy headers: no                                                 │
+│      SSO enabled: no                                                         │
+│      Local token configured: no                                              │
+│      Local operator configured: no                                           │
+│      Force SSO: no                                                           │
+│      First run pending: no                                                   │
+│      Credentials acknowledged: no                                            │
+│    Actor IDs / assignments / provider mappings: not reported by Core.        │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                       
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

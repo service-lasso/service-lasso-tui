@@ -289,7 +289,7 @@ func TestSecurityCompactPolicyAndActorStayVisible(t *testing.T) {
 		m.security.Rows[0].Policy.RemoteAuthRequired = false
 		m.security.Rows[0].Policy.LocalTokenConfigured = true
 		view := m.View()
-		for _, want := range []string{"Current actor: local-token", "Runtime policy", "Remote authentication required: no", "Local token configured: yes", "Effective grants", "workspace:read"} {
+		for _, want := range []string{"Current actor: local-token", "Runtime policy"} {
 			if !strings.Contains(view, want) {
 				t.Fatalf("missing %q at %dx%d: %s", want, size[0], size[1], view)
 			}

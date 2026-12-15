@@ -115,6 +115,13 @@ func operatorLifecycleLabel(id string) string {
 	}
 }
 func (m operatorModel) rowLines() []string {
+	if records, ok := m.adminRecords(); ok {
+		rows := make([]string, len(records))
+		for i, r := range records {
+			rows[i] = r.Subject + " · " + r.Summary
+		}
+		return rows
+	}
 	if !m.pageSelectionCurrent() {
 		return nil
 	}
@@ -272,7 +279,11 @@ func (m operatorModel) rowLines() []string {
 		}
 	case "queue":
 		for _, r := range m.queue.Rows {
-			rows = append(rows, r.ServiceID+" "+r.Kind+" "+r.Status+" "+r.Summary)
+			badge := ""
+			if r.PlanID != nil {
+				badge = " ▶ plan: " + *r.PlanID
+			}
+			rows = append(rows, r.ServiceID+" "+r.Kind+" "+r.Status+" "+r.Summary+badge)
 		}
 	case "audit":
 		for _, r := range m.audit.Rows {
@@ -646,12 +657,21 @@ func (m operatorModel) View() string {
 		}
 		lines = append(lines, hint)
 	}
+	if note := m.adminCoverageNote(); note != "" {
+		lines = append(lines, strings.Split(note, "\n")...)
+	}
+	if note := m.activitySummary(); note != "" {
+		lines = append(lines, strings.Split(note, "\n")...)
+	}
 	rows := m.displayRows()
 	if m.navigationLevel() == 3 && m.draft.Action == "config_patch" && m.draft.Preview != nil {
 		rows = nil
 	}
 	if m.navigationLevel() == 2 && m.navigationItem != "" {
 		rows = []string{m.navigationItem}
+		if detail, ok := m.adminItemDetail(); ok {
+			rows = detail[min(m.adminDetailOffset, max(0, len(detail)-1)):]
+		}
 	}
 	if len(rows) == 0 && !m.loading && m.errorText == "" && m.pageSelectionCurrent() && !m.navigationTask() && m.operation == nil {
 		lines = append(lines, "No rows to display.")

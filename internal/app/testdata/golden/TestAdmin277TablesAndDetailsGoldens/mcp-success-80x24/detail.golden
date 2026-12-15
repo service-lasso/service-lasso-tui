@@ -1,0 +1,24 @@
+   SL  Service Lasso scratch · ● live 15s · actor:? · inbox:? vis               
+  L2 · Admin > MCP                                                              
+  MCP item                                                                      
+╭ MCP ─────────────────────────────────────────────────────────────────────────╮
+│  MCP                                                                         │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
+│  Connection / clients / role matrix / approvals: not reported by Core.       │
+│  > MCP transport mode: read-only · read-only                                 │
+│    MCP transport mode: read-only                                             │
+│      Enabled: yes                                                            │
+│      Guarded tools available: no                                             │
+│      Durable operations available: no                                        │
+│    Connection URL / stdio / clients / role matrix / approvals: not repo      │
+│    rted by Core.                                                             │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                       
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

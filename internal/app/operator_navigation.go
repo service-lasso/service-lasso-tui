@@ -67,7 +67,7 @@ func (m operatorModel) navigationSections() []operatorSection {
 		if m.navigationLevel() != 1 {
 			break
 		}
-		return []operatorSection{{"s", "Security", "security"}, {"m", "MCP", "mcp"}, {"N", "Network", "network"}, {"i", "Installed", "installed"}, {"R", "Routes", "routes"}, {"t", "Telemetry", "telemetry"}, {"b", "Secrets broker", "secrets_broker"}, {"g", "Register", "register"}}
+		return []operatorSection{{"s", "Security", "security"}, {"m", "MCP", "mcp"}, {"N", "Network", "network"}, {"i", "Installed", "installed"}, {"R", "Routes", "routes"}, {"t", "Telemetry", "telemetry"}, {"b", "Secrets broker", "secrets_broker"}, {"g", "Register", "register"}, {"x", "Runtime", "runtime"}, {"v", "Variables", "admin_variables"}}
 	}
 	if m.journey == "" {
 		return []operatorSection{{"o", "Stack", "overview"}}
@@ -207,6 +207,16 @@ func (m *operatorModel) navigationEnter() {
 }
 func (m *operatorModel) navigationBack() tea.Cmd {
 	parent := m.navigationParent
+	if records, ok := m.adminRecords(); ok && parent != nil && m.navigationItemID != "" {
+		copy := *parent
+		parent = &copy
+		for i, r := range records {
+			if r.ID == m.navigationItemID {
+				parent.Row = i
+				break
+			}
+		}
+	}
 	if parent == nil {
 		parent = &operatorNavigationFrame{Journey: "overview"}
 	}
@@ -293,6 +303,12 @@ func (m *operatorModel) navigationSectionMode(s operatorSection) {
 }
 
 func (m operatorModel) navigationSelectedIdentity() string {
+	if records, ok := m.adminRecords(); ok {
+		if m.row >= 0 && m.row < len(records) {
+			return records[m.row].ID
+		}
+		return ""
+	}
 	if m.row < 0 {
 		return ""
 	}

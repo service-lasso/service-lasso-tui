@@ -1,3 +1,79 @@
+=== runtime ===
+   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
+  L1 · Admin > Runtime                                                                                                  
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register  [Runtime]  Variables  
+╭ Runtime ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Runtime                                                                                                             │
+│  Core observation only; service runtimes remain scoped to Stack rows.                                                │
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh                                            
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== admin_variables ===
+   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
+  L1 · Admin > Variables                                                                                                
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register  Runtime  [Variables]  
+╭ Variables ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Variables                                                                                                           │
+│  Global Variables inventory not reported by Core.                                                                    │
+│  Global Variables inventory: not reported by Core (Core #2161).                                                      │
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh                                            
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
 === overview ===
    SL  Service Lasso  operator/v2 scratch · ● live 5s · actor:? · inbox:? visible unread                                
   L1 · Stack                                                                                                            
@@ -499,9 +575,9 @@ No rows to display.                                                           �
 ╭ Inbox ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Inbox                                                                                                               │
 │  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
+│  Inbox all: unread 0 · visible 0 · hidden 0                                                                          │
+│  complete filter; hidden total unknown                                                                               │
 │  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -575,10 +651,10 @@ No rows to display.                                                           �
 ╭ Audit ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Audit                                                                                                               │
 │  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
+│  Audit: unverified · 0 projected rows · durable count unknown                                                        │
+│  Source: operator/v2 Audit projection · actor-visible services / all                                                 │
+│  Whole chain: not reported by Core; source window may be capped.                                                     │
 │  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -762,12 +838,12 @@ F5/Ctrl+R refresh
    SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
   L1 · Admin > Security                                                                                                 
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
+  [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register  Runtime  Variables  
 ╭ Security ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Security                                                                                                            │
 │  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
+│  Actor IDs / assignments / mappings: not reported by Core.                                                           │
 │  No rows to display.                                                                                                 │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -800,11 +876,11 @@ F5/Ctrl+R refresh
    SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
   L1 · Admin > MCP                                                                                                      
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  [MCP]  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
+  [ / ] sub-tabs: Security  [MCP]  Network  Installed  Routes  Telemetry  Secrets broker  Register  Runtime  Variables  
 ╭ MCP ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  MCP                                                                                                                 │
+│  Connection / clients / role matrix / approvals: not reported by Core.                                               │
 │  No rows to display.                                                                                                 │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -838,11 +914,11 @@ F5/Ctrl+R refresh
    SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
   L1 · Admin > Network                                                                                                  
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  [Network]  Installed  Routes  Telemetry  Secrets broker  Register                      
+  [ / ] sub-tabs: Security  MCP  [Network]  Installed  Routes  Telemetry  Secrets broker  Register  Runtime  Variables  
 ╭ Network ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Network                                                                                                             │
+│  Bind / URL: not reported by Core.                                                                                   │
 │  No rows to display.                                                                                                 │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -876,11 +952,11 @@ F5/Ctrl+R refresh
    SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
   L1 · Admin > Installed                                                                                                
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  [Installed]  Routes  Telemetry  Secrets broker  Register                      
+  [ / ] sub-tabs: Security  MCP  Network  [Installed]  Routes  Telemetry  Secrets broker  Register  Runtime  Variables  
 ╭ Installed ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Installed                                                                                                           │
+│  Package / install / config / data paths: not reported by Core.                                                      │
 │  No rows to display.                                                                                                 │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -914,12 +990,12 @@ F5/Ctrl+R refresh
    SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
   L1 · Admin > Routes                                                                                                   
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register                      
+  [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register  Runtime  Variables  
 ╭ Routes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Routes                                                                                                              │
 │  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
+│  Host / path / target URL: not reported by Core.                                                                     │
 │  No rows to display.                                                                                                 │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -952,11 +1028,11 @@ F5/Ctrl+R refresh
    SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
   L1 · Admin > Telemetry                                                                                                
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  [Telemetry]  Secrets broker  Register                      
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  [Telemetry]  Secrets broker  Register  Runtime  Variables  
 ╭ Telemetry ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Telemetry                                                                                                           │
+│  Time series: not reported by Core; aggregate signals below.                                                         │
 │  No rows to display.                                                                                                 │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -990,7 +1066,7 @@ F5/Ctrl+R refresh
    SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
   L1 · Admin > Secrets Broker                                                                                           
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  [Secrets broker]  Register                      
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  [Secrets broker]  Register  Runtime  Variables  
 ╭ Secrets Broker ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Secrets Broker                                                                                                      │
 │  No rows to display.                                                                                                 │
@@ -1066,7 +1142,7 @@ F5/Ctrl+R refresh
    SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
   L1 · Admin > Register                                                                                                 
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  Secrets broker  [Register]                      
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  Secrets broker  [Register]  Runtime  Variables  
 ╭ Register ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Register                                                                                                            │
 │  > Registration availability is not loaded. Press F5/Ctrl+R to retry.                                                │

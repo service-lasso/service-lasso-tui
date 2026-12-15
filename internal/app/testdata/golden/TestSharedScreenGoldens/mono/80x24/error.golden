@@ -1,3 +1,55 @@
+=== runtime ===
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
+  L1 · Admin > Runtime                                                          
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry          
+                  Secrets broker  Register  [Runtime]  Variables                
+╭ Runtime ─────────────────────────────────────────────────────────────────────╮
+│  Runtime                                                                     │
+│  Error: Source unavailable; retained observation needs refresh               │
+│  Core observation only; service runtimes remain scoped to Stack rows.        │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
+=== admin_variables ===
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
+  L1 · Admin > Variables                                                        
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry          
+                  Secrets broker  Register  Runtime  [Variables]                
+╭ Variables ───────────────────────────────────────────────────────────────────╮
+│  Variables                                                                   │
+│  Global Variables inventory not reported by Core.                            │
+│  Error: Source unavailable; retained observation needs refresh               │
+│  Global Variables inventory: not reported by Core (Core #2161).              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+
 === overview ===
   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis    
  L1 · Stack                                                                     
@@ -345,10 +397,10 @@
 │  Inbox                                                                       │
 │  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
 │  Error: Source unavailable; retained observation needs refresh               │
+│  Inbox all: unread 1 · visible 1 · hidden 0                                  │
+│  complete filter; hidden total unknown                                       │
 │    TIME                 SOURCE       MESSAGE                 STATE           │
 │  > 2026-12-15T10:00:00Z runtime/demo Runtime observation ava unread/visible  │
-│                                                                              │
-│                                                                              │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -397,10 +449,10 @@
 │  Audit                                                                       │
 │  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
 │  Error: Source unavailable; retained observation needs refresh               │
+│  Audit: verified rows · 1 projected rows · durable count unknown             │
+│  Source: operator/v2 Audit projection · actor-visible services / all         │
+│  Whole chain: not reported by Core; source window may be capped.             │
 │  > 2026-12-15T10:00:00Z local-token read success [verified] Observed read    │
-│                                                                              │
-│                                                                              │
-│                                                                              │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -523,22 +575,22 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   L1 · Admin > Security                                                         
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry        
-                  Secrets broker  Register                                      
+                  Secrets broker  Register  Runtime  Variables                  
 ╭ Security ────────────────────────────────────────────────────────────────────╮
 │  Security                                                                    │
 │  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
 │  Error: Source unavailable; retained observation needs refresh               │
-│    SUBJECT                    POLICY / GRANT / DESCRIPTION                   │
-│  > Runtime policy             Remote authentication required: yes            │
-│    Runtime policy             Trust proxy headers: no                        │
-│    Runtime policy             SSO enabled: no                                │
-│    Runtime policy             Local token configured: no                     │
-│    Runtime policy             Local operator configured: no                  │
-│    Runtime policy             Force SSO: no                                  │
-│    Runtime policy             First run pending: no                          │
-│    Runtime policy             Credentials acknowledged: yes                  │
-│    Current actor: local-token Effective grants: workspace:read               │
-│    Current actor: local-token Effective grants: security:manage              │
+│  Actor IDs / assignments / mappings: not reported by Core.                   │
+│    SUBJECT                              REPORTED STATE                       │
+│  > Runtime policy                       read-only                            │
+│    Current actor: local-token           local-token                          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings           
   F5/Ctrl+R refresh · / Filter list                                             
@@ -549,11 +601,11 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   L1 · Admin > MCP                                                              
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  [MCP]  Network  Installed  Routes  Telemetry        
-                  Secrets broker  Register                                      
+                  Secrets broker  Register  Runtime  Variables                  
 ╭ MCP ─────────────────────────────────────────────────────────────────────────╮
 │  MCP                                                                         │
 │  Error: Source unavailable; retained observation needs refresh               │
-│                                                                              │
+│  Connection / clients / role matrix / approvals: not reported by Core.       │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -575,11 +627,11 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   L1 · Admin > Network                                                          
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  MCP  [Network]  Installed  Routes  Telemetry        
-                  Secrets broker  Register                                      
+                  Secrets broker  Register  Runtime  Variables                  
 ╭ Network ─────────────────────────────────────────────────────────────────────╮
 │  Network                                                                     │
 │  Error: Source unavailable; retained observation needs refresh               │
-│                                                                              │
+│  Bind / URL: not reported by Core.                                           │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -601,11 +653,11 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   L1 · Admin > Installed                                                        
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  MCP  Network  [Installed]  Routes  Telemetry        
-                  Secrets broker  Register                                      
+                  Secrets broker  Register  Runtime  Variables                  
 ╭ Installed ───────────────────────────────────────────────────────────────────╮
 │  Installed                                                                   │
 │  Error: Source unavailable; retained observation needs refresh               │
-│                                                                              │
+│  Package / install / config / data paths: not reported by Core.              │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -627,14 +679,14 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   L1 · Admin > Routes                                                           
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry        
-                  Secrets broker  Register                                      
+                  Secrets broker  Register  Runtime  Variables                  
 ╭ Routes ──────────────────────────────────────────────────────────────────────╮
 │  Routes                                                                      │
 │  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
 │  Error: Source unavailable; retained observation needs refresh               │
-│  > demo-api: HTTP () ·  port=unknown                                         │
-│      Protocol: http · endpoint · local                                       │
-│      Route: available ·  · runtime stopped                                   │
+│  Host / path / target URL: not reported by Core.                             │
+│    SUBJECT                              REPORTED STATE                       │
+│  > demo-api/                             · available                         │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -653,11 +705,11 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   L1 · Admin > Telemetry                                                        
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  [Telemetry]        
-                  Secrets broker  Register                                      
+                  Secrets broker  Register  Runtime  Variables                  
 ╭ Telemetry ───────────────────────────────────────────────────────────────────╮
 │  Telemetry                                                                   │
 │  Error: Source unavailable; retained observation needs refresh               │
-│                                                                              │
+│  Time series: not reported by Core; aggregate signals below.                 │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -679,7 +731,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   L1 · Admin > Secrets Broker                                                   
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry          
-                  [Secrets broker]  Register                                    
+                  [Secrets broker]  Register  Runtime  Variables                
 ╭ Secrets Broker ──────────────────────────────────────────────────────────────╮
 │  Secrets Broker                                                              │
 │  Error: Source unavailable; retained observation needs refresh               │
@@ -731,7 +783,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   L1 · Admin > Register                                                         
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry          
-                  Secrets broker  [Register]                                    
+                  Secrets broker  [Register]  Runtime  Variables                
 ╭ Register ────────────────────────────────────────────────────────────────────╮
 │  Register                                                                    │
 │  Error: Source unavailable; retained observation needs refresh               │

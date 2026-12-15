@@ -1,0 +1,24 @@
+   SL  Service Lasso scratch · ● live 15s · actor:local-token · inbox:? vis     
+  L1 · Admin > Security                                                         
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
+  [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry        
+                  Secrets broker  Register  Runtime  Variables                  
+╭ Security ────────────────────────────────────────────────────────────────────╮
+│  Security                                                                    │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
+│  Actor IDs / assignments / mappings: not reported by Core.                   │
+│    SUBJECT                              REPORTED STATE                       │
+│  > Runtime policy                       read-only                            │
+│    Current actor: local-token           local-token                          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings           
+  F5/Ctrl+R refresh · / Filter list                                             
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

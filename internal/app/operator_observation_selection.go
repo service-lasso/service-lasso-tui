@@ -16,6 +16,9 @@ func observationKeys[T any](rows []T, key func(T) string) []string {
 	return keys
 }
 func (m operatorModel) observationRowIdentities() []string {
+	if records, ok := m.adminRecords(); ok {
+		return observationKeys(records, func(r operatorAdminRecord) string { return r.ID })
+	}
 	switch m.journey {
 	case "overview":
 		return observationKeys(m.overviewServices(), func(r api.OperatorService) string { return r.ServiceID })

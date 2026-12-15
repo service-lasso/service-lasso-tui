@@ -1,0 +1,36 @@
+   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
+  L2 · Admin > Runtime                                                                                                  
+  Runtime item                                                                                                          
+╭ Runtime ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Runtime                                                                                                             │
+│  Source: operator/v2 stack-runtime · observed 2026-12-15T10:00:00.000Z                                               │
+│  Core observation only; service runtimes remain scoped to Stack rows.                                                │
+│  > Core · uptime 2m 00s                                                                                              │
+│    Source: operator/v2 stack-runtime (Core only)                                                                     │
+│    Observed: 2026-12-15T10:00:00.000Z                                                                                │
+│    Uptime: 2m 00s                                                                                                    │
+│    Status / summary / last check / last restart: not reported by Core.                                               │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                                               
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           

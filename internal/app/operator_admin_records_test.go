@@ -1,0 +1,116 @@
+package app
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/charmbracelet/x/exp/teatest"
+	"github.com/service-lasso/service-lasso-tui/internal/api"
+)
+
+func admin277Fixture(journey, state string, w, h int) operatorModel {
+	m := sharedScreenFixture(journey, state, w, h)
+	m.security.Rows = []api.OperatorSecurityRow{{RowID: "runtime-policy", Policy: &api.OperatorSecurityPolicy{RemoteAuthRequired: true}}, {RowID: "current-actor", Actor: &api.OperatorSecurityActor{ActorKind: "local-token", Permissions: []string{"workspace:read"}}}}
+	m.network = operatorPageState[api.OperatorNetworkRow]{Snapshot: "snapshot", Expiry: "2100-01-01T00:00:00.000Z", Complete: true, Rows: []api.OperatorNetworkRow{{RowID: "endpoint", ServiceID: "demo-api", EndpointID: "http", Label: "HTTP", Exposure: "local", Allocated: true}}}
+	m.routes.Rows = []api.OperatorRoutesRow{{RowID: "route", ServiceID: "demo-api", EndpointID: "http", Provider: "traefik", State: "intent", IntentOnly: true}}
+	m.installed = operatorPageState[api.OperatorInstalledRow]{Snapshot: "snapshot", Expiry: "2100-01-01T00:00:00.000Z", Complete: true, Rows: []api.OperatorInstalledRow{{RowID: "package", ServiceID: "demo-api", Name: "Demo API", Installed: true, DeclaredVersion: ptrScreen("1.2.3")}}}
+	m.mcp = operatorPageState[api.OperatorMcpRow]{Snapshot: "snapshot", Expiry: "2100-01-01T00:00:00.000Z", Complete: true, Rows: []api.OperatorMcpRow{{RowID: "mcp", Status: &api.OperatorMcpStatus{Mode: "read-only", Enabled: true}}}}
+	m.telemetry = operatorPageState[api.OperatorTelemetryRow]{Snapshot: "snapshot", Expiry: "2100-01-01T00:00:00.000Z", Complete: true, Rows: []api.OperatorTelemetryRow{{RowID: "summary", Summary: &api.OperatorTelemetrySummary{RetainedCount: 10, Capacity: 256}}}}
+	uptime := int64(120000)
+	m.adminRuntime = &api.OperatorStackRuntimeFrame{ObservedAt: "2026-12-15T10:00:00.000Z", CoreUptimeMS: &uptime}
+	if state == "empty" || state == "loading" || state == "error" {
+		m.security.Rows = nil
+		m.network.Rows = nil
+		m.routes.Rows = nil
+		m.installed.Rows = nil
+		m.mcp.Rows = nil
+		m.telemetry.Rows = nil
+		m.adminRuntime = nil
+	}
+	return m
+}
+func TestAdmin277TablesAndDetailsGoldens(t *testing.T) {
+	withForcedColor(t, false)
+	for _, size := range [][2]int{{80, 24}, {120, 36}} {
+		for _, journey := range []string{"runtime", "network", "routes", "admin_variables", "mcp", "security", "telemetry", "installed"} {
+			for _, state := range []string{"loading", "empty", "error", "success"} {
+				t.Run(fmt.Sprintf("%s-%s-%dx%d", journey, state, size[0], size[1]), func(t *testing.T) {
+					m := admin277Fixture(journey, state, size[0], size[1])
+					view := m.View()
+					assertScreenBounds(t, view, size[0], size[1])
+					teatest.RequireEqualOutput(shellGoldenTB{t}, []byte(view))
+					if state == "success" && journey != "admin_variables" {
+						records, _ := m.adminRecords()
+						if len(records) != len(m.rowLines()) {
+							t.Fatal("DTO identity expanded into display rows")
+						}
+						m.openNavigationItem()
+						if m.navigationLevel() != 2 || m.navigationItemID != records[0].ID {
+							t.Fatal("stable L2 descent missing")
+						}
+						detail := m.View()
+						assertScreenBounds(t, detail, size[0], size[1])
+						t.Run("detail", func(t *testing.T) { teatest.RequireEqualOutput(shellGoldenTB{t}, []byte(detail)) })
+						if !strings.Contains(detail, records[0].Subject) {
+							t.Fatal("selected record detail absent")
+						}
+					}
+				})
+			}
+		}
+	}
+}
+func TestAdmin277StableDetailAndScope(t *testing.T) {
+	m := admin277Fixture("security", "success", 80, 24)
+	m.row = 1
+	m.openNavigationItem()
+	m.security.Rows[0], m.security.Rows[1] = m.security.Rows[1], m.security.Rows[0]
+	detail, _ := m.adminItemDetail()
+	if !strings.Contains(strings.Join(detail, " "), "Effective grants") {
+		t.Fatal("L2 followed index instead of RowID")
+	}
+	m.binding.ActorBinding = "different"
+	if detail, _ := m.adminItemDetail(); strings.Contains(strings.Join(detail, " "), "Effective grants") {
+		t.Fatal("foreign actor retained detail")
+	}
+	m = admin277Fixture("admin_variables", "success", 80, 24)
+	m.variables.Rows = []api.OperatorVariable{{Name: "PRIVATE_SENTINEL", Scope: "global", Resolution: "masked"}}
+	if len(m.rowLines()) != 0 || strings.Contains(m.View(), "PRIVATE_SENTINEL") {
+		t.Fatal("service inventory became global")
+	}
+}
+func TestActivity277ScopesAndIntegrity(t *testing.T) {
+	m := sharedScreenFixture("inbox", "success", 120, 36)
+	m.inbox.Rows = append(m.inbox.Rows, api.OperatorInboxRow{Status: "read", Visibility: "visible"})
+	summary := m.activitySummary()
+	if !strings.Contains(summary, "unread 1 · visible 2 · hidden 0") || !strings.Contains(summary, "hidden total unknown") {
+		t.Fatal(summary)
+	}
+	m.inbox.Complete = false
+	if !strings.Contains(m.activitySummary(), "partial filter") {
+		t.Fatal("partial counted as complete")
+	}
+	m.inbox.Complete = true
+	m.inbox.Stale = true
+	if !strings.Contains(m.activitySummary(), "retained filter") {
+		t.Fatal("stale counted as current")
+	}
+	m = sharedScreenFixture("audit", "success", 120, 36)
+	m.audit.Rows = append(m.audit.Rows, api.OperatorAuditRow{RowID: "fanout-target", Integrity: "failed"})
+	summary = m.activitySummary()
+	if !strings.Contains(summary, "mixed") || !strings.Contains(summary, "2 projected rows") || !strings.Contains(summary, "durable count unknown") || !strings.Contains(summary, "Whole chain: not reported") {
+		t.Fatal(summary)
+	}
+	m.journey = "queue"
+	m.acceptPageSelection(m.ticket())
+	plan := "update_check"
+	m.queue.Rows[0].PlanID = &plan
+	if !strings.Contains(strings.Join(m.rowLines(), " "), "▶ plan: update_check") {
+		t.Fatal("admitted plan missing")
+	}
+	m.queue.Rows[0].PlanID = nil
+	if strings.Contains(strings.Join(m.rowLines(), " "), "plan:") {
+		t.Fatal("invented plan")
+	}
+}

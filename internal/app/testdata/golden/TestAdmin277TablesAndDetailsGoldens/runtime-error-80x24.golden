@@ -1,0 +1,24 @@
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
+  L1 · Admin > Runtime                                                          
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry          
+                  Secrets broker  Register  [Runtime]  Variables                
+╭ Runtime ─────────────────────────────────────────────────────────────────────╮
+│  Runtime                                                                     │
+│  Error: Source unavailable; retained observation needs refresh               │
+│  Core observation only; service runtimes remain scoped to Stack rows.        │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   

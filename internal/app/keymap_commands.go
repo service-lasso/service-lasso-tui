@@ -308,6 +308,7 @@ func (m *operatorModel) openNavigationItem() tea.Cmd {
 		m.navigationEnter()
 		m.navigationItemID = identity
 		m.navigationItem = rows[m.row]
+		m.adminDetailOffset = 0
 		return nil
 	}
 	if m.navigationTasksRetired && !m.navigationRetainedTaskPending() {

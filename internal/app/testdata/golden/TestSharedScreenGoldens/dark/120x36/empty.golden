@@ -33,7 +33,7 @@
    No conditions requiring attention observed.                                                                          
    Incident history unavailable · summary observations only                                                             
                                                                                                                         
-  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh · * Favorite · f filter · F Favorites · Space Pause                    
+  ←/→ / 1–6 views · ↑/↓ rows · * Favorite · F5/Ctrl+R refresh · f filter · F Favorites · Space Pause                    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === detail ===
@@ -70,7 +70,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   t Terminal                                                                                                            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
@@ -146,7 +146,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   f filter                                                                                                              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
@@ -185,7 +185,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === lifecycle ===
@@ -223,7 +223,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === metadata ===
@@ -261,7 +261,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === config ===
@@ -299,7 +299,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === setup ===
@@ -337,7 +337,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === declared_actions ===
@@ -374,7 +374,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   Alt+PgUp/PgDn inspect                                                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
@@ -413,7 +413,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === health_history ===
@@ -450,7 +450,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   f filter                                                                                                              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
@@ -488,7 +488,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   f filter                                                                                                              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
@@ -527,7 +527,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · m Mark read · H Hide/show · f filter                  
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · m Mark read · H Hide/show · F5/Ctrl+R refresh · f filter                  
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === queue ===
@@ -565,7 +565,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · P Run plan · K Acknowledge · Y Defer · f filter       
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · P Run plan · K Acknowledge · Y Defer · F5/Ctrl+R refresh · f filter       
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === audit ===
@@ -640,7 +640,7 @@
    Select a log row to inspect its timestamp and text.                                                                  
                                                                                                                         
                                                                                                                         
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   f Stream · / Search · w Follow                                                                                        
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
@@ -679,7 +679,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === fleet ===
@@ -716,8 +716,8 @@ Runtime · No read loaded for this selection
 │                                                                  │ │                                                 │
 │                                                                  │ │                                                 │
 ╰──────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────╯
-←/→ / 1–6 views · ↑/↓ rows · A Start all · Z Stop all · F5/Ctrl+R refresh · W Restart all · O Reload runtime            
-U Autostart                                                                                                             
+←/→ / 1–6 views · ↑/↓ rows · A Start all · Z Stop all · W Restart all · O Reload runtime · U Autostart                  
+F5/Ctrl+R refresh                                                                                                       
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === recovery ===
@@ -755,7 +755,7 @@ U Autostart
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove   
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === security ===

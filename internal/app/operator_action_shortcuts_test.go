@@ -156,10 +156,13 @@ func TestAction269DeclaresExactScopeAndLiteralTaskKeys(t *testing.T) {
 			m.acceptPageSelection(m.ticket())
 		}
 		for _, key := range []string{"S", "X", "R", "L", "D"} {
-			_, ok := m.bindings().Match(m.keyScope(), registryKey(key))
+			binding, ok := m.bindings().Match(m.keyScope(), registryKey(key))
 			want := source == "overview" || source == "logs" || source == "config"
 			if ok != want {
 				t.Fatalf("%s bound in %s =%v", key, source, ok)
+			}
+			if ok && binding.Kind != Action {
+				t.Fatalf("%s mislabeled as a non-action", key)
 			}
 		}
 	}

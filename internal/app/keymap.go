@@ -227,7 +227,7 @@ func (m operatorModel) bindings() Bindings {
 			switch k {
 			case "esc", "left", "right", "up", "down", "j", "k", "home", "end", "pgup", "pgdown", "1", "2", "3", "4", "5", "6", "[", "]":
 				group, kind = "Navigation", Nav
-			case "enter", "e", "A", "Z", "L", "C", "c", "x":
+			case "enter", "e", "S", "X", "R", "L", "D", "C", "A", "Z", "W", "O", "U", "m", "H", "P", "K", "Y", "*", "c", "x":
 				group, kind = "Actions", Action
 			}
 		}

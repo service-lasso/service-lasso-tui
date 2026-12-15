@@ -17,6 +17,9 @@ const operatorLogsRestartNotice = "Log output changed; restarted from the newest
 type operatorFollowTick struct{ Epoch, Sequence uint64 }
 
 func (m *operatorModel) stopLogFollow() {
+	if m.journey != "logs" {
+		m.logViewer.FollowSet = false
+	}
 	m.logsNotice = ""
 	if !m.followLogs {
 		return

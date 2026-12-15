@@ -294,3 +294,24 @@ func TestLogViewerCountUsesSameAdmissionAsRows(t *testing.T) {
 		}
 	}
 }
+
+func TestLogViewerReentryRestoresDefaultFollow(t *testing.T) {
+	m := logsFollowTestModel()
+	m.initializeLogFollow()
+	m.stopLogFollow()
+	if !m.logViewer.FollowSet || m.followLogs {
+		t.Fatal("same-view pause lost explicit choice")
+	}
+	m.initializeLogFollow()
+	if m.followLogs {
+		t.Fatal("read refresh resumed paused tail")
+	}
+	m.journey = "detail"
+	m.stopLogFollow()
+	m.journey = "logs"
+	m.acceptPageSelection(m.ticket())
+	m.initializeLogFollow()
+	if !m.followLogs {
+		t.Fatal("returning to Logs lost default follow")
+	}
+}

@@ -171,11 +171,11 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 		if shortcutReadReady && m.journey == "overview" && m.focus == 1 {
 			add("* Favorite", "*")
 		}
-		if shortcutReadReady && m.journey == "inbox" {
+		if shortcutReadReady && m.service == "" && m.journey == "inbox" {
 			add("m Mark read", "m")
 			add("H Hide/show", "H")
 		}
-		if shortcutReadReady && m.journey == "queue" {
+		if shortcutReadReady && m.service == "" && m.journey == "queue" {
 			add("P Run plan", "P")
 			add("K Acknowledge", "K")
 			add("Y Defer", "Y")
@@ -262,6 +262,9 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 func (m operatorModel) localEnterAvailable() bool {
 	if m.loading || !m.pageSelectionCurrent() || m.formReadFailed() {
 		return false
+	}
+	if m.cancelShortcutID != "" {
+		return m.canReviewCancellation()
 	}
 	if m.serviceShortcutAction != "" || m.activityShortcutAction != "" {
 		return !m.mutationBlocked()

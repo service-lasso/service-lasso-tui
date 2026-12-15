@@ -9,13 +9,14 @@ import (
 )
 
 type operatorActionAvailability struct {
-	Ticket              operatorTicket
+	Ticket              operatorTicket `json:"-"`
 	Service, Generation string
 	Sequence            uint64
 	At                  time.Time
-	Lifecycle           api.OperatorLifecycleAvailability
-	Removal             *api.OperatorRemovalForm
-	Err                 error
+	Lifecycle           api.OperatorLifecycleAvailability `json:"-"`
+	Removal             *api.OperatorRemovalForm          `json:"-"`
+	RemovalError        error                             `json:"-"`
+	Err                 error                             `json:"-"`
 }
 
 func (m operatorModel) focusedActionService() (string, string) {
@@ -23,12 +24,20 @@ func (m operatorModel) focusedActionService() (string, string) {
 		selected := m.overviewServices()[m.row]
 		return selected.ServiceID, selected.Generation
 	}
-	if m.navigationLevel() == 2 && m.service != "" && m.pageSelectionCurrent() && m.detail != nil {
-		return m.service, m.detail.Summary.Generation
+	if m.navigationLevel() == 2 && m.service != "" && m.pageSelectionCurrent() {
+		if m.detail != nil {
+			return m.service, m.detail.Summary.Generation
+		}
+		if cached := m.actionAvailability; cached != nil && cached.Service == m.service && cached.Ticket.Connection == m.epoch && cached.Ticket.Binding == m.binding {
+			return m.service, cached.Generation
+		}
 	}
 	return "", ""
 }
 func (m *operatorModel) prefetchServiceActions() tea.Cmd {
+	if m.observationOverlay() || m.loading || m.navigationTaskOpen {
+		return nil
+	}
 	service, generation := m.focusedActionService()
 	admitted := false
 	for _, action := range []string{"service_start", "service_stop", "service_restart", "service_reload", "service_remove_retain_data"} {
@@ -72,9 +81,18 @@ func (m *operatorModel) prefetchServiceActions() tea.Cmd {
 		if result.Err != nil {
 			return result
 		}
+		if result.Lifecycle.ServiceID != service || result.Lifecycle.Generation != nil && *result.Lifecycle.Generation != generation || result.Lifecycle.Availability.Available && result.Lifecycle.Generation == nil {
+			result.Err = &api.OperatorPublicError{Code: "binding_stale"}
+			return result
+		}
 		removal, err := client.OperatorRemovalForm(ctx, service)
+		result.RemovalError = err
 		if err == nil {
-			result.Removal = &removal
+			if removal.ServiceID != service {
+				result.RemovalError = &api.OperatorPublicError{Code: "binding_stale"}
+			} else {
+				result.Removal = &removal
+			}
 		}
 		result.Err = operatorSameContext(ctx, client, ticket.Binding)
 		return result

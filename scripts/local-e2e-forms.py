@@ -310,15 +310,18 @@ def main():
         stage = 'lifecycle ' + action
         key(b'x')
         journey('lifecycle', 'lifecycle-availability', 'Start')
-        index = capability_index(action)
-        key(b'\x1b[H')
-        for _ in range(index):
-            key(b'\x1b[B')
+        capability_index(action)
         executions_before = execute_count()
         offset = len(decoded)
-        key(b'\r')
-        wait(lambda: 'Draft: ' + action in ANSI.sub('', decoded[offset:]))
-        key(b'\r')
+        action_key = {'service_start': b'S', 'service_stop': b'X', 'service_restart': b'R', 'service_reload': b'L'}[action]
+        key(action_key)
+        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+        key(b'\x1b')
+        pump(.2)
+        if execute_count() != executions_before:
+            raise RuntimeError(action + ' executed a declined preview')
+        offset = len(decoded)
+        key(action_key)
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
         phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', ANSI.sub('', decoded[offset:]).replace('\r', ''))[-1].strip()
         key(b'\x15')
@@ -375,10 +378,10 @@ def main():
         offset = len(decoded)
         # Navigate by stable journey identity, independent of the retired global
         # view list and its ordering. The palette retains journey-name aliases.
-        section_keys = {'variables': b'v', 'endpoints': b'p', 'lifecycle': b'a',
+        section_keys = {'variables': b'v', 'endpoints': b'e', 'lifecycle': b'a',
                         'metadata': b'm', 'config': b'c', 'setup': b's',
-                        'declared_actions': b'D', 'updates': b'u',
-                        'health_history': b'H', 'history': b'I', 'removal': b'd'}
+                        'updates': b'u',
+                        'health_history': b'h', 'history': b'i'}
         if name in section_keys:
             # Cross-domain return is explicit; the actual section is selected
             # through the new level-scoped L2 key after its read has settled.
@@ -542,7 +545,7 @@ def main():
             redraw_with('L2 · Stack > ' + selected_service + ' > Metadata', 'favorite=true')
         stage = 'favorite fresh GET'
         before_refresh = reads('meta', required=True)
-        key(b'r')
+        key(b'\x1b[15~')
         wait(lambda: reads('meta', required=True) > before_refresh)
         stage = 'favorite refreshed row'
         redraw_with('favorite=true')
@@ -861,7 +864,7 @@ def main():
         stage = 'shipped inbox read'
         journey('inbox', '/inbox', 'Owned shipped-path inbox fixture')
         before = reads('/inbox', required=True)
-        key(b'r')
+        key(b'\x1b[15~')
         wait(lambda: reads('/inbox', required=True) > before)
         redraw_with('Owned shipped-path inbox fixture')
         inbox_query = '/api/operator/v2/inbox?serviceId=' + selected_service + '&filter=all'
@@ -890,9 +893,7 @@ def main():
         redraw_with('L2 · Activity', 'Owned shipped-path inbox fixture')
         redraw_with('Owned shipped-path inbox fixture')
         offset = len(decoded)
-        key(b'\r')
-        wait(lambda: 'Draft: inbox_mark_read' in ANSI.sub('', decoded[offset:]))
-        key(b'\x1bv')
+        key(b'H')
         wait(lambda: 'Draft: inbox_set_visibility' in ANSI.sub('', decoded[offset:]))
         review_direct('inbox_set_visibility', inbox_resource, 'PATCH')
         hidden = get_document('/api/operator/v2/inbox?serviceId=' + selected_service + '&filter=hidden')['data']['rows']
@@ -904,7 +905,7 @@ def main():
         stage = 'shipped queue read'
         journey('queue', '/queue', 'Owned shipped-path queue fixture')
         before = reads('/queue', required=True)
-        key(b'r')
+        key(b'\x1b[15~')
         wait(lambda: reads('/queue', required=True) > before)
         redraw_with('Owned shipped-path queue fixture')
         queue_query = '/api/operator/v2/queue?serviceId=' + selected_service + '&status=all'
@@ -921,10 +922,7 @@ def main():
         offset = len(decoded)
         key(b'\r')
         redraw_with('L2 · Activity > Queue', 'Owned shipped-path queue fixture')
-        key(b'\r')
-        # An open failed_check row carries a Core plan, so Enter drafts the plan first.
-        wait(lambda: 'Draft: queue_plan_execute' in ANSI.sub('', decoded[offset:]))
-        key(b'\x1bq')
+        key(b'Y')
         wait(lambda: 'Draft: queue_defer' in ANSI.sub('', decoded[offset:]))
         defer_until = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime(time.time() + 86400))
         type_defer_timestamp(defer_until, key, redraw_with)
@@ -959,7 +957,7 @@ def main():
         seed_queue_plan_row(selected_service, plan_kind)
         journey('queue', '/queue', 'Owned shipped-path queue plan fixture')
         before = reads('/queue', required=True)
-        key(b'r')
+        key(b'\x1b[15~')
         wait(lambda: reads('/queue', required=True) > before)
         redraw_with('Owned shipped-path queue plan fixture')
         plan_row = next(row for row in get_document(queue_query)['data']['rows'] if row['rowId'] == 'queue-plan-shipped-fixture')
@@ -1530,7 +1528,7 @@ def main():
         offset = len(decoded)
         key(b'\r')
         wait(lambda: reads('/services/a-fleet-dependent', required=True) > before and 'L2 · Stack > a-fleet-dependent > Overview' in frame(offset))
-        key(b'R')
+        key(b'r')
         redraw_with('Run doctor · available')
         phrase = open_preview('service_recovery_doctor')
         offset = len(decoded)
@@ -1876,7 +1874,7 @@ def main():
             stage = 'config history open'
             journey('config', 'config-form', CONFIG_COLUMNS)
             backup_reads = reads('config/backups', required=True)
-            key(b'h')
+            key(b'b')
             wait(lambda: reads('config/backups', required=True) > backup_reads, 20)
             redraw_with('Drift:', revision_id)
 
@@ -1895,7 +1893,7 @@ def main():
 
             stage = 'config history declined restore'
             executes_before = execute_count()
-            key(b'r')
+            key(b'B')
             wait(lambda: 'Restore preview: backup ' + revision_id in ANSI.sub('', decoded).replace('\r', ''), 20)
             redraw_with('Restore preview: backup ' + revision_id, 'Changes: +')
             if execute_count() != executes_before:
@@ -1909,7 +1907,7 @@ def main():
             key(b'\x1b[H')
             for _ in range(3):
                 key(b'\x1b[B')
-            key(b'r')
+            key(b'B')
             wait(lambda: 'Restore preview: backup ' + revision_id in ANSI.sub('', decoded).replace('\r', ''), 20)
             preview_frame = redraw_with('Confirmation phrase:')
             phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm service-configure [a-f0-9]{32})',

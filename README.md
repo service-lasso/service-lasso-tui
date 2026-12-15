@@ -122,26 +122,26 @@ supports them. Configured-profile cycling is local to L1 Instances (`Alt+C`).
 | View | Keys and behavior |
 |---|---|
 | Stack (`overview`) | Select a service and Enter opens its L2 Overview. `F` favorites; `f` service filter; `Space` pause/resume refresh; `F5`/`Ctrl+R` refresh. |
-| Service sections (`detail`) | `o` Overview; `B` Dependencies; `t` Terminal (Enter attaches); `a` Actions; `l` Logs; `c` Config; `s` Setup; `u` Updates; `m` Metadata; `R` Recovery; `d` Remove. Left/Right cycles only this service’s sections. |
+| Service sections (`detail`) | `o` Overview; `d` Dependencies; `t` Terminal (Enter attaches); `a` Actions; `l` Logs; `c` Config; `s` Setup; `u` Updates; `m` Metadata; `r` Recovery; `b` Backups; `e` Endpoints; `h` Health; `i` History. Left/Right cycles only this service’s sections. |
 | Graph | Read-only dependency graph groups with layout labels; `n` next page. |
 | Variables | Read-only variables; `f` cycles scope filters; `n` next page. |
 | Endpoints | Read-only service endpoints; `n` next page. |
-| Lifecycle | `Enter`/`e` opens a typed-confirmation preview for the selected capability (install, configure, start, stop, restart or reload); Escape returns from the task to Actions, then to Stack. For `@tui`/`@cli`, the final `Check new releases` row opens pinned release. |
-| Metadata | `Enter`/`e` edits the favorite (row 0) or layout (row 1), with an in-app review before the direct submission. |
-| Config | `Enter`/`e` edits the selected field or catalog. In the editor: `Tab`/`Shift+Tab` next/previous field; `Alt+Enter` stage; `Alt+F` choose field; `Alt+K` choose catalog; `Alt+D` remove entry; `Alt+U` unset; `Alt+S`/`Alt+T`/`Alt+R` cycle catalog slot/target/source; `Enter` previews; type Core's exact phrase to apply. |
-| Config history | `h` opens the Config History sub-tab with a paged, content-free backup list and closed drift summary; `Enter` reads a bounded redacted diff (`+`/`-` markers, `[truncated]` disclosure); `r` previews a restore and requires Core's exact displayed phrase (bare Enter or Esc sends nothing) before exactly one idempotent execute, then tracks the durable operation and refreshes Config and history. `n` next page; `h` returns to the form. Cores without the routes report that config history is unsupported. |
-| Setup | `Enter`/`e` edits the selected setup step; `Ctrl+F` toggles force and `Alt+M` includes manual steps; `Enter` previews; type Core's exact phrase to run. |
-| Actions (`declared_actions`) | `Enter`/`e` edits the selected action; `Alt+PgUp`/`Alt+PgDn` inspect the admitted declaration; `Alt+Home` or `Esc` returns to selection; `F5`/`Ctrl+R` refreshes; type Core's exact phrase to run. |
-| Updates | `Enter`/`e` on Check updates, Download update or Install update; each guarded mutation uses Core's preview and typed confirmation phrase. |
+| Lifecycle | `Enter` opens a typed-confirmation preview for the selected capability (install, configure, start, stop, restart or reload); Escape returns from the task to Actions, then to Stack. For `@tui`/`@cli`, the final `Check new releases` row opens pinned release. |
+| Metadata | `Enter` edits the favorite (row 0) or layout (row 1), with an in-app review before the direct submission. |
+| Config | `Enter` edits the selected field or catalog. In the editor: `Tab`/`Shift+Tab` next/previous field; `Alt+Enter` stage; `Alt+F` choose field; `Alt+K` choose catalog; `Alt+D` remove entry; `Alt+U` unset; `Alt+S`/`Alt+T`/`Alt+R` cycle catalog slot/target/source; `Enter` previews; type Core's exact phrase to apply. |
+| Config history | `b` opens the Backups section with a paged, content-free backup list and closed drift summary; `Enter` reads a bounded redacted diff (`+`/`-` markers, `[truncated]` disclosure); `B` previews a restore and requires Core's exact displayed phrase (bare Enter or Esc sends nothing) before exactly one idempotent execute, then tracks the durable operation and refreshes Config and history. `n` next page; `c` returns to Config. Cores without the routes report that config history is unsupported. |
+| Setup | `Enter` edits the selected setup step; `Ctrl+F` toggles force and `Alt+M` includes manual steps; `Enter` previews; type Core's exact phrase to run. |
+| Actions (`declared_actions`) | `Enter` edits the selected action; `Alt+PgUp`/`Alt+PgDn` inspect the admitted declaration; `Alt+Home` or `Esc` returns to selection; `F5`/`Ctrl+R` refreshes; type Core's exact phrase to run. |
+| Updates | `Enter` on Check updates, Download update or Install update; each guarded mutation uses Core's preview and typed confirmation phrase. |
 | Health | Read-only health history; `f` cycles status filters; `n` next page. |
 | History | Read-only operation history; `f` cycles kind filters; `n` next page. |
-| Inbox | `Enter`/`e` marks the selected row read after an in-app review; in the editor `Alt+V` switches to visibility change; `f` filters; `n` next page. |
-| Queue | `Enter`/`e` executes the selected open row's plan after preview and typed confirmation; in the editor `Alt+A` acknowledges and `Alt+Q` defers; `f` filters; `n` next page. |
+| Inbox | `Enter` marks the selected row read after an in-app review; `m` chooses mark read and `H` chooses visibility change on the selected Activity item; `f` filters; `n` next page. |
+| Queue | `Enter` executes the selected open row's plan after preview and typed confirmation; `P` chooses a plan, `K` acknowledges and `Y` defers on the selected Activity item; `f` filters; `n` next page. |
 | Audit | Read-only audit rows; `f` cycles status filters; `n` next page. |
 | Logs | `/` opens log search; `f` cycles stream filters; `Enter` applies the literal query; `Esc` retains the previous query; `n` continues only the admitted snapshot. |
-| Removal | `Enter`/`e` opens the retain-data removal preview; type Core's exact phrase to remove; `Esc` declines without executing. Removal requires a stopped, unprotected service without dependents. |
-| Fleet | Select a row and Enter opens its L2 item; Enter/e opens the local task; type Core's exact phrase. Targets are ordered and read back from Core. Against a Core with the extended runtime projection (`actions=extended`) Fleet also lists **Reload runtime** and **Automatic startup: on/off** (previews the opposite of the persisted value); older Cores show only Start all and Stop all. |
-| Recovery | `Enter`/`e` runs the guarded recovery doctor for the selected service after typed confirmation; `n` pages the redacted recovery history. |
+| Removal | `Enter` opens the retain-data removal preview; type Core's exact phrase to remove; `Esc` declines without executing. Removal requires a stopped, unprotected service without dependents. |
+| Fleet | Select a row and Enter opens its L2 item; Enter opens the local task; type Core's exact phrase. Targets are ordered and read back from Core. Against a Core with the extended runtime projection (`actions=extended`) Fleet also lists **Reload runtime** and **Automatic startup: on/off** (previews the opposite of the persisted value); older Cores show only Start all and Stop all. |
+| Recovery | `Enter` runs the guarded recovery doctor for the selected service after typed confirmation; `n` pages the redacted recovery history. |
 | Security | Read-only actor policy, effective grants and permission catalogue; `F5`/`Ctrl+R` refreshes; `n` next page. |
 | MCP | Read-only MCP transport, tools and resources; `F5`/`Ctrl+R` refreshes; `n` next page. |
 | Network | Read-only network projections; `F5`/`Ctrl+R` refreshes; `n` next page. |
@@ -424,8 +424,10 @@ Left/Right and 1–6 switch Stack, Fleet, Activity, Catalog, Admin, Instances;
 Up/Down selects rows and Enter opens the item. At L2, Left/Right and the
 visible section letters stay within that item; digits do not navigate.
 Enter opens the focused task. Uppercase L in any service section opens guarded
-Reload with Core's exact typed phrase; d opens Remove. On L1 Fleet, A/Z selects
-Start all/Stop all at L2, then Enter opens guarded preview and typed confirmation.
+Reload with Core's exact typed phrase. S/X/R/D select Start/Stop/Restart/Remove.
+From a Stack row these shortcuts select the named service action at L2, then
+Enter opens its guarded L3 preview. On Fleet, A/Z/W/O/U select Start all, Stop all,
+Restart all, Reload runtime and Autostart at L2. Enter reviews the guarded task.
 Escape returns one level with the same selection.
 Only the current level's tabs are shown. `?` opens Help, `:` or Ctrl+K opens the
 palette, `q` quits and Ctrl+C interrupts at every level. The palette shows the
@@ -433,5 +435,33 @@ destination breadcrumb and can jump levels. In text tasks, Ctrl+V quotes the
 next reserved character; bracketed paste remains literal.
 
 At L1/L2, F5 or Ctrl+R refreshes the current read.
-Config Backups keeps r for guarded Restore and refresh preserves its subtab and row.
+Config Backups uses B for guarded Restore and refresh preserves its subtab and row.
 Footers wrap complete scoped key/label groups and omit unavailable continuation keys.
+
+
+### Shortcut changes
+
+Lowercase letters choose service sections. Uppercase letters choose actions on
+the selected service or Activity item. The first keys notice is acknowledged by
+navigation and remembered in the metadata-only TUI preferences file. Help includes
+this mapping for later reference.
+
+| Scope | Keys | Result |
+|---|---|---|
+| L1 | Left/Right, 1–6 | Switch the six root views |
+| L2 service | o a l c b s u t r | Overview, Actions, Logs, Config, Backups, Setup, Updates, Terminal, Recovery |
+| L2 service | d e v h i m | Dependencies, Endpoints, Variables, Health, History, Metadata |
+| Stack row, L2 service | S X R L D | Start, Stop, Restart, Reload, Remove through Core preview and typed confirmation |
+| Selected service / retained operation | C | Review cancellation of the exact running operation |
+| Fleet | A Z W O U | Start all, Stop all, Restart all, Reload runtime, Autostart |
+| Activity Inbox | m H | Review mark-read or hide/show |
+| Activity Queue | P K Y | Review plan execution, acknowledgement or defer |
+| Stack | * | Toggle favorite with the observed metadata revision |
+| L1/L2 | F5, Ctrl+R | Refresh the current read |
+| Backups or its diff | B | Preview guarded restore |
+
+Restart all first previews and confirms Stop all. Once Core's durable readback
+reports success, Enter loads a fresh Start all preview with a separate phrase.
+Escape cancels the remaining sequence and retains the completed operation result.
+Lifecycle and declared actions share the service Actions list. Pinned client
+release checks retain their separate install verification.

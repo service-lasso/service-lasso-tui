@@ -1,0 +1,83 @@
+package app
+
+import (
+	"strings"
+
+	"github.com/service-lasso/service-lasso-tui/internal/ui"
+)
+
+func (m operatorModel) usesActionModal() bool {
+	return m.navigationLevel() == 3 && !m.draft.Sent && !m.draft.Retired && (m.serviceShortcutAction != "" || m.journey == "fleet" && m.fleetShortcutAction != "")
+}
+func (m operatorModel) actionModalView() string {
+	width := max(20, min(100, m.width-4))
+	inner := width - 2
+	layout := m
+	layout.width = inner + 4
+	title := serviceShortcutLabel(m.serviceShortcutAction)
+	if m.journey == "fleet" {
+		title = fleetActionLabel(m.fleetShortcutAction, false)
+		if m.fleetRestart != nil {
+			title = "Restart all · " + title
+		}
+	}
+	content := []string{}
+	pinned := []int{}
+	critical := func(text string) {
+		for _, row := range operatorReviewWrap(text, inner) {
+			pinned = append(pinned, len(content))
+			content = append(content, row)
+		}
+	}
+	if m.loading {
+		critical("Reading Core availability and preview…")
+	}
+	if m.warning != "" {
+		critical(m.warning)
+	}
+	if m.errorText != "" {
+		critical("Error: " + m.errorText)
+	}
+	if m.custodyWarning != "" {
+		critical("Storage custody: " + m.custodyWarning)
+	}
+	editor := -1
+	if m.draft.Preview != nil {
+		preview := m.draft.Preview
+		if preview.Confirmation.PhraseKey != nil {
+			critical("Confirmation phrase:")
+			critical(*preview.Confirmation.PhraseKey)
+		}
+		critical("Confirmation expires: " + preview.ExpiresAt)
+		editor = len(content)
+		critical(layout.editorLine())
+		review := layout.previewRows()
+		if m.draft.PreviewReview {
+			content = review
+			pinned = nil
+			editor = min(max(0, m.draft.PreviewOffset), max(0, len(review)-1))
+		} else {
+			for _, target := range preview.Targets {
+				content = append(content, operatorReviewWrap("Target: "+target, inner)...)
+			}
+			for _, effect := range preview.Effects {
+				content = append(content, operatorReviewWrap("Effect: "+effect, inner)...)
+			}
+			content = append(content, "Alt+PgUp/PgDn review · Alt+Home confirmation")
+		}
+	} else if !m.loading && m.warning == "" && m.errorText == "" {
+		critical("Core has not admitted an executable preview.")
+	}
+	context, global := m.overlayFooterParts()
+	available := max(2, m.height-2-len(context)-len(global))
+	height := min(available, max(3, len(content)+2))
+	rows := operatorViewport(content, max(1, height-2), max(0, editor), pinned)
+	modal := ui.Modal(title, rows, width, height, operatorUITheme())
+	left := max(0, (m.width-width)/2)
+	for i := range modal {
+		modal[i] = strings.Repeat(" ", left) + modal[i]
+	}
+	body := make([]string, max(0, (available-height)/2))
+	body = append(body, modal...)
+	return m.renderScreen(ui.Screen{Header: m.operatorConnectionHeader(m.width), Breadcrumb: m.navigationBreadcrumb(), Body: body, ContextFooter: context, GlobalFooter: global})
+}

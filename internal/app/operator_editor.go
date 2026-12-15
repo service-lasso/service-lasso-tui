@@ -78,7 +78,7 @@ func(m *operatorModel)beginEdit()tea.Cmd{
   if m.queue.Stale||m.row>=len(m.queue.Rows){return nil};row:=m.queue.Rows[m.row];d.Service=row.ServiceID;d.Expected=m.queue.Revision;d.QueueRow=&row
   // A planned open row previews its plan when discovery admits queue_plan_execute
   // (Core #2133); any other unresolved row starts as a projection-CAS
-  // acknowledgement. alt+a/alt+q switch a draft to acknowledge/defer.
+  // acknowledgement. Scoped Activity shortcuts select acknowledge/defer before editing.
   if planned,_:=operatorCapabilityAdmission(m.discovery,"queue_plan_execute");row.Status=="open"&&row.PlanID!=nil&&planned{d.Action="queue_plan_execute"}else if row.Status=="open"||row.Status=="deferred"{d.Action="queue_acknowledge";d.Text="acknowledge"}else{return nil}
  case "metadata":
   if m.meta==nil||!m.meta.Availability.Available||m.meta.SourceRevision==nil||m.row>1{return nil};observation,ok:=m.metadataCurrent[m.service];if !ok||observation.Err!=nil||observation.Key.Connection!=m.epoch||observation.Key.Binding!=m.binding||observation.Key.Generation==""{return nil};d.MetadataGeneration=observation.Key.Generation;d.Action="service_meta_patch";d.Expected=*m.meta.SourceRevision;d.Selector="favorite";d.Text="false";if m.meta.Favorite!=nil{d.Text=strconv.FormatBool(!*m.meta.Favorite)};if m.row==1{d.Selector="position";d.Text="automatic";if m.meta.Position!=nil{d.Text=strconv.Itoa(m.meta.Position.X)+","+strconv.Itoa(m.meta.Position.Y)}}
@@ -144,9 +144,6 @@ func(m *operatorModel)editKey(msg tea.KeyMsg)tea.Cmd{
  case "alt+i":if m.draft.Action=="declared_action_run"&&m.draft.Payload!=nil{m.draft.InlinePayload=!m.draft.InlinePayload}
  case "alt+o":if m.draft.Action=="declared_action_run"{if m.draft.Payload!=nil&&m.draft.Payload.OverlaySchema!=nil{m.errorText="This draft is a reference overlay. Start a new inline draft to omit the reference.";return nil};m.draft.PayloadRef=nil;m.draft.ReferenceMode=false;if m.draft.Payload!=nil{m.showPayloadFocus()}}
  case "alt+l":if m.draft.Action=="service_meta_patch"{m.draft.Selector="position";m.setEditorText("automatic")}
- case "alt+v":if m.draft.InboxRow!=nil{m.draft.Action="inbox_set_visibility";m.setEditorText("hidden");if m.draft.InboxRow.Visibility=="hidden"{m.setEditorText("visible")}}
- case "alt+a":if m.draft.QueueRow!=nil{m.draft.Action="queue_acknowledge";m.setEditorText("acknowledge")}
- case "alt+q":if m.draft.QueueRow!=nil{m.draft.Action="queue_defer";m.setEditorText("")}
  case "alt+s":m.cycleConfigSlot()
  case "alt+t":m.cycleConfigTarget()
  case "alt+r":m.cycleConfigSource()

@@ -153,10 +153,10 @@ func (m *operatorModel) beginActivityShortcut() tea.Cmd {
 	case "queue_defer":
 		m.setEditorText("")
 	}
-	if action == "queue_defer" {
-		return nil
+	if action == "queue_plan_execute" {
+		return m.previewDraft()
 	}
-	return m.previewDraft()
+	return nil
 }
 
 // A favorite uses the same context, generation and revision checks as the

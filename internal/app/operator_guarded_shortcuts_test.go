@@ -113,7 +113,7 @@ func TestFleetShortcutUnavailableCannotDraft(t *testing.T) {
 
 // Real HTTP fixture isolates shortcut dispatch from the pre-existing client guard.
 func TestShortcutConfirmationDispatchesExactlyOnce(t *testing.T) {
-	for _, action := range []string{"service_reload", api.OperatorStartAll, api.OperatorStopAll} {
+	for _, action := range []string{"service_start", "service_stop", "service_restart", "service_reload", api.OperatorStartAll, api.OperatorStopAll} {
 		t.Run(action, func(t *testing.T) {
 			for _, outcome := range []string{"decline", "wrong", "exact", "actor", "revision", "selection"} {
 				t.Run(outcome, func(t *testing.T) {
@@ -128,7 +128,7 @@ func TestShortcutConfirmationDispatchesExactlyOnce(t *testing.T) {
 					preview := api.OperatorPreview{PlanID: "plan", ServiceID: "demo-api", ActionID: action, DefinitionRevision: "definition", ExpectedRevision: "revision", Generation: "generation", ModelEpoch: "epoch", Targets: []string{"demo-api"}, Effects: []string{"reload_runtime"}, Availability: ready, ExpiresAt: expires, Confirmation: api.OperatorConfirmation{Required: true, ID: &id, PhraseKey: &phrase, ExpiresAt: &expires}}
 					lifecycle := operatorReloadLifecycleFixture()
 					fleet := fleetAppFixture(false, false)
-					if action != "service_reload" {
+					if api.OperatorFleetAction(action) {
 						m.journey, m.service = "fleet", ""
 						m.fleet = fleet
 						preview.Scope = api.OperatorRuntimeScope
@@ -163,7 +163,11 @@ func TestShortcutConfirmationDispatchesExactlyOnce(t *testing.T) {
 							current := lifecycle
 							if afterPreview && outcome == "revision" {
 								revision := "changed"
-								current.MutationBindings[7].ExpectedRevision = &revision
+								for i := range current.MutationBindings {
+									if current.MutationBindings[i].ActionID == action {
+										current.MutationBindings[i].ExpectedRevision = &revision
+									}
+								}
 							}
 							write(current)
 						case strings.HasSuffix(r.URL.Path, "/runtime/availability"):
@@ -188,8 +192,9 @@ func TestShortcutConfirmationDispatchesExactlyOnce(t *testing.T) {
 						t.Fatal(err)
 					}
 					m.client = client
-					if action == "service_reload" {
-						m, _ = shortcutKey(m, "L")
+					if !api.OperatorFleetAction(action) {
+						actionKey := map[string]string{"service_start": "S", "service_stop": "X", "service_restart": "R", "service_reload": "L"}[action]
+						m, _ = shortcutKey(m, actionKey)
 						loaded, previewCommand := m.Update(operatorLoaded{Ticket: m.ticket(), Data: lifecycle})
 						m = loaded.(operatorModel)
 						if previewCommand == nil {

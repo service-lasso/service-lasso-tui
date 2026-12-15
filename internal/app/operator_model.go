@@ -133,6 +133,7 @@ type operatorModel struct {
 	pollScheduled, pollInFlight               bool
 	cancelSequence                            uint64
 	cancelInFlight, cancelAttempted           bool
+	cancelShortcutID                          string
 	cancelReviewID                            string
 	terminalRefreshID, terminalRefreshWarning string
 	terminalRefreshSequence                   uint64
@@ -151,6 +152,7 @@ type operatorModel struct {
 	actionAvailabilityCancel                  context.CancelFunc
 	actionAvailabilityGate                    chan struct{}
 	pendingLifecycleAction                    string
+	actionsReadWarning                        string
 	serviceShortcutAction                     string
 	activityShortcutAction                    string
 	reloadShortcutOrigin                      *operatorNavigationFrame
@@ -316,6 +318,7 @@ func (m *operatorModel) invalidate() {
 	m.pendingLifecycleAction = ""
 	m.serviceShortcutAction = ""
 	m.activityShortcutAction = ""
+	m.cancelShortcutID = ""
 	m.reloadShortcutOrigin = nil
 	m.reloadShortcutPending = false
 	m.fleetShortcutAction = ""
@@ -356,6 +359,7 @@ func (m *operatorModel) invalidate() {
 	m.configHistory = operatorConfigHistoryState{Restore: restore}
 	m.setup = nil
 	m.actions = nil
+	m.actionsReadWarning = ""
 	m.updates = nil
 	m.removal = nil
 	if m.catalogInstall == nil || !m.catalogInstall.Sent {
@@ -571,6 +575,10 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 			return err
 		}
 		m.actions = value.Declared
+		m.actionsReadWarning = ""
+		if value.DeclaredError != nil {
+			m.actionsReadWarning = api.SafeError(value.DeclaredError)
+		}
 		if value.DeclaredError != nil {
 			m.receivedFailures = append(m.receivedFailures, operatorReceivedFailure{Message: msg, Err: value.DeclaredError})
 		}

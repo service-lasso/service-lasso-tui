@@ -11,6 +11,7 @@ type operatorFleetRestart struct {
 	Epoch         uint64
 	Binding       api.OperatorContext
 	StopID        string
+	StartID       string
 	AwaitingStart bool
 	Readback      bool
 }
@@ -40,7 +41,7 @@ func (m *operatorModel) advanceFleetRestart() tea.Cmd {
 }
 func (m *operatorModel) prepareFleetRestartStart() tea.Cmd {
 	sequence := m.fleetRestart
-	if sequence == nil || !sequence.AwaitingStart || sequence.Epoch != m.epoch || sequence.Binding != m.binding || m.journey != "fleet" {
+	if sequence == nil || sequence.StartID != "" || !sequence.AwaitingStart || sequence.Epoch != m.epoch || sequence.Binding != m.binding || m.journey != "fleet" {
 		return nil
 	}
 	for index, binding := range m.fleetBindings() {
@@ -59,4 +60,50 @@ func (m *operatorModel) prepareFleetRestartStart() tea.Cmd {
 	}
 	m.warning = "Restart all partially complete · Stop all succeeded; Core did not advertise Start all."
 	return nil
+}
+
+func (m *operatorModel) recordFleetRestartSubmission(operation api.OperatorOperation) {
+	sequence := m.fleetRestart
+	if sequence == nil || sequence.Epoch != m.epoch || sequence.Binding != m.binding {
+		return
+	}
+	next := *sequence
+	if !next.AwaitingStart && operation.ActionID == api.OperatorStopAll {
+		next.StopID = operation.OperationID
+	}
+	if next.AwaitingStart && operation.ActionID == api.OperatorStartAll {
+		next.StartID = operation.OperationID
+	}
+	m.fleetRestart = &next
+}
+func (m *operatorModel) recordFleetRestartReadback(operation api.OperatorOperation) {
+	sequence := m.fleetRestart
+	if sequence == nil || sequence.Epoch != m.epoch || sequence.Binding != m.binding || !operation.CanClear() {
+		return
+	}
+	next := *sequence
+	if operation.OperationID == next.StopID {
+		next.Readback = true
+		if operation.Status == "succeeded" {
+			m.warning = "Restart all · Stop all succeeded. Enter reviews a fresh Start all preview."
+		} else {
+			m.warning = "Restart all halted · Stop all " + operation.Status + ". Review the durable result."
+		}
+	}
+	if operation.OperationID == next.StartID {
+		if operation.Status == "succeeded" {
+			m.warning = "Restart all completed · Stop all and Start all succeeded."
+		} else {
+			m.warning = "Restart all partially complete · Stop all succeeded; Start all " + operation.Status + "."
+		}
+		m.fleetRestart = nil
+		return
+	}
+	m.fleetRestart = &next
+}
+func (m *operatorModel) declineFleetRestart() {
+	if m.fleetRestart != nil && m.fleetRestart.Readback && m.operation != nil && m.operation.Operation.ActionID == api.OperatorStopAll && m.operation.Operation.Status == "succeeded" {
+		m.warning = "Restart all partially complete · Stop all succeeded. Sequence cancelled."
+	}
+	m.fleetRestart = nil
 }

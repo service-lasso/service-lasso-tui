@@ -174,3 +174,66 @@ func TestAction269DeclaresExactScopeAndLiteralTaskKeys(t *testing.T) {
 	}
 
 }
+
+func TestAction269KeysNoticeAcceptsNullPreferences(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "prefs.json")
+	if err := os.WriteFile(path, []byte("null"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := persistKeysRevision(path); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAction269FleetRestartLoadsFreshStartAfterDurableStop(t *testing.T) {
+	m := stackFixture()
+	m.ctx = context.Background()
+	m.journey, m.service = "fleet", ""
+	m.acceptPageSelection(m.ticket())
+	operation, _, _ := terminalRefreshFixture(t)
+	operation.ActionID = api.OperatorStopAll
+	operation.Scope = api.OperatorRuntimeScope
+	operation.ServiceID = ""
+	m.operation = &api.OperatorReadback{Operation: operation}
+	m.fleetRestart = &operatorFleetRestart{Epoch: m.epoch, Binding: m.binding, StopID: operation.OperationID, Readback: true}
+	m.navigationTaskOpen = true
+	m.draft.Sent = true
+	raw, err := savedV3Bytes(api.OperatorSavedV3{Version: 3, OperationID: operation.OperationID, Scope: api.OperatorRuntimeScope, ActionID: api.OperatorStopAll, Context: m.binding})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "operation.json")
+	if err = os.WriteFile(path, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	m.store = fileOperationStore{path: path}
+	m.saved = raw
+	sequence := m.fleetRestart
+	command := m.advanceFleetRestart()
+	if command == nil || m.operation != nil || m.fleetRestart == nil || !m.fleetRestart.AwaitingStart || sequence.AwaitingStart || m.draft.Sent {
+		t.Fatal("Stop readback did not produce a fresh independently guarded Start stage")
+	}
+	nextFleet := fleetAppFixture(true, false)
+	nextFleet.RuntimeRevision = "fresh-start-revision"
+	for i := range nextFleet.MutationBindings {
+		if nextFleet.MutationBindings[i].ActionID == api.OperatorStartAll {
+			nextFleet.MutationBindings[i].ExpectedRevision = &nextFleet.RuntimeRevision
+		}
+	}
+	updated, preview := m.Update(operatorLoaded{Ticket: m.ticket(), Data: *nextFleet})
+	m = updated.(operatorModel)
+	if preview == nil || !m.draft.Dirty || m.draft.Action != api.OperatorStartAll || m.draft.Expected != "fresh-start-revision" || m.draft.Preview != nil || m.draft.Sent {
+		t.Fatal("second stage borrowed old preview or skipped fresh Start preview")
+	}
+	m.draft.Text = "old stop phrase"
+	if m.submitPreview() != nil {
+		t.Fatal("old phrase authorized the new stage")
+	}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
+	if m.fleetRestart != nil {
+		t.Fatal("decline retained Start sequence")
+	}
+	if m.cancel != nil {
+		m.cancel()
+	}
+}

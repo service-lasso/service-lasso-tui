@@ -156,7 +156,7 @@ func (m operatorModel) navigationTaskLabel() string {
 func (m *operatorModel) navigationGo(journey string, root bool) tea.Cmd {
 	m.navigationResumeLocalKeys()
 	if journey != "fleet" {
-		m.fleetRestart = nil
+		m.declineFleetRestart()
 	}
 	sectionTab := m.configTab
 	m.rememberJourneyPosition()

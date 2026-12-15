@@ -27,10 +27,10 @@
 === detail ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > Overview                                              
-  [o Overview]  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal     
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  [o Overview]  a Actions  l Logs  c Config  b Backups  s Setup  u Updates      
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Services ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · Demo API                         ● RUNNING · healthy ││
@@ -79,10 +79,10 @@
 === variables ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > Variables                                             
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  [v Variables]  p Endpoints         
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  [v Variables]  h Health  i History        
+  m Metadata                                                                    
 ╭ Variables ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -105,10 +105,10 @@
 === endpoints ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > Endpoints                                             
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  [p Endpoints]         
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  [e Endpoints]  v Variables  h Health  i History        
+  m Metadata                                                                    
 ╭ Endpoints ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -131,10 +131,10 @@
 === lifecycle ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > Lifecycle                                             
-  o Overview  [a Actions]  l Logs  c Config  s Setup  u Updates  t Terminal     
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  [a Actions]  l Logs  c Config  b Backups  s Setup  u Updates      
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Lifecycle ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -144,7 +144,7 @@
 │  Form: available                                                             │
 │  > Start available                                                           │
 │    Stop available                                                            │
-│                                                                              │
+│    Declared · inspect · available                                            │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -157,10 +157,10 @@
 === metadata ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > Metadata                                              
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  [m Metadata]                                             
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  [m Metadata]                                                                  
 ╭ Metadata ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -183,10 +183,10 @@
 === config ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > Config                                                
-  o Overview  a Actions  l Logs  [c Config]  s Setup  u Updates  t Terminal     
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates      
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Config ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -194,10 +194,10 @@
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                  │
 │  Form: available                                                             │
-│  Config tabs: [Form] History (h)                                             │
 │    NAME               VALUE                   TYPE       STATE               │
 │  > PORT               18080                   integer    available           │
 │    ENABLED            true                    boolean    available · read-o  │
+│                                                                              │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -209,10 +209,10 @@
 === setup ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > Setup                                                 
-  o Overview  a Actions  l Logs  c Config  [s Setup]  u Updates  t Terminal     
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  [s Setup]  u Updates      
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Setup ───────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -235,10 +235,10 @@
 === declared_actions ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > Actions                                               
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  [D Declared actions]  v Variables  p Endpoints         
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Actions ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -261,10 +261,10 @@
 === updates ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > Updates                                               
-  o Overview  a Actions  l Logs  c Config  s Setup  [u Updates]  t Terminal     
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  [u Updates]      
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Updates ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -287,10 +287,10 @@
 === health_history ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > Health                                                
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  [H Health]  m Metadata                                             
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  [h Health]  i History        
+  m Metadata                                                                    
 ╭ Health ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -313,10 +313,10 @@
 === history ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > History                                               
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  [I History]  H Health  m Metadata                                             
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  [i History]        
+  m Metadata                                                                    
 ╭ History ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -417,10 +417,10 @@
 === logs ===
   SL  Service Lasso scratch · connecting · actor:? · inbox:?                    
  L2 · Stack > echo-service > Logs                                               
- o Overview  a Actions  [l Logs]  c Config  s Setup  u Updates  t Terminal      
- R Recovery  d Remove                                                           
- more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History 
- H Health  m Metadata                                                           
+ o Overview  a Actions  [l Logs]  c Config  b Backups  s Setup  u Updates       
+ t Terminal  r Recovery                                                         
+ more:  d Dependencies  e Endpoints  v Variables  h Health  i History           
+ m Metadata                                                                     
  ┌────────────────────────────────────────────────────────────────────────────┐ 
  │ SERVICE  echo-service · unknown                        ? UNKNOWN · unknown │ 
  │ unknown                                                                    │ 
@@ -443,10 +443,10 @@
 === removal ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > Removal                                               
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  [d Remove]                                                        
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Removal ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -495,10 +495,10 @@ Loading... · Runtime · Core-owned availability · available
 === recovery ===
    SL  Service Lasso scratch · connecting · actor:? · inbox:?                   
   L2 · Stack > demo-api > Recovery                                              
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  [R Recovery]  d Remove                                                        
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  [r Recovery]                                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Recovery ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││

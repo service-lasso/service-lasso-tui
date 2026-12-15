@@ -196,6 +196,9 @@ func (m operatorModel) rowLines() []string {
 				rows = append(rows, "Check new releases")
 			}
 		}
+		if m.actionsReadWarning != "" {
+			rows = append(rows, "Declared actions unavailable · "+m.actionsReadWarning)
+		}
 		if m.actions != nil {
 			for _, action := range m.actions.Actions {
 				rows = append(rows, "Declared · "+action.ActionID+" · "+operatorReason(action.Availability))
@@ -389,6 +392,9 @@ func (m operatorModel) View() string {
 	}
 	if m.terminal != nil {
 		return m.terminalView()
+	}
+	if m.usesActionModal() {
+		return m.actionModalView()
 	}
 	if m.navigationInspection != "" {
 		width := m.width

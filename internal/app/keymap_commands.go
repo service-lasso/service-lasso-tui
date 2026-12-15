@@ -104,7 +104,7 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 	if k == "*" {
 		return (*operatorModel).toggleFavorite
 	}
-	if action := activityActionForKey(m.journey, k); action != "" {
+	if action := activityActionForKey(m.journey, k); action != "" && m.service == "" && m.navigationLevel() < 3 {
 		return func(m *operatorModel) tea.Cmd { return m.openActivityShortcut(action) }
 	}
 	if m.navigationLevel() == 2 {
@@ -197,6 +197,15 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 		}
 	case "C":
 		return func(m *operatorModel) tea.Cmd {
+			if m.navigationLevel() == 1 && m.journey == "overview" && m.canReviewCancellation() {
+				id := m.operation.Operation.OperationID
+				command := m.openStackService("lifecycle")
+				if m.service != "" {
+					m.cancelShortcutID = id
+					m.navigationItem = "Cancel running operation"
+				}
+				return command
+			}
 			if m.canReviewCancellation() {
 				m.cancelReviewID = m.operation.Operation.OperationID
 			}
@@ -212,7 +221,7 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 	return func(*operatorModel) tea.Cmd { return nil }
 }
 func (m *operatorModel) closeRetainedTask() tea.Cmd {
-	m.fleetRestart = nil
+	m.declineFleetRestart()
 	if m.reloadShortcutOrigin != nil {
 		return m.restoreReloadShortcut()
 	}
@@ -291,6 +300,12 @@ func (m *operatorModel) openNavigationItem() tea.Cmd {
 		m.beginEdit()
 		if m.draft.Dirty && m.draft.Action == m.fleetShortcutAction {
 			return m.previewDraft()
+		}
+		return nil
+	}
+	if m.cancelShortcutID != "" {
+		if m.canReviewCancellation() && m.operation.Operation.OperationID == m.cancelShortcutID {
+			m.cancelReviewID = m.cancelShortcutID
 		}
 		return nil
 	}

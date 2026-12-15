@@ -146,7 +146,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 	case operatorActionAvailability:
-		receivedErr = msg.Err
+		receivedErr = errors.Join(msg.Err, msg.RemovalError)
 	case operatorObserved:
 		receivedErr = operatorObservationReceivedError(msg)
 	case operatorChecksLoaded:
@@ -468,11 +468,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.cancelAttempted = false
 		m.cancelSequence++
 		m.operation = &api.OperatorReadback{Operation: op, Result: msg.Submission.Result}
-		if sequence := m.fleetRestart; sequence != nil && sequence.Epoch == m.epoch && sequence.Binding == m.binding && !sequence.AwaitingStart && op.ActionID == api.OperatorStopAll {
-			next := *sequence
-			next.StopID = op.OperationID
-			m.fleetRestart = &next
-		}
+		m.recordFleetRestartSubmission(op)
 		raw, err := persistOperator(m.store, msg.Expected, op, msg.Binding)
 		if err != nil {
 			m.storageWarning(err)
@@ -572,7 +568,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		refresh := m.observeVisible(msg.At)
-		return m, tea.Batch(refresh, m.nextObservationTick())
+		return m, tea.Batch(refresh, m.prefetchServiceActions(), m.nextObservationTick())
 	case operatorObserved:
 		return m, m.acceptObservation(msg, m.observationTime())
 	case operatorTick:
@@ -622,11 +618,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		// Every read replaces the authoritative targets, including a shrink to [];
 		// polling never replays an action or guesses an ID from an operation list.
 		m.operation = &msg.Readback
-		if sequence := m.fleetRestart; sequence != nil && sequence.StopID == msg.ID && sequence.Epoch == m.epoch && sequence.Binding == m.binding {
-			next := *sequence
-			next.Readback = msg.Readback.Operation.CanClear()
-			m.fleetRestart = &next
-		}
+		m.recordFleetRestartReadback(msg.Readback.Operation)
 		var refresh tea.Cmd
 		if msg.Readback.Operation.ActionID == "service_remove_retain_data" {
 			// A removed service no longer has a detail projection. Once Core

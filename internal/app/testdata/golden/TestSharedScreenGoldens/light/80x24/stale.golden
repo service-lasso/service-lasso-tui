@@ -20,17 +20,17 @@
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh · f filter · F Favorites       
-  Space Pause                                                                   
+  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh · * Favorite · f filter        
+  F Favorites · Space Pause                                                     
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === detail ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > Overview                                              
-  [o Overview]  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal     
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  [o Overview]  a Actions  l Logs  c Config  b Backups  s Setup  u Updates      
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Services ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -79,10 +79,10 @@
 === variables ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > Variables                                             
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  [v Variables]  p Endpoints         
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  [v Variables]  h Health  i History        
+  m Metadata                                                                    
 ╭ Variables ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -99,16 +99,16 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh     
-  f filter                                                                      
+  S Start · X Stop · R Restart · D Remove · f filter                            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === endpoints ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > Endpoints                                             
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  [p Endpoints]         
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  [e Endpoints]  v Variables  h Health  i History        
+  m Metadata                                                                    
 ╭ Endpoints ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -123,18 +123,18 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh     
+  S Start · X Stop · R Restart · D Remove                                       
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === lifecycle ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > Lifecycle                                             
-  o Overview  [a Actions]  l Logs  c Config  s Setup  u Updates  t Terminal     
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  [a Actions]  l Logs  c Config  b Backups  s Setup  u Updates      
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Lifecycle ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -144,7 +144,7 @@
 │  Retained warning: Stale retained observation; refresh required              │
 │  > Start available                                                           │
 │    Stop available                                                            │
-│                                                                              │
+│    Declared · inspect · available                                            │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -157,10 +157,10 @@
 === metadata ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > Metadata                                              
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  [m Metadata]                                             
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  [m Metadata]                                                                  
 ╭ Metadata ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -183,17 +183,16 @@
 === config ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > Config                                                
-  o Overview  a Actions  l Logs  [c Config]  s Setup  u Updates  t Terminal     
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates      
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Config ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
 │  │ unknown                                                                  ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
-│  Config tabs: [Form] History (h)                                             │
 │  Retained warning: Stale retained observation; refresh required              │
 │    NAME               VALUE                   TYPE       STATE               │
 │  > PORT               18080                   integer    available           │
@@ -202,17 +201,18 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
+│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · h Backups    
+  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === setup ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > Setup                                                 
-  o Overview  a Actions  l Logs  c Config  [s Setup]  u Updates  t Terminal     
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  [s Setup]  u Updates      
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Setup ───────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -235,10 +235,10 @@
 === declared_actions ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > Actions                                               
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  [D Declared actions]  v Variables  p Endpoints         
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Actions ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -261,10 +261,10 @@
 === updates ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > Updates                                               
-  o Overview  a Actions  l Logs  c Config  s Setup  [u Updates]  t Terminal     
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  [u Updates]      
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Updates ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -287,10 +287,10 @@
 === health_history ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > Health                                                
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  [H Health]  m Metadata                                             
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  [h Health]  i History        
+  m Metadata                                                                    
 ╭ Health ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -307,16 +307,16 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh     
-  f filter                                                                      
+  S Start · X Stop · R Restart · D Remove · f filter                            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === history ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > History                                               
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  [I History]  H Health  m Metadata                                             
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  [i History]        
+  m Metadata                                                                    
 ╭ History ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -333,7 +333,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh     
-  f filter                                                                      
+  S Start · X Stop · R Restart · D Remove · f filter                            
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === inbox ===
@@ -359,7 +359,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
-  f filter                                                                      
+  m Mark read · H Hide/show · f filter                                          
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === queue ===
@@ -385,7 +385,7 @@
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh    
-  f filter                                                                      
+  P Run plan · K Acknowledge · Y Defer · f filter                               
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === audit ===
@@ -417,10 +417,10 @@
 === logs ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > echo-service > Logs                                              
-  o Overview  a Actions  [l Logs]  c Config  s Setup  u Updates  t Terminal     
-  R Recovery  d Remove                                                          
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  [l Logs]  c Config  b Backups  s Setup  u Updates      
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Logs ────────────────────────────────────────────────────────────────────────╮
 │  Retained warning: Stale retained observation; refresh required              │
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
@@ -434,19 +434,19 @@
 │    2026-11-28T13:04:05.123Z stdout observed log row 3                        │
 │    2026-11-28T13:04:05.123Z stdout observed log row 4                        │
 │    2026-11-28T13:04:05.123Z stdout observed log row 5                        │
-│    2026-11-28T13:04:05.123Z stdout observed log row 6                        │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · L Reload            
-  F5/Ctrl+R refresh · f Stream · / Search · w Follow                            
+  F5/Ctrl+R refresh · S Start · X Stop · R Restart · D Remove · f Stream        
+  / Search · w Follow                                                           
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === removal ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > Removal                                               
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  R Recovery  [d Remove]                                                        
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  r Recovery                                                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Removal ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -495,10 +495,10 @@
 === recovery ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
   L2 · Stack > demo-api > Recovery                                              
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal       
-  [R Recovery]  d Remove                                                        
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints           
-  I History  H Health  m Metadata                                               
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
+  t Terminal  [r Recovery]                                                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
+  m Metadata                                                                    
 ╭ Recovery ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
@@ -513,9 +513,9 @@
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh     
+  S Start · X Stop · R Restart · D Remove                                       
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === security ===

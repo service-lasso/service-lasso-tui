@@ -33,7 +33,7 @@ func (m operatorModel) operatorHelpLines() []string {
 	if m.navigationLevel() != 3 {
 		if m.service != "" && m.navigationLevel() == 2 {
 			if m.bindingAllowed("L") {
-				lines = append(lines, "L Reload service · d Remove service; exact Core typed phrase required")
+				lines = append(lines, "S Start · X Stop · R Restart", "L Reload service · D Remove service", "exact Core typed phrase required")
 			} else {
 				lines = append(lines, "Reload service / Remove service: exact Core typed phrase required")
 			}
@@ -49,6 +49,12 @@ func (m operatorModel) operatorHelpLines() []string {
 		}
 		if m.journey == "config" {
 			lines = append(lines, "Config history provides backups, drift and guarded restore.")
+		}
+	}
+	if m.navigationLevel() != 3 {
+		lines = append(lines, "What changed")
+		for _, change := range []string{operatorKeysChanged, "p Endpoints → e · I History → i · H Health → h · D Declared actions → a Actions", "Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore"} {
+			lines = append(lines, operatorReviewWrap(change, max(1, m.width))...)
 		}
 	}
 	lines = append(lines, "Palette destinations show their level and breadcrumb.")

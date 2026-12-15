@@ -4,6 +4,8 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {seedOperatorForms} from './local-e2e-forms.mjs';
 
 test('form fixture is declared only in an owned root and prepared by canonical Core APIs', async () => {
@@ -59,4 +61,24 @@ test('a symlink services root is rejected before fixture writes', {skip: process
   } finally {
     await rm(root, {recursive: true, force: true});
   }
+});
+
+
+test('ordinary lifecycle witness composes incremental status cells without image dependencies', () => {
+  const renderer = fileURLToPath(new URL('./render-terminal-video.py', import.meta.url));
+  const program = `import importlib.util, sys
+spec=importlib.util.spec_from_file_location('terminal_frame',sys.argv[1])
+r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
+r.COLS=100;r.ROWS=5;screen=r.blank()
+row,col,fg,bg=r.apply_chunk(screen,0,0,b'\\x1b[2JOperation original service_start running/executing')
+column=len('Operation original service_start ')+1
+r.apply_chunk(screen,row,col,('\\x1b[1;'+str(column)+'Hsucceeded/completed\\x1b[K').encode(),fg,bg)
+view='\\n'.join(''.join(cell[0] for cell in line) for line in screen)
+assert 'Operation original service_start succeeded/completed' in view
+assert 'running/executing' not in view
+assert 'PIL' not in sys.modules
+`;
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const result = spawnSync(python, ['-S', '-c', program, renderer], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
 });

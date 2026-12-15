@@ -92,6 +92,9 @@ func configHistoryAppHandler(t *testing.T, binding api.OperatorContext, previewS
 		}
 		path := r.URL.Path
 		switch {
+		case strings.HasSuffix(r.URL.Path, "/action-form"):
+			configHistoryError(w, 404, "not_found")
+			return
 		case path == "/api/operator/v2/reconciliation-context":
 			_ = json.NewEncoder(w).Encode(struct {
 				ContractVersion string              `json:"contractVersion"`
@@ -99,6 +102,8 @@ func configHistoryAppHandler(t *testing.T, binding api.OperatorContext, previewS
 			}{"service-lasso-durable-reconciliation-context.v1", binding})
 		case path == "/api/operator/v2/services/demo-api/config/backups":
 			encode(configHistoryBackupsFixture(executes.Load() > 0))
+		case strings.HasSuffix(path, "/action-form"):
+			configHistoryError(w, 404, "not_found")
 		case path == "/api/operator/v2/services/demo-api/config/drift":
 			encode(configHistoryDriftFixture())
 		case path == "/api/operator/v2/services/demo-api/config-form":

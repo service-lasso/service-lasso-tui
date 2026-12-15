@@ -26,14 +26,14 @@
                                                                                                                         
                                                                                                                         
                                                                                                                         
-                                                                                                                        
    running 0 · stopped 2 · unknown 0             █ pass ▂ fail · gap                                                    
                                                                                                                         
   ▌ NEEDS ATTENTION · 0 services                                                                         unverified 2   
    No conditions requiring attention observed.                                                                          
    Incident history unavailable · summary observations only                                                             
                                                                                                                         
-  ←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · f filter · F Favorites · Space Pause                    
+  ←/→ / 1–6 views · ↑/↓ rows · Enter open · S Start · X Stop · R Restart · L Reload · D Remove · * Favorite             
+  F5/Ctrl+R refresh · f filter · F Favorites · Space Pause                                                              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === fleet ===
@@ -69,9 +69,9 @@ Runtime · Core-owned availability · available
 │                                                                  │ │                                                 │
 │                                                                  │ │                                                 │
 │                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
 ╰──────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────╯
-←/→ / 1–6 views · ↑/↓ rows · Enter open · A Start all · Z Stop all · F5/Ctrl+R refresh                                  
+←/→ / 1–6 views · ↑/↓ rows · Enter open · A Start all · Z Stop all · W Restart all · O Reload runtime · U Autostart     
+F5/Ctrl+R refresh                                                                                                       
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === security ===
@@ -153,15 +153,14 @@ Runtime · Core-owned availability · available
 === config ===
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
   L2 · Stack > demo-api > Config                                                                                        
-  o Overview  a Actions  l Logs  [c Config]  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
+  o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
 ╭ Config ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                                                                     │
-│  Config tabs: [Form] History (h)                                                                                     │
 │    NAME                         VALUE                                 TYPE             STATE                         │
 │  > PORT                         18080                                 integer          available                     │
 │    ENABLED                      true                                  boolean          available · read-only         │
@@ -185,7 +184,8 @@ Runtime · Core-owned availability · available
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · L Reload · e edit · F5/Ctrl+R refresh · h Backups           
+  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop · R Restart · L Reload · D Remove          
+  F5/Ctrl+R refresh                                                                                                     
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === inbox ===
@@ -223,15 +223,15 @@ Runtime · Core-owned availability · available
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · f filter                                 
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · m Mark read · H Hide/show · F5/Ctrl+R refresh · f filter     
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === lifecycle ===
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
-  L2 · Stack > demo-api > Lifecycle                                                                                     
-  o Overview  [a Actions]  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
-╭ Lifecycle ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+  L2 · Stack > demo-api > Actions                                                                                       
+  o Overview  [a Actions]  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
@@ -239,7 +239,7 @@ Runtime · Core-owned availability · available
 │  Form: available                                                                                                     │
 │  > Start available                                                                                                   │
 │    Stop available                                                                                                    │
-│                                                                                                                      │
+│    Declared · inspect · available                                                                                    │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -261,14 +261,14 @@ Runtime · Core-owned availability · available
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === setup ===
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
   L2 · Stack > demo-api > Setup                                                                                         
-  o Overview  a Actions  l Logs  c Config  [s Setup]  u Updates  t Terminal  R Recovery  d Remove                       
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
+  o Overview  a Actions  l Logs  c Config  b Backups  [s Setup]  u Updates  t Terminal  r Recovery                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
 ╭ Setup ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -299,15 +299,15 @@ Runtime · Core-owned availability · available
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === declared_actions ===
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
-  L2 · Stack > demo-api > Actions                                                                                       
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
-  more:  B Dependencies  [D Declared actions]  v Variables  p Endpoints  I History  H Health  m Metadata                
-╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+  L2 · Stack > demo-api > Declared actions                                                                              
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
+╭ Declared actions ────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
@@ -335,16 +335,16 @@ Runtime · Core-owned availability · available
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · Alt+PgUp/PgDn inspect                     
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
+  Alt+PgUp/PgDn inspect                                                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === removal ===
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
   L2 · Stack > demo-api > Removal                                                                                       
-  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  [d Remove]                       
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
+  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
 ╭ Removal ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
@@ -375,14 +375,14 @@ Runtime · Core-owned availability · available
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === logs ===
    SL  Service Lasso  operator/v2 scratch · ● live 1s · actor:? · inbox:?                                               
   L2 · Stack > echo-service > Logs                                                                                      
-  o Overview  a Actions  [l Logs]  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
-  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
+  o Overview  a Actions  [l Logs]  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
+  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
   ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐  
   │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │  
   │ unknown                                                                                                          │  
@@ -412,8 +412,8 @@ Runtime · Core-owned availability · available
    2026-11-28T13:04:05.123Z · stdout                                                                                    
    observed log row 0                                                                                                   
                                                                                                                         
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · L Reload · F5/Ctrl+R refresh · f Stream · / Search          
-  w Follow                                                                                                              
+  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop · R Restart · L Reload · D Remove          
+  F5/Ctrl+R refresh · f Stream · / Search · w Follow                                                                    
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === config-edit ===
@@ -456,9 +456,9 @@ Runtime · Core-owned availability · available
 
 === guarded-confirmation ===
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
-  L3 · Stack > demo-api > Lifecycle > Task                                                                              
-╭ Lifecycle ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Lifecycle  ·  Editor                                                                                                │
+  L3 · Stack > demo-api > Actions > Task                                                                                
+╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Actions  ·  Editor                                                                                                  │
 │  Form: available                                                                                                     │
 │  Draft: service_start                                                                                                │
 │  : ▏                                                                                                                 │
@@ -473,7 +473,7 @@ Runtime · Core-owned availability · available
 │  Alt+PgUp/PgDn review; Alt+Home return to confirmation                                                               │
 │  > Start available                                                                                                   │
 │    Stop available                                                                                                    │
-│                                                                                                                      │
+│    Declared · inspect · available                                                                                    │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -497,35 +497,35 @@ Runtime · Core-owned availability · available
 L2 · Stack > demo-api > Overview · Keyboard help                                                                        
 ╭ Keyboard help ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │View: detail                                                                                                          │
-│←/→/letters sections · Esc back · ↑/↓ rows · Enter task · L Reload · F5/Ctrl+R refresh · t Terminal                   │
+│←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop · R Restart · L Reload · D Remove          │
+│F5/Ctrl+R refresh · t Terminal                                                                                        │
 │:/Ctrl+K Palette · q Quit · Ctrl+C                                                                                    │
 │Left/Right and section letters stay inside this item.                                                                 │
 │Digits never change views here. Escape restores the L1 row.                                                           │
-│[o Overview]  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                       │
-│more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  │
-│L Reload service · d Remove service; exact Core typed phrase required                                                 │
+│[o Overview]  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      │
+│more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      │
+│S Start · X Stop · R Restart                                                                                          │
+│L Reload service · D Remove service                                                                                   │
+│exact Core typed phrase required                                                                                      │
+│What changed                                                                                                          │
+│Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R recovery → r · h backups → b · uppercase │
+│S/X/R/L/D actions                                                                                                     │
+│p Endpoints → e · I History → i · H Health → h · D Declared actions → a Actions                                       │
+│Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                                            │
 │Palette destinations show their level and breadcrumb.                                                                 │
 │Navigation:                                                                                                           │
 │left, right · ←/→/letters sections                                                                                    │
 │o · o Overview                                                                                                        │
-│B · B Dependencies                                                                                                    │
 │a · a Actions                                                                                                         │
 │l · l Logs                                                                                                            │
 │c · c Config                                                                                                          │
+│b · b Backups                                                                                                         │
 │s · s Setup                                                                                                           │
 │u · u Updates                                                                                                         │
-│m · m Metadata                                                                                                        │
-│R · R Recovery                                                                                                        │
-│d · d Remove                                                                                                          │
-│D · D Declared actions                                                                                                │
+│r · r Recovery                                                                                                        │
+│d · d Dependencies                                                                                                    │
+│e · e Endpoints                                                                                                       │
 │v · v Variables                                                                                                       │
-│p · p Endpoints                                                                                                       │
-│I · I History                                                                                                         │
-│H · H Health                                                                                                          │
-│esc · Esc back                                                                                                        │
-│up, down, j, k, home, end, pgup, pgdown · ↑/↓ rows                                                                    │
-│Actions:                                                                                                              │
-│enter · Enter task                                                                                                    │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help                                                                          
 :/Ctrl+K Palette · q Quit · Ctrl+C                                                                                      
@@ -608,8 +608,8 @@ Esc back · Ctrl+] Detach
 
 === pinned-release ===
    SL  Service Lasso  operator/v2 scratch · connecting · actor:? · inbox:?                                              
-  L3 · Stack > @tui > Lifecycle > Task                                                                                  
-╭ Lifecycle ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+  L3 · Stack > @tui > Actions > Task                                                                                    
+╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  New releases                                                                                                        │
 │  Service @tui                                                                                                        │
 │  Current old                                                                                                         │

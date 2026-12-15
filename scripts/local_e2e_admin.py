@@ -85,7 +85,7 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
 def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_stage, set_viewport, checks):
     def refresh_success():
         baseline = reads(200)
-        key(b'r')
+        key(b'\x1b[15~')
         wait(lambda: reads(200) == baseline + 1)
         key(b'\x1b[H')
 
@@ -145,7 +145,7 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
     set_stage('security actual permission denial clears previous rows')
     set_mode(mode_file, 'denied')
     before = reads(403)
-    key(b'r')
+    key(b'\x1b[15~')
     wait(lambda: reads(403) == before + 1)
     view = redraw_with('Security access denied')
     if any(marker in view for marker in ('Runtime policy', 'Current actor:', 'Effective grants', 'Built-in group:')):

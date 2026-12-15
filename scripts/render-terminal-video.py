@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Render timestamped PTY output into MP4/WebM terminal video."""
 import argparse, base64, json, os, pathlib, subprocess, tempfile
-from PIL import Image, ImageDraw, ImageFont
 
 COLS, ROWS = 120, 32
 CELL_W, CELL_H = 10, 20
@@ -121,6 +120,7 @@ def apply_chunk(screen, row, col, raw, fg=None, bg=None):
     return row, col, fg, bg
 
 def render(screen, font, path):
+    from PIL import Image, ImageDraw
     image = Image.new("RGB", (COLS * CELL_W, ROWS * CELL_H), DEFAULT_BG)
     draw = ImageDraw.Draw(image)
     for y, line in enumerate(screen):
@@ -133,6 +133,7 @@ def render(screen, font, path):
     image.save(path)
 
 def main():
+    from PIL import ImageFont
     global COLS, ROWS
     parser = argparse.ArgumentParser()
     parser.add_argument("--chunks", type=pathlib.Path, required=True)

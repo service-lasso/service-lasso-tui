@@ -46,3 +46,5 @@ TUI #266 centralizes scoped keyboard dispatch and accessible key hints under SPE
 
 Phase 2c #272 makes admitted service logs a bounded live viewport with focused
 search and explicit continuity limits under Core's operator/v2 read contract.
+TUI #269 makes service and runtime actions reachable through scoped shortcuts
+and Core's existing preview, confirmation and durable result flow (SPEC-269).

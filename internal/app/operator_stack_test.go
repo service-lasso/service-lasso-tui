@@ -155,12 +155,12 @@ func TestStackFailedBootstrapRefreshSingleFlight(t *testing.T) {
 	if view := m.View(); !strings.Contains(view, "Service Lasso  operator/v2") || !strings.Contains(view, "Runtime API unavailable") {
 		t.Fatal(view)
 	}
-	updated, command := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	updated, command := m.Update(tea.KeyMsg{Type: tea.KeyF5})
 	m = updated.(operatorModel)
 	if command == nil || !m.bootInFlight {
 		t.Fatal("no bootstrap retry")
 	}
-	updated, duplicate := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	updated, duplicate := m.Update(tea.KeyMsg{Type: tea.KeyF5})
 	m = updated.(operatorModel)
 	if duplicate != nil {
 		t.Fatal("duplicate bootstrap")
@@ -170,7 +170,7 @@ func TestStackFailedBootstrapRefreshSingleFlight(t *testing.T) {
 	if reads != 1 || m.bootInFlight || m.discovery != nil || !strings.Contains(m.View(), "Runtime API unavailable") {
 		t.Fatal("bootstrap failure lost safe state")
 	}
-	_, retry := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	_, retry := m.Update(tea.KeyMsg{Type: tea.KeyF5})
 	if retry == nil {
 		t.Fatal("failure could not retry")
 	}

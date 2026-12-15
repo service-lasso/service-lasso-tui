@@ -251,6 +251,7 @@ def main():
 
     raw = bytearray()
     screen_tail = None
+    screen_frame = None
     decoded = ''
     decoder = codecs.getincrementaldecoder('utf-8')('replace')
     checks = []
@@ -280,6 +281,21 @@ def main():
                     raise RuntimeError('terminal capture bound exceeded')
                 decoded += decoder.decode(block)
 
+    def terminal_frame():
+        # Compose the received VT updates. Unchanged cells need not be emitted
+        # again when an operation status changes or the outer border resizes.
+        spec = importlib.util.spec_from_file_location('ordinary_terminal_frame', pathlib.Path(__file__).with_name('render-terminal-video.py'))
+        renderer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(renderer)
+        renderer.COLS, renderer.ROWS = viewport
+        screen = renderer.blank()
+        renderer.apply_chunk(screen, 0, 0, decoded.encode('utf-8'))
+        return '\n'.join(''.join(cell[0] for cell in row) for row in screen)
+
+    def frame_contains(*markers):
+        frame = terminal_frame()
+        return all(marker in frame for marker in markers)
+
     def text():
         return ANSI.sub('', decoded).replace('\r', '')
 
@@ -307,24 +323,36 @@ def main():
 
     def lifecycle(action):
         nonlocal stage
-        stage = 'lifecycle ' + action
+        stage = 'lifecycle ' + action + ': return from result'
         key(b'x')
-        journey('lifecycle', 'lifecycle-availability', 'Start')
-        index = capability_index(action)
-        key(b'\x1b[H')
-        for _ in range(index):
-            key(b'\x1b[B')
+        action_label = {'service_start': 'Start', 'service_stop': 'Stop', 'service_restart': 'Restart', 'service_reload': 'Reload'}[action]
+        available_label = action_label + ' available'
+        l3_breadcrumb = 'L3 · Stack > ' + selected_service + ' > Actions > ' + action_label + ' service'
+        stage = 'lifecycle ' + action + ': Actions readiness'
+        journey('lifecycle', 'lifecycle-availability', available_label, composed=True)
+        capability_index(action)
         executions_before = execute_count()
-        offset = len(decoded)
-        key(b'\r')
-        wait(lambda: 'Draft: ' + action in ANSI.sub('', decoded[offset:]))
-        key(b'\r')
-        wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
-        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', ANSI.sub('', decoded[offset:]).replace('\r', ''))[-1].strip()
+        action_key = {'service_start': b'S', 'service_stop': b'X', 'service_restart': b'R', 'service_reload': b'L'}[action]
+        stage = 'lifecycle ' + action + ': first preview'
+        key(action_key)
+        wait(lambda: frame_contains(l3_breadcrumb, 'Confirmation phrase:'), 20)
+        availability_before = reads('lifecycle-availability')
+        stage = 'lifecycle ' + action + ': decline availability read'
+        key(b'\x1b')
+        wait(lambda: reads('lifecycle-availability') > availability_before)
+        stage = 'lifecycle ' + action + ': declined Actions frame'
+        wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Actions', available_label))
+        if execute_count() != executions_before:
+            raise RuntimeError(action + ' executed a declined preview')
+        stage = 'lifecycle ' + action + ': second preview'
+        key(action_key)
+        wait(lambda: frame_contains(l3_breadcrumb, 'Confirmation phrase:'), 20)
+        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', terminal_frame())[-1].strip()
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')
-        wait(lambda: action + ' succeeded/' in ANSI.sub('', decoded[offset:]), 45)
+        stage = 'lifecycle ' + action + ': composed durable readback'
+        wait(lambda: action + ' succeeded/' in terminal_frame(), 45)
         if execute_count() != executions_before + 1:
             raise RuntimeError(action + ' was not submitted exactly once')
         checks.append({'journey': 'lifecycle', 'action': action, 'confirmedOperationReadback': True})
@@ -370,22 +398,25 @@ def main():
         redraw_with('> ' + query + '▏', destination or '> L')
         key(b'\r')
 
-    def journey(name, suffix, marker):
+    def journey(name, suffix, marker, composed=False):
         before = reads(suffix)
         offset = len(decoded)
         # Navigate by stable journey identity, independent of the retired global
         # view list and its ordering. The palette retains journey-name aliases.
-        section_keys = {'variables': b'v', 'endpoints': b'p', 'lifecycle': b'a',
+        section_keys = {'variables': b'v', 'endpoints': b'e', 'lifecycle': b'a',
                         'metadata': b'm', 'config': b'c', 'setup': b's',
-                        'declared_actions': b'D', 'updates': b'u',
-                        'health_history': b'H', 'history': b'I', 'removal': b'd'}
+                        'updates': b'u',
+                        'health_history': b'h', 'history': b'i'}
         if name in section_keys:
             # Cross-domain return is explicit; the actual section is selected
             # through the new level-scoped L2 key after its read has settled.
             detail_before = reads('')
             navigate(selected_service, '> L2 · Stack > ' + selected_service + ' > Overview')
             wait(lambda: reads('') > detail_before)
-            redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
+            if composed:
+                wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Overview'))
+            else:
+                redraw_with('L2 · Stack > ' + selected_service + ' > Overview')
             key(section_keys[name])
         else:
             navigate(name)
@@ -414,7 +445,11 @@ def main():
                 key(b'n')
                 wait(lambda: reads('/audit', required=True) > audit_before)
             raise RuntimeError('seeded Audit row not rendered after bounded admitted scrolling/paging')
-        frame = redraw_with("NAME", "VALUE", "TYPE", "STATE", marker) if name == "config" else redraw_with(marker)
+        if composed:
+            wait(lambda: frame_contains('L2 · Stack > ' + selected_service + ' > Actions', marker))
+            frame = terminal_frame()
+        else:
+            frame = redraw_with("NAME", "VALUE", "TYPE", "STATE", marker) if name == "config" else redraw_with(marker)
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
 
@@ -542,7 +577,7 @@ def main():
             redraw_with('L2 · Stack > ' + selected_service + ' > Metadata', 'favorite=true')
         stage = 'favorite fresh GET'
         before_refresh = reads('meta', required=True)
-        key(b'r')
+        key(b'\x1b[15~')
         wait(lambda: reads('meta', required=True) > before_refresh)
         stage = 'favorite refreshed row'
         redraw_with('favorite=true')
@@ -861,7 +896,7 @@ def main():
         stage = 'shipped inbox read'
         journey('inbox', '/inbox', 'Owned shipped-path inbox fixture')
         before = reads('/inbox', required=True)
-        key(b'r')
+        key(b'\x1b[15~')
         wait(lambda: reads('/inbox', required=True) > before)
         redraw_with('Owned shipped-path inbox fixture')
         inbox_query = '/api/operator/v2/inbox?serviceId=' + selected_service + '&filter=all'
@@ -890,9 +925,7 @@ def main():
         redraw_with('L2 · Activity', 'Owned shipped-path inbox fixture')
         redraw_with('Owned shipped-path inbox fixture')
         offset = len(decoded)
-        key(b'\r')
-        wait(lambda: 'Draft: inbox_mark_read' in ANSI.sub('', decoded[offset:]))
-        key(b'\x1bv')
+        key(b'H')
         wait(lambda: 'Draft: inbox_set_visibility' in ANSI.sub('', decoded[offset:]))
         review_direct('inbox_set_visibility', inbox_resource, 'PATCH')
         hidden = get_document('/api/operator/v2/inbox?serviceId=' + selected_service + '&filter=hidden')['data']['rows']
@@ -904,7 +937,7 @@ def main():
         stage = 'shipped queue read'
         journey('queue', '/queue', 'Owned shipped-path queue fixture')
         before = reads('/queue', required=True)
-        key(b'r')
+        key(b'\x1b[15~')
         wait(lambda: reads('/queue', required=True) > before)
         redraw_with('Owned shipped-path queue fixture')
         queue_query = '/api/operator/v2/queue?serviceId=' + selected_service + '&status=all'
@@ -921,10 +954,7 @@ def main():
         offset = len(decoded)
         key(b'\r')
         redraw_with('L2 · Activity > Queue', 'Owned shipped-path queue fixture')
-        key(b'\r')
-        # An open failed_check row carries a Core plan, so Enter drafts the plan first.
-        wait(lambda: 'Draft: queue_plan_execute' in ANSI.sub('', decoded[offset:]))
-        key(b'\x1bq')
+        key(b'Y')
         wait(lambda: 'Draft: queue_defer' in ANSI.sub('', decoded[offset:]))
         defer_until = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime(time.time() + 86400))
         type_defer_timestamp(defer_until, key, redraw_with)
@@ -959,7 +989,7 @@ def main():
         seed_queue_plan_row(selected_service, plan_kind)
         journey('queue', '/queue', 'Owned shipped-path queue plan fixture')
         before = reads('/queue', required=True)
-        key(b'r')
+        key(b'\x1b[15~')
         wait(lambda: reads('/queue', required=True) > before)
         redraw_with('Owned shipped-path queue plan fixture')
         plan_row = next(row for row in get_document(queue_query)['data']['rows'] if row['rowId'] == 'queue-plan-shipped-fixture')
@@ -1530,7 +1560,7 @@ def main():
         offset = len(decoded)
         key(b'\r')
         wait(lambda: reads('/services/a-fleet-dependent', required=True) > before and 'L2 · Stack > a-fleet-dependent > Overview' in frame(offset))
-        key(b'R')
+        key(b'r')
         redraw_with('Run doctor · available')
         phrase = open_preview('service_recovery_doctor')
         offset = len(decoded)
@@ -1854,6 +1884,7 @@ def main():
             checks.append({'journey': 'setup', 'previewCancelled': True, 'confirmedOperationReadback': True})
             lifecycle('service_start')
             lifecycle('service_reload')
+            lifecycle('service_restart')
             lifecycle('service_stop')
             stage = 'config history seed backup'
             original_document = request_json('/api/services/operator-e2e/config')
@@ -1876,7 +1907,7 @@ def main():
             stage = 'config history open'
             journey('config', 'config-form', CONFIG_COLUMNS)
             backup_reads = reads('config/backups', required=True)
-            key(b'h')
+            key(b'b')
             wait(lambda: reads('config/backups', required=True) > backup_reads, 20)
             redraw_with('Drift:', revision_id)
 
@@ -1895,7 +1926,7 @@ def main():
 
             stage = 'config history declined restore'
             executes_before = execute_count()
-            key(b'r')
+            key(b'B')
             wait(lambda: 'Restore preview: backup ' + revision_id in ANSI.sub('', decoded).replace('\r', ''), 20)
             redraw_with('Restore preview: backup ' + revision_id, 'Changes: +')
             if execute_count() != executes_before:
@@ -1909,7 +1940,7 @@ def main():
             key(b'\x1b[H')
             for _ in range(3):
                 key(b'\x1b[B')
-            key(b'r')
+            key(b'B')
             wait(lambda: 'Restore preview: backup ' + revision_id in ANSI.sub('', decoded).replace('\r', ''), 20)
             preview_frame = redraw_with('Confirmation phrase:')
             phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm service-configure [a-f0-9]{32})',
@@ -2126,6 +2157,14 @@ def main():
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
         if args.mode != 'admin':
+            # Only the investigated Forms lifecycle publishes a composed
+            # diagnostic. Managed terminal output stays in private evidence.
+            if args.mode == 'forms' and stage.startswith('lifecycle '):
+                screen_frame = re.sub(r'confirm\s+[a-z-]+\s+(?:[a-f0-9]\s*){32}', 'confirm [REDACTED]',
+                                      terminal_frame().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))
+                normalized = ''.join(screen_frame.split())
+                if any(value and ''.join(value.split()) in normalized for value in (connection['token'], child_credential)):
+                    screen_frame = '[omitted: wrapped credential detected]'
             # Terminal mode keeps the redacted tail too; the raw capture stays private.
             screen_tail = re.sub(r'confirm [a-z-]+ [a-f0-9]{1,32}', 'confirm [REDACTED]',
                                  text().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))[-2000:]
@@ -2170,7 +2209,8 @@ def main():
     result = {'mode': args.mode, 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
               'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
               'failureStage': stage if failure is not None else None,
-              'screenTail': screen_tail if failure is not None else None}
+              'screenTail': screen_tail if failure is not None else None,
+              'screenFrame': screen_frame if failure is not None else None}
     if args.mode == 'admin':
         result['transport'] = 'ConPTY' if conpty is not None else 'POSIX PTY'
     if args.mode == 'terminal' and failure is not None:

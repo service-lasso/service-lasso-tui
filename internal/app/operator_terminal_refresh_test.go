@@ -50,7 +50,7 @@ func TestOperatorTerminalRefreshOriginalRootAndOnceAttempt(t *testing.T){
   if model.terminalRefreshInFlight||model.refreshTerminalState(false)!=nil{t.Fatal("repeated terminal poll retried the automatic read")}
   // Only an explicit read retry may retry a failed attempt; useful success
   // remains once and timer polling never retries failure.
-  if test.success{if model.refreshTerminalState(true)!=nil{t.Fatal("successful read repeated")}}else{retryCurrent=true;model.journey="inbox";updated,retry:=model.Update(tea.KeyMsg{Type:tea.KeyRunes,Runes:[]rune{'r'}});model=updated.(operatorModel);reply:=terminalRefreshCommandMessage(t,retry);updated,_=model.Update(reply);model=updated.(operatorModel);if model.terminalDetail==nil||model.terminalRefreshWarning!=""||len(model.terminalRefreshFailures)!=1||string(model.saved)!=string(raw)||model.custodyWarning!="original storage failure"{t.Fatal("explicit successful read retry lost original failure/custody or did not distinguish success")}}
+  if test.success{if model.refreshTerminalState(true)!=nil{t.Fatal("successful read repeated")}}else{retryCurrent=true;model.journey="inbox";updated,retry:=model.Update(tea.KeyMsg{Type:tea.KeyF5});model=updated.(operatorModel);reply:=terminalRefreshCommandMessage(t,retry);updated,_=model.Update(reply);model=updated.(operatorModel);if model.terminalDetail==nil||model.terminalRefreshWarning!=""||len(model.terminalRefreshFailures)!=1||string(model.saved)!=string(raw)||model.custodyWarning!="original storage failure"{t.Fatal("explicit successful read retry lost original failure/custody or did not distinguish success")}}
  })}
 }
 func TestOperatorTerminalRefreshEntryPathsAndStorageFailure(t *testing.T){

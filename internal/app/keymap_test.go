@@ -140,14 +140,14 @@ func TestBindingRegistry266DisabledReasonsAndHelpScroll(t *testing.T) {
 	m := configChrome249(t)
 	m.config.Fields[0].Readonly = true
 	m.width, m.height = 80, 24
-	binding, ok := m.bindings().Match(m.keyScope(), registryKey("e"))
+	binding, ok := m.bindings().Match(m.keyScope(), registryKey("enter"))
 	if !ok {
 		t.Fatal("missing disabled edit binding")
 	}
 	if enabled, reason := binding.Enabled(m); enabled || reason == "" {
 		t.Fatal("missing disabled reason")
 	}
-	updated, cmd := m.Update(registryKey("e"))
+	updated, cmd := m.Update(registryKey("enter"))
 	m = updated.(operatorModel)
 	if cmd != nil || m.draft.Dirty {
 		t.Fatal("disabled edit dispatched")

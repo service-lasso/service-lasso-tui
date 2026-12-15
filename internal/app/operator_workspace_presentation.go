@@ -59,7 +59,7 @@ func stackLatencyMini(checks stackServiceChecks, status string, width int) strin
 	blocks := []rune("▁▂▃▄▅▆▇█")
 	var out strings.Builder
 	for _, sample := range samples[max(0, len(samples)-width):] {
-		out.WriteRune(blocks[min(7, int(sample.DurationMS*7/maxDuration))])
+		out.WriteRune(blocks[min(7, int(float64(sample.DurationMS)/float64(maxDuration)*7))])
 	}
 	return padLine(out.String(), width)
 }

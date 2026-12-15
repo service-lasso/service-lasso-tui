@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -170,5 +171,15 @@ func TestStackWorkspaceFavoriteGlyphRequiresAdmittedMetadata(t *testing.T) {
 	m.acceptMetadata(operatorMetaObservation{Key: operatorMetaKey{m.epoch, m.binding, service.ServiceID, service.Generation}, Err: &api.OperatorPublicError{Code: "permission_denied"}})
 	if strings.Contains(ansi.Strip(m.View()), "★ "+service.ServiceID) {
 		t.Fatal("denied metadata retained a favorite glyph")
+	}
+}
+
+func TestStackLatencyMiniHandlesFullAdmittedIntegerRange(t *testing.T) {
+	checks := stackServiceChecks{observation: api.OperatorServiceChecks{Samples: []api.OperatorCheckSample{{DurationMS: 0}, {DurationMS: math.MaxInt64}}}}
+	if got := stackLatencyMini(checks, "", 2); got != "▁█" {
+		t.Fatalf("unexpected bounded trend %q", got)
+	}
+	if got := stackLatencyMini(checks, "Access denied", 2); got != "··" {
+		t.Fatal("denied check samples were rendered")
 	}
 }

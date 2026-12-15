@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -156,6 +157,10 @@ func (m *operatorModel) logViewerKey(msg tea.KeyMsg) tea.Cmd {
 		m.stopLogFollow()
 		m.row = min(max(0, len(m.logViewerRows())-1), m.row+max(1, m.height-10))
 	case "y":
+		if os.Getenv("TERM") == "dumb" {
+			m.logsNotice = "Clipboard unavailable for this terminal"
+			return nil
+		}
 		rows := m.logViewerRows()
 		if m.row >= 0 && m.row < len(rows) && !m.logs.Stale && !m.pageSelectionExpired(m.observationTime()) {
 			ticket := m.ticket()
@@ -166,7 +171,7 @@ func (m *operatorModel) logViewerKey(msg tea.KeyMsg) tea.Cmd {
 }
 
 type operatorClipboardWrite struct {
-	Text string
+	Text string `json:"-"`
 	out  io.Writer
 }
 
@@ -282,8 +287,8 @@ func (m operatorModel) useFocusedLogView() bool {
 }
 
 type operatorLogCopyResult struct {
-	Ticket operatorTicket
-	Err    error
+	Ticket operatorTicket `json:"-"`
+	Err    error          `json:"-"`
 }
 
 func (m *operatorModel) leaveLogViewer() {

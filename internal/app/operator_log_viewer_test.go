@@ -3,6 +3,8 @@ package app
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/json"
+	"errors"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
@@ -182,5 +184,21 @@ func TestLogViewerPausedHeaderDoesNotAdvertiseAReadTimer(t *testing.T) {
 	m.invalidate()
 	if m.logViewer.Active || m.logViewer.Search != nil {
 		t.Fatal("navigation retained editor ownership")
+	}
+}
+
+func TestLogViewerDumbTerminalRefusesClipboard(t *testing.T) {
+	t.Setenv("TERM", "dumb")
+	m := logsViewTestModel()
+	if command := m.logViewerKey(logViewerRune("y")); command != nil || !strings.Contains(m.logsNotice, "Clipboard unavailable") {
+		t.Fatal("dumb terminal emitted OSC52")
+	}
+}
+
+func TestLogClipboardResultKeepsFailurePrivate(t *testing.T) {
+	message := operatorLogCopyResult{Err: errors.New("private-original-error")}
+	encoded, err := json.Marshal(message)
+	if err != nil || string(encoded) != "{}" {
+		t.Fatal("clipboard result exposed original error")
 	}
 }

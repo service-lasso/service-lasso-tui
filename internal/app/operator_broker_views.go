@@ -76,6 +76,9 @@ func (m operatorModel) brokerCommand(key string) func(*operatorModel) tea.Cmd {
 }
 
 func (m operatorModel) brokerScopeLabel() string {
+	if m.pageSelectionExpired(m.observationTime()) {
+		return "Inventory scope: expired retained snapshot; refresh required for current coverage"
+	}
 	if m.secretsBroker.Complete && !m.secretsBroker.Truncated && !m.secretsBroker.Stale {
 		return "Inventory scope: complete admitted snapshot"
 	}

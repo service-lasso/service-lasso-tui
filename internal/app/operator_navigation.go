@@ -125,6 +125,9 @@ func (m operatorModel) navigationBreadcrumb() string {
 			text += " > " + label
 		}
 	}
+	if m.brokerInspecting() {
+		text += " > " + operatorBrokerSections[m.brokerSectionIndex()].Label
+	}
 	if m.navigationLevel() == 3 {
 		text += " > " + m.navigationTaskLabel()
 	}

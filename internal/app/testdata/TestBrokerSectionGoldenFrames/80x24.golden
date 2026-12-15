@@ -1,6 +1,6 @@
 === admitted / Inventory ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Inventory                                         
 [i Inventory]  p Providers  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Inventory ──────────────────────────────────────────────────╮
 │Inventory scope: complete admitted snapshot                                   │
@@ -25,7 +25,7 @@ L2 · Admin > Secrets Broker
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === admitted / Providers ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Providers                                         
 i Inventory  [p Providers]  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Providers ──────────────────────────────────────────────────╮
 │Inventory scope: complete admitted snapshot                                   │
@@ -50,7 +50,7 @@ i Inventory  [p Providers]  t Topology  r Review  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === admitted / Topology ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Topology                                          
 i Inventory  p Providers  [t Topology]  r Review  f RAM files                   
 ╭ Secrets Broker · Topology ───────────────────────────────────────────────────╮
 │Inventory scope: complete admitted snapshot                                   │
@@ -75,7 +75,7 @@ i Inventory  p Providers  [t Topology]  r Review  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === admitted / Review ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Review                                            
 i Inventory  p Providers  t Topology  [r Review]  f RAM files                   
 ╭ Secrets Broker · Review ─────────────────────────────────────────────────────╮
 │Inventory scope: complete admitted snapshot                                   │
@@ -100,7 +100,7 @@ i Inventory  p Providers  t Topology  [r Review]  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === admitted / RAM files ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > RAM files                                         
 i Inventory  p Providers  t Topology  r Review  [f RAM files]                   
 ╭ Secrets Broker · RAM files ──────────────────────────────────────────────────╮
 │Inventory scope: complete admitted snapshot                                   │
@@ -125,7 +125,7 @@ i Inventory  p Providers  t Topology  r Review  [f RAM files]
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === empty / Inventory ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Inventory                                         
 [i Inventory]  p Providers  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Inventory ──────────────────────────────────────────────────╮
 │Inventory scope: complete admitted snapshot                                   │
@@ -150,7 +150,7 @@ L2 · Admin > Secrets Broker
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === empty / Providers ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Providers                                         
 i Inventory  [p Providers]  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Providers ──────────────────────────────────────────────────╮
 │Inventory scope: complete admitted snapshot                                   │
@@ -175,7 +175,7 @@ i Inventory  [p Providers]  t Topology  r Review  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === empty / Topology ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Topology                                          
 i Inventory  p Providers  [t Topology]  r Review  f RAM files                   
 ╭ Secrets Broker · Topology ───────────────────────────────────────────────────╮
 │Inventory scope: complete admitted snapshot                                   │
@@ -200,7 +200,7 @@ i Inventory  p Providers  [t Topology]  r Review  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === empty / Review ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Review                                            
 i Inventory  p Providers  t Topology  [r Review]  f RAM files                   
 ╭ Secrets Broker · Review ─────────────────────────────────────────────────────╮
 │Inventory scope: complete admitted snapshot                                   │
@@ -225,7 +225,7 @@ i Inventory  p Providers  t Topology  [r Review]  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === empty / RAM files ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > RAM files                                         
 i Inventory  p Providers  t Topology  r Review  [f RAM files]                   
 ╭ Secrets Broker · RAM files ──────────────────────────────────────────────────╮
 │Inventory scope: complete admitted snapshot                                   │
@@ -250,7 +250,7 @@ i Inventory  p Providers  t Topology  r Review  [f RAM files]
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === loading / Inventory ===
  SL  Service Lasso default · connecting · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Inventory                                         
 [i Inventory]  p Providers  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Inventory ──────────────────────────────────────────────────╮
 │Loading Secrets Broker metadata...                                            │
@@ -275,7 +275,7 @@ L2 · Admin > Secrets Broker
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === loading / Providers ===
  SL  Service Lasso default · connecting · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Providers                                         
 i Inventory  [p Providers]  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Providers ──────────────────────────────────────────────────╮
 │Loading Secrets Broker metadata...                                            │
@@ -300,7 +300,7 @@ i Inventory  [p Providers]  t Topology  r Review  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === loading / Topology ===
  SL  Service Lasso default · connecting · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Topology                                          
 i Inventory  p Providers  [t Topology]  r Review  f RAM files                   
 ╭ Secrets Broker · Topology ───────────────────────────────────────────────────╮
 │Loading Secrets Broker metadata...                                            │
@@ -325,7 +325,7 @@ i Inventory  p Providers  [t Topology]  r Review  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === loading / Review ===
  SL  Service Lasso default · connecting · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Review                                            
 i Inventory  p Providers  t Topology  [r Review]  f RAM files                   
 ╭ Secrets Broker · Review ─────────────────────────────────────────────────────╮
 │Loading Secrets Broker metadata...                                            │
@@ -350,7 +350,7 @@ i Inventory  p Providers  t Topology  [r Review]  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === loading / RAM files ===
  SL  Service Lasso default · connecting · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > RAM files                                         
 i Inventory  p Providers  t Topology  r Review  [f RAM files]                   
 ╭ Secrets Broker · RAM files ──────────────────────────────────────────────────╮
 │Loading Secrets Broker metadata...                                            │
@@ -375,7 +375,7 @@ i Inventory  p Providers  t Topology  r Review  [f RAM files]
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === denied / Inventory ===
  SL  Service Lasso default · ✕ offline · actor:? · inbox:? vis                  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Inventory                                         
 [i Inventory]  p Providers  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Inventory ──────────────────────────────────────────────────╮
 │Secrets Broker access denied.                                                 │
@@ -400,7 +400,7 @@ L2 · Admin > Secrets Broker
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === denied / Providers ===
  SL  Service Lasso default · ✕ offline · actor:? · inbox:? vis                  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Providers                                         
 i Inventory  [p Providers]  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Providers ──────────────────────────────────────────────────╮
 │Secrets Broker access denied.                                                 │
@@ -425,7 +425,7 @@ i Inventory  [p Providers]  t Topology  r Review  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === denied / Topology ===
  SL  Service Lasso default · ✕ offline · actor:? · inbox:? vis                  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Topology                                          
 i Inventory  p Providers  [t Topology]  r Review  f RAM files                   
 ╭ Secrets Broker · Topology ───────────────────────────────────────────────────╮
 │Secrets Broker access denied.                                                 │
@@ -450,7 +450,7 @@ i Inventory  p Providers  [t Topology]  r Review  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === denied / Review ===
  SL  Service Lasso default · ✕ offline · actor:? · inbox:? vis                  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Review                                            
 i Inventory  p Providers  t Topology  [r Review]  f RAM files                   
 ╭ Secrets Broker · Review ─────────────────────────────────────────────────────╮
 │Secrets Broker access denied.                                                 │
@@ -475,7 +475,7 @@ i Inventory  p Providers  t Topology  [r Review]  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === denied / RAM files ===
  SL  Service Lasso default · ✕ offline · actor:? · inbox:? vis                  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > RAM files                                         
 i Inventory  p Providers  t Topology  r Review  [f RAM files]                   
 ╭ Secrets Broker · RAM files ──────────────────────────────────────────────────╮
 │Secrets Broker access denied.                                                 │
@@ -500,7 +500,7 @@ i Inventory  p Providers  t Topology  r Review  [f RAM files]
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === unavailable / Inventory ===
  SL  Service Lasso default · ✕ offline · actor:? · inbox:? vis                  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Inventory                                         
 [i Inventory]  p Providers  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Inventory ──────────────────────────────────────────────────╮
 │Inventory scope: incomplete or retained; membership shown is observed only    │
@@ -525,7 +525,7 @@ L2 · Admin > Secrets Broker
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === unavailable / Providers ===
  SL  Service Lasso default · ✕ offline · actor:? · inbox:? vis                  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Providers                                         
 i Inventory  [p Providers]  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Providers ──────────────────────────────────────────────────╮
 │Inventory scope: incomplete or retained; membership shown is observed only    │
@@ -550,7 +550,7 @@ i Inventory  [p Providers]  t Topology  r Review  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === unavailable / Topology ===
  SL  Service Lasso default · ✕ offline · actor:? · inbox:? vis                  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Topology                                          
 i Inventory  p Providers  [t Topology]  r Review  f RAM files                   
 ╭ Secrets Broker · Topology ───────────────────────────────────────────────────╮
 │Inventory scope: incomplete or retained; membership shown is observed only    │
@@ -575,7 +575,7 @@ i Inventory  p Providers  [t Topology]  r Review  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === unavailable / Review ===
  SL  Service Lasso default · ✕ offline · actor:? · inbox:? vis                  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Review                                            
 i Inventory  p Providers  t Topology  [r Review]  f RAM files                   
 ╭ Secrets Broker · Review ─────────────────────────────────────────────────────╮
 │Inventory scope: incomplete or retained; membership shown is observed only    │
@@ -600,7 +600,7 @@ i Inventory  p Providers  t Topology  [r Review]  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === unavailable / RAM files ===
  SL  Service Lasso default · ✕ offline · actor:? · inbox:? vis                  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > RAM files                                         
 i Inventory  p Providers  t Topology  r Review  [f RAM files]                   
 ╭ Secrets Broker · RAM files ──────────────────────────────────────────────────╮
 │Inventory scope: incomplete or retained; membership shown is observed only    │
@@ -625,7 +625,7 @@ i Inventory  p Providers  t Topology  r Review  [f RAM files]
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === partial / Inventory ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Inventory                                         
 [i Inventory]  p Providers  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Inventory ──────────────────────────────────────────────────╮
 │Inventory scope: incomplete or retained; membership shown is observed only    │
@@ -650,7 +650,7 @@ L2 · Admin > Secrets Broker
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === partial / Providers ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Providers                                         
 i Inventory  [p Providers]  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Providers ──────────────────────────────────────────────────╮
 │Inventory scope: incomplete or retained; membership shown is observed only    │
@@ -675,7 +675,7 @@ i Inventory  [p Providers]  t Topology  r Review  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === partial / Topology ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Topology                                          
 i Inventory  p Providers  [t Topology]  r Review  f RAM files                   
 ╭ Secrets Broker · Topology ───────────────────────────────────────────────────╮
 │Inventory scope: incomplete or retained; membership shown is observed only    │
@@ -700,7 +700,7 @@ i Inventory  p Providers  [t Topology]  r Review  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === partial / Review ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Review                                            
 i Inventory  p Providers  t Topology  [r Review]  f RAM files                   
 ╭ Secrets Broker · Review ─────────────────────────────────────────────────────╮
 │Inventory scope: incomplete or retained; membership shown is observed only    │
@@ -725,7 +725,7 @@ i Inventory  p Providers  t Topology  [r Review]  f RAM files
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === partial / RAM files ===
  SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > RAM files                                         
 i Inventory  p Providers  t Topology  r Review  [f RAM files]                   
 ╭ Secrets Broker · RAM files ──────────────────────────────────────────────────╮
 │Inventory scope: incomplete or retained; membership shown is observed only    │
@@ -750,10 +750,11 @@ i Inventory  p Providers  t Topology  r Review  [f RAM files]
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === expired / Inventory ===
  SL  Service Lasso default · ◌ stale · age unavailable · actor:? · inbox:? vis  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Inventory                                         
 [i Inventory]  p Providers  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Inventory ──────────────────────────────────────────────────╮
-│Inventory scope: complete admitted snapshot                                   │
+│Inventory scope: expired retained snapshot; refresh required for current      │
+│coverage                                                                      │
 │Snapshot: stale; retained rows need refresh. Expires: 2000-12-                │
 │07T00:00:00.000Z                                                              │
 │Reference state is not provider health or mapping status.                     │
@@ -769,16 +770,16 @@ L2 · Admin > Secrets Broker
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === expired / Providers ===
  SL  Service Lasso default · ◌ stale · age unavailable · actor:? · inbox:? vis  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Providers                                         
 i Inventory  [p Providers]  t Topology  r Review  f RAM files                   
 ╭ Secrets Broker · Providers ──────────────────────────────────────────────────╮
-│Inventory scope: complete admitted snapshot                                   │
+│Inventory scope: expired retained snapshot; refresh required for current      │
+│coverage                                                                      │
 │Snapshot: stale; retained rows need refresh. Expires: 2000-12-                │
 │07T00:00:00.000Z                                                              │
 │Providers observed in admitted inventory (not a provider catalogue):          │
@@ -794,16 +795,16 @@ i Inventory  [p Providers]  t Topology  r Review  f RAM files
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === expired / Topology ===
  SL  Service Lasso default · ◌ stale · age unavailable · actor:? · inbox:? vis  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Topology                                          
 i Inventory  p Providers  [t Topology]  r Review  f RAM files                   
 ╭ Secrets Broker · Topology ───────────────────────────────────────────────────╮
-│Inventory scope: complete admitted snapshot                                   │
+│Inventory scope: expired retained snapshot; refresh required for current      │
+│coverage                                                                      │
 │Snapshot: stale; retained rows need refresh. Expires: 2000-12-                │
 │07T00:00:00.000Z                                                              │
 │Observed provider > namespace > reference > consuming service:                │
@@ -819,16 +820,16 @@ i Inventory  p Providers  [t Topology]  r Review  f RAM files
 │Read-only metadata · reveal and KV writes remain browser-only.                │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === expired / Review ===
  SL  Service Lasso default · ◌ stale · age unavailable · actor:? · inbox:? vis  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > Review                                            
 i Inventory  p Providers  t Topology  [r Review]  f RAM files                   
 ╭ Secrets Broker · Review ─────────────────────────────────────────────────────╮
-│Inventory scope: complete admitted snapshot                                   │
+│Inventory scope: expired retained snapshot; refresh required for current      │
+│coverage                                                                      │
 │Snapshot: stale; retained rows need refresh. Expires: 2000-12-                │
 │07T00:00:00.000Z                                                              │
 │Mapping review: not reported by Core.                                         │
@@ -844,23 +845,22 @@ i Inventory  p Providers  t Topology  [r Review]  f RAM files
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ←/→/letters sections · Esc back · ↑/↓ scroll · F5/Ctrl+R refresh                
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 === expired / RAM files ===
  SL  Service Lasso default · ◌ stale · age unavailable · actor:? · inbox:? vis  
-L2 · Admin > Secrets Broker                                                     
+L2 · Admin > Secrets Broker > RAM files                                         
 i Inventory  p Providers  t Topology  r Review  [f RAM files]                   
 ╭ Secrets Broker · RAM files ──────────────────────────────────────────────────╮
-│Inventory scope: complete admitted snapshot                                   │
+│Inventory scope: expired retained snapshot; refresh required for current      │
+│coverage                                                                      │
 │Snapshot: stale; retained rows need refresh. Expires: 2000-12-                │
 │07T00:00:00.000Z                                                              │
 │RAM/WebDAV file metadata: not reported by Core.                               │
 │File names, sizes, grants and download counts are unavailable.                │
 │Upstream projection: Core #2162.                                              │
 │Read-only metadata · reveal and KV writes remain browser-only.                │
-│                                                                              │
 │                                                                              │
 │                                                                              │
 │                                                                              │

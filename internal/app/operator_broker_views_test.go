@@ -92,11 +92,27 @@ func TestBrokerSectionsLevelAdmissionAndRestoration(t *testing.T) {
 		}
 	}
 }
+func TestBrokerExpiredCoverageBeforeTick(t *testing.T) {
+	m := brokerFixture()
+	m, _ = brokerKey(m, "enter")
+	m.secretsBroker.Expiry = "2000-12-07T00:00:00.000Z"
+	if m.secretsBroker.Stale || !strings.Contains(m.brokerScopeLabel(), "expired retained") || strings.Contains(m.brokerScopeLabel(), "complete admitted") {
+		t.Fatal("expired coverage needs a periodic tick")
+	}
+	m.epoch++
+	if strings.Contains(strings.Join(m.brokerContent(), "\n"), "alpha/TOKEN") {
+		t.Fatal("expired foreign scope leaked")
+	}
+}
+
 func TestBrokerMetadataSemanticsAndScope(t *testing.T) {
 	m := brokerFixture()
 	m, _ = brokerKey(m, "enter")
 	for i := range operatorBrokerSections {
 		m.brokerSection = i
+		if !strings.Contains(m.navigationBreadcrumb(), " > "+operatorBrokerSections[i].Label) {
+			t.Fatal("section breadcrumb missing")
+		}
 		content := strings.Join(m.brokerContent(), "\n")
 		if i == 1 && (!strings.Contains(content, "local") || !strings.Contains(content, "not a provider catalogue") || !strings.Contains(content, "not reported by Core")) {
 			t.Fatal("provider inference")

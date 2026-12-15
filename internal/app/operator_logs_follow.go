@@ -97,7 +97,7 @@ func (m *operatorModel) acceptFollowTickAt(msg operatorFollowTick, now time.Time
 		return *m, m.nextLogFollowTickAt(now)
 	}
 	next := m.nextLogFollowTickAt(now)
-	command := m.load(nil)
+	command := m.loadRead(nil, true)
 	if command != nil && m.loading {
 		ticket := m.ticket()
 		m.followReadTicket = &ticket

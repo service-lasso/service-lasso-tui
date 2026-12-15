@@ -747,9 +747,17 @@ func TestObservationFollowHonorsFailedScopeDueAndKeepsWarningsAndForce(t *testin
 	now := time.Now()
 	m.service = "root"
 	m.binding = selectedOperatorTestContext("a")
-	reads := 0
+	reads, contexts := 0, 0
 	page := api.OperatorPage[api.OperatorLogRow]{SnapshotID: "logs", SourceRevision: "revision", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorLogRow{{RowID: "log-row", ServiceID: "root", RunID: "run", Stream: "stdout", Time: "2026-12-11T00:00:00.000Z", Text: "owned row"}}}
 	transport := observationTransportFunc(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Path == "/api/operator/v2/reconciliation-context" {
+			contexts++
+			raw, _ := json.Marshal(map[string]any{"contractVersion": "service-lasso-durable-reconciliation-context.v1", "context": selectedOperatorTestContext("a")})
+			return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(string(raw))), Request: r}, nil
+		}
+		if r.URL.Path != "/api/operator/v2/services/root/logs" {
+			t.Fatal("unexpected follow route", r.URL.Path)
+		}
 		reads++
 		raw, _ := json.Marshal(api.OperatorEnvelope[api.OperatorPage[api.OperatorLogRow]]{ContractVersion: api.OperatorContract, RequestID: "request", GeneratedAt: "2026-12-11T00:00:00.000Z", Data: page})
 		return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(string(raw))), Request: r}, nil
@@ -782,7 +790,7 @@ func TestObservationFollowHonorsFailedScopeDueAndKeepsWarningsAndForce(t *testin
 			break
 		}
 	}
-	if loaded.Err != nil || reads != 1 {
+	if loaded.Err != nil || reads != 1 || contexts != 2 {
 		t.Fatalf("retry transport: %v reads %d", loaded.Err, reads)
 	}
 	model, _ := m.Update(loaded)

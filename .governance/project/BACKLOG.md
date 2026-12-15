@@ -62,5 +62,9 @@ Parent tracker: #159.
 
 - #272 (parent #263 Phase 2c) — active: SPEC-272 LOG-1..5; bounded admitted Logs tail, focused viewer/search, severity and copy. Lossless forward continuation remains Core #2153.
 - #269 (parent #263 Phase 2a) — active: SPEC-269 KEYS-1..5, PROOF-269;
+- #270 (parent #263 Phase 2b) — active: responsive Stack workspace, optional Logs
+  dock and service Overview panels; SPEC-270 VIEW-1..4 and PROOF-270. Shared
+  navigation integrates after #269; Logs owner coordinates with #272.
+- #269 (parent #263 Phase 2a) — complete: SPEC-269 KEYS-1..5, PROOF-269;
   section remap, guarded service/runtime shortcuts, Activity and favorite CAS,
   metadata-only keys notice and native source evidence.

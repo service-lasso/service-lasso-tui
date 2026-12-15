@@ -6,9 +6,9 @@
  ▌ HEALTH           ▌ ATTENTION        ▌ OPERATION        ▌ CORE UPTIME         
  ▌ 0/2 checked      ▌ 0 services       ▌ Unavailable      ▌ Unavailable         
   SERVICES · runtime order                                                      
-    NAME                              STATE             RUN UPTIME 15M CHECKS   
- ▌> demo-api                          Stopped / unknown            ──────────── 
-    demo-web                          Stopped / unknown            ──────────── 
+    NAME                            STATE               RUN UPTIME 15M CHECKS   
+ ▌> demo-api                        ■ Stopped / unknown            ──────────── 
+    demo-web                        ■ Stopped / unknown            ──────────── 
                                                                                 
   running 0 · stopped 2 · unknown 0                         █ pass ▂ fail · gap 
   demo-api                                                   STOPPED / UNKNOWN  
@@ -20,8 +20,8 @@
   No conditions requiring attention observed.                                   
   Incident history unavailable · summary observations only                      
  ←/→ / 1–6 views · ↑/↓ rows · Enter open · S Start · X Stop · R Restart         
- L Reload · D Remove · * Favorite · F5/Ctrl+R refresh · f filter · F Favorites  
- Space Pause                                                                    
+ L Reload · D Remove · * Favorite · F5/Ctrl+R refresh · Tab/Shift+Tab pane      
+ z zoom · f filter · F Favorites · Space Pause                                  
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
 
 === detail ===
@@ -33,19 +33,19 @@
   m Metadata                                                                    
   ┌──────────────────────────────────────────────────────────────────────────┐  
   │ SERVICE  demo-api · Demo API                         ● RUNNING · healthy │  
-  │ Managed reverse proxy                                                    │  
+  │ Managed reverse proxy                                version unavailable │  
   └──────────────────────────────────────────────────────────────────────────┘  
-   STATUS                                PREPARATION                            
-   Process     Running                   Installed   yes                        
-   Health      healthy                   Configured  unknown                    
-   Updates     unknown                   Role        unknown                    
-                                         Provider    unavailable                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
+  ╭ Status ──────────────────────────────────────────────────────────────────╮  
+  │Process     Running                                                       │  
+  │Health      healthy                                                       │  
+  │Installed   yes                                                           │  
+  │Configured  unknown                                                       │  
+  │Updates     unknown                                                       │  
+  │PID/build/isolation: not reported                                         │  
+  ╰──────────────────────────────────────────────────────────────────────────╯  
+  ╭ Endpoints & dependencies ────────────────────────────────────────────────╮  
+  │No endpoints or dependencies reported.                                    │  
+  │Provider unknown · unavailable                                            │  
   ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop    
   R Restart · L Reload · D Remove · F5/Ctrl+R refresh · t Terminal              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
@@ -86,7 +86,7 @@
 ╭ Variables ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  No rows to display.                                                         │
 │                                                                              │
@@ -112,7 +112,7 @@
 ╭ Endpoints ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  No rows to display.                                                         │
 │                                                                              │
@@ -138,7 +138,7 @@
 ╭ Actions ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                             │
 │  > Start available                                                           │
@@ -164,7 +164,7 @@
 ╭ Metadata ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  No rows to display.                                                         │
 │                                                                              │
@@ -190,7 +190,7 @@
 ╭ Config ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                             │
 │    NAME               VALUE                   TYPE       STATE               │
@@ -216,7 +216,7 @@
 ╭ Setup ───────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                             │
 │  > prepare Prepare owned service [never_run] available                       │
@@ -242,7 +242,7 @@
 ╭ Declared actions ────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                             │
 │  > inspect Read owned marker available                                       │
@@ -268,7 +268,7 @@
 ╭ Updates ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  > Check updates                                                             │
 │    Download update                                                           │
@@ -294,7 +294,7 @@
 ╭ Health ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  No rows to display.                                                         │
 │                                                                              │
@@ -320,7 +320,7 @@
 ╭ History ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  No rows to display.                                                         │
 │                                                                              │
@@ -423,7 +423,7 @@
  m Metadata                                                                     
  ┌────────────────────────────────────────────────────────────────────────────┐ 
  │ SERVICE  echo-service · unknown                        ? UNKNOWN · unknown │ 
- │ unknown                                                                    │ 
+ │ unknown                                                version unavailable │ 
  └────────────────────────────────────────────────────────────────────────────┘ 
   Stream combined · Search none                                                 
   30 logs · complete observation                                                
@@ -450,7 +450,7 @@
 ╭ Removal ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                             │
 │  > data: retain                                                              │
@@ -502,7 +502,7 @@ W Restart all · O Reload runtime · U Autostart · F5/Ctrl+R refresh
 ╭ Recovery ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  No rows to display.                                                         │
 │                                                                              │

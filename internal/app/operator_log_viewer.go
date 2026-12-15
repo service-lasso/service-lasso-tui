@@ -229,7 +229,11 @@ func (m operatorModel) logViewerStatus() string {
 	}
 	status := fmt.Sprintf("%d rows · %s · stream %s", len(rows), state, operatorText(m.filter()))
 	if m.logViewer.Query != "" {
-		status += fmt.Sprintf(" · %d matches · / %s", matches, operatorText(m.logViewer.Query))
+		label := "matches"
+		if matches == 1 {
+			label = "match"
+		}
+		status += fmt.Sprintf(" · %d %s · / %s", matches, label, operatorText(m.logViewer.Query))
 	}
 
 	return status

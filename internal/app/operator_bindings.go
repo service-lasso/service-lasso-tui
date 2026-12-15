@@ -181,6 +181,10 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			}
 		}
 		add("F5/Ctrl+R refresh", "f5", "ctrl+r")
+		if m.stackWorkspaceAvailable() {
+			add("Tab/Shift+Tab pane", "tab", "shift+tab")
+			add("z zoom", "z")
+		}
 		shortcutReadReady := !m.loading && !m.draft.Sent && (m.operation == nil || m.operation.Operation.CanClear()) && m.pageSelectionCurrent() && !m.formReadFailed() && !m.mutationBlocked()
 		if shortcutReadReady && level == 1 && m.journey == "fleet" {
 			add("A Start all", "A")

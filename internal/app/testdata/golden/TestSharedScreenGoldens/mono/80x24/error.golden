@@ -6,9 +6,9 @@
  ▌ HEALTH           ▌ ATTENTION        ▌ OPERATION        ▌ CORE UPTIME         
  ▌ 0/2 checked      ▌ 0 services       ▌ Unavailable      ▌ Unavailable         
   SERVICES · runtime order                                                      
-    NAME                              STATE             RUN UPTIME 15M CHECKS   
- ▌> demo-api                          Stopped / unknown            ──────────── 
-    demo-web                          Stopped / unknown            ──────────── 
+    NAME                            STATE               RUN UPTIME 15M CHECKS   
+ ▌> demo-api                        ■ Stopped / unknown            ──────────── 
+    demo-web                        ■ Stopped / unknown            ──────────── 
                                                                                 
   running 0 · stopped 2 · unknown 0                         █ pass ▂ fail · gap 
   demo-api                                                   STOPPED / UNKNOWN  
@@ -20,8 +20,8 @@
   Error: Source unavailable; retained observation needs refresh                 
   Incident history unavailable · summary observations only                      
  ←/→ / 1–6 views · ↑/↓ rows · Enter open · S Start · X Stop · R Restart         
- L Reload · D Remove · * Favorite · F5/Ctrl+R refresh · f filter · F Favorites  
- Space Pause                                                                    
+ L Reload · D Remove · * Favorite · F5/Ctrl+R refresh · Tab/Shift+Tab pane      
+ z zoom · f filter · F Favorites · Space Pause                                  
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
 
 === detail ===
@@ -32,19 +32,19 @@
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
   m Metadata                                                                    
 ╭ Services ────────────────────────────────────────────────────────────────────╮
+│  Error: Source unavailable; retained observation needs refresh               │
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
-│  Error: Source unavailable; retained observation needs refresh               │
-│  >                                                                           │
-│    Demo API                                                                  │
-│    Managed reverse proxy                                                     │
-│    provider:  unavailable                                                    │
-│                                                                              │
-│                                                                              │
-│                                                                              │
+│  > Status                                                                    │
+│    Status · Process     Running                                              │
+│    Status · Health      healthy                                              │
+│    Status · Installed   yes                                                  │
+│    Status · Configured  unknown                                              │
+│    Status · Updates     unknown                                              │
+│    Status · PID/build/isolation: not reported                                │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · t Terminal   
@@ -86,7 +86,7 @@
 ╭ Variables ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Error: Source unavailable; retained observation needs refresh               │
 │                                                                              │
@@ -112,7 +112,7 @@
 ╭ Endpoints ───────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Error: Source unavailable; retained observation needs refresh               │
 │                                                                              │
@@ -138,7 +138,7 @@
 ╭ Actions ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Error: Source unavailable; retained observation needs refresh               │
@@ -164,7 +164,7 @@
 ╭ Metadata ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Error: Source unavailable; retained observation needs refresh               │
@@ -190,7 +190,7 @@
 ╭ Config ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Error: Source unavailable; retained observation needs refresh               │
@@ -216,7 +216,7 @@
 ╭ Setup ───────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Error: Source unavailable; retained observation needs refresh               │
@@ -242,7 +242,7 @@
 ╭ Declared actions ────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Error: Source unavailable; retained observation needs refresh               │
@@ -268,7 +268,7 @@
 ╭ Updates ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Error: Source unavailable; retained observation needs refresh               │
@@ -294,7 +294,7 @@
 ╭ Health ──────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Error: Source unavailable; retained observation needs refresh               │
 │                                                                              │
@@ -320,7 +320,7 @@
 ╭ History ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Error: Source unavailable; retained observation needs refresh               │
 │                                                                              │
@@ -423,7 +423,7 @@
  m Metadata                                                                     
  ┌────────────────────────────────────────────────────────────────────────────┐ 
  │ SERVICE  echo-service · unknown                        ? UNKNOWN · unknown │ 
- │ unknown                                                                    │ 
+ │ unknown                                                version unavailable │ 
  └────────────────────────────────────────────────────────────────────────────┘ 
   Stream combined · Search none                                                 
   Read failed · Source unavailable; retained observation needs refresh · retai… 
@@ -450,7 +450,7 @@
 ╭ Removal ─────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Form: current read unavailable; retained values need refresh                │
 │  Error: Source unavailable; retained observation needs refresh               │
@@ -502,7 +502,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 ╭ Recovery ────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                                                  ││
+│  │ unknown                                              version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────┘│
 │  Error: Source unavailable; retained observation needs refresh               │
 │                                                                              │

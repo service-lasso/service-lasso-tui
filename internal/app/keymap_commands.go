@@ -110,6 +110,16 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 	if action := activityActionForKey(m.journey, k); action != "" && m.service == "" && m.navigationLevel() < 3 {
 		return func(m *operatorModel) tea.Cmd { return m.openActivityShortcut(action) }
 	}
+	if m.stackWorkspaceAvailable() {
+		switch k {
+		case "tab":
+			return func(m *operatorModel) tea.Cmd { return m.cycleStackPane(1) }
+		case "shift+tab":
+			return func(m *operatorModel) tea.Cmd { return m.cycleStackPane(-1) }
+		case "z":
+			return (*operatorModel).zoomStackPane
+		}
+	}
 	if m.navigationLevel() == 2 {
 
 		if k == "esc" {

@@ -55,3 +55,28 @@ func TestConfigProjectionExcludesUnadmittedContent(t *testing.T) {
 		t.Fatal("projection exposed non-scalar or unadmitted data")
 	}
 }
+
+func TestConfigProjectionOptionalNullAndRequiredNull(t *testing.T) {
+	form := projectionForm()
+	form.Fields[0].Value = json.RawMessage(`null`)
+	document, err := configProjectionYAML(form)
+	if err != nil || !strings.Contains(string(document), "enabled: null") {
+		t.Fatalf("unset omitted: %s %v", document, err)
+	}
+	operations, err := configProjectionOperations(form, []byte("enabled: true\nautostart: false\n"))
+	if err != nil || len(operations) != 1 || operations[0].Op != "set" {
+		t.Fatalf("unset to set: %#v %v", operations, err)
+	}
+	form = projectionForm()
+	operations, err = configProjectionOperations(form, []byte("enabled: null\nautostart: false\n"))
+	if err != nil || len(operations) != 1 || operations[0].Op != "unset" || operations[0].Value != nil {
+		t.Fatalf("set to unset: %#v %v", operations, err)
+	}
+	if _, err = configProjectionOperations(form, []byte("autostart: false\n")); err == nil {
+		t.Fatal("missing accepted as explicit null")
+	}
+	form.Fields[0] = api.OperatorField{Selector: "updates.installWindow.start", Type: "string", Value: json.RawMessage(`"12:00"`), Constraints: json.RawMessage(`{}`), Availability: form.Availability}
+	if _, err = configProjectionOperations(form, []byte("updates.installWindow.start: null\nautostart: false\n")); err == nil {
+		t.Fatal("required field null accepted")
+	}
+}

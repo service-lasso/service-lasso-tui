@@ -21,7 +21,7 @@ func configProjectionFields(form api.OperatorConfigForm) map[string]api.Operator
 	for _, field := range form.Fields {
 		switch field.Type {
 		case "boolean", "integer", "string", "enum", "string_array":
-			if api.OperatorEditableValue(field, field.Value) {
+			if api.OperatorEditableValue(field, field.Value) || form.ValidateOperations([]api.OperatorConfigOperation{{Op: "unset", Selector: field.Selector}}) {
 				fields[field.Selector] = field
 			}
 		}
@@ -72,7 +72,7 @@ func configProjectionOperations(form api.OperatorConfigForm, document []byte) ([
 			return nil, errConfigProjection
 		}
 		raw, err := json.Marshal(decoded)
-		if err != nil || !api.OperatorEditableValue(field, raw) {
+		if err != nil || (string(raw) != "null" && !api.OperatorEditableValue(field, raw)) || (string(raw) == "null" && !form.ValidateOperations([]api.OperatorConfigOperation{{Op: "unset", Selector: field.Selector}})) {
 			return nil, errConfigProjection
 		}
 		values[key.Value] = raw
@@ -88,7 +88,11 @@ func configProjectionOperations(form api.OperatorConfigForm, document []byte) ([
 		json.Unmarshal(fields[selector].Value, &old)
 		json.Unmarshal(values[selector], &new)
 		if !reflect.DeepEqual(old, new) {
-			operations = append(operations, api.OperatorConfigOperation{Op: "set", Selector: selector, Value: values[selector]})
+			if new == nil {
+				operations = append(operations, api.OperatorConfigOperation{Op: "unset", Selector: selector})
+			} else {
+				operations = append(operations, api.OperatorConfigOperation{Op: "set", Selector: selector, Value: values[selector]})
+			}
 		}
 	}
 	if len(operations) > 0 && !form.ValidateOperations(operations) {
@@ -101,7 +105,7 @@ func configProjectionNode(node *yaml.Node) bool {
 		return false
 	}
 	if node.Kind == yaml.ScalarNode {
-		return node.Tag == "!!str" || node.Tag == "!!int" || node.Tag == "!!bool"
+		return node.Tag == "!!str" || node.Tag == "!!int" || node.Tag == "!!bool" || node.Tag == "!!null"
 	}
 	if node.Kind != yaml.SequenceNode {
 		return false

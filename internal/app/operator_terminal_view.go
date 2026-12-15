@@ -1,11 +1,11 @@
 package app
 
 import (
-	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
+	"github.com/service-lasso/service-lasso-tui/internal/ui"
 )
 
 const terminalPollDelay = 200 * time.Millisecond
@@ -219,11 +219,8 @@ func (m operatorModel) terminalView() string {
 	if width < 1 || height < 1 {
 		return ""
 	}
-	lines := []string{
-		operatorRender(operatorBandStyle.Bold(true).Foreground(operatorTeal), padLine(m.navigationBreadcrumb()+" · Terminal", width)),
-		m.operatorGlobalHints(),
-	}
-	mode, keys := "Read-only", "Esc Back · Ctrl+] Detach"
+
+	mode := "Read-only"
 	switch {
 	case state.failed:
 		mode = "Unavailable"
@@ -235,14 +232,10 @@ func (m operatorModel) terminalView() string {
 		mode = "Opening read-only attachment…"
 	case state.inputEnabled:
 		mode = "Input enabled"
-		keys = "F2 Read-only · " + keys
 	case !state.previewUntil.IsZero():
 		mode = "Confirm terminal input and process resize"
-		keys = "Enter Enable · " + keys
-	case state.inputAllowed:
-		keys = "F2 Request input · " + keys
 	}
-	lines = append(lines, " "+mode, " "+keys)
+	lines := []string{" " + mode}
 	rows, cols := operatorTerminalViewport(width, height)
 	cells, gap := state.attachment.rendered(cols, rows)
 	if state.warning != "" {
@@ -253,13 +246,11 @@ func (m operatorModel) terminalView() string {
 		lines = append(lines, "")
 	}
 	lines = append(lines, cells...)
-	if len(lines) > height {
-		lines = lines[:height]
-	}
+
 	for index := range lines {
 		lines[index] = padLine(lines[index], width)
 	}
-	return strings.Join(lines, "\n")
+	return m.renderScreen(ui.Screen{Header: m.operatorConnectionHeader(width), Breadcrumb: m.navigationBreadcrumb() + " · Terminal", Body: lines, ContextFooter: operatorWrapHints(m.navigationFooter(), width), GlobalFooter: operatorWrapHints(m.operatorGlobalHints(), width), LiteralBody: true})
 }
 
 // Program shutdown also happens on transport errors and external signals that

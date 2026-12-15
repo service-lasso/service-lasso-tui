@@ -539,7 +539,7 @@ func TestScopedBindings259ShortcutHintsShareReadGuards(t *testing.T) {
 					m.custodyBlocked = true
 				}
 				for _, key := range keys {
-					if m.bindingAllowed(key) || strings.Contains(m.operatorHelpView(), key+" ") {
+					if m.bindingAllowed(key) || strings.Contains(m.navigationFooter(), key+" ") {
 						t.Fatalf("blocked shortcut %s advertised", key)
 					}
 					updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(key)})

@@ -1,8 +1,7 @@
-                                                                                                                        
-   SL  Service Lasso  operator/v2                                        ● OBSERVED · read age unavailable              
-       default · complete observation                                      manual refresh                               
-  L1 · Stack · [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                          
-                                                                                                                        
+   SL  Service Lasso  operator/v2 default · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Stack                                                                                                            
+  [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
+   OBSERVED · read age unavailable · manual refresh · complete observation                                              
   ▌ HEALTH                     ▌ NEEDS ATTENTION            ▌ ACTIVE OPERATIONS          ▌ CORE UPTIME                  
   ▌ 0 of 2 checked             ▌ 0 need attention           ▌ Count unavailable          ▌ Unavailable                  
   ▌                            ▌                            ▌                            ▌                              
@@ -19,6 +18,7 @@
                                                                              −15m                               now     
                                                                        ─ No measurement · Unavailable                   
                                                                        Uptime Stopped · Restarts Unavailable            
+                                                                                                                        
                                                                                                                         
                                                                                                                         
                                                                                                                         

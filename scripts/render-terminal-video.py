@@ -133,12 +133,18 @@ def render(screen, font, path):
     image.save(path)
 
 def main():
+    global COLS, ROWS
     parser = argparse.ArgumentParser()
     parser.add_argument("--chunks", type=pathlib.Path, required=True)
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--ffmpeg", default=os.environ.get("FFMPEG", "ffmpeg"))
     parser.add_argument("--frame-out")
+    parser.add_argument("--cols", type=int, default=120)
+    parser.add_argument("--rows", type=int, default=32)
     args = parser.parse_args()
+    if not (1 <= args.cols <= 500 and 1 <= args.rows <= 200):
+        parser.error("terminal dimensions must be 1..500 columns and 1..200 rows")
+    COLS, ROWS = args.cols, args.rows
     chunks = [json.loads(line) for line in args.chunks.read_text().splitlines() if line.strip()]
     if not chunks:
         raise SystemExit("no terminal chunks")

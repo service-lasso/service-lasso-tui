@@ -38,3 +38,8 @@ TUI #243 scopes navigation to the current level, preserving operator task access
 
 TUI #267 makes admitted visible observations live with scoped last-good data,
 independent of durable operation polling, under SPEC-267 LIVE-1..5.
+TUI #268 unifies operator presentation through a shared responsive screen shell
+and semantic components while retaining runtime admission, actor and custody
+contracts (SPEC-268).
+
+TUI #266 centralizes scoped keyboard dispatch and accessible key hints under SPEC-266 KEY-1..3, preserving guarded operation owners.

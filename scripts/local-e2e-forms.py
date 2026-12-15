@@ -26,7 +26,8 @@ from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
 TEXT_SECONDS = 30 if os.name == 'nt' else 12
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
 SGR = re.compile(rb'\x1b\[[0-9;]*m')
-FORMS = [('config', 'config-form', 'enabled = true [boolean] available readonly=false'),
+CONFIG_COLUMNS = re.compile(r'enabled\s+true\s+boolean\s+available')
+FORMS = [('config', 'config-form', CONFIG_COLUMNS),
          ('setup', 'setup-form', 'write-marker'),
          ('declared_actions', 'action-form', 'inspect-marker'),
          ('updates', 'update-form', 'mode: disabled'),
@@ -319,7 +320,7 @@ def main():
         wait(lambda: 'Draft: ' + action in ANSI.sub('', decoded[offset:]))
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
-        phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', ANSI.sub('', decoded[offset:]).replace('\r', ''))[-1].strip()
+        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', ANSI.sub('', decoded[offset:]).replace('\r', ''))[-1].strip()
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')
@@ -396,7 +397,7 @@ def main():
             key(b'\x1b[H')
             for page in range(8):
                 for row in range(26):
-                    frame = redraw_with('L2 · Activity > Audit')
+                    frame = redraw_with('L1 · Activity > Audit')
                     if marker in frame:
                         return
                     if 'Loading...' in frame:
@@ -404,7 +405,7 @@ def main():
                         continue
                     key(b'\x1b[B')
                 key(b'\x1b[F')
-                frame = redraw_with('L2 · Activity > Audit')
+                frame = redraw_with('L1 · Activity > Audit')
                 if marker in frame:
                     return
                 if 'More rows: n.' not in frame:
@@ -413,7 +414,7 @@ def main():
                 key(b'n')
                 wait(lambda: reads('/audit', required=True) > audit_before)
             raise RuntimeError('seeded Audit row not rendered after bounded admitted scrolling/paging')
-        frame = redraw_with(marker)
+        frame = redraw_with("NAME", "VALUE", "TYPE", "STATE", marker) if name == "config" else redraw_with(marker)
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
 
@@ -439,7 +440,7 @@ def main():
 
         def visible():
             view = frame()
-            return all(marker in view for marker in markers)
+            return all(marker.search(view) is not None if isinstance(marker, re.Pattern) else marker in view for marker in markers)
 
         wait(visible, seconds)
         return frame()
@@ -773,7 +774,7 @@ def main():
                 raise RuntimeError(action + ' was not dispatched exactly once')
 
         stage = 'shipped config read'
-        journey('config', 'config-form', 'enabled = true [boolean] available readonly=false')
+        journey('config', 'config-form', CONFIG_COLUMNS)
         config_path = '/api/operator/v2/services/' + selected_service + '/config-form'
         form = get_document(config_path)['data']
         order = next(field for field in form['fields'] if field['selector'] == 'serviceorder')
@@ -807,7 +808,7 @@ def main():
         key(b'7')
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
-        phrase = re.findall(r'Confirmation phrase: (confirm config-patch [a-f0-9]{32})', text())[-1].strip()
+        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm config-patch [a-f0-9]{32})', text())[-1].strip()
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')
@@ -840,7 +841,7 @@ def main():
         offset = len(decoded)
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
-        phrase = re.findall(r'Confirmation phrase: (confirm declared-action-run [a-f0-9]{32})', text())[-1].strip()
+        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm declared-action-run [a-f0-9]{32})', text())[-1].strip()
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')
@@ -919,6 +920,8 @@ def main():
         stage = 'shipped queue defer'
         offset = len(decoded)
         key(b'\r')
+        redraw_with('L2 · Activity > Queue', 'Owned shipped-path queue fixture')
+        key(b'\r')
         # An open failed_check row carries a Core plan, so Enter drafts the plan first.
         wait(lambda: 'Draft: queue_plan_execute' in ANSI.sub('', decoded[offset:]))
         key(b'\x1bq')
@@ -934,6 +937,8 @@ def main():
         journey('queue', '/queue', 'Owned shipped-path queue fixture')
         redraw_with('Owned shipped-path queue fixture')
         offset = len(decoded)
+        key(b'\r')
+        redraw_with('L2 · Activity > Queue', 'Owned shipped-path queue fixture')
         key(b'\r')
         wait(lambda: 'Draft: queue_acknowledge' in ANSI.sub('', decoded[offset:]))
         review_direct('queue_acknowledge', '/api/operator/v2/queue/queue-shipped-fixture/acknowledge', 'POST')
@@ -967,12 +972,14 @@ def main():
         offset = len(decoded)
         key(b'\x1b[H')
         key(b'\r')
+        redraw_with('L2 · Activity > Queue', 'Owned shipped-path queue plan fixture')
+        key(b'\r')
         wait(lambda: 'Draft: queue_plan_execute' in ANSI.sub('', decoded[offset:]))
         executions_before = confirm_preview('queue_plan_execute')
         offset = len(decoded)
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
-        phrase = re.findall(r'Confirmation phrase: (confirm queue-plan-execute [a-f0-9]{32})', text())[-1].strip()
+        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm queue-plan-execute [a-f0-9]{32})', text())[-1].strip()
         key(b'\x15')
         type_queue_confirmation(phrase, key, redraw_with)
         key(b'\r')
@@ -1018,7 +1025,7 @@ def main():
         offset = len(decoded)
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 30)
-        phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
+        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
         key(phrase.encode('utf-8'))
         key(b'\r')
         wait(lambda: 'service_install succeeded/' in text(), 60)
@@ -1236,7 +1243,7 @@ def main():
                 pump()
             key(b'\r')
             wait(lambda: 'Confirmation phrase:' in frame(offset))
-            phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', frame(offset))[-1]
+            phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', frame(offset))[-1]
             key(b'\x15')
             key(phrase.encode('utf-8'))
             key(b'\r')
@@ -1344,7 +1351,7 @@ def main():
             wait(lambda: 'Draft: ' + action in frame(offset))
             key(b'\r')
             prefix = 'confirm ' + action.replace('_', '-') + ' '
-            pattern = r'Confirmation phrase:\s+(' + re.escape(prefix) + r'[a-f0-9]{32})'
+            pattern = r'Confirmation phrase:[\s│|]+(' + re.escape(prefix) + r'[a-f0-9]{32})'
             wait(lambda: re.search(pattern, frame(offset)) is not None, 15)
             return re.findall(pattern, frame(offset))[-1]
 
@@ -1389,7 +1396,7 @@ def main():
             raise RuntimeError('form terminal expectation not observed at fleet row selection')
 
         def settled(action, expected, scope, offset):
-            pattern = r'Operation ([A-Za-z0-9_-]+)\s+' + re.escape(action) + r' (succeeded|failed|skipped|cancelled|unknown_after_crash)/'
+            pattern = r'Operation ([A-Za-z0-9_-]+)[\s│|]+' + re.escape(action) + r' (succeeded|failed|skipped|cancelled|unknown_after_crash)/'
             wait(lambda: re.search(pattern, frame(offset)) is not None, 30)
             operation_id, status = re.findall(pattern, frame(offset))[-1]
             if status != 'succeeded':
@@ -1837,7 +1844,7 @@ def main():
             key(b'\r')
             key(b'\r')
             wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[cancel_offset:]))
-            phrase = re.findall(r'Confirmation phrase: (confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
+            phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
             key(b'\x15')
             key(phrase.encode('utf-8'))
             key(b'\r')
@@ -1867,7 +1874,7 @@ def main():
             revision_id = backup['revisionId']
 
             stage = 'config history open'
-            journey('config', 'config-form', 'enabled = true')
+            journey('config', 'config-form', CONFIG_COLUMNS)
             backup_reads = reads('config/backups', required=True)
             key(b'h')
             wait(lambda: reads('config/backups', required=True) > backup_reads, 20)
@@ -1905,7 +1912,7 @@ def main():
             key(b'r')
             wait(lambda: 'Restore preview: backup ' + revision_id in ANSI.sub('', decoded).replace('\r', ''), 20)
             preview_frame = redraw_with('Confirmation phrase:')
-            phrase = re.findall(r'Confirmation phrase: (confirm service-configure [a-f0-9]{32})',
+            phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm service-configure [a-f0-9]{32})',
                                 preview_frame)[-1].strip()
             history_reads_before = reads('config/backups', required=True)
             key(b'\x15')
@@ -2077,7 +2084,7 @@ def main():
                 wait(lambda: 'Draft: service_remove_retain_data' in ANSI.sub('', decoded[offset:]))
                 key(b'\r')
                 wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
-                phrase = re.findall(r'Confirmation phrase: (confirm service-remove-retain-data [a-f0-9]{32})',
+                phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm service-remove-retain-data [a-f0-9]{32})',
                                     ANSI.sub('', decoded[offset:]).replace('\r', ''))[-1].strip()
                 overview_before = observations_count('GET', '/api/operator/v2/services', required=True)
                 key(b'\x15')

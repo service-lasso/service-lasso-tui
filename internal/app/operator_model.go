@@ -150,6 +150,7 @@ type operatorModel struct {
 	fleetShortcutAction                       string
 	detailTab                                 int
 	helpOpen                                  bool
+	helpOffset                                int
 	palette                                   *operatorPalette
 	filters                                   map[string]string
 	logSearch                                 string

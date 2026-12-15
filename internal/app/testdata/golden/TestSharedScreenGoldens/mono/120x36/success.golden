@@ -1,0 +1,1139 @@
+=== overview ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Stack                                                                                                            
+  [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
+   OBSERVED · read age unavailable · manual refresh · incomplete observation; n next                                    
+  ▌ HEALTH                     ▌ NEEDS ATTENTION            ▌ ACTIVE OPERATIONS          ▌ CORE UPTIME                  
+  ▌ 0 of 2 checked             ▌ 0 need attention           ▌ Count unavailable          ▌ Unavailable                  
+  ▌                            ▌                            ▌                            ▌                              
+                                                                                                                        
+   SERVICES                                           Runtime order    demo-api                     STOPPED / UNKNOWN   
+     NAME               STATE             RUN UPTIME 15M CHECKS        HTTP check latency · last 15m                    
+  ▌> demo-api           Stopped / unknown            ───────────────   ID: demo-api                       Unavailable   
+     demo-web           Stopped / unknown            ───────────────                                                    
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                             ───────────────────────────────────────    
+                                                                             −15m                               now     
+                                                                       ─ No measurement · Unavailable                   
+                                                                       Uptime Stopped · Restarts Unavailable            
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+   running 0 · stopped 2 · unknown 0             █ pass ▂ fail · gap                                                    
+                                                                                                                        
+  ▌ NEEDS ATTENTION · 0 services                                                                         unverified 2   
+   No conditions requiring attention observed.                                                                          
+   Incident history unavailable · summary observations only                                                             
+                                                                                                                        
+  ←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · f filter · F Favorites · Space Pause                    
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== detail ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > Overview                                                                                      
+  [o Overview]  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
+  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐  
+  │ SERVICE  demo-api · Demo API                                                                 ● RUNNING · healthy │  
+  │ Managed reverse proxy                                                                                            │  
+  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘  
+   STATUS                                                    PREPARATION                                                
+   Process     Running                                       Installed   yes                                            
+   Health      healthy                                       Configured  unknown                                        
+   Updates     unknown                                       Role        unknown                                        
+                                                             Provider    unavailable                                    
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · L Reload · F5/Ctrl+R refresh · t Terminal                   
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== graph ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Stack                                                                                                            
+  [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
+╭ Graph ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Graph                                                                                                               │
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh                                                                        
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== variables ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > Variables                                                                                     
+  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
+  more:  B Dependencies  D Declared actions  [v Variables]  p Endpoints  I History  H Health  m Metadata                
+╭ Variables ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · f filter                                  
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== endpoints ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > Endpoints                                                                                     
+  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
+  more:  B Dependencies  D Declared actions  v Variables  [p Endpoints]  I History  H Health  m Metadata                
+╭ Endpoints ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== lifecycle ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > Lifecycle                                                                                     
+  o Overview  [a Actions]  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
+╭ Lifecycle ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                                                                     │
+│  > Start available                                                                                                   │
+│    Stop available                                                                                                    │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== metadata ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > Metadata                                                                                      
+  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  [m Metadata]                
+╭ Metadata ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== config ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > Config                                                                                        
+  o Overview  a Actions  l Logs  [c Config]  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
+╭ Config ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                                                                     │
+│  Config tabs: [Form] History (h)                                                                                     │
+│    NAME                         VALUE                                 TYPE             STATE                         │
+│  > PORT                         18080                                 integer          available                     │
+│    ENABLED                      true                                  boolean          available · read-only         │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · L Reload · e edit · F5/Ctrl+R refresh · h Backups           
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== setup ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > Setup                                                                                         
+  o Overview  a Actions  l Logs  c Config  [s Setup]  u Updates  t Terminal  R Recovery  d Remove                       
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
+╭ Setup ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                                                                     │
+│  > prepare Prepare owned service [never_run] available                                                               │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== declared_actions ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > Actions                                                                                       
+  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
+  more:  B Dependencies  [D Declared actions]  v Variables  p Endpoints  I History  H Health  m Metadata                
+╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                                                                     │
+│  > inspect Read owned marker available                                                                               │
+│  Alt+PgUp/PgDn inspect declared schema and reference labels (read-only)                                              │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · Alt+PgUp/PgDn inspect                     
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== updates ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > Updates                                                                                       
+  o Overview  a Actions  l Logs  c Config  s Setup  [u Updates]  t Terminal  R Recovery  d Remove                       
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
+╭ Updates ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  > Check updates                                                                                                     │
+│    Download update                                                                                                   │
+│    Install update — unavailable                                                                                      │
+│    mode: manual                                                                                                      │
+│    running service: no                                                                                               │
+│    check status: not_checked                                                                                         │
+│    available                                                                                                         │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · L Reload · e edit · F5/Ctrl+R refresh                       
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== health_history ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > Health                                                                                        
+  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  [H Health]  m Metadata                
+╭ Health ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · f filter                                  
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== history ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > History                                                                                       
+  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                         
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  [I History]  H Health  m Metadata                
+╭ History ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh · f filter                                  
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== inbox ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:1                                         
+  L1 · Activity > Inbox  all                                                                                            
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] [Inbox]  Queue  Audit  
+╭ Inbox ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Inbox                                                                                                               │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│    TIME                 SOURCE             MESSAGE                                           STATE                   │
+│  > 2026-12-15T10:00:00Z runtime/demo-api   Runtime observation available                     unread/visible          │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · f filter                                 
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== queue ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Activity > Queue  all                                                                                            
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  [Queue]  Audit  
+╭ Queue ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Queue                                                                                                               │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│  > demo-api failed_check pending Review failed check                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · f filter                                 
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== audit ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Activity > Audit  all                                                                                            
+  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  Queue  [Audit]  
+╭ Audit ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Audit                                                                                                               │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│  > 2026-12-15T10:00:00Z local-token read success [verified] Observed read                                            │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · f filter                                 
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== logs ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > echo-service > Logs                                                                                      
+  o Overview  a Actions  [l Logs]  c Config  s Setup  u Updates  t Terminal  R Recovery  d Remove                       
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
+  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐  
+  │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │  
+  │ unknown                                                                                                          │  
+  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘  
+   Stream combined · Search none                                                                                        
+   30 logs · complete observation                                                                                       
+     TIME (UTC)   STREAM   TEXT                                                                                         
+   > 13:04:05.123 stdout   observed log row 0                                                                           
+     13:04:05.123 stdout   observed log row 1                                                                           
+     13:04:05.123 stdout   observed log row 2                                                                           
+     13:04:05.123 stdout   observed log row 3                                                                           
+     13:04:05.123 stdout   observed log row 4                                                                           
+     13:04:05.123 stdout   observed log row 5                                                                           
+     13:04:05.123 stdout   observed log row 6                                                                           
+     13:04:05.123 stdout   observed log row 7                                                                           
+     13:04:05.123 stdout   observed log row 8                                                                           
+     13:04:05.123 stdout   observed log row 9                                                                           
+     13:04:05.123 stdout   observed log row 10                                                                          
+     13:04:05.123 stdout   observed log row 11                                                                          
+     13:04:05.123 stdout   observed log row 12                                                                          
+     13:04:05.123 stdout   observed log row 13                                                                          
+     13:04:05.123 stdout   observed log row 14                                                                          
+     13:04:05.123 stdout   observed log row 15                                                                          
+     13:04:05.123 stdout   observed log row 16                                                                          
+     13:04:05.123 stdout   observed log row 17                                                                          
+   Selected log · 1 of 30                                                                                               
+   2026-11-28T13:04:05.123Z · stdout                                                                                    
+   observed log row 0                                                                                                   
+                                                                                                                        
+  ←/→/letters sections · Esc back · ↑/↓ rows · Enter task · L Reload · F5/Ctrl+R refresh · f Stream · / Search          
+  w Follow                                                                                                              
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== removal ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > Removal                                                                                       
+  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  R Recovery  [d Remove]                       
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
+╭ Removal ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  Form: available                                                                                                     │
+│  > data: retain                                                                                                      │
+│    runtime: remove                                                                                                   │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== fleet ===
+ SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                           
+L1 · Fleet                                                                                                              
+1 Stack  [2 Fleet]  3 Activity  4 Catalog  5 Admin  6 Instances                                                         
+Runtime · Core-owned availability · available                                                                           
+╭ Fleet actions · runtime scope ───────────────────────────────────╮ ╭ Selected action · inspector ────────────────────╮
+│  ACTION                 STATE                                    │ │Action: Start all                                │
+│> Start all              available                                │ │Scope: runtime                                   │
+│  Stop all               available                                │ │Availability: available                          │
+│  Reload runtime         available                                │ │Effect: Start eligible services in dependency    │
+│  Automatic startup: off available                                │ │order.                                           │
+│                                                                  │ │Enter opens L2 review · preview before execute   │
+│                                                                  │ │Core typed phrase required before one            │
+│                                                                  │ │execution.                                       │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+│                                                                  │ │                                                 │
+╰──────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────╯
+←/→ / 1–6 views · ↑/↓ rows · Enter open · A Start all · Z Stop all · F5/Ctrl+R refresh                                  
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+
+=== recovery ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L2 · Stack > demo-api > Recovery                                                                                      
+  o Overview  a Actions  l Logs  c Config  s Setup  u Updates  t Terminal  [R Recovery]  d Remove                       
+  more:  B Dependencies  D Declared actions  v Variables  p Endpoints  I History  H Health  m Metadata                  
+╭ Recovery ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
+│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
+│  │ unknown                                                                                                          ││
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→/letters sections · Esc back · ↑/↓ rows · L Reload · F5/Ctrl+R refresh                                             
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== security ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:local-token · inbox:?                               
+  L1 · Admin > Security                                                                                                 
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
+╭ Security ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Security                                                                                                            │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│    SUBJECT                              POLICY / GRANT / DESCRIPTION                                                 │
+│  > Runtime policy                       Remote authentication required: yes                                          │
+│    Runtime policy                       Trust proxy headers: no                                                      │
+│    Runtime policy                       SSO enabled: no                                                              │
+│    Runtime policy                       Local token configured: no                                                   │
+│    Runtime policy                       Local operator configured: no                                                │
+│    Runtime policy                       Force SSO: no                                                                │
+│    Runtime policy                       First run pending: no                                                        │
+│    Runtime policy                       Credentials acknowledged: yes                                                │
+│    Current actor: local-token           Effective grants: workspace:read                                             │
+│    Current actor: local-token           Effective grants: security:manage                                            │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh                                            
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== mcp ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Admin > MCP                                                                                                      
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: Security  [MCP]  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
+╭ MCP ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  MCP                                                                                                                 │
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                                                         
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== network ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Admin > Network                                                                                                  
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: Security  MCP  [Network]  Installed  Routes  Telemetry  Secrets broker  Register                      
+╭ Network ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Network                                                                                                             │
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                                                         
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== installed ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Admin > Installed                                                                                                
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: Security  MCP  Network  [Installed]  Routes  Telemetry  Secrets broker  Register                      
+╭ Installed ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Installed                                                                                                           │
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                                                         
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== routes ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Admin > Routes                                                                                                   
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register                      
+╭ Routes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Routes                                                                                                              │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│  > demo-api: HTTP () ·  port=unknown                                                                                 │
+│      Protocol: http · endpoint · local                                                                               │
+│      Route: available ·  · runtime stopped                                                                           │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh                                            
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== telemetry ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Admin > Telemetry                                                                                                
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  [Telemetry]  Secrets broker  Register                      
+╭ Telemetry ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Telemetry                                                                                                           │
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                                                         
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== secrets_broker ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Admin > Secrets Broker                                                                                           
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  [Secrets broker]  Register                      
+╭ Secrets Broker ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Secrets Broker                                                                                                      │
+│  No rows to display.                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                                                         
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== catalog ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Catalog                                                                                                          
+  1 Stack  2 Fleet  3 Activity  [4 Catalog]  5 Admin  6 Instances                                                       
+╭ Catalog ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Catalog                                                                                                             │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│  > demo-package: Demo package [tools] · not installed                                                                │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh                                                           
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== register ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Admin > Register                                                                                                 
+  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
+  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  Secrets broker  [Register]                      
+╭ Register ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Register                                                                                                            │
+│  > Registration availability is not loaded. Press F5/Ctrl+R to retry.                                                │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · F5/Ctrl+R refresh                                            
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+
+=== instances ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L1 · Instances                                                                                                        
+  1 Stack  2 Fleet  3 Activity  4 Catalog  5 Admin  [6 Instances]                                                       
+╭ Instances ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Instances                                                                                                           │
+│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
+│  > Scratch runtime [running] · sl_0123456789abcdef · not selectable: no unambiguous loopback endpoint                │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ←/→ / 1–6 views · ↑/↓ rows · Enter open · F5/Ctrl+R refresh · Alt+C profile                                           
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           

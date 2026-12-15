@@ -7,10 +7,13 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 )
 
 const (
 	OperatorThemeDefault      = "default"
+	OperatorThemeDark         = "dark"
+	OperatorThemeAuto         = "auto"
 	OperatorThemeLight        = "light"
 	OperatorThemeHighContrast = "high-contrast"
 )
@@ -99,8 +102,11 @@ func ValidateOperatorTheme(name string) error {
 	if name == "" {
 		return nil
 	}
+	if name == OperatorThemeAuto || name == OperatorThemeDark {
+		return nil
+	}
 	if _, ok := operatorThemes[name]; !ok {
-		return fmt.Errorf("invalid theme %q: choose default, light or high-contrast", name)
+		return fmt.Errorf("invalid theme %q: choose auto, dark, default, light or high-contrast", name)
 	}
 	return nil
 }
@@ -114,6 +120,16 @@ func SetOperatorTheme(name string) error {
 	}
 	if err := ValidateOperatorTheme(name); err != nil {
 		return err
+	}
+	if name == OperatorThemeAuto {
+		if termenv.HasDarkBackground() {
+			name = OperatorThemeDefault
+		} else {
+			name = OperatorThemeLight
+		}
+	}
+	if name == OperatorThemeDark {
+		name = OperatorThemeDefault
 	}
 	activeOperatorTheme = name
 	applyOperatorPalette(operatorThemes[name])
@@ -201,9 +217,7 @@ func operatorViewLabel(name string) string {
 // This is presentation only: it never fabricates shortcut keys or destinations.
 func (m operatorModel) operatorTabs(width int) string {
 	if m.navigationLevel() == 1 {
-		if peers := m.navigationRootTabs(width); peers != "" {
-			return peers
-		}
+		return strings.Join(m.rootTabRows(width), "\n")
 	}
 	text := m.navigationTabs()
 	parts := strings.Split(text, "  ")
@@ -233,14 +247,22 @@ func (m operatorModel) operatorConnectionHeader(width int) string {
 	if m.errorText != "" {
 		status = "READ FAILED"
 	}
-	profile := ansi.Truncate(operatorText(m.connection), max(8, width/4), "…")
+	profile := operatorText(m.connection)
 	if profile == "" {
 		profile = "default"
 	}
-	if width < 78 {
-		return operatorRender(operatorBrandStyle, " SL ") + operatorRender(operatorBandStyle.Bold(true), padLine(fmt.Sprintf(" Service Lasso · %s · %s", profile, status), width-4))
+	origin, actor, inbox := m.headerIdentity()
+	if origin != "" {
+		profile += "@" + origin
 	}
-	return operatorRender(operatorBrandStyle, " SL ") + operatorRender(operatorBandStyle.Bold(true), padLine(fmt.Sprintf(" Service Lasso  operator/v2 · %s · %s", profile, status), width-4))
+	brand := " Service Lasso "
+	if width >= 100 {
+		brand = " Service Lasso  operator/v2 "
+	}
+	suffix := fmt.Sprintf(" · ● %s · actor:%s · inbox:%s", status, actor, inbox)
+	budget := max(1, width-4-ansi.StringWidth(brand+suffix))
+	profile = ansi.Truncate(profile, budget, "…")
+	return operatorRender(operatorBrandStyle, " SL ") + operatorRender(operatorBandStyle.Bold(true), padLine(brand+profile+suffix, width-4))
 }
 
 // Read receipt age is a local successful observation, never probe latency,

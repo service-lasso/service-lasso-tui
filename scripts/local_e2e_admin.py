@@ -31,8 +31,7 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
         key(b':')
         redraw_with('Command palette')
         key(title.encode('ascii'))
-        redraw_with(('L1 · Admin > ' if title == 'Security' else
-                     'L1 · ' if title in ('Catalog', 'Instances') else 'L2 · Admin > ') + title)
+        redraw_with(('L1 · ' if title in ('Catalog', 'Instances') else 'L1 · Admin > ') + title)
         set_stage('admin Core read ' + title)
         key(b'\r')
         wait(lambda: reads(path, status) > baseline)
@@ -117,7 +116,7 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
     key(b'n')
     wait(lambda: reads(200) == before + 1)
     key(b'\x1b[F')
-    redraw_with('Permission: broker:resolve-scoped')
+    redraw_with('Permission:', 'broker:resolve-scoped')
     checks.append({'journey': 'security', 'continuedCoreSnapshot': True, 'lastPermissionVisible': True})
 
     set_stage('security new owner snapshot before actor switch')

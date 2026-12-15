@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -124,16 +123,12 @@ func (m operatorModel) submitPinnedRelease() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	// The confirmation displays the complete tag and service before dispatch.
-	if len(m.pinnedReleaseLines()) > m.height {
+	review, width, height := m.pinnedReleaseReviewRows()
+	if len(review) > height || width < 1 {
 		state.Error = "Enlarge the terminal to review the complete release before installing."
 		return m, nil
 	}
-	for _, line := range m.pinnedReleaseLines() {
-		if len([]rune(line)) > m.width {
-			state.Error = "Enlarge the terminal to review the complete release before installing."
-			return m, nil
-		}
-	}
+
 	state.Error = ""
 	state.Busy = true
 	state.Installing = true
@@ -181,11 +176,30 @@ func (m operatorModel) pinnedReleaseLines() []string {
 	}
 	return lines
 }
-func (m operatorModel) pinnedReleaseView() string {
-	lines := append([]string{m.navigationBreadcrumb()}, m.pinnedReleaseLines()...)
-	lines = append(lines, m.operatorGlobalHints())
-	for i, line := range lines {
-		lines[i] = operatorText(line)
+
+// The complete review is allocated before dispatch admission. Wrapping changes
+// only layout, never the tag, bound target, exact phrase or verification path.
+func (m operatorModel) pinnedReleaseReviewRows() ([]string, int, int) {
+	width, height := m.width, m.height-4
+	if m.width >= 80 {
+		width -= 4
 	}
-	return strings.Join(lines, "\n")
+	if m.height >= 24 {
+		width -= 2
+		height -= 2
+	}
+	rows := []string{}
+	for _, line := range m.pinnedReleaseLines()[1:] {
+		rows = append(rows, operatorReviewWrap(line, max(1, width))...)
+	}
+	return rows, width, height
+}
+func (m operatorModel) pinnedReleaseView() string {
+	rows, _, _ := m.pinnedReleaseReviewRows()
+	lines := append([]string{"Service Lasso operator/v2", m.navigationBreadcrumb(), "New releases"}, rows...)
+	footerStart := len(lines)
+	lines = append(lines, m.operatorGlobalHints())
+	focus := max(3, footerStart-2)
+	visible := operatorShellViewport(lines, m.height, focus, []int{focus, 0, 1, 2, footerStart}, footerStart, -1)
+	return m.operatorShell(visible)
 }

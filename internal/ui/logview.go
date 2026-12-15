@@ -10,13 +10,15 @@ import (
 // decodes terminal commands, grants read authority or controls a tail cursor.
 type LogLine struct{ Time, Stream, Text string }
 type LogView struct {
-	FocusMatch                      bool
-	MatchByte                       int
-	Rows                            []LogLine
-	Selected, Offset, Width, Height int
-	Query                           string
-	Wrap, Timestamps                bool
-	Theme                           Theme
+	matchPrefix, matchSuffix, focusPrefix, focusSuffix string
+	highlightReady                                     bool
+	FocusMatch                                         bool
+	MatchByte                                          int
+	Rows                                               []LogLine
+	Selected, Offset, Width, Height                    int
+	Query                                              string
+	Wrap, Timestamps                                   bool
+	Theme                                              Theme
 }
 
 // MatchSpans returns byte ranges suitable for slicing the original UTF-8 text.
@@ -37,7 +39,19 @@ func MatchSpans(text, query string) [][2]int {
 	}
 	return spans
 }
+func (v *LogView) prepareHighlight() {
+	if v.highlightReady {
+		return
+	}
+	v.highlightReady = true
+	if v.Theme.Mono || v.Query == "" {
+		return
+	}
+	v.matchPrefix, v.matchSuffix, _ = strings.Cut(v.Theme.Paint("x", v.Theme.Bg, v.Theme.Warn), "x")
+	v.focusPrefix, v.focusSuffix, _ = strings.Cut(v.Theme.Paint("x", v.Theme.Bg, v.Theme.Accent), "x")
+}
 func (v LogView) highlightPart(text string, offset int, spans [][2]int) string {
+	v.prepareHighlight()
 	var out strings.Builder
 	from := 0
 	for _, span := range spans {
@@ -49,11 +63,13 @@ func (v LogView) highlightPart(text string, offset int, spans [][2]int) string {
 		if v.Theme.Mono {
 			out.WriteString(text[left:right])
 		} else {
-			color := v.Theme.Warn
+			prefix, suffix := v.matchPrefix, v.matchSuffix
 			if v.FocusMatch && span[0] == v.MatchByte {
-				color = v.Theme.Accent
+				prefix, suffix = v.focusPrefix, v.focusSuffix
 			}
-			out.WriteString(v.Theme.Paint(text[left:right], v.Theme.Bg, color))
+			out.WriteString(prefix)
+			out.WriteString(text[left:right])
+			out.WriteString(suffix)
 		}
 		from = right
 	}
@@ -65,6 +81,7 @@ func (v LogView) Render() []string {
 	if v.Width <= 0 || v.Height <= 0 {
 		return nil
 	}
+	v.prepareHighlight()
 	out := make([]string, 0, v.Height)
 	start := max(0, min(v.Offset, len(v.Rows)))
 	if v.Selected >= start && v.Selected < len(v.Rows) {

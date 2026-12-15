@@ -86,6 +86,16 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			command = tea.Batch(command, updated.initializeLogFollow())
 		}
 	}
+	switch read := message.(type) {
+	case operatorLoaded:
+		if updated.current(read.Ticket) && read.Err == nil {
+			updated.refreshLogMatches()
+		}
+	case operatorObserved:
+		if updated.current(read.Ticket) && read.Loaded.Err == nil {
+			updated.refreshLogMatches()
+		}
+	}
 	if refresh := updated.observeSettlementStack(updated.observationTime()); refresh != nil {
 		command = tea.Batch(command, refresh)
 	}

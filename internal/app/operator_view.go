@@ -368,7 +368,15 @@ func (m operatorModel) formStatus() (string, bool) {
 	}
 	return status, !availability.Available
 }
-func (m operatorModel) rowCount() int { return len(m.displayRows()) }
+func (m operatorModel) rowCount() int {
+	if m.journey == "logs" && m.focus != 0 {
+		if m.formReadFailed() && !m.observationCanRenderRetained() {
+			return 0
+		}
+		return len(m.logViewerRows())
+	}
+	return len(m.displayRows())
+}
 func (m operatorModel) stackDashboardReady() bool {
 	return m.journey == "overview" && m.width >= operatorStackMinWidth && m.height >= operatorStackMinHeight && !m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired && m.operation == nil && m.warning == "" && m.custodyWarning == "" && m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0
 }

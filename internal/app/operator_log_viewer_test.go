@@ -81,25 +81,37 @@ func TestClipboardWritesOnlyEncodedSanitizedLine(t *testing.T) {
 }
 
 func BenchmarkOperatorLogViewer10000(b *testing.B) {
-	m := logsViewTestModel()
-	m.width, m.height = 120, 36
-	m.logViewer.Active = true
-	m.logViewer.Query = "WARN"
-	m.logViewer.Tail = operatorLogBuffer{Scope: m.pageSelection(), Rows: logBufferRows(0, 10000)}
-	for i := range m.logViewer.Tail.Rows {
-		m.logViewer.Tail.Rows[i].Text = "WARN repeated request with a long display message"
-		m.logViewer.Tail.Rows[i].Time = "2026-12-15T02:00:00.000Z"
-		m.logViewer.Tail.Rows[i].Stream = "stderr"
-	}
-	m.row = 9999
-	previous, profile := tuiColorForced, lipgloss.ColorProfile()
-	enabled := true
-	tuiColorForced = &enabled
-	lipgloss.SetColorProfile(termenv.TrueColor)
-	b.Cleanup(func() { tuiColorForced = previous; lipgloss.SetColorProfile(profile) })
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
-		m.View()
+	for _, test := range []struct {
+		name, text, query string
+		wrap              bool
+	}{
+		{"normal", "WARN repeated request with a long display message", "WARN", false},
+		{"long-wrapped", strings.Repeat("WARN ", 819), "WARN", true},
+	} {
+		b.Run(test.name, func(b *testing.B) {
+			m := logsViewTestModel()
+			m.width, m.height = 120, 36
+			m.logViewer.Active = true
+			m.logViewer.Query = test.query
+			m.logViewer.Wrap = test.wrap
+			m.logViewer.Tail = operatorLogBuffer{Scope: m.pageSelection(), Rows: logBufferRows(0, 10000)}
+			for i := range m.logViewer.Tail.Rows {
+				m.logViewer.Tail.Rows[i].Text = test.text
+				m.logViewer.Tail.Rows[i].Time = "2026-12-15T02:00:00.000Z"
+				m.logViewer.Tail.Rows[i].Stream = "stderr"
+			}
+			m.row = 9999
+			m.refreshLogMatches()
+			previous, profile := tuiColorForced, lipgloss.ColorProfile()
+			enabled := true
+			tuiColorForced = &enabled
+			lipgloss.SetColorProfile(termenv.TrueColor)
+			b.Cleanup(func() { tuiColorForced = previous; lipgloss.SetColorProfile(profile) })
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				m.View()
+			}
+		})
 	}
 }
 
@@ -232,5 +244,52 @@ func TestLogViewerNavigatesIndividualOccurrences(t *testing.T) {
 	m.logViewerMatch(false)
 	if m.row != 0 || m.logViewer.MatchByte != 10 {
 		t.Fatal("previous occurrence wrong")
+	}
+}
+
+func TestLogViewerMatchCacheIsBoundedByRowsAndExactText(t *testing.T) {
+	m := logsViewTestModel()
+	m.logViewer.Query = "a"
+	m.logViewer.Tail = operatorLogBuffer{Scope: m.pageSelection(), Rows: logBufferRows(0, 10000)}
+	for i := range m.logViewer.Tail.Rows {
+		m.logViewer.Tail.Rows[i].Text = strings.Repeat("a", 4096)
+	}
+	m.logViewer.Version++
+	m.refreshLogMatches()
+	if m.logViewer.Matches.Count != 40960000 || len(m.logViewer.Matches.Rows) != 10000 {
+		t.Fatal("match cache used occurrence-sized state")
+	}
+	m.logViewer.Tail.Rows = m.logViewer.Tail.Rows[9000:]
+	m.logViewer.Version++
+	m.refreshLogMatches()
+	if len(m.logViewer.Matches.Rows) != 1000 || m.logViewer.Matches.Count != 4096000 {
+		t.Fatal("cache retained retired rows")
+	}
+	m.logViewer.Tail.Rows[0].Text = "aaa"
+	m.logViewer.Version++
+	m.refreshLogMatches()
+	if m.logViewer.Matches.Count != 4091907 {
+		t.Fatal("cache reused changed text", m.logViewer.Matches.Count)
+	}
+	m.logViewer.Query = "aa"
+	m.refreshLogMatches()
+	if m.logViewer.Matches.Count != 2045953 {
+		t.Fatal("query reused old counts", m.logViewer.Matches.Count)
+	}
+}
+
+func TestLogViewerCountUsesSameAdmissionAsRows(t *testing.T) {
+	for _, change := range []func(*operatorModel){
+		func(*operatorModel) {},
+		func(m *operatorModel) { m.service = "other" },
+		func(m *operatorModel) { m.logs.Stale = true },
+		func(m *operatorModel) { m.setObservation(m.observationScope(), observationPoll{Failures: 1}) },
+		func(m *operatorModel) { m.focus = 0 },
+	} {
+		m := logsViewTestModel()
+		change(&m)
+		if m.rowCount() != len(m.displayRows()) {
+			t.Fatal("typed count changed admission")
+		}
 	}
 }

@@ -12,7 +12,21 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/ui"
 )
 
+type operatorLogMatchEntry struct {
+	Text  string
+	Count int
+}
+type operatorLogMatchCache struct {
+	Scope   operatorPageSelection
+	Query   string
+	Version uint64
+	Valid   bool
+	Count   int
+	Rows    map[string]operatorLogMatchEntry
+}
 type operatorLogViewer struct {
+	Version                 uint64
+	Matches                 operatorLogMatchCache
 	FollowScope             operatorPageSelection
 	FollowSet               bool
 	Active, Wrap, HideTime  bool
@@ -43,6 +57,7 @@ func (m *operatorModel) enterLogViewer() tea.Cmd {
 		return nil
 	}
 	m.logViewer.Active = true
+	m.refreshLogMatches()
 	m.logViewer.OriginRow, m.logViewer.OriginScroll = m.row, m.scroll
 	m.logViewer.OriginScope = m.pageSelection()
 	rows := m.logViewerRows()
@@ -94,6 +109,7 @@ func (m *operatorModel) logViewerKey(msg tea.KeyMsg) tea.Cmd {
 			v.MatchRowID = ""
 			v.MatchByte = -1
 			v.Search = nil
+			m.refreshLogMatches()
 			m.logViewerMatch(true)
 		case "left":
 			editor.moveCursor(false)
@@ -203,10 +219,9 @@ func (c *operatorClipboardWrite) Run() error {
 func (m operatorModel) logViewerStatus() string {
 	rows := m.logViewerRows()
 	matches := 0
-	for _, row := range rows {
-		if m.logViewer.Query != "" {
-			matches += strings.Count(row.Text, m.logViewer.Query)
-		}
+	cache := m.logViewer.Matches
+	if cache.Valid && cache.Scope == m.pageSelection() && cache.Query == m.logViewer.Query && cache.Version == m.logViewer.Version && len(rows) > 0 {
+		matches = cache.Count
 	}
 	state := "paused"
 	if m.followLogs {
@@ -229,6 +244,9 @@ func (m operatorModel) operatorLogViewerView() string {
 	}
 	body := m.serviceHeader(width)
 	body = append(body, m.logViewerStatus())
+	if m.logSearch != "" {
+		body = append(body, "Source search "+operatorText(m.logSearch))
+	}
 	if m.logViewer.Tail.Gap && len(m.logs.seenCursors) == 0 {
 		body = append(body, "Gap: continuity unavailable; showing the newest segment.")
 	}
@@ -259,11 +277,27 @@ func (m operatorModel) operatorLogViewerView() string {
 	rows := m.logViewerRows()
 	height := max(1, m.height-2-len(screen.Tabs)-len(context)-len(global)-len(body)-2)
 	start := max(0, min(m.row, len(rows)-1)-height+1)
+	if m.logViewer.Wrap {
+		start = max(0, min(m.row, len(rows)-1))
+	}
 	end := min(len(rows), start+height)
 	projected := make([]ui.LogLine, 0, max(0, end-start))
+	remaining := height
 	for _, row := range rows[start:end] {
-		at := operatorText(row.Time)
-		projected = append(projected, ui.LogLine{Time: at, Stream: operatorText(row.Stream), Text: operatorText(row.Text)})
+		at, stream, text := operatorText(row.Time), operatorText(row.Stream), operatorText(row.Text)
+		projected = append(projected, ui.LogLine{Time: at, Stream: stream, Text: text})
+		cost := 1
+		if m.logViewer.Wrap {
+			prefixWidth := 3 + ansi.StringWidth(stream)
+			if !m.logViewer.HideTime {
+				prefixWidth += ansi.StringWidth(at) + 1
+			}
+			cost = max(1, (ansi.StringWidth(text)+max(1, width-prefixWidth)-1)/max(1, width-prefixWidth))
+		}
+		remaining -= cost
+		if remaining <= 0 {
+			break
+		}
 	}
 	if len(rows) == 0 {
 		message := "No logs yet. Service state is not reported by Core."
@@ -333,4 +367,31 @@ func (m operatorModel) logFollowHidden() bool {
 	visible.logViewer.Active = false
 	visible.navigationTaskOpen = false
 	return visible.navigationTask()
+}
+
+// Counts are reducer-owned and scoped to the exact admitted row set and query.
+// Frames use the cached aggregate; unchanged Core IDs/text reuse their counts.
+func (m *operatorModel) refreshLogMatches() {
+	if m.journey != "logs" || !m.pageSelectionCurrent() {
+		return
+	}
+	prior := m.logViewer.Matches
+	scope, query, version := m.pageSelection(), m.logViewer.Query, m.logViewer.Version
+	if prior.Valid && prior.Scope == scope && prior.Query == query && prior.Version == version {
+		return
+	}
+	next := operatorLogMatchCache{Scope: scope, Query: query, Version: version, Valid: true}
+	if query != "" {
+		rows := m.logViewerRows()
+		next.Rows = make(map[string]operatorLogMatchEntry, len(rows))
+		for _, row := range rows {
+			entry, ok := prior.Rows[row.RowID]
+			if !ok || prior.Scope != scope || prior.Query != query || entry.Text != row.Text {
+				entry = operatorLogMatchEntry{Text: row.Text, Count: strings.Count(row.Text, query)}
+			}
+			next.Rows[row.RowID] = entry
+			next.Count += entry.Count
+		}
+	}
+	m.logViewer.Matches = next
 }

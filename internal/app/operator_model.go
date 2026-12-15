@@ -587,6 +587,7 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		if msg.Cursor == nil {
 			m.logViewer.Tail.merge(m.pageSelection(), value.Rows)
 		}
+		m.logViewer.Version++
 		return nil
 	case api.OperatorPage[api.OperatorSecurityRow]:
 		return m.security.append(value, msg.Cursor, func(r api.OperatorSecurityRow) string { return r.RowID })

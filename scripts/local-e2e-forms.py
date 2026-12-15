@@ -59,6 +59,34 @@ class TerminalFrameCache:
         return frame
 
 
+def preview_read_observation(rows, before_sequence, service, action, start_ms, elapsed_ms):
+    """Finite completed-response observations; never request/credential bytes."""
+    result = {'action': action if action in ('service_start', 'service_stop', 'service_restart', 'service_reload') else 'unknown',
+              'startedAtMS': start_ms, 'elapsedMS': elapsed_ms,
+              'snapshotAvailable': rows is not None, 'completedResponses': {'context': {}, 'preview': {}}, 'lastCompleted': []}
+    if rows is None:
+        return result
+    for row in rows:
+        sequence = row.get('sequence')
+        if type(sequence) is not int or sequence <= before_sequence:
+            continue
+        route = None
+        if row.get('method') == 'GET' and row.get('pathname') == '/api/operator/v2/reconciliation-context':
+            route = 'context'
+        elif row.get('method') == 'POST' and row.get('pathname') == '/api/operator/v2/services/' + service + '/preview':
+            route = 'preview'
+        if route is None:
+            continue
+        status = row.get('statusCode')
+        status = status if type(status) is int and 100 <= status <= 599 else None
+        label = str(status) if status is not None else 'unknown'
+        counts = result['completedResponses'][route]
+        counts[label] = counts.get(label, 0) + 1
+        result['lastCompleted'].append({'route': route, 'sequence': sequence, 'status': status})
+    result['lastCompleted'] = result['lastCompleted'][-8:]
+    return result
+
+
 def current_stack_frame(frame, service=None, columns=None):
     # HTTP completion precedes Metadata/context admission and the table redraw.
     # Only the composed current table can receive Home/Down/Enter safely.
@@ -310,6 +338,8 @@ def main():
     decoded = ''
     decoder = codecs.getincrementaldecoder('utf-8')('replace')
     checks = []
+    preview_observations = []
+    mode_started = time.monotonic()
     selected_service = 'operator-e2e'
     viewport = (120, 32)
     failure = None
@@ -385,8 +415,19 @@ def main():
         executions_before = execute_count()
         action_key = {'service_start': b'S', 'service_stop': b'X', 'service_restart': b'R', 'service_reload': b'L'}[action]
         stage = 'lifecycle ' + action + ': first preview'
-        key(action_key)
-        wait(lambda: frame_contains(l3_breadcrumb, 'Confirmation phrase:'), 20)
+        before_sequence = max((row.get('sequence', 0) for row in observation_rows(required=True)), default=0)
+        started = time.monotonic()
+        try:
+            key(action_key)
+            wait(lambda: frame_contains(l3_breadcrumb, 'Confirmation phrase:'), 20)
+        finally:
+            completed = None
+            try:
+                completed = observation_rows(required=True)
+            except RuntimeError:
+                pass  # Preserve the actual preview failure, not a diagnostic read failure.
+            preview_observations.append(preview_read_observation(completed, before_sequence, selected_service, action,
+                round((started - mode_started) * 1000), round((time.monotonic() - started) * 1000)))
         availability_before = reads('lifecycle-availability')
         stage = 'lifecycle ' + action + ': decline availability read'
         key(b'\x1b')
@@ -2251,7 +2292,7 @@ def main():
             failure = failure or 'private Admin fixture material entered the terminal'
         checks.append({'journey': 'admin', 'privateFixtureMaterialLeaked': private_leaked})
     result = {'mode': args.mode, 'status': 'passed' if failure is None and not leaked and not forced else 'failed',
-              'checks': checks, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
+              'checks': checks, 'previewReadObservations': preview_observations, 'reason': failure, 'forcedCleanup': forced, 'exitCode': poll(), 'tokenLeaked': leaked,
               'failureStage': stage if failure is not None else None,
               'screenTail': screen_tail if failure is not None else None,
               'screenFrame': screen_frame if failure is not None else None}

@@ -156,3 +156,28 @@ assert 'PIL' not in sys.modules
   const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
   assert.equal(result.status, 0, result.stderr);
 });
+
+test('preview observation diagnostics expose only finite completed route status and time', () => {
+  const forms = fileURLToPath(new URL('./local-e2e-forms.py', import.meta.url));
+  const program = String.raw`import importlib.util,pathlib,sys,json
+p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
+spec=importlib.util.spec_from_file_location('ordinary_forms',p);f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
+secret='private-request-and-credential-canary'
+rows=[{'sequence':1,'method':'POST','pathname':'/api/operator/v2/services/target/preview','statusCode':200},
+ {'sequence':2,'method':'GET','pathname':'/api/operator/v2/reconciliation-context','statusCode':200,'authorization':secret},
+ {'sequence':3,'method':'POST','pathname':'/api/operator/v2/services/target/preview','statusCode':200,'body':secret},
+ {'sequence':4,'method':'POST','pathname':'/api/operator/v2/services/peer/preview','statusCode':500,'body':secret},
+ {'sequence':5,'method':'GET','pathname':secret,'statusCode':200},
+ {'sequence':6,'method':'POST','pathname':'/api/operator/v2/services/target/preview','statusCode':secret}]
+x=f.preview_read_observation(rows,1,'target','service_start',100,5001)
+assert x['completedResponses']=={'context':{'200':1},'preview':{'200':1,'unknown':1}}
+assert x['startedAtMS']==100 and x['elapsedMS']==5001 and x['snapshotAvailable']
+assert x['lastCompleted']==[{'route':'context','sequence':2,'status':200},{'route':'preview','sequence':3,'status':200},{'route':'preview','sequence':6,'status':None}]
+assert secret not in json.dumps(x) and '/api/' not in json.dumps(x)
+x=f.preview_read_observation(None,1,'target',secret,100,5001)
+assert not x['snapshotAvailable'] and x['action']=='unknown' and secret not in json.dumps(x)
+`;
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});

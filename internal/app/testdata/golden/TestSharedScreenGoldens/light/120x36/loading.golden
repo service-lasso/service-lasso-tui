@@ -8,9 +8,9 @@
   ▌                            ▌                            ▌                            ▌                              
                                                                                                                         
    SERVICES                                           Runtime order    demo-api                        INTENT PENDING   
-     NAME               STATE             RUN UPTIME 15M CHECKS        HTTP check latency · last 15m                    
-  ▌> demo-api           Intent pending               ───────────────   ID: demo-api                           Pending   
-     demo-web           Intent pending               ───────────────                                                    
+     NAME             STATE               RUN UPTIME 15M CHECKS        HTTP check latency · last 15m                    
+  ▌> demo-api         ■ Intent pending               ───────────────   ID: demo-api                           Pending   
+     demo-web         ■ Intent pending               ───────────────                                                    
                                                                                                                         
                                                                                                                         
                                                                                                                         
@@ -44,28 +44,28 @@
 ╭ Services ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · Demo API                                                                 ● RUNNING · healthy ││
-│  │ Managed reverse proxy                                                                                            ││
+│  │ Managed reverse proxy                                                                        version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
-│  >                                                                                                                   │
-│    Demo API                                                                                                          │
-│    Managed reverse proxy                                                                                             │
-│    provider:  unavailable                                                                                            │
+│  > Status Endpoints & dependencies Actions                                                                           │
+│    Status · Process     Running Endpoints & dependencies · No endpoints or dependencies Actions · S Start · This runt│
+│    Status · Health      healthy Endpoints & dependencies · reported. Actions · support the requested operator        │
+│    Status · Installed   yes Endpoints & dependencies · Provider unknown · unavailable Actions · contract.            │
+│    Status · Configured  unknown  Actions · X Stop · This runtime does not                                            │
+│    Status · Updates     unknown  Actions · support the requested operator                                            │
+│    Status · PID/build/isolation: not reported  Actions · contract.                                                   │
+│      Actions · R Restart · This runtime does not                                                                     │
+│      Actions · support the requested operator                                                                        │
+│      Actions · contract.                                                                                             │
+│      Actions · L Reload · This runtime does not                                                                      │
+│      Actions · support the requested operator                                                                        │
+│      Actions · contract.                                                                                             │
+│      Actions · D Remove · This runtime does not                                                                      │
+│      Actions · support the requested operator                                                                        │
+│      Actions · contract.                                                                                             │
 │                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+│    Recent logs                                                                                                       │
+│    Recent logs · Not reported by Core                                                                                │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -120,7 +120,7 @@
 ╭ Variables ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │                                                                                                                      │
@@ -158,7 +158,7 @@
 ╭ Endpoints ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │                                                                                                                      │
@@ -196,7 +196,7 @@
 ╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │  Form: available                                                                                                     │
@@ -234,7 +234,7 @@
 ╭ Metadata ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │                                                                                                                      │
@@ -272,7 +272,7 @@
 ╭ Config ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │  Form: available                                                                                                     │
@@ -310,7 +310,7 @@
 ╭ Setup ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │  Form: available                                                                                                     │
@@ -348,7 +348,7 @@
 ╭ Declared actions ────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │  Form: available                                                                                                     │
@@ -386,7 +386,7 @@
 ╭ Updates ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │  > Check updates                                                                                                     │
@@ -424,7 +424,7 @@
 ╭ Health ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │                                                                                                                      │
@@ -462,7 +462,7 @@
 ╭ History ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │                                                                                                                      │
@@ -613,7 +613,7 @@
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
   ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐  
   │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │  
-  │ unknown                                                                                                          │  
+  │ unknown                                                                                      version unavailable │  
   └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘  
    Stream combined · Search none                                                                                        
    Loading… 30 logs · complete observation                                                                              
@@ -652,7 +652,7 @@
 ╭ Removal ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │  Form: available                                                                                                     │
@@ -728,7 +728,7 @@ Loading... · Runtime · Core-owned availability · available
 ╭ Recovery ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Loading...                                                                                                          │
 │                                                                                                                      │

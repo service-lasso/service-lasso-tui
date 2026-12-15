@@ -79,7 +79,12 @@ func TestAction269SameScopeObservationReleasesOwnedShortcutRead(t *testing.T) {
 					t.Fatalf("reads=%d executes=%d", reads, executes)
 				}
 				if escape {
-					if preview != nil || m.navigationLevel() != 2 || m.draft.Dirty || m.serviceShortcutAction != "" {
+					if preview != nil {
+						if _, ok := preview().(operatorWorkspaceTick); !ok {
+							t.Fatal("late release scheduled a task instead of the visible read-only header")
+						}
+					}
+					if m.navigationLevel() != 2 || m.draft.Dirty || m.serviceShortcutAction != "" {
 						t.Fatal("late release reopened escaped task")
 					}
 				} else if preview == nil || !m.draft.Dirty || m.draft.Action != serviceActionForKey(key) || m.draft.Sent || m.draft.Preview != nil {

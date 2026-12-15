@@ -94,6 +94,12 @@ type operatorDraft struct {
 func (operatorDraft) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
 type operatorModel struct {
+	workspace                      operatorWorkspace
+	workspaceSequence              uint64
+	workspaceCancel                context.CancelFunc
+	stackLogsDock                  bool
+	stackPane                      int
+	stackZoom                      bool
 	observationClock               func() time.Time
 	observationForegroundSelection observationSelection
 	observationSequence            uint64
@@ -307,6 +313,7 @@ func (m operatorModel) bootstrap() tea.Cmd {
 	}
 }
 func (m *operatorModel) invalidate() {
+	m.retireWorkspaceRead()
 	m.captureObservationSelection()
 	if m.actionAvailabilityCancel != nil {
 		m.actionAvailabilityCancel()

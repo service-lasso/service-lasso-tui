@@ -8,9 +8,9 @@
   ▌                            ▌                            ▌                            ▌                              
                                                                                                                         
    SERVICES                                           Runtime order    demo-api                     STOPPED / UNKNOWN   
-     NAME               STATE             RUN UPTIME 15M CHECKS        HTTP check latency · last 15m                    
-  ▌> demo-api           Stopped / unknown            ───────────────   ID: demo-api                       Unavailable   
-     demo-web           Stopped / unknown            ───────────────                                                    
+     NAME             STATE               RUN UPTIME 15M CHECKS        HTTP check latency · last 15m                    
+  ▌> demo-api         ■ Stopped / unknown            ───────────────   ID: demo-api                       Unavailable   
+     demo-web         ■ Stopped / unknown            ───────────────                                                    
                                                                                                                         
                                                                                                                         
                                                                                                                         
@@ -33,7 +33,7 @@
    Incident history unavailable · summary observations only                                                             
                                                                                                                         
   ←/→ / 1–6 views · ↑/↓ rows · Enter open · S Start · X Stop · R Restart · L Reload · D Remove · * Favorite             
-  F5/Ctrl+R refresh · f filter · F Favorites · Space Pause                                                              
+  F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause                                
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === fleet ===
@@ -158,7 +158,7 @@ F5/Ctrl+R refresh
 ╭ Config ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                                                                     │
 │    NAME                         VALUE                                 TYPE             STATE                         │
@@ -234,7 +234,7 @@ F5/Ctrl+R refresh
 ╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                                                                     │
 │  > Start available                                                                                                   │
@@ -272,7 +272,7 @@ F5/Ctrl+R refresh
 ╭ Setup ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                                                                     │
 │  > prepare Prepare owned service [never_run] available                                                               │
@@ -310,7 +310,7 @@ F5/Ctrl+R refresh
 ╭ Declared actions ────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                                                                     │
 │  > inspect Read owned marker available                                                                               │
@@ -348,7 +348,7 @@ F5/Ctrl+R refresh
 ╭ Removal ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                                          ││
+│  │ unknown                                                                                      version unavailable ││
 │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
 │  Form: available                                                                                                     │
 │  > data: retain                                                                                                      │
@@ -385,7 +385,7 @@ F5/Ctrl+R refresh
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
   ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐  
   │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown │  
-  │ unknown                                                                                                          │  
+  │ unknown                                                                                      version unavailable │  
   └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘  
    Stream combined · Search none                                                                                        
    30 logs · complete observation                                                                                       

@@ -3,7 +3,6 @@ package app
 import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
-	"strings"
 	"time"
 )
 
@@ -28,24 +27,16 @@ func (m operatorModel) serviceHeader(width int) []string {
 	if detailAdmitted && detail.Epoch == m.epoch && detail.Binding == m.binding && detail.Service == m.service && !(failedDetail && failed == detail) && m.detail != nil && m.detail.Summary.ServiceID == m.service {
 		service = m.detail.Summary
 	}
-	name := serviceLabelObservation(service.DisplayName)
-	state := "? UNKNOWN"
-	switch service.Running {
-	case "yes":
-		state = "● RUNNING"
-	case "no":
-		state = "■ STOPPED"
+	workspace := m.currentWorkspace()
+	if workspace.HeaderOnly {
+		if workspace.Header != nil && workspace.Header.Summary.ServiceID == m.service {
+			service = workspace.Header.Summary
+		}
+		if workspace.HeaderError != "" || workspace.InFlight && workspace.Header == nil {
+			service = api.OperatorService{ServiceID: m.service}
+		}
 	}
-	if service.Running == "yes" && service.HealthStatus == "unhealthy" {
-		state = "▲ DEGRADED"
-	}
-	state += " · " + detailObservation(service.HealthStatus)
-	inside := max(1, width-4)
-	identity := "SERVICE  " + operatorText(service.ServiceID) + " · " + name
-	left := max(1, inside-ansi.StringWidth(state)-1)
-	first := padLine(ansi.Truncate(identity, left, ""), left) + " " + state
-	description := serviceLabelObservation(service.Description)
-	return []string{"┌" + strings.Repeat("─", max(0, width-2)) + "┐", "│ " + padLine(first, inside) + " │", "│ " + padLine(description, inside) + " │", "└" + strings.Repeat("─", max(0, width-2)) + "┘"}
+	return m.workspaceServiceHeader(service, width)
 }
 
 func (m operatorModel) serviceSectionRows(width int) []string {

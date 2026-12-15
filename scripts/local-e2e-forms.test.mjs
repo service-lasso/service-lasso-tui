@@ -82,3 +82,102 @@ assert 'PIL' not in sys.modules
   const result = spawnSync(python, ['-S', '-c', program, renderer], {encoding:'utf8'});
   assert.equal(result.status, 0, result.stderr);
 });
+
+test('composed witness caches unchanged input and preserves update and viewport parity', () => {
+  const forms = fileURLToPath(new URL('./local-e2e-forms.py', import.meta.url));
+  const program = `import importlib.util, pathlib, sys
+p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
+spec=importlib.util.spec_from_file_location('ordinary_forms',p)
+f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
+c=f.TerminalFrameCache(p.with_name('render-terminal-video.py'))
+stream='\\x1b[2JOperation original service_start running/executing'
+first=c.read(stream,(100,5));r=c.renderer;original=r.apply_chunk;calls=[]
+def counted(*args,**kwargs):
+ calls.append(1);return original(*args,**kwargs)
+r.apply_chunk=counted
+for _ in range(30):assert c.read(stream,(100,5)) == first
+assert calls == []
+column=len('Operation original service_start ')+1
+stream+='\\x1b[1;'+str(column)+'Hsucceeded/completed\\x1b[K'
+for viewport in [(100,5),(80,4),(100,5)]:
+ before=len(calls);actual=c.read(stream,viewport)
+ assert len(calls)==before+1
+ r.COLS,r.ROWS=viewport;screen=r.blank();original(screen,0,0,stream.encode())
+ expected='\\n'.join(''.join(cell[0] for cell in row) for row in screen)
+ assert actual==expected and 'succeeded/completed' in actual and 'running/executing' not in actual
+ assert c.renderer is r
+# A replaced same-length stream must also invalidate the cache.
+changed=stream.replace('original','replaced');before=len(calls)
+assert 'replaced' in c.read(changed,(100,5)) and len(calls)==before+1
+assert 'PIL' not in sys.modules
+`;
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});
+
+
+test('Stack selection waits for composed admitted table and exact target row', () => {
+  const forms = fileURLToPath(new URL('./local-e2e-forms.py', import.meta.url));
+  const program = String.raw`import importlib.util,pathlib,sys
+p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
+spec=importlib.util.spec_from_file_location('ordinary_forms',p);f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
+c=f.TerminalFrameCache(p.with_name('render-terminal-video.py'))
+stream='\x1b[2J\x1b[HL1 · Stack\r\nLoading… Pending: no snapshot\r\n▌> operator-empty  Unknown'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
+stream+='\x1b[2;1Hcomplete observation\x1b[K\x1b[3;1H▌> operator-other  Unknown\x1b[K\x1b[3;59H ID: operator-other  Pending'
+frame=c.read(stream,(100,8));assert f.current_stack_frame(frame) and not f.current_stack_frame(frame,'operator-empty')
+stream+='\x1b[3;1H▌> operator-empty-extra  Unknown\x1b[K\x1b[3;59H ID: operator-empty-extra  Pending'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
+stream+='\x1b[3;1H▌> operator-empty  Unknown\x1b[K\x1b[3;59H ID: operator-empty  Pending'
+assert f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
+ready=c.read(stream,(100,8))
+for status in ['incomplete observation; n next','stale; retained rows need refresh','Loading… complete observation','Read failed · complete observation']:
+ assert not f.current_stack_frame(ready.replace('complete observation',status),'operator-empty')
+assert not f.current_stack_frame('Command palette\nL1 · Stack\ncomplete observation\n> operator-empty  Unknown','operator-empty')
+stream='\x1b[2J\x1b[HL1 · Stack\r\nupdated 0s ago · complete observation\r\n▌> operator-remov…  Unknown'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
+stream+='\x1b[3;59H ID: operator-removal-extra\x1b[K'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
+stream+='\x1b[3;59H ID: operator-removal  Unavailable\x1b[K'
+assert f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal-extra',100)
+stream+='\x1b[3;59H ID: operator-elsewhere\x1b[K'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
+stream+='\x1b[4;65HID: operator-removal\x1b[K'
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
+# A retained old row mark must not hide the matching current target token.
+stream='\x1b[2J\x1b[HL1 · Stack\r\nupdated 0s ago · complete observation\r\n▌> operator-old  Unknown\r\n▌> operator-remov…  Unknown\x1b[3;59H ID: operator-removal  Pending'
+assert f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
+assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-old',100)
+assert 'PIL' not in sys.modules
+`;
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('preview observation diagnostics expose only finite completed route status and time', () => {
+  const forms = fileURLToPath(new URL('./local-e2e-forms.py', import.meta.url));
+  const program = String.raw`import importlib.util,pathlib,sys,json
+p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
+spec=importlib.util.spec_from_file_location('ordinary_forms',p);f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
+secret='private-request-and-credential-canary'
+rows=[{'sequence':1,'method':'POST','pathname':'/api/operator/v2/services/target/preview','statusCode':200},
+ {'sequence':2,'method':'GET','pathname':'/api/operator/v2/reconciliation-context','statusCode':200,'authorization':secret},
+ {'sequence':3,'method':'POST','pathname':'/api/operator/v2/services/target/preview','statusCode':200,'body':secret},
+ {'sequence':4,'method':'POST','pathname':'/api/operator/v2/services/peer/preview','statusCode':500,'body':secret},
+ {'sequence':5,'method':'GET','pathname':secret,'statusCode':200},
+ {'sequence':6,'method':'POST','pathname':'/api/operator/v2/services/target/preview','statusCode':secret}]
+x=f.preview_read_observation(rows,1,'target','service_start',100,5001)
+assert x['completedResponses']=={'context':{'200':1},'preview':{'200':1,'unknown':1}}
+assert x['startedAtMS']==100 and x['elapsedMS']==5001 and x['snapshotAvailable']
+assert x['lastCompleted']==[{'route':'context','sequence':2,'status':200},{'route':'preview','sequence':3,'status':200},{'route':'preview','sequence':6,'status':None}]
+assert secret not in json.dumps(x) and '/api/' not in json.dumps(x)
+x=f.preview_read_observation(None,1,'target',secret,100,5001)
+assert not x['snapshotAvailable'] and x['action']=='unknown' and secret not in json.dumps(x)
+`;
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});

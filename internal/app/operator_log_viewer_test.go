@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
@@ -340,5 +341,67 @@ func TestLogViewerRecoveredReadStartsItsDefaultTail(t *testing.T) {
 	m = next.(operatorModel)
 	if !m.followLogs || !m.followScheduled || !m.logViewer.FollowSet || !m.useFocusedLogView() || !strings.Contains(m.View(), "No logs yet") {
 		t.Fatal("automatic read recovery lost default tail")
+	}
+}
+
+func TestLogViewerWrappedTailKeepsShortPrecedingRows(t *testing.T) {
+	for _, size := range [][2]int{{80, 24}, {120, 36}} {
+		m := logsFollowTestModel()
+		m.width, m.height = size[0], size[1]
+		m.logs.Rows = m.logs.Rows[:3]
+		for i := range m.logs.Rows {
+			m.logs.Rows[i].Text = fmt.Sprintf("short-tail-%d", i)
+		}
+		m.row = 2
+		m.enterLogViewer()
+		m.logViewer.Wrap = true
+		m.followLogs = true
+		view := m.View()
+		for i := range 3 {
+			if !strings.Contains(view, fmt.Sprintf("short-tail-%d", i)) {
+				t.Fatal("wrapped tail hid preceding short row", view)
+			}
+		}
+	}
+}
+
+func TestLogViewerQueryStaysOnlyWithItsAdmittedScope(t *testing.T) {
+	m := logsFollowTestModel()
+	m.logViewer.Query = "observed"
+	m.refreshLogMatches()
+	m.enterLogViewer()
+	m.leaveLogViewer()
+	m.enterLogViewer()
+	if m.logViewer.Query != "observed" {
+		t.Fatal("same-scope reopen discarded local query")
+	}
+	for _, change := range []func(*operatorModel){func(m *operatorModel) { m.service = "other" }, func(m *operatorModel) { m.epoch++ }, func(m *operatorModel) { m.logSearch = "source-selection" }, func(m *operatorModel) { m.binding.ActorBinding = "other-actor" }, func(m *operatorModel) { m.binding.InstanceBinding = "other-profile" }, func(m *operatorModel) { m.filters["logs"] = "stderr" }} {
+		copy := m
+		copy.filters = map[string]string{}
+		change(&copy)
+		copy.acceptPageSelection(copy.ticket())
+		copy.refreshLogMatches()
+		if copy.logViewer.Query != "" || copy.logViewer.MatchRowID != "" || copy.logViewer.Matches.Count != 0 {
+			t.Fatal("query survived foreign selection")
+		}
+	}
+}
+
+func TestLogViewerSearchUsesVisibleSeparatorCoordinates(t *testing.T) {
+	m := logsFollowTestModel()
+	m.logs.Rows = m.logs.Rows[:1]
+	m.logs.Rows[0].Text = "prefix\u2028WARN\u2029WARN"
+	m.row = 0
+	m.logViewer.Query = "warn"
+	m.refreshLogMatches()
+	m.logViewerMatch(true)
+	first := strings.Index(operatorText(m.logs.Rows[0].Text), "WARN")
+	if m.logViewer.MatchByte != first || m.logViewer.Matches.Count != 2 {
+		t.Fatal("visible match/count coordinates diverged", m.logViewer.MatchByte, first)
+	}
+	m.logViewerMatch(true)
+	second := strings.LastIndex(operatorText(m.logs.Rows[0].Text), "WARN")
+	if m.logViewer.MatchByte != second {
+		t.Fatal("next used raw source coordinates")
 	}
 }

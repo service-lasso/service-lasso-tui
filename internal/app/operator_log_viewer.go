@@ -31,6 +31,8 @@ type operatorLogViewer struct {
 	FollowSet               bool
 	Active, Wrap, HideTime  bool
 	Query                   string
+	QueryScope              operatorPageSelection
+	QueryScoped             bool
 	MatchRowID              string
 	MatchByte               int
 	Search                  *operatorDraft
@@ -80,7 +82,7 @@ func (m *operatorModel) logViewerMatch(forward bool) {
 		if i < 0 {
 			i += len(rows)
 		}
-		spans := ui.MatchSpans(rows[i].Text, m.logViewer.Query)
+		spans := ui.MatchSpans(operatorText(rows[i].Text), operatorText(m.logViewer.Query))
 		if !forward {
 			for left, right := 0, len(spans)-1; left < right; left, right = left+1, right-1 {
 				spans[left], spans[right] = spans[right], spans[left]
@@ -326,6 +328,18 @@ func (m operatorModel) operatorLogViewerView() string {
 	start := max(0, min(m.row, len(rows)-1)-height+1)
 	if m.logViewer.Wrap {
 		start = max(0, min(m.row, len(rows)-1))
+		room := height
+		if len(rows) > 0 {
+			room -= logViewerRowHeight(rows[start], width, m.logViewer.HideTime)
+		}
+		for start > 0 && room > 0 {
+			cost := logViewerRowHeight(rows[start-1], width, m.logViewer.HideTime)
+			if cost > room {
+				break
+			}
+			start--
+			room -= cost
+		}
 	}
 	end := min(len(rows), start+height)
 	projected := make([]ui.LogLine, 0, max(0, end-start))
@@ -422,8 +436,15 @@ func (m *operatorModel) refreshLogMatches() {
 	if m.journey != "logs" || !m.pageSelectionCurrent() {
 		return
 	}
+	scope := m.pageSelection()
+	if m.logViewer.QueryScoped && m.logViewer.QueryScope != scope {
+		m.logViewer.Query = ""
+		m.logViewer.MatchRowID = ""
+		m.logViewer.MatchByte = 0
+	}
+	m.logViewer.QueryScope, m.logViewer.QueryScoped = scope, true
 	prior := m.logViewer.Matches
-	scope, query, version := m.pageSelection(), m.logViewer.Query, m.logViewer.Version
+	query, version := m.logViewer.Query, m.logViewer.Version
 	if prior.Valid && prior.Scope == scope && prior.Query == query && prior.Version == version {
 		return
 	}
@@ -434,7 +455,7 @@ func (m *operatorModel) refreshLogMatches() {
 		for _, row := range rows {
 			entry, ok := prior.Rows[row.RowID]
 			if !ok || prior.Scope != scope || prior.Query != query || entry.Text != row.Text {
-				entry = operatorLogMatchEntry{Text: row.Text, Count: ui.MatchCount(row.Text, query)}
+				entry = operatorLogMatchEntry{Text: row.Text, Count: ui.MatchCount(operatorText(row.Text), operatorText(query))}
 			}
 			next.Rows[row.RowID] = entry
 			next.Count += entry.Count
@@ -456,4 +477,14 @@ func (m operatorModel) logViewerSearchLine() string {
 	copy.draft = *m.logViewer.Search
 	copy.draft.Selector = "Find in logs"
 	return copy.editorLine()
+}
+
+// This scans at most the physical viewport's preceding rows, never the whole ring.
+func logViewerRowHeight(row api.OperatorLogRow, width int, hideTime bool) int {
+	prefix := 3 + ansi.StringWidth(operatorText(row.Stream))
+	if !hideTime {
+		prefix += ansi.StringWidth(operatorText(row.Time)) + 1
+	}
+	room := max(1, width-prefix)
+	return max(1, (ansi.StringWidth(operatorText(row.Text))+room-1)/room)
 }

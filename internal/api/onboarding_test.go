@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"github.com/service-lasso/service-lasso-tui/internal/lifetime"
 	"net/http"
 	"net/http/httptest"
@@ -16,6 +17,8 @@ func TestOnboardingPublicOnlyClosedPolicy(t *testing.T) {
 	}{
 		{"blank", `{"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{"firstRunPending":false}}}`, `{"contractVersion":"service-lasso.setup-status.v1","setupMode":true}`, false},
 		{"pending", `{"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{"firstRunPending":true}}}`, `{"contractVersion":"service-lasso.setup-status.v1","setupMode":false}`, false},
+		{"established", `{"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{"firstRunPending":false,"credentialsAcknowledged":true,"localTokenConfigured":true}}}`, `{"contractVersion":"service-lasso.setup-status.v1","setupMode":true}`, false},
+		{"configured-pending", `{"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{"firstRunPending":true,"credentialsAcknowledged":true,"localTokenConfigured":true}}}`, `{"contractVersion":"service-lasso.setup-status.v1","setupMode":true}`, false},
 		{"missing", `{"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{}}}`, `{"contractVersion":"service-lasso.setup-status.v1","setupMode":false}`, true},
 		{"private", `{"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{"firstRunPending":false,"token":"sentinel-private"}}}`, `{"contractVersion":"service-lasso.setup-status.v1","setupMode":false}`, true},
 		{"vault-path", `{"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{"firstRunPending":false}}}`, `{"contractVersion":"service-lasso.setup-status.v1","setupMode":false,"vault":{"path":"private"}}`, true},
@@ -32,7 +35,9 @@ func TestOnboardingPublicOnlyClosedPolicy(t *testing.T) {
 				case "/api/runtime/security":
 					w.Write([]byte(tc.auth))
 				case "/api/setup/status":
-					w.Write([]byte(`{"setup":` + strings.TrimSuffix(tc.setup, "}") + `,"auth":{"contractVersion":"service-lasso.auth-status.v1","policy":{"firstRunPending":false}}}}`))
+					var authEnvelope map[string]json.RawMessage
+					_ = json.Unmarshal([]byte(tc.auth), &authEnvelope)
+					w.Write([]byte(`{"setup":` + strings.TrimSuffix(tc.setup, "}") + `,"auth":` + string(authEnvelope["auth"]) + `}}`))
 				default:
 					t.Error("unadmitted route")
 				}
@@ -52,6 +57,12 @@ func TestOnboardingPublicOnlyClosedPolicy(t *testing.T) {
 			}
 			if tc.name == "blank" && !status.SetupRequired {
 				t.Fatal("blank vault lost")
+			}
+			if tc.name == "established" && (status.SetupRequired || status.FirstRunPending) {
+				t.Fatal("operational absent Broker reopened acknowledged first-run")
+			}
+			if tc.name == "configured-pending" && !status.FirstRunPending {
+				t.Fatal("pending ack lost to configured identity")
 			}
 			if tc.name == "pending" && !status.FirstRunPending {
 				t.Fatal("pending acknowledgement lost")

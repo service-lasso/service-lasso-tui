@@ -75,7 +75,7 @@ func ReadOnboardingPolicy(ctx context.Context, base string) (OnboardingStatus, e
 	}
 	status := OnboardingStatus{}
 	if setupErr == nil {
-		status.SetupRequired = *setup.SetupMode
+		status.SetupRequired = *setup.SetupMode && !(authErr == nil && establishedOnboardingIdentity(setup.Auth) && establishedOnboardingIdentity(auth.Auth))
 		status.FirstRunPending = *setup.Auth.Policy.FirstRunPending
 	}
 	if authErr == nil {
@@ -143,4 +143,8 @@ type publicOnboardingSetup struct {
 		SetupTokenConfigured      bool     `json:"setupTokenConfigured"`
 		Blockers                  []string `json:"blockers"`
 	} `json:"trustBoundary"`
+}
+
+func establishedOnboardingIdentity(auth publicOnboardingAuth) bool {
+	return auth.Policy.CredentialsAcknowledged && (auth.Policy.LocalTokenConfigured || auth.Policy.LocalOperatorConfigured) && auth.Policy.FirstRunPending != nil && !*auth.Policy.FirstRunPending
 }

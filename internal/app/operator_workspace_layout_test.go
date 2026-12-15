@@ -37,6 +37,9 @@ func TestWorkspaceLayouts(t *testing.T) {
 			summary := stack.workspaceSummary()
 			stack.workspace.Definition, stack.workspace.Generation, stack.workspace.ModelEpoch = summary.DefinitionRevision, summary.Generation, summary.ModelEpoch
 			dock := stack.View()
+			if !strings.Contains(ansi.Strip(dock), "Incident history unavailable") {
+				t.Fatal("dock displaced incident provenance")
+			}
 			stack.zoomStackPane()
 			zoom := stack.View()
 			stack.width, stack.height = 140, 40

@@ -270,6 +270,9 @@ func (m operatorModel) operatorStackView() string {
 	if !wide {
 		leftWidth, rightWidth = inner, inner
 		inspectorHeight = 4
+		if m.stackLogsDock && !m.stackZoom {
+			inspectorHeight = 2
+		}
 		listHeight = max(3, bodyHeight-inspectorHeight)
 	}
 	if m.stackZoom {

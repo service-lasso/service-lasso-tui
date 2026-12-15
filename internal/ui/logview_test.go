@@ -2,8 +2,11 @@ package ui
 
 import (
 	"fmt"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -36,6 +39,9 @@ func BenchmarkLogView10000(b *testing.B) {
 }
 
 func TestLogViewHighlightsAcrossWrapBoundary(t *testing.T) {
+	previous := lipgloss.ColorProfile()
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	t.Cleanup(func() { lipgloss.SetColorProfile(previous) })
 	v := LogView{Rows: []LogLine{{Stream: "out", Text: "123456MATCHsuffix"}}, Width: 16, Height: 3, Wrap: true, Query: "MATCH", Theme: Theme{Text: "7", Bg: "0", Warn: "3", Panel: "0"}}
 	// The first line has ten text columns, so MATCH is split across two lines.
 	// Style before wrapping retains the highlight on both visible fragments.
@@ -47,11 +53,9 @@ func TestLogViewHighlightsAcrossWrapBoundary(t *testing.T) {
 	if len(lines) != 3 || !strings.Contains(ansi.Strip(lines[0]), "MATC") || !strings.Contains(ansi.Strip(lines[1]), "Hsuffix") {
 		t.Fatal(lines)
 	}
-	if strings.Contains(text, "\x1b[") {
-		for _, line := range lines[:2] {
-			if !strings.Contains(line, "\x1b[") {
-				t.Fatal("wrapped highlight lost style")
-			}
+	for _, line := range lines[:2] {
+		if !regexp.MustCompile("\x1b\\[[0-9;]*43m").MatchString(line) {
+			t.Fatalf("wrapped highlight lost warning background: %q", line)
 		}
 	}
 }

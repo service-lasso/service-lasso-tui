@@ -36,20 +36,28 @@ func MatchSpans(text, query string) [][2]int {
 	return spans
 }
 func (v LogView) highlight(text string) string {
+	return v.highlightPart(text, 0, MatchSpans(text, v.Query))
+}
+func (v LogView) highlightPart(text string, offset int, spans [][2]int) string {
 	var out strings.Builder
 	from := 0
-	for _, span := range MatchSpans(text, v.Query) {
-		out.WriteString(text[from:span[0]])
-		if v.Theme.Mono {
-			out.WriteString(text[span[0]:span[1]])
-		} else {
-			out.WriteString(v.Theme.Paint(text[span[0]:span[1]], v.Theme.Bg, v.Theme.Warn))
+	for _, span := range spans {
+		left, right := max(0, span[0]-offset), min(len(text), span[1]-offset)
+		if left >= right {
+			continue
 		}
-		from = span[1]
+		out.WriteString(text[from:left])
+		if v.Theme.Mono {
+			out.WriteString(text[left:right])
+		} else {
+			out.WriteString(v.Theme.Paint(text[left:right], v.Theme.Bg, v.Theme.Warn))
+		}
+		from = right
 	}
 	out.WriteString(text[from:])
 	return out.String()
 }
+
 func (v LogView) Render() []string {
 	if v.Width <= 0 || v.Height <= 0 {
 		return nil
@@ -83,7 +91,8 @@ func (v LogView) Render() []string {
 			prefix += row.Time + " "
 		}
 		prefix += row.Stream + " "
-		text := v.highlight(row.Text)
+		text := row.Text
+		spans := MatchSpans(text, v.Query)
 		width := max(1, v.Width-ansi.StringWidth(prefix))
 		if v.Wrap {
 			text = ansi.Hardwrap(text, width, true)
@@ -101,6 +110,7 @@ func (v LogView) Render() []string {
 		if i == v.Selected {
 			bg = v.Theme.Selection
 		}
+		byteOffset := 0
 		for n, part := range strings.Split(text, "\n") {
 			if len(out) >= v.Height {
 				break
@@ -109,7 +119,11 @@ func (v LogView) Render() []string {
 			if n > 0 {
 				lead = strings.Repeat(" ", ansi.StringWidth(prefix))
 			}
-			out = append(out, v.Theme.Paint(Fit(lead+part, v.Width), fg, bg))
+			out = append(out, v.Theme.Paint(Fit(lead+v.highlightPart(part, byteOffset, spans), v.Width), fg, bg))
+			byteOffset += len(part)
+			if byteOffset < len(row.Text) && row.Text[byteOffset] == '\n' {
+				byteOffset++
+			}
 		}
 	}
 	for len(out) < v.Height {

@@ -13,10 +13,25 @@ type dependencyTreeRow struct {
 
 // Dependencies precede their consumers. Only admitted edges participate; missing
 // nodes and recursion cycles are explicit rather than invented runtime state.
-func dependencyTreeRows(nodes []api.OperatorNode, edges []api.OperatorEdge) []dependencyTreeRow {
+func dependencyTreeRows(nodes []api.OperatorNode, edges []api.OperatorEdge, orders ...map[string]int) []dependencyTreeRow {
 	known := map[string]api.OperatorNode{}
 	for _, node := range nodes {
 		known[node.ServiceID] = node
+	}
+	order := map[string]int{}
+	if len(orders) > 0 {
+		order = orders[0]
+	}
+	less := func(a, b string) bool {
+		left, leftOK := order[a]
+		right, rightOK := order[b]
+		if leftOK && rightOK && left != right {
+			return left < right
+		}
+		if leftOK != rightOK {
+			return leftOK
+		}
+		return a < b
 	}
 	parents := map[string][]string{}
 	consumers := map[string]bool{}
@@ -25,13 +40,13 @@ func dependencyTreeRows(nodes []api.OperatorNode, edges []api.OperatorEdge) []de
 		consumers[edge.FromServiceID] = true
 	}
 	for id := range parents {
-		sort.Strings(parents[id])
+		sort.SliceStable(parents[id], func(i, j int) bool { return less(parents[id][i], parents[id][j]) })
 	}
 	ids := make([]string, 0, len(known))
 	for id := range known {
 		ids = append(ids, id)
 	}
-	sort.Strings(ids)
+	sort.SliceStable(ids, func(i, j int) bool { return less(ids[i], ids[j]) })
 	rows := []dependencyTreeRow{}
 	visited := map[string]bool{}
 	path := map[string]bool{}

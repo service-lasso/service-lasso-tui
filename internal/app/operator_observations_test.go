@@ -1047,7 +1047,7 @@ func TestObservationGraphTypedIdentitySurvivesReorder(t *testing.T) {
 	m.graph.Nodes = []api.OperatorNode{{ServiceID: "a"}, {ServiceID: "b"}}
 	m.graph.Edges = []api.OperatorEdge{{FromServiceID: "a", ToServiceID: "b", Kind: "depends_on"}}
 	m.acceptPageSelection(m.ticket())
-	for _, row := range []int{0, 2} {
+	for _, row := range []int{0, 1} {
 		m.row = row
 		identity := m.observationSelectedIdentity()
 		if identity == "" {

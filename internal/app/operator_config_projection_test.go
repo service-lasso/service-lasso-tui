@@ -80,3 +80,20 @@ func TestConfigProjectionOptionalNullAndRequiredNull(t *testing.T) {
 		t.Fatal("required field null accepted")
 	}
 }
+
+func TestConfigProjectionPreservesIntegerTypeAndSafeBoundaries(t *testing.T) {
+	for _, raw := range []string{"3", "9007199254740991", "-9007199254740991", "1000000000000000", "1e3"} {
+		t.Run(raw, func(t *testing.T) {
+			form := projectionForm()
+			form.Fields[0] = api.OperatorField{Selector: "serviceorder", Type: "integer", Value: json.RawMessage(raw), Constraints: json.RawMessage(`{}`), Availability: form.Availability}
+			document, err := configProjectionYAML(form)
+			if err != nil {
+				t.Fatal(err)
+			}
+			operations, err := configProjectionOperations(form, document)
+			if err != nil || len(operations) != 0 {
+				t.Fatalf("integer roundtrip changed/refused %s: %s %v", raw, document, err)
+			}
+		})
+	}
+}

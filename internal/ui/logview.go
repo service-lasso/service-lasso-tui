@@ -16,6 +16,7 @@ type LogView struct {
 	matchPrefix, matchSuffix, focusPrefix, focusSuffix string
 	highlightReady                                     bool
 	FocusMatch                                         bool
+	Fuzzy                                              bool
 	MatchByte                                          int
 	Rows                                               []LogLine
 	Selected, Offset, Width, Height                    int
@@ -179,7 +180,12 @@ func (v LogView) Render() []string {
 		}
 		prefix += row.Stream + " "
 		text := row.Text
-		spans := MatchSpans(text, v.Query)
+		var spans [][2]int
+		if v.Fuzzy {
+			spans = FuzzySpans(text, v.Query)
+		} else {
+			spans = MatchSpans(text, v.Query)
+		}
 		byteOffset := 0
 		width := max(1, v.Width-ansi.StringWidth(prefix))
 		if !v.Wrap && i == v.Selected && v.FocusMatch && v.MatchByte >= 0 && v.MatchByte < len(text) && ansi.StringWidth(text[:v.MatchByte]) >= width {

@@ -17,12 +17,13 @@ type operatorLogMatchEntry struct {
 	Count int
 }
 type operatorLogMatchCache struct {
-	Scope   operatorPageSelection
-	Query   string
-	Version uint64
-	Valid   bool
-	Count   int
-	Rows    map[string]operatorLogMatchEntry
+	Scope       operatorPageSelection
+	Query       string
+	Version     uint64
+	Valid       bool
+	Count       int
+	RowsMatched int
+	Rows        map[string]operatorLogMatchEntry
 }
 type operatorLogViewer struct {
 	Version                 uint64
@@ -82,7 +83,7 @@ func (m *operatorModel) logViewerMatch(forward bool) {
 		if i < 0 {
 			i += len(rows)
 		}
-		spans := ui.MatchSpans(operatorText(rows[i].Text), operatorText(m.logViewer.Query))
+		spans := ui.FuzzyMatchBounds(operatorText(rows[i].Text), operatorText(m.logViewer.Query))
 		if !forward {
 			for left, right := 0, len(spans)-1; left < right; left, right = left+1, right-1 {
 				spans[left], spans[right] = spans[right], spans[left]
@@ -221,9 +222,11 @@ func (c *operatorClipboardWrite) Run() error {
 func (m operatorModel) logViewerStatus() string {
 	rows := m.logViewerRows()
 	matches := 0
+	matchedRows := 0
 	cache := m.logViewer.Matches
 	if cache.Valid && cache.Scope == m.pageSelection() && cache.Query == m.logViewer.Query && cache.Version == m.logViewer.Version && len(rows) > 0 {
 		matches = cache.Count
+		matchedRows = cache.RowsMatched
 	}
 	state := "paused"
 	if m.followLogs {
@@ -235,7 +238,7 @@ func (m operatorModel) logViewerStatus() string {
 		if matches == 1 {
 			label = "match"
 		}
-		status += fmt.Sprintf(" · %d %s · / %s", matches, label, operatorText(m.logViewer.Query))
+		status += fmt.Sprintf(" · %d %s · %d/%d rows · / %s", matches, label, matchedRows, len(rows), operatorText(m.logViewer.Query))
 	}
 
 	return status
@@ -375,7 +378,7 @@ func (m operatorModel) operatorLogViewerView() string {
 		}
 		body = append(body, message)
 	} else {
-		body = append(body, (ui.LogView{Rows: projected, Selected: m.row - start, Width: width, Height: height, Query: operatorText(m.logViewer.Query), FocusMatch: m.row >= 0 && m.row < len(rows) && rows[m.row].RowID == m.logViewer.MatchRowID, MatchByte: m.logViewer.MatchByte, Wrap: m.logViewer.Wrap, Timestamps: !m.logViewer.HideTime, Retained: retained, Theme: operatorUITheme()}).Render()...)
+		body = append(body, (ui.LogView{Fuzzy: true, Rows: projected, Selected: m.row - start, Width: width, Height: height, Query: operatorText(m.logViewer.Query), FocusMatch: m.row >= 0 && m.row < len(rows) && rows[m.row].RowID == m.logViewer.MatchRowID, MatchByte: m.logViewer.MatchByte, Wrap: m.logViewer.Wrap, Timestamps: !m.logViewer.HideTime, Retained: retained, Theme: operatorUITheme()}).Render()...)
 	}
 	budget := max(1, m.height-2-len(screen.Tabs)-len(context)-len(global)-2)
 	screen.Body = operatorViewport(body, budget, len(body)-1, pinned)
@@ -456,10 +459,13 @@ func (m *operatorModel) refreshLogMatches() {
 		for _, row := range rows {
 			entry, ok := prior.Rows[row.RowID]
 			if !ok || prior.Scope != scope || prior.Query != query || entry.Text != row.Text {
-				entry = operatorLogMatchEntry{Text: row.Text, Count: ui.MatchCount(operatorText(row.Text), operatorText(query))}
+				entry = operatorLogMatchEntry{Text: row.Text, Count: ui.FuzzyCount(operatorText(row.Text), operatorText(query))}
 			}
 			next.Rows[row.RowID] = entry
 			next.Count += entry.Count
+			if entry.Count > 0 {
+				next.RowsMatched++
+			}
 		}
 	}
 	m.logViewer.Matches = next

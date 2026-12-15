@@ -37,12 +37,16 @@ func configTreeRows(form api.OperatorConfigForm, operations []api.OperatorConfig
 		rows = append(rows, configTreeRow{field.Selector, label, value, field.Type, modified, i})
 	}
 	for i, catalog := range form.Catalogs {
-		rows = append(rows, configTreeRow{catalog.Selector, strings.ReplaceAll(catalog.Selector, ".", " ▸ "), fmt.Sprintf("%d entries", len(catalog.Entries)), catalog.Type, "", len(form.Fields) + i})
+		modified := ""
+		if _, ok := staged[catalog.Selector]; ok {
+			modified = "*"
+		}
+		rows = append(rows, configTreeRow{catalog.Selector, strings.ReplaceAll(catalog.Selector, ".", " ▸ "), fmt.Sprintf("%d entries", len(catalog.Entries)), catalog.Type, modified, len(form.Fields) + i})
 	}
 	return rows
 }
 func configFieldInspector(field api.OperatorField) []string {
-	rows := []string{operatorText(field.Selector), "Type: " + field.Type, "Default: unknown (not supplied by Core)"}
+	rows := []string{operatorText(field.Selector), "Type: " + field.Type, "Default: unknown (not reported)"}
 	var constraints map[string]json.RawMessage
 	if json.Unmarshal(field.Constraints, &constraints) == nil {
 		if value, ok := constraints["default"]; ok {
@@ -85,6 +89,41 @@ func configOperationDiff(form api.OperatorConfigForm, operations []api.OperatorC
 		} else {
 			rows = append(rows, operatorText(operation.Selector)+": "+operation.Op+" [admitted collection change]")
 		}
+	}
+	return rows
+}
+
+// Compact inspector keeps type, default and both bounds together at the minimum
+// viewport. The selected tree row already carries value and availability.
+func compactConfigFieldInspector(field api.OperatorField) []string {
+	details := configFieldInspector(field)
+	heading := "FIELD CONSTRAINTS · " + details[0]
+	if field.Readonly {
+		heading += " · read-only"
+	}
+	rows := []string{heading, details[1] + " · " + details[2]}
+	var constraints map[string]json.RawMessage
+	json.Unmarshal(field.Constraints, &constraints)
+	bound := func(keys ...string) string {
+		for _, key := range keys {
+			if value, ok := constraints[key]; ok {
+				return operatorText(string(value))
+			}
+		}
+		return "not supplied"
+	}
+	minimum, maximum := bound("minimum", "min"), bound("maximum", "max")
+	switch {
+	case minimum != "not supplied" || maximum != "not supplied":
+		rows = append(rows, "Range: "+minimum+".."+maximum)
+	case constraints["minLength"] != nil || constraints["maxLength"] != nil:
+		rows = append(rows, "Length: "+bound("minLength")+".."+bound("maxLength"))
+	case constraints["values"] != nil:
+		rows = append(rows, "Values: "+operatorText(string(constraints["values"])))
+	case constraints["pattern"] != nil:
+		rows = append(rows, "Pattern: "+operatorText(string(constraints["pattern"])))
+	default:
+		rows = append(rows, "Range: not supplied by Core")
 	}
 	return rows
 }

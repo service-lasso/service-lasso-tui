@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -139,5 +140,13 @@ func TestConfigEditorReaderKeepsOriginalOwnedRoot(t *testing.T) {
 	document, err := configReadEditorDocument(root)
 	if err != nil || string(document) != "enabled: true\n" {
 		t.Fatalf("reader lost owned root: %s %v", document, err)
+	}
+}
+
+func TestConfigExternalMessageNeverSerializesPrivateFormOrDraft(t *testing.T) {
+	message := configExternalResult{Form: projectionForm()}
+	raw, err := json.Marshal(message)
+	if err != nil || string(raw) != "{}" {
+		t.Fatalf("private editor message serialized: %s %v", raw, err)
 	}
 }

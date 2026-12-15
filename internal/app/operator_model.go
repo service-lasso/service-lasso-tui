@@ -48,6 +48,7 @@ type operatorReceivedFailure struct {
 	Err     error `json:"-"`
 }
 type operatorDraft struct {
+	PhraseErrorPlan                                                               string
 	Scope, Generation, ModelEpoch                                                 string
 	ReadConnection, ReadSelection                                                 uint64
 	Service, ReadService, ReadJourney, ReadFilter                                 string
@@ -79,6 +80,7 @@ type operatorDraft struct {
 	ReferenceMode                                                                 bool
 	PayloadRef                                                                    *string
 	ConfigOperations                                                              []api.OperatorConfigOperation
+	ConfigOriginal                                                                []api.OperatorField
 	QueueRow                                                                      *api.OperatorQueueRow
 	InboxRow                                                                      *api.OperatorInboxRow
 	Catalog                                                                       *api.OperatorCatalog
@@ -94,6 +96,10 @@ type operatorDraft struct {
 func (operatorDraft) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
 type operatorModel struct {
+	dependencyGraph                *operatorDependencyObservation
+	listFilter                     *operatorListFilter
+	configWorkspace                *configWorkspace
+	configExternal                 *operatorTicket
 	workspace                      operatorWorkspace
 	workspaceSequence              uint64
 	workspaceCancel                context.CancelFunc
@@ -430,6 +436,7 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 		availabilityGate = m.actionAvailabilityGate
 	}
 	gate := m.observationGate(scope)
+	dependencyDetail := m.journey == "detail" && m.detailTab == 1
 	var savedCursor *string
 	if cursor != nil {
 		value := *cursor
@@ -476,6 +483,11 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 			}
 		case "detail":
 			data, err = client.OperatorDetail(ctx, ticket.Service)
+			if err == nil && dependencyDetail {
+				detail := data.(api.OperatorDetail)
+				graph, graphErr := readDependencyGraph(ctx, client, ticket.Binding)
+				data = operatorDependencyDetail{detail, graph, graphErr}
+			}
 		case "graph":
 			page, readErr := client.OperatorGraph(ctx, savedCursor)
 			err = readErr
@@ -601,6 +613,10 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		}
 		m.meta = &value.Observation.Value
 		m.acceptMetadata(value.Observation)
+	case operatorDependencyDetail:
+		detail := value.Detail
+		m.detail = &detail
+		m.dependencyGraph = &operatorDependencyObservation{m.pageSelection(), value.Graph, value.GraphError}
 	case operatorOverviewRead:
 		for _, observation := range value.Metadata {
 			if !operatorMetadataObservationBound(observation, msg.Ticket) {

@@ -128,7 +128,9 @@ supports them. Configured-profile cycling is local to L1 Instances (`Alt+C`).
 | Endpoints | Read-only service endpoints; `n` next page. |
 | Lifecycle | `Enter` opens a typed-confirmation preview for the selected capability (install, configure, start, stop, restart or reload); Escape returns from the task to Actions, then to Stack. For `@tui`/`@cli`, the final `Check new releases` row opens pinned release. |
 | Metadata | `Enter` edits the favorite (row 0) or layout (row 1), with an in-app review before the direct submission. |
-| Config | `Enter` edits the selected field or catalog. In the editor: `Tab`/`Shift+Tab` next/previous field; `Alt+Enter` stage; `Alt+F` choose field; `Alt+K` choose catalog; `Alt+D` remove entry; `Alt+U` unset; `Alt+S`/`Alt+T`/`Alt+R` cycle catalog slot/target/source; `Enter` previews; type Core's exact phrase to apply. |
+| Config | Grouped tree with value, type, staged marker and Core constraints. `Enter` edits the selected field or catalog; `E` opens admitted scalar fields as YAML in `$EDITOR`; `Ctrl+S` reviews staged changes. In the editor: `Tab`/`Shift+Tab` next/previous field; `Alt+Enter` stages and returns to the tree; `Alt+F` choose field; `Alt+K` choose catalog; `Alt+D` remove entry; `Alt+U` unset; `Alt+S`/`Alt+T`/`Alt+R` cycle catalog slot/target/source; `Enter` (or `Ctrl+S`) reviews all changes as a diff; type Core's exact phrase to apply. |
+| List filter | `/` opens a scoped fuzzy filter on loaded rows, with highlights and matching/total count. `Enter` accepts. Focused `Esc` clears and restores the list and selected row; accepted L2 `Esc` returns to L1. Reopen with `/`, then `Esc`, to clear while staying in L2. Focused letters and symbols are text. |
+| Stack Graph / Dependencies | `[`/`]` switches Stack Services/Graph peers. The graph derives dependency order from admitted edges, uses current Core runtime order to break ties, marks cycles/shared dependencies and labels unknown state. `Enter` opens a present service; `Esc` restores the Graph row. Service `d` shows Depends on / Dependents with Core edge state. |
 | Config history | `b` opens the Backups section with a paged, content-free backup list and closed drift summary; `Enter` reads a bounded redacted diff (`+`/`-` markers, `[truncated]` disclosure); `B` previews a restore and requires Core's exact displayed phrase (bare Enter or Esc sends nothing) before exactly one idempotent execute, then tracks the durable operation and refreshes Config and history. `n` next page; `c` returns to Config. Cores without the routes report that config history is unsupported. |
 | Setup | `Enter` edits the selected setup step; `Ctrl+F` toggles force and `Alt+M` includes manual steps; `Enter` previews; type Core's exact phrase to run. |
 | Actions (`declared_actions`) | `Enter` edits the selected action; `Alt+PgUp`/`Alt+PgDn` inspect the admitted declaration; `Alt+Home` or `Esc` returns to selection; `F5`/`Ctrl+R` refreshes; type Core's exact phrase to run. |
@@ -489,3 +491,20 @@ reports success, Enter loads a fresh Start all preview with a separate phrase.
 Escape cancels the remaining sequence and retains the completed operation result.
 Lifecycle and declared actions share the service Actions list. Pinned client
 release checks retain their separate install verification.
+
+## Config tree and external YAML editor
+
+`E` opens only admitted editable scalar fields in the executable named by
+`EDITOR`. Optional fields use YAML `null` for an admitted unset; every projected
+key must remain present. Invalid YAML, unknown selectors and invalid typed values
+stay local. Saving valid changes opens the same diff, exact Core confirmation,
+single execute and durable operation readback as the field editor. File,
+template and root collections stay in their existing typed editors; staged
+collection changes are retained when editing scalar YAML. Esc never applies an
+unconfirmed change. Quitting with staged changes requires the existing discard
+review.
+
+Logs retain their L2 Core source-search owner. Inside the focused L3 viewer,
+`/` performs local fuzzy search with matched-character highlights and a
+matching/total row count; `n`/`N` navigate matches. The palette also reports its
+fuzzy result count and highlights visible matching label characters.

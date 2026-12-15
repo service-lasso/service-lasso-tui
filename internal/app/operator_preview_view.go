@@ -5,6 +5,7 @@ import (
  "strconv"
 
  "github.com/rivo/uniseg"
+ "github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
 func (m operatorModel) previewRows() []string {
@@ -12,7 +13,12 @@ func (m operatorModel) previewRows() []string {
 	if p == nil {
 		return nil
 	}
-	original := []string{"Original preview targets:"}
+	original := []string{}
+	if m.draft.Action == "config_patch" {
+		original = append(original, "Configuration diff:")
+		original = append(original, configOperationDiff(api.OperatorConfigForm{Fields: m.draft.ConfigOriginal}, m.draft.ConfigOperations)...)
+	}
+	original = append(original, "Original preview targets:")
 	for _, target := range p.Targets {
 		original = append(original, "  "+target)
 	}

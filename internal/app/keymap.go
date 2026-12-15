@@ -160,6 +160,10 @@ func (m operatorModel) keyScope() Scope {
 	default:
 		task := m.navigationTaskLabel()
 		switch {
+		case m.listFilterCurrent() && m.listFilter.Focused:
+			task = "list-filter"
+		case m.configExternal != nil:
+			task = "config-external"
 		case m.logViewer.Active:
 			task = "log-viewer"
 			if m.logViewer.Search != nil {
@@ -275,6 +279,12 @@ func (m operatorModel) bindings() Bindings {
 	case m.helpOpen:
 		add("↑/↓ PgUp/PgDn scroll help", "Navigation", Nav, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { return nil }, "up", "down", "pgup", "pgdown", "home", "end")
 		add("Esc / ? Close help", "Navigation", Nav, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { m.helpOpen = false; return nil }, "esc", "?")
+	case m.listFilterCurrent() && m.listFilter.Focused:
+		owner("Enter accept filter", "enter")
+		owner("Esc clear filter", "esc")
+		owner("Backspace", "backspace", "ctrl+h")
+		owner("Ctrl+U clear", "ctrl+u")
+		owner("↑↓ matches", "up", "down", "pgup", "pgdown")
 	case m.palette != nil:
 		owner("↑↓ select", "up", "down")
 		owner("Enter open", "enter")
@@ -326,6 +336,26 @@ func (m operatorModel) bindings() Bindings {
 				owner("Enter Enable", "enter")
 			}
 		}
+		if m.listFilterEligible() {
+			add("/ Filter list", "Tools", Tool, m.width >= 80, alwaysEnabled, nil, "/")
+		}
+		if m.journey == "config" && m.configTab == 0 && m.navigationLevel() == 2 {
+			add("E External YAML", "Actions", Action, true, func(m operatorModel) (bool, string) {
+				if m.canStartConfigWorkspace() && len(configProjectionFields(*m.config)) > 0 {
+					return true, ""
+				}
+				return false, "Current configuration has no admitted editable scalar projection"
+			}, nil, "E")
+			add("Ctrl+S Review changes", "Actions", Action, true, func(m operatorModel) (bool, string) {
+				if m.canStartConfigWorkspace() && len(m.stagedConfigOperations()) > 0 {
+					return true, ""
+				}
+				return false, "No admitted staged configuration changes"
+			}, nil, "ctrl+s")
+		}
+		if m.draft.Action == "config_patch" && m.draft.Preview == nil && !m.draft.Sent {
+			extra("Ctrl+S Review changes", "ctrl+s")
+		}
 		for _, binding := range m.editorControls() {
 			extra("Editor "+binding.Label, binding.Keys...)
 		}
@@ -352,7 +382,7 @@ func (m operatorModel) bindings() Bindings {
 			return nil
 		}, ":", "ctrl+k")
 		add("q Quit", "Global", Global, true, alwaysEnabled, func(m *operatorModel) tea.Cmd {
-			if m.draft.Dirty && !m.draft.Sent && !m.draft.Retired {
+			if m.draft.Dirty && !m.draft.Sent && !m.draft.Retired || m.hasStagedConfig() {
 				m.discardQuitReview = true
 				return nil
 			}
@@ -376,6 +406,9 @@ func (m operatorModel) bindings() Bindings {
 	return unique
 }
 func (m operatorModel) dispatchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.handleListFilterKey(msg) {
+		return m, nil
+	}
 	if m.terminal != nil && m.terminal.inputEnabled && !m.helpOpen && m.palette == nil {
 		return m.runOwnedKey(msg)
 	}

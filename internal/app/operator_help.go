@@ -48,8 +48,17 @@ func (m operatorModel) operatorHelpLines() []string {
 			lines = append(lines, "Follow reads only the selected service logs.")
 		}
 		if m.journey == "config" {
-			lines = append(lines, "Config history provides backups, drift and guarded restore.")
+			lines = append(lines, "Config: Enter edits · Alt+Enter stages and returns · Ctrl+S reviews all changes.", "E opens editable scalar YAML; save still requires the exact Core phrase.", "Config history provides backups, drift and guarded restore.")
 		}
+	}
+	if m.navigationLevel() != 3 && m.listFilterEligible() {
+		lines = append(lines, "/ fuzzy filters loaded rows with a match count; Enter accepts.", "Focused Esc clears and returns to the list; accepted L2 Esc returns to L1.")
+	}
+	if m.navigationLevel() == 1 && (m.journey == "overview" || m.journey == "graph") {
+		lines = append(lines, "[/] switches Services / Graph.")
+	}
+	if m.journey == "graph" && m.navigationLevel() == 1 && m.pageSelectionCurrent() && !m.graph.Stale {
+		lines = append(lines, "Graph Enter inspects the admitted selected service at L2.")
 	}
 	if m.navigationLevel() != 3 {
 		lines = append(lines, "What changed")

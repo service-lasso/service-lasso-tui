@@ -19,7 +19,7 @@ func operatorJourneyNeedsService(journey string) bool {
 // Direct Stack navigation goes through the same selected observation and
 // admitted read path as Enter.
 func (m operatorModel) stackServiceOpenAvailable() bool {
-	return m.focus == 1 && !m.loading && !m.services.Stale && m.services.Snapshot != "" && !m.pageSelectionExpired(time.Now()) && m.pageSelectionCurrent() && m.row >= 0 && m.row < len(m.overviewServices())
+	return m.filteredRowAvailable() && m.focus == 1 && !m.loading && !m.services.Stale && m.services.Snapshot != "" && !m.pageSelectionExpired(time.Now()) && m.pageSelectionCurrent() && m.row >= 0 && m.row < len(m.overviewServices())
 }
 func (m *operatorModel) openStackService(journey string) tea.Cmd {
 	if !m.stackServiceOpenAvailable() {
@@ -108,7 +108,7 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			updated.cancelObservation()
 		}
 		updated.navigationTaskOpen = true
-		if !m.navigationTask() {
+		if !m.navigationTask() && !(updated.listFilterCurrent() && updated.listFilter.Focused) {
 			updated.navigationTaskOrigin = &operatorNavigationFrame{m.journey, m.service, m.row, m.scroll, m.detailTab, m.configTab}
 		}
 	} else if m.navigationTask() && !updated.draft.Sent && !updated.draft.Retired {
@@ -116,10 +116,13 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if updated.reloadShortcutOrigin != nil {
 			command = updated.restoreReloadShortcut()
 		}
-		if origin := m.navigationTaskOrigin; !m.logViewer.Active && origin != nil && origin.Journey == updated.journey && origin.Service == updated.service {
+		if origin := m.navigationTaskOrigin; !(m.listFilterCurrent() && m.listFilter.Focused) && !m.logViewer.Active && origin != nil && origin.Journey == updated.journey && origin.Service == updated.service {
 			updated.row, updated.scroll, updated.detailTab, updated.configTab = origin.Row, origin.Scroll, origin.DetailTab, origin.ConfigTab
 		}
 		updated.navigationTaskOrigin = nil
+	}
+	if updated.listFilterCurrent() {
+		updated.selectFilterMatch()
 	}
 	updated.retireHiddenWorkspaceRead()
 	if workspace := updated.scheduleWorkspace(message); workspace != nil {
@@ -503,6 +506,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		op := msg.Submission.Operation
+		if op.ActionID == "config_patch" && m.configWorkspace != nil && m.configWorkspace.Revision == m.draft.Definition && m.configWorkspace.ModelEpoch == m.draft.ConfigModelEpoch && m.configWorkspace.Selection.Epoch == m.draft.ReadConnection && m.configWorkspace.Selection.Service == m.draft.Service && m.configWorkspace.Selection.Binding == m.draft.Context {
+			m.configWorkspace = nil
+		}
 		m.terminalRefreshID = ""
 		m.terminalRefreshWarning = ""
 		m.terminalDetail = nil
@@ -722,6 +728,9 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case operatorPinnedReleaseResult:
 		return m.acceptPinnedRelease(msg)
+	case configExternalResult:
+		command := m.acceptConfigExternal(msg)
+		return m, command
 	case tea.KeyMsg:
 		if m.pendingNavigation != nil && (!m.pendingNavigationScope(m.pendingNavigation) || (!operatorMovementKey(msg) && msg.String() != "enter")) {
 			m.pendingNavigation = nil

@@ -12,10 +12,15 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-type configExternalResult struct {
-	Form       api.OperatorConfigForm
+type configExternalOptions struct {
+	Ticket     *operatorTicket
 	Operations []api.OperatorConfigOperation
-	Err        error
+}
+type configExternalResult struct {
+	Owner      *operatorTicket               `json:"-"`
+	Form       api.OperatorConfigForm        `json:"-"`
+	Operations []api.OperatorConfigOperation `json:"-"`
+	Err        error                         `json:"-"`
 }
 
 // No shell is involved, and no runtime credentials are inherited by the editor.
@@ -85,6 +90,7 @@ func configEditorEnvironment() []string {
 // the editor, not while an Exec message is merely queued.
 type configExternalProcess struct {
 	form           api.OperatorConfigForm
+	options        configExternalOptions
 	words          []string
 	stdin          io.Reader
 	stdout, stderr io.Writer
@@ -95,8 +101,21 @@ func (p *configExternalProcess) SetStdin(reader io.Reader)  { p.stdin = reader }
 func (p *configExternalProcess) SetStdout(writer io.Writer) { p.stdout = writer }
 func (p *configExternalProcess) SetStderr(writer io.Writer) { p.stderr = writer }
 func (p *configExternalProcess) Run() error {
-	p.result = configExternalResult{Form: p.form}
-	document, err := configProjectionYAML(p.form)
+	p.result = configExternalResult{Form: p.form, Owner: p.options.Ticket}
+	projectionForm := p.form
+	projectionForm.Fields = append([]api.OperatorField(nil), p.form.Fields...)
+	for i, field := range projectionForm.Fields {
+		for _, operation := range p.options.Operations {
+			if operation.Selector == field.Selector {
+				if operation.Op == "set" {
+					projectionForm.Fields[i].Value = operation.Value
+				} else if operation.Op == "unset" {
+					projectionForm.Fields[i].Value = []byte("null")
+				}
+			}
+		}
+	}
+	document, err := configProjectionYAML(projectionForm)
 	if err != nil {
 		p.result.Err = err
 		return nil
@@ -157,7 +176,7 @@ func configReadEditorDocument(root *os.Root) ([]byte, error) {
 	}
 	return document, nil
 }
-func configExternalCommand(form api.OperatorConfigForm, editor string) (tea.Cmd, error) {
+func configExternalCommand(form api.OperatorConfigForm, editor string, options ...configExternalOptions) (tea.Cmd, error) {
 	words, err := configEditorWords(editor)
 	if err != nil {
 		return nil, err
@@ -166,9 +185,12 @@ func configExternalCommand(form api.OperatorConfigForm, editor string) (tea.Cmd,
 		return nil, errors.New("EDITOR executable is unavailable")
 	}
 	process := &configExternalProcess{form: form, words: words}
+	if len(options) > 0 {
+		process.options = options[0]
+	}
 	return tea.Exec(process, func(err error) tea.Msg {
 		if err != nil {
-			return configExternalResult{Form: form, Err: errors.New("Editor execution interrupted; no changes applied")}
+			return configExternalResult{Form: form, Owner: process.options.Ticket, Err: errors.New("Editor execution interrupted; no changes applied")}
 		}
 		return process.result
 	}), nil

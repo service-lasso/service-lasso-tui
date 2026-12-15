@@ -7,7 +7,8 @@ presentation integration with #270 and #272. Development targets develop only.
   modified markers and the selected field's Core constraints. Defaults are shown
   only when Core supplies them; otherwise explicitly unknown. Existing collection
   editors remain available without projecting content into an external document.
-- CFG-2: Enter stages typed edits. Ctrl+S reviews the staged config_patch through
+- CFG-2: Enter reviews typed edits; Alt+Enter stages and returns. Ctrl+S reviews
+  the staged config_patch through
   Core preview, readable diff, exact typed phrase, single execute and durable
   readback. Esc never executes. Preserve revision/model-epoch binding.
 - EDIT-1: E launches an editor through tea.ExecProcess on a private temporary YAML
@@ -57,5 +58,8 @@ presentation integration with #270 and #272. Development targets develop only.
   remain scoped and retained.
 
 Actual #270 dependency landed as develop `6af1b4e4b3b029dfda4042a6f4907e9b46f5641f`.
-Private composition and real scratch rehearsals are readiness evidence only;
-final proof and merge still require the actual #272 integration.
+Actual #272 dependency landed as develop `bbb033c73d44b3762d251ee2989ba28d97cb4f2d`.
+The composed renderer keeps both numeric range bounds visible at80x24 and omits
+the inactive Config tree header from actionable L3 diff/confirmation frames.
+Private composition and real scratch rehearsals remain readiness evidence only;
+final proofs bind to the actual composed candidate.

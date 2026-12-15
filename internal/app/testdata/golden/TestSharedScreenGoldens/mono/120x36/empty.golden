@@ -1,7 +1,7 @@
 === overview ===
    SL  Service Lasso  operator/v2 scratch · ● live 5s · actor:? · inbox:?                                               
   L1 · Stack                                                                                                            
-  [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
+  [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                [/] [Services]  Graph  
    updated 0s ago · incomplete observation; n next                                                                      
   ▌ HEALTH                     ▌ NEEDS ATTENTION            ▌ ACTIVE OPERATIONS          ▌ CORE UPTIME                  
   ▌ 0 of 0 checked             ▌ 0 need attention           ▌ Count unavailable          ▌ Unavailable                  
@@ -32,8 +32,8 @@
    No conditions requiring attention observed.                                                                          
    Incident history unavailable · summary observations only                                                             
                                                                                                                         
-  ←/→ / 1–6 views · ↑/↓ rows · * Favorite · F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter · F Favorites    
-  Space Pause                                                                                                           
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · * Favorite · F5/Ctrl+R refresh · Tab/Shift+Tab pane · z zoom · f filter   
+  F Favorites · Space Pause · / Filter list                                                                             
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === detail ===
@@ -75,42 +75,42 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === graph ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:?                                              
-  L1 · Stack                                                                                                            
-  [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                                       
-╭ Graph ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Graph                                                                                                               │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh                                                                        
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:?                                                
+L1 · Stack > Graph                                                                                                      
+[1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                [/] Services  [Graph]    
+Dependency order (derived from admitted edges) · runtime state unknown unless current Overview supplies it              
+Graph page incomplete · n loads the next admitted page                                                                  
+No graph nodes reported                                                                                                 
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                           
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === variables ===
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
@@ -147,7 +147,7 @@
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  f filter                                                                                                              
+  f filter · / Filter list                                                                                              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === endpoints ===
@@ -183,9 +183,9 @@
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
+  / Filter list                                                                                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === lifecycle ===
@@ -221,9 +221,9 @@
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
+  / Filter list                                                                                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === metadata ===
@@ -265,42 +265,42 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === config ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
-  L2 · Stack > demo-api > Config                                                                                        
-  o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
-╭ Config ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: available; no declared rows                                                                                   │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                                 
+L2 · Stack > demo-api > Config                                                                                          
+o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
+more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                        
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐    
+│ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown │    
+│ unknown                                                                                      version unavailable │    
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘    
+  * NAME / CONFIG TREE           VALUE                TYPE       STATE        │ FIELD CONSTRAINTS                       
+No rows to display.                                                           │ Collection editor uses Core-issued h    
+0 staged changes · * marks pending edits                                                                                
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh     
+/ Filter list                                                                                                           
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === setup ===
    SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
@@ -335,9 +335,9 @@
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
+  / Filter list                                                                                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === declared_actions ===
@@ -375,7 +375,7 @@
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  Alt+PgUp/PgDn inspect                                                                                                 
+  Alt+PgUp/PgDn inspect · / Filter list                                                                                 
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === updates ===
@@ -451,7 +451,7 @@
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  f filter                                                                                                              
+  f filter · / Filter list                                                                                              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === history ===
@@ -489,7 +489,7 @@
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  f filter                                                                                                              
+  f filter · / Filter list                                                                                              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === inbox ===
@@ -527,7 +527,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · m Mark read · H Hide/show · F5/Ctrl+R refresh · f filter                  
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · m Mark read · H Hide/show · F5/Ctrl+R refresh · f filter · / Filter list  
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === queue ===
@@ -563,9 +563,9 @@
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · P Run plan · K Acknowledge · Y Defer · F5/Ctrl+R refresh · f filter       
+  / Filter list                                                                                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === audit ===
@@ -603,7 +603,7 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · f filter                                              
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · f filter · / Filter list                              
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === logs ===
@@ -753,9 +753,9 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
+  / Filter list                                                                                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === security ===
@@ -793,7 +793,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === mcp ===
@@ -831,7 +831,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === network ===
@@ -869,7 +869,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === installed ===
@@ -907,7 +907,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === routes ===
@@ -945,7 +945,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === telemetry ===
@@ -983,7 +983,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === secrets_broker ===
@@ -1021,7 +1021,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh                                                         
+  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                         
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === catalog ===
@@ -1059,7 +1059,7 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh                                                                        
+  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                                        
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === register ===
@@ -1135,5 +1135,5 @@ F5/Ctrl+R refresh
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh · Alt+C profile                                                        
+  ←/→ / 1–6 views · ↑/↓ rows · F5/Ctrl+R refresh · Alt+C profile · / Filter list                                        
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           

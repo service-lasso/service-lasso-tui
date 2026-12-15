@@ -209,12 +209,15 @@ func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
 func (m operatorModel) paletteView() string {
 	p := m.palette
 	items := p.matches()
-	lines := []string{"> " + operatorText(p.Query) + "▏", "Views and loaded services · read navigation"}
+	lines := []string{"> " + operatorText(p.Query) + "▏", fmt.Sprintf("Views and loaded services · %d/%d · read navigation", len(items), len(p.Items))}
 	visible := max(1, m.overlayContentHeight()-len(lines))
 	itemRows := make([][]string, len(items))
 	available := max(1, m.overlayBodyWidth()-2)
 	for i, item := range items {
-		rows := operatorReviewWrap(item.Label, available)
+		label := fuzzyHighlight(item.Label, p.Query, func(value string) string {
+			return operatorRender(operatorBaseStyle.Bold(true).Foreground(operatorAmber), value)
+		})
+		rows := operatorReviewWrap(label, available)
 		hint := m.paletteKeys(item)
 		if hint != "" {
 			last := len(rows) - 1

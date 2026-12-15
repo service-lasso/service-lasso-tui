@@ -281,7 +281,7 @@ func (m operatorModel) operatorLogViewerView() string {
 		addNotice("Original service refresh failed: " + m.terminalRefreshWarning + "; use read refresh to retry.")
 	}
 	for _, fieldError := range m.fieldErrors {
-		addNotice(fmt.Sprint(fieldError))
+		addNotice(fieldError.Selector + ": " + api.OperatorMessage(fieldError.Code))
 	}
 	body = append(body, m.logViewerStatus())
 	if m.logSearch != "" {

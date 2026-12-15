@@ -113,7 +113,7 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if updated.reloadShortcutOrigin != nil {
 			command = updated.restoreReloadShortcut()
 		}
-		if origin := m.navigationTaskOrigin; origin != nil && origin.Journey == updated.journey && origin.Service == updated.service {
+		if origin := m.navigationTaskOrigin; !m.logViewer.Active && origin != nil && origin.Journey == updated.journey && origin.Service == updated.service {
 			updated.row, updated.scroll, updated.detailTab, updated.configTab = origin.Row, origin.Scroll, origin.DetailTab, origin.ConfigTab
 		}
 		updated.navigationTaskOrigin = nil

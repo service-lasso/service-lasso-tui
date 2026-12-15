@@ -67,7 +67,6 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		p.InFlight = true
 		p.finish(p.Serial, time.Now(), time.Second, booted.Err == nil)
 		updated.observationBootstrap = p
-		command = tea.Batch(command, updated.nextObservationTick())
 	}
 	if loaded, ok := message.(operatorLoaded); ok {
 		updated.observedForeground(loaded, time.Now())
@@ -215,7 +214,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.pendingNavigation = nil
 			m.saved = append([]byte(nil), msg.Restore.Raw...)
 			m.errorText = api.SafeError(msg.Err)
-			return m, nil
+			return m, m.nextObservationTick()
 		}
 		bootstrapTicket, bootstrapProfile := m.ticket(), m.connection
 		m.discovery = &msg.Discovery
@@ -245,7 +244,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.bindBootstrapNavigation(bootstrapTicket, bootstrapProfile)
 		refresh := m.refreshTerminalState(false)
 		next := m.nextPollTick()
-		return m, tea.Batch(cmd, refresh, next)
+		return m, tea.Batch(cmd, refresh, next, m.nextObservationTick())
 	case operatorLoaded:
 		if !m.current(msg.Ticket) {
 			return m, nil

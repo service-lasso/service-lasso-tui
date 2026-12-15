@@ -17,6 +17,7 @@ import (
 func observationDetailFixture(t *testing.T) (operatorModel, *int) {
 	t.Helper()
 	_, discovery, detail := terminalRefreshFixture(t)
+	discovery.Capabilities = append(discovery.Capabilities, api.OperatorCapability{ID: "read_overview", Availability: api.OperatorAvailability{Supported: true, Available: true}})
 	binding := selectedOperatorTestContext("a")
 	reads := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -29,6 +30,8 @@ func observationDetailFixture(t *testing.T) (operatorModel, *int) {
 				ContractVersion string              `json:"contractVersion"`
 				Context         api.OperatorContext `json:"context"`
 			}{"service-lasso-durable-reconciliation-context.v1", binding})
+		case "/api/operator/v2/services":
+			json.NewEncoder(w).Encode(api.OperatorEnvelope[api.OperatorPage[api.OperatorService]]{ContractVersion: api.OperatorContract, RequestID: "request", GeneratedAt: "2026-10-08T00:00:00.000Z", Data: api.OperatorPage[api.OperatorService]{SnapshotID: "settled-stack", SourceRevision: "revision", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorService{detail.Summary}}})
 		case "/api/operator/v2/services/root":
 			reads++
 			json.NewEncoder(w).Encode(api.OperatorEnvelope[api.OperatorDetail]{ContractVersion: api.OperatorContract, RequestID: "request", GeneratedAt: "2026-10-08T00:00:00.000Z", Data: detail})
@@ -212,5 +215,34 @@ func TestObservationDoesNotChangeOperationPoll(t *testing.T) {
 	}
 	if _, ok := tea.Msg(operatorObservationTick{}).(operatorTick); ok {
 		t.Fatal("tick types conflated")
+	}
+}
+
+func TestObservationSettlementRefreshIsReadOnlyAndScoped(t *testing.T) {
+	m, _ := observationDetailFixture(t)
+	operation, _, _ := terminalRefreshFixture(t)
+	m.operation = &api.OperatorReadback{Operation: operation}
+	m.saved = []byte("original-custody")
+	ticket := m.ticket()
+	detail := m.detail
+	now := time.Now()
+	command := m.observeSettlementStack(now)
+	if command == nil || m.loading || m.ticket() != ticket {
+		t.Fatal("settlement Stack stole foreground")
+	}
+	if m.observeSettlementStack(now) != nil {
+		t.Fatal("settlement duplicate")
+	}
+	msg := command().(operatorObserved)
+	if !msg.Settlement || msg.Loaded.Err != nil {
+		t.Fatalf("settlement read failed: %v", msg.Loaded.Err)
+	}
+	m.acceptObservation(msg, now)
+	if m.detail != detail || m.ticket() != ticket || string(m.saved) != "original-custody" || m.operation.Operation.OperationID != operation.OperationID {
+		t.Fatal("settlement changed custody or foreground")
+	}
+	preview := m.observationPreviews[msg.Scope].Data.(operatorOverviewRead)
+	if preview.Page.SnapshotID != "settled-stack" || m.observations[msg.Scope].Observed != now {
+		t.Fatal("missing admitted settled Stack receipt")
 	}
 }

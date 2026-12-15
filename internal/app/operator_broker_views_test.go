@@ -92,6 +92,23 @@ func TestBrokerSectionsLevelAdmissionAndRestoration(t *testing.T) {
 		}
 	}
 }
+func TestBrokerReturnFollowsStableReferenceAfterReorder(t *testing.T) {
+	m := brokerFixture()
+	m.row = 1
+	m.scroll = 0
+	identity := m.observationSelectedIdentity()
+	m, _ = brokerKey(m, "enter")
+	m.secretsBroker.Rows[0], m.secretsBroker.Rows[1] = m.secretsBroker.Rows[1], m.secretsBroker.Rows[0]
+	m.restoreObservationSelection(identity, 1)
+	if m.row != 4 {
+		t.Fatal("reference identity did not follow reorder")
+	}
+	m, _ = brokerKey(m, "esc")
+	if m.row != 4 || m.scroll != 3 {
+		t.Fatal("broker return restored obsolete presentation index", m.row, m.scroll)
+	}
+}
+
 func TestBrokerExpiredCoverageBeforeTick(t *testing.T) {
 	m := brokerFixture()
 	m, _ = brokerKey(m, "enter")

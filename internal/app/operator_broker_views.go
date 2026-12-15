@@ -32,6 +32,16 @@ func (m operatorModel) brokerCommand(key string) func(*operatorModel) tea.Cmd {
 	if !m.brokerInspecting() {
 		return nil
 	}
+	if key == "esc" {
+		return func(m *operatorModel) tea.Cmd {
+			if m.navigationParent != nil {
+				offset := m.navigationParent.Row - m.navigationParent.Scroll
+				m.navigationParent.Row = m.row
+				m.navigationParent.Scroll = max(0, m.row-offset)
+			}
+			return m.navigationBack()
+		}
+	}
 	if key == "left" || key == "right" {
 		return func(m *operatorModel) tea.Cmd {
 			direction := 1

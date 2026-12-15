@@ -13,11 +13,12 @@ import (
 // environment variable which holds the Core local-admin token; the token is
 // never written to the connection file or accepted as a command-line value.
 type ConnectionProfile struct {
-	URL      string   `json:"url"`
-	TokenEnv string   `json:"tokenEnv"`
-	AuthMode AuthMode `json:"authMode,omitempty"`
-	Scopes   []string `json:"scopes,omitempty"`
-	Theme    string   `json:"theme,omitempty"`
+	URL                string   `json:"url"`
+	TokenEnv           string   `json:"tokenEnv"`
+	AuthMode           AuthMode `json:"authMode,omitempty"`
+	Scopes             []string `json:"scopes,omitempty"`
+	Theme              string   `json:"theme,omitempty"`
+	ServiceAdminOrigin string   `json:"serviceAdminOrigin,omitempty"`
 }
 
 type connectionFile struct {
@@ -145,7 +146,7 @@ func resolveConnectionsWithOpener(options ConnectionOptions, operatorV2 bool, op
 	// Theme precedence is explicit flag > selected profile key > file key.
 	// An empty result is resolved to the default by the caller.
 	theme := firstNonEmpty(options.Theme, profile.Theme, configTheme)
-	profiles[selected] = ConnectionProfile{URL: apiURL, TokenEnv: tokenEnv, AuthMode: profile.AuthMode, Scopes: profile.Scopes, Theme: profile.Theme}
+	profiles[selected] = ConnectionProfile{URL: apiURL, TokenEnv: tokenEnv, AuthMode: profile.AuthMode, Scopes: profile.Scopes, Theme: profile.Theme, ServiceAdminOrigin: profile.ServiceAdminOrigin}
 	manager := &ConnectionManager{profiles: profiles, current: selected, theme: theme, env: env, operatorV2: operatorV2, receiver: options.Receiver}
 	client, err := manager.Client(selected)
 	if err != nil {

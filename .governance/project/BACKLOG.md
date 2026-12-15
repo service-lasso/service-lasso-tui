@@ -72,3 +72,5 @@ Parent tracker: #159.
   FILTER-1, TREE-1 and PROOF-271. Config tree, private allowlisted editor,
   scoped fuzzy filters and dependency navigation. Shared presentation composes
   actual #270/#272 integration; real scratch Core/Web proof retained separately.
+
+- #273 Service parity — SPEC-273 §§Access and Secrets, Variables and Overview; active.

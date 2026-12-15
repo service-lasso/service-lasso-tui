@@ -378,7 +378,11 @@ func (m operatorModel) operatorStackView() string {
 			if operatorASCII {
 				glyph = strings.NewReplacer("●", "*", "■", "#").Replace(glyph)
 			}
-			tail := operatorRender(style.Foreground(serviceColor), glyph+padLine(serviceStatus, max(1, statusWidth-ansi.StringWidth(glyph))))
+			statusText := serviceStatus
+			if glyph == "" {
+				statusText += " ?"
+			}
+			tail := operatorRender(style.Foreground(serviceColor), glyph+padLine(statusText, max(1, statusWidth-ansi.StringWidth(glyph))))
 			if stripWidth > 0 {
 				runtime, runtimeStatus := m.stackServiceRuntimeFor(s, now)
 				uptime := ""

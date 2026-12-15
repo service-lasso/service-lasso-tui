@@ -195,3 +195,38 @@ func TestPinnedReleasePastedQStaysInPhraseEditor(t *testing.T) {
 		t.Fatal("q dispatched an install")
 	}
 }
+
+func TestPinnedReleaseSharedShellCompactCompleteReview(t *testing.T) {
+	m, installed := pinnedCandidateModel(t)
+	m.width, m.height = 80, 24
+	m.pinnedRelease.Text = m.pinnedRelease.phrase()
+	view := m.View()
+	for _, want := range []string{"Service Lasso", "New releases", "Current old", "New new", "Phrase: install @tui new", "Confirmation: install @tui new"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("compact review hid %q: %s", want, view)
+		}
+	}
+	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m = updated.(operatorModel)
+	if cmd == nil || !m.pinnedRelease.Installing {
+		t.Fatal("complete compact review was blocked")
+	}
+	updated, _ = m.Update(cmd())
+	m = updated.(operatorModel)
+	if installed.Load() != 1 || m.pinnedRelease.InstalledTag != "new" {
+		t.Fatal("compact install did not preserve verified single request")
+	}
+}
+func TestPinnedReleaseSharedShellHiddenHeightRefusesInstall(t *testing.T) {
+	m, installed := pinnedCandidateModel(t)
+	m.width, m.height = 80, 8
+	m.pinnedRelease.Text = m.pinnedRelease.phrase()
+	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m = updated.(operatorModel)
+	if cmd != nil || m.pinnedRelease.Installing || installed.Load() != 0 {
+		t.Fatal("hidden shared-shell review installed")
+	}
+	if !strings.Contains(m.pinnedRelease.Error, "Enlarge") {
+		t.Fatal("hidden review lacked resize guidance")
+	}
+}

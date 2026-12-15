@@ -551,3 +551,41 @@ Read-only attachment; no input authorization
                                                                                                                         
                                                                                                                         
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+
+=== pinned-release ===
+   SL  Service Lasso  operator/v2 scratch · ● API CONNECTED · actor:? · inbox:?                                         
+  L3 · Stack > @tui > Lifecycle > Task                                                                                  
+╭ Lifecycle ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  New releases                                                                                                        │
+│  Service @tui                                                                                                        │
+│  Current old                                                                                                         │
+│  New new                                                                                                             │
+│  Install this release for @tui?                                                                                      │
+│  Phrase: install @tui new                                                                                            │
+│  Confirmation: ▏                                                                                                     │
+│  Type the phrase exactly · Enter installs · Esc declines                                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  Ctrl+C Quit                                                                                                           

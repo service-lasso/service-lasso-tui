@@ -197,7 +197,10 @@ func sharedTaskFixtures(width, height int) map[string]operatorModel {
 	screen := newTerminalScreen(height-5, width-2)
 	screen.feed([]byte("\x1b[32mOwned terminal observation\x1b[0m\r\nRead-only attachment; no input authorization"))
 	terminal.terminal = &operatorTerminalViewState{attached: true, attachment: &operatorTerminalAttachment{screen: screen}}
-	return map[string]operatorModel{"config-edit": edit, "guarded-confirmation": confirm, "help": help, "palette": palette, "terminal-read-only": terminal}
+	pinned := sharedScreenFixture("lifecycle", "success", width, height)
+	pinned.service = "@tui"
+	pinned.pinnedRelease = &operatorPinnedRelease{Ticket: pinned.ticket(), CurrentTag: "old", CandidateTag: "new"}
+	return map[string]operatorModel{"pinned-release": pinned, "config-edit": edit, "guarded-confirmation": confirm, "help": help, "palette": palette, "terminal-read-only": terminal}
 }
 func TestSharedScreenANSIAndTaskGoldens(t *testing.T) {
 	withForcedColor(t, true)
@@ -229,7 +232,7 @@ func TestSharedScreenANSIAndTaskGoldens(t *testing.T) {
 					views = append(views, "=== "+journey+" ===\n"+raw)
 				}
 				tasks := sharedTaskFixtures(size[0], size[1])
-				for _, name := range []string{"config-edit", "guarded-confirmation", "help", "palette", "terminal-read-only"} {
+				for _, name := range []string{"config-edit", "guarded-confirmation", "help", "palette", "terminal-read-only", "pinned-release"} {
 					m := tasks[name]
 					raw := m.View()
 					if theme == "mono" && strings.Contains(raw, "\x1b[") {

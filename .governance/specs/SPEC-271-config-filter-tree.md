@@ -51,6 +51,9 @@ presentation integration with #270 and #272. Development targets develop only.
   local fuzzy character highlights/counts without replacing source custody.
   Adjacent occurrences retain separate navigation/highlight boundaries; every
   selected fuzzy fragment keeps focus styling, including retained rows.
+- Palette labels escape payload text and wrap before application styling; Graph
+  labels and Enter navigation share the L1 Stack peer depth. The real graph
+  journey witnesses exact Core edge IDs and their rendered tree direction.
 - Graph order is derived from admitted edges, with unexpired same-actor Core
   Overview order breaking ties when available. Running/stopped glyphs require
   that admitted observation; otherwise state is explicitly unknown. Missing

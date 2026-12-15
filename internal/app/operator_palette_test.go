@@ -201,3 +201,34 @@ func TestCancellationReviewSurvivesGlobalPalette(t *testing.T) {
 		t.Fatal("palette text confirmed cancellation")
 	}
 }
+
+func TestPaletteHighlightedLabelsPreserveVisibleNavigationText(t *testing.T) {
+	t.Setenv("NO_COLOR", "")
+	withForcedColor(t, true)
+	for _, size := range [][2]int{{80, 24}, {120, 36}} {
+		m := stackFixture()
+		m.width, m.height = size[0], size[1]
+		m.openPalette()
+		m = paletteType(m, "Security")
+		raw := m.View()
+		visible := ansi.Strip(raw)
+		if !strings.Contains(visible, "> L1 · Admin > Security") || strings.Contains(visible, `\x1b`) {
+			t.Fatalf("generated highlight was escaped into label: %s", visible)
+		}
+		assertScreenBounds(t, raw, m.width, m.height)
+	}
+}
+
+func TestPaletteGraphIsTheL1StackPeer(t *testing.T) {
+	m := stackFixture()
+	m.openPalette()
+	m = paletteType(m, "gph")
+	if len(m.palette.matches()) != 1 || m.palette.matches()[0].Label != "L1 · Stack > Graph" {
+		t.Fatal("Graph palette target lost L1 identity")
+	}
+	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m = next.(operatorModel)
+	if m.navigationLevel() != 1 || m.navigationParent != nil || m.navigationBreadcrumb() != "L1 · Stack > Graph" {
+		t.Fatalf("Graph palette navigation: L%d parent=%+v breadcrumb=%q", m.navigationLevel(), m.navigationParent, m.navigationBreadcrumb())
+	}
+}

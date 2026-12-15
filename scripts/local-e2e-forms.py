@@ -26,6 +26,20 @@ from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
 TEXT_SECONDS = 30 if os.name == 'nt' else 12
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
 SGR = re.compile(rb'\x1b\[[0-9;]*m')
+def graph_dependency_rendered(frame, dependency, consumer):
+    """The dependency is indented under its consumer and rendered before it."""
+    found = {}
+    for index, original in enumerate(ANSI.sub('', frame).splitlines()):
+        line = original[2:]
+        for service in (dependency, consumer):
+            match = re.match(r'^( *)(?:[●○?]) ' + re.escape(service) + r'(?: |$)', line)
+            if match:
+                found.setdefault(service, []).append((index, len(match.group(1))))
+    return any(di < ci and depth > parent_depth
+               for di, depth in found.get(dependency, [])
+               for ci, parent_depth in found.get(consumer, []))
+
+
 CONFIG_COLUMNS = re.compile(r'enabled\s+true\s+boolean\s+available')
 FORMS = [('config', 'config-form', CONFIG_COLUMNS),
          ('setup', 'setup-form', 'write-marker'),
@@ -616,7 +630,7 @@ def main():
         wait(lambda: 'L2 · Stack > ' + selected_service + ' > Overview' in text())
 
         journeys = [
-            ('graph', '/graph', 'parity-dependency -> operator-parity'),
+            ('graph', '/graph', 'Dependency order (derived from admitted edges)'),
             ('variables', 'variables', 'PARITY_API_TOKEN [manifest] masked'),
             ('endpoints', 'endpoints', 'Parity Web http port=43219'),
             ('health_history', 'health-history', 'healthy Health healthy'),
@@ -627,7 +641,17 @@ def main():
         for name, suffix, marker in journeys:
             stage = 'projection ' + name
             journey(name, suffix, marker)
-            checks.append({'journey': 'health' if name == 'health_history' else name, 'realRowRendered': True})
+            if name == 'graph':
+                frame = redraw_with(marker, 'parity-dependency', 'operator-parity')
+                graph = api('/graph?limit=10')
+                edges = [edge for group in graph['rows'] for edge in group['edges']]
+                if not any(edge['fromServiceId'] == 'parity-dependency' and edge['toServiceId'] == 'operator-parity' for edge in edges):
+                    raise RuntimeError('exact dependency direction not admitted by Core graph')
+                if not graph_dependency_rendered(frame, 'parity-dependency', 'operator-parity'):
+                    raise RuntimeError('exact admitted dependency direction not rendered in tree')
+                checks.append({'journey': name, 'realRowRendered': True, 'coreEdgeAdmitted': True, 'treeDirectionRendered': True})
+            else:
+                checks.append({'journey': 'health' if name == 'health_history' else name, 'realRowRendered': True})
 
         stage = 'projection history page'
         journey('history', 'history', 'L2 · Stack > ' + selected_service + ' > History')

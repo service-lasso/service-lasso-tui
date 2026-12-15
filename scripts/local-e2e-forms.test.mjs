@@ -181,3 +181,18 @@ assert not x['snapshotAvailable'] and x['action']=='unknown' and secret not in j
   const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
   assert.equal(result.status, 0, result.stderr);
 });
+
+test('Graph witness requires exact rendered dependency direction', () => {
+  const forms = fileURLToPath(new URL('./local-e2e-forms.py', import.meta.url));
+  const program = String.raw`import importlib.util,pathlib,sys
+p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
+spec=importlib.util.spec_from_file_location('ordinary_forms',p);f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
+correct='Dependency order\n>   ○ parity-dependency · stopped\n  ○ operator-parity · stopped'
+assert f.graph_dependency_rendered(correct,'parity-dependency','operator-parity')
+for wrong in ['Dependency order', correct.replace('parity-dependency','parity-dependency-extra'), correct.replace('>   ○','> ○'), '  ○ operator-parity · stopped\n    ○ parity-dependency · stopped', 'parity-dependency -> operator-parity']:
+ assert not f.graph_dependency_rendered(wrong,'parity-dependency','operator-parity'),repr(wrong)
+`;
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});

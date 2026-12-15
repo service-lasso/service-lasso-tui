@@ -309,15 +309,17 @@ def main():
         nonlocal stage
         stage = 'lifecycle ' + action
         key(b'x')
-        journey('lifecycle', 'lifecycle-availability', 'Start')
+        journey('lifecycle', 'lifecycle-availability', 'Start available')
         capability_index(action)
         executions_before = execute_count()
         offset = len(decoded)
         action_key = {'service_start': b'S', 'service_stop': b'X', 'service_restart': b'R', 'service_reload': b'L'}[action]
         key(action_key)
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
+        availability_before = reads('lifecycle-availability')
         key(b'\x1b')
-        pump(.2)
+        wait(lambda: reads('lifecycle-availability') > availability_before)
+        redraw_with('L2 · Stack > ' + selected_service + ' > Actions', 'Start available')
         if execute_count() != executions_before:
             raise RuntimeError(action + ' executed a declined preview')
         offset = len(decoded)

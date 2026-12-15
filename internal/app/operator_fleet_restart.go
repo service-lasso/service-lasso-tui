@@ -14,6 +14,7 @@ type operatorFleetRestart struct {
 	StartID       string
 	AwaitingStart bool
 	Readback      bool
+	StopSucceeded bool
 }
 
 func (m operatorModel) fleetRestartReady() bool {
@@ -84,6 +85,7 @@ func (m *operatorModel) recordFleetRestartReadback(operation api.OperatorOperati
 	next := *sequence
 	if operation.OperationID == next.StopID {
 		next.Readback = true
+		next.StopSucceeded = operation.Status == "succeeded"
 		if operation.Status == "succeeded" {
 			m.warning = "Restart all · Stop all succeeded. Enter reviews a fresh Start all preview."
 		} else {
@@ -102,7 +104,7 @@ func (m *operatorModel) recordFleetRestartReadback(operation api.OperatorOperati
 	m.fleetRestart = &next
 }
 func (m *operatorModel) declineFleetRestart() {
-	if m.fleetRestart != nil && m.fleetRestart.Readback && m.operation != nil && m.operation.Operation.ActionID == api.OperatorStopAll && m.operation.Operation.Status == "succeeded" {
+	if m.fleetRestart != nil && (m.fleetRestart.AwaitingStart || m.fleetRestart.StopSucceeded) {
 		m.warning = "Restart all partially complete · Stop all succeeded. Sequence cancelled."
 	}
 	m.fleetRestart = nil

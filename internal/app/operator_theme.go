@@ -195,8 +195,10 @@ func operatorViewLabel(name string) string {
 		return "Stack"
 	case "detail":
 		return "Services"
-	case "declared_actions":
+	case "lifecycle":
 		return "Actions"
+	case "declared_actions":
+		return "Declared actions"
 	case "health_history":
 		return "Health"
 	case "mcp":

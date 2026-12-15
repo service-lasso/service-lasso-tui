@@ -41,6 +41,8 @@ func (m operatorModel) actionModalView() string {
 	if m.custodyWarning != "" {
 		critical("Storage custody: " + m.custodyWarning)
 	}
+	statusRows := append([]string(nil), content...)
+	statusPinned := append([]int(nil), pinned...)
 	editor := -1
 	if m.draft.Preview != nil {
 		preview := m.draft.Preview
@@ -53,9 +55,9 @@ func (m operatorModel) actionModalView() string {
 		critical(layout.editorLine())
 		review := layout.previewRows()
 		if m.draft.PreviewReview {
-			content = review
-			pinned = nil
-			editor = min(max(0, m.draft.PreviewOffset), max(0, len(review)-1))
+			content = append(statusRows, review...)
+			pinned = statusPinned
+			editor = len(statusRows) + min(max(0, m.draft.PreviewOffset), max(0, len(review)-1))
 		} else {
 			for _, target := range preview.Targets {
 				content = append(content, operatorReviewWrap("Target: "+target, inner)...)

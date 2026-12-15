@@ -52,7 +52,7 @@ func (m *operatorModel) prefetchServiceActions() tea.Cmd {
 	if service == "" || generation == "" || m.client == nil || m.ctx == nil || m.actionAvailabilityPending {
 		return nil
 	}
-	if cached := m.actionAvailability; cached != nil && cached.Service == service && cached.Generation == generation && cached.Ticket.Connection == m.epoch && cached.Ticket.Binding == m.binding && m.observationTime().Sub(cached.At) < 2*time.Second {
+	if cached := m.actionAvailability; cached != nil && cached.Service == service && cached.Generation == generation && cached.Ticket.Connection == m.epoch && cached.Ticket.Binding == m.binding && !cached.At.IsZero() && !m.observationTime().Before(cached.At) && m.observationTime().Sub(cached.At) < 2*time.Second {
 		return nil
 	}
 	if m.actionAvailabilityGate == nil {
@@ -113,7 +113,7 @@ func (m *operatorModel) acceptActionAvailability(result operatorActionAvailabili
 }
 func (m operatorModel) cachedServiceActions(service, generation string) *operatorActionAvailability {
 	cached := m.actionAvailability
-	if cached == nil || cached.Err != nil || cached.Service != service || cached.Generation != generation || cached.Ticket.Connection != m.epoch || cached.Ticket.Binding != m.binding || m.observationTime().Sub(cached.At) > 2*time.Second {
+	if cached == nil || cached.Err != nil || cached.At.IsZero() || m.observationTime().Before(cached.At) || cached.Service != service || cached.Generation != generation || cached.Ticket.Connection != m.epoch || cached.Ticket.Binding != m.binding || m.observationTime().Sub(cached.At) > 2*time.Second {
 		return nil
 	}
 	return cached

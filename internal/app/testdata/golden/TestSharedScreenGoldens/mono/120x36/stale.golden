@@ -190,10 +190,10 @@
 
 === lifecycle ===
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
-  L2 · Stack > demo-api > Lifecycle                                                                                     
+  L2 · Stack > demo-api > Actions                                                                                       
   o Overview  [a Actions]  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
-╭ Lifecycle ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││
@@ -342,10 +342,10 @@
 
 === declared_actions ===
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?                                  
-  L2 · Stack > demo-api > Actions                                                                                       
+  L2 · Stack > demo-api > Declared actions                                                                              
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
-╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭ Declared actions ────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
 │  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
 │  │ unknown                                                                                                          ││

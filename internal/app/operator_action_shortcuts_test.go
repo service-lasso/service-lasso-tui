@@ -230,10 +230,32 @@ func TestAction269FleetRestartLoadsFreshStartAfterDurableStop(t *testing.T) {
 		t.Fatal("old phrase authorized the new stage")
 	}
 	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
-	if m.fleetRestart != nil {
-		t.Fatal("decline retained Start sequence")
+	if m.fleetRestart != nil || !strings.Contains(m.warning, "Stop all succeeded") {
+		t.Fatal("decline lost Stop-only outcome or retained Start sequence")
 	}
 	if m.cancel != nil {
 		m.cancel()
+	}
+}
+
+func TestAction269ShortcutBreadcrumbUsesActionsSection(t *testing.T) {
+	for _, source := range []string{"overview", "logs"} {
+		m := stackFixture()
+		m.ctx = context.Background()
+		m.journey = source
+		if source == "overview" {
+			m.service = ""
+		}
+		m.acceptPageSelection(m.ticket())
+		m, _ = shortcutKey(m, "S")
+		if source == "overview" {
+			m.loading = false
+			m.lifecycle = pointerLifecycle269()
+			m.acceptPageSelection(m.ticket())
+			m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEnter})
+		}
+		if !strings.Contains(m.navigationBreadcrumb(), " > Actions > Start service") || strings.Contains(m.navigationBreadcrumb(), "Lifecycle") {
+			t.Fatal(m.navigationBreadcrumb())
+		}
 	}
 }

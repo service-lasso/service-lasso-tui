@@ -1,16 +1,16 @@
 === overview ===
-   SL  Service Lasso  operator/v2 scratch · ● live 5s · actor:? · inbox:?                                               
+   SL  Service Lasso  operator/v2 scratch · ● live 5s · actor:? · inbox:? visible unread                                
   L1 · Stack                                                                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                [/] [Services]  Graph  
    updated 0s ago · incomplete observation; n next                                                                      
-  ▌ HEALTH                     ▌ NEEDS ATTENTION            ▌ ACTIVE OPERATIONS          ▌ CORE UPTIME                  
-  ▌ 0 of 2 checked             ▌ 0 need attention           ▌ Count unavailable          ▌ Unavailable                  
-  ▌                            ▌                            ▌                            ▌                              
-                                                                                                                        
+  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS   ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME      
+  ▌0/2 checked  ▌0 services   ▌Unavailable  ▌unavailable    ▌? vis unread ▌unavailable  ▌not reported ▌Unavailable      
+  ▌listed       ▌listed       ▌workspace    ▌listen N/R     ▌+ = partial  ▌health N/R   ▌process N/R  ▌lane/log N/R     
+   Ports · allocation unavailable · Proxy ready / Broker locks / REC / URLs: not reported by Core                       
    SERVICES                                           Runtime order    demo-api                     STOPPED / UNKNOWN   
-     NAME             STATE               RUN UPTIME 15M CHECKS        HTTP check latency · last 15m                    
-  ▌> demo-api         ■ Stopped / unknown            ───────────────   ID: demo-api                       Unavailable   
-     demo-web         ■ Stopped / unknown            ───────────────                                                    
+     NAME             STATE               RUN UPTIME UPD REC 15M CH…   HTTP check latency · last 15m                    
+  ▌> demo-api         ■ Stopped / unknown            ?   N/R ───────   ID: demo-api                       Unavailable   
+     demo-web         ■ Stopped / unknown            ?   N/R ───────                                                    
                                                                                                                         
                                                                                                                         
                                                                                                                         
@@ -26,7 +26,7 @@
                                                                                                                         
                                                                                                                         
                                                                                                                         
-   running 0 · stopped 2 · unknown 0             █ pass ▂ fail · gap                                                    
+   running 0 · stopped 2 · unknown 0  15M CHECKS · █ pass ▂ fail · …                                                    
                                                                                                                         
   ▌ NEEDS ATTENTION · 0 services                                                                         unverified 2   
    No conditions requiring attention observed.                                                                          
@@ -37,7 +37,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === fleet ===
- SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:?                                                
+ SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                                 
 L1 · Fleet                                                                                                              
 1 Stack  [2 Fleet]  3 Activity  4 Catalog  5 Admin  6 Instances                                                         
 Runtime · Core-owned availability · available                                                                           
@@ -75,7 +75,7 @@ F5/Ctrl+R refresh
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === security ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:local-token · inbox:?                                    
+   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:local-token · inbox:? visible unread                     
   L1 · Admin > Security                                                                                                 
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
@@ -113,7 +113,7 @@ F5/Ctrl+R refresh
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === routes ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:?                                              
+   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
   L1 · Admin > Routes                                                                                                   
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
   [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register                      
@@ -151,7 +151,7 @@ F5/Ctrl+R refresh
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === config ===
- SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                                 
+ SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                  
 L2 · Stack > demo-api > Config                                                                                          
 o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
 more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                        
@@ -189,7 +189,7 @@ F5/Ctrl+R refresh · / Filter list
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === inbox ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:1                                              
+   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
   L1 · Activity > Inbox  all                                                                                            
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] [Inbox]  Queue  Audit  
 ╭ Inbox ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -227,7 +227,7 @@ F5/Ctrl+R refresh · / Filter list
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === lifecycle ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
+   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Actions                                                                                       
   o Overview  [a Actions]  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
@@ -265,7 +265,7 @@ F5/Ctrl+R refresh · / Filter list
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === setup ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
+   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Setup                                                                                         
   o Overview  a Actions  l Logs  c Config  b Backups  [s Setup]  u Updates  t Terminal  r Recovery                      
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
@@ -303,7 +303,7 @@ F5/Ctrl+R refresh · / Filter list
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === declared_actions ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
+   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Declared actions                                                                              
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
@@ -341,7 +341,7 @@ F5/Ctrl+R refresh · / Filter list
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === removal ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
+   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L2 · Stack > demo-api > Removal                                                                                       
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
@@ -379,7 +379,7 @@ F5/Ctrl+R refresh · / Filter list
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === logs ===
-   SL  Service Lasso  operator/v2 scratch · ● live 1s · actor:? · inbox:?                                               
+   SL  Service Lasso  operator/v2 scratch · ● live 1s · actor:? · inbox:? visible unread                                
   L2 · Stack > echo-service > Logs                                                                                      
   o Overview  a Actions  [l Logs]  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
   more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata                                      
@@ -417,7 +417,7 @@ F5/Ctrl+R refresh · / Filter list
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === config-edit ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
+   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L3 · Stack > demo-api > Config > Configuration editor                                                                 
 ╭ Config ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Config  ·  Editor                                                                                                   │
@@ -455,7 +455,7 @@ F5/Ctrl+R refresh · / Filter list
   Ctrl+C Quit                                                                                                           
 
 === guarded-confirmation ===
-   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                               
+   SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                
   L3 · Stack > demo-api > Actions > Task                                                                                
 ╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  Actions  ·  Editor                                                                                                  │
@@ -493,7 +493,7 @@ F5/Ctrl+R refresh · / Filter list
   Ctrl+C Quit                                                                                                           
 
 === help ===
- SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                                 
+ SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                  
 L2 · Stack > demo-api > Overview · Keyboard help                                                                        
 ╭ Keyboard help ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │View: detail                                                                                                          │
@@ -531,7 +531,7 @@ L2 · Stack > demo-api > Overview · Keyboard help
 :/Ctrl+K Palette · q Quit · Ctrl+C                                                                                      
 
 === palette ===
- SL  Service Lasso  operator/v2 scratch · ● live 5s · actor:? · inbox:?                                                 
+ SL  Service Lasso  operator/v2 scratch · ● live 5s · actor:? · inbox:? visible unread                                  
 L1 · Stack · Command palette                                                                                            
 ╭ Command palette ─────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │> Fleet▏                                                                                                              │
@@ -569,7 +569,7 @@ L1 · Stack · Command palette
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === terminal-read-only ===
- SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:?                                                 
+ SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                  
 L3 · Stack > demo-api > Overview > Task · Terminal                                                                      
  Read-only                                                                                                              
                                                                                                                         
@@ -607,7 +607,7 @@ Esc back · Ctrl+] Detach
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === pinned-release ===
-   SL  Service Lasso  operator/v2 scratch · connecting · actor:? · inbox:?                                              
+   SL  Service Lasso  operator/v2 scratch · connecting · actor:? · inbox:? visible unread                               
   L3 · Stack > @tui > Actions > Task                                                                                    
 ╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  New releases                                                                                                        │

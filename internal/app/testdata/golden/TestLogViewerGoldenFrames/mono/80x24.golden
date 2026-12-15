@@ -1,5 +1,5 @@
 === tail ===
- SL  Service Lasso default · ● live 1s · actor:? · inbox:?                      
+ SL  Service Lasso default · ● live 1s · actor:? · inbox:? vis                  
 L3 · Stack > echo-service > Logs > Logs viewer                                  
 ┌──────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  echo-service · unknown                      ? UNKNOWN · unknown │    
@@ -25,7 +25,7 @@ s Stream · g Top / G Tail · y Copy line
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 
 === search ===
- SL  Service Lasso default · paused · read 0s · actor:? · inbox:?               
+ SL  Service Lasso default · paused · read 0s · actor:? · inbox:? vis           
 L3 · Stack > echo-service > Logs > Logs viewer                                  
 ┌──────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  echo-service · unknown                      ? UNKNOWN · unknown │    
@@ -51,7 +51,7 @@ Ctrl+U clear · Ctrl+V quote
 Ctrl+C Quit                                                                     
 
 === stale ===
- SL  Service Lasso default · paused · stale 5s · actor:? · inbox:?              
+ SL  Service Lasso default · paused · stale 5s · actor:? · inbox:? vis          
 L3 · Stack > echo-service > Logs > Logs viewer                                  
 ┌──────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  echo-service · unknown                      ? UNKNOWN · unknown │    
@@ -77,7 +77,7 @@ s Stream · g Top / G Tail
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 
 === empty ===
- SL  Service Lasso default · paused · read 0s · actor:? · inbox:?               
+ SL  Service Lasso default · paused · read 0s · actor:? · inbox:? vis           
 L3 · Stack > echo-service > Logs > Logs viewer                                  
 ┌──────────────────────────────────────────────────────────────────────────┐    
 │ SERVICE  echo-service · unknown                      ? UNKNOWN · unknown │    
@@ -103,7 +103,7 @@ s Stream · g Top / G Tail
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 
 === denied ===
- SL  Service Lasso default · ✕ offline · retry 1s · actor:? · inbox:?           
+ SL  Service Lasso default · ✕ offline · retry 1s · actor:? · inbox:? vis       
 L3 · Stack > echo-service > Logs > Logs viewer                                  
 Logs unavailable · current read authorization required                          
 Read failed · Log access denied.                                                

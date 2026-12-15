@@ -407,6 +407,8 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case operatorChecksLoaded:
 		m.acceptStackChecks(msg)
+	case operatorFleetSignalsLoaded:
+		m.acceptFleetSignals(msg, m.observationTime())
 	case operatorStackRuntimeLoaded:
 		m.acceptStackRuntime(msg)
 	case operatorCatalogPrepared:
@@ -620,7 +622,7 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		refresh := m.observeVisible(msg.At)
-		return m, tea.Batch(refresh, m.prefetchServiceActions(), m.nextObservationTick())
+		return m, tea.Batch(refresh, m.observeFleetSignals(msg.At, false), m.observeFleetSignals(msg.At, true), m.prefetchServiceActions(), m.nextObservationTick())
 	case operatorObserved:
 		return m, m.acceptObservation(msg, m.observationTime())
 	case operatorTick:

@@ -72,3 +72,7 @@ Parent tracker: #159.
   FILTER-1, TREE-1 and PROOF-271. Config tree, private allowlisted editor,
   scoped fuzzy filters and dependency navigation. Shared presentation composes
   actual #270/#272 integration; real scratch Core/Web proof retained separately.
+
+- #274 (parent #263 Phase 3a) — active: SPEC-274 SIGNAL-1..2, ROW-1,
+  COPY-1 and PROOF-274; scoped fleet tiles and header Inbox without inferred
+  socket health, provider health, recovery state or endpoint URLs.

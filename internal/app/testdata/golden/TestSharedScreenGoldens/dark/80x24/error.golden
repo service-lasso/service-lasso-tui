@@ -1,23 +1,23 @@
 === overview ===
-  SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?        
+  SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis    
  L1 · Stack                                                                     
  [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                
  [ / ] sub-tabs: [Services]  Graph                                              
   updated 12s ago · Read failed · incomplete observation; n next                
- ▌ HEALTH           ▌ ATTENTION        ▌ OPERATION        ▌ CORE UPTIME         
- ▌ 0/2 checked      ▌ 0 services       ▌ Unavailable      ▌ Unavailable         
-  SERVICES · runtime order                                                      
- ▌> demo-api                        ■ Stopped / unknown            ──────────── 
-    demo-web                        ■ Stopped / unknown            ──────────── 
-  running 0 · stopped 2 · unknown 0                         █ pass ▂ fail · gap 
+ ▌HEALTH            ▌ATTENTION         ▌OPERATIONS        ▌LISTEN PORTS N/R     
+ ▌0/2 checked       ▌0 services        ▌Unavailable       ▌unavailable          
+ ▌INBOX UNREAD      ▌BROKER            ▌TRAEFIK           ▌CORE UPTIME          
+ ▌? vis unread      ▌unavailable       ▌not reported      ▌Unavailable          
+  SERVICES · Favorites · none observed in listed services                       
+    NAME                            STATE               RUN UPTIME UPD REC 15M… 
+ ▌> demo-api                        ■ Stopped / unknown            ?   N/R ──── 
+    demo-web                        ■ Stopped / unknown            ?   N/R ──── 
+  running 0 · stopped 2 · unknown 0              15M CHECKS · █ pass ▂ fail · … 
   demo-api                                                   STOPPED / UNKNOWN  
-  ID: demo-api                                                                  
-  ──────────────────────────────────────────────────────────────── Unavailable  
+  ID: demo-api · ─────────────────────────────────────────────── Unavailable    
   Runtime: Stopped · Uptime Stopped · Restarts Unavailable                      
-                                                                                
  ▌ NEEDS ATTENTION · 0 services · unverified 2                                  
   Error: Source unavailable; retained observation needs refresh                 
-  Incident history unavailable · summary observations only                      
  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · S Start · X Stop      
  R Restart · L Reload · D Remove · * Favorite · F5/Ctrl+R refresh               
  Tab/Shift+Tab pane · z zoom · f filter · F Favorites · Space Pause             
@@ -25,7 +25,7 @@
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
 
 === detail ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > Overview                                              
   [o Overview]  a Actions  l Logs  c Config  b Backups  s Setup  u Updates      
   t Terminal  r Recovery                                                        
@@ -51,7 +51,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === graph ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Stack > Graph                                                            
   [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances               
   [ / ] sub-tabs: Services  [Graph]                                             
@@ -77,7 +77,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === variables ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > Variables                                             
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
@@ -103,7 +103,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === endpoints ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > Endpoints                                             
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
@@ -129,7 +129,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === lifecycle ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > Actions                                               
   o Overview  [a Actions]  l Logs  c Config  b Backups  s Setup  u Updates      
   t Terminal  r Recovery                                                        
@@ -155,7 +155,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === metadata ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > Metadata                                              
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
@@ -181,7 +181,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === config ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > Config                                                
   o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates      
   t Terminal  r Recovery                                                        
@@ -207,7 +207,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === setup ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > Setup                                                 
   o Overview  a Actions  l Logs  c Config  b Backups  [s Setup]  u Updates      
   t Terminal  r Recovery                                                        
@@ -233,7 +233,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === declared_actions ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > Declared actions                                      
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
@@ -259,7 +259,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === updates ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > Updates                                               
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  [u Updates]      
   t Terminal  r Recovery                                                        
@@ -285,7 +285,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === health_history ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > Health                                                
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
@@ -311,7 +311,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === history ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > History                                               
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
@@ -337,7 +337,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === inbox ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:1       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Activity > Inbox  all                                                    
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances               
   [ / ] sub-tabs: [Inbox]  Queue  Audit                                         
@@ -363,7 +363,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === queue ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Activity > Queue  all                                                    
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances               
   [ / ] sub-tabs: Inbox  [Queue]  Audit                                         
@@ -389,7 +389,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === audit ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Activity > Audit  all                                                    
   1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances               
   [ / ] sub-tabs: Inbox  Queue  [Audit]                                         
@@ -415,7 +415,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === logs ===
-  SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?        
+  SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis    
  L2 · Stack > echo-service > Logs                                               
  o Overview  a Actions  [l Logs]  c Config  b Backups  s Setup  u Updates       
  t Terminal  r Recovery                                                         
@@ -441,7 +441,7 @@
  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                    
 
 === removal ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > Removal                                               
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  r Recovery                                                        
@@ -467,7 +467,7 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === fleet ===
- SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?         
+ SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis     
 L1 · Fleet                                                                      
 1 Stack  [2 Fleet]  3 Activity  4 Catalog  5 Admin  6 Instances                 
 Error: Source unavailable; retained observation needs refresh · retained observa
@@ -493,7 +493,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 
 === recovery ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L2 · Stack > demo-api > Recovery                                              
   o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
   t Terminal  [r Recovery]                                                      
@@ -519,7 +519,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === security ===
-   SL  Service Lasso s… · ◌ stale 12s · retry 4s · actor:local-token · inbox:?  
+   SL  Service Lasso … · ◌ stale 12s · retry 4s · actor:local-token · inbox:?…  
   L1 · Admin > Security                                                         
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry        
@@ -545,7 +545,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === mcp ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Admin > MCP                                                              
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  [MCP]  Network  Installed  Routes  Telemetry        
@@ -571,7 +571,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === network ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Admin > Network                                                          
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  MCP  [Network]  Installed  Routes  Telemetry        
@@ -597,7 +597,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === installed ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Admin > Installed                                                        
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  MCP  Network  [Installed]  Routes  Telemetry        
@@ -623,7 +623,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === routes ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Admin > Routes                                                           
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry        
@@ -649,7 +649,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === telemetry ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Admin > Telemetry                                                        
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  [Telemetry]        
@@ -675,7 +675,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === secrets_broker ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Admin > Secrets Broker                                                   
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry          
@@ -701,7 +701,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === catalog ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Catalog                                                                  
   1 Stack  2 Fleet  3 Activity  [4 Catalog]  5 Admin  6 Instances               
 ╭ Catalog ─────────────────────────────────────────────────────────────────────╮
@@ -727,7 +727,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === register ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Admin > Register                                                         
   1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances               
   [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry          
@@ -753,7 +753,7 @@ Error: Source unavailable; retained observation needs refresh · retained observ
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === instances ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:?       
+   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
   L1 · Instances                                                                
   1 Stack  2 Fleet  3 Activity  4 Catalog  5 Admin  [6 Instances]               
 ╭ Instances ───────────────────────────────────────────────────────────────────╮

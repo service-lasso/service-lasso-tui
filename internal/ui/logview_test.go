@@ -78,3 +78,11 @@ func TestLogViewScrollsToFocusedOccurrence(t *testing.T) {
 		}
 	}
 }
+
+func TestLogViewFocusedCombiningMatchRetainsItsBase(t *testing.T) {
+	text := strings.Repeat("prefix ", 40) + "a\u0301 end"
+	v := LogView{Rows: []LogLine{{Stream: "out", Text: text}}, Selected: 0, Width: 24, Height: 2, Query: "\u0301", FocusMatch: true, MatchByte: len(text) - len("\u0301 end"), Theme: Theme{Mono: true}}
+	if got := strings.Join(v.Render(), ""); !strings.Contains(got, "a\u0301 end") {
+		t.Fatal("focused viewport split a grapheme", got)
+	}
+}

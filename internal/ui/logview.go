@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
+	"github.com/rivo/uniseg"
 )
 
 // LogLine contains display-safe text supplied by the read owner. LogView never
@@ -116,7 +117,7 @@ func (v LogView) Render() []string {
 		byteOffset := 0
 		width := max(1, v.Width-ansi.StringWidth(prefix))
 		if !v.Wrap && i == v.Selected && v.FocusMatch && v.MatchByte >= 0 && v.MatchByte < len(text) && ansi.StringWidth(text[:v.MatchByte]) >= width {
-			byteOffset = v.MatchByte
+			byteOffset = logMatchGraphemeStart(text, v.MatchByte)
 			text = text[byteOffset:]
 		}
 		if v.Wrap {
@@ -173,4 +174,15 @@ func (v LogView) Render() []string {
 		out = append(out, Fit("", v.Width))
 	}
 	return out
+}
+
+func logMatchGraphemeStart(text string, offset int) int {
+	clusters := uniseg.NewGraphemes(text)
+	for clusters.Next() {
+		from, to := clusters.Positions()
+		if offset < to {
+			return from
+		}
+	}
+	return len(text)
 }

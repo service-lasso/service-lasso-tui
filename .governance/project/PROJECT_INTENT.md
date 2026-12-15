@@ -54,3 +54,6 @@ and Core's existing preview, confirmation and durable result flow (SPEC-269).
 TUI #271 adds typed grouped configuration, a private allowlisted external editor,
 scoped list search and admitted dependency navigation under SPEC-271, preserving
 Core-owned preview, confirmation, execution and durable readback.
+
+TUI #276 adds browser-owned first-run discovery, metadata-only scoped settings,
+and searchable generated Help under SPEC-276 ONB-1..2, PREF-1, HELP-1, PROOF-276.

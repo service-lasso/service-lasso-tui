@@ -72,3 +72,6 @@ Parent tracker: #159.
   FILTER-1, TREE-1 and PROOF-271. Config tree, private allowlisted editor,
   scoped fuzzy filters and dependency navigation. Shared presentation composes
   actual #270/#272 integration; real scratch Core/Web proof retained separately.
+
+- #276 (parent #263 Phase 3e) — active: SPEC-276 ONB-1..2, PREF-1,
+  HELP-1 and PROOF-276. Browser-owned setup, presentation settings and Help.

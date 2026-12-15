@@ -154,6 +154,7 @@ type operatorModel struct {
 	helpOffset                                int
 	palette                                   *operatorPalette
 	filters                                   map[string]string
+	logViewer                                 operatorLogViewer
 	logSearch                                 string
 	logSearchDraft                            *operatorDraft
 	followLogs                                bool

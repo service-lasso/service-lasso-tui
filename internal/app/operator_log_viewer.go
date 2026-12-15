@@ -1,0 +1,229 @@
+package app
+
+import (
+	"fmt"
+	"io"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/service-lasso/service-lasso-tui/internal/api"
+	"github.com/service-lasso/service-lasso-tui/internal/ui"
+)
+
+type operatorLogViewer struct {
+	Active, Wrap, HideTime  bool
+	Query                   string
+	Search                  *operatorDraft
+	OriginRow, OriginScroll int
+	Tail                    operatorLogBuffer
+}
+
+func (m operatorModel) logViewerRows() []api.OperatorLogRow {
+	if !m.pageSelectionCurrent() || m.observationDisplayBlocked() {
+		return nil
+	}
+	if m.logViewer.Tail.Scope == m.pageSelection() && len(m.logViewer.Tail.Rows) > 0 {
+		return m.logViewer.Tail.Rows
+	}
+	return m.logs.Rows
+}
+func (m *operatorModel) enterLogViewer() tea.Cmd {
+	if m.journey != "logs" || !m.pageSelectionCurrent() {
+		return nil
+	}
+	m.logViewer.Active = true
+	m.logViewer.OriginRow, m.logViewer.OriginScroll = m.row, m.scroll
+	return nil
+}
+func (m *operatorModel) logViewerMatch(forward bool) {
+	rows := m.logViewerRows()
+	if len(rows) == 0 || m.logViewer.Query == "" {
+		return
+	}
+	step := 1
+	if !forward {
+		step = -1
+	}
+	for offset := 1; offset <= len(rows); offset++ {
+		i := (m.row + step*offset) % len(rows)
+		if i < 0 {
+			i += len(rows)
+		}
+		if strings.Contains(rows[i].Text, m.logViewer.Query) {
+			m.row = i
+			return
+		}
+	}
+}
+func (m *operatorModel) logViewerKey(msg tea.KeyMsg) tea.Cmd {
+	v := &m.logViewer
+	if editor := v.Search; editor != nil {
+		switch msg.String() {
+		case "esc":
+			v.Search = nil
+		case "enter":
+			v.Query = editor.Text
+			v.Search = nil
+			m.logViewerMatch(true)
+		case "left":
+			editor.moveCursor(false)
+		case "right":
+			editor.moveCursor(true)
+		case "home":
+			editor.lineBoundary(false)
+		case "end":
+			editor.lineBoundary(true)
+		case "backspace":
+			editor.erase(true)
+		case "delete":
+			editor.erase(false)
+		case "ctrl+u":
+			editor.Text = ""
+			editor.Cursor = 0
+		default:
+			if msg.Type == tea.KeyRunes && !msg.Alt {
+				editor.insert(string(msg.Runes), 256)
+			} else if msg.Type == tea.KeySpace && !msg.Alt {
+				editor.insert(" ", 256)
+			}
+		}
+		return nil
+	}
+	switch msg.String() {
+	case "esc":
+		v.Active = false
+		m.row, m.scroll = v.OriginRow, v.OriginScroll
+	case "f":
+		return m.toggleLogFollow()
+	case "/":
+		v.Search = &operatorDraft{Text: v.Query, Cursor: len(v.Query)}
+	case "n":
+		m.logViewerMatch(true)
+	case "N":
+		m.logViewerMatch(false)
+	case "w":
+		v.Wrap = !v.Wrap
+	case "T":
+		v.HideTime = !v.HideTime
+	case "g":
+		m.stopLogFollow()
+		m.row, m.scroll = 0, 0
+	case "G":
+		m.row = max(0, len(m.logViewerRows())-1)
+		if !m.followLogs {
+			return m.toggleLogFollow()
+		}
+	case "s":
+		filters := make(map[string]string, len(m.filters)+1)
+		for key, value := range m.filters {
+			filters[key] = value
+		}
+		m.filters = filters
+		streams := []string{"combined", "stdout", "stderr"}
+		for i, stream := range streams {
+			if stream == m.filter() {
+				m.filters["logs"] = streams[(i+1)%len(streams)]
+				break
+			}
+		}
+		m.logViewer.Tail = operatorLogBuffer{}
+		m.invalidate()
+		m.logViewer.Active = true
+		return m.load(nil)
+	case "up", "k":
+		m.row = max(0, m.row-1)
+	case "down", "j":
+		m.row = min(max(0, len(m.logViewerRows())-1), m.row+1)
+	case "pgup":
+		m.row = max(0, m.row-max(1, m.height-10))
+	case "pgdown":
+		m.row = min(max(0, len(m.logViewerRows())-1), m.row+max(1, m.height-10))
+	case "y":
+		rows := m.logViewerRows()
+		if m.row >= 0 && m.row < len(rows) && !m.logs.Stale {
+			return tea.Exec(&operatorClipboardWrite{Text: operatorText(rows[m.row].Text)}, func(error) tea.Msg { return nil })
+		}
+	}
+	return nil
+}
+
+type operatorClipboardWrite struct {
+	Text string
+	out  io.Writer
+}
+
+func (c *operatorClipboardWrite) SetStdin(io.Reader)    {}
+func (c *operatorClipboardWrite) SetStderr(io.Writer)   {}
+func (c *operatorClipboardWrite) SetStdout(w io.Writer) { c.out = w }
+func (c *operatorClipboardWrite) Run() error {
+	if c.out == nil {
+		return fmt.Errorf("clipboard output unavailable")
+	}
+	_, err := io.WriteString(c.out, ansi.SetSystemClipboard(c.Text))
+	return err
+}
+func (m operatorModel) logViewerStatus() string {
+	rows := m.logViewerRows()
+	matches := 0
+	for _, row := range rows {
+		if len(ui.MatchSpans(row.Text, m.logViewer.Query)) > 0 {
+			matches++
+		}
+	}
+	state := "paused"
+	if m.followLogs {
+		state = "follow 1s"
+	}
+	status := fmt.Sprintf("%d rows · %s", len(rows), state)
+	if m.logViewer.Query != "" {
+		status += fmt.Sprintf(" · %d matches · / %s", matches, operatorText(m.logViewer.Query))
+	}
+	if m.logViewer.Tail.Gap {
+		status += " · Gap: continuity unavailable; newest segment"
+	}
+	return status
+}
+
+func (m operatorModel) operatorLogViewerView() string {
+	width := max(1, m.width-4)
+	context, global := m.overlayFooterParts()
+	screen := ui.Screen{Header: m.operatorConnectionHeader(width), Breadcrumb: m.navigationBreadcrumb(), ContextFooter: context, GlobalFooter: global}
+	if !m.logViewer.Active {
+		screen.Tabs = m.serviceSectionRows(width)
+	}
+	body := m.serviceHeader(width)
+	body = append(body, m.logViewerStatus())
+	if m.logs.Stale {
+		body = append(body, "Stale retained logs · waiting for a current read")
+	}
+	if m.errorText != "" {
+		body = append(body, "Read failed · "+operatorText(m.errorText))
+	}
+	if editor := m.logViewer.Search; editor != nil {
+		copy := m
+		copy.draft = *editor
+		copy.draft.Selector = "Find in logs"
+		body = append(body, copy.editorLine())
+	}
+	rows := m.logViewerRows()
+	height := max(1, m.height-2-len(screen.Tabs)-len(context)-len(global)-len(body)-2)
+	start := max(0, min(m.row, len(rows)-1)-height+1)
+	end := min(len(rows), start+height)
+	projected := make([]ui.LogLine, 0, max(0, end-start))
+	for _, row := range rows[start:end] {
+		at := operatorText(row.Time)
+		projected = append(projected, ui.LogLine{Time: at, Stream: operatorText(row.Stream), Text: operatorText(row.Text)})
+	}
+	if len(rows) == 0 {
+		message := "No logs yet. Service state is not reported by Core."
+		if m.detail != nil && m.detail.Summary.Running == "no" {
+			message = "No logs yet. Service is stopped; press S to start."
+		}
+		body = append(body, message)
+	} else {
+		body = append(body, (ui.LogView{Rows: projected, Selected: m.row - start, Width: width, Height: height, Query: operatorText(m.logViewer.Query), Wrap: m.logViewer.Wrap, Timestamps: !m.logViewer.HideTime, Theme: operatorUITheme()}).Render()...)
+	}
+	screen.Body = body
+	return m.renderScreen(screen)
+}

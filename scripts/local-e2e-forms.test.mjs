@@ -196,3 +196,46 @@ for wrong in ['Dependency order', correct.replace('parity-dependency','parity-de
   const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
   assert.equal(result.status, 0, result.stderr);
 });
+
+test('Operation witnesses accept wrapped narrow-pane rows with exact id action and status', () => {
+  const forms = fileURLToPath(new URL('./local-e2e-forms.py', import.meta.url));
+  const program = String.raw`import importlib.util,pathlib,re,sys
+p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
+spec=importlib.util.spec_from_file_location('ordinary_forms',p);f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
+pattern=f.operation_pattern('service_recovery_doctor','succeeded')
+operation='mcp-operation-6be1d18c-2a5a-4a4c-b75c-802cb14dcc2c'
+same='│ a Actions │ Operation '+operation+' service_recovery_doctor succeeded/completed │'
+wrapped='│ a Actions    │  Operation '+operation+' service_recovery_doctor                 │\n│ l Logs       │  succeeded/completed                                                                                  │'
+id_wrapped='│ o Overview   │  Operation '+operation+'                │\n│ a Actions    │    service_recovery_doctor succeeded/completed │'
+single_border='│  Operation '+operation+'                │\n│    service_recovery_doctor succeeded/completed                                      │'
+plain='Operation '+operation+' service_recovery_doctor\n  succeeded/completed'
+for view in (same,wrapped,id_wrapped,single_border,plain):
+ match=re.search(pattern,view)
+ assert match and match.groups()==(operation,'succeeded'),repr(view)
+assert re.search(pattern,same.replace('service_recovery_doctor','runtime_reload')) is None
+assert re.search(pattern,same.replace('succeeded','cancelled')) is None
+assert re.search(f.operation_pattern('runtime_start_all','queued|running'),'│ o Overview │ Operation '+operation+' runtime_start_all\n│ a Actions │ queued/preflight │')
+assert 'PIL' not in sys.modules
+`;
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('Revision row witness still requires the exact identifier when the label column wraps it', () => {
+  const forms = fileURLToPath(new URL('./local-e2e-forms.py', import.meta.url));
+  const program = String.raw`import importlib.util,pathlib,re,sys
+p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
+spec=importlib.util.spec_from_file_location('ordinary_forms',p);f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
+revision='2026-12-17T09-26-31-273Z-07a2aa180a03'
+wrapped='│ s Setup      │    2026-12-17T09-26-31-    2s ago · seed config history · valid │\n│ u Updates    │                            273Z-07a2aa180a03                     │'
+pattern=f.wrapped_text_pattern(revision)
+assert pattern.search(wrapped)
+assert not pattern.search(wrapped.replace('273Z-07a2aa180a03','273Z-07a2aa180a04'))
+assert not pattern.search(wrapped.replace('2026-12-17T09-26-31-','2026-12-17T09-26-32-'))
+assert pattern.search('│ x │ '+revision+' │')
+`;
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});

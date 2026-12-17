@@ -72,6 +72,25 @@ def service_screen_markers(service, section):
     return (service_title_marker(service), service_section_marker(section))
 
 
+# In the narrower service content pane Core operation text may wrap after the
+# operation id or action. A wrapped continuation can start after the frame
+# border and the next rail label; keep the exact id, action and status.
+OPERATION_WRAP = (r'(?:[ \t]*(?:[│|][ \t]*)?\n[ \t]*'
+                  r'(?:[│|][^│|\n]*[│|][ \t]*|[│|][ \t]*)?|[ \t│|]+)')
+
+
+def operation_pattern(action, statuses):
+    return (r'Operation[ \t]+([A-Za-z0-9_-]+)' + OPERATION_WRAP + re.escape(action)
+            + OPERATION_WRAP + r'(' + statuses + r')/')
+
+
+def wrapped_text_pattern(value):
+    options = [re.escape(value)]
+    for split in range(1, len(value)):
+        options.append(re.escape(value[:split]) + r'[^\n]*\n[^\n]*' + re.escape(value[split:]))
+    return re.compile('|'.join(options))
+
+
 DRAFT_STATUS = re.compile(
     r'\b(?:Editing(?=\s|$)|Review configuration changes|Review removal|Run declared action|'
     r'Run setup step|Edit metadata|(?:Start|Stop|Restart|Reload) service|Install|Configure|'
@@ -785,9 +804,10 @@ def main():
         if (old['favorite'] or not current['favorite'] or current['sourceRevision'] == old['sourceRevision']
                 or observations_count('PATCH', resource, successful=False) != before + 1):
             raise RuntimeError('Favorite compare-and-swap readback failed')
+        favorite_true = re.compile(r'(?:Favorite\s+true\b|favorite=true\b)')
         stage = 'favorite saved row'
-        favorite_view = redraw_with(re.compile(r'Favorite\s+true\b'))
-        if all(marker in favorite_view for marker in (service_title_marker(selected_service), 'L3 · Edit metadata')):
+        favorite_view = redraw_with(*service_screen_markers(selected_service, 'Metadata'), favorite_true)
+        if 'L3 · ' in favorite_view:
             key(b'\x1b')
             redraw_with(*service_screen_markers(selected_service, 'Metadata'), re.compile(r'Favorite\s+true\b'))
         stage = 'favorite fresh GET'
@@ -795,7 +815,7 @@ def main():
         key(b'\x1b[15~')
         wait(lambda: reads('meta', required=True) > before_refresh)
         stage = 'favorite refreshed row'
-        redraw_with(re.compile(r'Favorite\s+true\b'))
+        redraw_with(*service_screen_markers(selected_service, 'Metadata'), favorite_true)
         if observations_count('PATCH', resource, successful=False) != before + 1:
             raise RuntimeError('Favorite refresh dispatched an additional write')
         if 'fixture-projection-private-sentinel' in text():
@@ -1448,9 +1468,13 @@ def main():
     def completed_binding():
         rows = observation_rows()
         availability = '/api/operator/v2/services/' + selected_service + '/lifecycle-availability'
-        return sum(row.get('pathname') == availability and row.get('statusCode') == 200
-                   and following.get('pathname') == '/api/operator/v2/reconciliation-context'
-                   and following.get('statusCode') == 200 for row, following in zip(rows, rows[1:]))
+        return sum(
+            row.get('pathname') == availability and row.get('statusCode') == 200
+            and any(following.get('pathname') == '/api/operator/v2/reconciliation-context'
+                    and following.get('statusCode') == 200
+                    and following.get('sequence', 0) > row.get('sequence', 0)
+                    for following in rows)
+            for row in rows)
 
     def run_cancel():
         nonlocal selected_service, stage
@@ -1479,20 +1503,23 @@ def main():
             if action == 'update_download':
                 key(b'\x1b[B')
             key(b'\r')
-            wait(lambda: draft_label in frame(offset))
             if action == 'update_download':
+                wait(lambda: 'L3 · ' + draft_label in terminal_frame())
                 wait(lambda: completed_binding() > binding_before)
                 resize(121, 32)
                 pump(.16)
                 resize(120, 32)
                 pump()
+                wait(lambda: 'Enter continue' in terminal_frame() and 'Loading...' not in terminal_frame())
+            else:
+                wait(lambda: draft_label in frame(offset))
             key(b'\r')
             wait(lambda: 'Confirmation phrase:' in frame(offset))
             phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', frame(offset))[-1]
             key(b'\x15')
             key(phrase.encode('utf-8'))
             key(b'\r')
-            label = re.compile(r'Operation ([^\s]+) ' + action + r' (?:queued|running)/')
+            label = re.compile(operation_pattern(action, r'queued|running'))
             wait(lambda: label.search(frame(offset)) is not None)
             if execute_count() != before + 1:
                 raise RuntimeError('Operation was not executed exactly once')
@@ -1641,7 +1668,7 @@ def main():
             raise RuntimeError('form terminal expectation not observed at fleet row selection')
 
         def settled(action, expected, scope, offset):
-            pattern = r'Operation ([A-Za-z0-9_-]+)[\s│|]+' + re.escape(action) + r' (succeeded|failed|skipped|cancelled|unknown_after_crash)/'
+            pattern = operation_pattern(action, r'succeeded|failed|skipped|cancelled|unknown_after_crash')
             wait(lambda: re.search(pattern, frame(offset)) is not None, 30)
             operation_id, status = re.findall(pattern, frame(offset))[-1]
             if status != 'succeeded':
@@ -1758,7 +1785,8 @@ def main():
         offset = len(decoded)
         launch_terminal()
         viewport = (120, 32)
-        wait(lambda: 'Operation ' + stop_id + ' runtime_stop_all succeeded/' in frame(offset))
+        retained = re.compile(operation_pattern('runtime_stop_all', r'succeeded'))
+        wait(lambda: any(match.group(1) == stop_id for match in retained.finditer(frame(offset))))
         if execute_count() != original_executes + 5:
             raise RuntimeError('Reconnecting replayed a fleet operation')
         checks.append({'journey': 'fleet-stop', 'runtimeScope': True, 'reverseTargets': True,
@@ -2118,11 +2146,13 @@ def main():
             revision_id = backup['revisionId']
 
             stage = 'config history open'
+            key(b'x')
+            wait(lambda: 'x clear settled' not in terminal_frame())
             journey('config', 'config-form', CONFIG_COLUMNS)
             backup_reads = reads('config/backups', required=True)
             key(b'b')
             wait(lambda: reads('config/backups', required=True) > backup_reads, 20)
-            redraw_with('Drift:', revision_id)
+            redraw_with('Drift:', wrapped_text_pattern(revision_id))
 
             stage = 'config history diff'
             diff_resource = 'config/backups/' + revision_id + '/diff'
@@ -2181,7 +2211,7 @@ def main():
             new_row = next(row for row in after_backups['revisions']
                            if row.get('reason') == 'restore ' + revision_id)
             wait(lambda: reads('config/backups', required=True) > history_reads_before, 20)
-            redraw_with(new_row['revisionId'])
+            redraw_with(wrapped_text_pattern(new_row['revisionId']))
             checks.append({'journey': 'config-history', 'backupRowVerified': True,
                            'diffChangedLine': True, 'declinedPreview': True,
                            'confirmedOperationReadback': True, 'singleExecute': True,
@@ -2226,15 +2256,16 @@ def main():
             key(b'\r')
             wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Logs'), 'L3 · Logs viewer'))
             key(b'f')
+            selected_row = re.compile(r'(?m)^│[^│]*│\s*> ([^\n]*?)\s*│\s*$')
             stopped = redraw_with('paused')
-            selected = re.findall(r'(?m)^ *[>]+ +([^\n]+)', stopped)
+            selected = selected_row.findall(stopped)
             if not selected:
                 raise RuntimeError('paused viewer did not expose selected log row')
             stable_row = selected[-1]
             stable_reads = reads('logs', required=True)
             pump(1.5)
             paused = redraw_with('paused')
-            selected = re.findall(r'(?m)^ *[>]+ +([^\n]+)', paused)
+            selected = selected_row.findall(paused)
             if not selected or selected[-1] != stable_row or reads('logs', required=True) != stable_reads:
                 raise RuntimeError('paused focused viewer changed its selected row or issued a read')
             key(b'w')
@@ -2244,7 +2275,7 @@ def main():
             key(logs_token.encode('utf-8'))
             key(b'\r')
             redraw_with(re.compile(r'\b[1-9]\d* match(?:es)? · [1-9]\d*/[1-9]\d* rows · / ' + re.escape(logs_token)),
-                        re.compile(r'(?m)^> .*' + re.escape(logs_token + ' initial observation')))
+                        re.compile(r'(?m)^│[^│]*│\s*> .*' + re.escape(logs_token + ' initial observation') + r'.*│\s*$'))
             if reads('logs', required=True) != stable_reads:
                 raise RuntimeError('local viewer search dispatched a runtime read')
             key(b'n')

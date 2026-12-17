@@ -110,9 +110,17 @@ class Terminal:
                 self.chunks.append(('> ' + self.palette_query + '▏\n> ' + labels[self.palette_query.lower()]).encode())
         elif value == '\r':
             self.palette_query = None
+            route = next(self.routes)
             rows = json.loads(self.observations.read_text())
-            rows.append({'method': 'GET', 'pathname': '/api/operator/v2' + next(self.routes), 'statusCode': 200})
+            rows.append({'method': 'GET', 'pathname': '/api/operator/v2' + route, 'statusCode': 200})
             self.observations.write_text(json.dumps(rows))
+            screens = {
+                '/graph': 'Stack › Graph\n▌ 1 Stack\n› Graph',
+                '/inbox': 'Activity › Inbox\n▌ 3 Activity\n› Inbox',
+                '/queue': 'Activity › Queue\n▌ 3 Activity\n› Queue',
+                '/audit': 'Activity › Audit\n▌ 3 Activity\n› Audit',
+            }
+            self.chunks.append(screens[route].encode('utf-8'))
         elif value == '?':
             self.chunks.append(b'Keyboard help - Esc / ?\n')
             self.chunks.append('d dashboard • v services • i inbox • p connections • / search • n narrow • r reconnect • esc back • q quit'.encode())
@@ -209,7 +217,7 @@ class Tests(unittest.TestCase):
         self.assertTrue(result['readyBeforeKeys'])
 
     def test_v2_wrapped_visible_marker_requires_real_request_observations(self):
-        result, terminal = self.run_probe(mode='v2', startup_output=b'Service \x1b[32mLasso  operator/\r\nv2\x1b[0m \xe2\x97\x8f \x1b[32mlive 5s\x1b[0m \xc2\xb7 now')
+        result, terminal = self.run_probe(mode='v2', startup_output=b'Service \x1b[32mLasso\x1b[0m  Stack \xe2\x80\xba Services \xe2\x97\x8f \x1b[32mlive\x1b[0m')
         self.assertEqual(result['status'], 'passed')
         self.assertTrue(result['readyBeforeKeys'])
         expected = [':', 'graph', '\r', ':', 'inbox', '\r',

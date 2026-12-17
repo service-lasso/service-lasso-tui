@@ -1,5 +1,7 @@
 package app
 
+import "time"
+
 // Admin projections enforce authorization on their own HTTP routes and have
 // no entries in Core's closed discovery capability catalog.
 func operatorAdminJourney(journey string) bool {
@@ -64,34 +66,35 @@ func adminPageReadFailed[T any](m *operatorModel, page *operatorPageState[T], cl
 }
 
 func (m operatorModel) adminSnapshotStatus() string {
+	now := m.observationTime()
 	switch m.journey {
 	case "service_access":
-		return m.serviceSecurity.status()
+		return m.serviceSecurity.statusAt(now)
 	case "security":
-		return m.security.status()
+		return m.security.statusAt(now)
 	case "mcp":
-		return m.mcp.status()
+		return m.mcp.statusAt(now)
 	case "network":
-		return m.network.status()
+		return m.network.statusAt(now)
 	case "installed":
-		return m.installed.status()
+		return m.installed.statusAt(now)
 	case "routes":
-		return m.routes.status()
+		return m.routes.statusAt(now)
 	case "telemetry":
-		return m.telemetry.status()
+		return m.telemetry.statusAt(now)
 	case "service_secrets":
-		return m.serviceBroker.status()
+		return m.serviceBroker.statusAt(now)
 	case "secrets_broker":
-		return m.secretsBroker.status()
+		return m.secretsBroker.statusAt(now)
 	case "catalog":
-		return m.catalog.status()
+		return m.catalog.statusAt(now)
 	case "instances":
-		return m.instances.status()
+		return m.instances.statusAt(now)
 	default:
 		return ""
 	}
 }
 
-func (p operatorPageState[T]) status() string {
-	return operatorSnapshotStatus(p.Snapshot, p.Expiry, p.Complete, p.Stale, p.Truncated, len(p.Rows))
+func (p operatorPageState[T]) statusAt(now time.Time) string {
+	return operatorSnapshotStatus(p.Snapshot, p.Expiry, p.Complete, p.Stale, p.Truncated, len(p.Rows), now)
 }

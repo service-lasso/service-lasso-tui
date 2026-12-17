@@ -155,7 +155,7 @@ help_open=False
 palette_open=False
 tty.setraw(0)
 time.sleep(.25)
-print('Service\\x1b[32m Lasso\\x1b[0m  operator/v2\\n● live 5s · now · LISTEN PORTS · INBOX UNREAD · BROKER · TRAEFIK · CORE UPTIME · read OK · inbox:0 visible unread',flush=True)
+print(' SL  Service\\x1b[32m Lasso\\x1b[0m   Stack › Services        ● live · 127.0.0.1:12345   1 unread\\n╭─ Views ─┬─ Services ─╮\\n│▌ 1 Stack │ 2 services · 1 running · 1 stopped\\n│  › Services │ NAME  STATE  UPTIME  PORT\\n│          │ @traefik  ● running  30m  19084\\n│          │ Ports 19084',flush=True)
 while True:
  b=os.read(0,1)
  if b==b':':
@@ -177,6 +177,7 @@ while True:
   with open(observations) as source:rows=json.load(source)
   rows.append({'method':'GET','pathname':'/api/operator/v2'+route,'statusCode':200})
   with open(observations,'w') as target:json.dump(rows,target)
+  print({'/graph':'Stack › Graph\\n▌ 1 Stack\\n› Graph','/inbox':'Activity › Inbox\\n▌ 3 Activity\\n› Inbox','/queue':'Activity › Queue\\n▌ 3 Activity\\n› Queue','/audit':'Activity › Audit\\n▌ 3 Activity\\n› Audit'}[route],flush=True)
   continue
  if b==b'?':
   help_open=True

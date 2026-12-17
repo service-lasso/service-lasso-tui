@@ -54,6 +54,7 @@ def run_register_journey(*, send, mark, since, wait_for, operator_http, observed
              3, 'register-palette-selection-visible')
     send('\r')
     wait_for(lambda: any(str(row.get('pathname', '')) == '/api/operator/v2/register/availability' for row in operator_reads()), 10, 'register-read')
+    wait_for(lambda: all(marker.encode('utf-8') in since(before) for marker in ('Admin › Register', '▌ 5 Admin', '› Register')), 5, 'register-location')
     wait_for(lambda: allowlist[0].encode() in since(before), 5, 'register-allowlist-rendered')
 
     # The L1 peer first opens its selected repository at L2, then its task.

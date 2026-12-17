@@ -62,11 +62,37 @@ func (m operatorModel) renderScreen(screen ui.Screen) string {
 			service.Subtitle = replacer.Replace(service.Subtitle)
 			service.Badge = replacer.Replace(service.Badge)
 			service.FooterHelp = replacer.Replace(service.FooterHelp)
+			service.TopLeft = replacer.Replace(service.TopLeft)
+			service.TopRight = replacer.Replace(service.TopRight)
 			for i := range service.FooterLines {
 				service.FooterLines[i] = replacer.Replace(service.FooterLines[i])
 			}
 			for i := range service.FooterGroups {
 				service.FooterGroups[i] = replacer.Replace(service.FooterGroups[i])
+			}
+			for i := range service.Notice {
+				service.Notice[i] = replacer.Replace(service.Notice[i])
+			}
+			for i := range service.Content {
+				service.Content[i] = replacer.Replace(service.Content[i])
+			}
+			if len(service.Separators) > 0 {
+				separators := make(map[int]ui.ServiceSeparator, len(service.Separators))
+				for row, spec := range service.Separators {
+					spec.Title = replacer.Replace(spec.Title)
+					separators[row] = spec
+				}
+				service.Separators = separators
+			}
+			for i := range service.FooterHints {
+				service.FooterHints[i].Key = replacer.Replace(service.FooterHints[i].Key)
+				service.FooterHints[i].Label = replacer.Replace(service.FooterHints[i].Label)
+			}
+			if service.FooterHelpHint != nil {
+				hint := *service.FooterHelpHint
+				hint.Key = replacer.Replace(hint.Key)
+				hint.Label = replacer.Replace(hint.Label)
+				service.FooterHelpHint = &hint
 			}
 			for i := range service.Rail {
 				service.Rail[i].Key = replacer.Replace(service.Rail[i].Key)
@@ -79,7 +105,9 @@ func (m operatorModel) renderScreen(screen ui.Screen) string {
 		service := *screen.Service
 		service.Width, service.Height = m.width, m.height
 		service.Theme = operatorUITheme()
-		service.Content = screen.Body
+		if !screen.LiteralBody || len(service.Content) == 0 {
+			service.Content = screen.Body
+		}
 		service.Retained = screen.BodyState == ui.ObservationRetained
 		lines := service.Render()
 		return strings.Join(lines, "\n")
@@ -102,11 +130,87 @@ func (m operatorModel) configFieldRow(f api.OperatorField) string {
 	}
 	return ui.Fit(operatorText(f.Selector), a) + " " + ui.Fit(strings.TrimPrefix(operatorConfigValue(f), " = "), b) + " " + ui.Fit(f.Type, c) + " " + ui.Fit(state, d)
 }
+
+type activityTableColumns struct {
+	time, source, message, state int
+}
+
+func activityRowTextWidth(width int) int {
+	return max(20, width-8)
+}
+
+func activityTableColumnsFor(width int) activityTableColumns {
+	cols := activityTableColumns{time: 8, source: 12, state: 8}
+	if width < 40 {
+		cols.time, cols.source, cols.state = 7, 8, 7
+	}
+	cols.message = max(8, width-cols.time-cols.source-cols.state-3)
+	return cols
+}
+
+func operatorPadCell(text string, width int) string {
+	text = ansi.Truncate(operatorText(text), width, "…")
+	return text + strings.Repeat(" ", max(0, width-ansi.StringWidth(text)))
+}
+
+func operatorTableRelativeAgo(now time.Time, raw string) string {
+	at, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil {
+		return operatorText(raw)
+	}
+	d := now.Sub(at)
+	if d < 0 {
+		d = 0
+	}
+	switch {
+	case d >= 24*time.Hour:
+		return fmt.Sprintf("%dd ago", int(d/(24*time.Hour)))
+	case d >= time.Hour:
+		return fmt.Sprintf("%dh ago", int(d/time.Hour))
+	case d >= time.Minute:
+		return fmt.Sprintf("%dm ago", int(d/time.Minute))
+	default:
+		return "now"
+	}
+}
+
+func (m operatorModel) activityRow(now time.Time, rawTime, source, message, state string) string {
+	cols := activityTableColumnsFor(activityRowTextWidth(m.width))
+	return operatorPadCell(operatorTableRelativeAgo(now, rawTime), cols.time) + " " +
+		operatorPadCell(source, cols.source) + " " +
+		operatorPadCell(message, cols.message) + " " +
+		operatorPadCell(state, cols.state)
+}
+
 func (m operatorModel) inboxRow(r api.OperatorInboxRow) string {
-	width := max(20, m.width-8)
-	source := max(10, width/6)
-	state := max(12, width/5)
-	return ui.Fit(operatorText(r.CreatedAt), 20) + " " + ui.Fit(operatorText(r.Source+"/"+r.ServiceID), source) + " " + ui.Fit(operatorText(r.Summary), max(8, width-20-source-state-3)) + " " + ui.Fit(r.Status+"/"+r.Visibility, state)
+	state := r.Status
+	if r.Visibility == "hidden" {
+		state = "hidden"
+	}
+	return m.activityRow(m.observationTime(), r.CreatedAt, r.Source+"/"+r.ServiceID, r.Summary, state)
+}
+
+func (m operatorModel) queueRow(r api.OperatorQueueRow) string {
+	source := r.ServiceID
+	if r.Kind != "" {
+		source += "/" + r.Kind
+	}
+	state := r.Status
+	if state == "acknowledged" {
+		state = "acked"
+	}
+	return m.activityRow(m.observationTime(), r.CreatedAt, source, r.Summary, state)
+}
+
+func (m operatorModel) auditRow(r api.OperatorAuditRow) string {
+	message := r.Action
+	if r.Summary != "" {
+		if message != "" {
+			message += " · "
+		}
+		message += r.Summary
+	}
+	return m.activityRow(m.observationTime(), r.Time, r.Actor, message, r.Status)
 }
 func (m operatorModel) structuredRowsHeading() string {
 	switch m.journey {
@@ -123,11 +227,9 @@ func (m operatorModel) structuredRowsHeading() string {
 			a, b, c, d := m.rowColumnWidths()
 			return "  " + ui.Fit("NAME", a) + " " + ui.Fit("VALUE", b) + " " + ui.Fit("TYPE", c) + " " + ui.Fit("STATE", d)
 		}
-	case "inbox":
-		width := max(20, m.width-8)
-		source := max(10, width/6)
-		state := max(12, width/5)
-		return "  " + ui.Fit("TIME", 20) + " " + ui.Fit("SOURCE", source) + " " + ui.Fit("MESSAGE", max(8, width-20-source-state-3)) + " " + ui.Fit("STATE", state)
+	case "inbox", "queue", "audit":
+		cols := activityTableColumnsFor(activityRowTextWidth(m.width))
+		return "  " + ui.Fit("TIME", cols.time) + " " + ui.Fit("SOURCE", cols.source) + " " + ui.Fit("MESSAGE", cols.message) + " " + ui.Fit("STATE", cols.state)
 	}
 	return ""
 }
@@ -248,6 +350,14 @@ func (m operatorModel) presentRow(index int, original string) string {
 	case "inbox":
 		if index >= 0 && index < len(m.inbox.Rows) {
 			return m.inboxRow(m.inbox.Rows[index])
+		}
+	case "queue":
+		if index >= 0 && index < len(m.queue.Rows) {
+			return m.queueRow(m.queue.Rows[index])
+		}
+	case "audit":
+		if index >= 0 && index < len(m.audit.Rows) {
+			return m.auditRow(m.audit.Rows[index])
 		}
 	}
 	return original

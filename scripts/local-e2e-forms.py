@@ -58,6 +58,23 @@ JOURNEY_SECTIONS = {
     'service_access': 'Access',
     'service_secrets': 'Secrets',
 }
+L1_LOCATION_MARKERS = {
+    'graph': ('Stack › Graph', '▌ 1 Stack', '› Graph'),
+    'inbox': ('Activity › Inbox', '▌ 3 Activity', '› Inbox'),
+    'queue': ('Activity › Queue', '▌ 3 Activity', '› Queue'),
+    'audit': ('Activity › Audit', '▌ 3 Activity', '› Audit'),
+    'catalog': ('▌ 4 Catalog',),
+    'security': ('Admin › Security', '▌ 5 Admin', '› Security'),
+    'mcp': ('Admin › MCP', '▌ 5 Admin', '› MCP'),
+    'network': ('Admin › Network', '▌ 5 Admin', '› Network'),
+    'installed': ('Admin › Installed', '▌ 5 Admin', '› Installed'),
+    'routes': ('Admin › Routes', '▌ 5 Admin', '› Routes'),
+    'telemetry': ('Admin › Telemetry', '▌ 5 Admin', '› Telemetry'),
+    'secrets_broker': ('Admin › Secrets Broker', '▌ 5 Admin', '› Secrets'),
+    'register': ('Admin › Register', '▌ 5 Admin', '› Register'),
+    'instances': ('▌ 6 Instances',),
+    'fleet': ('▌ 2 Fleet',),
+}
 
 
 def service_title_marker(service):
@@ -131,7 +148,13 @@ def graph_dependency_rendered(frame, dependency, consumer):
     """The dependency is indented under its consumer and rendered before it."""
     found = {}
     for index, original in enumerate(ANSI.sub('', frame).splitlines()):
-        line = original[2:]
+        content = original
+        if content.startswith(('│', '|')):
+            border = '│' if content.startswith('│') else '|'
+            parts = content.split(border)
+            if len(parts) >= 3:
+                content = parts[-2]
+        line = content[2:]
         for service in (dependency, consumer):
             match = re.match(r'^( *)(?:[●○?]) ' + re.escape(service) + r'(?: |$)', line)
             if match:
@@ -204,33 +227,34 @@ def preview_read_observation(rows, before_sequence, service, action, start_ms, e
 
 def current_stack_frame(frame, service=None, columns=None):
     # HTTP completion precedes Metadata/context admission and the table redraw.
-    # Only the composed current table can receive Home/Down/Enter safely.
-    if ('L1 · Stack' not in frame or re.search(r'(?m)(?:^| · )complete observation(?:[ \t]*$| · )', frame) is None or
-            'Loading' in frame or 'Read failed' in frame or 'Command palette' in frame):
+    # Only the composed current Stack table can receive Home/Down/Enter safely.
+    if ('Stack › Services' not in frame or '● live' not in frame or
+            'Command palette' in frame or 'Loading' in frame or 'Read failed' in frame or
+            'Connecting to Core' in frame or 'Retrying every 2s' in frame or
+            '× offline' in frame or '◌ Connecting' in frame or
+            re.search(r'\b\d+ services?\b', frame) is None or
+            not all(label in frame for label in ('NAME', 'STATE', 'UPTIME', 'PORT'))):
         return False
     if service is None:
         return True
-    lines = frame.splitlines()
-    columns = columns or max(map(len, lines), default=0)
-    inspector_column = 1 if columns < 100 else 4 + (columns - 6) * 58 // 100
-    identity = re.compile(r'[ ]?ID:[ \t]+' + re.escape(service) + r'(?:[ \t]{2,}|$)')
-    if not any(identity.match(line[inspector_column:]) for line in lines):
+    titles = re.findall(r'Inspector [·.] ([^\s·─│|]+)', frame)
+    if not titles or any(title != service for title in titles):
         return False
-    # A composed stream may retain another old row mark. The exact current
-    # inspector identity must agree with an anchored matching target token.
-    selected = re.finditer(r'(?m)^[ \t]*(?:▌|\|)?>[ \t]+(\S+)[ \t]{2,}', frame)
-    for row in selected:
-        visible = row.group(1)
-        if visible == service:
-            return True
-        for marker in ['…', '...']:
-            if visible.endswith(marker):
-                prefix = visible[:-len(marker)]
-                if prefix and service.startswith(prefix):
-                    return True
+    lines = frame.splitlines()
+    separator = next((index for index, line in enumerate(lines) if 'Inspector ' in line and (' · ' in line or ' . ' in line)), -1)
+    if separator < 0:
+        return False
+    for line in lines[:separator]:
+        for match in re.finditer(r'(?:^|[│|])\s*(?:★\s*)?(\S+)', line):
+            visible = match.group(1)
+            if visible == service:
+                return True
+            for marker in ('…', '...'):
+                if visible.endswith(marker):
+                    prefix = visible[:-len(marker)]
+                    if prefix and service.startswith(prefix):
+                        return True
     return False
-
-
 
 def is_colour_sgr(sequence):
     body = sequence[2:-1]
@@ -636,7 +660,7 @@ def main():
             key(b'\x1b[H')
             for page in range(8):
                 for row in range(26):
-                    frame = redraw_with('L1 · Activity > Audit')
+                    frame = redraw_with('Activity › Audit', '▌ 3 Activity', '› Audit')
                     if marker in frame:
                         return
                     if 'Loading...' in frame:
@@ -644,21 +668,22 @@ def main():
                         continue
                     key(b'\x1b[B')
                 key(b'\x1b[F')
-                frame = redraw_with('L1 · Activity > Audit')
+                frame = redraw_with('Activity › Audit', '▌ 3 Activity', '› Audit')
                 if marker in frame:
                     return
-                if 'More rows: n.' not in frame:
+                if 'More rows: n.' not in frame and 'n next page' not in frame:
                     break
                 audit_before = reads('/audit', required=True)
                 key(b'n')
                 wait(lambda: reads('/audit', required=True) > audit_before)
             raise RuntimeError('seeded Audit row not rendered after bounded admitted scrolling/paging')
         section_markers = service_screen_markers(selected_service, JOURNEY_SECTIONS[name]) if name in section_keys else ()
+        location_markers = () if name in section_keys else L1_LOCATION_MARKERS.get(name, ())
         if composed:
             wait(lambda: frame_contains(*section_markers, marker))
             frame = terminal_frame()
         else:
-            frame = redraw_with("NAME", "VALUE", "TYPE", "STATE", marker, *section_markers) if name == "config" else redraw_with(marker, *section_markers)
+            frame = redraw_with("NAME", "VALUE", "TYPE", "STATE", marker, *section_markers, *location_markers) if name == "config" else redraw_with(marker, *section_markers, *location_markers)
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
 
@@ -723,7 +748,7 @@ def main():
 
         stage = 'select projection fixture'
         selected_service = 'operator-parity'
-        wait(lambda: selected_service in text() and 'RUN UPTIME' in text())
+        wait(lambda: current_stack_frame(terminal_frame()) and selected_service in terminal_frame())
         rows = api('/services?limit=25')['rows']
         index = next(i for i, row in enumerate(rows) if row['serviceId'] == selected_service)
         key(b'\x1b[H')
@@ -1012,7 +1037,7 @@ def main():
         revision = shipped_core_revision()
 
         stage = 'shipped startup'
-        wait(lambda: 'operator-e2e' in text() and 'RUN UPTIME' in text())
+        wait(lambda: current_stack_frame(terminal_frame()) and 'operator-e2e' in terminal_frame())
         key(b'\r')
         wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Overview')))
         selected_service = 'operator-e2e'
@@ -1349,7 +1374,7 @@ def main():
             raise RuntimeError('an ambiguous instance dispatched a switch')
         stage = 'shipped matching instance switch'
         key(b'\x1b')
-        redraw_with('L1 · Instances', distinct_id)
+        redraw_with('▌ 6 Instances', distinct_id)
         key(b'\x1b[H')
         for _ in range(distinct_index):
             key(b'\x1b[B')
@@ -1530,7 +1555,7 @@ def main():
             return [event['reason'] for event in events if event['subject'] == operation_id]
 
         stage = 'select cancellation fixture'
-        wait(lambda: 'operator-cancel' in text() and 'RUN UPTIME' in text())
+        wait(lambda: current_stack_frame(terminal_frame()) and 'operator-cancel' in terminal_frame())
         select_service('operator-cancel', from_overview=True)
         # The fixture holds the release archive mid-transfer. Core acknowledges
         # a cancel POST during a running guarded execute (#2109), so the first
@@ -1681,7 +1706,7 @@ def main():
             return operation_id
 
         stage = 'fleet startup'
-        wait(lambda: dependencies[1] in text() and 'RUN UPTIME' in text())
+        wait(lambda: current_stack_frame(terminal_frame()) and dependencies[1] in terminal_frame())
         stage = 'fleet declined'
         open_fleet(b'A', 'Start all')
         original_executes = execute_count()
@@ -1846,7 +1871,7 @@ def main():
                 before = observations_count('GET', '/api/operator/v2/services')
                 navigate('overview')
                 wait(lambda: observations_count('GET', '/api/operator/v2/services') > before)
-                redraw_with('RUN UPTIME')
+                redraw_with('Stack › Services', 'NAME', 'STATE', 'UPTIME')
             stage = 'terminal service row selection'
             ordered = api('/services?limit=25&filter=all')['rows']
             index = next(i for i, item in enumerate(ordered) if item['serviceId'] == service)
@@ -1914,7 +1939,7 @@ def main():
 
         echo = 'echo-tui'
         stage = 'terminal stack readiness before keys'
-        wait(lambda: 'RUN UPTIME' in text() and echo in text()
+        wait(lambda: current_stack_frame(terminal_frame()) and echo in terminal_frame()
              and observations_count('GET', '/api/operator/v2/discovery') > 0
              and observations_count('GET', '/api/operator/v2/services') > 0)
         select_service(echo, from_overview=True)
@@ -2036,7 +2061,7 @@ def main():
         nonlocal selected_service, stage
         selected_service = 'operator-denial'
         stage = 'denial overview'
-        wait(lambda: 'operator-denial' in text() and ('RUN UPTIME' in text() or '> operator-denial' in text()), TEXT_SECONDS)
+        wait(lambda: current_stack_frame(terminal_frame()) and 'operator-denial' in terminal_frame(), TEXT_SECONDS)
         stage = 'denial service details'
         key(b'\r')
         wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Overview')), TEXT_SECONDS)
@@ -2078,7 +2103,7 @@ def main():
         elif args.mode == 'terminal':
             run_terminal()
         else:
-            wait(lambda: 'operator-e2e' in text() and ('RUN UPTIME' in text() or '> operator-e2e' in text()))
+            wait(lambda: current_stack_frame(terminal_frame()) and 'operator-e2e' in terminal_frame())
             stage = 'service details'
             key(b'\r')
             wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Overview')))
@@ -2086,7 +2111,7 @@ def main():
             # again, using fresh Core observations rather than a stale frame.
             detail_before = reads('')
             key(b'\x1b')
-            redraw_with('RUN UPTIME', '> operator-e2e')
+            redraw_with('Stack › Services', 'Inspector · operator-e2e', 'operator-e2e')
             key(b'\r')
             wait(lambda: reads('') > detail_before)
             redraw_with(*service_screen_markers(selected_service, 'Overview'))
@@ -2481,7 +2506,7 @@ def main():
                     counts[label] = counts.get(label, 0) + 1
         result['terminalCheckpoints'] = {
             'requests': counts,
-            'stackVisible': 'RUN UPTIME' in text(),
+            'stackVisible': 'Stack › Services' in text() and 'NAME' in text(),
             'detailVisible': any(all(marker in text() for marker in service_screen_markers(service, section))
                                  for service in ('echo-tui', 'terminal-geometry-proof')
                                  for section in ('Overview', 'Terminal')),

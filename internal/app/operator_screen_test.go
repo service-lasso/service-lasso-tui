@@ -31,9 +31,9 @@ func sharedScreenFixture(journey, state string, width, height int) operatorModel
 		m.service = "demo-api"
 	}
 	m.fleet = fleetAppFixture(true, false)
-	m.inbox = operatorPageState[api.OperatorInboxRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorInboxRow{{ServiceID: "demo-api", Source: "runtime", Kind: "system", Status: "unread", Visibility: "visible", CreatedAt: "2026-12-15T10:00:00Z", Summary: "Runtime observation available"}}}
-	m.queue = operatorPageState[api.OperatorQueueRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorQueueRow{{ServiceID: "demo-api", Kind: "failed_check", Status: "pending", Summary: "Review failed check"}}}
-	m.audit = operatorPageState[api.OperatorAuditRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorAuditRow{{Time: "2026-12-15T10:00:00Z", Actor: "local-token", Action: "read", Status: "success", Integrity: "verified", Summary: "Observed read"}}}
+	m.inbox = operatorPageState[api.OperatorInboxRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorInboxRow{{ServiceID: "demo-api", Source: "runtime", Kind: "system", Status: "unread", Visibility: "visible", CreatedAt: "2026-12-14T20:00:00Z", Summary: "Runtime observation available"}}}
+	m.queue = operatorPageState[api.OperatorQueueRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorQueueRow{{ServiceID: "demo-api", Kind: "failed_check", Status: "pending", CreatedAt: "2026-12-14T22:00:00Z", Summary: "Review failed check"}}}
+	m.audit = operatorPageState[api.OperatorAuditRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorAuditRow{{Time: "2026-12-13T00:00:00Z", Actor: "local-token", Action: "read", Status: "success", Integrity: "verified", Summary: "Observed read"}}}
 	m.security = operatorPageState[api.OperatorSecurityRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorSecurityRow{{Policy: &api.OperatorSecurityPolicy{RemoteAuthRequired: true, CredentialsAcknowledged: true}}, {Actor: &api.OperatorSecurityActor{ActorKind: "local-token", Permissions: []string{"workspace:read", "security:manage"}}}}}
 	m.secretsBroker = operatorPageState[api.OperatorSecretsBrokerRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorSecretsBrokerRow{{RowID: "demo/public-reference", Provider: "vault", Namespace: "demo", Ref: "demo/public-reference", Status: "present", ServiceIDs: []string{"demo-api"}}}}
 	m.routes = operatorPageState[api.OperatorRoutesRow]{Snapshot: "snapshot", Complete: true, Expiry: "2100-01-01T00:00:00.000Z", Rows: []api.OperatorRoutesRow{{ServiceID: "demo-api", Label: "HTTP", Kind: "endpoint", Protocol: ptrScreen("http"), State: "available", Exposure: "local"}}}
@@ -176,14 +176,14 @@ func TestSharedScreenResizeAndASCII(t *testing.T) {
 	}
 }
 func TestStructuredPresentationPreservesSemanticRows(t *testing.T) {
-	for _, journey := range []string{"config", "inbox"} {
+	for _, journey := range []string{"config", "inbox", "queue", "audit"} {
 		m := sharedScreenFixture(journey, "success", 80, 24)
 		before := strings.Join(m.rowLines(), "\n")
 		view := m.View()
 		if before != strings.Join(m.rowLines(), "\n") {
 			t.Fatal("render changed semantic rows")
 		}
-		for _, heading := range map[string][]string{"config": {"NAME", "VALUE", "TYPE", "STATE"}, "inbox": {"TIME", "SOURCE", "MESSAGE", "STATE"}}[journey] {
+		for _, heading := range map[string][]string{"config": {"NAME", "VALUE", "TYPE", "STATE"}, "inbox": {"TIME", "SOURCE", "MESSAGE", "STATE"}, "queue": {"TIME", "SOURCE", "MESSAGE", "STATE"}, "audit": {"TIME", "SOURCE", "MESSAGE", "STATE"}}[journey] {
 			if !strings.Contains(view, heading) {
 				t.Fatalf("missing %s", heading)
 			}
@@ -395,8 +395,9 @@ func TestPaletteRootPeerLabelAndActualTargetDepthAgree(t *testing.T) {
 					label = section.Label
 				}
 			}
-			if !strings.Contains(m.navigationBreadcrumb(), "L1 · ") || !strings.Contains(m.View(), "["+label+"]") {
-				t.Fatalf("%s lost L1 breadcrumb/bracket peer", journey)
+			view := m.View()
+			if !strings.Contains(m.navigationBreadcrumb(), "L1 · ") || !strings.Contains(view, "▌ ") || !strings.Contains(view, m.l1RootLabel()+" › "+m.l1SubviewLabel()) || !strings.Contains(view, "? help") {
+				t.Fatalf("%s lost L1 chrome/peer %s", journey, label)
 			}
 			cmd()
 			if method := <-requests; method != "GET" {
@@ -533,7 +534,11 @@ func TestCompactShellKeepsContextRowsBeforeGlobalsAndSafetyBody(t *testing.T) {
 				t.Fatalf("service footer help not right aligned: %q", footer)
 			}
 		} else {
-			assertOrderedBottomFooters(t, m, view)
+			lines := strings.Split(ansi.Strip(view), "\n")
+			footer := lines[len(lines)-1]
+			if !strings.Contains(footer, "? help") || strings.Contains(footer, "Ctrl+C") {
+				t.Fatalf("L1 footer is not a single contextual help line: %q", footer)
+			}
 		}
 	}
 	editor := sharedScreenFixture("config", "success", 80, 24)

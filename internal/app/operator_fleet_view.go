@@ -1,10 +1,11 @@
 package app
 
 import (
+	"strings"
+
 	"github.com/charmbracelet/x/ansi"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 	"github.com/service-lasso/service-lasso-tui/internal/ui"
-	"strings"
 )
 
 func (m operatorModel) fleetDashboardReady() bool {
@@ -27,70 +28,93 @@ func fleetActionEffect(action string) string {
 // The Fleet list is the exact fleetBindings selection model. The inspector is
 // read-only explanation; Enter still enters the existing guarded L2 workflow.
 func (m operatorModel) operatorFleetView() string {
-	width := m.width
-	theme := operatorUITheme()
-	tabs := m.rootTabRows(width)
-	footer := m.shellFooterLines()
-	height := m.height - 2 - len(tabs) - len(footer)
+	w, h := max(1, m.width), max(1, m.height)
+	_, contentWidth, innerHeight := m.l1Dimensions(w, h)
+	link := m.l1LinkState()
+	hints, help := m.l1FooterHints(link)
+	if m.discovery == nil {
+		lines := m.l1ConnectingLines(stackLinkConnecting, contentWidth, nil)
+		lines = append(lines, m.l1ExtraCenteredLines(contentWidth)...)
+		content := m.l1CenteredRows(contentWidth, innerHeight, lines)
+		return m.renderL1Frame("Fleet", "", "Fleet", link, content, nil, false, hints, help, nil)
+	}
 	current := m.pageSelectionCurrent() && !m.formReadFailed()
 	bindings := m.fleetBindings()
-	if !m.pageSelectionCurrent() {
+	if !current {
 		bindings = nil
 	}
-	rows := [][]string{}
-	for _, binding := range bindings {
-		autostart := m.fleet.Startup != nil && m.fleet.Startup.Autostart
-		rows = append(rows, []string{fleetActionLabel(binding.ActionID, autostart), operatorReason(binding.Availability)})
+	if m.loading || !current || m.observationDisplayBlocked() || len(bindings) == 0 {
+		lines := m.l1CalmStateLines("Fleet", contentWidth, false)
+		if len(bindings) == 0 && current && !m.loading && m.errorText == "" && !m.observationDisplayBlocked() {
+			lines = append(lines, l1CenteredLine{Text: "No rows to display.", Style: operatorPlainStyle.Foreground(operatorMuted)})
+		}
+		if len(lines) == 0 {
+			lines = append(lines, l1CenteredLine{Text: "No rows to display.", Style: operatorPlainStyle.Foreground(operatorMuted)})
+		}
+		content := m.l1CenteredRows(contentWidth, innerHeight, lines)
+		return m.renderL1Frame("Fleet", "", "Fleet", link, content, nil, false, hints, help, nil)
 	}
-	status := "Runtime · No read loaded for this selection"
-	if current && m.fleet != nil {
-		status = "Runtime · Core-owned availability · " + operatorReason(m.fleet.Availability)
-	}
-	if m.loading {
-		status = "Loading... · " + status
-	}
-	if m.errorText != "" {
-		status = "Error: " + m.errorText + " · retained observation"
-	}
-	panelHeight := max(4, height-1)
-	leftWidth := width
-	if width >= 120 {
-		leftWidth = width*58/100 - 1
-	} else {
-		panelHeight = min(8, max(5, height/2))
-	}
-	actionWidth := len("ACTION")
-	for _, row := range rows {
-		actionWidth = max(actionWidth, ansi.StringWidth(row[0]))
-	}
-	actionWidth = min(actionWidth, max(20, (leftWidth-7)/2))
-	stateWidth := max(8, leftWidth-7-actionWidth)
-	table := ui.Table{Columns: []ui.Column{{Name: "ACTION", Width: actionWidth}, {Name: "STATE", Width: stateWidth}}, Rows: rows, Selected: m.row, Width: leftWidth - 4, Height: panelHeight - 2, Theme: theme}
 
-	list := (ui.Panel{Title: "Fleet actions · runtime scope", Lines: table.Render(), Width: leftWidth, Height: panelHeight, Theme: theme}).Render()
+	rows := make([][2]string, 0, len(bindings))
+	for _, binding := range bindings {
+		autostart := m.fleet != nil && m.fleet.Startup != nil && m.fleet.Startup.Autostart
+		rows = append(rows, [2]string{fleetActionLabel(binding.ActionID, autostart), operatorReason(binding.Availability)})
+	}
+	body := append([]string{}, m.l1NoticeLines(contentWidth)...)
+	body = append(body, m.l1OperationLines(contentWidth)...)
+	seps := map[int]ui.ServiceSeparator{}
+	seps[len(body)] = ui.ServiceSeparator{Title: "Fleet actions · runtime scope"}
+	body = append(body, "")
+
+	labelWidth := len("ACTION")
+	for _, row := range rows {
+		labelWidth = max(labelWidth, ansi.StringWidth(row[0]))
+	}
+	labelWidth = min(labelWidth, max(12, contentWidth-12))
+	stateWidth := max(8, contentWidth-3-labelWidth)
+	headerStyle := operatorPlainStyle.Foreground(operatorMuted).Bold(true)
+	header := "  " + stackPad(headerStyle, "ACTION", labelWidth) + " " + stackPad(headerStyle, "STATE", stateWidth)
+	body = append(body, header)
+	for i, row := range rows {
+		prefix := "  "
+		style := operatorPlainStyle
+		if i == m.row && m.focus == 1 {
+			prefix = "> "
+			style = operatorPlainStyle.Background(operatorFocusBG)
+		}
+		line := operatorRender(style, prefix) +
+			stackPad(style, row[0], labelWidth) +
+			operatorRender(style, " ") +
+			stackPad(style.Foreground(operatorMuted), row[1], stateWidth)
+		body = append(body, line)
+	}
+
+	seps[len(body)] = ui.ServiceSeparator{Title: "Selected action · inspector"}
+	body = append(body, "")
 	inspector := []string{"Select a runtime action to inspect its scope and effect.", "No action is executed by selection."}
 	if m.row >= 0 && m.row < len(bindings) {
 		binding := bindings[m.row]
-		autostart := m.fleet.Startup != nil && m.fleet.Startup.Autostart
-		inspector = []string{"Action: " + fleetActionLabel(binding.ActionID, autostart), "Scope: runtime", "Availability: " + operatorReason(binding.Availability), "Effect: " + fleetActionEffect(binding.ActionID), "Enter opens L2 review · preview before execute", "Core typed phrase required before one execution."}
+		autostart := m.fleet != nil && m.fleet.Startup != nil && m.fleet.Startup.Autostart
+		inspector = []string{
+			"Action: " + fleetActionLabel(binding.ActionID, autostart),
+			"Scope: runtime",
+			"Availability: " + operatorReason(binding.Availability),
+			"Effect: " + fleetActionEffect(binding.ActionID),
+			"Enter opens L2 review · preview before execute",
+			"Core typed phrase required before one execution.",
+		}
 	}
-	rightWidth := width
-	rightHeight := max(4, height-1-panelHeight)
-	if width >= 120 {
-		rightWidth = width - leftWidth - 1
-		rightHeight = panelHeight
-	}
-	wrapped := []string{}
+	muted := operatorPlainStyle.Foreground(operatorMuted)
 	for _, line := range inspector {
-		wrapped = append(wrapped, strings.Split(ansi.Wordwrap(operatorText(line), max(1, rightWidth-4), ""), "\n")...)
+		for _, wrapped := range wrapPlainWords(operatorText(line), max(1, contentWidth-1)) {
+			body = append(body, operatorRender(muted, " "+wrapped))
+		}
 	}
-	detail := (ui.Panel{Title: "Selected action · inspector", Lines: wrapped, Width: rightWidth, Height: rightHeight, Theme: theme}).Render()
-	body := []string{ui.Toast(status, width, theme)}
-	body = append(body, ui.SplitColumns(list, detail, width, leftWidth)...)
-	screen := ui.Screen{Header: m.operatorConnectionHeader(width), Breadcrumb: m.navigationBreadcrumb(), Tabs: tabs, Body: body}
-	if len(footer) > 0 {
-		screen.ContextFooter = footer[:len(footer)-1]
-		screen.GlobalFooter = footer[len(footer)-1:]
+	for len(body) < innerHeight {
+		body = append(body, operatorRender(operatorPlainStyle, strings.Repeat(" ", contentWidth)))
 	}
-	return m.renderScreen(screen)
+	if len(body) > innerHeight {
+		body = body[:innerHeight]
+	}
+	return m.renderL1Frame("Fleet", "", "Fleet", link, body, seps, m.focus == 1, hints, help, nil)
 }

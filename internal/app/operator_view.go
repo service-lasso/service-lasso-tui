@@ -429,7 +429,7 @@ func (m operatorModel) View() string {
 	if m.pinnedRelease != nil {
 		return m.pinnedReleaseView()
 	}
-	if m.journey == "graph" && m.navigationLevel() == 1 && m.operation == nil && m.pageSelectionCurrent() && !m.observationDisplayBlocked() && !m.loading && m.errorText == "" && m.warning == "" && !m.useListFilterView() {
+	if m.journey == "graph" && m.navigationLevel() == 1 && !m.useListFilterView() {
 		return m.operatorGraphTreeView()
 	}
 	if m.useListFilterView() {
@@ -441,11 +441,17 @@ func (m operatorModel) View() string {
 	if m.useServiceDetailsView() {
 		return m.operatorServiceDetailsView()
 	}
-	if m.fleetDashboardReady() {
+	if m.journey == "fleet" && m.navigationLevel() == 1 && !m.useListFilterView() {
 		return m.operatorFleetView()
+	}
+	if m.stackScreenEligible() {
+		return m.operatorStackView()
 	}
 	if m.stackDashboardReady() {
 		return m.operatorStackView()
+	}
+	if m.navigationLevel() == 1 && m.service == "" && m.journey != "overview" && !m.useListFilterView() {
+		return m.operatorL1ListView()
 	}
 	if m.useFocusedLogView() {
 		return m.operatorLogViewerView()

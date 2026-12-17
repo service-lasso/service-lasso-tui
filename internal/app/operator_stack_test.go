@@ -33,8 +33,10 @@ func TestStackResponsiveSelectionAndEnter(t *testing.T) {
 			for _, height := range []int{20, 24, 30} {
 				m.height = height
 				view := ansi.Strip(m.View())
-				if !strings.Contains(view, "> service-34") || !strings.Contains(view, "ID: service-34") {
-					t.Fatalf("selection lost %dx%d\n%s", width, height, view)
+				for _, want := range []string{"Stack › Services", "▌ 1 Stack", "› Services", "service-34", "Inspector · service-34", "NAME", "STATE", "? help"} {
+					if !strings.Contains(view, want) {
+						t.Fatalf("missing %q at %dx%d\n%s", want, width, height, view)
+					}
 				}
 				rows := strings.Split(view, "\n")
 				if len(rows) > height {
@@ -60,44 +62,59 @@ func TestStackObservationStatesAndUnknown(t *testing.T) {
 	m.services.Rows[1].Running = "unknown"
 	m.services.Rows[0].HealthStatus = "unknown"
 	m.services.Rows[1].HealthStatus = "unknown"
-	view := m.View()
-	for _, want := range []string{"running 1", "stopped 0", "unknown 1", "0/2 checked", "unverified 2"} {
+	view := ansi.Strip(m.View())
+	for _, want := range []string{"2 services", "1 running", "● running", "Stack › Services"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("missing %q: %s", want, view)
 		}
 	}
+	for _, noise := range []string{"Unavailable", "N/A", "N/R", "Pending", "not reported", "unknown", "NEEDS ATTENTION"} {
+		if strings.Contains(view, noise) {
+			t.Fatalf("noise %q remained: %s", noise, view)
+		}
+	}
 	m.services.Stale = true
 	m.errorText = "Source unavailable"
-	if view = m.View(); !strings.Contains(view, "Read failed") || !strings.Contains(view, "stale") {
-		t.Fatal(view)
+	view = ansi.Strip(m.View())
+	for _, want := range []string{"× offline", "Connecting to Core", "Source unavailable", "F5 retry"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("offline state missing %q: %s", want, view)
+		}
 	}
 	m.errorText = ""
 	m.services.Stale = false
 	m.services.Rows = nil
-	if view = m.View(); !strings.Contains(view, "no rows") || !strings.Contains(view, "No services") {
+	view = ansi.Strip(m.View())
+	if !strings.Contains(view, "0 services") || !strings.Contains(view, "No services observed.") {
 		t.Fatal(view)
 	}
+	m.services.Truncated = true
+	view = ansi.Strip(m.View())
+	if !strings.Contains(view, "more services exist") {
+		t.Fatalf("truncated observation hidden: %s", view)
+	}
+	m.services.Truncated = false
 	m.services.Rows = append(m.services.Rows, operatorJourneyService("private-prior-row"))
 	m.epoch++
-	if view = m.View(); strings.Contains(view, "private-prior-row") || !strings.Contains(view, "Pending") || !strings.Contains(view, "unavailable") {
+	view = ansi.Strip(m.View())
+	if strings.Contains(view, "private-prior-row") || !strings.Contains(view, "Connecting to Core") {
 		t.Fatal(view)
 	}
 	m.loading = true
-	if !strings.Contains(m.View(), "Loading") {
-		t.Fatal("missing pending load")
+	if !strings.Contains(ansi.Strip(m.View()), "Connecting to Core") {
+		t.Fatal("missing pending load state")
 	}
 }
 func TestStackFocusAndSafeSummary(t *testing.T) {
 	m := stackFixture()
 	m.services.Rows[0].DisplayName = "name\x1b[31m"
-	m.services.Rows[0].Description = "line\nnext"
 	view := m.View()
-	if strings.Contains(view, "name\x1b") || !strings.Contains(view, `line\nnext`) {
+	if strings.Contains(view, "name\x1b") || !strings.Contains(view, `name\x1b[31m`) {
 		t.Fatal("summary not escaped")
 	}
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyTab})
 	m = updated.(operatorModel)
-	if view = m.View(); m.focus != 1 || !strings.Contains(view, "1–6 views") {
+	if view = m.View(); m.focus != 1 || m.stackPane != 1 || !strings.Contains(view, "? help") {
 		t.Fatal(view)
 	}
 	m.custodyWarning = "retained-original"
@@ -111,16 +128,14 @@ func TestStackAttentionAndSafetyFallback(t *testing.T) {
 	m.services.Rows[0].Running = "no"
 	m.services.Rows[0].HealthStatus = "unhealthy"
 	m.services.Rows[1].Running = "yes"
-	view := m.View()
-	for _, want := range []string{"1 service", "Degraded", "Running"} {
+	view := ansi.Strip(m.View())
+	for _, want := range []string{"2 services", "1 running", "1 failing", "✕ failing", "● running", "▲ 1 needs attention", "demo-api unhealthy"} {
 		if !strings.Contains(view, want) {
-			t.Fatal(view)
+			t.Fatalf("missing %q\n%s", want, view)
 		}
 	}
-	for _, rule := range []string{"│", "╭", "╰"} {
-		if strings.Contains(view, rule) {
-			t.Fatal("boxed stack panel")
-		}
+	if strings.Count(view, "╭") != 1 || strings.Count(view, "╰") != 1 {
+		t.Fatalf("stack frame was not a single outer frame\n%s", view)
 	}
 	operation, _, _ := terminalRefreshFixture(t)
 	m.operation = &api.OperatorReadback{Operation: operation, Result: &api.OperatorResult{Summary: "Verified terminal result"}}
@@ -152,7 +167,7 @@ func TestStackFailedBootstrapRefreshSingleFlight(t *testing.T) {
 	m.ctx = context.Background()
 	m.discovery = nil
 	m.errorText = "Unavailable"
-	if view := m.View(); !strings.Contains(view, "Service Lasso  operator/v2") || !strings.Contains(view, "Runtime API unavailable") {
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "SL  Service Lasso") || !strings.Contains(view, "× offline") || !strings.Contains(view, "Connecting to Core") || !strings.Contains(view, "Unavailable") {
 		t.Fatal(view)
 	}
 	updated, command := m.Update(tea.KeyMsg{Type: tea.KeyF5})
@@ -167,7 +182,7 @@ func TestStackFailedBootstrapRefreshSingleFlight(t *testing.T) {
 	}
 	updated, _ = m.Update(command())
 	m = updated.(operatorModel)
-	if reads != 1 || m.bootInFlight || m.discovery != nil || !strings.Contains(m.View(), "Runtime API unavailable") {
+	if reads != 1 || m.bootInFlight || m.discovery != nil || !strings.Contains(ansi.Strip(m.View()), "× offline") {
 		t.Fatal("bootstrap failure lost safe state")
 	}
 	_, retry := m.Update(tea.KeyMsg{Type: tea.KeyF5})

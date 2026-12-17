@@ -216,7 +216,7 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
     forced, interrupted = False, False
     try:
         process.fileobj.settimeout(.1)
-        marker = b'Runtime: ok (API up)' if mode == 'compat' else b'Service Lasso  operator/v2'
+        marker = b'Runtime: ok (API up)' if mode == 'compat' else b'Service Lasso'
         wait_for(lambda: marker in terminal_text(data), 20, "startup-visible-marker")
         if mode == 'v2':
             def observed_rows():
@@ -227,14 +227,17 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
                 return [row for row in rows if isinstance(row, dict)]
             def operator_reads():
                 return [row for row in observed_rows() if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
-            wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and b'\xe2\x97\x8f live 5s' in terminal_text(data), 10, "initial-operator-read")
+            wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and b'\xe2\x97\x8f live' in terminal_text(data) and b'Stack \xe2\x80\xba Services' in terminal_text(data), 10, "initial-operator-read")
             palette('graph', 'L1 · Stack > Graph')
-            wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
-            for suffix, breadcrumb in [('/inbox', 'L1 · Activity'),
-                                       ('/queue', 'L1 · Activity > Queue'),
-                                       ('/audit', 'L1 · Activity > Audit')]:
-                palette(suffix[1:], breadcrumb)
-                wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10, suffix[1:] + '-read')
+            wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) and all(marker in terminal_text(data) for marker in ['Stack › Graph'.encode(), '› Graph'.encode(), '▌ 1 Stack'.encode()]), 10, 'graph-location')
+            for suffix, palette_label, view_label in [('/inbox', 'L1 · Activity', 'Inbox'),
+                                                      ('/queue', 'L1 · Activity > Queue', 'Queue'),
+                                                      ('/audit', 'L1 · Activity > Audit', 'Audit')]:
+                palette(suffix[1:], palette_label)
+                wait_for(lambda suffix=suffix, view_label=view_label: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads())
+                         and ('Activity › ' + view_label).encode('utf-8') in terminal_text(data)
+                         and ('› ' + view_label).encode('utf-8') in terminal_text(data)
+                         and '▌ 3 Activity'.encode('utf-8') in terminal_text(data), 10, suffix[1:] + '-location')
             if os.environ.get('TUI_E2E_REGISTER') == '1':
                 from local_e2e_register import run_register_journey
                 run_register_journey(send=key, mark=lambda: len(data),

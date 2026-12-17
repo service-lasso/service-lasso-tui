@@ -199,10 +199,21 @@ func TestStackParityGoldenFrames(t *testing.T) {
 				_ = now
 				view := ansi.Strip(m.View())
 				assertScreenBounds(t, view, size[0], size[1])
-				for _, label := range []string{"LISTEN PORTS", "INBOX UNREAD", "BROKER", "TRAEFIK", "CORE UPTIME"} {
+				for _, label := range []string{"Stack › Services", "▌ 1 Stack", "› Services", "NAME", "STATE", "? help"} {
 					if !strings.Contains(view, label) {
-						t.Fatalf("missing tile %s", label)
+						t.Fatalf("missing new header/rail/table %q for %s\n%s", label, state, view)
 					}
+				}
+				for _, noise := range []string{"LISTEN PORTS", "INBOX UNREAD", "BROKER", "TRAEFIK", "CORE UPTIME", "Unavailable", "N/A", "N/R", "Pending", "not reported", "unknown"} {
+					if strings.Contains(view, noise) {
+						t.Fatalf("noise %q remained in %s\n%s", noise, state, view)
+					}
+				}
+				if (state == "success" || state == "partial") && !strings.Contains(view, "unread") {
+					t.Fatalf("known unread count omitted\n%s", view)
+				}
+				if state != "success" && state != "partial" && strings.Contains(view, "unread") {
+					t.Fatalf("unknown unread count shown\n%s", view)
 				}
 				frames = append(frames, "=== "+state+" ===\n"+view)
 			}
@@ -260,8 +271,11 @@ func TestStackFavoriteStripFitsLongMultipleFavorites(t *testing.T) {
 		}
 		view := ansi.Strip(m.View())
 		assertScreenBounds(t, view, width, 36)
-		if !strings.Contains(view, "Favorites") || !strings.Contains(view, "ID: demo-api") {
-			t.Fatal("favorite strip displaced title or inspector")
+		if !strings.Contains(view, "★ demo-api") || !strings.Contains(view, "Inspector · demo-api") {
+			t.Fatal("favorite glyph or inspector missing")
+		}
+		if strings.Contains(view, "Favorites") || strings.Contains(view, "ID: demo-api") {
+			t.Fatal("retired favorite strip or inspector remained")
 		}
 	}
 }

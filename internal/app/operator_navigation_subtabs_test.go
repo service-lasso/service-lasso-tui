@@ -29,8 +29,9 @@ func TestNavigation256EmptyPeersCycleAtL1(t *testing.T) {
 							t.Fatalf("root %s hidden: %s", root, m.operatorTabs(size[0]-4))
 						}
 					}
-					if !strings.Contains(m.View(), "["+section.Label+"]") {
-						t.Fatalf("current peer invisible: %s", m.View())
+					view := m.View()
+					if !strings.Contains(view, "▌ ") || !strings.Contains(view, m.l1RootLabel()+" › "+m.l1SubviewLabel()) {
+						t.Fatalf("current peer invisible: %s", view)
 					}
 				}
 				m = navigationRune243(m, "[")

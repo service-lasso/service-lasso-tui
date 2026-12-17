@@ -304,7 +304,7 @@ func TestWorkspaceResizeSweepPreservesPaneAndRecoveryFooter(t *testing.T) {
 							t.Fatalf("width at %dx%d pane%d", width, height, pane)
 						}
 					}
-					if !strings.Contains(lines[len(lines)-1], "Ctrl+C") || m.stackPane != pane || m.stackZoom != zoom {
+					if !strings.Contains(lines[len(lines)-1], "? help") || m.stackPane != pane || m.stackZoom != zoom {
 						t.Fatal("resize lost recovery keys or pane state")
 					}
 				}
@@ -575,7 +575,7 @@ func TestStackDockNewestAdmittedRowsFitVisibleCapacity(t *testing.T) {
 			if !strings.Contains(view, "Request recovered") {
 				t.Fatalf("latest admitted line hidden:\n%s", view)
 			}
-			if size[0] < 100 || size == [2]int{100, 24} {
+			if size[0] < 100 || size[1] <= 24 {
 				if strings.Contains(view, "Server ready") || strings.Contains(view, "Request failed") {
 					t.Fatal("compact dock did not retain newest single row")
 				}

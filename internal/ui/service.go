@@ -7,15 +7,34 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// RailItem is one destination in the L2 service section rail. The rail is a
-// presentation component; navigation ownership remains in the caller.
+// RailItem is one destination in a section rail. The rail is a presentation
+// component; navigation ownership remains in the caller.
 type RailItem struct {
 	Key, Label string
 	Active     bool
+	// Raw renders Label without injecting Key, and NoMarker suppresses the
+	// active rail marker for nested subview rows. Bold emphasizes an active
+	// top-level destination when RailPlain is enabled.
+	Raw      bool
+	NoMarker bool
+	Bold     bool
 }
 
-// ServiceScreen renders the shared L2 service layout: one-line header, one
-// rounded frame with title/badge and section rail, and one-line footer.
+// FooterHint is one key/label hint rendered on a single-line footer. Keys use
+// the theme accent and bold weight while labels stay default text.
+type FooterHint struct {
+	Key, Label string
+}
+
+// ServiceSeparator draws a titled section divider inside the main content area.
+type ServiceSeparator struct {
+	Title   string
+	Focused bool
+}
+
+// ServiceScreen renders the shared framed layout: one-line header, one rounded
+// frame with title/badge and section rail, and one-line footer. L1 Stack extends
+// it with top-border section headings, plain rail styling and stacked sections.
 type ServiceScreen struct {
 	Width, Height int
 	Theme         Theme
@@ -29,6 +48,19 @@ type ServiceScreen struct {
 	FooterHelp    string
 	FooterLines   []string
 	Retained      bool
+
+	// Shared extensions used by the L1 screen chrome.
+	RailWidth       int
+	RailPlain       bool
+	PlainInterior   bool
+	TopLeft         string
+	TopRight        string
+	TopRightFocused bool
+	Separators      map[int]ServiceSeparator
+	FooterHints     []FooterHint
+	FooterHelpHint  *FooterHint
+	FooterInset     int
+	Notice          []string
 }
 
 // Reverse applies reverse video while preserving NO_COLOR/mono output.
@@ -43,6 +75,43 @@ func (s ServiceScreen) paintBorder(text string) string {
 	return s.Theme.Paint(text, s.Theme.Border, s.Theme.Panel)
 }
 
+func (s ServiceScreen) paintBorderColor(text string, fg lipgloss.Color) string {
+	return s.Theme.Paint(text, fg, s.Theme.Panel)
+}
+
+func (s ServiceScreen) paintPanel(text string, fg lipgloss.Color, bold bool) string {
+	if s.Theme.Mono {
+		return text
+	}
+	style := lipgloss.NewStyle().Foreground(fg).Background(s.Theme.Panel)
+	if bold {
+		style = style.Bold(true)
+	}
+	return style.Render(text)
+}
+
+func (s ServiceScreen) paintInterior(text string, fg lipgloss.Color, bold bool) string {
+	if s.Theme.Mono {
+		return text
+	}
+	style := lipgloss.NewStyle().Foreground(fg)
+	if bold {
+		style = style.Bold(true)
+	}
+	return style.Render(text)
+}
+
+func (s ServiceScreen) paintCanvas(text string, fg lipgloss.Color, bold bool) string {
+	if s.Theme.Mono {
+		return text
+	}
+	style := lipgloss.NewStyle().Foreground(fg).Background(s.Theme.Bg)
+	if bold {
+		style = style.Bold(true)
+	}
+	return style.Render(text)
+}
+
 func (s ServiceScreen) glyphs() (tl, tr, bl, br, h, v, junction, marker string) {
 	if s.Theme.ASCII {
 		return "+", "+", "+", "+", "-", "|", "+", "|"
@@ -50,8 +119,64 @@ func (s ServiceScreen) glyphs() (tl, tr, bl, br, h, v, junction, marker string) 
 	return "╭", "╮", "╰", "╯", "─", "│", "┴", "▌"
 }
 
-func (s ServiceScreen) renderTop(innerWidth int) string {
+func (s ServiceScreen) topJunction() string {
+	if s.Theme.ASCII {
+		return "+"
+	}
+	return "┬"
+}
+
+func (s ServiceScreen) leftTee() string {
+	if s.Theme.ASCII {
+		return "+"
+	}
+	return "├"
+}
+
+func (s ServiceScreen) rightTee() string {
+	if s.Theme.ASCII {
+		return "+"
+	}
+	return "┤"
+}
+
+func (s ServiceScreen) borderHeading(width int, title string, borderColor, titleColor lipgloss.Color, bold bool) string {
+	_, _, _, _, h, _, _, _ := s.glyphs()
+	if width <= 0 {
+		return ""
+	}
+	if title == "" || width < 4 {
+		return s.paintBorderColor(strings.Repeat(h, width), borderColor)
+	}
+	title = ansi.Truncate(title, max(0, width-3), "")
+	if title == "" {
+		return s.paintBorderColor(strings.Repeat(h, width), borderColor)
+	}
+	lead := s.paintBorderColor(h+" ", borderColor)
+	body := s.paintPanel(title, titleColor, bold)
+	trailer := s.paintBorderColor(" ", borderColor)
+	fill := max(0, width-ansi.StringWidth(h+" "+title+" "))
+	return lead + body + trailer + s.paintBorderColor(strings.Repeat(h, fill), borderColor)
+}
+
+func (s ServiceScreen) renderTop(innerWidth, railWidth int) string {
 	tl, tr, _, _, h, _, _, _ := s.glyphs()
+	if s.TopLeft != "" || s.TopRight != "" {
+		rightWidth := max(0, innerWidth-railWidth-1)
+		rightBorder := s.Theme.Border
+		rightTitle := s.Theme.Muted
+		if s.TopRightFocused {
+			rightBorder = s.Theme.Accent
+			rightTitle = s.Theme.Accent
+		}
+		if railWidth <= 0 {
+			segment := s.borderHeading(innerWidth, s.TopRight, rightBorder, rightTitle, s.TopRightFocused)
+			return s.paintBorder(tl) + segment + s.paintBorder(tr)
+		}
+		left := s.borderHeading(railWidth, s.TopLeft, s.Theme.Border, s.Theme.Muted, true)
+		right := s.borderHeading(rightWidth, s.TopRight, rightBorder, rightTitle, true)
+		return s.paintBorder(tl) + left + s.paintBorderColor(s.topJunction(), rightBorder) + right + s.paintBorder(tr)
+	}
 	heading := s.Title
 	if s.Subtitle != "" {
 		if heading != "" {
@@ -92,6 +217,9 @@ func (s ServiceScreen) renderTop(innerWidth int) string {
 }
 
 func (s ServiceScreen) renderFooter(width int) string {
+	if len(s.FooterHints) > 0 || s.FooterHelpHint != nil {
+		return s.renderFooterHints(width)
+	}
 	left := strings.Join(s.FooterGroups, "  ")
 	right := s.FooterHelp
 	leftWidth := ansi.StringWidth(left)
@@ -108,6 +236,84 @@ func (s ServiceScreen) renderFooter(width int) string {
 	line := left + strings.Repeat(" ", max(0, gap)) + right
 	line = Fit(line, width)
 	return s.Theme.Paint(line, s.Theme.Text, s.Theme.Bg)
+}
+
+func hintPlain(h FooterHint) string {
+	switch {
+	case h.Key == "":
+		return h.Label
+	case h.Label == "":
+		return h.Key
+	default:
+		return h.Key + " " + h.Label
+	}
+}
+
+func (s ServiceScreen) paintHint(h FooterHint) string {
+	if s.Theme.Mono {
+		return hintPlain(h)
+	}
+	keyStyle := lipgloss.NewStyle().Foreground(s.Theme.Accent).Background(s.Theme.Bg).Bold(true)
+	labelStyle := lipgloss.NewStyle().Foreground(s.Theme.Text).Background(s.Theme.Bg)
+	if h.Key == "" {
+		return labelStyle.Render(h.Label)
+	}
+	out := keyStyle.Render(h.Key)
+	if h.Label != "" {
+		out += labelStyle.Render(" " + h.Label)
+	}
+	return out
+}
+
+func (s ServiceScreen) renderFooterHints(width int) string {
+	hints := append([]FooterHint(nil), s.FooterHints...)
+	inset := max(0, s.FooterInset)
+	helpWidth := 0
+	if s.FooterHelpHint != nil {
+		helpWidth = ansi.StringWidth(hintPlain(*s.FooterHelpHint))
+	}
+	leftWidth := func(items []FooterHint) int {
+		total := 0
+		for i, item := range items {
+			if i > 0 {
+				total += 2
+			}
+			total += ansi.StringWidth(hintPlain(item))
+		}
+		return total
+	}
+	for len(hints) > 0 && inset+leftWidth(hints)+2+helpWidth+inset > width {
+		hints = hints[:len(hints)-1]
+	}
+	left := leftWidth(hints)
+	gap := width - inset - left - helpWidth - inset
+	if gap < 0 {
+		gap = 0
+	}
+	bgSpace := func(n int) string {
+		if n <= 0 {
+			return ""
+		}
+		return s.Theme.Paint(strings.Repeat(" ", n), s.Theme.Text, s.Theme.Bg)
+	}
+	out := bgSpace(inset)
+	for i, item := range hints {
+		if i > 0 {
+			out += bgSpace(2)
+		}
+		out += s.paintHint(item)
+	}
+	if s.FooterHelpHint != nil {
+		out += bgSpace(gap)
+		out += s.paintHint(*s.FooterHelpHint)
+	} else {
+		out += bgSpace(gap + helpWidth)
+	}
+	out += bgSpace(inset)
+	if ansi.StringWidth(out) > width {
+		out = ansi.Truncate(out, width, "")
+	}
+	return out
 }
 
 func railWindow(items []RailItem, height int) (int, int) {
@@ -134,12 +340,104 @@ func railWindow(items []RailItem, height int) (int, int) {
 	return start, min(len(items), start+height)
 }
 
+func (s ServiceScreen) renderRailItem(item RailItem, railWidth int) string {
+	_, _, _, _, _, _, _, marker := s.glyphs()
+	if railWidth <= 0 {
+		return ""
+	}
+	if item.Raw {
+		prefix := " "
+		if item.Active && !item.NoMarker {
+			prefix = marker
+		}
+		rest := ansi.Truncate(item.Label, max(0, railWidth-1), "")
+		if s.RailPlain {
+			paint := s.paintPanel
+			if s.PlainInterior {
+				paint = s.paintInterior
+			}
+			if item.Active {
+				out := paint(prefix, s.Theme.Accent, false)
+				out += paint(rest, s.Theme.Accent, item.Bold)
+				out += paint(strings.Repeat(" ", max(0, railWidth-1-ansi.StringWidth(rest))), s.Theme.Accent, false)
+				return out
+			}
+			label := Fit(prefix+rest, railWidth)
+			return paint(label, s.Theme.Muted, false)
+		}
+		label := Fit(prefix+rest, railWidth)
+		if item.Active {
+			return s.Theme.Reverse(s.Theme.Paint(label, s.Theme.Text, s.Theme.Selection))
+		}
+		return s.Theme.Paint(label, s.Theme.Text, s.Theme.Panel)
+	}
+	prefix := " "
+	if item.Active {
+		prefix = marker
+	}
+	label := prefix + item.Key + " " + item.Label
+	label = Fit(ansi.Truncate(label, railWidth, ""), railWidth)
+	if item.Active {
+		if s.RailPlain {
+			paint := s.paintPanel
+			if s.PlainInterior {
+				paint = s.paintInterior
+			}
+			trimmed := strings.TrimPrefix(label, marker)
+			out := paint(marker, s.Theme.Accent, false)
+			out += paint(trimmed, s.Theme.Accent, item.Bold)
+			return out
+		}
+		return s.Theme.Reverse(s.Theme.Paint(label, s.Theme.Text, s.Theme.Selection))
+	}
+	if s.RailPlain {
+		if s.PlainInterior {
+			return s.paintInterior(label, s.Theme.Muted, false)
+		}
+		return s.paintPanel(label, s.Theme.Muted, false)
+	}
+	return s.Theme.Paint(label, s.Theme.Text, s.Theme.Panel)
+}
+
+func (s ServiceScreen) renderSeparator(width int, spec ServiceSeparator) string {
+	_, _, _, _, h, _, _, _ := s.glyphs()
+	border := s.Theme.Border
+	titleColor := s.Theme.Muted
+	if spec.Focused {
+		border = s.Theme.Accent
+		titleColor = s.Theme.Accent
+	}
+	paintRule := s.paintBorderColor
+	paintTitle := s.paintPanel
+	if s.PlainInterior {
+		paintRule = func(text string, fg lipgloss.Color) string { return s.paintInterior(text, fg, false) }
+		paintTitle = s.paintInterior
+	}
+	segment := ""
+	if width > 0 {
+		title := ""
+		if spec.Title != "" && width >= 4 {
+			title = ansi.Truncate(spec.Title, width-3, "")
+		}
+		if title == "" {
+			segment = paintRule(strings.Repeat(h, width), border)
+		} else {
+			lead := paintRule(h+" ", border)
+			body := paintTitle(title, titleColor, true)
+			trailer := paintRule(" ", border)
+			fill := max(0, width-ansi.StringWidth(h+" "+title+" "))
+			segment = lead + body + trailer + paintRule(strings.Repeat(h, fill), border)
+		}
+	}
+	return paintRule(s.leftTee(), border) + segment + paintRule(s.rightTee(), border)
+}
+
 // Render returns exactly Height lines when dimensions are positive.
 func (s ServiceScreen) Render() []string {
 	if s.Width <= 0 || s.Height <= 0 {
 		return nil
 	}
-	_, _, bl, br, h, v, junction, marker := s.glyphs()
+	_, _, bl, br, h, v, junction, _ := s.glyphs()
 	if s.Height == 1 {
 		if len(s.Content) > 0 && strings.TrimSpace(ansi.Strip(s.Content[0])) != "" {
 			return []string{Fit(s.Content[0], s.Width)}
@@ -154,13 +452,18 @@ func (s ServiceScreen) Render() []string {
 			footers[i] = s.Theme.Paint(Fit(line, s.Width), s.Theme.Text, s.Theme.Bg)
 		}
 	}
+	notices := make([]string, 0, len(s.Notice))
+	for _, line := range s.Notice {
+		notices = append(notices, Fit(line, s.Width))
+	}
 	lines := make([]string, 0, s.Height)
 	lines = append(lines, header)
-	frameHeight := s.Height - 1 - len(footers)
+	frameHeight := s.Height - 1 - len(footers) - len(notices)
 	if frameHeight < 2 {
 		if frameHeight == 1 && len(s.Content) > 0 {
 			lines = append(lines, Fit(s.Content[0], s.Width))
 		}
+		lines = append(lines, notices...)
 		lines = append(lines, footers...)
 		if len(lines) > s.Height {
 			lines = lines[:s.Height]
@@ -172,11 +475,14 @@ func (s ServiceScreen) Render() []string {
 	}
 	innerWidth := s.Width - 2
 	innerHeight := frameHeight - 2
-	lines = append(lines, s.renderTop(innerWidth))
+	lines = append(lines, s.renderTop(innerWidth, s.RailWidth))
 
 	railWidth := 0
 	if len(s.Rail) > 0 {
 		railWidth = min(14, max(0, innerWidth-1))
+		if s.RailWidth > 0 {
+			railWidth = min(s.RailWidth, max(0, innerWidth-1))
+		}
 	}
 	contentWidth := max(0, innerWidth-railWidth)
 	if railWidth > 0 {
@@ -187,21 +493,18 @@ func (s ServiceScreen) Render() []string {
 		rail := ""
 		if railWidth > 0 {
 			if start+row < end {
-				item := s.Rail[start+row]
-				prefix := " "
-				if item.Active {
-					prefix = marker
-				}
-				label := prefix + item.Key + " " + item.Label
-				label = Fit(ansi.Truncate(label, railWidth, ""), railWidth)
-				if item.Active {
-					rail = s.Theme.Reverse(s.Theme.Paint(label, s.Theme.Text, s.Theme.Selection))
-				} else {
-					rail = s.Theme.Paint(label, s.Theme.Text, s.Theme.Panel)
-				}
+				rail = s.renderRailItem(s.Rail[start+row], railWidth)
 			} else {
 				rail = s.Theme.Paint(strings.Repeat(" ", railWidth), s.Theme.Text, s.Theme.Panel)
 			}
+		}
+		if spec, ok := s.Separators[row]; ok {
+			if railWidth > 0 {
+				lines = append(lines, s.paintBorder(v)+rail+s.renderSeparator(contentWidth, spec))
+			} else {
+				lines = append(lines, s.renderSeparator(innerWidth, spec))
+			}
+			continue
 		}
 		content := ""
 		if row < len(s.Content) {
@@ -210,7 +513,14 @@ func (s ServiceScreen) Render() []string {
 		if s.Retained {
 			content = s.Theme.Paint(ansi.Strip(content), s.Theme.Muted, s.Theme.Bg)
 		}
-		content = Fit(content, contentWidth)
+		if s.PlainInterior {
+			content = Fit(content, contentWidth)
+		} else {
+			content = ansi.Truncate(content, contentWidth, "")
+			if pad := contentWidth - ansi.StringWidth(content); pad > 0 {
+				content += s.Theme.Paint(strings.Repeat(" ", pad), s.Theme.Text, s.Theme.Panel)
+			}
+		}
 		var line string
 		if railWidth > 0 {
 			line = s.paintBorder(v) + rail + s.paintBorder(v) + content + s.paintBorder(v)
@@ -224,6 +534,7 @@ func (s ServiceScreen) Render() []string {
 		bottom = bl + strings.Repeat(h, railWidth) + junction + strings.Repeat(h, contentWidth) + br
 	}
 	lines = append(lines, s.paintBorder(bottom))
+	lines = append(lines, notices...)
 	lines = append(lines, footers...)
 	if len(lines) > s.Height {
 		lines = lines[:s.Height]

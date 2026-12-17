@@ -149,16 +149,19 @@ def probe(binary, connection, output, mode, observations=None):
                 return [row for row in rows if isinstance(row, dict)]
             def operator_reads():
                 return [row for row in observed_rows() if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
-            wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and b'\xe2\x97\x8f live 5s' in terminal_text(data), 10, 'initial-operator-read')
-            wait_for(lambda: all(label in terminal_text(data) for label in [b'LISTEN PORTS', b'INBOX UNREAD', b'BROKER', b'TRAEFIK', b'CORE UPTIME']) and re.search(rb'inbox:[0-9]+\+? visible unread', terminal_text(data)) is not None, 15, 'stack-fleet-signals-and-scoped-inbox')
-            wait_for(lambda: all(any(row.get('pathname') == '/api/operator/v2/' + suffix for row in operator_reads()) for suffix in ['network', 'routes', 'inbox']) and any(row.get('pathname') == '/api/operator/v2/secrets-broker' and ((row.get('statusCode') == 200 and b'read OK' in terminal_text(data)) or (row.get('statusCode') == 503 and b'unavailable' in terminal_text(data))) for row in observed_rows()), 15, 'stack-signal-core-reads')
+            wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and b'\xe2\x97\x8f live' in terminal_text(data) and b'Stack \xe2\x80\xba Services' in terminal_text(data), 10, 'initial-operator-read')
+            wait_for(lambda: all(label in terminal_text(data) for label in [b'Stack \xe2\x80\xba Services', b'NAME', b'STATE', b'UPTIME', b'PORT']) and re.search(rb'\d+ services? \xc2\xb7', terminal_text(data)) is not None and re.search(rb'\d+\+? unread', terminal_text(data)) is not None, 15, 'stack-current-signals-and-scoped-inbox')
+            wait_for(lambda: all(any(row.get('pathname') == '/api/operator/v2/' + suffix for row in operator_reads()) for suffix in ['network', 'routes', 'inbox']) and any(row.get('pathname') == '/api/operator/v2/secrets-broker' and row.get('statusCode') in (200, 503) for row in observed_rows()), 15, 'stack-signal-core-reads')
             palette('graph', 'L1 · Stack > Graph')
-            wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
-            for suffix, breadcrumb in [('/inbox', 'L1 · Activity'),
-                                       ('/queue', 'L1 · Activity > Queue'),
-                                       ('/audit', 'L1 · Activity > Audit')]:
-                palette(suffix[1:], breadcrumb)
-                wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10, suffix[1:] + '-read')
+            wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) and all(marker in terminal_text(data) for marker in ['Stack › Graph'.encode(), '› Graph'.encode(), '▌ 1 Stack'.encode()]), 10, 'graph-location')
+            for suffix, palette_label, view_label in [('/inbox', 'L1 · Activity', 'Inbox'),
+                                                      ('/queue', 'L1 · Activity > Queue', 'Queue'),
+                                                      ('/audit', 'L1 · Activity > Audit', 'Audit')]:
+                palette(suffix[1:], palette_label)
+                wait_for(lambda suffix=suffix, view_label=view_label: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads())
+                         and ('Activity › ' + view_label).encode('utf-8') in terminal_text(data)
+                         and ('› ' + view_label).encode('utf-8') in terminal_text(data)
+                         and '▌ 3 Activity'.encode('utf-8') in terminal_text(data), 10, suffix[1:] + '-location')
         expectation = 'terminal-raw-mode'
         ready = True
         canonical = bool(termios.tcgetattr(master)[3] & termios.ICANON)
@@ -177,7 +180,7 @@ def probe(binary, connection, output, mode, observations=None):
             prior_graph = sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads())
             palette('gph', 'L1 · Stack > Graph')
             palette_opened = True
-            wait_for(lambda: sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) > prior_graph, 10, 'palette-graph-read')
+            wait_for(lambda: sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) > prior_graph and b'Stack \xe2\x80\xba Graph' in terminal_text(data), 10, 'palette-graph-read')
             palette_navigated = True
             if os.environ.get('TUI_E2E_REGISTER') == '1':
                 from local_e2e_register import run_register_journey

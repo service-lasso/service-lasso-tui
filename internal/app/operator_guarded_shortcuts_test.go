@@ -328,7 +328,7 @@ func TestShortcutFooterAndHelpAt80Columns(t *testing.T) {
 		m.navigationSectionMode(section)
 		m.acceptPageSelection(m.ticket())
 		m.helpOpen = false
-		if !strings.Contains(m.View(), "L Reload") {
+		if !strings.Contains(m.View(), "L reload") {
 			t.Fatalf("service footer cropped Reload in %s", section.Label)
 		}
 		m.helpOpen = true

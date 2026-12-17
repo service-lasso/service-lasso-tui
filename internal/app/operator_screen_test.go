@@ -215,6 +215,8 @@ func sharedTaskFixtures(width, height int) map[string]operatorModel {
 	edit.navigationTaskOpen = true
 	edit.draft = operatorDraft{Dirty: true, Action: "config_patch", Service: edit.service, Text: "18081", Cursor: 5, Fields: edit.config.Fields}
 	confirm := sharedScreenFixture("lifecycle", "success", width, height)
+	confirm.detail = &api.OperatorDetail{Summary: api.OperatorService{ServiceID: confirm.service, DisplayName: "Demo API", Running: "yes", HealthStatus: "healthy"}}
+	confirm.pageSelections["detail"] = operatorPageSelection{Epoch: confirm.epoch, Service: confirm.service, Binding: confirm.binding}
 	confirm.navigationTaskOpen = true
 	phrase, id, expiry := "confirm service-start 0123456789abcdef0123456789abcdef", "confirmation", "2100-01-01T00:00:00.000Z"
 	confirm.draft = operatorDraft{Dirty: true, Action: "service_start", Service: confirm.service, Preview: &api.OperatorPreview{PlanID: "plan", ServiceID: confirm.service, ActionID: "service_start", DefinitionRevision: "definition", ExpectedRevision: "revision", Generation: "generation", ModelEpoch: "epoch", Targets: []string{confirm.service}, Effects: []string{"start_runtime"}, Availability: api.OperatorAvailability{Supported: true, Available: true}, Confirmation: api.OperatorConfirmation{Required: true, ID: &id, PhraseKey: &phrase, ExpiresAt: &expiry}, ExpiresAt: expiry}}
@@ -517,7 +519,22 @@ func TestCompactShellKeepsContextRowsBeforeGlobalsAndSafetyBody(t *testing.T) {
 		if len(m.shellFooterLines()) < 3 {
 			t.Fatalf("%s fixture lacks both context rows: %v", journey, m.shellFooterLines())
 		}
-		assertOrderedBottomFooters(t, m, m.View())
+		view := m.View()
+		if m.serviceSectionChrome() {
+			lines := strings.Split(ansi.Strip(view), "\n")
+			footer := lines[len(lines)-1]
+			groups, help := m.serviceFooterParts(80)
+			for _, group := range groups {
+				if !strings.Contains(footer, group) {
+					t.Fatalf("service footer omitted %q: %q", group, footer)
+				}
+			}
+			if help != "" && !strings.HasSuffix(footer, help) {
+				t.Fatalf("service footer help not right aligned: %q", footer)
+			}
+		} else {
+			assertOrderedBottomFooters(t, m, view)
+		}
 	}
 	editor := sharedScreenFixture("config", "success", 80, 24)
 	for i := 0; i < 50; i++ {
@@ -532,7 +549,23 @@ func TestCompactShellKeepsContextRowsBeforeGlobalsAndSafetyBody(t *testing.T) {
 			t.Fatalf("important editor line lost %q", want)
 		}
 	}
-	assertOrderedBottomFooters(t, editor, view)
+	lines := strings.Split(ansi.Strip(view), "\n")
+	if len(lines) != editor.height {
+		t.Fatalf("service editor height %d/%d", len(lines), editor.height)
+	}
+	footer := lines[len(lines)-1]
+	groups, help := editor.serviceFooterParts(80)
+	if strings.Contains(footer, "Ctrl+C") {
+		t.Fatalf("service editor footer showed unbounded global: %q", footer)
+	}
+	for _, group := range groups {
+		if !strings.Contains(footer, group) {
+			t.Fatalf("service editor footer omitted %q: %q", group, footer)
+		}
+	}
+	if help != "" && !strings.HasSuffix(footer, help) {
+		t.Fatalf("service editor help not right aligned: %q", footer)
+	}
 	outcome := "succeeded"
 	operation := sharedScreenFixture("fleet", "success", 80, 24)
 	operation.navigationTaskOpen = true
@@ -544,4 +577,70 @@ func TestCompactShellKeepsContextRowsBeforeGlobalsAndSafetyBody(t *testing.T) {
 		}
 	}
 	assertOrderedBottomFooters(t, operation, view)
+}
+
+func TestServiceContentPaneContract(t *testing.T) {
+	withForcedColor(t, false)
+	t.Cleanup(func() { _ = SetOperatorTheme(OperatorThemeDefault) })
+
+	access := sharedScreenFixture("service_access", "success", 80, 24)
+	view := ansi.Strip(access.View())
+	for _, want := range []string{"╭ demo-api ", "Service access", "ACTOR", "SERVICE GRANTS", "local-token", "Unreported", "Runtime permissions", "workspace:read", "security:manage", "Snapshot complete"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("Access missing %q:\n%s", want, view)
+		}
+	}
+	for _, unwanted := range []string{"demo-api · —", "Unknown", "Expires:", "Service-specific grants:"} {
+		if strings.Contains(view, unwanted) {
+			t.Fatalf("Access retained %q:\n%s", unwanted, view)
+		}
+	}
+	for _, line := range strings.Split(view, "\n") {
+		if strings.Contains(line, "│ >") || strings.Contains(line, "│>") {
+			t.Fatalf("Access rendered a row cursor: %q", line)
+		}
+	}
+
+	overview := ansi.Strip(sharedScreenFixture("detail", "success", 80, 24).View())
+	for _, unwanted := range []string{"╭ Status", "│╭", "│╰", "unknown", "version unavailable", "not reported by Core", "PID/start/run ID:"} {
+		if strings.Contains(overview, unwanted) {
+			t.Fatalf("Overview retained %q:\n%s", unwanted, overview)
+		}
+	}
+	if !strings.Contains(overview, "Action availability is not reported.") {
+		t.Fatalf("Overview did not state unreported actions truthfully:\n%s", overview)
+	}
+	for _, falseClaim := range []string{"Start, stop and restart are not supported", "unsupported by this runtime"} {
+		if strings.Contains(overview, falseClaim) {
+			t.Fatalf("Overview retained false action claim %q:\n%s", falseClaim, overview)
+		}
+	}
+	if strings.Count(overview, "Recent logs") != 1 {
+		t.Fatalf("Overview duplicated Recent logs heading and label:\n%s", overview)
+	}
+
+	secrets := sharedScreenFixture("service_secrets", "success", 80, 24)
+	secrets.serviceBroker.Rows[0].Ref = "demo/" + strings.Repeat("segment-", 8) + "reference"
+	secretsView := ansi.Strip(secrets.View())
+	for _, want := range []string{"Service secrets", "Reference", "Provider", "Namespace", "Status", "Snapshot complete"} {
+		if !strings.Contains(secretsView, want) {
+			t.Fatalf("Secrets missing %q:\n%s", want, secretsView)
+		}
+	}
+	if strings.Contains(secretsView, "…") || strings.Contains(secretsView, "not reported by Cor") {
+		t.Fatalf("Secrets truncated content:\n%s", secretsView)
+	}
+
+	noticed := sharedScreenFixture("service_access", "success", 80, 24)
+	noticed.errorText = "Read error"
+	noticed.warning = "Retained warning"
+	noticed.custodyWarning = "Storage custody notice"
+	noticed.terminalRefreshWarning = "Refresh warning"
+	noticed.fieldErrors = []api.OperatorFieldError{{Selector: "PORT", Code: "source_unavailable"}}
+	noticeView := ansi.Strip(noticed.View())
+	for _, want := range []string{"╭ demo-api ", "Service access", "Error: Read error", "Notice: Retained warning", "Storage custody: Storage custody notice", "Original service refresh failed: Refresh warning", "PORT:"} {
+		if !strings.Contains(noticeView, want) {
+			t.Fatalf("generic L2 frame dropped %q:\n%s", want, noticeView)
+		}
+	}
 }

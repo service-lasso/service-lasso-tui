@@ -22,6 +22,7 @@ type Screen struct {
 	Tabs, SubTabs               []string
 	Body                        []string
 	ContextFooter, GlobalFooter []string
+	Service                     *ServiceScreen
 }
 type Shell struct {
 	Width, Height int

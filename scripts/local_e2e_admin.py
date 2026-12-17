@@ -1,6 +1,14 @@
 """Read the six Admin projections on POSIX PTYs and Windows ConPTY."""
 
+import re
+
 SECURITY_PATH = '/api/operator/v2/security'
+DRAFT_STATUS = re.compile(
+    r'\b(?:Editing(?=\s|$)|Review configuration changes|Review removal|Run declared action|'
+    r'Run setup step|Edit metadata|(?:Start|Stop|Restart|Reload) service|Install|Configure|'
+    r'Check updates|Download update|update install|inbox mark read|inbox set visibility|'
+    r'queue defer|queue acknowledge|queue plan execute|runtime start all|runtime stop all|'
+    r'runtime reload|runtime set autostart|service recovery doctor|service registration)\b')
 PRIVATE_CANARIES = ('security-e2e-private-identity', 'admin-e2e-private-service-value',
                     'private-admin-e2e.invalid')
 
@@ -104,7 +112,9 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
     before = reads()
     key(b'\r')
     key(b'e')
-    if reads() != before or 'Draft:' in redraw_with('Runtime policy'):
+    if reads() != before:
+        raise RuntimeError('Security exposed an edit action')
+    if DRAFT_STATUS.search(redraw_with('Runtime policy')):
         raise RuntimeError('Security exposed an edit action')
     before = reads(200)
     key(b'\x1b')

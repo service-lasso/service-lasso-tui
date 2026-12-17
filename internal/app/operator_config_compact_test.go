@@ -19,7 +19,7 @@ func intervalConfigFixture(t *testing.T, width, height int) operatorModel {
 func TestConfigMinimumWidthInspectorKeepsTypeDefaultAndBothBounds(t *testing.T) {
 	model := intervalConfigFixture(t, 80, 24)
 	visible := ansi.Strip(model.View())
-	for _, required := range []string{"Type: integer", "Default: unknown", "Range: 5..3600"} {
+	for _, required := range []string{"Type: integer", "Default: —", "Range: 5..3600"} {
 		if !strings.Contains(visible, required) {
 			t.Fatalf("compact inspector omitted %s\n%s", required, visible)
 		}

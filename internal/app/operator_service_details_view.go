@@ -38,51 +38,32 @@ func detailObservation(value string) string {
 }
 
 func (m operatorModel) operatorServiceDetailsView() string {
-	const inset = 2
-	width := m.width - inset*2
-	lines := []string{m.operatorConnectionHeader(width)}
-	lines = append(lines, m.styledServiceChrome(width)...)
-
+	width := m.serviceContentWidth()
+	bodyHeight := m.serviceContentHeight()
 	tab := m.detailTab
-
-	footers := m.footerLines(width)
-	bodyHeight := m.height - len(lines) - len(footers)
-	if tab == 3 {
-		lines = append(lines, operatorPane("TERMINAL", []string{"Enter opens a read-only managed terminal attachment."}, width, bodyHeight, -1, operatorTeal)...)
-	} else if tab == 0 {
-		lines = append(lines, m.serviceOverviewBody(width, bodyHeight)...)
+	var lines []string
+	if tab == 0 {
+		lines = m.serviceOverviewBody(width, bodyHeight)
 	} else {
-		lines = append(lines, m.serviceDetailsList(tab, width, bodyHeight)...)
+		lines = m.serviceDetailTabBody(tab, width, bodyHeight)
 	}
-
-	lines = append(lines, footers...)
-	gutter := operatorRender(operatorCanvasStyle, strings.Repeat(" ", inset))
-	for index, line := range lines {
-		lines[index] = gutter + padLine(line, width) + gutter
-	}
-	return m.composeReadScreen(lines, len(m.serviceSectionRows(width)), len(footers))
+	return m.renderServiceContent(lines)
 }
 
-func (m operatorModel) serviceDetailsList(tab, width, height int) []string {
-	rows := m.rowLines()[1:] // The shared keyboard row model reserves row zero for the tabs.
-	visible := height - 1
-	selected := m.row - 1
-	start := operatorVisibleStart(selected, len(rows), visible)
-	end := min(start+visible, len(rows))
-	content := make([]string, 0, end-start)
-	for index, row := range rows[start:end] {
-		marker := "  "
-		if start+index == selected {
-			marker = "> "
-		}
-		content = append(content, marker+operatorText(row))
+func (m operatorModel) serviceDetailTabBody(tab, width, height int) []string {
+	full := m.serviceDetailContent(width)
+	wrapped := []string{}
+	for _, line := range full {
+		wrapped = append(wrapped, wrapServiceLine(line, width)...)
 	}
-	title := "DEPENDENCIES"
-	if tab == 2 {
-		title = "ENDPOINTS · public URLs not reported by Core"
+	if len(wrapped) == 0 {
+		return nil
 	}
-	if len(rows) > visible {
-		title += fmt.Sprintf("  %d–%d of %d · ↑↓ Scroll", start+1, end, len(rows))
+	start := max(0, min(m.row, max(0, len(wrapped)-height)))
+	end := min(len(wrapped), start+height)
+	out := append([]string(nil), wrapped[start:end]...)
+	if len(wrapped) > height && len(out) > 0 {
+		out[len(out)-1] = serviceDim(fmt.Sprintf("Rows %d–%d of %d · ↑↓ Scroll", start+1, end, len(wrapped)))
 	}
-	return operatorPane(title, content, width, height, selected-start, operatorMuted)
+	return out
 }

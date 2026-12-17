@@ -25,30 +25,30 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === detail ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Overview                                              
-  [o Overview]  a Actions  l Logs  c Config  b Backups  s Setup  u Updates      
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata  p Access  k Secrets                                               
-╭ Services ────────────────────────────────────────────────────────────────────╮
-│  Retained warning: Stale retained observation; refresh required              │
-│  Form: current read unavailable; retained values need refresh                │
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  > Status                                                                    │
-│    Status · Process     Running                                              │
-│    Status · Health      healthy                                              │
-│    Status · Installed   yes                                                  │
-│    Status · Configured  unknown                                              │
-│    Status · Updates     unknown                                              │
-│    Status · PID/start/run ID: not reported by Core                           │
-│    Status · Build/isolation/install paths: not reported by Core              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · t Terminal   
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│▌o Overview   │  Form: current read unavailable; retained values need refresh │
+│ a Actions    │  Retained warning: Stale retained observation; refresh        │
+│ l Logs       │  required                                                     │
+│ c Config     │  Service overview                                             │
+│ b Backups    │                                                               │
+│ s Setup      │  Process     Running                                          │
+│ u Updates    │  Health      healthy                                          │
+│ t Terminal   │  Installed   yes                                              │
+│ r Recovery   │  Configured  Unavailable                                      │
+│ d Deps       │  Updates     Not reported                                     │
+│ e Endpoints  │                                                               │
+│ v Variables  │  Endpoints & dependencies                                     │
+│ h Health     │                                                               │
+│ i History    │  Endpoints     No endpoints reported.                         │
+│ m Metadata   │  Dependencies  No dependencies reported.                      │
+│ p Access     │                                                               │
+│ k Secrets    │  Actions                                                      │
+│              │                                                               │
+│              │  Action availability is not reported.                         │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                      ? help
 
 === graph ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
@@ -77,264 +77,264 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === variables ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Variables                                             
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  [v Variables]  h Health  i History        
-  m Metadata  p Access  k Secrets                                               
-╭ Variables ───────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Retained warning: Stale retained observation; refresh required              │
-│  No rows to display.                                                         │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh · y Copy (restricted) · f filter      
-  / Filter list                                                                 
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh        │
+│ a Actions    │  required                                                     │
+│ l Logs       │  Variables                                                    │
+│ c Config     │                                                               │
+│ b Backups    │  No variables on loaded pages; observation incomplete.        │
+│ s Setup      │                                                               │
+│ u Updates    │                                                               │
+│ t Terminal   │                                                               │
+│ r Recovery   │                                                               │
+│ d Deps       │                                                               │
+│ e Endpoints  │                                                               │
+│▌v Variables  │                                                               │
+│ h Health     │                                                               │
+│ i History    │                                                               │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                  ? help
 
 === endpoints ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Endpoints                                             
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  [e Endpoints]  v Variables  h Health  i History        
-  m Metadata  p Access  k Secrets                                               
-╭ Endpoints ───────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Retained warning: Stale retained observation; refresh required              │
-│  No rows to display.                                                         │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh · / Filter list                       
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh        │
+│ a Actions    │  required                                                     │
+│ l Logs       │  Endpoints                                                    │
+│ c Config     │                                                               │
+│ b Backups    │  No endpoints on loaded pages; observation incomplete.        │
+│ s Setup      │                                                               │
+│ u Updates    │                                                               │
+│ t Terminal   │                                                               │
+│ r Recovery   │                                                               │
+│ d Deps       │                                                               │
+│▌e Endpoints  │                                                               │
+│ v Variables  │                                                               │
+│ h Health     │                                                               │
+│ i History    │                                                               │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                  ? help
 
 === lifecycle ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Actions                                               
-  o Overview  [a Actions]  l Logs  c Config  b Backups  s Setup  u Updates      
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata  p Access  k Secrets                                               
-╭ Actions ─────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                │
-│  Retained warning: Stale retained observation; refresh required              │
-│  > Start available                                                           │
-│    Stop available                                                            │
-│    Declared · inspect · available                                            │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                
-  / Filter list                                                                 
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh │
+│▌a Actions    │  Retained warning: Stale retained observation; refresh        │
+│ l Logs       │  required                                                     │
+│ c Config     │  Actions                                                      │
+│ b Backups    │                                                               │
+│ s Setup      │  > Start    available                                         │
+│ u Updates    │    Stop     available                                         │
+│ t Terminal   │    inspect  Read owned marker · available                     │
+│ r Recovery   │                                                               │
+│ d Deps       │                                                               │
+│ e Endpoints  │                                                               │
+│ v Variables  │                                                               │
+│ h Health     │                                                               │
+│ i History    │                                                               │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                      ? help
 
 === metadata ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Metadata                                              
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  [m Metadata]  p Access  k Secrets                                             
-╭ Metadata ────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                │
-│  Retained warning: Stale retained observation; refresh required              │
-│  > favorite=unknown                                                          │
-│    layout: unknown                                                           │
-│    revision: unknown                                                         │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh │
+│ a Actions    │  Retained warning: Stale retained observation; refresh        │
+│ l Logs       │  required                                                     │
+│ c Config     │  Metadata                                                     │
+│ b Backups    │                                                               │
+│ s Setup      │  Metadata read unavailable; current values need refresh.      │
+│ u Updates    │                                                               │
+│ t Terminal   │                                                               │
+│ r Recovery   │                                                               │
+│ d Deps       │                                                               │
+│ e Endpoints  │                                                               │
+│ v Variables  │                                                               │
+│ h Health     │                                                               │
+│ i History    │                                                               │
+│▌m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                      ? help
 
 === config ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Config                                                
-  o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates      
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata  p Access  k Secrets                                               
-╭ Config ──────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                │
-│  Retained warning: Stale retained observation; refresh required              │
-│    NAME               VALUE                   TYPE       STATE               │
-│  > PORT               18080                   integer    available           │
-│    ENABLED            true                    boolean    available · read-o  │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                
-  / Filter list                                                                 
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh │
+│ a Actions    │  Retained warning: Stale retained observation; refresh        │
+│ l Logs       │  required                                                     │
+│▌c Config     │  Config                                                       │
+│ b Backups    │                                                               │
+│ s Setup      │  > PORT     18080 · integer                                   │
+│ u Updates    │    ENABLED  true · read-only · boolean                        │
+│ t Terminal   │                                                               │
+│ r Recovery   │                                                               │
+│ d Deps       │                                                               │
+│ e Endpoints  │                                                               │
+│ v Variables  │                                                               │
+│ h Health     │                                                               │
+│ i History    │                                                               │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                      ? help
 
 === setup ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Setup                                                 
-  o Overview  a Actions  l Logs  c Config  b Backups  [s Setup]  u Updates      
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata  p Access  k Secrets                                               
-╭ Setup ───────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                │
-│  Retained warning: Stale retained observation; refresh required              │
-│  > prepare Prepare owned service [never_run] available                       │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                
-  / Filter list                                                                 
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh │
+│ a Actions    │  Retained warning: Stale retained observation; refresh        │
+│ l Logs       │  required                                                     │
+│ c Config     │  Setup                                                        │
+│ b Backups    │                                                               │
+│▌s Setup      │  > prepare  Prepare owned service · never_run · available     │
+│ u Updates    │                                                               │
+│ t Terminal   │                                                               │
+│ r Recovery   │                                                               │
+│ d Deps       │                                                               │
+│ e Endpoints  │                                                               │
+│ v Variables  │                                                               │
+│ h Health     │                                                               │
+│ i History    │                                                               │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                      ? help
 
 === declared_actions ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Declared actions                                      
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata  p Access  k Secrets                                               
-╭ Declared actions ────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                │
-│  Retained warning: Stale retained observation; refresh required              │
-│  > inspect Read owned marker available                                       │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                
-  Alt+PgUp/PgDn inspect · / Filter list                                         
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh │
+│ a Actions    │  Retained warning: Stale retained observation; refresh        │
+│ l Logs       │  required                                                     │
+│ c Config     │  Declared actions                                             │
+│ b Backups    │                                                               │
+│ s Setup      │  > inspect  Read owned marker · available                     │
+│ u Updates    │                                                               │
+│ t Terminal   │                                                               │
+│ r Recovery   │                                                               │
+│ d Deps       │                                                               │
+│ e Endpoints  │                                                               │
+│ v Variables  │                                                               │
+│ h Health     │                                                               │
+│ i History    │                                                               │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                      ? help
 
 === updates ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Updates                                               
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  [u Updates]      
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata  p Access  k Secrets                                               
-╭ Updates ─────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                │
-│  Retained warning: Stale retained observation; refresh required              │
-│  > Check updates                                                             │
-│    Download update                                                           │
-│    Install update — unavailable                                              │
-│    mode: manual                                                              │
-│    running service: no                                                       │
-│    check status: not_checked                                                 │
-│    available                                                                 │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh │
+│ a Actions    │  Retained warning: Stale retained observation; refresh        │
+│ l Logs       │  required                                                     │
+│ c Config     │  Updates                                                      │
+│ b Backups    │                                                               │
+│ s Setup      │  > Check updates                                              │
+│▌u Updates    │    Download update                                            │
+│ t Terminal   │    Install update   no candidate                              │
+│ r Recovery   │                                                               │
+│ d Deps       │  Mode             manual                                      │
+│ e Endpoints  │  Running service  no                                          │
+│ v Variables  │  Check status     not checked                                 │
+│ h Health     │                                                               │
+│ i History    │                                                               │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                      ? help
 
 === health_history ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Health                                                
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  [h Health]  i History        
-  m Metadata  p Access  k Secrets                                               
-╭ Health ──────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Retained warning: Stale retained observation; refresh required              │
-│  No rows to display.                                                         │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh · f filter · / Filter list            
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh        │
+│ a Actions    │  required                                                     │
+│ l Logs       │  Health                                                       │
+│ c Config     │                                                               │
+│ b Backups    │  No health records on loaded pages; observation incomplete.   │
+│ s Setup      │                                                               │
+│ u Updates    │                                                               │
+│ t Terminal   │                                                               │
+│ r Recovery   │                                                               │
+│ d Deps       │                                                               │
+│ e Endpoints  │                                                               │
+│ v Variables  │                                                               │
+│▌h Health     │                                                               │
+│ i History    │                                                               │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                  ? help
 
 === history ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > History                                               
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  [i History]        
-  m Metadata  p Access  k Secrets                                               
-╭ History ─────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Retained warning: Stale retained observation; refresh required              │
-│  No rows to display.                                                         │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh · f filter · / Filter list            
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh        │
+│ a Actions    │  required                                                     │
+│ l Logs       │  History                                                      │
+│ c Config     │                                                               │
+│ b Backups    │  No history records on loaded pages; observation incomplete.  │
+│ s Setup      │                                                               │
+│ u Updates    │                                                               │
+│ t Terminal   │                                                               │
+│ r Recovery   │                                                               │
+│ d Deps       │                                                               │
+│ e Endpoints  │                                                               │
+│ v Variables  │                                                               │
+│ h Health     │                                                               │
+│▌i History    │                                                               │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                  ? help
 
 === inbox ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
@@ -415,56 +415,56 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === logs ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > echo-service > Logs                                              
-  o Overview  a Actions  [l Logs]  c Config  b Backups  s Setup  u Updates      
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata  p Access  k Secrets                                               
-╭ Logs ────────────────────────────────────────────────────────────────────────╮
-│  Retained warning: Stale retained observation; refresh required              │
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  echo-service · unknown                      ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00.00│
-│  > 2026-11-28T13:04:05.123Z stdout observed log row 0                        │
-│    2026-11-28T13:04:05.123Z stdout observed log row 1                        │
-│    2026-11-28T13:04:05.123Z stdout observed log row 2                        │
-│    2026-11-28T13:04:05.123Z stdout observed log row 3                        │
-│    2026-11-28T13:04:05.123Z stdout observed log row 4                        │
-│    2026-11-28T13:04:05.123Z stdout observed log row 5                        │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter focus viewer · S Start     
-  X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh · f Stream       
-  / Search                                                                      
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ echo-service ────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh        │
+│ a Actions    │  required                                                     │
+│▌l Logs       │  > 2026-11-28T13:04:05.123Z stdout observed log row 0         │
+│ c Config     │    2026-11-28T13:04:05.123Z stdout observed log row 1         │
+│ b Backups    │    2026-11-28T13:04:05.123Z stdout observed log row 2         │
+│ s Setup      │    2026-11-28T13:04:05.123Z stdout observed log row 3         │
+│ u Updates    │    2026-11-28T13:04:05.123Z stdout observed log row 4         │
+│ t Terminal   │    2026-11-28T13:04:05.123Z stdout observed log row 5         │
+│ r Recovery   │    2026-11-28T13:04:05.123Z stdout observed log row 6         │
+│ d Deps       │    2026-11-28T13:04:05.123Z stdout observed log row 7         │
+│ e Endpoints  │    2026-11-28T13:04:05.123Z stdout observed log row 8         │
+│ v Variables  │    2026-11-28T13:04:05.123Z stdout observed log row 9         │
+│ h Health     │    2026-11-28T13:04:05.123Z stdout observed log row 10        │
+│ i History    │    2026-11-28T13:04:05.123Z stdout observed log row 11        │
+│ m Metadata   │    2026-11-28T13:04:05.123Z stdout observed log row 12        │
+│ p Access     │    2026-11-28T13:04:05.123Z stdout observed log row 13        │
+│ k Secrets    │    2026-11-28T13:04:05.123Z stdout observed log row 14        │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 15        │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 16        │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 17        │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                  ? help
 
 === removal ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Removal                                               
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata  p Access  k Secrets                                               
-╭ Removal ─────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                │
-│  Retained warning: Stale retained observation; refresh required              │
-│  > data: retain                                                              │
-│    runtime: remove                                                           │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh │
+│ a Actions    │  Retained warning: Stale retained observation; refresh        │
+│ l Logs       │  required                                                     │
+│ c Config     │  > data: retain                                               │
+│ b Backups    │    runtime: remove                                            │
+│ s Setup      │                                                               │
+│ u Updates    │                                                               │
+│ t Terminal   │                                                               │
+│ r Recovery   │                                                               │
+│ d Deps       │                                                               │
+│ e Endpoints  │                                                               │
+│ v Variables  │                                                               │
+│ h Health     │                                                               │
+│ i History    │                                                               │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                      ? help
 
 === fleet ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
@@ -493,30 +493,30 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === recovery ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Recovery                                              
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
-  t Terminal  [r Recovery]                                                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata  p Access  k Secrets                                               
-╭ Recovery ────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Retained warning: Stale retained observation; refresh required              │
-│  No rows to display.                                                         │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh · / Filter list                       
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh        │
+│ a Actions    │  required                                                     │
+│ l Logs       │  Recovery                                                     │
+│ c Config     │                                                               │
+│ b Backups    │  No recovery records reported.                                │
+│ s Setup      │                                                               │
+│ u Updates    │                                                               │
+│ t Terminal   │                                                               │
+│▌r Recovery   │                                                               │
+│ d Deps       │                                                               │
+│ e Endpoints  │                                                               │
+│ v Variables  │                                                               │
+│ h Health     │                                                               │
+│ i History    │                                                               │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                  ? help
 
 === security ===
    SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
@@ -779,53 +779,53 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
 
 === service_access ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Access                                                
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata  [p Access]  k Secrets                                             
-╭ Access ──────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00.00│
-│  Retained warning: Stale retained observation; refresh required              │
-│  > Service-specific grants: not reported by Core                             │
-│    Current actor kind: local-token                                           │
-│    Effective permissions (runtime scope):                                    │
-│      workspace:read                                                          │
-│      security:manage                                                         │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh                                       
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s  local-token                 
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh        │
+│ a Actions    │  required                                                     │
+│ l Logs       │  Service access                                               │
+│ c Config     │                                                               │
+│ b Backups    │  ACTOR            SERVICE GRANTS                              │
+│ s Setup      │  local-token      Unreported                                  │
+│ u Updates    │                                                               │
+│ t Terminal   │  Runtime permissions                                          │
+│ r Recovery   │                                                               │
+│ d Deps       │  workspace:read   security:manage                             │
+│ e Endpoints  │                                                               │
+│ v Variables  │  Snapshot stale · F5 refresh                                  │
+│ h Health     │                                                               │
+│ i History    │                                                               │
+│ m Metadata   │                                                               │
+│▌p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                  ? help
 
 === service_secrets ===
-   SL  Service Lasso scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? vis   
-  L2 · Stack > demo-api > Secrets                                               
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates        
-  t Terminal  r Recovery                                                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History          
-  m Metadata  p Access  [k Secrets]                                             
-╭ Secrets ─────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                          ? UNKNOWN · unknown ││
-│  │ unknown                                              version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────┘│
-│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                       │
-│  Retained warning: Stale retained observation; refresh required              │
-│  > Mapping/provider lifecycle/WebDAV grants: not reported by Core            │
-│    demo/public-reference · provider=vault · namespace=demo · reference=presen│
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart     
-  L Reload · D Remove · F5/Ctrl+R refresh                                       
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                   
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭ demo-api ────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh        │
+│ a Actions    │  required                                                     │
+│ l Logs       │  Service secrets                                              │
+│ c Config     │                                                               │
+│ b Backups    │  Service grants  Unreported                                   │
+│ s Setup      │                                                               │
+│ u Updates    │  References                                                   │
+│ t Terminal   │                                                               │
+│ r Recovery   │  Reference  demo/public-reference                             │
+│ d Deps       │  Provider   vault                                             │
+│ e Endpoints  │  Namespace  demo                                              │
+│ v Variables  │  Status     present                                           │
+│ h Health     │                                                               │
+│ i History    │  Snapshot complete                                            │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│▌k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                  ? help

@@ -37,42 +37,42 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === detail ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Overview                                                                                      
-  [o Overview]  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Services ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                                                        │
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  > Status Endpoints & dependencies Actions                                                                           │
-│    Status · Process     Running Endpoints & dependencies · No endpoints or dependencies Actions · S Start · This runt│
-│    Status · Health      healthy Endpoints & dependencies · reported. Actions · support the requested operator        │
-│    Status · Installed   yes Endpoints & dependencies · Provider unknown · unavailable Actions · contract.            │
-│    Status · Configured  unknown  Actions · X Stop · This runtime does not                                            │
-│    Status · Updates     unknown  Actions · support the requested operator                                            │
-│    Status · PID/start/run ID: not reported by  Actions · contract.                                                   │
-│    Status · Core  Actions · R Restart · This runtime does not                                                        │
-│    Status · Build/isolation/install paths: not  Actions · support the requested operator                             │
-│    Status · reported by Core  Actions · contract.                                                                    │
-│      Actions · L Reload · This runtime does not                                                                      │
-│      Actions · support the requested operator                                                                        │
-│      Actions · contract.                                                                                             │
-│      Actions · D Remove · This runtime does not                                                                      │
-│      Actions · support the requested operator                                                                        │
-│      Actions · contract.                                                                                             │
-│                                                                                                                      │
-│    Recent logs                                                                                                       │
-│    Recent logs · Not reported by Core                                                                                │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · t Terminal                                           
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│▌o Overview   │  Form: current read unavailable; retained values need refresh                                         │
+│ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
+│ l Logs       │  Service overview                                                                                     │
+│ c Config     │                                                                                                       │
+│ b Backups    │  Process     Running                                                                                  │
+│ s Setup      │  Health      healthy                                                                                  │
+│ u Updates    │  Installed   yes                                                                                      │
+│ t Terminal   │  Configured  Unavailable                                                                              │
+│ r Recovery   │  Updates     Not reported                                                                             │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │  Endpoints & dependencies                                                                             │
+│ v Variables  │                                                                                                       │
+│ h Health     │  Endpoints     No endpoints reported.                                                                 │
+│ i History    │  Dependencies  No dependencies reported.                                                              │
+│ m Metadata   │                                                                                                       │
+│ p Access     │  Actions                                                                                              │
+│ k Secrets    │                                                                                                       │
+│              │  Action availability is not reported.                                                                 │
+│              │                                                                                                       │
+│              │  Recent logs                                                                                          │
+│              │  Not reported.                                                                                        │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                                                              ? help
 
 === graph ===
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
@@ -113,384 +113,384 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === variables ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Variables                                                                                     
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  [v Variables]  h Health  i History  m Metadata  p Access  k Secrets               
-╭ Variables ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  y Copy (restricted) · f filter · / Filter list                                                                        
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
+│ a Actions    │  Variables                                                                                            │
+│ l Logs       │                                                                                                       │
+│ c Config     │  No variables on loaded pages; observation incomplete.                                                │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│▌v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === endpoints ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Endpoints                                                                                     
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  [e Endpoints]  v Variables  h Health  i History  m Metadata  p Access  k Secrets               
-╭ Endpoints ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  / Filter list                                                                                                         
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
+│ a Actions    │  Endpoints                                                                                            │
+│ l Logs       │                                                                                                       │
+│ c Config     │  No endpoints on loaded pages; observation incomplete.                                                │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│▌e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === lifecycle ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Actions                                                                                       
-  o Overview  [a Actions]  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Actions ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                                                        │
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  > Start available                                                                                                   │
-│    Stop available                                                                                                    │
-│    Declared · inspect · available                                                                                    │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                        
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
+│▌a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
+│ l Logs       │  Actions                                                                                              │
+│ c Config     │                                                                                                       │
+│ b Backups    │  > Start    available                                                                                 │
+│ s Setup      │    Stop     available                                                                                 │
+│ u Updates    │    inspect  Read owned marker · available                                                             │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                                                              ? help
 
 === metadata ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Metadata                                                                                      
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  [m Metadata]  p Access  k Secrets               
-╭ Metadata ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                                                        │
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  > favorite=unknown                                                                                                  │
-│    layout: unknown                                                                                                   │
-│    revision: unknown                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                        
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
+│ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
+│ l Logs       │  Metadata                                                                                             │
+│ c Config     │                                                                                                       │
+│ b Backups    │  Metadata read unavailable; current values need refresh.                                              │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│▌m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                                                              ? help
 
 === config ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Config                                                                                        
-  o Overview  a Actions  l Logs  [c Config]  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Config ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                                                        │
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│    NAME                         VALUE                                 TYPE             STATE                         │
-│  > PORT                         18080                                 integer          available                     │
-│    ENABLED                      true                                  boolean          available · read-only         │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                        
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
+│ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
+│ l Logs       │  Config                                                                                               │
+│▌c Config     │                                                                                                       │
+│ b Backups    │  > PORT     18080 · integer                                                                           │
+│ s Setup      │    ENABLED  true · read-only · boolean                                                                │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                                                              ? help
 
 === setup ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Setup                                                                                         
-  o Overview  a Actions  l Logs  c Config  b Backups  [s Setup]  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Setup ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                                                        │
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  > prepare Prepare owned service [never_run] available                                                               │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · / Filter list                                        
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
+│ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
+│ l Logs       │  Setup                                                                                                │
+│ c Config     │                                                                                                       │
+│ b Backups    │  > prepare  Prepare owned service · never_run · available                                             │
+│▌s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                                                              ? help
 
 === declared_actions ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Declared actions                                                                              
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Declared actions ────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                                                        │
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  > inspect Read owned marker available                                                                               │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh · Alt+PgUp/PgDn inspect · / Filter list                
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
+│ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
+│ l Logs       │  Declared actions                                                                                     │
+│ c Config     │                                                                                                       │
+│ b Backups    │  > inspect  Read owned marker · available                                                             │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                                                              ? help
 
 === updates ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Updates                                                                                       
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  [u Updates]  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Updates ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                                                        │
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  > Check updates                                                                                                     │
-│    Download update                                                                                                   │
-│    Install update — unavailable                                                                                      │
-│    mode: manual                                                                                                      │
-│    running service: no                                                                                               │
-│    check status: not_checked                                                                                         │
-│    available                                                                                                         │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                        
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
+│ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
+│ l Logs       │  Updates                                                                                              │
+│ c Config     │                                                                                                       │
+│ b Backups    │  > Check updates                                                                                      │
+│ s Setup      │    Download update                                                                                    │
+│▌u Updates    │    Install update   no candidate                                                                      │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │  Mode             manual                                                                              │
+│ d Deps       │  Running service  no                                                                                  │
+│ e Endpoints  │  Check status     not checked                                                                         │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                                                              ? help
 
 === health_history ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Health                                                                                        
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  [h Health]  i History  m Metadata  p Access  k Secrets               
-╭ Health ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  f filter · / Filter list                                                                                              
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
+│ a Actions    │  Health                                                                                               │
+│ l Logs       │                                                                                                       │
+│ c Config     │  No health records on loaded pages; observation incomplete.                                           │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│▌h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === history ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > History                                                                                       
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  [i History]  m Metadata  p Access  k Secrets               
-╭ History ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  f filter · / Filter list                                                                                              
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
+│ a Actions    │  History                                                                                              │
+│ l Logs       │                                                                                                       │
+│ c Config     │  No history records on loaded pages; observation incomplete.                                          │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│▌i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === inbox ===
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
@@ -607,80 +607,80 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === logs ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > echo-service > Logs                                                                                      
-  o Overview  a Actions  [l Logs]  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Logs ────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  echo-service · unknown                                                              ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00.000Z                                      │
-│  > 2026-11-28T13:04:05.123Z stdout observed log row 0                                                                │
-│    2026-11-28T13:04:05.123Z stdout observed log row 1                                                                │
-│    2026-11-28T13:04:05.123Z stdout observed log row 2                                                                │
-│    2026-11-28T13:04:05.123Z stdout observed log row 3                                                                │
-│    2026-11-28T13:04:05.123Z stdout observed log row 4                                                                │
-│    2026-11-28T13:04:05.123Z stdout observed log row 5                                                                │
-│    2026-11-28T13:04:05.123Z stdout observed log row 6                                                                │
-│    2026-11-28T13:04:05.123Z stdout observed log row 7                                                                │
-│    2026-11-28T13:04:05.123Z stdout observed log row 8                                                                │
-│    2026-11-28T13:04:05.123Z stdout observed log row 9                                                                │
-│    2026-11-28T13:04:05.123Z stdout observed log row 10                                                               │
-│    2026-11-28T13:04:05.123Z stdout observed log row 11                                                               │
-│    2026-11-28T13:04:05.123Z stdout observed log row 12                                                               │
-│    2026-11-28T13:04:05.123Z stdout observed log row 13                                                               │
-│    2026-11-28T13:04:05.123Z stdout observed log row 14                                                               │
-│    2026-11-28T13:04:05.123Z stdout observed log row 15                                                               │
-│    2026-11-28T13:04:05.123Z stdout observed log row 16                                                               │
-│    2026-11-28T13:04:05.123Z stdout observed log row 17                                                               │
-│    2026-11-28T13:04:05.123Z stdout observed log row 18                                                               │
-│    2026-11-28T13:04:05.123Z stdout observed log row 19                                                               │
-│    2026-11-28T13:04:05.123Z stdout observed log row 20                                                               │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · Enter focus viewer · S Start · X Stop · R Restart · L Reload · D Remove  
-  F5/Ctrl+R refresh · f Stream · / Search                                                                               
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ echo-service ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
+│ a Actions    │  > 2026-11-28T13:04:05.123Z stdout observed log row 0                                                 │
+│▌l Logs       │    2026-11-28T13:04:05.123Z stdout observed log row 1                                                 │
+│ c Config     │    2026-11-28T13:04:05.123Z stdout observed log row 2                                                 │
+│ b Backups    │    2026-11-28T13:04:05.123Z stdout observed log row 3                                                 │
+│ s Setup      │    2026-11-28T13:04:05.123Z stdout observed log row 4                                                 │
+│ u Updates    │    2026-11-28T13:04:05.123Z stdout observed log row 5                                                 │
+│ t Terminal   │    2026-11-28T13:04:05.123Z stdout observed log row 6                                                 │
+│ r Recovery   │    2026-11-28T13:04:05.123Z stdout observed log row 7                                                 │
+│ d Deps       │    2026-11-28T13:04:05.123Z stdout observed log row 8                                                 │
+│ e Endpoints  │    2026-11-28T13:04:05.123Z stdout observed log row 9                                                 │
+│ v Variables  │    2026-11-28T13:04:05.123Z stdout observed log row 10                                                │
+│ h Health     │    2026-11-28T13:04:05.123Z stdout observed log row 11                                                │
+│ i History    │    2026-11-28T13:04:05.123Z stdout observed log row 12                                                │
+│ m Metadata   │    2026-11-28T13:04:05.123Z stdout observed log row 13                                                │
+│ p Access     │    2026-11-28T13:04:05.123Z stdout observed log row 14                                                │
+│ k Secrets    │    2026-11-28T13:04:05.123Z stdout observed log row 15                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 16                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 17                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 18                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 19                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 20                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 21                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 22                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 23                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 24                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 25                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 26                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 27                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 28                                                │
+│              │    2026-11-28T13:04:05.123Z stdout observed log row 29                                                │
+│              │  Log search:  (/ edit, Enter apply, Escape retain, empty clears)                                      │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === removal ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Removal                                                                                       
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Removal ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Form: current read unavailable; retained values need refresh                                                        │
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  > data: retain                                                                                                      │
-│    runtime: remove                                                                                                   │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · F5/Ctrl+R refresh                                                        
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
+│ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
+│ l Logs       │  > data: retain                                                                                       │
+│ c Config     │    runtime: remove                                                                                    │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+F5 refresh  esc back                                                                                              ? help
 
 === fleet ===
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
@@ -721,42 +721,42 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === recovery ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Recovery                                                                                      
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  [r Recovery]                      
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                 
-╭ Recovery ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  / Filter list                                                                                                         
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
+│ a Actions    │  Recovery                                                                                             │
+│ l Logs       │                                                                                                       │
+│ c Config     │  No recovery records reported.                                                                        │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│▌r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === security ===
    SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
@@ -1139,77 +1139,77 @@
   ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
 
 === service_access ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Access                                                                                        
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  [p Access]  k Secrets               
-╭ Access ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Snapshot: stale; retained rows need refresh. Expires: 2100-01-01T00:00:00.000Z                                      │
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  > Service-specific grants: not reported by Core                                                                     │
-│    Current actor kind: local-token                                                                                   │
-│    Effective permissions (runtime scope):                                                                            │
-│      workspace:read                                                                                                  │
-│      security:manage                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s  local-token                                                         
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
+│ a Actions    │  Service access                                                                                       │
+│ l Logs       │                                                                                                       │
+│ c Config     │  ACTOR            SERVICE GRANTS                                                                      │
+│ b Backups    │  local-token      Unreported                                                                          │
+│ s Setup      │                                                                                                       │
+│ u Updates    │  Runtime permissions                                                                                  │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │  workspace:read   security:manage                                                                     │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │  Snapshot stale · F5 refresh                                                                          │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│▌p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === service_secrets ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L2 · Stack > demo-api > Secrets                                                                                       
-  o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery                        
-  more:  d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  [k Secrets]               
-╭ Secrets ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐│
-│  │ SERVICE  demo-api · unknown                                                                  ? UNKNOWN · unknown ││
-│  │ unknown                                                                                      version unavailable ││
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│
-│  Snapshot: complete. Expires: 2100-01-01T00:00:00.000Z                                                               │
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  > Mapping/provider lifecycle/WebDAV grants: not reported by Core                                                    │
-│    demo/public-reference · provider=vault · namespace=demo · reference=present                                       │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→/letters sections · Esc back · ↑/↓ rows · S Start · X Stop · R Restart · L Reload · D Remove · F5/Ctrl+R refresh   
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
+│ a Actions    │  Service secrets                                                                                      │
+│ l Logs       │                                                                                                       │
+│ c Config     │  Service grants  Unreported                                                                           │
+│ b Backups    │                                                                                                       │
+│ s Setup      │  References                                                                                           │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │  Reference  demo/public-reference                                                                     │
+│ r Recovery   │  Provider   vault                                                                                     │
+│ d Deps       │  Namespace  demo                                                                                      │
+│ e Endpoints  │  Status     present                                                                                   │
+│ v Variables  │                                                                                                       │
+│ h Health     │  Snapshot complete                                                                                    │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│▌k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  F5 refresh  esc back                                                                          ? help

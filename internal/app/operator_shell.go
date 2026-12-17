@@ -115,7 +115,7 @@ func (m operatorModel) operatorShell(lines []operatorShellLine) string {
 			style = operatorFocusStyle
 		case strings.HasPrefix(line, "Error:"):
 			style = tuiErrorStyle
-		case strings.HasPrefix(line, "Retained warning:"), strings.HasPrefix(line, "Storage custody:"), strings.HasPrefix(line, "Original service refresh failed:"):
+		case strings.HasPrefix(line, "Retained warning:"), strings.HasPrefix(line, "Notice:"), strings.HasPrefix(line, "Storage custody:"), strings.HasPrefix(line, "Original service refresh failed:"):
 			style = tuiWarningStyle
 		case strings.HasPrefix(line, "L1 "), strings.HasPrefix(line, "L2 "), strings.HasPrefix(line, "L3 "):
 			style = tuiMetaStyle

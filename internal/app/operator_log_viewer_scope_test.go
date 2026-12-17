@@ -55,7 +55,7 @@ func TestLogViewerReducerLiveOwnerAndLiteralFooter(t *testing.T) {
 	for _, size := range [][2]int{{80, 24}, {120, 36}} {
 		m.width, m.height = size[0], size[1]
 		view := ansi.Strip(m.View())
-		if !strings.Contains(view, "L3 · Stack > echo-service > Logs > Logs viewer") || !strings.Contains(view, "f Pause") || strings.Contains(view, "1–6 views") || strings.Contains(view, "[l Logs]") {
+		if !strings.Contains(view, "echo-service") || !strings.Contains(view, "L3 · Logs viewer") || !strings.Contains(view, "f Pause") || strings.Contains(view, "L3 · Stack >") || strings.Contains(view, "SERVICE  ") || strings.Contains(view, "1–6 views") || strings.Contains(view, "[l Logs]") {
 			t.Fatal("wrong scoped chrome", view)
 		}
 		for _, line := range strings.Split(view, "\n") {
@@ -66,7 +66,7 @@ func TestLogViewerReducerLiveOwnerAndLiteralFooter(t *testing.T) {
 	}
 	m = logViewerUpdate(m, logViewerRune("/"))
 	view := ansi.Strip(m.View())
-	if !strings.Contains(view, "Enter find") || !strings.Contains(view, "Ctrl+C Quit") || strings.Contains(view, "f Pause") {
+	if !strings.Contains(view, "Enter find") || strings.Contains(view, "Ctrl+C") || strings.Contains(view, "f Pause") {
 		t.Fatal("search footer leaked viewer keys", view)
 	}
 	if m.observationEligible() {

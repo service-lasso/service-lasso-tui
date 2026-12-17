@@ -40,32 +40,23 @@ func (m operatorModel) serviceHeader(width int) []string {
 }
 
 func (m operatorModel) serviceSectionRows(width int) []string {
-	var rows []string
-	for group, keys := range [][]string{{"o", "a", "l", "c", "b", "s", "u", "t", "r"}, {"d", "e", "v", "h", "i", "m", "p", "k"}} {
-		line := ""
-		if group == 1 {
-			line = "more:"
+	rows := []string{}
+	line := ""
+	for _, section := range operatorServiceSections {
+		token := section.Key + " " + section.Label
+		if m.navigationSectionCurrent(section) {
+			token = "▌" + token
 		}
-		for _, key := range keys {
-			for _, section := range operatorServiceSections {
-				if section.Key != key {
-					continue
-				}
-				label := section.Label
-				token := key + " " + label
-				if m.navigationSectionCurrent(section) {
-					token = "[" + token + "]"
-				}
-				if ansi.StringWidth(line)+2+ansi.StringWidth(token) > width {
-					rows = append(rows, line)
-					line = ""
-				}
-				if line != "" {
-					line += "  "
-				}
-				line += token
-			}
+		if line != "" && ansi.StringWidth(line+"  "+token) > width {
+			rows = append(rows, line)
+			line = ""
 		}
+		if line != "" {
+			line += "  "
+		}
+		line += token
+	}
+	if line != "" {
 		rows = append(rows, line)
 	}
 	return rows

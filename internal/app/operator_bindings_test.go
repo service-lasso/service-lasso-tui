@@ -149,8 +149,27 @@ func TestScopedBindings259FooterCompleteInActualRenderers(t *testing.T) {
 							t.Fatalf("width overflow %q", line)
 						}
 					}
+					helpView := m.operatorHelpView()
+					footerLine := ""
+					if lines := strings.Split(view, "\n"); len(lines) > 0 {
+						footerLine = lines[len(lines)-1]
+					}
+					if m.serviceSectionChrome() {
+						groups, help := m.serviceFooterParts(m.width)
+						for _, group := range groups {
+							if !strings.Contains(footerLine, group) {
+								t.Fatalf("service footer omitted %q: %q", group, footerLine)
+							}
+						}
+						if help != "" && !strings.HasSuffix(footerLine, help) {
+							t.Fatalf("service footer help not right aligned: %q", footerLine)
+						}
+						if strings.Contains(footerLine, "Ctrl+C") {
+							t.Fatalf("service footer showed unlabeled Ctrl+C: %q", footerLine)
+						}
+					}
 					for _, binding := range m.scopedBindings() {
-						if binding.Label != "" && !strings.Contains(view, binding.Label) {
+						if binding.Label != "" && !strings.Contains(view, binding.Label) && !(m.serviceSectionChrome() && strings.Contains(helpView, binding.Label)) {
 							t.Fatalf("clipped binding %q\n%s", binding.Label, view)
 						}
 						for _, key := range binding.Keys {
@@ -160,7 +179,7 @@ func TestScopedBindings259FooterCompleteInActualRenderers(t *testing.T) {
 						}
 					}
 					for _, group := range strings.Split(m.operatorGlobalHints(), " · ") {
-						if !strings.Contains(view, group) {
+						if !strings.Contains(view, group) && !(m.serviceSectionChrome() && strings.Contains(helpView, group)) {
 							t.Fatalf("clipped global %q\n%s", group, view)
 						}
 					}

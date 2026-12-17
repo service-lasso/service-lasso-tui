@@ -49,9 +49,14 @@ func TestServiceOverviewShowsReportedFactsAndActionReasons(t *testing.T) {
 	m.actionAvailability = &operatorActionAvailability{Ticket: m.ticket(), Service: m.service, Generation: m.detail.Summary.Generation, At: time.Now(), Lifecycle: api.OperatorLifecycleAvailability{Availability: api.OperatorAvailability{Supported: true, Available: true}, Capabilities: []api.OperatorCapability{{ID: "service_start", Availability: api.OperatorAvailability{Supported: true, Available: true}}, {ID: "service_stop", Availability: api.OperatorAvailability{Supported: true, ReasonCode: &reason}}}}}
 
 	body := ansi.Strip(strings.Join(m.serviceOverviewPanels(116), "\n"))
-	for _, want := range []string{"Status", "Endpoints & dependencies", "Actions", "Recent logs", "S Start · available", "X Stop", "9s", "Restarts", "safe log", "PID/start/run ID:"} {
+	for _, want := range []string{"Service overview", "Process", "Running", "Health", "healthy", "Installed", "yes", "Configured", "Updates", "Endpoints & dependencies", "Actions", "Recent logs", "Start", "Stop", "available", "9s", "Restarts", "safe log"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q", want)
+		}
+	}
+	for _, noise := range []string{"PID/start/run ID:", "not reported by Core", "version unavailable", "unknown"} {
+		if strings.Contains(body, noise) {
+			t.Fatalf("noise %q remained in Overview: %s", noise, body)
 		}
 	}
 	m.workspace.Ticket.Request++
@@ -84,25 +89,22 @@ func TestWorkspaceNormalOverviewScrollAndResize(t *testing.T) {
 	m.workspace = operatorWorkspace{Serial: m.workspaceSequence, Ticket: m.ticket(), Service: m.service, Receipt: now, Definition: summary.DefinitionRevision, Generation: summary.Generation, ModelEpoch: summary.ModelEpoch, LogsLoaded: true, Logs: []api.OperatorLogRow{{Text: "final recent record"}}}
 	for _, size := range [][2]int{{80, 24}, {120, 36}} {
 		m.width, m.height = size[0], size[1]
-		physical := m.serviceOverviewPanels(m.width - 4)
-		if len(m.rowLines()) != len(physical) {
-			t.Fatal("semantic navigation extent differs from visual Overview")
-		}
 		m.row = 0
+		extent := m.rowCount()
 		n, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnd})
 		m = n.(operatorModel)
-		if m.row != len(physical)-1 || !strings.Contains(ansi.Strip(m.View()), "final recent record") {
+		if m.row != extent-1 || !strings.Contains(ansi.Strip(m.View()), "final recent record") {
 			t.Fatal("End cannot reach final admitted log")
 		}
 		n, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
 		m = n.(operatorModel)
-		if m.row != len(physical)-1 {
+		if m.row != extent-1 {
 			t.Fatal("Down exceeded visual extent")
 		}
 		n, _ = m.Update(tea.KeyMsg{Type: tea.KeyHome})
 		m = n.(operatorModel)
-		if m.row != 0 || !strings.Contains(ansi.Strip(m.View()), "Status") {
-			t.Fatal("Home did not restore first status row")
+		if m.row != 0 || !strings.Contains(ansi.Strip(m.View()), "Service overview") {
+			t.Fatal("Home did not restore first overview line")
 		}
 	}
 
@@ -538,37 +540,23 @@ func TestWorkspaceHiddenTransitionCancelsOnlyItsOwnedTransport(t *testing.T) {
 
 func TestWorkspaceOverviewUsesPlanGroupingAndCompactReflow(t *testing.T) {
 	m := serviceDetailsModel(120, 36)
-	wide := m.serviceOverviewPanels(116)
-	first := ansi.Strip(wide[0])
-	for _, title := range []string{"Status", "Endpoints & dependencies", "Actions"} {
-		if !strings.Contains(first, title) {
-			t.Fatalf("standard summary grouping missing %s", title)
-		}
-	}
-	logRow := -1
-	for i, row := range wide {
-		if strings.Contains(ansi.Strip(row), "Recent logs") {
-			logRow = i
-		}
-	}
-	if logRow <= 0 || ansi.StringWidth(wide[logRow]) != 116 {
-		t.Fatal("Recent logs must be separate full-width standard row")
-	}
-	compact := m.serviceOverviewPanels(76)
-	titles := []string{}
-	for _, row := range compact {
-		plain := ansi.Strip(row)
-		for _, title := range []string{"Status", "Endpoints & dependencies", "Actions", "Recent logs"} {
-			if strings.HasPrefix(plain, "╭ "+title) {
-				titles = append(titles, title)
+	for _, width := range []int{116, 76} {
+		body := ansi.Strip(strings.Join(m.serviceOverviewPanels(width), "\n"))
+		for _, title := range []string{"Service overview", "Endpoints & dependencies", "Actions", "Recent logs"} {
+			if !strings.Contains(body, title) {
+				t.Fatalf("standard summary heading missing %s: %s", title, body)
 			}
 		}
-	}
-	if strings.Join(titles, "|") != "Status|Endpoints & dependencies|Actions|Recent logs" {
-		t.Fatalf("compact groups not stacked: %v", titles)
-	}
-	if !strings.Contains(strings.Join(m.serviceHeader(76), "\n"), "version unavailable") {
-		t.Fatal("targeted version contract gap hidden")
+		for _, nested := range []string{"╭ ", "╰"} {
+			if strings.Contains(body, nested) {
+				t.Fatalf("nested box %q remained in Overview: %s", nested, body)
+			}
+		}
+		for _, noise := range []string{"version unavailable", "not reported by Core", "unknown"} {
+			if strings.Contains(body, noise) {
+				t.Fatalf("noise %q remained in Overview: %s", noise, body)
+			}
+		}
 	}
 }
 

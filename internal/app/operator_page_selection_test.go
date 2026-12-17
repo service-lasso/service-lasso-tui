@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"github.com/charmbracelet/x/ansi"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -228,33 +229,33 @@ func TestOperatorExpiredInboxOrQueueCannotBeginDraftBeforeNextTick(t *testing.T)
 	}
 }
 func TestOperatorSnapshotEmptyLabelFollowsAdmittedReducerObservation(t *testing.T) {
-	model := operatorModel{epoch: 1, journey: "overview", focus: 1, width: 120, height: 30}
+	model := operatorModel{epoch: 1, journey: "overview", focus: 1, width: 120, height: 30, discovery: &api.OperatorDiscovery{}}
 	page := api.OperatorPage[api.OperatorService]{SnapshotID: "original", SourceRevision: "revision", ExpiresAt: "2099-10-08T00:00:00.000Z", Rows: []api.OperatorService{}}
 	updated, _ := model.Update(operatorLoaded{Ticket: model.ticket(), Data: page})
 	model = updated.(operatorModel)
-	if !strings.Contains(model.View(), "complete; no rows") {
-		t.Fatal("admitted complete empty snapshot was not explicit")
+	if view := ansi.Strip(model.View()); !strings.Contains(view, "0 services") || !strings.Contains(view, "No services observed.") {
+		t.Fatalf("admitted complete empty snapshot was not explicit\n%s", view)
 	}
 	retained := model
 	model.services.Truncated = true
-	if strings.Contains(model.View(), "no rows") || !strings.Contains(model.View(), "omitted rows remain unknown") {
+	if view := ansi.Strip(model.View()); strings.Contains(view, "No services observed.") || !strings.Contains(view, "more services exist") {
 		t.Fatal("truncated observation became empty")
 	}
 	model = retained
 	model.services.Expiry = "2000-10-08T00:00:00.000Z"
-	if strings.Contains(model.View(), "no rows") || !strings.Contains(model.View(), "retained rows need refresh") {
+	if view := ansi.Strip(model.View()); strings.Contains(view, "No services observed.") || !strings.Contains(view, "Connecting to Core") {
 		t.Fatal("expired before-tick observation became empty")
 	}
 	model = retained
 	model.epoch++
-	if strings.Contains(model.View(), "no rows") || model.snapshotStatus() != "" {
+	if view := ansi.Strip(model.View()); strings.Contains(view, "No services observed.") || !strings.Contains(view, "Connecting to Core") || model.snapshotStatus() != "" {
 		t.Fatal("foreign selection acquired an empty observation")
 	}
 	model = retained
 	page.Rows = []api.OperatorService{operatorJourneyService("root")}
 	updated, _ = model.Update(operatorLoaded{Ticket: model.ticket(), Data: page})
 	model = updated.(operatorModel)
-	if strings.Contains(model.View(), "no rows") || !strings.Contains(model.View(), "root") {
+	if view := ansi.Strip(model.View()); strings.Contains(view, "No services observed.") || !strings.Contains(view, "root") {
 		t.Fatal("useful populated replacement stayed empty")
 	}
 }

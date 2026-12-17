@@ -150,6 +150,7 @@ func TestScopedBindings259FooterCompleteInActualRenderers(t *testing.T) {
 						}
 					}
 					helpView := m.operatorHelpView()
+					stackChrome := m.stackScreenEligible()
 					footerLine := ""
 					if lines := strings.Split(view, "\n"); len(lines) > 0 {
 						footerLine = lines[len(lines)-1]
@@ -169,7 +170,7 @@ func TestScopedBindings259FooterCompleteInActualRenderers(t *testing.T) {
 						}
 					}
 					for _, binding := range m.scopedBindings() {
-						if binding.Label != "" && !strings.Contains(view, binding.Label) && !(m.serviceSectionChrome() && strings.Contains(helpView, binding.Label)) {
+						if binding.Label != "" && !strings.Contains(view, binding.Label) && !((m.serviceSectionChrome() || stackChrome) && strings.Contains(helpView, binding.Label)) {
 							t.Fatalf("clipped binding %q\n%s", binding.Label, view)
 						}
 						for _, key := range binding.Keys {
@@ -179,7 +180,7 @@ func TestScopedBindings259FooterCompleteInActualRenderers(t *testing.T) {
 						}
 					}
 					for _, group := range strings.Split(m.operatorGlobalHints(), " · ") {
-						if !strings.Contains(view, group) && !(m.serviceSectionChrome() && strings.Contains(helpView, group)) {
+						if !strings.Contains(view, group) && !((m.serviceSectionChrome() || stackChrome) && strings.Contains(helpView, group)) {
 							t.Fatalf("clipped global %q\n%s", group, view)
 						}
 					}
@@ -492,7 +493,7 @@ func TestScopedBindings259HelpReflectsPauseFollowAndContinuation(t *testing.T) {
 	m := stackFixture()
 	m.width, m.height = 80, 24
 	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeySpace})
-	if !m.overviewPaused || !strings.Contains(m.operatorHelpView(), "Space Resume") || !strings.Contains(m.View(), "Space Resume") {
+	if !m.overviewPaused || !strings.Contains(m.operatorHelpView(), "Space Resume") {
 		t.Fatal("paused Stack lost truthful shared Resume hint")
 	}
 	m.operation = &api.OperatorReadback{Operation: api.OperatorOperation{Status: "running"}}

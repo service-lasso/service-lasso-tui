@@ -79,10 +79,22 @@ func TestStackActionsFooterAndInspect(t *testing.T) {
 		m.width = width
 		m.height = 24
 		view := ansi.Strip(m.View())
-		if !strings.Contains(view, "1–6 views") || !strings.Contains(view, "Enter open") {
-			t.Fatalf("missing keys at %d\n%s", width, view)
+		for _, want := range []string{"Enter open", "S start", "R restart", ": palette", "? help"} {
+			if !strings.Contains(view, want) {
+				t.Fatalf("missing %q at %d\n%s", want, width, view)
+			}
 		}
-		for _, line := range strings.Split(view, "\n") {
+		if strings.Contains(view, "X stop") {
+			t.Fatalf("stopped service offered Stop at %d\n%s", width, view)
+		}
+		if width >= 80 && !strings.Contains(view, "Tab pane") {
+			t.Fatalf("missing pane hint at %d\n%s", width, view)
+		}
+		lines := strings.Split(view, "\n")
+		if !strings.Contains(lines[len(lines)-1], "? help") {
+			t.Fatalf("help not on the one-line footer at %d", width)
+		}
+		for _, line := range lines {
 			if ansi.StringWidth(line) > width {
 				t.Fatalf("footer/layout overflow at %d: %q", width, line)
 			}

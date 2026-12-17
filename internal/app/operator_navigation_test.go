@@ -112,8 +112,8 @@ func TestNavigation243FootersAndInspectionAreScoped(t *testing.T) {
 			if !strings.Contains(view, "L3") || strings.Contains(view, "Ctrl+C") || !strings.Contains(view, "Esc back") {
 				t.Fatalf("L3 missing scoped service chrome/footer: %s", view)
 			}
-		} else if !strings.Contains(view, "L1") || !strings.Contains(view, "Ctrl+C") || !strings.Contains(view, "Ctrl+K") || !strings.Contains(view, "q Quit") {
-			t.Fatalf("L%d missing breadcrumb/global footer", level)
+		} else if !strings.Contains(view, "Stack › Services") || !strings.Contains(view, "SL  Service Lasso") || !strings.Contains(view, "◌ Connecting…") || !strings.Contains(view, "F5 retry") || !strings.Contains(view, ", settings") || !strings.Contains(view, ": palette") || !strings.Contains(view, "q quit") || !strings.Contains(view, "? help") || strings.Contains(view, "L1 · Stack") {
+			t.Fatalf("L%d missing Stack header/rail/offline footer", level)
 		}
 		if level > 1 && strings.Contains(m.navigationFooter(), "1–6") {
 			t.Fatal("digits advertised outside L1")

@@ -82,6 +82,7 @@ var (
 	operatorAlertBand   lipgloss.Color
 	operatorFocusBG     lipgloss.Color
 	operatorBaseStyle   lipgloss.Style
+	operatorPlainStyle  lipgloss.Style
 	operatorCanvasStyle lipgloss.Style
 	operatorBandStyle   lipgloss.Style
 	operatorBrandStyle  lipgloss.Style
@@ -162,6 +163,7 @@ func applyOperatorPalette(p operatorThemePalette) {
 // active palette, including the shared view styles.
 func rebuildOperatorThemeStyles(p operatorThemePalette) {
 	operatorBaseStyle = lipgloss.NewStyle().Foreground(operatorTextColor).Background(operatorSurface)
+	operatorPlainStyle = lipgloss.NewStyle().Foreground(operatorTextColor).Background(operatorSurface)
 	operatorCanvasStyle = lipgloss.NewStyle().Foreground(operatorTextColor).Background(operatorCanvas)
 	operatorBandStyle = lipgloss.NewStyle().Foreground(operatorTextColor).Background(operatorBand)
 

@@ -36,9 +36,9 @@ func TestWorkspaceLayouts(t *testing.T) {
 			stack.workspace = operatorWorkspace{Ticket: stack.ticket(), Service: stack.workspaceService(), Receipt: now, Logs: []api.OperatorLogRow{{Time: "00:00:00", Stream: "stdout", Text: "Service ready"}, {Time: "00:00:01", Stream: "stderr", Text: "WARN retry completed"}}}
 			summary := stack.workspaceSummary()
 			stack.workspace.Definition, stack.workspace.Generation, stack.workspace.ModelEpoch = summary.DefinitionRevision, summary.Generation, summary.ModelEpoch
-			dock := stack.View()
-			if !strings.Contains(ansi.Strip(dock), "Incident history unavailable") {
-				t.Fatal("dock displaced incident provenance")
+			dock := ansi.Strip(stack.View())
+			if !strings.Contains(dock, "Logs · demo-api") || !strings.Contains(dock, "WARN retry completed") {
+				t.Fatalf("dock did not render selected service logs\n%s", dock)
 			}
 			stack.zoomStackPane()
 			zoom := stack.View()

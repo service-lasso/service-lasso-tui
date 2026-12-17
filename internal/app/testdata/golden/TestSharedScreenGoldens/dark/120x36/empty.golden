@@ -1,40 +1,40 @@
 === overview ===
-   SL  Service Lasso  operator/v2 scratch · ● live 5s · actor:? · inbox:? visible unread                                
-  L1 · Stack                                                                                                            
-  [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                [/] [Services]  Graph  
-   updated 0s ago · incomplete observation; n next                                                                      
-  ▌HEALTH       ▌ATTENTION    ▌OPERATIONS   ▌LISTEN PORTS   ▌INBOX UNREAD ▌BROKER       ▌TRAEFIK      ▌CORE UPTIME      
-  ▌0/0 checked  ▌0 services   ▌Unavailable  ▌unavailable    ▌? vis unread ▌unavailable  ▌not reported ▌Unavailable      
-  ▌listed       ▌listed       ▌workspace    ▌listen N/R     ▌+ = partial  ▌health N/R   ▌process N/R  ▌lane/log N/R     
-   Ports · allocation unavailable · Proxy ready / Broker locks / REC / URLs: not reported by Core                       
-   SERVICES                                           Runtime order    INSPECTOR                                        
-     NAME             STATE               RUN UPTIME UPD REC 15M CH…   No selected service observation.                 
-   No services in this observation.                                                                                     
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-   running 0 · stopped 0 · unknown 0  15M CHECKS · █ pass ▂ fail · …                                                    
-                                                                                                                        
-  ▌ NEEDS ATTENTION · 0 services                                                                         unverified 0   
-   No conditions requiring attention observed.                                                                          
-   Incident history unavailable · summary observations only                                                             
-                                                                                                                        
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · * Favorite · , Settings · F5/Ctrl+R refresh · Tab/Shift+Tab pane          
-  z zoom · f filter · F Favorites · Space Pause · / Filter list                                                         
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Stack › Services                                                                          ● live  
+╭─ Views ─────────┬─ Services ─────────────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack        │ 0 services                                                                                         │
+│    › Services   │  NAME                 STATE             UPTIME       PORT                                          │
+│      Graph      │ No services on this page; more may exist.                                                          │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin        │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Tab pane  : palette                                                                                             ? help 
 
 === detail ===
  SL Service Lasso  scratch  ● live 2s                                                                                   
@@ -75,42 +75,42 @@
 L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === graph ===
- SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                                 
-L1 · Stack > Graph                                                                                                      
-[1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                [/] Services  [Graph]    
-Dependency order (derived from admitted edges) · runtime state unknown unless current Overview supplies it              
-Graph page incomplete · n loads the next admitted page                                                                  
-No graph nodes reported                                                                                                 
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                              
-? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+  SL  Service Lasso   Stack › Graph                                                                             ● live  
+╭─ Views ─────────┬─ Graph ────────────────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack        │                                                                                                    │
+│      Services   │                                                                                                    │
+│    › Graph      │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin        │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                      No graph nodes reported.                                      │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
 
 === variables ===
  SL Service Lasso  scratch  ● live 2s                                                                                   
@@ -493,118 +493,118 @@ L reload  D remove  F5 refresh  esc back                                        
 L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === inbox ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Activity > Inbox  all                                                                                            
-  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] [Inbox]  Queue  Audit  
-╭ Inbox ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Inbox                                                                                                               │
-│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · m Mark read · H Hide/show · , Settings · F5/Ctrl+R refresh · f filter     
-  / Filter list                                                                                                         
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Activity › Inbox                                                                          ● live  
+╭─ Views ─────────┬─ Inbox ────────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│▌ 3 Activity     │                                                                                                    │
+│    › Inbox      │                                                                                                    │
+│      Queue      │                                                                                                    │
+│      Audit      │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin        │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                        No rows to display.                                         │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  m Mark read  H Hide/show  , Settings  F5/Ctrl+R refresh  f filter      ? help 
 
 === queue ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Activity > Queue  all                                                                                            
-  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  [Queue]  Audit  
-╭ Queue ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Queue                                                                                                               │
-│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · P Run plan · K Acknowledge · Y Defer · , Settings · F5/Ctrl+R refresh     
-  f filter · / Filter list                                                                                              
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Activity › Queue                                                                          ● live  
+╭─ Views ─────────┬─ Queue ────────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│▌ 3 Activity     │                                                                                                    │
+│      Inbox      │                                                                                                    │
+│    › Queue      │                                                                                                    │
+│      Audit      │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin        │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                        No rows to display.                                         │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  P Run plan  K Acknowledge  Y Defer  , Settings  F5/Ctrl+R refresh      ? help 
 
 === audit ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Activity > Audit  all                                                                                            
-  1 Stack  2 Fleet  [3 Activity]  4 Catalog  5 Admin  6 Instances                            [/] Inbox  Queue  [Audit]  
-╭ Audit ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Audit                                                                                                               │
-│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · f filter · / Filter list                 
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Activity › Audit                                                                          ● live  
+╭─ Views ─────────┬─ Audit ────────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│▌ 3 Activity     │                                                                                                    │
+│      Inbox      │                                                                                                    │
+│      Queue      │                                                                                                    │
+│    › Audit      │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin        │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                        No rows to display.                                         │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  f filter  / Filter list  : palette      ? help 
 
 === logs ===
  SL Service Lasso  scratch  ● live 1s                                                                                   
@@ -683,42 +683,42 @@ L reload  D remove  F5 refresh  esc back                                        
 L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === fleet ===
- SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                                 
-L1 · Fleet                                                                                                              
-1 Stack  [2 Fleet]  3 Activity  4 Catalog  5 Admin  6 Instances                                                         
-Runtime · No read loaded for this selection                                                                             
-╭ Fleet actions · runtime scope ───────────────────────────────────╮ ╭ Selected action · inspector ────────────────────╮
-│  ACTION STATE                                                    │ │Select a runtime action to inspect its scope     │
-│No rows to display.                                               │ │and effect.                                      │
-│                                                                  │ │No action is executed by selection.              │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-│                                                                  │ │                                                 │
-╰──────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────╯
-←/→ / 1–6 views · ↑/↓ rows · A Start all · Z Stop all · W Restart all · O Reload runtime · U Autostart · , Settings     
-F5/Ctrl+R refresh                                                                                                       
-? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+  SL  Service Lasso   Fleet                                                                                     ● live  
+╭─ Views ─────────┬─ Fleet ────────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│▌ 2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin        │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                        No rows to display.                                         │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  ↑/↓ rows  A Start all  Z Stop all  W Restart all  O Reload runtime  U Autostart  , Settings    ? help 
 
 === recovery ===
  SL Service Lasso  scratch  ● live 2s                                                                                   
@@ -759,384 +759,384 @@ F5/Ctrl+R refresh
 L reload  D remove  F5 refresh  esc back                                                                          ? help
 
 === security ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Admin > Security                                                                                                 
-  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: [Security]  MCP  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
-╭ Security ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Security                                                                                                            │
-│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                            
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Admin › Security                                                                          ● live  
+╭─ Views ─────────┬─ Security ─────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin        │                                                                                                    │
+│    › Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                        No rows to display.                                         │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
 
 === mcp ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Admin > MCP                                                                                                      
-  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  [MCP]  Network  Installed  Routes  Telemetry  Secrets broker  Register                      
-╭ MCP ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  MCP                                                                                                                 │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                            
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Admin › MCP                                                                               ● live  
+╭─ Views ─────────┬─ MCP ──────────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin        │                                                                                                    │
+│      Security   │                                                                                                    │
+│    › MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                        No rows to display.                                         │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
 
 === network ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Admin > Network                                                                                                  
-  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  [Network]  Installed  Routes  Telemetry  Secrets broker  Register                      
-╭ Network ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Network                                                                                                             │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                            
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Admin › Network                                                                           ● live  
+╭─ Views ─────────┬─ Network ──────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin        │                                                                                                    │
+│      Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│    › Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                        No rows to display.                                         │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
 
 === installed ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Admin > Installed                                                                                                
-  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  [Installed]  Routes  Telemetry  Secrets broker  Register                      
-╭ Installed ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Installed                                                                                                           │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                            
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Admin › Installed                                                                         ● live  
+╭─ Views ─────────┬─ Installed ────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin        │                                                                                                    │
+│      Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│    › Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                        No rows to display.                                         │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
 
 === routes ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Admin > Routes                                                                                                   
-  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  [Routes]  Telemetry  Secrets broker  Register                      
-╭ Routes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Routes                                                                                                              │
-│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                            
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Admin › Routes                                                                            ● live  
+╭─ Views ─────────┬─ Routes ───────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin        │                                                                                                    │
+│      Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│    › Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                        No rows to display.                                         │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
 
 === telemetry ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Admin > Telemetry                                                                                                
-  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  [Telemetry]  Secrets broker  Register                      
-╭ Telemetry ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Telemetry                                                                                                           │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                            
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Admin › Telemetry                                                                         ● live  
+╭─ Views ─────────┬─ Telemetry ────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin        │                                                                                                    │
+│      Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│    › Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                        No rows to display.                                         │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
 
 === secrets_broker ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Admin > Secrets Broker                                                                                           
-  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  [Secrets broker]  Register                      
-╭ Secrets Broker ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Secrets Broker                                                                                                      │
-│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                            
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Admin › Secrets Broker                                                                    ● live  
+╭─ Views ─────────┬─ Secrets Broker ───────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin        │                                                                                                    │
+│      Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│    › Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                        No rows to display.                                         │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
 
 === catalog ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Catalog                                                                                                          
-  1 Stack  2 Fleet  3 Activity  [4 Catalog]  5 Admin  6 Instances                                                       
-╭ Catalog ─────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Catalog                                                                                                             │
-│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · / Filter list                                           
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Catalog                                                                                   ● live  
+╭─ Views ─────────┬─ Catalog ──────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│▌ 4 Catalog      │                                                                                                    │
+│  5 Admin        │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                        No rows to display.                                         │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                              ? help 
 
 === register ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Admin > Register                                                                                                 
-  1 Stack  2 Fleet  3 Activity  4 Catalog  [5 Admin]  6 Instances                                                       
-  [ / ] sub-tabs: Security  MCP  Network  Installed  Routes  Telemetry  Secrets broker  [Register]                      
-╭ Register ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Register                                                                                                            │
-│  > Registration availability is not loaded. Press F5/Ctrl+R to retry.                                                │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings · F5/Ctrl+R refresh                               
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Admin › Register                                                                          ● live  
+╭─ Views ─────────┬─ Register ─────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │> Registration availability is not loaded. Press F5/Ctrl+R to retry.                                │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin        │                                                                                                    │
+│      Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│    › Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  , Settings  F5/Ctrl+R refresh  : palette                   ? help 
 
 === instances ===
-   SL  Service Lasso  operator/v2 scratch · ● live 15s · actor:? · inbox:? visible unread                               
-  L1 · Instances                                                                                                        
-  1 Stack  2 Fleet  3 Activity  4 Catalog  5 Admin  [6 Instances]                                                       
-╭ Instances ───────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Instances                                                                                                           │
-│  Snapshot: complete; no rows. Expires: 2100-01-01T00:00:00.000Z                                                      │
-│  No rows to display.                                                                                                 │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · Alt+C profile · / Filter list                           
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Instances                                                                                 ● live  
+╭─ Views ─────────┬─ Instances ────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack        │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity     │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin        │                                                                                                    │
+│▌ 6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                        No rows to display.                                         │
+│                 │                          Snapshot: complete; no rows · expires in 26680d                           │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  Alt+C profile  / Filter list  : palette               ? help 
 
 === service_access ===
  SL Service Lasso  scratch  ● live 2s                                                                                   

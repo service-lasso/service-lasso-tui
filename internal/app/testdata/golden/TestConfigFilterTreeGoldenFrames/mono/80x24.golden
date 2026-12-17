@@ -77,30 +77,30 @@ Esc back  Enter confirm  ←/→ cursor  Backspace
 L reload  D remove  F5 refresh  esc back                                  ? help
 
 === graph ===
- SL  Service Lasso default · ● live 15s · actor:? · inbox:? vis                 
-L1 · Stack > Graph                                                              
-[1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                 
-[ / ] sub-tabs: Services  [Graph]                                               
-Dependency order (derived from admitted edges) · runtime state unknown unless cu
-        ↻ root [cycle] · unknown                                                
->     ? db · unknown                                                            
-    ? root · unknown                                                            
-  ? worker · unknown                                                            
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-←/→ / 1–6 views · [/] subviews · ↑/↓ rows · Enter open · , Settings             
-F5/Ctrl+R refresh · / Filter list                                               
-? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
+  SL  Service Lasso   Stack › Graph                                     ● live  
+╭─ Views ─────────┬─ Graph ────────────────────────────────────────────────────╮
+│▌ 1 Stack        │ Dependency order (derived from admitted edges) · runtime   │
+│      Services   │ state unknown unless current Overview supplies it          │
+│    › Graph      │        ↻ root [cycle] · unknown                            │
+│  2 Fleet        │>     ? db · unknown                                        │
+│  3 Activity     │    ? root · unknown                                        │
+│  4 Catalog      │  ? worker · unknown                                        │
+│  5 Admin        │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  , Settings         ? help 
 
 === filter ===
  SL  Service Lasso default · ● live 2s · actor:? · inbox:? vis                  

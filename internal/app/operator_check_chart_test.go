@@ -28,8 +28,8 @@ func TestStackHealthChartsTrackSelectedServiceAcrossSizes(t *testing.T) {
 			Rows: []api.OperatorServiceChecks{
 				{ServiceID: "demo-api", State: "configured", Samples: []api.OperatorCheckSample{
 					{At: timestamp(-14), Passed: true, DurationMS: 43},
-					{At: timestamp(-4), Passed: false, DurationMS: 231},
-					{At: timestamp(-3), Passed: true, DurationMS: 125},
+					{At: timestamp(-4), Passed: true, DurationMS: 231},
+					{At: timestamp(-3), Passed: false, DurationMS: 125},
 				}},
 				{ServiceID: "demo-web", State: "not_configured", Samples: []api.OperatorCheckSample{}},
 			},
@@ -39,16 +39,23 @@ func TestStackHealthChartsTrackSelectedServiceAcrossSizes(t *testing.T) {
 	m = updated.(operatorModel)
 	for _, size := range [][2]int{{60, 18}, {80, 24}, {100, 28}, {112, 33}, {120, 32}, {160, 45}, {200, 20}} {
 		m.width, m.height = size[0], size[1]
-		view := m.View()
-		if !strings.Contains(view, "> demo-api") || !strings.Contains(view, "ID: demo-api") || !strings.Contains(view, "125 ms") || strings.Contains(view, "\x1b") {
-			t.Fatalf("lost selected health data at %v\n%s", size, view)
+		view := ansi.Strip(m.View())
+		for _, want := range []string{"Stack › Services", "demo-api", "Inspector · demo-api", "✕ failing", "▲ 1 needs attention", "? help"} {
+			if !strings.Contains(view, want) {
+				t.Fatalf("lost selected health data %q at %v\n%s", want, size, view)
+			}
 		}
-		if m.width >= 110 && (!strings.Contains(view, "−15m") || !strings.Contains(view, "15M CHECKS") || !strings.Contains(view, "▒") || !strings.Contains(view, "▂")) {
-			t.Fatalf("missing graph, strip, or failure glyph at %v\n%s", size, view)
+		for _, noise := range []string{"125 ms", "15M CHECKS", "RUN UPTIME", "Unavailable", "N/R", "Pending", "not reported", "unknown"} {
+			if strings.Contains(view, noise) {
+				t.Fatalf("noise %q remained at %v\n%s", noise, size, view)
+			}
+		}
+		if m.width >= 180 && (!strings.Contains(view, "CHECK") || !strings.Contains(view, "fail")) {
+			t.Fatalf("wide table lost observed check column at %v\n%s", size, view)
 		}
 		rows := strings.Split(view, "\n")
-		if len(rows) != m.height || !strings.Contains(rows[len(rows)-1], "q ") {
-			t.Fatalf("bad layout height or recovery controls at %v\n%s", size, view)
+		if len(rows) != m.height || !strings.Contains(rows[len(rows)-1], "? help") {
+			t.Fatalf("bad layout height or footer at %v\n%s", size, view)
 		}
 		for _, row := range rows {
 			if ansi.StringWidth(row) > m.width {
@@ -59,28 +66,27 @@ func TestStackHealthChartsTrackSelectedServiceAcrossSizes(t *testing.T) {
 	m.width, m.height = 112, 33
 	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
 	m = updated.(operatorModel)
-	if view := m.View(); !strings.Contains(view, "ID: demo-web") || !strings.Contains(view, "No HTTP check") || strings.Contains(view, "125 ms") {
-		t.Fatalf("latency followed the row index instead of selected service\n%s", view)
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "Inspector · demo-web") || !strings.Contains(view, "■ stopped") || strings.Contains(view, "125 ms") || strings.Contains(view, "No HTTP check") {
+		t.Fatalf("check state followed the row index instead of selected service\n%s", view)
 	}
 	m.row = 0
 	read.receipt = time.Now().Add(-time.Minute)
 	m.acceptStackChecks(read)
-	if view := m.View(); !strings.Contains(view, "Stale") || strings.Contains(view, "125 ms") {
-		t.Fatalf("old chart was rendered as current\n%s", view)
+	if view := ansi.Strip(m.View()); strings.Contains(view, "▲ 1 needs attention") || strings.Contains(view, "125 ms") || strings.Contains(view, "Stale") {
+		t.Fatalf("old check samples were rendered as current\n%s", view)
 	}
 	m.overviewPaused = true
-	if view := m.View(); !strings.Contains(view, "paused 15m") || !strings.Contains(view, "125 ms") {
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "▲ 1 needs attention") || !strings.Contains(view, "✕ failing") {
 		t.Fatalf("paused current page lost its observation\n%s", view)
 	}
 	m.overviewPaused = false
 	m.request++
 	read.receipt = time.Now()
 	m.acceptStackChecks(read)
-	if view := m.View(); strings.Contains(view, "125 ms") {
-		t.Fatal("old ticket restored chart data")
+	if view := ansi.Strip(m.View()); strings.Contains(view, "▲ 1 needs attention") || strings.Contains(view, "125 ms") {
+		t.Fatal("old ticket restored check data")
 	}
 }
-
 func TestStackHTTPFailureAttentionIsBoundAndDoesNotPromoteAggregateHealth(t *testing.T) {
 	m := stackFixture()
 	m.width, m.height = 112, 33
@@ -98,17 +104,16 @@ func TestStackHTTPFailureAttentionIsBoundAndDoesNotPromoteAggregateHealth(t *tes
 			{ServiceID: "demo-web", State: "configured", Samples: samples},
 		}},
 	})
-	view := m.View()
-	for _, phrase := range []string{"HTTP CHECK FAILED", "NEEDS ATTENTION · 2 services", "2 of 2 HTTP checked", "0 pass · 2 fail", "Latest HTTP check failed", "Last failed:"} {
+	view := ansi.Strip(m.View())
+	for _, phrase := range []string{"2 services", "2 failing", "✕ failing", "▲ 2 needs attention", "demo-api HTTP check failed", "? help"} {
 		if !strings.Contains(view, phrase) {
 			t.Fatalf("missing %q in Stack view\n%s", phrase, view)
 		}
 	}
-	if strings.Count(view, "Latest HTTP check failed") != 2 || strings.Contains(view, "Healthy") {
+	if strings.Contains(view, "Healthy") || strings.Contains(view, "healthy") {
 		t.Fatal("probe lost observed failure with unknown intent or promoted aggregate health")
 	}
 }
-
 func TestStackOptionalChecksReadDoesNotFailOverview(t *testing.T) {
 	m := stackFixture()
 	m.width, m.height = 112, 33
@@ -152,8 +157,8 @@ func TestStackOptionalChecksReadDoesNotFailOverview(t *testing.T) {
 	if checkReads != 0 || runtimeReads != 0 || side == nil || !current.pageSelectionCurrent() || current.services.Snapshot != page.SnapshotID {
 		t.Fatal("overview publication waited for or skipped the optional check read")
 	}
-	if view := current.View(); !strings.Contains(view, "> demo-api") || !strings.Contains(view, "Pending") {
-		t.Fatalf("optional pending check hid the overview\n%s", view)
+	if view := ansi.Strip(current.View()); !strings.Contains(view, "Inspector · demo-api") || !strings.Contains(view, "■ stopped") || strings.Contains(view, "Pending") || strings.Contains(view, "Unavailable") || strings.Contains(view, "unknown") {
+		t.Fatalf("optional pending check polluted or hid the overview\n%s", view)
 	}
 	batch, ok := side().(tea.BatchMsg)
 	if !ok || len(batch) != 2 {
@@ -166,7 +171,7 @@ func TestStackOptionalChecksReadDoesNotFailOverview(t *testing.T) {
 	if checkReads != 1 || runtimeReads != 1 {
 		t.Fatalf("expected one batched read per source, got %d health and %d runtime", checkReads, runtimeReads)
 	}
-	if view := current.View(); !strings.Contains(view, "Unavailable") || !strings.Contains(view, "ID: demo-api") || current.errorText != "" {
+	if view := ansi.Strip(current.View()); !strings.Contains(view, "Inspector · demo-api") || !strings.Contains(view, "■ stopped") || strings.Contains(view, "Unavailable") || strings.Contains(view, "unknown") || current.errorText != "" {
 		t.Fatalf("older Core check route failed overview\n%s", view)
 	}
 }
@@ -187,12 +192,14 @@ func TestStackEmptyChecksKeepGraphicsAcrossSizes(t *testing.T) {
 				}
 				m.stackChecks = map[string]stackServiceChecks{service.ServiceID: check}
 				_, status := m.stackCheckFor(service, now)
-				view := m.View()
-				if !strings.Contains(view, status) || !strings.Contains(view, "ID: demo-api") || !strings.Contains(view, "─") && !strings.Contains(view, "━") {
-					t.Fatalf("missing state or graphic for %s at %v\n%s", state, size, view)
+				view := ansi.Strip(m.View())
+				if !strings.Contains(view, "Inspector · demo-api") || !strings.Contains(view, "■ stopped") || !strings.Contains(view, "Stack › Services") {
+					t.Fatalf("missing state at %s %v\n%s", state, size, view)
 				}
-				if strings.Contains(view, "Latest 0 ms") || strings.Contains(view, "0 ms · pass") {
-					t.Fatal("fabricated sample")
+				for _, noise := range []string{"Latest 0 ms", "0 ms · pass", "Pending", "Unavailable", "unknown", "N/R", "not reported"} {
+					if strings.Contains(view, noise) {
+						t.Fatalf("fabricated or noisy %q for %s at %v\n%s", noise, state, size, view)
+					}
 				}
 				rows := strings.Split(view, "\n")
 				if len(rows) != size[1] {

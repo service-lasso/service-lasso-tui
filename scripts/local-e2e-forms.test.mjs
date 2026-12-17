@@ -123,33 +123,41 @@ test('Stack selection waits for composed admitted table and exact target row', (
 p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
 spec=importlib.util.spec_from_file_location('ordinary_forms',p);f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
 c=f.TerminalFrameCache(p.with_name('render-terminal-video.py'))
-stream='\x1b[2J\x1b[HL1 · Stack\r\nLoading… Pending: no snapshot\r\n▌> operator-empty  Unknown'
-assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
-stream+='\x1b[2;1Hcomplete observation\x1b[K\x1b[3;1H▌> operator-other  Unknown\x1b[K\x1b[3;59H ID: operator-other  Pending'
-frame=c.read(stream,(100,8));assert f.current_stack_frame(frame) and not f.current_stack_frame(frame,'operator-empty')
-stream+='\x1b[3;1H▌> operator-empty-extra  Unknown\x1b[K\x1b[3;59H ID: operator-empty-extra  Pending'
-assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
-stream+='\x1b[3;1H▌> operator-empty  Unknown\x1b[K\x1b[3;59H ID: operator-empty  Pending'
-assert f.current_stack_frame(c.read(stream,(100,8)),'operator-empty')
-ready=c.read(stream,(100,8))
-for status in ['incomplete observation; n next','stale; retained rows need refresh','Loading… complete observation','Read failed · complete observation']:
- assert not f.current_stack_frame(ready.replace('complete observation',status),'operator-empty')
-assert not f.current_stack_frame('Command palette\nL1 · Stack\ncomplete observation\n> operator-empty  Unknown','operator-empty')
-stream='\x1b[2J\x1b[HL1 · Stack\r\nupdated 0s ago · complete observation\r\n▌> operator-remov…  Unknown'
-assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
-stream+='\x1b[3;59H ID: operator-removal-extra\x1b[K'
-assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
-stream+='\x1b[3;59H ID: operator-removal  Unavailable\x1b[K'
-assert f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
-assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal-extra',100)
-stream+='\x1b[3;59H ID: operator-elsewhere\x1b[K'
-assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
-stream+='\x1b[4;65HID: operator-removal\x1b[K'
-assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
-# A retained old row mark must not hide the matching current target token.
-stream='\x1b[2J\x1b[HL1 · Stack\r\nupdated 0s ago · complete observation\r\n▌> operator-old  Unknown\r\n▌> operator-remov…  Unknown\x1b[3;59H ID: operator-removal  Pending'
-assert f.current_stack_frame(c.read(stream,(100,8)),'operator-removal',100)
-assert not f.current_stack_frame(c.read(stream,(100,8)),'operator-old',100)
+def frame(selected='operator-empty', live=True, kpi=True, header=True, rows=('operator-empty','operator-other'), extra=''):
+    status='● live' if live else '◌ Connecting…'
+    lines=[' SL  Service Lasso   Stack › Services          '+status,
+           '╭─ Views ─┬─ Services ─╮']
+    lines.append('│▌ 1 Stack │ 2 services · 1 running · 1 stopped' if kpi else '│▌ 1 Stack │')
+    if header:
+        lines.append('│  › Services │ NAME  STATE  UPTIME  PORT')
+    for row in rows:
+        lines.append('│          │ '+row+'  ■ stopped')
+    if selected:
+        lines.append('├─ Inspector · '+selected+' ──┤')
+    if extra:
+        lines.append(extra)
+    return '\x1b[2J\x1b[H'+'\r\n'.join(lines)
+stream=frame(live=False)
+assert not f.current_stack_frame(c.read(stream,(100,10)),'operator-empty')
+frame_text=c.read(frame(),(100,10))
+assert f.current_stack_frame(frame_text) and f.current_stack_frame(frame_text,'operator-empty') and not f.current_stack_frame(frame_text,'operator-other')
+assert not f.current_stack_frame(c.read(frame(selected='operator-empty-extra'),(100,10)),'operator-empty')
+assert f.current_stack_frame(c.read(frame(selected='operator-empty'),(100,10)),'operator-empty')
+ready=c.read(frame(),(100,10))
+for broken in [ready.replace('● live','× offline'), ready.replace('● live','◌ Connecting…'),
+               ready.replace('2 services','no count'), ready.replace('NAME',''), ready.replace('UPTIME',''),
+               'Command palette\n'+ready, ready.replace('Stack › Services','Loading Stack')]:
+ assert not f.current_stack_frame(broken,'operator-empty')
+assert not f.current_stack_frame(c.read(frame(selected='',rows=()), (100,10)),'operator-empty')
+stream=frame(selected='operator-removal',rows=('operator-remov…',))
+assert f.current_stack_frame(c.read(stream,(100,10)),'operator-removal')
+assert not f.current_stack_frame(c.read(frame(selected='operator-removal-extra',rows=('operator-remov…',)),(100,10)),'operator-removal')
+assert not f.current_stack_frame(c.read(frame(selected='operator-removal-extra',rows=('operator-removal-extra',)),(100,10)),'operator-removal')
+assert not f.current_stack_frame(c.read(frame(selected='operator-elsewhere',rows=('operator-removal',)),(100,10)),'operator-removal')
+# A retained old row must not hide the matching current target token.
+stream=frame(selected='operator-removal',rows=('operator-old','operator-remov…'))
+assert f.current_stack_frame(c.read(stream,(100,10)),'operator-removal')
+assert not f.current_stack_frame(c.read(stream,(100,10)),'operator-old')
 assert 'PIL' not in sys.modules
 `;
   const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
@@ -189,7 +197,9 @@ p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
 spec=importlib.util.spec_from_file_location('ordinary_forms',p);f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
 correct='Dependency order\n>   ○ parity-dependency · stopped\n  ○ operator-parity · stopped'
 assert f.graph_dependency_rendered(correct,'parity-dependency','operator-parity')
-for wrong in ['Dependency order', correct.replace('parity-dependency','parity-dependency-extra'), correct.replace('>   ○','> ○'), '  ○ operator-parity · stopped\n    ○ parity-dependency · stopped', 'parity-dependency -> operator-parity']:
+framed='│▌ 1 Stack        │>   ○ parity-dependency · stopped                         │\n│                 │  ○ operator-parity · stopped                            │'
+assert f.graph_dependency_rendered(framed,'parity-dependency','operator-parity')
+for wrong in ['Dependency order', correct.replace('parity-dependency','parity-dependency-extra'), framed.replace('parity-dependency','parity-dependency-extra'), correct.replace('>   ○','> ○'), framed.replace('>   ○','> ○'), '  ○ operator-parity · stopped\n    ○ parity-dependency · stopped', 'parity-dependency -> operator-parity']:
  assert not f.graph_dependency_rendered(wrong,'parity-dependency','operator-parity'),repr(wrong)
 `;
   const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');

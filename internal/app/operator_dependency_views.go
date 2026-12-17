@@ -6,6 +6,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/lipgloss/tree"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
@@ -152,29 +153,94 @@ func (m *operatorModel) openGraphService() tea.Cmd {
 	return m.load(nil)
 }
 func (m operatorModel) operatorGraphTreeView() string {
-	width := max(20, m.width-4)
-	lines := []string{m.operatorConnectionHeader(width), m.navigationBreadcrumb()}
-	tabs := m.rootTabRows(width)
-	lines = append(lines, tabs...)
-	footers := m.footerLines(width)
+	w, h := max(1, m.width), max(1, m.height)
+	_, contentWidth, innerHeight := m.l1Dimensions(w, h)
+	link := m.l1LinkState()
+	hints, help := m.l1FooterHints(link)
+	var content []string
+	if m.discovery == nil || link == stackLinkOffline && m.errorText != "" {
+		lines := m.l1ConnectingLines(link, contentWidth, nil)
+		lines = append(lines, m.l1ExtraCenteredLines(contentWidth)...)
+		content = m.l1CenteredRows(contentWidth, innerHeight, lines)
+		return m.renderL1Frame("Stack", "Graph", "Graph", link, content, nil, false, hints, help, nil)
+	}
 	rows := m.rowLines()
-	height := max(2, m.height-len(lines)-len(footers))
-	body := []string{"Dependency order (derived from admitted edges) · runtime state unknown unless current Overview supplies it"}
-	if !m.graph.Complete {
-		body = append(body, "Graph page incomplete · n loads the next admitted page")
-	}
-	start := operatorVisibleStart(m.row, len(rows), height-len(body))
-	for i := start; i < min(len(rows), start+height-len(body)); i++ {
-		prefix := "  "
-		if i == m.row {
-			prefix = "> "
+	if m.loading || !m.pageSelectionCurrent() || m.observationDisplayBlocked() || len(rows) == 0 {
+		lines := []l1CenteredLine{}
+		titleStyle := operatorPlainStyle.Bold(true)
+		mutedStyle := operatorPlainStyle.Foreground(operatorMuted)
+		if m.loading {
+			lines = append(lines, l1CenteredLine{Text: "Loading Graph…", Style: titleStyle})
 		}
-		body = append(body, prefix+rows[i])
+		if !m.pageSelectionCurrent() {
+			lines = append(lines, l1CenteredLine{Text: "No read loaded for this selection.", Style: mutedStyle})
+		}
+		if len(rows) == 0 && m.pageSelectionCurrent() && !m.loading && m.errorText == "" {
+			lines = append(lines, l1CenteredLine{Text: "No graph nodes reported.", Style: mutedStyle})
+		}
+		if len(lines) == 0 {
+			lines = append(lines, l1CenteredLine{Text: "Loading Graph…", Style: titleStyle})
+		}
+		appendError := func(text string, style lipgloss.Style) {
+			for _, line := range wrapPlainWords(strings.TrimSpace(operatorText(text)), max(1, contentWidth-2)) {
+				lines = append(lines, l1CenteredLine{Text: line, Style: style})
+			}
+		}
+		if m.errorText != "" {
+			appendError(m.errorText, operatorPlainStyle)
+		}
+		if m.warning != "" {
+			appendError("Notice: "+m.warning, mutedStyle)
+		}
+		if m.custodyWarning != "" {
+			appendError("Storage custody: "+m.custodyWarning, mutedStyle)
+		}
+		if m.terminalRefreshWarning != "" {
+			appendError("Original service refresh failed: "+m.terminalRefreshWarning+"; use read refresh to retry.", mutedStyle)
+		}
+		content = m.l1CenteredRows(contentWidth, innerHeight, lines)
+		return m.renderL1Frame("Stack", "Graph", "Graph", link, content, nil, false, hints, help, nil)
 	}
-	if len(rows) == 0 {
-		body = append(body, "No graph nodes reported")
+
+	muted := operatorPlainStyle.Foreground(operatorMuted)
+	noticeStyle := operatorPlainStyle.Foreground(operatorAmber)
+	errorStyle := operatorPlainStyle.Foreground(operatorCoral)
+	body := []string{}
+	addWrapped := func(text string, style lipgloss.Style) {
+		for _, line := range wrapPlainWords(operatorText(text), max(1, contentWidth-1)) {
+			body = append(body, operatorRender(style, " "+line))
+		}
 	}
-	lines = append(lines, body...)
-	lines = append(lines, footers...)
-	return m.composeReadScreen(lines, len(tabs), len(footers))
+	if m.errorText != "" {
+		addWrapped("Error: "+m.errorText, errorStyle)
+	}
+	if m.warning != "" {
+		addWrapped(m.warningLineText(), noticeStyle)
+	}
+	if m.custodyWarning != "" {
+		addWrapped("Storage custody: "+m.custodyWarning, noticeStyle)
+	}
+	if m.terminalRefreshWarning != "" {
+		addWrapped("Original service refresh failed: "+m.terminalRefreshWarning+"; use read refresh to retry.", noticeStyle)
+	}
+	addWrapped("Dependency order (derived from admitted edges) · runtime state unknown unless current Overview supplies it", muted)
+	if !m.graph.Complete {
+		addWrapped("Graph page incomplete · n loads the next admitted page", muted)
+	}
+	available := max(0, innerHeight-len(body))
+	start := operatorVisibleStart(m.row, len(rows), max(1, available))
+	for i := start; i < len(rows) && len(body) < innerHeight; i++ {
+		prefix := "  "
+		style := operatorPlainStyle
+		if i == m.row && m.focus == 1 {
+			prefix = "> "
+			style = operatorPlainStyle.Foreground(operatorTeal).Bold(true)
+		}
+		body = append(body, stackPlainLine(style, prefix+rows[i], contentWidth))
+	}
+	for len(body) < innerHeight {
+		body = append(body, operatorRender(operatorPlainStyle, strings.Repeat(" ", contentWidth)))
+	}
+	content = body
+	return m.renderL1Frame("Stack", "Graph", "Graph", link, content, nil, m.focus == 1, hints, help, nil)
 }

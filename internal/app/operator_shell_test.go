@@ -52,10 +52,12 @@ func TestOperatorShellActualViewFixtures(t *testing.T) {
 							}
 						}
 						plain := ansi.Strip(rendered)
-						if !strings.Contains(plain, "Fleet") || !strings.Contains(lines[len(lines)-1], operatorGlobalFooter) {
+						lastLine := lines[len(lines)-1]
+						footerOK := strings.Contains(ansi.Strip(lastLine), "? help") || (state == "inspection" && strings.Contains(ansi.Strip(lastLine), operatorGlobalFooter))
+						if !strings.Contains(plain, "Fleet") || !footerOK {
 							t.Fatalf("missing heading/bottom footer %s: %s", state, plain)
 						}
-						for _, want := range map[string][]string{"loaded": {"Start all", "Automatic startup: off"}, "missing": {"Loading...", "No read loaded"}, "empty": {"No rows to display."}, "failed": {"Error: Runtime read unavailable", "Retained warning:"}, "inspection": {"Current field schema is unavailable"}}[state] {
+						for _, want := range map[string][]string{"loaded": {"Start all", "Automatic startup: off"}, "missing": {"Loading Fleet", "No read loaded for this selection."}, "empty": {"No rows to display."}, "failed": {"Error: Runtime read unavailable", "Retained warning:"}, "inspection": {"Current field schema is unavailable"}}[state] {
 							if !strings.Contains(plain, want) {
 								t.Fatalf("%s missing %q: %s", state, want, plain)
 							}

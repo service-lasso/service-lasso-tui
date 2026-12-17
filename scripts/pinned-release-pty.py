@@ -61,7 +61,7 @@ def wait_for(predicate, seconds=60):
     raise RuntimeError('Expected release screen did not appear')
 
 def selected(label):
-    return any('> ' in line and label in line for line in screen.display)
+    return any('> ' in line and label in line for line in screen.display) or ('Inspector · ' + label) in text()
 
 def select_row(label, attempts=24):
     for _ in range(attempts):
@@ -78,8 +78,10 @@ signal.signal(signal.SIGTERM, interrupted)
 signal.signal(signal.SIGINT, interrupted)
 
 try:
-    wait_for(lambda: 'RUN UPTIME' in text())
+    wait_for(lambda: 'Stack › Services' in text() and 'NAME' in text() and '@tui' in text())
     select_row('@tui')
+    os.write(master, b'\r')
+    wait_for(lambda: '╭ @tui' in text())
     os.write(master, b'a')
     wait_for(lambda: 'Check new releases' in text())
     select_row('Check new releases')

@@ -164,7 +164,7 @@ def graph_dependency_rendered(frame, dependency, consumer):
                for ci, parent_depth in found.get(consumer, []))
 
 
-CONFIG_COLUMNS = re.compile(r'enabled\s+true\s+boolean\s+available')
+CONFIG_COLUMNS = re.compile(r'enabled\s+true\s+(?:boolean\s+)?available')
 FORMS = [('config', 'config-form', CONFIG_COLUMNS),
          ('setup', 'setup-form', 'write-marker'),
          ('declared_actions', 'action-form', 'inspect-marker'),

@@ -19,7 +19,7 @@ func (m operatorModel) serviceContentPaneWidth() int {
 	if m.width <= 0 {
 		return 1
 	}
-	return max(1, m.width-17)
+	return max(1, m.width-l1RailWidthFor(m.width)-3)
 }
 
 func (m operatorModel) serviceContentWidth() int {
@@ -158,14 +158,22 @@ func (m operatorModel) serviceFrameTitle() string {
 }
 
 func (m operatorModel) serviceFrameSubtitle() string {
-	if !m.serviceTaskFrameActive() {
-		return ""
+	if m.serviceTaskFrameActive() {
+		label := m.serviceTaskLabel()
+		if label == "" {
+			label = "Task"
+		}
+		return "L3 · " + label
 	}
-	label := m.serviceTaskLabel()
-	if label == "" {
-		label = "Task"
+	if m.navigationLevel() == 2 && m.service != "" {
+		for _, section := range operatorServiceSections {
+			if m.navigationSectionCurrent(section) {
+				return section.Label
+			}
+		}
+		return operatorViewLabel(m.journey)
 	}
-	return "L3 · " + label
+	return ""
 }
 
 func serviceActionTitle(action string) string {
@@ -371,6 +379,11 @@ func (m operatorModel) serviceConnectionHeader(width int) string {
 		profile += "@" + origin
 	}
 	fields := []string{}
+	if m.serviceTaskFrameActive() {
+		if label := m.serviceFrameSubtitle(); label != "" {
+			fields = append(fields, label)
+		}
+	}
 	if profile != "" {
 		fields = append(fields, profile)
 	}
@@ -650,9 +663,60 @@ func (m operatorModel) serviceFooter(width int) string {
 	return padLine(left+strings.Repeat(" ", max(0, gap))+help, width)
 }
 
+func (m operatorModel) serviceViewsRailItems() []ui.RailItem {
+	entries := m.l2RailEntries()
+	items := make([]ui.RailItem, 0, len(entries))
+	cursor := -1
+	if m.railFocused && m.navigationLevel() == 2 && m.service != "" {
+		cursor = m.l2RailCursor
+	}
+	for index, entry := range entries {
+		switch entry.Kind {
+		case l2RailServiceSection:
+			items = append(items, ui.RailItem{
+				Key:    entry.Section.Key,
+				Label:  entry.Label,
+				Raw:    true,
+				Active: entry.Active,
+				Cursor: index == cursor,
+			})
+		case l2RailServiceHeader:
+			items = append(items, ui.RailItem{
+				Label:  entry.Label,
+				Raw:    true,
+				Bold:   true,
+				Active: false,
+				Cursor: index == cursor,
+			})
+		case l2RailL1Root:
+			items = append(items, ui.RailItem{
+				Label:  entry.Label,
+				Raw:    true,
+				Bold:   true,
+				Active: entry.Active,
+				Cursor: index == cursor,
+			})
+		case l2RailL1Sub:
+			items = append(items, ui.RailItem{
+				Label:    entry.Label,
+				Raw:      true,
+				NoMarker: true,
+				Active:   entry.Active,
+				Cursor:   index == cursor,
+			})
+		}
+	}
+	return items
+}
+
 func (m operatorModel) serviceFrame() ui.ServiceScreen {
 	width := max(1, m.width)
 	title := m.serviceFrameTitle()
+	subtitle := m.serviceFrameSubtitle()
+	rightTitle := title
+	if subtitle != "" {
+		rightTitle += " · " + subtitle
+	}
 	badge, tone := m.serviceStateBadge()
 	theme := operatorUITheme()
 	color := theme.Muted
@@ -666,21 +730,26 @@ func (m operatorModel) serviceFrame() ui.ServiceScreen {
 	}
 	groups, help := m.serviceFooterParts(width)
 	frame := ui.ServiceScreen{
-		Header:         m.serviceConnectionHeader(width),
-		Title:          title,
-		Subtitle:       m.serviceFrameSubtitle(),
-		Badge:          badge,
-		BadgeColor:     color,
-		TopLeftFocused: m.railFocused,
-		Rail:           m.serviceRailItems(),
-		FooterGroups:   groups,
-		FooterHelp:     help,
-		FooterInset:    1,
+		Header:          m.serviceConnectionHeader(width),
+		TopLeft:         "Views",
+		TopRight:        rightTitle,
+		Badge:           badge,
+		BadgeColor:      color,
+		TopLeftFocused:  m.railFocused,
+		TopRightFocused: !m.railFocused,
+		Rail:            m.serviceViewsRailItems(),
+		RailWidth:       l1RailWidthFor(width),
+		RailPlain:       true,
+		FooterGroups:    groups,
+		FooterHelp:      help,
+		FooterInset:     1,
 	}
 	if m.railFocused && m.navigationLevel() == 2 && m.service != "" {
 		frame.FooterHints = []ui.FooterHint{
-			{Key: "↑/↓", Label: "sections"},
-			{Key: "Enter/→", Label: "open"},
+			{Key: "↑/↓", Label: "tree"},
+			{Key: "→", Label: "expand/open"},
+			{Key: "←", Label: "collapse"},
+			{Key: "Enter", Label: "open"},
 			{Key: "Tab", Label: "panels"},
 			{Key: "Esc", Label: "back"},
 		}

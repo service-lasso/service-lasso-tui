@@ -1,189 +1,189 @@
 === tail ===
- SL Service Lasso  default  ● live 1s                                                                                   
-╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────────────────────────────────────────────╮
-│ o Overview   │  30 rows · follow 1s · combined · 20 matches · 1/30 rows · / matched                                  │
-│ a Actions    │    2026-11-28T13:04:05.123Z stdout observed log row 0                                                 │
-│▌l Logs       │    2026-11-28T13:04:05.123Z stdout observed log row 1                                                 │
-│ c Config     │    2026-11-28T13:04:05.123Z stdout observed log row 2                                                 │
-│ b Backups    │    2026-11-28T13:04:05.123Z stdout observed log row 3                                                 │
-│ s Setup      │    2026-11-28T13:04:05.123Z stdout observed log row 4                                                 │
-│ u Updates    │    2026-11-28T13:04:05.123Z stdout observed log row 5                                                 │
-│ t Terminal   │    2026-11-28T13:04:05.123Z stdout observed log row 6                                                 │
-│ r Recovery   │    2026-11-28T13:04:05.123Z stdout observed log row 7                                                 │
-│ d Deps       │    2026-11-28T13:04:05.123Z stdout observed log row 8                                                 │
-│ e Endpoints  │    2026-11-28T13:04:05.123Z stdout observed log row 9                                                 │
-│ v Variables  │    2026-11-28T13:04:05.123Z stdout observed log row 10                                                │
-│ h Health     │    2026-11-28T13:04:05.123Z stdout observed log row 11                                                │
-│ i History    │    2026-11-28T13:04:05.123Z stdout observed log row 12                                                │
-│ m Metadata   │    2026-11-28T13:04:05.123Z stdout observed log row 13                                                │
-│ p Access     │    2026-11-28T13:04:05.123Z stdout observed log row 14                                                │
-│ k Secrets    │    2026-11-28T13:04:05.123Z stdout observed log row 15                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 16                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 17                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 18                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 19                                                │
-│              │  > 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN matched payload WARN matched payload WAR │
-│              │                                    N matched payload WARN matched payload WARN matched payload WARN m │
-│              │                                    atched payload WARN matched payload WARN matched payload WARN matc │
-│              │                                    hed payload WARN matched payload WARN matched payload WARN matched │
-│              │                                     payload WARN matched payload WARN matched payload WARN matched pa │
-│              │                                    yload WARN matched payload WARN matched payload WARN matched paylo │
-│              │                                    ad WARN matched payload 終                                         │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 21                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 22                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 23                                                │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Logs viewer  default  ● live 1s                                                                 
+╭─ Views ─────────┬─ ● echo-service · L3 · Logs viewer ────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  30 rows · follow 1s · combined · 20 matches · 1/30 rows · / matched                               │
+│   › Services    │    2026-11-28T13:04:05.123Z stdout observed log row 0                                              │
+│     Graph       │    2026-11-28T13:04:05.123Z stdout observed log row 1                                              │
+│   echo-service ▾│    2026-11-28T13:04:05.123Z stdout observed log row 2                                              │
+│     o Overview  │    2026-11-28T13:04:05.123Z stdout observed log row 3                                              │
+│     a Actions   │    2026-11-28T13:04:05.123Z stdout observed log row 4                                              │
+│▌    l Logs      │    2026-11-28T13:04:05.123Z stdout observed log row 5                                              │
+│     c Config    │    2026-11-28T13:04:05.123Z stdout observed log row 6                                              │
+│     b Backups   │    2026-11-28T13:04:05.123Z stdout observed log row 7                                              │
+│     s Setup     │    2026-11-28T13:04:05.123Z stdout observed log row 8                                              │
+│     u Updates   │    2026-11-28T13:04:05.123Z stdout observed log row 9                                              │
+│     t Terminal  │    2026-11-28T13:04:05.123Z stdout observed log row 10                                             │
+│     r Recovery  │    2026-11-28T13:04:05.123Z stdout observed log row 11                                             │
+│     d Deps      │    2026-11-28T13:04:05.123Z stdout observed log row 12                                             │
+│     e Endpoints │    2026-11-28T13:04:05.123Z stdout observed log row 13                                             │
+│     v Variables │    2026-11-28T13:04:05.123Z stdout observed log row 14                                             │
+│     h Health    │    2026-11-28T13:04:05.123Z stdout observed log row 15                                             │
+│     i History   │    2026-11-28T13:04:05.123Z stdout observed log row 16                                             │
+│     m Metadata  │    2026-11-28T13:04:05.123Z stdout observed log row 17                                             │
+│     p Access    │    2026-11-28T13:04:05.123Z stdout observed log row 18                                             │
+│     k Secrets   │    2026-11-28T13:04:05.123Z stdout observed log row 19                                             │
+│ 2 Fleet         │  > 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN matched payload WARN matched payload  │
+│ 3 Activity ▸    │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│ 4 Catalog       │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│ 5 Admin ▸       │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│ 6 Instances     │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│                 │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│                 │                                    WARN matched payload WARN matched payload 終                    │
+│                 │    2026-11-28T13:04:05.123Z stdout observed log row 21                                             │
+│                 │    2026-11-28T13:04:05.123Z stdout observed log row 22                                             │
+│                 │    2026-11-28T13:04:05.123Z stdout observed log row 23                                             │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 Esc back  f Pause  / Find  n/N match  w Wrap  T Timestamps  s Stream  g Top / G Tail  ↑/↓ PgUp/PgDn  y Copy line  ? help
 
 === search ===
- SL Service Lasso  default  paused · read 0s                                                                            
-╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────────────────────────────────────────────╮
-│ o Overview   │  Find in logs: q?:▏                                                                                   │
-│ a Actions    │  30 rows · paused · combined · 20 matches · 1/30 rows · / matched                                     │
-│▌l Logs       │    2026-11-28T13:04:05.123Z stdout observed log row 0                                                 │
-│ c Config     │    2026-11-28T13:04:05.123Z stdout observed log row 1                                                 │
-│ b Backups    │    2026-11-28T13:04:05.123Z stdout observed log row 2                                                 │
-│ s Setup      │    2026-11-28T13:04:05.123Z stdout observed log row 3                                                 │
-│ u Updates    │    2026-11-28T13:04:05.123Z stdout observed log row 4                                                 │
-│ t Terminal   │    2026-11-28T13:04:05.123Z stdout observed log row 5                                                 │
-│ r Recovery   │    2026-11-28T13:04:05.123Z stdout observed log row 6                                                 │
-│ d Deps       │    2026-11-28T13:04:05.123Z stdout observed log row 7                                                 │
-│ e Endpoints  │    2026-11-28T13:04:05.123Z stdout observed log row 8                                                 │
-│ v Variables  │    2026-11-28T13:04:05.123Z stdout observed log row 9                                                 │
-│ h Health     │    2026-11-28T13:04:05.123Z stdout observed log row 10                                                │
-│ i History    │    2026-11-28T13:04:05.123Z stdout observed log row 11                                                │
-│ m Metadata   │    2026-11-28T13:04:05.123Z stdout observed log row 12                                                │
-│ p Access     │    2026-11-28T13:04:05.123Z stdout observed log row 13                                                │
-│ k Secrets    │    2026-11-28T13:04:05.123Z stdout observed log row 14                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 15                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 16                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 17                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 18                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 19                                                │
-│              │  > 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN matched payload WARN matched payload WAR │
-│              │                                    N matched payload WARN matched payload WARN matched payload WARN m │
-│              │                                    atched payload WARN matched payload WARN matched payload WARN matc │
-│              │                                    hed payload WARN matched payload WARN matched payload WARN matched │
-│              │                                     payload WARN matched payload WARN matched payload WARN matched pa │
-│              │                                    yload WARN matched payload WARN matched payload WARN matched paylo │
-│              │                                    ad WARN matched payload 終                                         │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 21                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 22                                                │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Logs viewer  default  paused · read 0s                                                          
+╭─ Views ─────────┬─ ● echo-service · L3 · Logs viewer ────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Find in logs: q?:▏                                                                                │
+│   › Services    │  30 rows · paused · combined · 20 matches · 1/30 rows · / matched                                  │
+│     Graph       │    2026-11-28T13:04:05.123Z stdout observed log row 0                                              │
+│   echo-service ▾│    2026-11-28T13:04:05.123Z stdout observed log row 1                                              │
+│     o Overview  │    2026-11-28T13:04:05.123Z stdout observed log row 2                                              │
+│     a Actions   │    2026-11-28T13:04:05.123Z stdout observed log row 3                                              │
+│▌    l Logs      │    2026-11-28T13:04:05.123Z stdout observed log row 4                                              │
+│     c Config    │    2026-11-28T13:04:05.123Z stdout observed log row 5                                              │
+│     b Backups   │    2026-11-28T13:04:05.123Z stdout observed log row 6                                              │
+│     s Setup     │    2026-11-28T13:04:05.123Z stdout observed log row 7                                              │
+│     u Updates   │    2026-11-28T13:04:05.123Z stdout observed log row 8                                              │
+│     t Terminal  │    2026-11-28T13:04:05.123Z stdout observed log row 9                                              │
+│     r Recovery  │    2026-11-28T13:04:05.123Z stdout observed log row 10                                             │
+│     d Deps      │    2026-11-28T13:04:05.123Z stdout observed log row 11                                             │
+│     e Endpoints │    2026-11-28T13:04:05.123Z stdout observed log row 12                                             │
+│     v Variables │    2026-11-28T13:04:05.123Z stdout observed log row 13                                             │
+│     h Health    │    2026-11-28T13:04:05.123Z stdout observed log row 14                                             │
+│     i History   │    2026-11-28T13:04:05.123Z stdout observed log row 15                                             │
+│     m Metadata  │    2026-11-28T13:04:05.123Z stdout observed log row 16                                             │
+│     p Access    │    2026-11-28T13:04:05.123Z stdout observed log row 17                                             │
+│     k Secrets   │    2026-11-28T13:04:05.123Z stdout observed log row 18                                             │
+│ 2 Fleet         │    2026-11-28T13:04:05.123Z stdout observed log row 19                                             │
+│ 3 Activity ▸    │  > 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN matched payload WARN matched payload  │
+│ 4 Catalog       │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│ 5 Admin ▸       │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│ 6 Instances     │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│                 │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│                 │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│                 │                                    WARN matched payload WARN matched payload 終                    │
+│                 │    2026-11-28T13:04:05.123Z stdout observed log row 21                                             │
+│                 │    2026-11-28T13:04:05.123Z stdout observed log row 22                                             │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 Esc back  Enter find  ←/→ cursor  Home/End  Backspace  Delete  Ctrl+U clear  Ctrl+V quote                               
 
 === stale ===
- SL Service Lasso  default  paused · stale 5s                                                                           
-╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────────────────────────────────────────────╮
-│ o Overview   │  30 rows · paused · combined · 20 matches · 1/30 rows · / matched                                     │
-│ a Actions    │  Stale retained logs · waiting for a current read                                                     │
-│▌l Logs       │    2026-11-28T13:04:05.123Z stdout observed log row 0                                                 │
-│ c Config     │    2026-11-28T13:04:05.123Z stdout observed log row 1                                                 │
-│ b Backups    │    2026-11-28T13:04:05.123Z stdout observed log row 2                                                 │
-│ s Setup      │    2026-11-28T13:04:05.123Z stdout observed log row 3                                                 │
-│ u Updates    │    2026-11-28T13:04:05.123Z stdout observed log row 4                                                 │
-│ t Terminal   │    2026-11-28T13:04:05.123Z stdout observed log row 5                                                 │
-│ r Recovery   │    2026-11-28T13:04:05.123Z stdout observed log row 6                                                 │
-│ d Deps       │    2026-11-28T13:04:05.123Z stdout observed log row 7                                                 │
-│ e Endpoints  │    2026-11-28T13:04:05.123Z stdout observed log row 8                                                 │
-│ v Variables  │    2026-11-28T13:04:05.123Z stdout observed log row 9                                                 │
-│ h Health     │    2026-11-28T13:04:05.123Z stdout observed log row 10                                                │
-│ i History    │    2026-11-28T13:04:05.123Z stdout observed log row 11                                                │
-│ m Metadata   │    2026-11-28T13:04:05.123Z stdout observed log row 12                                                │
-│ p Access     │    2026-11-28T13:04:05.123Z stdout observed log row 13                                                │
-│ k Secrets    │    2026-11-28T13:04:05.123Z stdout observed log row 14                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 15                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 16                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 17                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 18                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 19                                                │
-│              │  > 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN matched payload WARN matched payload WAR │
-│              │                                    N matched payload WARN matched payload WARN matched payload WARN m │
-│              │                                    atched payload WARN matched payload WARN matched payload WARN matc │
-│              │                                    hed payload WARN matched payload WARN matched payload WARN matched │
-│              │                                     payload WARN matched payload WARN matched payload WARN matched pa │
-│              │                                    yload WARN matched payload WARN matched payload WARN matched paylo │
-│              │                                    ad WARN matched payload 終                                         │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 21                                                │
-│              │    2026-11-28T13:04:05.123Z stdout observed log row 22                                                │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Logs viewer  default  paused · stale 5s                                                         
+╭─ Views ─────────┬─ ● echo-service · L3 · Logs viewer ────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  30 rows · paused · combined · 20 matches · 1/30 rows · / matched                                  │
+│   › Services    │  Stale retained logs · waiting for a current read                                                  │
+│     Graph       │    2026-11-28T13:04:05.123Z stdout observed log row 0                                              │
+│   echo-service ▾│    2026-11-28T13:04:05.123Z stdout observed log row 1                                              │
+│     o Overview  │    2026-11-28T13:04:05.123Z stdout observed log row 2                                              │
+│     a Actions   │    2026-11-28T13:04:05.123Z stdout observed log row 3                                              │
+│▌    l Logs      │    2026-11-28T13:04:05.123Z stdout observed log row 4                                              │
+│     c Config    │    2026-11-28T13:04:05.123Z stdout observed log row 5                                              │
+│     b Backups   │    2026-11-28T13:04:05.123Z stdout observed log row 6                                              │
+│     s Setup     │    2026-11-28T13:04:05.123Z stdout observed log row 7                                              │
+│     u Updates   │    2026-11-28T13:04:05.123Z stdout observed log row 8                                              │
+│     t Terminal  │    2026-11-28T13:04:05.123Z stdout observed log row 9                                              │
+│     r Recovery  │    2026-11-28T13:04:05.123Z stdout observed log row 10                                             │
+│     d Deps      │    2026-11-28T13:04:05.123Z stdout observed log row 11                                             │
+│     e Endpoints │    2026-11-28T13:04:05.123Z stdout observed log row 12                                             │
+│     v Variables │    2026-11-28T13:04:05.123Z stdout observed log row 13                                             │
+│     h Health    │    2026-11-28T13:04:05.123Z stdout observed log row 14                                             │
+│     i History   │    2026-11-28T13:04:05.123Z stdout observed log row 15                                             │
+│     m Metadata  │    2026-11-28T13:04:05.123Z stdout observed log row 16                                             │
+│     p Access    │    2026-11-28T13:04:05.123Z stdout observed log row 17                                             │
+│     k Secrets   │    2026-11-28T13:04:05.123Z stdout observed log row 18                                             │
+│ 2 Fleet         │    2026-11-28T13:04:05.123Z stdout observed log row 19                                             │
+│ 3 Activity ▸    │  > 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN matched payload WARN matched payload  │
+│ 4 Catalog       │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│ 5 Admin ▸       │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│ 6 Instances     │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│                 │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│                 │                                    WARN matched payload WARN matched payload WARN matched payload  │
+│                 │                                    WARN matched payload WARN matched payload 終                    │
+│                 │    2026-11-28T13:04:05.123Z stdout observed log row 21                                             │
+│                 │    2026-11-28T13:04:05.123Z stdout observed log row 22                                             │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 Esc back  f Follow  / Find  n/N match  w Wrap  T Timestamps  s Stream  g Top / G Tail  ↑/↓ PgUp/PgDn              ? help
 
 === empty ===
- SL Service Lasso  default  paused · read 0s                                                                            
-╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────────────────────────────────────────────╮
-│ o Overview   │  0 rows · paused · combined · 0 matches · 0/0 rows · / matched                                        │
-│ a Actions    │  No logs yet. Esc returns to service controls.                                                        │
-│▌l Logs       │                                                                                                       │
-│ c Config     │                                                                                                       │
-│ b Backups    │                                                                                                       │
-│ s Setup      │                                                                                                       │
-│ u Updates    │                                                                                                       │
-│ t Terminal   │                                                                                                       │
-│ r Recovery   │                                                                                                       │
-│ d Deps       │                                                                                                       │
-│ e Endpoints  │                                                                                                       │
-│ v Variables  │                                                                                                       │
-│ h Health     │                                                                                                       │
-│ i History    │                                                                                                       │
-│ m Metadata   │                                                                                                       │
-│ p Access     │                                                                                                       │
-│ k Secrets    │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Logs viewer  default  paused · read 0s                                                          
+╭─ Views ─────────┬─ ● echo-service · L3 · Logs viewer ────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  0 rows · paused · combined · 0 matches · 0/0 rows · / matched                                     │
+│   › Services    │  No logs yet. Esc returns to service controls.                                                     │
+│     Graph       │                                                                                                    │
+│   echo-service ▾│                                                                                                    │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│▌    l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 Esc back  f Follow  / Find  n/N match  w Wrap  T Timestamps  s Stream  g Top / G Tail  ↑/↓ PgUp/PgDn              ? help
 
 === denied ===
- SL Service Lasso  default  ✕ offline · retry 1s                                                                        
-╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────────────────────────────────────────────╮
-│ o Overview   │  Logs unavailable · current read authorization required                                               │
-│ a Actions    │  Read failed · Log access denied.                                                                     │
-│▌l Logs       │                                                                                                       │
-│ c Config     │                                                                                                       │
-│ b Backups    │                                                                                                       │
-│ s Setup      │                                                                                                       │
-│ u Updates    │                                                                                                       │
-│ t Terminal   │                                                                                                       │
-│ r Recovery   │                                                                                                       │
-│ d Deps       │                                                                                                       │
-│ e Endpoints  │                                                                                                       │
-│ v Variables  │                                                                                                       │
-│ h Health     │                                                                                                       │
-│ i History    │                                                                                                       │
-│ m Metadata   │                                                                                                       │
-│ p Access     │                                                                                                       │
-│ k Secrets    │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Logs viewer  default  ✕ offline · retry 1s                                                      
+╭─ Views ─────────┬─ ● echo-service · L3 · Logs viewer ────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Logs unavailable · current read authorization required                                            │
+│   › Services    │  Read failed · Log access denied.                                                                  │
+│     Graph       │                                                                                                    │
+│   echo-service ▾│                                                                                                    │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│▌    l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 Esc back  f Follow  / Find  n/N match  w Wrap  T Timestamps  s Stream  g Top / G Tail  ↑/↓ PgUp/PgDn              ? help

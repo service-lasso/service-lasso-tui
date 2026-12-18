@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
@@ -59,7 +60,10 @@ func (m operatorModel) operatorLogsView() string {
 		statusParts = append(statusParts, "Search "+operatorText(m.logSearch))
 	}
 	lines := []string{serviceHeading("Logs"), ""}
-	lines = append(lines, serviceDim(strings.Join(statusParts, " · ")), "")
+	for _, part := range wrapServiceStatusParts(statusParts, width) {
+		lines = append(lines, serviceDim(part))
+	}
+	lines = append(lines, "")
 	lines = append(lines, serviceAccentHeading("   "+padServiceCell("TIME (UTC)", 12)+" "+padServiceCell("STREAM", 8)+" TEXT"))
 
 	preview := m.serviceLogPreview(rows, width)
@@ -154,6 +158,45 @@ func (m operatorModel) serviceLogPreview(rows []api.OperatorLogRow, width int) [
 			line := " " + operatorRender(operatorBaseStyle.Foreground(operatorMuted), padServiceCell(label, labelWidth)) + "  " + serviceNormal(value)
 			lines = append(lines, strings.TrimRight(line, " "))
 		}
+	}
+	return lines
+}
+
+// wrapServiceStatusParts keeps each semantic status phrase whole while packing
+// phrases onto lines separated by the shared status separator.
+func wrapServiceStatusParts(parts []string, width int) []string {
+	width = max(1, width)
+	lines := []string{}
+	line := ""
+	flush := func() {
+		if line != "" {
+			lines = append(lines, line)
+			line = ""
+		}
+	}
+	for _, raw := range parts {
+		part := strings.TrimSpace(raw)
+		if part == "" {
+			continue
+		}
+		if line != "" && ansi.StringWidth(line+" · "+part) <= width {
+			line += " · " + part
+			continue
+		}
+		flush()
+		if ansi.StringWidth(part) <= width {
+			line = part
+			continue
+		}
+		wrapped := wrapPlainWords(part, width)
+		if len(wrapped) > 0 {
+			lines = append(lines, wrapped[:len(wrapped)-1]...)
+			line = wrapped[len(wrapped)-1]
+		}
+	}
+	flush()
+	if len(lines) == 0 {
+		return []string{""}
 	}
 	return lines
 }

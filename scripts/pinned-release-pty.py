@@ -81,7 +81,7 @@ try:
     wait_for(lambda: 'Stack › Services' in text() and 'NAME' in text() and '@tui' in text())
     select_row('@tui')
     os.write(master, b'\r')
-    wait_for(lambda: '┬ @tui' in text())
+    wait_for(lambda: '┬─ ● @tui' in text())
     os.write(master, b'a')
     wait_for(lambda: 'Check new releases' in text())
     select_row('Check new releases')

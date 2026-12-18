@@ -130,7 +130,11 @@ func (m operatorModel) actionModalView() string {
 		return m.renderL1Frame(root, sub, topTitle, link, body, nil, m.focus == 1 && !m.railFocused, hints, help, nil)
 	}
 	context, global := m.overlayFooterParts()
+	framed := m.width >= 40 && m.height >= 4
 	available := max(2, m.height-2-len(context)-len(global))
+	if framed {
+		available = max(2, m.overlayContentHeight())
+	}
 	height := min(available, max(3, len(content)+2))
 	rows := operatorViewport(content, max(1, height-2), max(0, editor), pinned)
 	modal := ui.Modal(title, rows, width, height, operatorUITheme())
@@ -140,5 +144,26 @@ func (m operatorModel) actionModalView() string {
 	}
 	body := make([]string, max(0, (available-height)/2))
 	body = append(body, modal...)
+	if framed {
+		frameWidth := max(1, m.width)
+		root, sub := m.overlayHeaderParts()
+		frame := ui.ServiceScreen{
+			Width:           frameWidth,
+			Height:          max(1, m.height),
+			Theme:           operatorUITheme(),
+			Header:          m.l1Header(frameWidth, root, sub, m.l1LinkState()),
+			TopLeft:         "Views",
+			TopRight:        title,
+			TopLeftFocused:  false,
+			TopRightFocused: true,
+			Rail:            m.persistentRailItems(),
+			RailWidth:       l1RailWidthFor(frameWidth),
+			RailPlain:       true,
+			Content:         boundedScreenRows(body, m.overlayBodyWidth()),
+			FooterHints:     m.overlayFooterHints(),
+			FooterInset:     1,
+		}
+		return m.renderScreen(ui.Screen{LiteralBody: true, Body: frame.Content, Service: &frame})
+	}
 	return m.renderScreen(ui.Screen{Header: m.operatorConnectionHeader(m.width), Breadcrumb: m.navigationBreadcrumb(), Body: body, ContextFooter: context, GlobalFooter: global})
 }

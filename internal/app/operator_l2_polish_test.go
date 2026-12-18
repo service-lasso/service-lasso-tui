@@ -50,14 +50,15 @@ func TestServiceAccessFactAndPermissionColumnsStayAlignedAndBounded(t *testing.T
 		lines := strings.Split(ansi.Strip(m.View()), "\n")
 		grantsCol, actorEnd, permissionCol := -1, -1, -1
 		for _, line := range lines {
-			if strings.Contains(line, "SERVICE GRANTS") {
-				grantsCol = strings.Index(line, "SERVICE GRANTS")
+			if idx := strings.Index(line, "SERVICE GRANTS"); idx >= 0 {
+				grantsCol = ansi.StringWidth(line[:idx])
 			}
-			if strings.Contains(line, "local-token") {
-				actorEnd = strings.Index(line, "local-token") + len("local-token")
+			if idx := strings.Index(line, "local-token"); idx >= 0 {
+				actorEnd = ansi.StringWidth(line[:idx]) + len("local-token")
 			}
 			if strings.Contains(line, "workspace:read") && strings.Contains(line, "security:manage") {
-				permissionCol = strings.Index(line, "security:manage")
+				idx := strings.Index(line, "security:manage")
+				permissionCol = ansi.StringWidth(line[:idx])
 			}
 		}
 		if gap := grantsCol - actorEnd; gap < 2 || gap > 8 {

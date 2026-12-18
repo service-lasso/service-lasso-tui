@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 )
 
 type l1RailEntry struct {
@@ -14,6 +15,111 @@ type l1RailEntry struct {
 	Label       string
 	Journey     string
 	Active      bool
+}
+
+type l2RailEntryKind uint8
+
+const (
+	l2RailL1Root l2RailEntryKind = iota
+	l2RailL1Sub
+	l2RailServiceHeader
+	l2RailServiceSection
+)
+
+type l2RailEntry struct {
+	Kind         l2RailEntryKind
+	RootIndex    int
+	HasChildren  bool
+	Expanded     bool
+	Label        string
+	Journey      string
+	Active       bool
+	Section      operatorSection
+	SectionIndex int
+}
+
+func l2RailServiceLabel(id string) string {
+	id = operatorText(id)
+	const maxIDWidth = 12
+	if ansi.StringWidth(id) > maxIDWidth {
+		id = ansi.Truncate(id, maxIDWidth, "…")
+	}
+	return "  " + id + " ▾"
+}
+
+func (m operatorModel) l2RailEntries() []l2RailEntry {
+	entries := make([]l2RailEntry, 0, len(operatorServiceSections)+12)
+	entries = append(entries, l2RailEntry{
+		Kind:        l2RailL1Root,
+		RootIndex:   0,
+		HasChildren: true,
+		Expanded:    true,
+		Label:       "1 Stack ▾",
+		Journey:     operatorRoots[0],
+	})
+	for _, sub := range m.l1SubviewsForRoot(0) {
+		label := "    " + sub.Label
+		if sub.Journey == "overview" {
+			label = "  › Services"
+		}
+		entries = append(entries, l2RailEntry{
+			Kind:      l2RailL1Sub,
+			RootIndex: 0,
+			Label:     label,
+			Journey:   sub.Journey,
+		})
+	}
+	entries = append(entries, l2RailEntry{
+		Kind:  l2RailServiceHeader,
+		Label: l2RailServiceLabel(m.service),
+	})
+	for index, section := range operatorServiceSections {
+		label := section.Label
+		if section.Key == "d" && label == "Dependencies" {
+			label = "Deps"
+		}
+		entries = append(entries, l2RailEntry{
+			Kind:         l2RailServiceSection,
+			Label:        "    " + section.Key + " " + label,
+			Active:       m.navigationSectionCurrent(section),
+			Section:      section,
+			SectionIndex: index,
+		})
+	}
+	for root := 1; root < len(operatorRoots); root++ {
+		hasChildren := l1RootHasChildren(root)
+		expanded := hasChildren && m.l1RootExpanded(root)
+		label := fmt.Sprintf("%d %s", root+1, operatorRootLabels[root])
+		if hasChildren {
+			label += " " + l1RailChevron(expanded)
+		}
+		entries = append(entries, l2RailEntry{
+			Kind:        l2RailL1Root,
+			RootIndex:   root,
+			HasChildren: hasChildren,
+			Expanded:    expanded,
+			Label:       label,
+			Journey:     operatorRoots[root],
+		})
+		if !expanded {
+			continue
+		}
+		for _, sub := range m.l1SubviewsForRoot(root) {
+			active := m.journey == sub.Journey
+			label := "    " + sub.Label
+			if active {
+				label = "  › " + sub.Label
+			}
+			entries = append(entries, l2RailEntry{
+				Kind:      l2RailL1Sub,
+				RootIndex: root,
+				Label:     label,
+				Journey:   sub.Journey,
+				Active:    active,
+			})
+		}
+	}
+	return entries
 }
 
 func l1RootHasChildren(root int) bool {
@@ -117,14 +223,30 @@ func (m *operatorModel) syncRailCursor() {
 		return
 	}
 	if m.navigationLevel() == 2 && m.service != "" {
-		index := 0
-		for i, section := range operatorServiceSections {
-			if m.navigationSectionCurrent(section) {
+		entries := m.l2RailEntries()
+		if len(entries) == 0 {
+			m.l2RailCursor = 0
+			return
+		}
+		index := -1
+		for i, entry := range entries {
+			if entry.Kind == l2RailServiceSection && entry.Active {
 				index = i
 				break
 			}
 		}
-		m.l2RailCursor = max(0, min(index, len(operatorServiceSections)-1))
+		if index < 0 {
+			for i, entry := range entries {
+				if entry.Kind == l2RailServiceSection {
+					index = i
+					break
+				}
+			}
+		}
+		if index < 0 {
+			index = 0
+		}
+		m.l2RailCursor = max(0, min(index, len(entries)-1))
 	}
 }
 
@@ -276,11 +398,12 @@ func (m *operatorModel) l1RailOpen() tea.Cmd {
 }
 
 func (m *operatorModel) moveL2RailCursor(key string) {
-	if len(operatorServiceSections) == 0 {
+	entries := m.l2RailEntries()
+	if len(entries) == 0 {
 		m.l2RailCursor = 0
 		return
 	}
-	cursor := max(0, min(m.l2RailCursor, len(operatorServiceSections)-1))
+	cursor := max(0, min(m.l2RailCursor, len(entries)-1))
 	switch key {
 	case "up":
 		cursor--
@@ -289,20 +412,90 @@ func (m *operatorModel) moveL2RailCursor(key string) {
 	case "home":
 		cursor = 0
 	case "end":
-		cursor = len(operatorServiceSections) - 1
+		cursor = len(entries) - 1
 	}
-	m.l2RailCursor = max(0, min(cursor, len(operatorServiceSections)-1))
+	m.l2RailCursor = max(0, min(cursor, len(entries)-1))
 }
 
-func (m *operatorModel) l2RailOpen() tea.Cmd {
-	if len(operatorServiceSections) == 0 {
+func (m *operatorModel) l2RailOpen(key string) tea.Cmd {
+	entries := m.l2RailEntries()
+	if len(entries) == 0 {
 		return nil
 	}
-	index := max(0, min(m.l2RailCursor, len(operatorServiceSections)-1))
-	section := operatorServiceSections[index]
-	m.navigationSectionMode(section)
-	m.railFocused = false
-	return m.navigationGo(section.Journey, false)
+	index := max(0, min(m.l2RailCursor, len(entries)-1))
+	m.l2RailCursor = index
+	entry := entries[index]
+	switch entry.Kind {
+	case l2RailServiceSection:
+		m.navigationSectionMode(entry.Section)
+		m.railFocused = false
+		return m.navigationGo(entry.Section.Journey, false)
+	case l2RailServiceHeader:
+		m.railFocused = false
+		return nil
+	case l2RailL1Root:
+		if entry.HasChildren && !entry.Expanded && key == "right" {
+			if m.l1RailExpanded == nil {
+				m.l1RailExpanded = map[int]bool{}
+			}
+			m.l1RailExpanded[entry.RootIndex] = true
+			return nil
+		}
+		m.railFocused = false
+		return m.navigationGo(entry.Journey, true)
+	case l2RailL1Sub:
+		m.railFocused = false
+		return m.navigationGo(entry.Journey, true)
+	}
+	return nil
+}
+
+func (m *operatorModel) l2RailLeft() tea.Cmd {
+	entries := m.l2RailEntries()
+	if len(entries) == 0 {
+		return nil
+	}
+	index := max(0, min(m.l2RailCursor, len(entries)-1))
+	m.l2RailCursor = index
+	entry := entries[index]
+	switch entry.Kind {
+	case l2RailServiceSection:
+		for i, candidate := range entries {
+			if candidate.Kind == l2RailServiceHeader {
+				m.l2RailCursor = i
+				break
+			}
+		}
+	case l2RailServiceHeader:
+		for i, candidate := range entries {
+			if candidate.Kind == l2RailL1Root && candidate.RootIndex == 0 {
+				m.l2RailCursor = i
+				break
+			}
+		}
+	case l2RailL1Sub:
+		for i, candidate := range entries {
+			if candidate.Kind == l2RailL1Root && candidate.RootIndex == entry.RootIndex {
+				m.l2RailCursor = i
+				break
+			}
+		}
+	case l2RailL1Root:
+		if entry.RootIndex == 0 {
+			return nil
+		}
+		if entry.HasChildren && entry.Expanded {
+			if m.l1RailExpanded == nil {
+				m.l1RailExpanded = map[int]bool{}
+			}
+			m.l1RailExpanded[entry.RootIndex] = false
+			updated := m.l2RailEntries()
+			if len(updated) > 0 {
+				m.l2RailCursor = max(0, min(m.l2RailCursor, len(updated)-1))
+			}
+		}
+	}
+	return nil
 }
 
 func l1RailChevron(expanded bool) string {

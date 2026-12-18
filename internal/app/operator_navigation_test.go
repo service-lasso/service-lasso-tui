@@ -103,7 +103,7 @@ func TestNavigation243FootersAndInspectionAreScoped(t *testing.T) {
 			if strings.Contains(view, "L2 ·") || strings.Contains(view, "[c Config]") || strings.Contains(view, "Ctrl+C") {
 				t.Fatalf("L2 service rendered retired chrome/footer: %s", view)
 			}
-			for _, want := range []string{"SL Service Lasso", "demo", "▌c Config", "F5 refresh", "Esc back", "? help"} {
+			for _, want := range []string{"SL Service Lasso", "demo", "▌    c Config", "F5 refresh", "Esc back", "? help"} {
 				if !strings.Contains(view, want) {
 					t.Fatalf("L2 service missing %q: %s", want, view)
 				}

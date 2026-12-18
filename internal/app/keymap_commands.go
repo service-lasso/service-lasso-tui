@@ -34,9 +34,11 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 			key := k
 			return func(m *operatorModel) tea.Cmd { m.moveL2RailCursor(key); return nil }
 		case "left":
-			return func(m *operatorModel) tea.Cmd { return nil }
-		case "right", "enter":
-			return func(m *operatorModel) tea.Cmd { return m.l2RailOpen() }
+			return func(m *operatorModel) tea.Cmd { return m.l2RailLeft() }
+		case "right":
+			return func(m *operatorModel) tea.Cmd { return m.l2RailOpen("right") }
+		case "enter":
+			return func(m *operatorModel) tea.Cmd { return m.l2RailOpen("enter") }
 		case "esc":
 			return func(m *operatorModel) tea.Cmd { m.railFocused = false; return m.navigationBack() }
 		}

@@ -1,12 +1,16 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
@@ -161,8 +165,8 @@ func TestRailFocusL1TreeNavigation(t *testing.T) {
 					t.Fatal("expanded root did not expose its subviews")
 				}
 				m = railFocusKey(t, m, "right")
-				if m.railFocused || m.journey != tc.journey || m.navigationLevel() != 1 {
-					t.Fatalf("right on expanded root did not open %s on main", tc.journey)
+				if !m.railFocused || m.journey != tc.journey || m.navigationLevel() != 1 {
+					t.Fatalf("right on expanded root did not open %s in Views", tc.journey)
 				}
 			})
 		}
@@ -184,8 +188,8 @@ func TestRailFocusL1TreeNavigation(t *testing.T) {
 		}
 		m.l1RailCursor = leaf
 		m = railFocusKey(t, m, "right")
-		if m.railFocused || m.journey != "fleet" || m.navigationLevel() != 1 {
-			t.Fatal("right on leaf did not open Fleet and move focus to main")
+		if !m.railFocused || m.journey != "fleet" || m.navigationLevel() != 1 {
+			t.Fatal("right on leaf did not open Fleet while staying in Views")
 		}
 
 		sub := railFocusL1(t, "security", 120, 36)
@@ -203,8 +207,8 @@ func TestRailFocusL1TreeNavigation(t *testing.T) {
 		}
 		sub.l1RailCursor = subIndex
 		sub = railFocusKey(t, sub, "right")
-		if sub.railFocused || sub.journey != "mcp" || sub.navigationLevel() != 1 {
-			t.Fatal("right on subview did not open it and move focus to main")
+		if !sub.railFocused || sub.journey != "mcp" || sub.navigationLevel() != 1 {
+			t.Fatal("right on subview did not open it while staying in Views")
 		}
 	})
 
@@ -240,7 +244,7 @@ func TestRailFocusL1TreeNavigation(t *testing.T) {
 		}
 	})
 
-	t.Run("enter opens and esc returns to main", func(t *testing.T) {
+	t.Run("enter opens and stays and esc returns to main", func(t *testing.T) {
 		m := railFocusL1(t, "fleet", 120, 36)
 		m = railFocusKey(t, m, "tab")
 		entries := m.l1RailEntries()
@@ -251,8 +255,12 @@ func TestRailFocusL1TreeNavigation(t *testing.T) {
 			}
 		}
 		m = railFocusKey(t, m, "enter")
-		if m.railFocused || m.journey != "catalog" || m.navigationLevel() != 1 {
-			t.Fatal("Enter on rail entry did not open it and move focus to main")
+		if !m.railFocused || m.journey != "catalog" || m.navigationLevel() != 1 {
+			t.Fatal("Enter on rail entry did not open it while staying in Views")
+		}
+		entries = m.l1RailEntries()
+		if m.l1RailCursor < 0 || m.l1RailCursor >= len(entries) || entries[m.l1RailCursor].Journey != "catalog" || !entries[m.l1RailCursor].Active {
+			t.Fatalf("Enter did not move rail cursor to active Catalog: %+v", entries)
 		}
 
 		back := railFocusL1(t, "security", 120, 36)
@@ -270,12 +278,24 @@ func TestRailFocusL1TreeNavigation(t *testing.T) {
 		m := railFocusL1(t, "fleet", 120, 36)
 		m = railFocusKey(t, m, "tab")
 		m = railFocusKey(t, m, "4")
-		if m.journey != "catalog" || m.railFocused || m.navigationLevel() != 1 {
-			t.Fatal("digit quick jump from rail failed")
+		if m.journey != "catalog" || !m.railFocused || m.navigationLevel() != 1 {
+			t.Fatal("digit quick jump from Views failed")
+		}
+		entries := m.l1RailEntries()
+		if m.l1RailCursor < 0 || m.l1RailCursor >= len(entries) || entries[m.l1RailCursor].Journey != "catalog" || !entries[m.l1RailCursor].Active {
+			t.Fatalf("digit quick jump from Views did not sync cursor: %+v", entries)
 		}
 		m = railFocusKey(t, m, "2")
-		if m.journey != "fleet" || m.railFocused || m.navigationLevel() != 1 {
-			t.Fatal("digit quick jump from main failed")
+		if m.journey != "fleet" || !m.railFocused || m.navigationLevel() != 1 {
+			t.Fatal("second digit quick jump from Views failed")
+		}
+		m = railFocusKey(t, m, "tab")
+		if m.railFocused {
+			t.Fatal("Tab did not leave Views")
+		}
+		m = railFocusKey(t, m, "1")
+		if m.journey != "overview" || m.railFocused || m.navigationLevel() != 1 {
+			t.Fatal("digit quick jump from main failed or entered Views")
 		}
 	})
 
@@ -363,8 +383,11 @@ func TestRailFocusL2SectionRailNavigation(t *testing.T) {
 
 		m = railFocusKey(t, m, "down")
 		m = railFocusKey(t, m, "enter")
-		if m.railFocused || m.journey != "lifecycle" || m.navigationLevel() != 2 || m.service != "@nginx" {
-			t.Fatal("Enter on Views tree section did not open Actions on main")
+		if !m.railFocused || m.journey != "lifecycle" || m.navigationLevel() != 2 || m.service != "@nginx" {
+			t.Fatal("Enter on Views tree section did not open Actions while staying in Views")
+		}
+		if entries := m.l2RailEntries(); m.l2RailCursor < 0 || m.l2RailCursor >= len(entries) || entries[m.l2RailCursor].Section.Journey != "lifecycle" || !entries[m.l2RailCursor].Active {
+			t.Fatalf("Enter did not sync L2 rail cursor to Actions: %+v", entries)
 		}
 
 		right := railFocusL2(t, 120, 40)
@@ -379,8 +402,8 @@ func TestRailFocusL2SectionRailNavigation(t *testing.T) {
 		}
 		right.l2RailCursor = secrets
 		right = railFocusKey(t, right, "right")
-		if right.railFocused || right.journey != "service_secrets" || right.navigationLevel() != 2 {
-			t.Fatal("right on Views tree section did not open Secrets on main")
+		if !right.railFocused || right.journey != "service_secrets" || right.navigationLevel() != 2 {
+			t.Fatal("right on Views tree section did not open Secrets while staying in Views")
 		}
 	})
 
@@ -388,14 +411,14 @@ func TestRailFocusL2SectionRailNavigation(t *testing.T) {
 		m := railFocusL2(t, 120, 40)
 		m = railFocusKey(t, m, "tab")
 		m = railFocusKey(t, m, "l")
-		if m.railFocused || m.journey != "logs" || m.navigationLevel() != 2 {
-			t.Fatal("section letter shortcut did not open Logs")
+		if !m.railFocused || m.journey != "logs" || m.navigationLevel() != 2 {
+			t.Fatal("section letter shortcut did not open Logs in Views")
 		}
 		c := railFocusL2(t, 120, 40)
 		c = railFocusKey(t, c, "tab")
 		c = railFocusKey(t, c, "c")
-		if c.railFocused || c.journey != "config" || c.navigationLevel() != 2 {
-			t.Fatal("section letter shortcut did not open Config")
+		if !c.railFocused || c.journey != "config" || c.navigationLevel() != 2 {
+			t.Fatal("section letter shortcut did not open Config in Views")
 		}
 	})
 
@@ -452,7 +475,7 @@ func TestRailFocusFootersAndVisualIndicators(t *testing.T) {
 			t.Fatalf("L1 rail height %d/%d", len(railLines), rail.height)
 		}
 		railFooter := railLines[len(railLines)-1]
-		if !strings.Contains(railFooter, "↑/↓ tree") || !strings.Contains(railFooter, "Enter open") || !strings.Contains(railFooter, "← collapse") {
+		if !strings.Contains(railFooter, "↑/↓ tree") || !strings.Contains(railFooter, "Enter open/stay") || !strings.Contains(railFooter, "→ expand/open/stay") || !strings.Contains(railFooter, "← collapse") || !strings.Contains(railFooter, "Tab panels") || !strings.Contains(railFooter, "Ctrl+Enter") {
 			t.Fatalf("L1 rail footer not contextual: %q", railFooter)
 		}
 		if mainRaw == railRaw || mainFooter == railFooter {
@@ -495,7 +518,7 @@ func TestRailFocusFootersAndVisualIndicators(t *testing.T) {
 			t.Fatalf("L2 rail height %d/%d", len(railLines), rail.height)
 		}
 		railFooter := railLines[len(railLines)-1]
-		for _, want := range []string{"↑/↓ tree", "→ expand/open", "← collapse", "Enter open", "Tab panels", "Esc back", "? help"} {
+		for _, want := range []string{"↑/↓ tree", "→ expand/open/stay", "← collapse", "Enter open/stay", "Tab panels", "Esc back", "Ctrl+Enter", "? help"} {
 			if !strings.Contains(railFooter, want) {
 				t.Fatalf("L2 rail footer omitted %q: %q", want, railFooter)
 			}
@@ -510,6 +533,34 @@ func TestRailFocusFootersAndVisualIndicators(t *testing.T) {
 		}
 		if idx := strings.Index(mainTop, "Views"); idx < 0 || strings.Contains(mainTop[:idx], accent) || !strings.Contains(mainTop[idx:], accent) {
 			t.Fatalf("L2 main-focused frame did not accent the main side: %q", mainTop)
+		}
+	})
+
+	t.Run("80x24 rail footers fit", func(t *testing.T) {
+		l1 := railFocusL1(t, "security", 80, 24)
+		l1 = railFocusKey(t, l1, "tab")
+		l1Lines := strings.Split(ansi.Strip(l1.View()), "\n")
+		l1Footer := l1Lines[len(l1Lines)-1]
+		for _, want := range []string{"↑/↓ tree", "Enter open/stay", "→ expand/open/stay", "Tab panels", "? help"} {
+			if !strings.Contains(l1Footer, want) {
+				t.Fatalf("L1 80x24 rail footer omitted %q: %q", want, l1Footer)
+			}
+		}
+		if ansi.StringWidth(l1Footer) > 80 || len(l1Lines) > 24 {
+			t.Fatalf("L1 80x24 rail footer overflow: width=%d lines=%d", ansi.StringWidth(l1Footer), len(l1Lines))
+		}
+
+		l2 := railFocusL2(t, 80, 24)
+		l2 = railFocusKey(t, l2, "tab")
+		l2Lines := strings.Split(ansi.Strip(l2.View()), "\n")
+		l2Footer := l2Lines[len(l2Lines)-1]
+		for _, want := range []string{"↑/↓ tree", "Enter open/stay", "→ expand/open/stay", "Tab panels", "Esc back", "? help"} {
+			if !strings.Contains(l2Footer, want) {
+				t.Fatalf("L2 80x24 rail footer omitted %q: %q", want, l2Footer)
+			}
+		}
+		if ansi.StringWidth(l2Footer) > 80 || len(l2Lines) > 24 {
+			t.Fatalf("L2 80x24 rail footer overflow: width=%d lines=%d", ansi.StringWidth(l2Footer), len(l2Lines))
 		}
 	})
 }
@@ -894,4 +945,266 @@ func TestRailFocusNavigationInvariants(t *testing.T) {
 			}
 		}
 	})
+}
+
+type railCSICaptureModel struct{ captured *tea.Msg }
+
+func (m railCSICaptureModel) Init() tea.Cmd { return nil }
+func (m railCSICaptureModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+	if _, ok := unknownCSISequenceBytes(message); ok {
+		*m.captured = message
+		return m, tea.Quit
+	}
+	return m, nil
+}
+func (m railCSICaptureModel) View() string { return "" }
+
+func railFocusCSIMessage(t *testing.T, sequence string) tea.Msg {
+	t.Helper()
+	var captured tea.Msg
+	program := tea.NewProgram(railCSICaptureModel{captured: &captured}, tea.WithInput(bytes.NewBufferString(sequence)), tea.WithOutput(io.Discard), tea.WithoutRenderer())
+	done := make(chan error, 1)
+	go func() {
+		_, err := program.Run()
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("capture %q: %v", sequence, err)
+		}
+	case <-time.After(5 * time.Second):
+		program.Kill()
+		t.Fatalf("timed out capturing %q", sequence)
+	}
+	if captured == nil {
+		t.Fatalf("no CSI message captured for %q", sequence)
+	}
+	return captured
+}
+
+func railFocusL1Entry(t *testing.T, m operatorModel, match func(l1RailEntry) bool) int {
+	t.Helper()
+	for i, entry := range m.l1RailEntries() {
+		if match(entry) {
+			return i
+		}
+	}
+	t.Fatal("matching L1 rail entry missing")
+	return -1
+}
+
+func railFocusL2Section(t *testing.T, m operatorModel, key string) int {
+	t.Helper()
+	for i, entry := range m.l2RailEntries() {
+		if entry.Kind == l2RailServiceSection && entry.Section.Key == key {
+			return i
+		}
+	}
+	t.Fatal("matching L2 rail section missing")
+	return -1
+}
+
+func TestRailFocusL1RightEnterStayAtLeavesAndEnd(t *testing.T) {
+	leaf := railFocusL1(t, "fleet", 120, 36)
+	leaf = railFocusKey(t, leaf, "tab")
+	leaf.l1RailCursor = railFocusL1Entry(t, leaf, func(entry l1RailEntry) bool { return !entry.IsSub && entry.RootIndex == 1 })
+	leaf = railFocusKey(t, leaf, "right")
+	if !leaf.railFocused || leaf.journey != "fleet" || leaf.navigationLevel() != 1 {
+		t.Fatalf("right on leaf left Views: journey=%s rail=%v", leaf.journey, leaf.railFocused)
+	}
+
+	end := railFocusL1(t, "catalog", 120, 36)
+	end = railFocusKey(t, end, "tab")
+	end = railFocusKey(t, end, "end")
+	entries := end.l1RailEntries()
+	if end.l1RailCursor != len(entries)-1 {
+		t.Fatalf("end cursor %d want %d", end.l1RailCursor, len(entries)-1)
+	}
+	last := entries[end.l1RailCursor]
+	end = railFocusKey(t, end, "right")
+	if !end.railFocused || end.navigationLevel() != 1 || end.journey != last.Journey {
+		t.Fatalf("right at end of list left Views: journey=%s want=%s rail=%v", end.journey, last.Journey, end.railFocused)
+	}
+
+	enter := railFocusL1(t, "fleet", 120, 36)
+	enter = railFocusKey(t, enter, "tab")
+	catalog := railFocusL1Entry(t, enter, func(entry l1RailEntry) bool { return !entry.IsSub && entry.RootIndex == 3 })
+	enter.l1RailCursor = catalog
+	enter = railFocusKey(t, enter, "enter")
+	if !enter.railFocused || enter.journey != "catalog" || enter.navigationLevel() != 1 {
+		t.Fatalf("Enter did not load Catalog and stay in Views: journey=%s rail=%v", enter.journey, enter.railFocused)
+	}
+}
+
+func TestRailFocusL2RightEnterStayAtHeaderSectionsAndEnd(t *testing.T) {
+	header := railFocusL2(t, 120, 40)
+	header = railFocusKey(t, header, "tab")
+	headerIndex := -1
+	for i, entry := range header.l2RailEntries() {
+		if entry.Kind == l2RailServiceHeader {
+			headerIndex = i
+			break
+		}
+	}
+	if headerIndex < 0 {
+		t.Fatal("L2 service header missing")
+	}
+	header.l2RailCursor = headerIndex
+	header = railFocusKey(t, header, "right")
+	if !header.railFocused || header.journey != "detail" || header.navigationLevel() != 2 {
+		t.Fatalf("right on L2 header left Views or changed section: journey=%s rail=%v", header.journey, header.railFocused)
+	}
+
+	active := railFocusL2(t, 120, 40)
+	active = railFocusKey(t, active, "tab")
+	active.l2RailCursor = railFocusL2Section(t, active, "o")
+	active = railFocusKey(t, active, "right")
+	if !active.railFocused || active.journey != "detail" {
+		t.Fatalf("right on active L2 section was not a no-op in Views: journey=%s rail=%v", active.journey, active.railFocused)
+	}
+
+	end := railFocusL2(t, 120, 40)
+	end = railFocusKey(t, end, "tab")
+	end = railFocusKey(t, end, "end")
+	entries := end.l2RailEntries()
+	if end.l2RailCursor != len(entries)-1 {
+		t.Fatalf("L2 end cursor %d want %d", end.l2RailCursor, len(entries)-1)
+	}
+	last := entries[end.l2RailCursor]
+	end = railFocusKey(t, end, "right")
+	if !end.railFocused || end.journey != last.Journey {
+		t.Fatalf("right at end of L2 list left Views: journey=%s want=%s rail=%v", end.journey, last.Journey, end.railFocused)
+	}
+
+	enter := railFocusL2(t, 120, 40)
+	enter = railFocusKey(t, enter, "tab")
+	enter.l2RailCursor = railFocusL2Section(t, enter, "a")
+	enter = railFocusKey(t, enter, "enter")
+	if !enter.railFocused || enter.journey != "lifecycle" || enter.navigationLevel() != 2 || enter.service != "@nginx" {
+		t.Fatalf("Enter on L2 section did not load Actions in Views: journey=%s rail=%v", enter.journey, enter.railFocused)
+	}
+}
+
+func TestRailFocusCtrlEnterOpensAndFocusesMain(t *testing.T) {
+	csiSequences := []string{"\x1b[13;5u", "\x1b[27;5;13~", "\x1b[13;5~"}
+	for _, sequence := range csiSequences {
+		t.Run(sequence, func(t *testing.T) {
+			message := railFocusCSIMessage(t, sequence)
+			l1 := railFocusL1(t, "fleet", 120, 36)
+			l1 = railFocusKey(t, l1, "tab")
+			l1.l1RailCursor = railFocusL1Entry(t, l1, func(entry l1RailEntry) bool { return !entry.IsSub && entry.RootIndex == 3 })
+			updated, _ := l1.Update(message)
+			l1 = updated.(operatorModel)
+			if l1.railFocused || l1.journey != "catalog" || l1.navigationLevel() != 1 || l1.focus != 1 {
+				t.Fatalf("L1 Ctrl+Enter did not open Catalog on Main: journey=%s rail=%v focus=%d", l1.journey, l1.railFocused, l1.focus)
+			}
+
+			l2 := railFocusL2(t, 120, 40)
+			l2 = railFocusKey(t, l2, "tab")
+			l2.l2RailCursor = railFocusL2Section(t, l2, "a")
+			updated, _ = l2.Update(message)
+			l2 = updated.(operatorModel)
+			if l2.railFocused || l2.journey != "lifecycle" || l2.navigationLevel() != 2 || l2.service != "@nginx" || l2.focus != 1 {
+				t.Fatalf("L2 Ctrl+Enter did not open Actions on Main: journey=%s service=%q rail=%v focus=%d", l2.journey, l2.service, l2.railFocused, l2.focus)
+			}
+		})
+	}
+	t.Run("ctrl+enter key message", func(t *testing.T) {
+		message := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("ctrl+enter")}
+		l1 := railFocusL1(t, "fleet", 120, 36)
+		l1 = railFocusKey(t, l1, "tab")
+		l1.l1RailCursor = railFocusL1Entry(t, l1, func(entry l1RailEntry) bool { return !entry.IsSub && entry.RootIndex == 3 })
+		updated, _ := l1.Update(message)
+		l1 = updated.(operatorModel)
+		if l1.railFocused || l1.journey != "catalog" || l1.navigationLevel() != 1 {
+			t.Fatalf("L1 Ctrl+Enter key message did not open Catalog on Main: journey=%s rail=%v", l1.journey, l1.railFocused)
+		}
+
+		l2 := railFocusL2(t, 120, 40)
+		l2 = railFocusKey(t, l2, "tab")
+		l2.l2RailCursor = railFocusL2Section(t, l2, "l")
+		updated, _ = l2.Update(message)
+		l2 = updated.(operatorModel)
+		if l2.railFocused || l2.journey != "logs" || l2.navigationLevel() != 2 {
+			t.Fatalf("L2 Ctrl+Enter key message did not open Logs on Main: journey=%s rail=%v", l2.journey, l2.railFocused)
+		}
+	})
+	t.Run("ctrl+j and enter are not Ctrl+Enter", func(t *testing.T) {
+		m := railFocusL1(t, "fleet", 120, 36)
+		m = railFocusKey(t, m, "tab")
+		m.l1RailCursor = railFocusL1Entry(t, m, func(entry l1RailEntry) bool { return !entry.IsSub && entry.RootIndex == 3 })
+		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyCtrlJ})
+		m = updated.(operatorModel)
+		if !m.railFocused || m.journey != "fleet" {
+			t.Fatalf("ctrl+j escaped Views or opened Catalog: journey=%s rail=%v", m.journey, m.railFocused)
+		}
+		updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyCtrlM})
+		m = updated.(operatorModel)
+		if !m.railFocused || m.journey != "catalog" {
+			t.Fatalf("ctrl+m did not behave as Enter staying in Views: journey=%s rail=%v", m.journey, m.railFocused)
+		}
+	})
+	t.Run("Stack Ctrl+Enter focuses services pane", func(t *testing.T) {
+		m := stackRunningFixture()
+		m.ctx = context.Background()
+		m.width, m.height = 120, 36
+		for i := 0; i < 3; i++ {
+			m = railFocusKey(t, m, "tab")
+		}
+		if !m.railFocused || !m.stackWorkspaceAvailable() || m.stackPane != 2 || !m.stackLogsDock {
+			t.Fatalf("fixture did not reach Views from Logs pane: rail=%v pane=%d logs=%v", m.railFocused, m.stackPane, m.stackLogsDock)
+		}
+		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("ctrl+enter")})
+		m = updated.(operatorModel)
+		if m.railFocused || m.navigationLevel() != 1 || m.journey != "overview" || m.stackPane != 0 || m.stackLogsDock {
+			t.Fatalf("Stack Ctrl+Enter did not focus Main/services pane: rail=%v pane=%d logs=%v", m.railFocused, m.stackPane, m.stackLogsDock)
+		}
+	})
+}
+
+func TestRailFocusL1BracketsDigitsAndTabKeepOrReleaseViews(t *testing.T) {
+	m := railFocusL1(t, "overview", 120, 36)
+	m = panelFocusViews(t, m)
+	m = railFocusKey(t, m, "]")
+	printEntries := m.l1RailEntries()
+	if !m.railFocused || m.journey != "graph" || m.navigationLevel() != 1 || m.l1RailCursor < 0 || m.l1RailCursor >= len(printEntries) || printEntries[m.l1RailCursor].Journey != "graph" || !printEntries[m.l1RailCursor].Active {
+		t.Fatalf("] did not switch to Graph in Views with synced cursor: journey=%s rail=%v cursor=%d", m.journey, m.railFocused, m.l1RailCursor)
+	}
+	m = railFocusKey(t, m, "[")
+	entries := m.l1RailEntries()
+	if !m.railFocused || m.journey != "overview" || m.navigationLevel() != 1 || m.l1RailCursor < 0 || m.l1RailCursor >= len(entries) || entries[m.l1RailCursor].Journey != "overview" || !entries[m.l1RailCursor].Active {
+		t.Fatalf("[ did not switch back to Services in Views with synced cursor: journey=%s rail=%v cursor=%d", m.journey, m.railFocused, m.l1RailCursor)
+	}
+	for i, journey := range operatorRoots {
+		m = railFocusKey(t, m, fmt.Sprint(i+1))
+		entries = m.l1RailEntries()
+		if !m.railFocused || m.journey != journey || m.navigationLevel() != 1 {
+			t.Fatalf("digit %d did not stay in Views on %s: journey=%s rail=%v", i+1, journey, m.journey, m.railFocused)
+		}
+		if m.l1RailCursor < 0 || m.l1RailCursor >= len(entries) || entries[m.l1RailCursor].Journey != journey || !entries[m.l1RailCursor].Active {
+			t.Fatalf("digit %d did not sync cursor to active %s: cursor=%d entries=%+v", i+1, journey, m.l1RailCursor, entries)
+		}
+	}
+	m = railFocusKey(t, m, "tab")
+	if m.railFocused || m.navigationLevel() != 1 {
+		t.Fatal("Tab did not move focus from Views to Main")
+	}
+}
+
+func TestRailFocusL2SectionLettersKeepViewsAndSyncCursor(t *testing.T) {
+	for _, section := range operatorServiceSections {
+		t.Run(section.Key, func(t *testing.T) {
+			m := railFocusL2(t, 120, 40)
+			m = railFocusKey(t, m, "tab")
+			m = railFocusKey(t, m, section.Key)
+			if !m.railFocused || m.navigationLevel() != 2 || m.service != "@nginx" || m.journey != section.Journey {
+				t.Fatalf("L2 Views section %q left Views or selected wrong journey: journey=%s rail=%v", section.Key, m.journey, m.railFocused)
+			}
+			entries := m.l2RailEntries()
+			if m.l2RailCursor < 0 || m.l2RailCursor >= len(entries) || entries[m.l2RailCursor].Kind != l2RailServiceSection || entries[m.l2RailCursor].Section.Key != section.Key || !entries[m.l2RailCursor].Active {
+				t.Fatalf("L2 Views cursor %d did not track active %q: %+v", m.l2RailCursor, section.Key, entries)
+			}
+		})
+	}
 }

@@ -502,7 +502,7 @@ Esc back  Enter confirm  ←/→ cursor  Backspace
 │▌    o Overview  │F5/Ctrl+R refresh · t Terminal                                                                      │
 │     a Actions   │:/Ctrl+K Palette · q Quit · Ctrl+C                                                                  │
 │     l Logs      │Tab / Shift+Tab moves focus between the Views tree and Main panel.                                  │
-│     c Config    │Views tree: ↑/↓ select · → expand/open · ← collapse · Enter open · Esc back to L1.                  │
+│     c Config    │Views tree: ↑/↓ select · → expand/open · ← collapse · Enter/→ open and stay in Views · Ctrl+Enter o…│
 │     b Backups   │Main panel: ↑/↓ select · Enter task · section letters switch sections · ←/→ belong to the Views tre…│
 │     s Setup     │Digits never change views here. Escape restores the L1 row.                                         │
 │     u Updates   │▌o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery     │

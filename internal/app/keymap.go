@@ -239,7 +239,13 @@ func (m operatorModel) bindings() Bindings {
 			switch k {
 			case "esc", "left", "right", "up", "down", "j", "k", "home", "end", "pgup", "pgdown", "1", "2", "3", "4", "5", "6", "[", "]":
 				group, kind = "Navigation", Nav
-			case "enter", "e", "S", "X", "R", "L", "D", "C", "A", "Z", "W", "O", "U", "m", "H", "P", "K", "Y", "*", "c", "x":
+			case "enter":
+				if m.railFocused {
+					group, kind = "Navigation", Nav
+				} else {
+					group, kind = "Actions", Action
+				}
+			case "e", "S", "X", "R", "L", "D", "C", "A", "Z", "W", "O", "U", "m", "H", "P", "K", "Y", "*", "c", "x":
 				group, kind = "Actions", Action
 			}
 		}
@@ -442,6 +448,12 @@ func (m operatorModel) bindings() Bindings {
 	return unique
 }
 func (m operatorModel) dispatchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if !msg.Paste && msg.String() == "ctrl+enter" {
+		if !m.viewsRailFocusEligible() {
+			return m, nil
+		}
+		return m, m.openRailSelectionFocusMain()
+	}
 	if m.helpOpen && m.helpSearching && msg.Type != tea.KeyCtrlC {
 		return m.searchHelpKey(msg)
 	}

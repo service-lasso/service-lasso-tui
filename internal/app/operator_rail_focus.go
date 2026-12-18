@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"reflect"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -344,20 +345,110 @@ func (m *operatorModel) l1RailCurrentEntry() (l1RailEntry, bool) {
 	return entries[m.l1RailCursor], true
 }
 
-func (m *operatorModel) l1RailRight() tea.Cmd {
+func (m *operatorModel) focusMainFromRail() {
+	m.railFocused = false
+	m.focus = 1
+	if m.journey == "overview" && m.navigationLevel() == 1 {
+		m.stackPane = 0
+		m.stackLogsDock = false
+	}
+}
+
+func (m *operatorModel) navigationGoFromRail(journey string, root bool, focusMain bool) tea.Cmd {
+	wasRail := m.railFocused
+	cmd := m.navigationGo(journey, root)
+	if focusMain {
+		m.focusMainFromRail()
+		return cmd
+	}
+	if wasRail {
+		m.railFocused = true
+		m.syncRailCursor()
+	}
+	return cmd
+}
+
+func (m operatorModel) viewsRailFocusEligible() bool {
+	if !m.railFocused || m.helpOpen || m.palette != nil || m.discardQuitReview || m.settingsOpen {
+		return false
+	}
+	level := m.navigationLevel()
+	return level == 1 || level == 2 && m.service != ""
+}
+
+func unknownCSISequenceBytes(message tea.Msg) ([]byte, bool) {
+	value := reflect.ValueOf(message)
+	if !value.IsValid() || value.Kind() != reflect.Slice || value.Type().Elem().Kind() != reflect.Uint8 {
+		return nil, false
+	}
+	data := make([]byte, value.Len())
+	for i := range data {
+		data[i] = byte(value.Index(i).Uint())
+	}
+	if len(data) < 3 || data[0] != 0x1b || data[1] != '[' {
+		return nil, false
+	}
+	return data, true
+}
+
+func ctrlEnterMessage(message tea.Msg) bool {
+	if msg, ok := message.(tea.KeyMsg); ok {
+		return !msg.Paste && msg.String() == "ctrl+enter"
+	}
+	if stringer, ok := message.(fmt.Stringer); ok && stringer.String() == "ctrl+enter" {
+		return true
+	}
+	data, ok := unknownCSISequenceBytes(message)
+	if !ok {
+		return false
+	}
+	switch string(data[2:]) {
+	case "13;5u", "27;5;13~", "13;5~":
+		return true
+	}
+	return false
+}
+
+func (m *operatorModel) openRailSelectionFocusMain() tea.Cmd {
+	if !m.viewsRailFocusEligible() {
+		return nil
+	}
+	switch m.navigationLevel() {
+	case 1:
+		return m.l1RailActivate(false, true)
+	case 2:
+		if m.service != "" {
+			return m.l2RailOpen("enter", true)
+		}
+	}
+	return nil
+}
+
+func (m *operatorModel) l1RailActivate(expand bool, focusMain bool) tea.Cmd {
 	entry, ok := m.l1RailCurrentEntry()
 	if !ok {
 		return nil
 	}
-	if !entry.IsSub && entry.HasChildren && !entry.Expanded {
+	if expand && !entry.IsSub && entry.HasChildren && !entry.Expanded {
 		if m.l1RailExpanded == nil {
 			m.l1RailExpanded = map[int]bool{}
 		}
 		m.l1RailExpanded[entry.RootIndex] = true
 		return nil
 	}
-	m.railFocused = false
-	return m.navigationGo(entry.Journey, true)
+	if m.navigationLevel() == 1 && m.service == "" && m.journey == entry.Journey {
+		if focusMain {
+			m.focusMainFromRail()
+		} else {
+			m.railFocused = true
+		}
+		return nil
+	}
+	return m.navigationGoFromRail(entry.Journey, true, focusMain)
+}
+
+func (m *operatorModel) l1RailRight() tea.Cmd {
+	return m.l1RailActivate(true, false)
 }
 
 func (m *operatorModel) l1RailLeft() tea.Cmd {
@@ -389,12 +480,7 @@ func (m *operatorModel) l1RailLeft() tea.Cmd {
 }
 
 func (m *operatorModel) l1RailOpen() tea.Cmd {
-	entry, ok := m.l1RailCurrentEntry()
-	if !ok {
-		return nil
-	}
-	m.railFocused = false
-	return m.navigationGo(entry.Journey, true)
+	return m.l1RailActivate(false, false)
 }
 
 func (m *operatorModel) moveL2RailCursor(key string) {
@@ -417,7 +503,7 @@ func (m *operatorModel) moveL2RailCursor(key string) {
 	m.l2RailCursor = max(0, min(cursor, len(entries)-1))
 }
 
-func (m *operatorModel) l2RailOpen(key string) tea.Cmd {
+func (m *operatorModel) l2RailOpen(key string, focusMain bool) tea.Cmd {
 	entries := m.l2RailEntries()
 	if len(entries) == 0 {
 		return nil
@@ -427,11 +513,22 @@ func (m *operatorModel) l2RailOpen(key string) tea.Cmd {
 	entry := entries[index]
 	switch entry.Kind {
 	case l2RailServiceSection:
+		if entry.Active {
+			if focusMain {
+				m.focusMainFromRail()
+			} else {
+				m.railFocused = true
+			}
+			return nil
+		}
 		m.navigationSectionMode(entry.Section)
-		m.railFocused = false
-		return m.navigationGo(entry.Section.Journey, false)
+		return m.navigationGoFromRail(entry.Section.Journey, false, focusMain)
 	case l2RailServiceHeader:
-		m.railFocused = false
+		if focusMain {
+			m.focusMainFromRail()
+		} else {
+			m.railFocused = true
+		}
 		return nil
 	case l2RailL1Root:
 		if entry.HasChildren && !entry.Expanded && key == "right" {
@@ -441,11 +538,9 @@ func (m *operatorModel) l2RailOpen(key string) tea.Cmd {
 			m.l1RailExpanded[entry.RootIndex] = true
 			return nil
 		}
-		m.railFocused = false
-		return m.navigationGo(entry.Journey, true)
+		return m.navigationGoFromRail(entry.Journey, true, focusMain)
 	case l2RailL1Sub:
-		m.railFocused = false
-		return m.navigationGo(entry.Journey, true)
+		return m.navigationGoFromRail(entry.Journey, true, focusMain)
 	}
 	return nil
 }

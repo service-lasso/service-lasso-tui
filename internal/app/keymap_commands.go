@@ -39,7 +39,7 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 						index = i
 					}
 				}
-				return m.navigationGo(sections[(index+len(sections)+direction)%len(sections)].Journey, true)
+				return m.navigationGoFromRail(sections[(index+len(sections)+direction)%len(sections)].Journey, true, false)
 			}
 		case "enter":
 			return func(m *operatorModel) tea.Cmd { return m.l1RailOpen() }
@@ -55,9 +55,9 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 		case "left":
 			return func(m *operatorModel) tea.Cmd { return m.l2RailLeft() }
 		case "right":
-			return func(m *operatorModel) tea.Cmd { return m.l2RailOpen("right") }
+			return func(m *operatorModel) tea.Cmd { return m.l2RailOpen("right", false) }
 		case "enter":
-			return func(m *operatorModel) tea.Cmd { return m.l2RailOpen("enter") }
+			return func(m *operatorModel) tea.Cmd { return m.l2RailOpen("enter", false) }
 		case "esc":
 			return func(m *operatorModel) tea.Cmd { m.railFocused = false; return m.navigationBack() }
 		}
@@ -134,7 +134,12 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 	if m.navigationLevel() == 1 {
 		if len(k) == 1 && k[0] >= '1' && k[0] <= '6' {
 			journey := operatorRoots[int(k[0]-'1')]
-			return func(m *operatorModel) tea.Cmd { return m.navigationGo(journey, true) }
+			return func(m *operatorModel) tea.Cmd {
+				if m.railFocused {
+					return m.navigationGoFromRail(journey, true, false)
+				}
+				return m.navigationGo(journey, true)
+			}
 		}
 		if action := fleetShortcutForKey(k); action != "" && !m.railFocused {
 			return func(m *operatorModel) tea.Cmd { return m.openFleetShortcut(action) }
@@ -177,6 +182,9 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 				section := section
 				return func(m *operatorModel) tea.Cmd {
 					m.navigationSectionMode(section)
+					if m.railFocused {
+						return m.navigationGoFromRail(section.Journey, false, false)
+					}
 					return m.navigationGo(section.Journey, false)
 				}
 			}

@@ -19,6 +19,9 @@ func panelShortcutState(m operatorModel) string {
 
 func panelFocusViews(t *testing.T, m operatorModel) operatorModel {
 	t.Helper()
+	if m.railFocused {
+		return m
+	}
 	for i := 0; i < 4; i++ {
 		m = railFocusKey(t, m, "tab")
 		if m.railFocused {
@@ -124,8 +127,8 @@ func TestPanelShortcutsL1ViewsFocusedOwnsTreeKeys(t *testing.T) {
 		}
 		m = railFocusKey(t, m, "right")
 		m = railFocusKey(t, m, "right")
-		if m.railFocused || m.journey != "inbox" || m.navigationLevel() != 1 {
-			t.Fatalf("right on expanded root did not open inbox on Main: journey=%s level=%d rail=%v", m.journey, m.navigationLevel(), m.railFocused)
+		if !m.railFocused || m.journey != "inbox" || m.navigationLevel() != 1 {
+			t.Fatalf("right on expanded root did not open inbox while staying in Views: journey=%s level=%d rail=%v", m.journey, m.navigationLevel(), m.railFocused)
 		}
 
 		sub := railFocusL1(t, "security", 120, 36)
@@ -170,12 +173,12 @@ func TestPanelShortcutsL1ViewsFocusedOwnsTreeKeys(t *testing.T) {
 					t.Fatal("Views tree did not bind subview brackets")
 				}
 				m = railFocusKey(t, m, "]")
-				if m.journey != tc.next || m.navigationLevel() != 1 || m.railFocused {
+				if m.journey != tc.next || m.navigationLevel() != 1 || !m.railFocused {
 					t.Fatalf("Views ] did not switch to %s: journey=%s level=%d rail=%v", tc.next, m.journey, m.navigationLevel(), m.railFocused)
 				}
 				m = panelFocusViews(t, m)
 				m = railFocusKey(t, m, "[")
-				if m.journey != tc.start || m.navigationLevel() != 1 || m.railFocused {
+				if m.journey != tc.start || m.navigationLevel() != 1 || !m.railFocused {
 					t.Fatalf("Views [ did not switch back to %s: journey=%s level=%d rail=%v", tc.start, m.journey, m.navigationLevel(), m.railFocused)
 				}
 			})
@@ -204,12 +207,20 @@ func TestPanelShortcutsL1ViewsFocusedOwnsTreeKeys(t *testing.T) {
 					}
 				}
 				m = railFocusKey(t, m, "4")
-				if m.journey != "catalog" || m.navigationLevel() != 1 || m.railFocused {
-					t.Fatal("digit quick jump from Views tree failed")
+				if m.journey != "catalog" || m.navigationLevel() != 1 || !m.railFocused {
+					t.Fatal("digit quick jump from Views tree left the Views panel")
 				}
 				m = railFocusKey(t, m, "2")
-				if m.journey != "fleet" || m.navigationLevel() != 1 {
-					t.Fatal("digit quick jump from Main failed")
+				if m.journey != "fleet" || m.navigationLevel() != 1 || !m.railFocused {
+					t.Fatal("digit quick jump from Views tree failed")
+				}
+				m = railFocusKey(t, m, "tab")
+				if m.railFocused {
+					t.Fatal("Tab did not leave the Views panel")
+				}
+				m = railFocusKey(t, m, "1")
+				if m.journey != "overview" || m.navigationLevel() != 1 || m.railFocused {
+					t.Fatal("digit quick jump from Main failed or entered Views")
 				}
 			})
 		}
@@ -276,8 +287,8 @@ func TestPanelShortcutsL2ViewsFocusedOwnsTreeAndBlocksActions(t *testing.T) {
 			t.Fatal("down did not move L2 Views cursor without switching section")
 		}
 		m = railFocusKey(t, m, "right")
-		if m.railFocused || m.journey != "lifecycle" || m.navigationLevel() != 2 {
-			t.Fatalf("right did not open Actions on Main: journey=%s level=%d rail=%v", m.journey, m.navigationLevel(), m.railFocused)
+		if !m.railFocused || m.journey != "lifecycle" || m.navigationLevel() != 2 {
+			t.Fatalf("right did not open Actions while staying in Views: journey=%s level=%d rail=%v", m.journey, m.navigationLevel(), m.railFocused)
 		}
 		m = panelFocusViews(t, m)
 		m = railFocusKey(t, m, "left")
@@ -297,8 +308,12 @@ func TestPanelShortcutsL2ViewsFocusedOwnsTreeAndBlocksActions(t *testing.T) {
 			m := railFocusL2(t, 120, 40)
 			m = panelFocusViews(t, m)
 			next := railFocusKey(t, m, section.Key)
-			if next.navigationLevel() != 2 || next.service != m.service || next.journey != section.Journey || next.railFocused {
-				t.Fatalf("L2 Views section %q did not select %s: journey=%s service=%q level=%d rail=%v", section.Key, section.Journey, next.journey, next.service, next.navigationLevel(), next.railFocused)
+			if next.navigationLevel() != 2 || next.service != m.service || next.journey != section.Journey || !next.railFocused {
+				t.Fatalf("L2 Views section %q did not select %s in Views: journey=%s service=%q level=%d rail=%v", section.Key, section.Journey, next.journey, next.service, next.navigationLevel(), next.railFocused)
+			}
+			entries := next.l2RailEntries()
+			if next.l2RailCursor < 0 || next.l2RailCursor >= len(entries) || entries[next.l2RailCursor].Kind != l2RailServiceSection || entries[next.l2RailCursor].Section.Key != section.Key || !entries[next.l2RailCursor].Active {
+				t.Fatalf("L2 Views cursor %d did not track active section %q: %+v", next.l2RailCursor, section.Key, entries)
 			}
 		}
 	})

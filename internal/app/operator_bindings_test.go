@@ -748,8 +748,8 @@ func TestScopedBindings259PeerBracketsAndSingletonBar(t *testing.T) {
 		}
 		next, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{']'}})
 		m = next.(operatorModel)
-		if m.journey == journey || m.navigationLevel() != 1 || m.railFocused {
-			t.Fatal("declared peer bracket did not stay at L1")
+		if m.journey == journey || m.navigationLevel() != 1 || !m.railFocused {
+			t.Fatal("declared peer bracket did not stay at L1 in Views")
 		}
 		m.navigationParent = &operatorNavigationFrame{Journey: m.journey}
 		if m.bindingAllowed("]") || strings.Contains(m.navigationFooter(), "[/]") || strings.Contains(m.navigationTabs(), "o ") || strings.Contains(m.navigationFooter(), "←/→") {

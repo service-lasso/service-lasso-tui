@@ -10,16 +10,44 @@ import (
 // The Phase 0 keymap is deliberately scoped. Owner handlers still enforce their
 // request/confirmation contracts; labels and dispatch admission share this list.
 type operatorBinding struct {
-	Keys  []string
-	Label string
+	Keys     []string
+	Label    string
+	NoFooter bool
 }
 
 func (m operatorModel) bindingDeclarations() []operatorBinding {
 	// Help describes the underlying owner, whose text focus resumes on Escape.
 	m.helpOpen = false
 	var bindings []operatorBinding
-	add := func(label string, keys ...string) { bindings = append(bindings, operatorBinding{keys, label}) }
+	add := func(label string, keys ...string) {
+		bindings = append(bindings, operatorBinding{Keys: keys, Label: label})
+	}
+	withoutFooter := func(label string, keys ...string) {
+		bindings = append(bindings, operatorBinding{Keys: keys, Label: label, NoFooter: true})
+	}
 	level := m.navigationLevel()
+	if m.railFocused && level == 1 {
+		add("↑/↓ tree", "up", "down", "j", "k", "home", "end")
+		add("→ expand/open", "right")
+		add("← collapse", "left")
+		add("Enter open", "enter")
+		add("Tab panels", "tab", "shift+tab")
+		withoutFooter("Esc main", "esc")
+		withoutFooter("F5/Ctrl+R refresh", "f5", "ctrl+r")
+		withoutFooter("1–6 views", "1", "2", "3", "4", "5", "6")
+		return bindings
+	}
+	if m.railFocused && level == 2 && m.service != "" {
+		add("↑/↓ sections", "up", "down", "j", "home", "end")
+		add("Enter/→ open", "enter", "right")
+		add("Tab panels", "tab", "shift+tab")
+		add("Esc back", "esc")
+		withoutFooter("F5/Ctrl+R refresh", "f5", "ctrl+r")
+		for _, section := range operatorServiceSections {
+			withoutFooter(section.Key+" "+section.Label, section.Key)
+		}
+		return bindings
+	}
 	if level == 3 {
 		if m.pinnedRelease == nil || !m.pinnedRelease.Busy {
 			add("Esc back", "esc")
@@ -154,10 +182,11 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 		}
 
 	} else {
+		add("Tab panels", "tab", "shift+tab")
 		if level == 1 {
-			add("←/→ / 1–6 views", "left", "right", "1", "2", "3", "4", "5", "6")
+			withoutFooter("←/→ / 1–6 views", "left", "right", "1", "2", "3", "4", "5", "6")
 			if len(m.navigationPeers()) > 1 {
-				add("[/] subviews", "[", "]")
+				withoutFooter("[/] subviews", "[", "]")
 			}
 		} else {
 			if len(m.navigationSections()) > 1 {
@@ -189,8 +218,7 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 		if level == 2 && m.journey == "variables" {
 			add("y Copy (restricted)", "y")
 		}
-		if m.stackWorkspaceAvailable() {
-			add("Tab/Shift+Tab pane", "tab", "shift+tab")
+		if m.stackWorkspaceAvailable() && !m.railFocused {
 			add("z zoom", "z")
 		}
 		shortcutReadReady := !m.loading && !m.draft.Sent && (m.operation == nil || m.operation.Operation.CanClear()) && m.pageSelectionCurrent() && !m.formReadFailed() && !m.mutationBlocked()
@@ -278,10 +306,10 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			}
 		}
 	}
-	if (level == 2 || level == 1 && m.journey == "overview" || m.navigationRetainedStatus()) && m.canReviewCancellation() {
+	if !m.railFocused && (level == 2 || level == 1 && m.journey == "overview" || m.navigationRetainedStatus()) && m.canReviewCancellation() {
 		add("C cancel", "C")
 	}
-	if (level != 3 || m.navigationRetainedStatus()) && !m.mutationBlocked() && m.operation != nil && m.operation.Operation.CanClear() && !m.legacyRecord {
+	if !m.railFocused && (level != 3 || m.navigationRetainedStatus()) && !m.mutationBlocked() && m.operation != nil && m.operation.Operation.CanClear() && !m.legacyRecord {
 		add("x clear settled", "x")
 	}
 	return bindings
@@ -330,7 +358,7 @@ func (m operatorModel) scopedBindings() []operatorBinding {
 	for _, binding := range m.bindings().ForScope(m.keyScope()) {
 		if binding.Kind != Global && (binding.Footer || binding.Help == "") {
 			if enabled, _ := binding.Enabled(m); enabled {
-				result = append(result, operatorBinding{binding.Keys.Keys(), binding.Help})
+				result = append(result, operatorBinding{Keys: binding.Keys.Keys(), Label: binding.Help})
 			}
 		}
 	}

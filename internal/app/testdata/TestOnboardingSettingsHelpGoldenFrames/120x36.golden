@@ -226,10 +226,12 @@ L1 · Stack · Keyboard help
 ╭ Keyboard help ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │/ Search Help                                                                                                         │
 │View: overview                                                                                                        │
-│←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh · f filter                                 │
+│↑/↓ rows · , Settings · Tab panels · F5/Ctrl+R refresh · f filter                                                     │
 │:/Ctrl+K Palette · q Quit · Ctrl+C                                                                                    │
 │L1 selects an item before opening L2.                                                                                 │
-│Left/Right and 1–6 change only the six L1 views.                                                                      │
+│Tab / Shift+Tab moves focus between the Views rail and Main panel.                                                    │
+│Views rail: ↑/↓ or j/k select · → expand/open · ← collapse · Enter activates · Esc returns to Main panel.             │
+│Main panel: ↑/↓ select · Enter activates · Left/Right and 1–6 remain view shortcuts.                                  │
 │[/] switches Services / Graph.                                                                                        │
 │What changed                                                                                                          │
 │Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R recovery → r · h backups → b · uppercase │
@@ -243,6 +245,7 @@ L1 · Stack · Keyboard help
 │up, down, j, k, home, end, pgup, pgdown · ↑/↓ rows                                                                    │
 │Tools:                                                                                                                │
 │, · , Settings                                                                                                        │
+│tab, shift+tab · Tab panels                                                                                           │
 │f5, ctrl+r · F5/Ctrl+R refresh                                                                                        │
 │f · f filter                                                                                                          │
 │Global:                                                                                                               │
@@ -250,10 +253,7 @@ L1 · Stack · Keyboard help
 │q · q Quit                                                                                                            │
 │ctrl+c · Ctrl+C                                                                                                       │
 │How do I…                                                                                                             │
-│Start a stack: Fleet > Start all; review Core preview and type its exact phrase.                                      │
-│Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.                                    │
-│Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.                                   │
-│Restore a backup: service > Backups; select revision and B Restore; review and confirm.                               │
+│Focus panels: Tab / Shift+Tab moves between the rail and the Main panel; Esc from a rail returns focus.               │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings                                             
 :/Ctrl+K Palette · q Quit · Ctrl+C                                                                                      

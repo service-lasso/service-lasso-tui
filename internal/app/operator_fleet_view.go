@@ -78,7 +78,7 @@ func (m operatorModel) operatorFleetView() string {
 	for i, row := range rows {
 		prefix := "  "
 		style := operatorPlainStyle
-		if i == m.row && m.focus == 1 {
+		if i == m.row && m.focus == 1 && !m.railFocused {
 			prefix = "> "
 			style = operatorPlainStyle.Background(operatorFocusBG)
 		}
@@ -116,5 +116,5 @@ func (m operatorModel) operatorFleetView() string {
 	if len(body) > innerHeight {
 		body = body[:innerHeight]
 	}
-	return m.renderL1Frame("Fleet", "", "Fleet", link, body, seps, m.focus == 1, hints, help, nil)
+	return m.renderL1Frame("Fleet", "", "Fleet", link, body, seps, m.focus == 1 && !m.railFocused, hints, help, nil)
 }

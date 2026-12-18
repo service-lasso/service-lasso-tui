@@ -1,13 +1,13 @@
 === overview ===
   SL  Service Lasso   Stack › Services                                  ● live  
 ╭─ Views ─────────┬─ Services ─────────────────────────────────────────────────╮
-│▌ 1 Stack        │ 2 services · 2 stopped                                     │
+│▌ 1 Stack ▾      │ 2 services · 2 stopped                                     │
 │    › Services   │ NAME            STATE        UPTIME   PORT                 │
 │      Graph      │ demo-api        ■ stopped                                  │
 │  2 Fleet        │ demo-web        ■ stopped                                  │
-│  3 Activity     ├─ Inspector · demo-api ─────────────────────────────────────┤
+│  3 Activity ▸   ├─ Inspector · demo-api ─────────────────────────────────────┤
 │  4 Catalog      │ State         ■ stopped                                    │
-│  5 Admin        │                                                            │
+│  5 Admin ▸      │                                                            │
 │  6 Instances    │                                                            │
 │                 │                                                            │
 │                 │                                                            │
@@ -22,16 +22,16 @@
 │                 │                                                            │
 │                 │                                                            │
 ╰─────────────────┴────────────────────────────────────────────────────────────╯
- Enter open  S start  R restart  Tab pane  : palette                     ? help 
+ Enter open  S start  R restart  Tab panels  : palette                   ? help 
 
 === fleet ===
   SL  Service Lasso   Fleet                                             ● live  
 ╭─ Views ─────────┬─ Fleet ────────────────────────────────────────────────────╮
-│  1 Stack        ├─ Fleet actions · runtime scope ────────────────────────────┤
+│  1 Stack ▸      ├─ Fleet actions · runtime scope ────────────────────────────┤
 │▌ 2 Fleet        │  ACTION                 STATE                              │
-│  3 Activity     │> Start all              available                          │
+│  3 Activity ▸   │> Start all              available                          │
 │  4 Catalog      │  Stop all               available                          │
-│  5 Admin        │  Reload runtime         available                          │
+│  5 Admin ▸      │  Reload runtime         available                          │
 │  6 Instances    │  Automatic startup: off available                          │
 │                 ├─ Selected action · inspector ──────────────────────────────┤
 │                 │ Action: Start all                                          │
@@ -48,16 +48,16 @@
 │                 │                                                            │
 │                 │                                                            │
 ╰─────────────────┴────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  ↑/↓ rows  Enter open  A Start all  Z Stop all          ? help 
+ Enter open  A Start all  Z Stop all  Tab panels  : palette              ? help 
 
 === security ===
   SL  Service Lasso   Admin › Security                                  ● live  
 ╭─ Views ─────────┬─ Security ─────────────────────────────────────────────────╮
-│  1 Stack        │ Snapshot: complete                       expires in 26680d │
+│  1 Stack ▸      │ Snapshot: complete                       expires in 26680d │
 │  2 Fleet        │  SUBJECT                    POLICY / GRANT / DESCRIPTION   │
-│  3 Activity     │> Runtime policy Remote authentication required: yes        │
+│  3 Activity ▸   │> Runtime policy Remote authentication required: yes        │
 │  4 Catalog      │  Runtime policy Trust proxy headers: no                    │
-│▌ 5 Admin        │  Runtime policy SSO enabled: no                            │
+│▌ 5 Admin ▾      │  Runtime policy SSO enabled: no                            │
 │    › Security   │  Runtime policy Local token configured: no                 │
 │      MCP        │  Runtime policy Local operator configured: no              │
 │      Network    │  Runtime policy Force SSO: no                              │
@@ -74,16 +74,16 @@
 │                 │                                                            │
 │                 │                                                            │
 ╰─────────────────┴────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  , Settings         ? help 
+ Enter open  / Filter list  Tab panels  : palette                        ? help 
 
 === routes ===
   SL  Service Lasso   Admin › Routes                                    ● live  
 ╭─ Views ─────────┬─ Routes ───────────────────────────────────────────────────╮
-│  1 Stack        │ Snapshot: complete                       expires in 26680d │
+│  1 Stack ▸      │ Snapshot: complete                       expires in 26680d │
 │  2 Fleet        │> demo-api: HTTP () ·  port=unknown                         │
-│  3 Activity     │    Protocol: http · endpoint · local                       │
+│  3 Activity ▸   │    Protocol: http · endpoint · local                       │
 │  4 Catalog      │    Route: available ·  · runtime stopped                   │
-│▌ 5 Admin        │                                                            │
+│▌ 5 Admin ▾      │                                                            │
 │      Security   │                                                            │
 │      MCP        │                                                            │
 │      Network    │                                                            │
@@ -100,11 +100,11 @@
 │                 │                                                            │
 │                 │                                                            │
 ╰─────────────────┴────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  , Settings         ? help 
+ Enter open  / Filter list  Tab panels  : palette                        ? help 
 
 === config ===
  SL Service Lasso  scratch  ● live 2s                                           
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Config                                                       │
 │ a Actions    │                                                               │
 │ l Logs       │    *  NAME / CONFIG TREE  VALUE  TYPE     STATE               │
@@ -126,19 +126,19 @@
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === inbox ===
   SL  Service Lasso   Activity › Inbox                                  ● live  
 ╭─ Views ─────────┬─ Inbox ────────────────────────────────────────────────────╮
-│  1 Stack        │ Snapshot: complete                       expires in 26680d │
+│  1 Stack ▸      │ Snapshot: complete                       expires in 26680d │
 │  2 Fleet        │  TIME     SOURCE       MESSAGE                     STATE   │
-│▌ 3 Activity     │> 4h ago   runtime/dem… Runtime observation availa… unread  │
+│▌ 3 Activity ▾   │> 4h ago   runtime/dem… Runtime observation availa… unread  │
 │    › Inbox      │                                                            │
 │      Queue      │                                                            │
 │      Audit      │                                                            │
 │  4 Catalog      │                                                            │
-│  5 Admin        │                                                            │
+│  5 Admin ▸      │                                                            │
 │  6 Instances    │                                                            │
 │                 │                                                            │
 │                 │                                                            │
@@ -152,11 +152,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │                 │                                                            │
 │                 │                                                            │
 ╰─────────────────┴────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  m Mark read        ? help 
+ Enter open  m Mark read  H Hide/show  f filter  Tab panels  : palette   ? help 
 
 === lifecycle ===
  SL Service Lasso  scratch  ● live 2s                                           
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Actions                                                      │
 │▌a Actions    │                                                               │
 │ l Logs       │  > Start    available                                         │
@@ -178,11 +178,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === setup ===
  SL Service Lasso  scratch  ● live 2s                                           
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Setup                                                        │
 │ a Actions    │                                                               │
 │ l Logs       │  > prepare  Prepare owned service · never_run · available     │
@@ -204,11 +204,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === declared_actions ===
  SL Service Lasso  scratch  ● live 2s                                           
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Declared actions                                             │
 │ a Actions    │                                                               │
 │ l Logs       │  > inspect  Read owned marker · available                     │
@@ -230,11 +230,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === removal ===
  SL Service Lasso  scratch  ● live 2s                                           
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  > data: retain                                               │
 │ a Actions    │    runtime: remove                                            │
 │ l Logs       │                                                               │
@@ -256,11 +256,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === logs ===
  SL Service Lasso  scratch  ● live 1s                                           
-╭ echo-service ────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ echo-service ─────────────────────────────────────────────────╮
 │ o Overview   │  Logs                                                         │
 │ a Actions    │                                                               │
 │▌l Logs       │  combined · 30 logs · complete observation                    │
@@ -282,11 +282,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │              │   Stream    stdout                                            │
 │              │   Text      observed log row 0                                │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === config-edit ===
  SL Service Lasso  scratch  ● live 2s                                           
-╭ demo-api · L3 · Configuration editor ────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api · L3 · Configuration editor ─────────────────────────╮
 │ o Overview   │  Editing configuration                                        │
 │ a Actions    │  : 18081▏                                                     │
 │ l Logs       │    *  NAME / CONFIG TREE  VALUE  TYPE     STATE               │
@@ -312,7 +312,7 @@ Esc back  Enter review all changes  Alt+Enter stage and return  ←/→ cursor
 
 === guarded-confirmation ===
  SL Service Lasso  scratch  ● live 2s                                           
-╭ demo-api · Demo API · L3 · Start service ───────────────────────── ● Running ╮
+╭─ Sections ───┬ demo-api · Demo API · L3 · Start service ────────── ● Running ╮
 │ o Overview   │  Start service                                                │
 │▌a Actions    │  Type confirmation: ▏                                         │
 │ l Logs       │  Original preview targets:                                    │
@@ -342,10 +342,12 @@ L2 · Stack > demo-api > Overview · Keyboard help
 ╭ Keyboard help ───────────────────────────────────────────────────────────────╮
 │/ Search Help                                                                 │
 │View: detail                                                                  │
-│←/→/letters sections · Esc back · ↑/↓ rows · Enter task · F5/Ctrl+R refresh   │
-│t Terminal                                                                    │
+│←/→/letters sections · Esc back · ↑/↓ rows · Enter task · Tab panels          │
+│F5/Ctrl+R refresh · t Terminal                                                │
 │:/Ctrl+K Palette · q Quit · Ctrl+C                                            │
-│Left/Right and section letters stay inside this item.                         │
+│Tab / Shift+Tab moves focus between the Section rail and Main panel.          │
+│Section rail: ↑/↓ select · Enter/→ open · Esc back to L1.                     │
+│Main panel: Left/Right and section letters stay inside this service item.     │
 │Digits never change views here. Escape restores the L1 row.                   │
 │▌o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates       │
 │t Terminal  r Recovery  d Dependencies  e Endpoints  v Variables  h Health    │
@@ -356,8 +358,6 @@ L2 · Stack > demo-api > Overview · Keyboard help
 │What changed                                                                  │
 │Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R r│
 │ecovery → r · h backups → b · uppercase S/X/R/L/D actions                     │
-│p Endpoints → e · I History → i · H Health → h · D Declared actions → a Action│
-│s                                                                             │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help                  
 :/Ctrl+K Palette · q Quit · Ctrl+C                                              
@@ -415,27 +415,27 @@ Esc back · Ctrl+] Detach
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                     
 
 === pinned-release ===
-   SL  Service Lasso scratch · connecting · actor:? · inbox:? vis               
-  L3 · Stack > @tui > Actions > Task                                            
-╭ Actions ─────────────────────────────────────────────────────────────────────╮
-│  New releases                                                                │
-│  Service @tui                                                                │
-│  Current old                                                                 │
-│  New new                                                                     │
-│  Install this release for @tui?                                              │
-│  Phrase: install @tui new                                                    │
-│  Confirmation: ▏                                                             │
-│  Type the phrase exactly · Enter installs · Esc declines                     │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-│                                                                              │
-╰──────────────────────────────────────────────────────────────────────────────╯
-  Ctrl+C Quit                                                                   
+ SL Service Lasso  scratch  connecting                                          
+╭─ Sections ───┬ @tui · L3 · Actions ──────────────────────────────────────────╮
+│ o Overview   │  Service Lasso · New releases                                 │
+│▌a Actions    │  Service @tui                                                 │
+│ l Logs       │  Current old                                                  │
+│ c Config     │  New new                                                      │
+│ b Backups    │  Install this release for @tui?                               │
+│ s Setup      │  Phrase: install @tui new                                     │
+│ u Updates    │  Confirmation: ▏                                              │
+│ t Terminal   │  Type the phrase exactly · Enter installs · Esc declines      │
+│ r Recovery   │                                                               │
+│ d Deps       │                                                               │
+│ e Endpoints  │                                                               │
+│ v Variables  │                                                               │
+│ h Health     │                                                               │
+│ i History    │                                                               │
+│ m Metadata   │                                                               │
+│ p Access     │                                                               │
+│ k Secrets    │                                                               │
+│              │                                                               │
+│              │                                                               │
+│              │                                                               │
+╰──────────────┴───────────────────────────────────────────────────────────────╯
+Esc back  Enter install  Backspace  Ctrl+U clear  Ctrl+V quote                  

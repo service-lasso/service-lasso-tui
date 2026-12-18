@@ -232,7 +232,7 @@ func (m operatorModel) operatorGraphTreeView() string {
 	for i := start; i < len(rows) && len(body) < innerHeight; i++ {
 		prefix := "  "
 		style := operatorPlainStyle
-		if i == m.row && m.focus == 1 {
+		if i == m.row && m.focus == 1 && !m.railFocused {
 			prefix = "> "
 			style = operatorPlainStyle.Foreground(operatorTeal).Bold(true)
 		}
@@ -242,5 +242,5 @@ func (m operatorModel) operatorGraphTreeView() string {
 		body = append(body, operatorRender(operatorPlainStyle, strings.Repeat(" ", contentWidth)))
 	}
 	content = body
-	return m.renderL1Frame("Stack", "Graph", "Graph", link, content, nil, m.focus == 1, hints, help, nil)
+	return m.renderL1Frame("Stack", "Graph", "Graph", link, content, nil, m.focus == 1 && !m.railFocused, hints, help, nil)
 }

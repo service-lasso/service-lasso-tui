@@ -189,6 +189,7 @@ func (m *operatorModel) navigationGo(journey string, root bool) tea.Cmd {
 	}
 	m.journey = journey
 	m.focus = 1
+	m.railFocused = false
 	if root {
 		m.service = ""
 		m.navigationParent = nil
@@ -217,6 +218,7 @@ func (m *operatorModel) navigationBack() tea.Cmd {
 	m.stopLogFollow()
 	m.invalidate()
 	m.journey, m.service, m.focus = parent.Journey, parent.Service, 1
+	m.railFocused = false
 	m.row, m.scroll, m.detailTab, m.configTab = parent.Row, parent.Scroll, parent.DetailTab, parent.ConfigTab
 	m.navigationParent = nil
 	m.navigationItem = ""

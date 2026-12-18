@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -183,46 +182,34 @@ type l1SubView struct {
 }
 
 func (m operatorModel) l1Subviews(root int) []l1SubView {
-	switch root {
-	case 0:
-		return []l1SubView{{"Services", "overview"}, {"Graph", "graph"}}
-	case 2, 4:
-		sections := m.navigationSections()
-		out := make([]l1SubView, 0, len(sections))
-		for _, section := range sections {
-			label := section.Label
-			if section.Journey == "secrets_broker" {
-				label = "Secrets"
-			}
-			out = append(out, l1SubView{label, section.Journey})
-		}
-		return out
-	}
-	return nil
+	return m.l1SubviewsForRoot(root)
 }
 
 func (m operatorModel) l1RailItems() []ui.RailItem {
-	activeRoot := operatorRoot(m.journey)
-	items := make([]ui.RailItem, 0, len(operatorRoots)+8)
-	for i := range operatorRoots {
-		active := i == activeRoot
-		items = append(items, ui.RailItem{
-			Label:  fmt.Sprintf(" %d %s", i+1, operatorRootLabels[i]),
-			Raw:    true,
-			Active: active,
-			Bold:   true,
-		})
-		if !active {
+	entries := m.l1RailEntries()
+	items := make([]ui.RailItem, 0, len(entries))
+	cursor := -1
+	if m.railFocused && m.navigationLevel() == 1 {
+		cursor = m.l1RailCursor
+	}
+	for index, entry := range entries {
+		if entry.IsSub {
+			items = append(items, ui.RailItem{
+				Label:    m.l1RailItemLabel(entry),
+				Raw:      true,
+				NoMarker: true,
+				Active:   entry.Active,
+				Cursor:   index == cursor,
+			})
 			continue
 		}
-		for _, sub := range m.l1Subviews(i) {
-			subActive := m.journey == sub.Journey
-			label := "     " + sub.Label
-			if subActive {
-				label = "   › " + sub.Label
-			}
-			items = append(items, ui.RailItem{Label: label, Raw: true, NoMarker: true, Active: subActive})
-		}
+		items = append(items, ui.RailItem{
+			Label:  m.l1RailItemLabel(entry),
+			Raw:    true,
+			Active: entry.Active,
+			Bold:   true,
+			Cursor: index == cursor,
+		})
 	}
 	return items
 }
@@ -257,15 +244,7 @@ func (m operatorModel) l1LinkState() stackLinkState {
 	return stackLinkLive
 }
 
-func (m operatorModel) l1FooterHints(link stackLinkState) ([]ui.FooterHint, *ui.FooterHint) {
-	if link != stackLinkLive {
-		return []ui.FooterHint{
-			{Key: "F5", Label: "retry"},
-			{Key: ",", Label: "settings"},
-			{Key: ":", Label: "palette"},
-			{Key: "q", Label: "quit"},
-		}, stackHelpHint()
-	}
+func (m operatorModel) navigationFooterHints(includePalette bool) []ui.FooterHint {
 	hints := []ui.FooterHint{}
 	seen := map[string]bool{}
 	add := func(hint ui.FooterHint) {
@@ -287,11 +266,62 @@ func (m operatorModel) l1FooterHints(link stackLinkState) ([]ui.FooterHint, *ui.
 			add(ui.FooterHint{Label: group})
 		}
 	}
-	add(ui.FooterHint{Key: ":", Label: "palette"})
+	if includePalette {
+		add(ui.FooterHint{Key: ":", Label: "palette"})
+	}
+	return hints
+}
+
+func (m operatorModel) l1FooterHints(link stackLinkState) ([]ui.FooterHint, *ui.FooterHint) {
+	if m.railFocused && m.navigationLevel() == 1 {
+		return m.navigationFooterHints(true), stackHelpHint()
+	}
+	if link != stackLinkLive {
+		return []ui.FooterHint{
+			{Key: "F5", Label: "retry"},
+			{Key: ",", Label: "settings"},
+			{Key: ":", Label: "palette"},
+			{Key: "q", Label: "quit"},
+		}, stackHelpHint()
+	}
+	hints := []ui.FooterHint{}
+	var filterHint, tabHint *ui.FooterHint
+	for _, hint := range m.navigationFooterHints(false) {
+		if hint.Key == "↑/↓" && hint.Label == "rows" {
+			continue
+		}
+		if hint.Key == "," && hint.Label == "Settings" {
+			continue
+		}
+		if hint.Key == "F5/Ctrl+R" && hint.Label == "refresh" {
+			continue
+		}
+		if hint.Key == "/" && hint.Label == "Filter list" {
+			copy := hint
+			filterHint = &copy
+			continue
+		}
+		if hint.Key == "Tab" && hint.Label == "panels" {
+			copy := hint
+			tabHint = &copy
+			continue
+		}
+		hints = append(hints, hint)
+	}
+	if filterHint != nil {
+		hints = append(hints, *filterHint)
+	}
+	if tabHint != nil {
+		hints = append(hints, *tabHint)
+	}
+	hints = append(hints, ui.FooterHint{Key: ":", Label: "palette"})
 	return hints, stackHelpHint()
 }
 
 func (m operatorModel) renderL1Frame(rootLabel, subLabel, topTitle string, link stackLinkState, content []string, separators map[int]ui.ServiceSeparator, topRightFocused bool, hints []ui.FooterHint, help *ui.FooterHint, notice []string) string {
+	if m.railFocused && m.navigationLevel() == 1 {
+		hints, help = m.l1FooterHints(link)
+	}
 	w, h := max(1, m.width), max(1, m.height)
 	theme := operatorUITheme()
 	railWidth := 17
@@ -305,7 +335,8 @@ func (m operatorModel) renderL1Frame(rootLabel, subLabel, topTitle string, link 
 		Header:          m.l1Header(w, rootLabel, subLabel, link),
 		TopLeft:         "Views",
 		TopRight:        topTitle,
-		TopRightFocused: topRightFocused,
+		TopLeftFocused:  m.railFocused,
+		TopRightFocused: !m.railFocused && topRightFocused,
 		Rail:            m.l1RailItems(),
 		RailWidth:       railWidth,
 		RailPlain:       true,
@@ -479,7 +510,7 @@ func (m operatorModel) operatorL1ListView() string {
 		rowStarts[i] = len(allLines)
 		prefix := "  "
 		style := operatorPlainStyle
-		if i == m.row && m.focus == 1 {
+		if i == m.row && m.focus == 1 && !m.railFocused {
 			prefix = "> "
 			style = operatorPlainStyle.Background(operatorFocusBG)
 		}
@@ -522,7 +553,7 @@ func (m operatorModel) operatorL1ListView() string {
 	if len(body) > innerHeight {
 		body = body[:innerHeight]
 	}
-	return m.renderL1Frame(root, sub, title, link, body, nil, m.focus == 1, hints, help, nil)
+	return m.renderL1Frame(root, sub, title, link, body, nil, m.focus == 1 && !m.railFocused, hints, help, nil)
 }
 
 func (m operatorModel) l1ExtraCenteredLines(width int) []l1CenteredLine {

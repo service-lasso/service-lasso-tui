@@ -179,27 +179,38 @@ func (m operatorModel) pinnedReleaseLines() []string {
 
 // The complete review is allocated before dispatch admission. Wrapping changes
 // only layout, never the tag, bound target, exact phrase or verification path.
-func (m operatorModel) pinnedReleaseReviewRows() ([]string, int, int) {
-	width, height := m.width, m.height-4
-	if m.width >= 80 {
-		width -= 4
-	}
-	if m.height >= 24 {
-		width -= 2
-		height -= 2
-	}
+func (m operatorModel) pinnedReleaseBodyRows(width int) []string {
 	rows := []string{}
-	for _, line := range m.pinnedReleaseLines()[1:] {
+	for _, line := range m.pinnedReleaseLines() {
 		rows = append(rows, operatorReviewWrap(line, max(1, width))...)
 	}
-	return rows, width, height
+	return rows
+}
+
+func (m operatorModel) pinnedReleaseReviewRows() ([]string, int, int) {
+	if m.service != "" {
+		width := max(1, m.serviceContentWidth())
+		height := max(1, m.serviceContentHeight())
+		return m.pinnedReleaseBodyRows(width), width, height
+	}
+	w, h := max(1, m.width), max(1, m.height)
+	_, width, height := m.l1Dimensions(w, h)
+	return m.pinnedReleaseBodyRows(max(1, width)), max(1, width), max(1, height)
 }
 func (m operatorModel) pinnedReleaseView() string {
-	rows, _, _ := m.pinnedReleaseReviewRows()
-	lines := append([]string{"Service Lasso operator/v2", m.navigationBreadcrumb(), "New releases"}, rows...)
-	footerStart := len(lines)
-	lines = append(lines, m.operatorGlobalHints())
-	focus := max(3, footerStart-2)
-	visible := operatorShellViewport(lines, m.height, focus, []int{focus, 0, 1, 2, footerStart}, footerStart, -1)
-	return m.operatorShell(visible)
+	rows, _, height := m.pinnedReleaseReviewRows()
+	if len(rows) > height {
+		rows = rows[:height]
+	}
+	if m.service != "" {
+		return m.renderServiceContent(rows)
+	}
+	root := m.l1RootLabel()
+	sub := m.l1SubviewLabel()
+	title := sub
+	if title == "" {
+		title = root
+	}
+	link := m.l1LinkState()
+	return m.renderL1Frame(root, sub, title, link, rows, nil, m.focus == 1 && !m.railFocused, m.navigationFooterHints(true), stackHelpHint(), nil)
 }

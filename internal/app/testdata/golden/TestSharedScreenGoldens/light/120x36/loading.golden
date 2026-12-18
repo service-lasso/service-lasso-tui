@@ -1,13 +1,13 @@
 === overview ===
   SL  Service Lasso   Stack › Services                                                                          ● live  
 ╭─ Views ─────────┬─ Services ─────────────────────────────────────────────────────────────────────────────────────────╮
-│▌ 1 Stack        │ 2 services · 2 stopped                                                                             │
+│▌ 1 Stack ▾      │ 2 services · 2 stopped                                                                             │
 │    › Services   │  NAME                 STATE             UPTIME       PORT                                          │
 │      Graph      │  demo-api             ■ stopped                                                                    │
 │  2 Fleet        │  demo-web             ■ stopped                                                                    │
-│  3 Activity     ├─ Inspector · demo-api ─────────────────────────────────────────────────────────────────────────────┤
+│  3 Activity ▸   ├─ Inspector · demo-api ─────────────────────────────────────────────────────────────────────────────┤
 │  4 Catalog      │ State         ■ stopped                                                                            │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -38,7 +38,7 @@
 
 === detail ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api · Demo API ────────────────────────────────────────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ demo-api · Demo API ─────────────────────────────────────────────────────────────────────── ● Running ╮
 │▌o Overview   │  Loading...                                                                                           │
 │ a Actions    │  Service overview                                                                                     │
 │ l Logs       │                                                                                                       │
@@ -72,18 +72,18 @@
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === graph ===
   SL  Service Lasso   Stack › Graph                                                                      ◌ Connecting…  
 ╭─ Views ─────────┬─ Graph ────────────────────────────────────────────────────────────────────────────────────────────╮
-│▌ 1 Stack        │                                                                                                    │
+│▌ 1 Stack ▾      │                                                                                                    │
 │      Services   │                                                                                                    │
 │    › Graph      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -114,7 +114,7 @@ F5 refresh  esc back                                                            
 
 === variables ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  Variables                                                                                            │
 │ l Logs       │                                                                                                       │
@@ -148,11 +148,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === endpoints ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  Endpoints                                                                                            │
 │ l Logs       │                                                                                                       │
@@ -186,11 +186,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === lifecycle ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │▌a Actions    │  Actions                                                                                              │
 │ l Logs       │                                                                                                       │
@@ -224,11 +224,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === metadata ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  Metadata                                                                                             │
 │ l Logs       │                                                                                                       │
@@ -262,11 +262,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === config ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  Config                                                                                               │
 │ l Logs       │                                                                                                       │
@@ -300,11 +300,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === setup ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  Setup                                                                                                │
 │ l Logs       │                                                                                                       │
@@ -338,11 +338,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === declared_actions ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  Declared actions                                                                                     │
 │ l Logs       │                                                                                                       │
@@ -376,11 +376,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === updates ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  Updates                                                                                              │
 │ l Logs       │                                                                                                       │
@@ -414,11 +414,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === health_history ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  Health                                                                                               │
 │ l Logs       │                                                                                                       │
@@ -452,11 +452,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === history ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  History                                                                                              │
 │ l Logs       │                                                                                                       │
@@ -490,19 +490,19 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === inbox ===
   SL  Service Lasso   Activity › Inbox                                                                   ◌ Connecting…  
 ╭─ Views ─────────┬─ Inbox ────────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│▌ 3 Activity     │                                                                                                    │
+│▌ 3 Activity ▾   │                                                                                                    │
 │    › Inbox      │                                                                                                    │
 │      Queue      │                                                                                                    │
 │      Audit      │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -533,14 +533,14 @@ F5 refresh  esc back                                                            
 === queue ===
   SL  Service Lasso   Activity › Queue                                                                   ◌ Connecting…  
 ╭─ Views ─────────┬─ Queue ────────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│▌ 3 Activity     │                                                                                                    │
+│▌ 3 Activity ▾   │                                                                                                    │
 │      Inbox      │                                                                                                    │
 │    › Queue      │                                                                                                    │
 │      Audit      │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -571,14 +571,14 @@ F5 refresh  esc back                                                            
 === audit ===
   SL  Service Lasso   Activity › Audit                                                                   ◌ Connecting…  
 ╭─ Views ─────────┬─ Audit ────────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│▌ 3 Activity     │                                                                                                    │
+│▌ 3 Activity ▾   │                                                                                                    │
 │      Inbox      │                                                                                                    │
 │      Queue      │                                                                                                    │
 │    › Audit      │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -608,7 +608,7 @@ F5 refresh  esc back                                                            
 
 === logs ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ echo-service ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ echo-service ─────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Logs                                                                                                 │
 │ a Actions    │                                                                                                       │
 │▌l Logs       │  combined · Loading… 30 logs · complete observation                                                   │
@@ -642,11 +642,11 @@ F5 refresh  esc back                                                            
 │              │   Stream    stdout                                                                                    │
 │              │   Text      observed log row 0                                                                        │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === removal ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  > data: retain                                                                                       │
 │ l Logs       │    runtime: remove                                                                                    │
@@ -680,16 +680,16 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === fleet ===
   SL  Service Lasso   Fleet                                                                              ◌ Connecting…  
 ╭─ Views ─────────┬─ Fleet ────────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │▌ 2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -722,7 +722,7 @@ F5 refresh  esc back                                                            
 
 === recovery ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  Recovery                                                                                             │
 │ l Logs       │                                                                                                       │
@@ -756,16 +756,16 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === security ===
   SL  Service Lasso   Admin › Security                                                                   ◌ Connecting…  
 ╭─ Views ─────────┬─ Security ─────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │    › Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -799,11 +799,11 @@ F5 refresh  esc back                                                            
 === mcp ===
   SL  Service Lasso   Admin › MCP                                                                        ◌ Connecting…  
 ╭─ Views ─────────┬─ MCP ──────────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │      Security   │                                                                                                    │
 │    › MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -837,11 +837,11 @@ F5 refresh  esc back                                                            
 === network ===
   SL  Service Lasso   Admin › Network                                                                    ◌ Connecting…  
 ╭─ Views ─────────┬─ Network ──────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │      Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │    › Network    │                                                                                                    │
@@ -875,11 +875,11 @@ F5 refresh  esc back                                                            
 === installed ===
   SL  Service Lasso   Admin › Installed                                                                  ◌ Connecting…  
 ╭─ Views ─────────┬─ Installed ────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │      Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -913,11 +913,11 @@ F5 refresh  esc back                                                            
 === routes ===
   SL  Service Lasso   Admin › Routes                                                                     ◌ Connecting…  
 ╭─ Views ─────────┬─ Routes ───────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │      Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -951,11 +951,11 @@ F5 refresh  esc back                                                            
 === telemetry ===
   SL  Service Lasso   Admin › Telemetry                                                                  ◌ Connecting…  
 ╭─ Views ─────────┬─ Telemetry ────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │      Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -989,11 +989,11 @@ F5 refresh  esc back                                                            
 === secrets_broker ===
   SL  Service Lasso   Admin › Secrets Broker                                                             ◌ Connecting…  
 ╭─ Views ─────────┬─ Secrets Broker ───────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │      Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -1027,11 +1027,11 @@ F5 refresh  esc back                                                            
 === catalog ===
   SL  Service Lasso   Catalog                                                                            ◌ Connecting…  
 ╭─ Views ─────────┬─ Catalog ──────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │▌ 4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -1065,11 +1065,11 @@ F5 refresh  esc back                                                            
 === register ===
   SL  Service Lasso   Admin › Register                                                                   ◌ Connecting…  
 ╭─ Views ─────────┬─ Register ─────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │      Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -1103,11 +1103,11 @@ F5 refresh  esc back                                                            
 === instances ===
   SL  Service Lasso   Instances                                                                          ◌ Connecting…  
 ╭─ Views ─────────┬─ Instances ────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │▌ 6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -1140,7 +1140,7 @@ F5 refresh  esc back                                                            
 
 === service_access ===
  SL Service Lasso  scratch  connecting  local-token                                                                     
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  Service access                                                                                       │
 │ l Logs       │                                                                                                       │
@@ -1174,11 +1174,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === service_secrets ===
  SL Service Lasso  scratch  connecting                                                                                  
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Loading...                                                                                           │
 │ a Actions    │  Service secrets                                                                                      │
 │ l Logs       │                                                                                                       │
@@ -1212,4 +1212,4 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help

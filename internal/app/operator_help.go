@@ -11,9 +11,23 @@ func (m operatorModel) operatorHelpLines() []string {
 	lines = append(lines, m.footerLines(max(1, m.width))...)
 	switch m.navigationLevel() {
 	case 1:
-		lines = append(lines, "L1 selects an item before opening L2.", "Left/Right and 1–6 change only the six L1 views.")
+		lines = append(lines,
+			"L1 selects an item before opening L2.",
+			"Tab / Shift+Tab moves focus between the Views rail and Main panel.",
+			"Views rail: ↑/↓ or j/k select · → expand/open · ← collapse · Enter activates · Esc returns to Main panel.",
+			"Main panel: ↑/↓ select · Enter activates · Left/Right and 1–6 remain view shortcuts.",
+		)
+		if m.stackWorkspaceAvailable() {
+			lines = append(lines, "Stack Tab cycles Views rail, Services, Inspector, and Logs when the dock is open.")
+		}
 	case 2:
-		if len(m.navigationSections()) > 1 {
+		if m.service != "" {
+			lines = append(lines,
+				"Tab / Shift+Tab moves focus between the Section rail and Main panel.",
+				"Section rail: ↑/↓ select · Enter/→ open · Esc back to L1.",
+				"Main panel: Left/Right and section letters stay inside this service item.",
+			)
+		} else if len(m.navigationSections()) > 1 {
 			lines = append(lines, "Left/Right and section letters stay inside this item.")
 		} else {
 			lines = append(lines, "Keys apply only to this selected item.")
@@ -146,7 +160,11 @@ func (m operatorModel) operatorHelpContent() []string {
 	return append([]string{status}, lines...)
 }
 func operatorHelpTopics() []string {
-	return []string{"Start a stack: Fleet > Start all; review Core preview and type its exact phrase.",
+	return []string{
+		"Focus panels: Tab / Shift+Tab moves between the rail and the Main panel; Esc from a rail returns focus.",
+		"Browse L1 tree: focus the Views rail, use ↑/↓ or j/k, → expands/opens, ← collapses, Enter activates.",
+		"Open a service section: focus the Section rail at L2, use ↑/↓, Enter/→ opens the section.",
+		"Start a stack: Fleet > Start all; review Core preview and type its exact phrase.",
 		"Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.",
 		"Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.",
 		"Restore a backup: service > Backups; select revision and B Restore; review and confirm.",

@@ -479,22 +479,15 @@ func assertOrderedBottomFooters(t *testing.T, m operatorModel, view string) {
 	if len(lines) != m.height {
 		t.Fatalf("height budget %d/%d", len(lines), m.height)
 	}
-	last := -1
-	for _, hint := range m.shellFooterLines() {
-		found := -1
-		for i, line := range lines {
-			if strings.TrimSpace(line) == strings.TrimSpace(hint) {
-				found = i
-				break
-			}
+	footer := lines[len(lines)-1]
+	for _, hint := range m.navigationFooterHints(true) {
+		want := strings.TrimSpace(hint.Key + " " + hint.Label)
+		if !strings.Contains(footer, want) {
+			t.Fatalf("footer omitted %q: %q", want, footer)
 		}
-		if found <= last {
-			t.Fatalf("footer out of source order: %q at %d after %d\n%s", hint, found, last, view)
-		}
-		last = found
 	}
-	if last != m.height-1 || !strings.Contains(lines[last], "Ctrl+C") {
-		t.Fatal("global recovery is not at terminal bottom")
+	if !strings.Contains(footer, "? help") || strings.Contains(footer, "Ctrl+C") {
+		t.Fatalf("single contextual footer lost help/global boundary: %q", footer)
 	}
 }
 func TestCompactShellKeepsContextRowsBeforeGlobalsAndSafetyBody(t *testing.T) {
@@ -590,7 +583,7 @@ func TestServiceContentPaneContract(t *testing.T) {
 
 	access := sharedScreenFixture("service_access", "success", 80, 24)
 	view := ansi.Strip(access.View())
-	for _, want := range []string{"╭ demo-api ", "Service access", "ACTOR", "SERVICE GRANTS", "local-token", "Unreported", "Runtime permissions", "workspace:read", "security:manage", "Snapshot complete"} {
+	for _, want := range []string{"┬ demo-api ", "Service access", "ACTOR", "SERVICE GRANTS", "local-token", "Unreported", "Runtime permissions", "workspace:read", "security:manage", "Snapshot complete"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("Access missing %q:\n%s", want, view)
 		}
@@ -643,7 +636,7 @@ func TestServiceContentPaneContract(t *testing.T) {
 	noticed.terminalRefreshWarning = "Refresh warning"
 	noticed.fieldErrors = []api.OperatorFieldError{{Selector: "PORT", Code: "source_unavailable"}}
 	noticeView := ansi.Strip(noticed.View())
-	for _, want := range []string{"╭ demo-api ", "Service access", "Error: Read error", "Notice: Retained warning", "Storage custody: Storage custody notice", "Original service refresh failed: Refresh warning", "PORT:"} {
+	for _, want := range []string{"┬ demo-api ", "Service access", "Error: Read error", "Notice: Retained warning", "Storage custody: Storage custody notice", "Original service refresh failed: Refresh warning", "PORT:"} {
 		if !strings.Contains(noticeView, want) {
 			t.Fatalf("generic L2 frame dropped %q:\n%s", want, noticeView)
 		}

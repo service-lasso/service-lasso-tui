@@ -1,6 +1,6 @@
 === Overview ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │▌o Overview   │  Service overview                                             │
 │ a Actions    │                                                               │
 │ l Logs       │  Process     Running                                          │
@@ -22,11 +22,11 @@
 │              │  Not reported.                                                │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Actions ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │▌a Actions    │  Actions                                                      │
 │ l Logs       │                                                               │
@@ -48,11 +48,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Logs ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Logs                                                         │
 │ a Actions    │                                                               │
 │▌l Logs       │  combined · Pending · no snapshot loaded for this selection.  │
@@ -74,11 +74,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Config ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │ a Actions    │  Config                                                       │
 │ l Logs       │                                                               │
@@ -100,11 +100,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Backups ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │ a Actions    │  Backups                                                      │
 │ l Logs       │                                                               │
@@ -126,11 +126,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Setup ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │ a Actions    │  Setup                                                        │
 │ l Logs       │                                                               │
@@ -152,11 +152,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Updates ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │ a Actions    │  Updates                                                      │
 │ l Logs       │                                                               │
@@ -178,11 +178,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Terminal ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Terminal                                                     │
 │ a Actions    │                                                               │
 │ l Logs       │  Enter opens a read-only managed terminal attachment.         │
@@ -204,11 +204,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Recovery ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │ a Actions    │  Recovery                                                     │
 │ l Logs       │                                                               │
@@ -230,11 +230,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Dependencies ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Dependencies                                                 │
 │ a Actions    │                                                               │
 │ l Logs       │  Depends on                                                   │
@@ -256,11 +256,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Endpoints ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │ a Actions    │  Endpoints                                                    │
 │ l Logs       │                                                               │
@@ -282,11 +282,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Variables ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │ a Actions    │  Variables                                                    │
 │ l Logs       │                                                               │
@@ -308,11 +308,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Health ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │ a Actions    │  Health                                                       │
 │ l Logs       │                                                               │
@@ -334,11 +334,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === History ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │ a Actions    │  History                                                      │
 │ l Logs       │                                                               │
@@ -360,11 +360,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Metadata ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │ a Actions    │  Metadata                                                     │
 │ l Logs       │                                                               │
@@ -386,11 +386,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Access ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │ a Actions    │  Service access                                               │
 │ l Logs       │                                                               │
@@ -412,11 +412,11 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help
 
 === Secrets ===
  SL Service Lasso  default  connecting                                          
-╭ @nginx · NGINX ─────────────────────────────────────────────────── ● Running ╮
+╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ● Running ╮
 │ o Overview   │  Connecting to authenticated operator API...                  │
 │ a Actions    │  Service secrets                                              │
 │ l Logs       │                                                               │
@@ -438,4 +438,4 @@ X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-X stop  R restart  L reload  D remove  F5 refresh  esc back               ? help
+X stop  R restart  L reload  D remove  Tab panels  F5 refresh  Esc back   ? help

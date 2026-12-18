@@ -409,22 +409,29 @@ func (m operatorModel) View() string {
 		return m.actionModalView()
 	}
 	if m.navigationInspection != "" {
-		width := m.width
-		if width < 1 {
-			width = 80
+		if m.service != "" {
+			width := max(1, m.serviceContentWidth())
+			body := strings.Split(ansi.Wordwrap(operatorText(m.navigationInspection), width, ""), "\n")
+			height := m.serviceContentHeight()
+			if len(body) > height {
+				body = body[:height]
+			}
+			return m.renderServiceContent(body)
 		}
-		if width >= 80 {
-			width -= 4
+		w, h := max(1, m.width), max(1, m.height)
+		_, contentWidth, innerHeight := m.l1Dimensions(w, h)
+		body := strings.Split(ansi.Wordwrap(operatorText(m.navigationInspection), max(1, contentWidth), ""), "\n")
+		if len(body) > innerHeight {
+			body = body[:innerHeight]
 		}
-		body := strings.Split(ansi.Wordwrap(operatorText(m.navigationInspection), width, ""), "\n")
-		if m.height > 5 && len(body) > m.height-5 {
-			body = body[:m.height-5]
+		root := m.l1RootLabel()
+		sub := m.l1SubviewLabel()
+		title := sub
+		if title == "" {
+			title = root
 		}
-		lines := append([]string{"Service Lasso  operator/v2 · " + m.connection, m.navigationBreadcrumb(), m.operatorShellTitle() + " "}, body...)
-		footerStart := len(lines)
-		lines = append(lines, m.shellFooterLines()...)
-		visible := operatorShellViewport(lines, m.height, 3, []int{0, 1, 2, len(lines) - 2, len(lines) - 1}, footerStart, -1)
-		return m.operatorShell(visible)
+		link := m.l1LinkState()
+		return m.renderL1Frame(root, sub, title, link, body, nil, m.focus == 1 && !m.railFocused, m.navigationFooterHints(true), stackHelpHint(), nil)
 	}
 	if m.pinnedRelease != nil {
 		return m.pinnedReleaseView()
@@ -569,16 +576,8 @@ func (m operatorModel) View() string {
 		operationLine = len(lines)
 		id := "Operation " + op.OperationID
 		status := op.ActionID + " " + op.Status + "/" + op.Phase
-		width := m.width
-		if width >= 80 {
-			width -= 4
-		}
-		if ansi.StringWidth(id+" "+status) > width {
-			operationStatusLine = len(lines) + 1
-			lines = append(lines, id, "  "+status)
-		} else {
-			lines = append(lines, id+" "+status)
-		}
+		operationStatusLine = len(lines) + 1
+		lines = append(lines, id, "  "+status)
 		lines = append(lines, "Targets: "+strings.Join(op.Targets, ", "))
 		if m.operation.Result != nil {
 			lines = append(lines, m.operation.Result.Summary)
@@ -837,6 +836,51 @@ func (m operatorModel) View() string {
 		pinned := []int{remap(custodyLine), remap(editorLine), remap(pinnedWarning), remap(refreshWarningLine), remap(errorLine), remap(retainedLine), remap(operationLine), remap(operationStatusLine)}
 		visible := operatorViewport(wrapped, height, focusLine, pinned)
 		return m.renderServiceContent(visible)
+	}
+	if !serviceFrame && m.service == "" && m.width >= 20 && m.height >= 4 {
+		bodyStart := 3
+		if tabLine >= 0 && tabEnd > tabLine {
+			bodyStart = tabEnd
+		}
+		if bodyStart > len(lines) {
+			bodyStart = len(lines)
+		}
+		body := []string{}
+		if breadcrumb := m.navigationBreadcrumb(); breadcrumb != "" {
+			body = append(body, " "+breadcrumb)
+		}
+		body = append(body, lines[bodyStart:]...)
+		if m.cancelReviewID != "" {
+			body = append(body, "Cancel operation?  y confirm · Esc dismiss")
+		}
+		w, h := max(1, m.width), max(1, m.height)
+		_, contentWidth, innerHeight := m.l1Dimensions(w, h)
+		wrapped := []string{}
+		starts := make([]int, len(body))
+		for i, line := range body {
+			starts[i] = len(wrapped)
+			wrapped = append(wrapped, wrapServiceLine(operatorText(line), max(1, contentWidth))...)
+		}
+		if len(wrapped) > innerHeight {
+			target := len(wrapped) - 1
+			if focusLine >= bodyStart && focusLine < len(lines) {
+				index := focusLine - bodyStart + 1
+				if index >= 0 && index < len(starts) {
+					target = starts[index]
+				}
+			}
+			start := max(0, min(target-(innerHeight-1), len(wrapped)-innerHeight))
+			end := min(len(wrapped), start+innerHeight)
+			wrapped = wrapped[start:end]
+		}
+		root := m.l1RootLabel()
+		sub := m.l1SubviewLabel()
+		title := sub
+		if title == "" {
+			title = root
+		}
+		link := m.l1LinkState()
+		return m.renderL1Frame(root, sub, title, link, wrapped, nil, m.focus == 1 && !m.railFocused, m.navigationFooterHints(true), stackHelpHint(), nil)
 	}
 	footerStart := len(lines)
 	if m.cancelReviewID != "" {

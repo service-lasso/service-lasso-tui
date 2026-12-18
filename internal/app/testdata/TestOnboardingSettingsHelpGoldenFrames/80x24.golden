@@ -154,11 +154,12 @@ L1 · Stack · Keyboard help
 ╭ Keyboard help ───────────────────────────────────────────────────────────────╮
 │/ Search Help                                                                 │
 │View: overview                                                                │
-│←/→ / 1–6 views · [/] subviews · ↑/↓ rows · , Settings · F5/Ctrl+R refresh    │
-│f filter                                                                      │
+│↑/↓ rows · , Settings · Tab panels · F5/Ctrl+R refresh · f filter             │
 │:/Ctrl+K Palette · q Quit · Ctrl+C                                            │
 │L1 selects an item before opening L2.                                         │
-│Left/Right and 1–6 change only the six L1 views.                              │
+│Tab / Shift+Tab moves focus between the Views rail and Main panel.            │
+│Views rail: ↑/↓ or j/k select · → expand/open · ← collapse · Enter activates …│
+│Main panel: ↑/↓ select · Enter activates · Left/Right and 1–6 remain view sho…│
 │[/] switches Services / Graph.                                                │
 │What changed                                                                  │
 │Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R r│
@@ -169,7 +170,6 @@ L1 · Stack · Keyboard help
 │Palette destinations show their level and breadcrumb.                         │
 │Navigation:                                                                   │
 │left, right, 1, 2, 3, 4, 5, 6 · ←/→ / 1–6 views                               │
-│[, ] · [/] subviews                                                           │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help · , Settings     
 :/Ctrl+K Palette · q Quit · Ctrl+C                                              

@@ -12,6 +12,7 @@ import (
 type RailItem struct {
 	Key, Label string
 	Active     bool
+	Cursor     bool
 	// Raw renders Label without injecting Key, and NoMarker suppresses the
 	// active rail marker for nested subview rows. Bold emphasizes an active
 	// top-level destination when RailPlain is enabled.
@@ -55,6 +56,7 @@ type ServiceScreen struct {
 	PlainInterior   bool
 	TopLeft         string
 	TopRight        string
+	TopLeftFocused  bool
 	TopRightFocused bool
 	Separators      map[int]ServiceSeparator
 	FooterHints     []FooterHint
@@ -163,19 +165,34 @@ func (s ServiceScreen) renderTop(innerWidth, railWidth int) string {
 	tl, tr, _, _, h, _, _, _ := s.glyphs()
 	if s.TopLeft != "" || s.TopRight != "" {
 		rightWidth := max(0, innerWidth-railWidth-1)
-		rightBorder := s.Theme.Border
-		rightTitle := s.Theme.Muted
+		leftBorder, leftTitle := s.Theme.Border, s.Theme.Muted
+		rightBorder, rightTitle := s.Theme.Border, s.Theme.Muted
+		if s.TopLeftFocused {
+			leftBorder, leftTitle = s.Theme.Accent, s.Theme.Accent
+			rightBorder, rightTitle = s.Theme.Border, s.Theme.Muted
+		}
 		if s.TopRightFocused {
-			rightBorder = s.Theme.Accent
-			rightTitle = s.Theme.Accent
+			rightBorder, rightTitle = s.Theme.Accent, s.Theme.Accent
 		}
 		if railWidth <= 0 {
-			segment := s.borderHeading(innerWidth, s.TopRight, rightBorder, rightTitle, s.TopRightFocused)
-			return s.paintBorder(tl) + segment + s.paintBorder(tr)
+			segment := s.borderHeading(innerWidth, s.TopRight, rightBorder, rightTitle, s.TopRightFocused || s.TopLeftFocused)
+			outTL := s.paintBorder(tl)
+			if s.TopLeftFocused {
+				outTL = s.paintBorderColor(tl, s.Theme.Accent)
+			}
+			return outTL + segment + s.paintBorder(tr)
 		}
-		left := s.borderHeading(railWidth, s.TopLeft, s.Theme.Border, s.Theme.Muted, true)
+		left := s.borderHeading(railWidth, s.TopLeft, leftBorder, leftTitle, true)
 		right := s.borderHeading(rightWidth, s.TopRight, rightBorder, rightTitle, true)
-		return s.paintBorder(tl) + left + s.paintBorderColor(s.topJunction(), rightBorder) + right + s.paintBorder(tr)
+		outTL := s.paintBorder(tl)
+		if s.TopLeftFocused {
+			outTL = s.paintBorderColor(tl, s.Theme.Accent)
+		}
+		junction := s.paintBorderColor(s.topJunction(), rightBorder)
+		if s.TopLeftFocused {
+			junction = s.paintBorderColor(s.topJunction(), s.Theme.Accent)
+		}
+		return outTL + left + junction + right + s.paintBorder(tr)
 	}
 	heading := s.Title
 	if s.Subtitle != "" {
@@ -185,6 +202,10 @@ func (s ServiceScreen) renderTop(innerWidth, railWidth int) string {
 			heading = s.Subtitle
 		}
 	}
+	titleColor := s.Theme.Text
+	if !s.TopLeftFocused && railWidth > 0 {
+		titleColor = s.Theme.Accent
+	}
 	title := ""
 	if heading != "" {
 		title = " " + heading + " "
@@ -192,6 +213,53 @@ func (s ServiceScreen) renderTop(innerWidth, railWidth int) string {
 	badge := ""
 	if s.Badge != "" {
 		badge = " " + s.Badge + " "
+	}
+	if railWidth > 0 {
+		contentWidth := max(0, innerWidth-railWidth-1)
+		leftBorder, leftTitle := s.Theme.Border, s.Theme.Muted
+		rightBorder := s.Theme.Border
+		if s.TopLeftFocused {
+			leftBorder, leftTitle = s.Theme.Accent, s.Theme.Accent
+			titleColor = s.Theme.Text
+		} else {
+			rightBorder = s.Theme.Accent
+			titleColor = s.Theme.Accent
+		}
+		left := s.borderHeading(railWidth, "Sections", leftBorder, leftTitle, true)
+		if ansi.StringWidth(badge) > contentWidth {
+			badge = ""
+		}
+		maxTitle := max(0, contentWidth-ansi.StringWidth(badge))
+		if ansi.StringWidth(title) > maxTitle {
+			title = ansi.Truncate(title, maxTitle, "")
+		}
+		fill := max(0, contentWidth-ansi.StringWidth(title)-ansi.StringWidth(badge))
+		right := ""
+		if title != "" {
+			if !s.TopLeftFocused {
+				right += s.paintPanel(title, titleColor, true)
+			} else {
+				right += s.Theme.Paint(title, titleColor, s.Theme.Panel)
+			}
+		}
+		right += s.paintBorderColor(strings.Repeat(h, fill), rightBorder)
+		if badge != "" {
+			color := s.BadgeColor
+			if color == "" {
+				color = s.Theme.Text
+			}
+			right += s.Theme.Paint(badge, color, s.Theme.Panel)
+		}
+		outTL := s.paintBorder(tl)
+		junctionColor := s.Theme.Accent
+		if s.TopLeftFocused {
+			outTL = s.paintBorderColor(tl, s.Theme.Accent)
+			junctionColor = s.Theme.Accent
+		} else {
+			outTL = s.paintBorder(tl)
+			junctionColor = s.Theme.Accent
+		}
+		return outTL + left + s.paintBorderColor(s.topJunction(), junctionColor) + right + s.paintBorder(tr)
 	}
 	if ansi.StringWidth(badge) > innerWidth {
 		badge = ""
@@ -203,7 +271,7 @@ func (s ServiceScreen) renderTop(innerWidth, railWidth int) string {
 	fill := max(0, innerWidth-ansi.StringWidth(title)-ansi.StringWidth(badge))
 	out := s.paintBorder(tl)
 	if title != "" {
-		out += s.Theme.Paint(title, s.Theme.Text, s.Theme.Panel)
+		out += s.Theme.Paint(title, titleColor, s.Theme.Panel)
 	}
 	out += s.paintBorder(strings.Repeat(h, fill))
 	if badge != "" {
@@ -282,8 +350,21 @@ func (s ServiceScreen) renderFooterHints(width int) string {
 		}
 		return total
 	}
+	protected := func(hint FooterHint) bool {
+		return hint.Key == "Tab" && hint.Label == "panels" || hint.Key == ":" && hint.Label == "palette"
+	}
 	for len(hints) > 0 && inset+leftWidth(hints)+2+helpWidth+inset > width {
-		hints = hints[:len(hints)-1]
+		drop := -1
+		for i := len(hints) - 1; i >= 0; i-- {
+			if !protected(hints[i]) {
+				drop = i
+				break
+			}
+		}
+		if drop < 0 {
+			break
+		}
+		hints = append(hints[:drop], hints[drop+1:]...)
 	}
 	left := leftWidth(hints)
 	gap := width - inset - left - helpWidth - inset
@@ -321,13 +402,21 @@ func railWindow(items []RailItem, height int) (int, int) {
 		return 0, len(items)
 	}
 	active := 0
+	cursor := -1
 	for i, item := range items {
-		if item.Active {
-			active = i
+		if item.Cursor {
+			cursor = i
 			break
 		}
+		if item.Active && cursor < 0 {
+			active = i
+		}
 	}
-	start := active - height + 1
+	target := active
+	if cursor >= 0 {
+		target = cursor
+	}
+	start := target - height + 1
 	if start < 0 {
 		start = 0
 	}
@@ -351,6 +440,10 @@ func (s ServiceScreen) renderRailItem(item RailItem, railWidth int) string {
 			prefix = marker
 		}
 		rest := ansi.Truncate(item.Label, max(0, railWidth-1), "")
+		if item.Cursor {
+			label := Fit(prefix+rest, railWidth)
+			return s.Theme.Reverse(s.Theme.Paint(label, s.Theme.Text, s.Theme.Selection))
+		}
 		if s.RailPlain {
 			paint := s.paintPanel
 			if s.PlainInterior {
@@ -377,6 +470,9 @@ func (s ServiceScreen) renderRailItem(item RailItem, railWidth int) string {
 	}
 	label := prefix + item.Key + " " + item.Label
 	label = Fit(ansi.Truncate(label, railWidth, ""), railWidth)
+	if item.Cursor {
+		return s.Theme.Reverse(s.Theme.Paint(label, s.Theme.Text, s.Theme.Selection))
+	}
 	if item.Active {
 		if s.RailPlain {
 			paint := s.paintPanel
@@ -475,8 +571,6 @@ func (s ServiceScreen) Render() []string {
 	}
 	innerWidth := s.Width - 2
 	innerHeight := frameHeight - 2
-	lines = append(lines, s.renderTop(innerWidth, s.RailWidth))
-
 	railWidth := 0
 	if len(s.Rail) > 0 {
 		railWidth = min(14, max(0, innerWidth-1))
@@ -484,9 +578,15 @@ func (s ServiceScreen) Render() []string {
 			railWidth = min(s.RailWidth, max(0, innerWidth-1))
 		}
 	}
+	lines = append(lines, s.renderTop(innerWidth, railWidth))
+
 	contentWidth := max(0, innerWidth-railWidth)
 	if railWidth > 0 {
 		contentWidth = max(0, innerWidth-railWidth-1)
+	}
+	divider := s.paintBorder(v)
+	if s.TopLeftFocused && railWidth > 0 {
+		divider = s.paintBorderColor(v, s.Theme.Accent)
 	}
 	start, end := railWindow(s.Rail, innerHeight)
 	for row := 0; row < innerHeight; row++ {
@@ -523,7 +623,7 @@ func (s ServiceScreen) Render() []string {
 		}
 		var line string
 		if railWidth > 0 {
-			line = s.paintBorder(v) + rail + s.paintBorder(v) + content + s.paintBorder(v)
+			line = s.paintBorder(v) + rail + divider + content + s.paintBorder(v)
 		} else {
 			line = s.paintBorder(v) + content + s.paintBorder(v)
 		}

@@ -1,6 +1,6 @@
 === tail ===
  SL Service Lasso  default  ● live 1s                                                                                   
-╭ echo-service · L3 · Logs viewer ─────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  30 rows · follow 1s · combined · 20 matches · 1/30 rows · / matched                                  │
 │ a Actions    │    2026-11-28T13:04:05.123Z stdout observed log row 0                                                 │
 │▌l Logs       │    2026-11-28T13:04:05.123Z stdout observed log row 1                                                 │
@@ -38,7 +38,7 @@ Esc back  f Pause  / Find  n/N match  w Wrap  T Timestamps  s Stream  g Top / G 
 
 === search ===
  SL Service Lasso  default  paused · read 0s                                                                            
-╭ echo-service · L3 · Logs viewer ─────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Find in logs: q?:▏                                                                                   │
 │ a Actions    │  30 rows · paused · combined · 20 matches · 1/30 rows · / matched                                     │
 │▌l Logs       │    2026-11-28T13:04:05.123Z stdout observed log row 0                                                 │
@@ -76,7 +76,7 @@ Esc back  Enter find  ←/→ cursor  Home/End  Backspace  Delete  Ctrl+U clear 
 
 === stale ===
  SL Service Lasso  default  paused · stale 5s                                                                           
-╭ echo-service · L3 · Logs viewer ─────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  30 rows · paused · combined · 20 matches · 1/30 rows · / matched                                     │
 │ a Actions    │  Stale retained logs · waiting for a current read                                                     │
 │▌l Logs       │    2026-11-28T13:04:05.123Z stdout observed log row 0                                                 │
@@ -114,7 +114,7 @@ Esc back  f Follow  / Find  n/N match  w Wrap  T Timestamps  s Stream  g Top / G
 
 === empty ===
  SL Service Lasso  default  paused · read 0s                                                                            
-╭ echo-service · L3 · Logs viewer ─────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  0 rows · paused · combined · 0 matches · 0/0 rows · / matched                                        │
 │ a Actions    │  No logs yet. Esc returns to service controls.                                                        │
 │▌l Logs       │                                                                                                       │
@@ -152,7 +152,7 @@ Esc back  f Follow  / Find  n/N match  w Wrap  T Timestamps  s Stream  g Top / G
 
 === denied ===
  SL Service Lasso  default  ✕ offline · retry 1s                                                                        
-╭ echo-service · L3 · Logs viewer ─────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Logs unavailable · current read authorization required                                               │
 │ a Actions    │  Read failed · Log access denied.                                                                     │
 │▌l Logs       │                                                                                                       │

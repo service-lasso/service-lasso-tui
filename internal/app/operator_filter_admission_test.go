@@ -65,7 +65,7 @@ func TestFocusedListFilterSuppressesParentTabsAndKeepsReceipt(t *testing.T) {
 		m.operation = &api.OperatorReadback{Operation: api.OperatorOperation{OperationID: "mcp-operation-00000000-0000-0000-0000-000000000000", ActionID: "service_start", Status: "running", Phase: "executing"}}
 		m.beginListFilter()
 		visible := ansi.Strip(m.View())
-		if !strings.Contains(visible, "L3 ·") || strings.Contains(visible, "[1 Stack]") || strings.Contains(visible, "o Overview") {
+		if strings.Contains(visible, "[1 Stack]") || strings.Contains(visible, "[c Config]") || strings.Contains(visible, "o Overview   a Actions") || strings.Contains(visible, "1 Stack  2 Fleet") {
 			t.Fatal("focused filter retained parent tabs")
 		}
 		if !strings.Contains(visible, m.operation.Operation.OperationID) || !strings.Contains(visible, "service_start running/executing") {

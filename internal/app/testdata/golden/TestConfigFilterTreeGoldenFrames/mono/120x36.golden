@@ -1,6 +1,6 @@
 === config-modified ===
  SL Service Lasso  default  ● live 2s                                                                                   
-╭ root ────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ root ─────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Config                                                                                               │
 │ a Actions    │                                                                                                       │
 │ l Logs       │    *  NAME / CONFIG TREE  VALUE  TYPE     STATE                     │ FIELD CONSTRAINTS · autostart   │
@@ -34,11 +34,11 @@
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                                                          ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === config-diff ===
  SL Service Lasso  default  ● live 2s                                                                                   
-╭ root · L3 · Review configuration changes ────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ root · L3 · Review configuration changes ─────────────────────────────────────────────────────────────╮
 │ o Overview   │  Review configuration changes                                                                         │
 │ a Actions    │  Type confirmation: ▏                                                                                 │
 │ l Logs       │  Configuration diff:                                                                                  │
@@ -76,7 +76,7 @@ Esc back  Enter confirm  ←/→ cursor  Backspace
 
 === dependencies ===
  SL Service Lasso  default  ● live 2s                                                                                   
-╭ root · Root service ─────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ root · Root service ──────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Dependencies                                                                                         │
 │ a Actions    │                                                                                                       │
 │ l Logs       │  Depends on                                                                                           │
@@ -110,18 +110,18 @@ Esc back  Enter confirm  ←/→ cursor  Backspace
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                                                          ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === graph ===
   SL  Service Lasso   Stack › Graph                                                                             ● live  
 ╭─ Views ─────────┬─ Graph ────────────────────────────────────────────────────────────────────────────────────────────╮
-│▌ 1 Stack        │ Dependency order (derived from admitted edges) · runtime state unknown unless current Overview     │
+│▌ 1 Stack ▾      │ Dependency order (derived from admitted edges) · runtime state unknown unless current Overview     │
 │      Services   │ supplies it                                                                                        │
 │    › Graph      │        ↻ root [cycle] · unknown                                                                    │
 │  2 Fleet        │>     ? db · unknown                                                                                │
-│  3 Activity     │    ? root · unknown                                                                                │
+│  3 Activity ▸   │    ? root · unknown                                                                                │
 │  4 Catalog      │  ? worker · unknown                                                                                │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -148,42 +148,42 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  , Settings  F5/Ctrl+R refresh  / Filter list  : palette    ? help 
+ Enter open  / Filter list  Tab panels  : palette                                                                ? help 
 
 === filter ===
- SL  Service Lasso  operator/v2 default · ● live 2s · actor:? · inbox:? visible unread                                  
-L3 · Stack > root > Config > Filter list                                                                                
-/ enb  · 1/2 · Enter accept · Esc clear                                                                                 
-> enabled = false [boolean] available readonly=false                                                                    
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-Esc clear filter · ↑↓ matches · Enter accept filter · Backspace · Ctrl+U clear                                          
-Ctrl+C Quit                                                                                                             
+ SL Service Lasso  default  ● live 2s                                                                                   
+╭─ Sections ───┬ root · L3 · Filter list ──────────────────────────────────────────────────────────────────────────────╮
+│ o Overview   │  / enb  · 1/2 · Enter accept · Esc clear                                                              │
+│ a Actions    │  > enabled = false [boolean] available readonly=false                                                 │
+│ l Logs       │                                                                                                       │
+│▌c Config     │                                                                                                       │
+│ b Backups    │                                                                                                       │
+│ s Setup      │                                                                                                       │
+│ u Updates    │                                                                                                       │
+│ t Terminal   │                                                                                                       │
+│ r Recovery   │                                                                                                       │
+│ d Deps       │                                                                                                       │
+│ e Endpoints  │                                                                                                       │
+│ v Variables  │                                                                                                       │
+│ h Health     │                                                                                                       │
+│ i History    │                                                                                                       │
+│ m Metadata   │                                                                                                       │
+│ p Access     │                                                                                                       │
+│ k Secrets    │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+│              │                                                                                                       │
+╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Enter accept filter  Esc clear filter  Backspace  Ctrl+U clear  ↑↓ matches                                              

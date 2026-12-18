@@ -82,10 +82,15 @@ func TestOperatorShellFooterIdentityAndL3Surface(t *testing.T) {
 	m.height = 32
 	m.navigationInspection = operatorGlobalFooter
 	view := m.View()
-	if strings.Count(ansi.Strip(view), operatorGlobalFooter) != 2 {
+	plain := ansi.Strip(view)
+	if strings.Count(plain, operatorGlobalFooter) != 1 {
+		t.Fatal("literal inspection text was duplicated into the footer")
+	}
+	lines := strings.Split(plain, "\n")
+	footer := lines[len(lines)-1]
+	if strings.TrimSpace(footer) == operatorGlobalFooter || !strings.Contains(footer, "Esc back") || !strings.Contains(footer, "? help") {
 		t.Fatal("literal inspection text impersonated a footer")
 	}
-	lines := strings.Split(view, "\n")
 	if strings.Contains(lines[10], "48;2;34;50;73") {
 		t.Fatal("L3 empty surface styled as a navigation band")
 	}

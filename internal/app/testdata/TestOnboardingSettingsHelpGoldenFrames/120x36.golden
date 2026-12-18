@@ -230,7 +230,7 @@ q Quit · Ctrl+C
 │  3 Activity ▸   │:/Ctrl+K Palette · q Quit · Ctrl+C                                                                  │
 │  4 Catalog      │L1 selects an item before opening L2.                                                               │
 │  5 Admin ▸      │Tab / Shift+Tab moves focus between the Views tree and Main panel.                                  │
-│  6 Instances    │Views tree: ↑/↓ or j/k select · → expand/open · ← collapse · Enter activates · [/] subviews · Esc r…│
+│  6 Instances    │Views tree: ↑/↓ or j/k select · → expand/open · ← collapse · Enter/→ open and stay in Views · Ctrl+…│
 │                 │Main panel: ↑/↓ select · Enter activates · 1–6 jump views · ←/→ and [/] belong to the Views tree (T…│
 │                 │What changed                                                                                        │
 │                 │Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R recovery → r · h backup│
@@ -251,10 +251,10 @@ q Quit · Ctrl+C
 │                 │q · q Quit                                                                                          │
 │                 │ctrl+c · Ctrl+C                                                                                     │
 │                 │How do I…                                                                                           │
-│                 │Focus panels: Tab / Shift+Tab moves between the Views tree and the Main panel; Esc from the tree ret│
-│                 │urns focus.                                                                                         │
-│                 │Browse L1 tree: focus the Views tree, use ↑/↓ or j/k, → expands/opens, ← collapses, Enter activates.│
-│                 │Open a service section: focus the Views tree at L2, use ↑/↓, Enter/→ opens the section.             │
+│                 │Focus panels: Tab / Shift+Tab moves between the Views tree and the Main panel; Ctrl+Enter opens the │
+│                 │selection and focuses Main; Esc from the tree returns focus.                                        │
+│                 │Browse L1 tree: focus the Views tree, use ↑/↓ or j/k, → expands/opens, ← collapses, Enter/→ opens an│
+│                 │d stays in Views.                                                                                   │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
  ↑/↓ PgUp/PgDn scroll help  Esc / ? Close help  / Search Help  , Settings  :/Ctrl+K Palette  q Quit  Ctrl+C             
 === help-search ===

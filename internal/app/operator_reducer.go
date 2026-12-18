@@ -62,6 +62,9 @@ func (m *operatorModel) openServiceAction(journey string) tea.Cmd {
 }
 
 func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+	if _, isKey := message.(tea.KeyMsg); !isKey && m.viewsRailFocusEligible() && ctrlEnterMessage(message) {
+		message = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("ctrl+enter")}
+	}
 	historyIdentity, historyOffset := "", 0
 	if history, ok := message.(operatorConfigHistoryLoaded); ok && m.current(history.Ticket) && m.configTab == 1 {
 		historyIdentity, historyOffset = m.foregroundObservationSelection(history.Ticket)

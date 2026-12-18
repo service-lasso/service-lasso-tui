@@ -20,16 +20,16 @@ func TestOperatorAdminNavigatesWithoutDiscoveryCapabilityIDs(t *testing.T) {
 	model := operatorModel{
 		ctx: context.Background(), journey: "security", discovery: &discovery, focus: 1,
 	}
+	updated, _ := model.Update(tea.KeyMsg{Type: tea.KeyTab})
+	model = updated.(operatorModel)
+	if !model.railFocused {
+		t.Fatal("Tab did not focus the Views tree")
+	}
 	for _, journey := range []string{"register", "secrets_broker", "telemetry", "routes", "installed", "network", "mcp", "security"} {
-		updated, _ := model.Update(tea.KeyMsg{Type: tea.KeyTab})
-		model = updated.(operatorModel)
-		if !model.railFocused {
-			t.Fatal("Tab did not focus the Views tree")
-		}
 		updated, read := model.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("[")})
 		model = updated.(operatorModel)
-		if model.journey != journey || read == nil || !model.loading {
-			t.Fatalf("L1 bracket did not start the %s projection read", journey)
+		if model.journey != journey || read == nil || !model.loading || !model.railFocused {
+			t.Fatalf("L1 bracket did not start the %s projection read in Views", journey)
 		}
 	}
 	model.invalidate()

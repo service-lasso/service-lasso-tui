@@ -24,7 +24,7 @@ func (m operatorModel) operatorHelpLinesWrapped(width int) []string {
 		lines = append(lines,
 			"L1 selects an item before opening L2.",
 			"Tab / Shift+Tab moves focus between the Views tree and Main panel.",
-			"Views tree: ↑/↓ or j/k select · → expand/open · ← collapse · Enter activates · [/] subviews · Esc returns to Main panel.",
+			"Views tree: ↑/↓ or j/k select · → expand/open · ← collapse · Enter/→ open and stay in Views · Ctrl+Enter opens and focuses Main · [/] subviews · Esc returns to Main panel.",
 			"Main panel: ↑/↓ select · Enter activates · 1–6 jump views · ←/→ and [/] belong to the Views tree (Tab).",
 		)
 		if m.stackWorkspaceAvailable() {
@@ -34,7 +34,7 @@ func (m operatorModel) operatorHelpLinesWrapped(width int) []string {
 		if m.service != "" {
 			lines = append(lines,
 				"Tab / Shift+Tab moves focus between the Views tree and Main panel.",
-				"Views tree: ↑/↓ select · → expand/open · ← collapse · Enter open · Esc back to L1.",
+				"Views tree: ↑/↓ select · → expand/open · ← collapse · Enter/→ open and stay in Views · Ctrl+Enter opens and focuses Main · Esc back to L1.",
 				"Main panel: ↑/↓ select · Enter task · section letters switch sections · ←/→ belong to the Views tree (Tab).",
 			)
 		} else if len(m.navigationSections()) > 1 {
@@ -168,9 +168,9 @@ func (m operatorModel) operatorHelpContent() []string {
 }
 func operatorHelpTopics() []string {
 	return []string{
-		"Focus panels: Tab / Shift+Tab moves between the Views tree and the Main panel; Esc from the tree returns focus.",
-		"Browse L1 tree: focus the Views tree, use ↑/↓ or j/k, → expands/opens, ← collapses, Enter activates.",
-		"Open a service section: focus the Views tree at L2, use ↑/↓, Enter/→ opens the section.",
+		"Focus panels: Tab / Shift+Tab moves between the Views tree and the Main panel; Ctrl+Enter opens the selection and focuses Main; Esc from the tree returns focus.",
+		"Browse L1 tree: focus the Views tree, use ↑/↓ or j/k, → expands/opens, ← collapses, Enter/→ opens and stays in Views.",
+		"Open a service section: focus the Views tree at L2, use ↑/↓, Enter/→ opens and stays in Views; Ctrl+Enter opens and focuses Main.",
 		"Start a stack: Fleet > Start all; review Core preview and type its exact phrase.",
 		"Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.",
 		"Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.",

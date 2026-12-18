@@ -28,9 +28,9 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 	level := m.navigationLevel()
 	if m.railFocused && level == 1 {
 		add("↑/↓ tree", "up", "down", "j", "k", "home", "end")
-		add("→ expand/open", "right")
+		add("Enter open/stay", "enter")
+		add("→ expand/open/stay", "right")
 		add("← collapse", "left")
-		add("Enter open", "enter")
 		if len(m.navigationPeers()) > 1 {
 			withoutFooter("[/] subviews", "[", "]")
 		}
@@ -38,19 +38,21 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 		withoutFooter("Esc main", "esc")
 		withoutFooter("F5/Ctrl+R refresh", "f5", "ctrl+r")
 		withoutFooter("1–6 views", "1", "2", "3", "4", "5", "6")
+		add("Ctrl+Enter open+focus Main", "ctrl+enter")
 		return bindings
 	}
 	if m.railFocused && level == 2 && m.service != "" {
 		add("↑/↓ tree", "up", "down", "j", "home", "end")
-		add("→ expand/open", "right")
+		add("Enter open/stay", "enter")
+		add("→ expand/open/stay", "right")
 		add("← collapse", "left")
-		add("Enter open", "enter")
 		add("Tab panels", "tab", "shift+tab")
 		add("Esc back", "esc")
 		withoutFooter("F5/Ctrl+R refresh", "f5", "ctrl+r")
 		for _, section := range operatorServiceSections {
 			withoutFooter(section.Key+" "+section.Label, section.Key)
 		}
+		add("Ctrl+Enter open+focus Main", "ctrl+enter")
 		return bindings
 	}
 	if level == 3 {

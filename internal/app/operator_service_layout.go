@@ -747,11 +747,12 @@ func (m operatorModel) serviceFrame() ui.ServiceScreen {
 	if m.railFocused && m.navigationLevel() == 2 && m.service != "" {
 		frame.FooterHints = []ui.FooterHint{
 			{Key: "↑/↓", Label: "tree"},
-			{Key: "→", Label: "expand/open"},
-			{Key: "←", Label: "collapse"},
-			{Key: "Enter", Label: "open"},
+			{Key: "Enter", Label: "open/stay"},
+			{Key: "→", Label: "expand/open/stay"},
 			{Key: "Tab", Label: "panels"},
 			{Key: "Esc", Label: "back"},
+			{Key: "←", Label: "collapse"},
+			{Key: "Ctrl+Enter", Label: "open+focus Main"},
 		}
 		frame.FooterHelpHint = &ui.FooterHint{Key: "?", Label: "help"}
 	}

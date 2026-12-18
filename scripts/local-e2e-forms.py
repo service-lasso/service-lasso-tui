@@ -78,7 +78,7 @@ L1_LOCATION_MARKERS = {
 
 
 def service_title_marker(service):
-    return '╭ ' + service + ' '
+    return '┬ ' + service + ' '
 
 
 def service_section_marker(section):

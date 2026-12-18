@@ -21,6 +21,11 @@ func TestOperatorAdminNavigatesWithoutDiscoveryCapabilityIDs(t *testing.T) {
 		ctx: context.Background(), journey: "security", discovery: &discovery, focus: 1,
 	}
 	for _, journey := range []string{"register", "secrets_broker", "telemetry", "routes", "installed", "network", "mcp", "security"} {
+		updated, _ := model.Update(tea.KeyMsg{Type: tea.KeyTab})
+		model = updated.(operatorModel)
+		if !model.railFocused {
+			t.Fatal("Tab did not focus the Views tree")
+		}
 		updated, read := model.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("[")})
 		model = updated.(operatorModel)
 		if model.journey != journey || read == nil || !model.loading {

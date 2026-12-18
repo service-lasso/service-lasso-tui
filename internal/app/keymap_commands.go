@@ -22,6 +22,25 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 			return func(m *operatorModel) tea.Cmd { return m.l1RailLeft() }
 		case "right":
 			return func(m *operatorModel) tea.Cmd { return m.l1RailRight() }
+		case "[", "]":
+			key := k
+			return func(m *operatorModel) tea.Cmd {
+				direction := 1
+				if key == "[" {
+					direction = -1
+				}
+				sections := m.navigationPeers()
+				if len(sections) < 2 {
+					return nil
+				}
+				index := 0
+				for i, section := range sections {
+					if m.navigationSectionCurrent(section) {
+						index = i
+					}
+				}
+				return m.navigationGo(sections[(index+len(sections)+direction)%len(sections)].Journey, true)
+			}
 		case "enter":
 			return func(m *operatorModel) tea.Cmd { return m.l1RailOpen() }
 		case "esc":
@@ -117,55 +136,26 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 			journey := operatorRoots[int(k[0]-'1')]
 			return func(m *operatorModel) tea.Cmd { return m.navigationGo(journey, true) }
 		}
-		if k == "left" || k == "right" {
-			direction := 1
-			if k == "left" {
-				direction = -1
-			}
-			return func(m *operatorModel) tea.Cmd {
-				index := (operatorRoot(m.journey) + len(operatorRoots) + direction) % len(operatorRoots)
-				return m.navigationGo(operatorRoots[index], true)
-			}
-		}
-		if k == "[" || k == "]" {
-			direction := 1
-			if k == "[" {
-				direction = -1
-			}
-			return func(m *operatorModel) tea.Cmd {
-				sections := m.navigationPeers()
-				if len(sections) < 2 {
-					return nil
-				}
-				index := 0
-				for i, section := range sections {
-					if m.navigationSectionCurrent(section) {
-						index = i
-					}
-				}
-				return m.navigationGo(sections[(index+len(sections)+direction)%len(sections)].Journey, true)
-			}
-		}
-		if action := fleetShortcutForKey(k); action != "" {
+		if action := fleetShortcutForKey(k); action != "" && !m.railFocused {
 			return func(m *operatorModel) tea.Cmd { return m.openFleetShortcut(action) }
 		}
-		if k == "alt+c" {
+		if k == "alt+c" && !m.railFocused {
 			return (*operatorModel).cycleConfiguredProfile
 		}
 	}
-	if action := serviceActionForKey(k); action != "" && (m.journey == "overview" && m.navigationLevel() == 1 || m.service != "" && m.navigationLevel() == 2) {
+	if action := serviceActionForKey(k); action != "" && !m.railFocused && (m.journey == "overview" && m.navigationLevel() == 1 || m.service != "" && m.navigationLevel() == 2) {
 		return func(m *operatorModel) tea.Cmd { return m.openServiceShortcut(action) }
 	}
-	if k == "*" {
+	if k == "*" && !m.railFocused {
 		return (*operatorModel).toggleFavorite
 	}
-	if action := activityActionForKey(m.journey, k); action != "" && m.service == "" && m.navigationLevel() < 3 {
+	if action := activityActionForKey(m.journey, k); action != "" && !m.railFocused && m.service == "" && m.navigationLevel() < 3 {
 		return func(m *operatorModel) tea.Cmd { return m.openActivityShortcut(action) }
 	}
 	if m.stackWorkspaceAvailable() && !m.railFocused && k == "z" {
 		return (*operatorModel).zoomStackPane
 	}
-	if m.navigationLevel() == 2 && m.journey == "variables" && k == "y" {
+	if m.navigationLevel() == 2 && m.journey == "variables" && k == "y" && !m.railFocused {
 		return func(m *operatorModel) tea.Cmd {
 			m.variableCopyNotice = "Copy refused: no admitted public variable value"
 			if m.pageSelectionCurrent() && !m.loading && !m.variables.Stale && !m.pageSelectionExpired(time.Now()) && !m.observationDisplayBlocked() && m.row >= 0 && m.row < len(m.variables.Rows) {
@@ -182,27 +172,6 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 			}
 			return (*operatorModel).navigationBack
 		}
-		if k == "left" || k == "right" {
-			direction := 1
-			if k == "left" {
-				direction = -1
-			}
-			return func(m *operatorModel) tea.Cmd {
-				sections := m.navigationSections()
-				if len(sections) < 2 {
-					return nil
-				}
-				index := 0
-				for i, section := range sections {
-					if m.navigationSectionCurrent(section) {
-						index = i
-					}
-				}
-				next := sections[(index+len(sections)+direction)%len(sections)]
-				m.navigationSectionMode(next)
-				return m.navigationGo(next.Journey, false)
-			}
-		}
 		for _, section := range m.navigationSections() {
 			if k == section.Key {
 				section := section
@@ -213,7 +182,7 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 			}
 		}
 	}
-	if m.journey == "config" && (m.configTab == 1 && (k == "B" || k == "enter" || k == "n")) {
+	if m.journey == "config" && m.configTab == 1 && !m.railFocused && (k == "B" || k == "enter" || k == "n") {
 		return func(m *operatorModel) tea.Cmd {
 			ownerKey := k
 			if k == "B" {

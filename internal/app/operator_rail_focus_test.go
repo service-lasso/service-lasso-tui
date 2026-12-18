@@ -865,9 +865,9 @@ func TestRailFocusNavigationInvariants(t *testing.T) {
 		if m.navigationLevel() != 2 || m.service != "demo-web" {
 			t.Fatalf("Enter did not open service: level=%d service=%q", m.navigationLevel(), m.service)
 		}
-		m = railFocusKey(t, m, "right")
+		m = railFocusKey(t, m, "a")
 		if m.journey != "lifecycle" || m.navigationLevel() != 2 {
-			t.Fatalf("section letter/right did not stay on service: %s L%d", m.journey, m.navigationLevel())
+			t.Fatalf("section letter did not stay on service: %s L%d", m.journey, m.navigationLevel())
 		}
 		m = railFocusKey(t, m, "esc")
 		if m.navigationLevel() != 1 || m.journey != "overview" || m.service != "" || m.row != 1 || m.scroll != 1 {

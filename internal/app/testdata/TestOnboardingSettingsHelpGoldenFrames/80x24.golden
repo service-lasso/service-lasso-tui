@@ -160,8 +160,7 @@ q Quit · Ctrl+C
 │  5 Admin ▸      │L1 selects an item before opening L2.                       │
 │  6 Instances    │Tab / Shift+Tab moves focus between the Views tree and Main…│
 │                 │Views tree: ↑/↓ or j/k select · → expand/open · ← collapse …│
-│                 │Main panel: ↑/↓ select · Enter activates · Left/Right and 1…│
-│                 │[/] switches Services / Graph.                              │
+│                 │Main panel: ↑/↓ select · Enter activates · 1–6 jump views ·…│
 │                 │What changed                                                │
 │                 │Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · │
 │                 │d remove → D · R recovery → r · h backups → b · uppercase S/│
@@ -171,6 +170,7 @@ q Quit · Ctrl+C
 │                 │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore  │
 │                 │Palette destinations show their level and breadcrumb.       │
 │                 │Navigation:                                                 │
+│                 │1, 2, 3, 4, 5, 6 · 1–6 views                                │
 ╰─────────────────┴────────────────────────────────────────────────────────────╯
  ↑/↓ PgUp/PgDn scroll help  Esc / ? Close help  / Search Help  , Settings       
 === help-search ===

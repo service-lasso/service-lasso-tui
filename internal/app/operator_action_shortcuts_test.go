@@ -427,7 +427,7 @@ func TestAction269KeysNoticeInitializesAtOperatorEntryAndIgnoresUnknownInput(t *
 	if !m.keysNotice {
 		t.Fatal("unhandled terminal response acknowledged the notice")
 	}
-	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyTab})
 	if m.keysNotice {
 		t.Fatal("handled navigation did not acknowledge the notice")
 	}

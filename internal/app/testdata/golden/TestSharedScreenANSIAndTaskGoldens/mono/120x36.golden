@@ -498,12 +498,12 @@ Esc back  Enter confirm  ←/→ cursor  Backspace
 │ 1 Stack ▾       │/ Search Help                                                                                       │
 │   › Services    │L2 · Stack > demo-api > Overview                                                                    │
 │     Graph       │View: detail                                                                                        │
-│   demo-api ▾    │←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop · R Restart · L Reload   │
-│▌    o Overview  │D Remove · Tab panels · F5/Ctrl+R refresh · t Terminal                                              │
+│   demo-api ▾    │Esc back · ↑/↓ rows · Enter task · S Start · X Stop · R Restart · L Reload · D Remove · Tab panels  │
+│▌    o Overview  │F5/Ctrl+R refresh · t Terminal                                                                      │
 │     a Actions   │:/Ctrl+K Palette · q Quit · Ctrl+C                                                                  │
 │     l Logs      │Tab / Shift+Tab moves focus between the Views tree and Main panel.                                  │
 │     c Config    │Views tree: ↑/↓ select · → expand/open · ← collapse · Enter open · Esc back to L1.                  │
-│     b Backups   │Main panel: Left/Right and section letters stay inside this service item.                           │
+│     b Backups   │Main panel: ↑/↓ select · Enter task · section letters switch sections · ←/→ belong to the Views tre…│
 │     s Setup     │Digits never change views here. Escape restores the L1 row.                                         │
 │     u Updates   │▌o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery     │
 │     t Terminal  │d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets      │
@@ -517,16 +517,16 @@ Esc back  Enter confirm  ←/→ cursor  Backspace
 │     p Access    │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                          │
 │     k Secrets   │Palette destinations show their level and breadcrumb.                                               │
 │ 2 Fleet         │Navigation:                                                                                         │
-│ 3 Activity ▸    │left, right · ←/→/letters sections                                                                  │
-│ 4 Catalog       │o · o Overview                                                                                      │
-│ 5 Admin ▸       │a · a Actions                                                                                       │
-│ 6 Instances     │l · l Logs                                                                                          │
-│                 │c · c Config                                                                                        │
+│ 3 Activity ▸    │o · o Overview                                                                                      │
+│ 4 Catalog       │a · a Actions                                                                                       │
+│ 5 Admin ▸       │l · l Logs                                                                                          │
+│ 6 Instances     │c · c Config                                                                                        │
 │                 │b · b Backups                                                                                       │
 │                 │s · s Setup                                                                                         │
 │                 │u · u Updates                                                                                       │
 │                 │r · r Recovery                                                                                      │
 │                 │d · d Dependencies                                                                                  │
+│                 │e · e Endpoints                                                                                     │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
  ↑/↓ PgUp/PgDn scroll help  Esc / ? Close help  / Search Help  :/Ctrl+K Palette  q Quit  Ctrl+C                         
 

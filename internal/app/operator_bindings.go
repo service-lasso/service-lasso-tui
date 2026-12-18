@@ -31,6 +31,9 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 		add("→ expand/open", "right")
 		add("← collapse", "left")
 		add("Enter open", "enter")
+		if len(m.navigationPeers()) > 1 {
+			withoutFooter("[/] subviews", "[", "]")
+		}
 		add("Tab panels", "tab", "shift+tab")
 		withoutFooter("Esc main", "esc")
 		withoutFooter("F5/Ctrl+R refresh", "f5", "ctrl+r")
@@ -186,13 +189,9 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 	} else {
 		add("Tab panels", "tab", "shift+tab")
 		if level == 1 {
-			withoutFooter("←/→ / 1–6 views", "left", "right", "1", "2", "3", "4", "5", "6")
-			if len(m.navigationPeers()) > 1 {
-				withoutFooter("[/] subviews", "[", "]")
-			}
+			withoutFooter("1–6 views", "1", "2", "3", "4", "5", "6")
 		} else {
 			if len(m.navigationSections()) > 1 {
-				add("←/→/letters sections", "left", "right")
 				for _, section := range m.navigationSections() {
 					add("", section.Key)
 				}

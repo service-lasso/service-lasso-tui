@@ -28,13 +28,13 @@ func TestNavigation243RootDigitsAndArrowsStayAtL1(t *testing.T) {
 		}
 		original := m
 		previous := navigationKey243(m, tea.KeyMsg{Type: tea.KeyLeft})
-		if previous.journey != operatorRoots[(i+len(operatorRoots)-1)%len(operatorRoots)] || previous.navigationLevel() != 1 {
-			t.Fatal("left root arrow escaped L1")
+		if previous.journey != want || previous.service != "" || previous.navigationLevel() != 1 || previous.railFocused {
+			t.Fatal("left arrow on Main navigated away")
 		}
 		m = original
 		m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
-		if m.journey != operatorRoots[(i+1)%len(operatorRoots)] || m.navigationLevel() != 1 {
-			t.Fatal("root arrow escaped L1")
+		if m.journey != want || m.service != "" || m.navigationLevel() != 1 || m.railFocused {
+			t.Fatal("right arrow on Main navigated away")
 		}
 	}
 }
@@ -54,21 +54,27 @@ func TestNavigation243ServiceDigitsAndSectionsStayInsideItem(t *testing.T) {
 			t.Fatalf("L2 digit %s navigated", digit)
 		}
 	}
-	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
+	for _, key := range []tea.KeyMsg{{Type: tea.KeyRight}, {Type: tea.KeyLeft}, {Type: tea.KeyRunes, Runes: []rune("]")}, {Type: tea.KeyRunes, Runes: []rune("[")}} {
+		next := navigationKey243(m, key)
+		if next.journey != m.journey || next.service != m.service || next.navigationLevel() != 2 || next.railFocused {
+			t.Fatalf("%s on Main escaped the item", key.String())
+		}
+	}
+	m = navigationRune243(m, "a")
 	if m.journey != "lifecycle" || m.service != "demo-web" {
-		t.Fatal("right must select Actions inside item")
+		t.Fatal("section letter must select Actions inside item")
 	}
 	m.loading = false
 	m.acceptPageSelection(m.ticket())
-	previous := navigationKey243(m, tea.KeyMsg{Type: tea.KeyLeft})
-	if previous.journey != "detail" || previous.detailTab != 0 || previous.service != "demo-web" {
-		t.Fatal("left must restore Overview within same item")
+	m = navigationRune243(m, "o")
+	if m.journey != "detail" || m.detailTab != 0 || m.service != "demo-web" {
+		t.Fatal("Overview section letter must restore Overview within same item")
 	}
 	m.loading = false
 	m.acceptPageSelection(m.ticket())
-	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
+	m = navigationRune243(m, "l")
 	if m.journey != "logs" || m.service != "demo-web" {
-		t.Fatal("next section must be Logs")
+		t.Fatal("Logs section letter must select Logs")
 	}
 	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyEsc})
 	if m.navigationLevel() != 1 || m.journey != "overview" || m.row != 1 || m.service != "" {

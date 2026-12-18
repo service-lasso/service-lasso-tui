@@ -342,13 +342,13 @@ Esc back  Enter confirm  ←/→ cursor  Backspace
 │ 1 Stack ▾       │/ Search Help                                               │
 │   › Services    │L2 · Stack > demo-api > Overview                            │
 │     Graph       │View: detail                                                │
-│   demo-api ▾    │←/→/letters sections · Esc back · ↑/↓ rows · Enter task     │
-│▌    o Overview  │S Start · X Stop · R Restart · L Reload · D Remove          │
-│     a Actions   │Tab panels · F5/Ctrl+R refresh · t Terminal                 │
+│   demo-api ▾    │Esc back · ↑/↓ rows · Enter task · S Start · X Stop         │
+│▌    o Overview  │R Restart · L Reload · D Remove · Tab panels                │
+│     a Actions   │F5/Ctrl+R refresh · t Terminal                              │
 │     l Logs      │:/Ctrl+K Palette · q Quit · Ctrl+C                          │
 │     c Config    │Tab / Shift+Tab moves focus between the Views tree and Main…│
 │     b Backups   │Views tree: ↑/↓ select · → expand/open · ← collapse · Enter…│
-│     s Setup     │Main panel: Left/Right and section letters stay inside this…│
+│     s Setup     │Main panel: ↑/↓ select · Enter task · section letters switc…│
 │     u Updates   │Digits never change views here. Escape restores the L1 row. │
 │     t Terminal  │▌o Overview  a Actions  l Logs  c Config  b Backups  s Setup│
 │     r Recovery  │u Updates  t Terminal  r Recovery  d Dependencies           │

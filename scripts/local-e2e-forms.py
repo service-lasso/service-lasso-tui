@@ -683,7 +683,8 @@ def main():
             wait(lambda: frame_contains(*section_markers, marker))
             frame = terminal_frame()
         else:
-            frame = redraw_with("NAME", "VALUE", "TYPE", "STATE", marker, *section_markers, *location_markers) if name == "config" else redraw_with(marker, *section_markers, *location_markers)
+            config_markers = ("NAME", "VALUE", "TYPE", "STATE") if viewport[0] >= 100 else ("NAME", "VALUE", "STATE")
+            frame = redraw_with(*config_markers, marker, *section_markers, *location_markers) if name == "config" else redraw_with(marker, *section_markers, *location_markers)
         if 'Form: current read unavailable' in frame:
             raise RuntimeError('typed form response rejected')
 

@@ -583,7 +583,7 @@ func TestServiceContentPaneContract(t *testing.T) {
 
 	access := sharedScreenFixture("service_access", "success", 80, 24)
 	view := ansi.Strip(access.View())
-	for _, want := range []string{"┬ demo-api ", "Service access", "ACTOR", "SERVICE GRANTS", "local-token", "Unreported", "Runtime permissions", "workspace:read", "security:manage", "Snapshot complete"} {
+	for _, want := range []string{"┬─ ● demo-api", "Service access", "ACTOR", "SERVICE GRANTS", "local-token", "Unreported", "Runtime permissions", "workspace:read", "security:manage", "Snapshot complete"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("Access missing %q:\n%s", want, view)
 		}
@@ -636,7 +636,7 @@ func TestServiceContentPaneContract(t *testing.T) {
 	noticed.terminalRefreshWarning = "Refresh warning"
 	noticed.fieldErrors = []api.OperatorFieldError{{Selector: "PORT", Code: "source_unavailable"}}
 	noticeView := ansi.Strip(noticed.View())
-	for _, want := range []string{"┬ demo-api ", "Service access", "Error: Read error", "Notice: Retained warning", "Storage custody: Storage custody notice", "Original service refresh failed: Refresh warning", "PORT:"} {
+	for _, want := range []string{"┬─ ● demo-api", "Service access", "Error: Read error", "Notice: Retained warning", "Storage custody: Storage custody notice", "Original service refresh failed: Refresh warning", "PORT:"} {
 		if !strings.Contains(noticeView, want) {
 			t.Fatalf("generic L2 frame dropped %q:\n%s", want, noticeView)
 		}

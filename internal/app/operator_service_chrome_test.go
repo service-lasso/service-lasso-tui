@@ -37,13 +37,17 @@ func TestEveryServiceSectionSharesChrome(t *testing.T) {
 						t.Fatalf("retired chrome %q still rendered: %s", retired, screen)
 					}
 				}
+				activeSeen := false
 				for _, item := range m.serviceRailItems() {
-					if !strings.Contains(screen, item.Key+" "+item.Label) {
-						t.Fatalf("missing rail section %s %s: %s", item.Key, item.Label, screen)
+					if item.Active {
+						activeSeen = true
+						if !strings.Contains(screen, "▌    "+item.Key+" "+item.Label) {
+							t.Fatalf("active rail section not marked: %s", screen)
+						}
 					}
-					if item.Active && !strings.Contains(screen, "▌"+item.Key+" "+item.Label) {
-						t.Fatalf("active rail section not marked: %s", screen)
-					}
+				}
+				if !activeSeen {
+					t.Fatal("no active rail section marked")
 				}
 				if !strings.Contains(screen, "? help") || strings.Contains(screen, "Ctrl+C") {
 					t.Fatalf("footer contract missing: %s", screen)

@@ -1,5 +1,5 @@
   SL  Service Lasso   Stack › Services                                  ● live  
-╭─ Views ─────────┬─ Services ─────────────────────────────────────────────────╮
+╭─ Views ─────────┬─ ● Services ───────────────────────────────────────────────╮
 │▌ 1 Stack ▾      │ 2 services · 2 stopped                                     │
 │    › Services   │ NAME            STATE        UPTIME   PORT                 │
 │      Graph      │ demo-api        ■ stopped                                  │

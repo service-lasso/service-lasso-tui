@@ -27,23 +27,23 @@ TEXT_SECONDS = 30 if os.name == 'nt' else 12
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*(?:\x07|\x1b\\)')
 SGR = re.compile(rb'\x1b\[[0-9;]*m')
 SERVICE_SECTION_MARKERS = {
-    'Overview': '▌o Overview',
-    'Actions': '▌a Actions',
-    'Logs': '▌l Logs',
-    'Config': '▌c Config',
-    'Backups': '▌b Backups',
-    'Setup': '▌s Setup',
-    'Updates': '▌u Updates',
-    'Terminal': '▌t Terminal',
-    'Recovery': '▌r Recovery',
-    'Dependencies': '▌d Deps',
-    'Endpoints': '▌e Endpoints',
-    'Variables': '▌v Variables',
-    'Health': '▌h Health',
-    'History': '▌i History',
-    'Metadata': '▌m Metadata',
-    'Access': '▌p Access',
-    'Secrets': '▌k Secrets',
+    'Overview': '▌    o Overview',
+    'Actions': '▌    a Actions',
+    'Logs': '▌    l Logs',
+    'Config': '▌    c Config',
+    'Backups': '▌    b Backups',
+    'Setup': '▌    s Setup',
+    'Updates': '▌    u Updates',
+    'Terminal': '▌    t Terminal',
+    'Recovery': '▌    r Recovery',
+    'Dependencies': '▌    d Deps',
+    'Endpoints': '▌    e Endpoints',
+    'Variables': '▌    v Variables',
+    'Health': '▌    h Health',
+    'History': '▌    i History',
+    'Metadata': '▌    m Metadata',
+    'Access': '▌    p Access',
+    'Secrets': '▌    k Secrets',
 }
 JOURNEY_SECTIONS = {
     'variables': 'Variables',
@@ -78,7 +78,7 @@ L1_LOCATION_MARKERS = {
 
 
 def service_title_marker(service):
-    return '┬ ' + service + ' '
+    return '┬─ ● ' + service + ' '
 
 
 def service_section_marker(section):

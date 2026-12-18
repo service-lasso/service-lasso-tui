@@ -1,129 +1,129 @@
 === tail ===
- SL Service Lasso  default  ● live 1s                                           
-╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────╮
-│ o Overview   │  30 rows · follow 1s · combined · 20 matches · 1/30 rows · /  │
-│ a Actions    │  matched                                                      │
-│▌l Logs       │    2026-11-28T13:04:05.123Z stdout observed log row 19        │
-│ c Config     │  > 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN  │
-│ b Backups    │                                    matched payload WARN match │
-│ s Setup      │                                    ed payload WARN matched pa │
-│ u Updates    │                                    yload WARN matched payload │
-│ t Terminal   │                                     WARN matched payload WARN │
-│ r Recovery   │                                     matched payload WARN matc │
-│ d Deps       │                                    hed payload WARN matched p │
-│ e Endpoints  │                                    ayload WARN matched payloa │
-│ v Variables  │                                    d WARN matched payload WAR │
-│ h Health     │                                    N matched payload WARN mat │
-│ i History    │                                    ched payload WARN matched  │
-│ m Metadata   │                                    payload WARN matched paylo │
-│ p Access     │                                    ad WARN matched payload WA │
-│ k Secrets    │                                    RN matched payload WARN ma │
-│              │                                    tched payload WARN matched │
-│              │                                     payload WARN matched payl │
-│              │                                    oad 終                     │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Logs viewer  default  ● live 1s                         
+╭─ Views ─────────┬─ ● echo-service · L3 · Logs viewer ────────────────────────╮
+│ 1 Stack ▾       │  30 rows · follow 1s · combined · 20 matches · 1/30 rows · │
+│   › Services    │  / matched                                                 │
+│     Graph       │  > 2026-11-28T13:04:05.123Z stdout WARN matched payload WA │
+│   echo-service ▾│                                    RN matched payload WARN │
+│     o Overview  │                                     matched payload WARN m │
+│     a Actions   │                                    atched payload WARN mat │
+│▌    l Logs      │                                    ched payload WARN match │
+│     c Config    │                                    ed payload WARN matched │
+│     b Backups   │                                     payload WARN matched p │
+│     s Setup     │                                    ayload WARN matched pay │
+│     u Updates   │                                    load WARN matched paylo │
+│     t Terminal  │                                    ad WARN matched payload │
+│     r Recovery  │                                     WARN matched payload W │
+│     d Deps      │                                    ARN matched payload WAR │
+│     e Endpoints │                                    N matched payload WARN  │
+│     v Variables │                                    matched payload WARN ma │
+│     h Health    │                                    tched payload WARN matc │
+│     i History   │                                    hed payload WARN matche │
+│     m Metadata  │                                    d payload WARN matched  │
+│     p Access    │                                    payload WARN matched pa │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 Esc back  f Pause  / Find  n/N match  w Wrap  T Timestamps  s Stream      ? help
 
 === search ===
- SL Service Lasso  default  paused · read 0s                                    
-╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────╮
-│ o Overview   │  Find in logs: q?:▏                                           │
-│ a Actions    │  30 rows · paused · combined · 20 matches · 1/30 rows · /     │
-│▌l Logs       │  matched                                                      │
-│ c Config     │  > 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN  │
-│ b Backups    │                                    matched payload WARN match │
-│ s Setup      │                                    ed payload WARN matched pa │
-│ u Updates    │                                    yload WARN matched payload │
-│ t Terminal   │                                     WARN matched payload WARN │
-│ r Recovery   │                                     matched payload WARN matc │
-│ d Deps       │                                    hed payload WARN matched p │
-│ e Endpoints  │                                    ayload WARN matched payloa │
-│ v Variables  │                                    d WARN matched payload WAR │
-│ h Health     │                                    N matched payload WARN mat │
-│ i History    │                                    ched payload WARN matched  │
-│ m Metadata   │                                    payload WARN matched paylo │
-│ p Access     │                                    ad WARN matched payload WA │
-│ k Secrets    │                                    RN matched payload WARN ma │
-│              │                                    tched payload WARN matched │
-│              │                                     payload WARN matched payl │
-│              │                                    oad 終                     │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Logs viewer  default  paused · read 0s                  
+╭─ Views ─────────┬─ ● echo-service · L3 · Logs viewer ────────────────────────╮
+│ 1 Stack ▾       │  Find in logs: q?:▏                                        │
+│   › Services    │  30 rows · paused · combined · 20 matches · 1/30 rows · /  │
+│     Graph       │  matched                                                   │
+│   echo-service ▾│  > 2026-11-28T13:04:05.123Z stdout WARN matched payload WA │
+│     o Overview  │                                    RN matched payload WARN │
+│     a Actions   │                                     matched payload WARN m │
+│▌    l Logs      │                                    atched payload WARN mat │
+│     c Config    │                                    ched payload WARN match │
+│     b Backups   │                                    ed payload WARN matched │
+│     s Setup     │                                     payload WARN matched p │
+│     u Updates   │                                    ayload WARN matched pay │
+│     t Terminal  │                                    load WARN matched paylo │
+│     r Recovery  │                                    ad WARN matched payload │
+│     d Deps      │                                     WARN matched payload W │
+│     e Endpoints │                                    ARN matched payload WAR │
+│     v Variables │                                    N matched payload WARN  │
+│     h Health    │                                    matched payload WARN ma │
+│     i History   │                                    tched payload WARN matc │
+│     m Metadata  │                                    hed payload WARN matche │
+│     p Access    │                                    d payload WARN matched  │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 Esc back  Enter find  ←/→ cursor  Home/End  Backspace  Delete  Ctrl+U clear     
 
 === stale ===
- SL Service Lasso  default  paused · stale 5s                                   
-╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────╮
-│ o Overview   │  30 rows · paused · combined · 20 matches · 1/30 rows · /     │
-│ a Actions    │  matched                                                      │
-│▌l Logs       │  Stale retained logs · waiting for a current read             │
-│ c Config     │  > 2026-11-28T13:04:05.123Z stdout WARN matched payload WARN  │
-│ b Backups    │                                    matched payload WARN match │
-│ s Setup      │                                    ed payload WARN matched pa │
-│ u Updates    │                                    yload WARN matched payload │
-│ t Terminal   │                                     WARN matched payload WARN │
-│ r Recovery   │                                     matched payload WARN matc │
-│ d Deps       │                                    hed payload WARN matched p │
-│ e Endpoints  │                                    ayload WARN matched payloa │
-│ v Variables  │                                    d WARN matched payload WAR │
-│ h Health     │                                    N matched payload WARN mat │
-│ i History    │                                    ched payload WARN matched  │
-│ m Metadata   │                                    payload WARN matched paylo │
-│ p Access     │                                    ad WARN matched payload WA │
-│ k Secrets    │                                    RN matched payload WARN ma │
-│              │                                    tched payload WARN matched │
-│              │                                     payload WARN matched payl │
-│              │                                    oad 終                     │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Logs viewer  default  paused · stale 5s                 
+╭─ Views ─────────┬─ ● echo-service · L3 · Logs viewer ────────────────────────╮
+│ 1 Stack ▾       │  30 rows · paused · combined · 20 matches · 1/30 rows · /  │
+│   › Services    │  matched                                                   │
+│     Graph       │  Stale retained logs · waiting for a current read          │
+│   echo-service ▾│  > 2026-11-28T13:04:05.123Z stdout WARN matched payload WA │
+│     o Overview  │                                    RN matched payload WARN │
+│     a Actions   │                                     matched payload WARN m │
+│▌    l Logs      │                                    atched payload WARN mat │
+│     c Config    │                                    ched payload WARN match │
+│     b Backups   │                                    ed payload WARN matched │
+│     s Setup     │                                     payload WARN matched p │
+│     u Updates   │                                    ayload WARN matched pay │
+│     t Terminal  │                                    load WARN matched paylo │
+│     r Recovery  │                                    ad WARN matched payload │
+│     d Deps      │                                     WARN matched payload W │
+│     e Endpoints │                                    ARN matched payload WAR │
+│     v Variables │                                    N matched payload WARN  │
+│     h Health    │                                    matched payload WARN ma │
+│     i History   │                                    tched payload WARN matc │
+│     m Metadata  │                                    hed payload WARN matche │
+│     p Access    │                                    d payload WARN matched  │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 Esc back  f Follow  / Find  n/N match  w Wrap  T Timestamps  s Stream     ? help
 
 === empty ===
- SL Service Lasso  default  paused · read 0s                                    
-╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────╮
-│ o Overview   │  0 rows · paused · combined · 0 matches · 0/0 rows · /        │
-│ a Actions    │  matched                                                      │
-│▌l Logs       │  No logs yet. Esc returns to service controls.                │
-│ c Config     │                                                               │
-│ b Backups    │                                                               │
-│ s Setup      │                                                               │
-│ u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Logs viewer  default  paused · read 0s                  
+╭─ Views ─────────┬─ ● echo-service · L3 · Logs viewer ────────────────────────╮
+│ 1 Stack ▾       │  0 rows · paused · combined · 0 matches · 0/0 rows · /     │
+│   › Services    │  matched                                                   │
+│     Graph       │  No logs yet. Esc returns to service controls.             │
+│   echo-service ▾│                                                            │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│▌    l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 Esc back  f Follow  / Find  n/N match  w Wrap  T Timestamps  s Stream     ? help
 
 === denied ===
- SL Service Lasso  default  ✕ offline · retry 1s                                
-╭─ Sections ───┬ echo-service · L3 · Logs viewer ──────────────────────────────╮
-│ o Overview   │  Logs unavailable · current read authorization required       │
-│ a Actions    │  Read failed · Log access denied.                             │
-│▌l Logs       │                                                               │
-│ c Config     │                                                               │
-│ b Backups    │                                                               │
-│ s Setup      │                                                               │
-│ u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Logs viewer  default  ✕ offline · retry 1s              
+╭─ Views ─────────┬─ ● echo-service · L3 · Logs viewer ────────────────────────╮
+│ 1 Stack ▾       │  Logs unavailable · current read authorization required    │
+│   › Services    │  Read failed · Log access denied.                          │
+│     Graph       │                                                            │
+│   echo-service ▾│                                                            │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│▌    l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 Esc back  f Follow  / Find  n/N match  w Wrap  T Timestamps  s Stream     ? help

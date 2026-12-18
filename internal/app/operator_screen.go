@@ -295,7 +295,65 @@ func (m operatorModel) overlayFooterParts() ([]string, []string) {
 	context := operatorWrapHints(m.bindings().ForScope(m.keyScope()).Footer(m, false), width)
 	return context, operatorWrapHints(m.operatorGlobalHints(), width)
 }
+func (m operatorModel) persistentRailItems() []ui.RailItem {
+	var items []ui.RailItem
+	if m.service != "" && m.navigationLevel() >= 2 {
+		items = m.serviceViewsRailItems()
+	} else {
+		items = m.l1RailItems()
+	}
+	for i := range items {
+		items[i].Cursor = false
+	}
+	return items
+}
+
+func (m operatorModel) overlayFooterHints() []ui.FooterHint {
+	hints := []ui.FooterHint{}
+	seen := map[string]bool{}
+	add := func(text string) {
+		for _, group := range strings.Split(text, " · ") {
+			group = strings.TrimSpace(group)
+			if group == "" {
+				continue
+			}
+			hint := ui.FooterHint{}
+			if at := strings.Index(group, " "); at > 0 {
+				hint = ui.FooterHint{Key: group[:at], Label: strings.TrimSpace(group[at+1:])}
+			} else {
+				hint = ui.FooterHint{Label: group}
+			}
+			if hint.Key == "" && hint.Label == "" {
+				continue
+			}
+			key := hint.Key + "\x00" + hint.Label
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			hints = append(hints, hint)
+		}
+	}
+	add(m.bindings().ForScope(m.keyScope()).Footer(m, false))
+	add(m.operatorGlobalHints())
+	return hints
+}
+
+func (m operatorModel) overlayHeaderParts() (string, string) {
+	if m.service != "" && m.navigationLevel() >= 2 {
+		sub := operatorText(m.service)
+		if section := m.serviceFrameSubtitle(); section != "" {
+			sub += " › " + section
+		}
+		return "Stack", sub
+	}
+	return m.l1RootLabel(), m.l1SubviewLabel()
+}
+
 func (m operatorModel) overlayBodyWidth() int {
+	if m.width >= 40 && m.height >= 4 {
+		return max(1, m.width-l1RailWidthFor(m.width)-3)
+	}
 	width := m.width
 	if m.height >= 24 {
 		width -= 2
@@ -303,6 +361,9 @@ func (m operatorModel) overlayBodyWidth() int {
 	return max(1, width)
 }
 func (m operatorModel) overlayContentHeight() int {
+	if m.width >= 40 && m.height >= 4 {
+		return max(1, m.height-4)
+	}
 	context, global := m.overlayFooterParts()
 	height := m.height - 2 - len(context) - len(global)
 	if m.height >= 24 {
@@ -312,9 +373,29 @@ func (m operatorModel) overlayContentHeight() int {
 }
 func (m operatorModel) overlayScreen(title string, content []string) string {
 	width := max(1, m.width)
+	if m.width >= 40 && m.height >= 4 {
+		root, sub := m.overlayHeaderParts()
+		frame := ui.ServiceScreen{
+			Width:           width,
+			Height:          m.height,
+			Theme:           operatorUITheme(),
+			Header:          m.l1Header(width, root, sub, m.l1LinkState()),
+			TopLeft:         "Views",
+			TopRight:        title,
+			TopLeftFocused:  false,
+			TopRightFocused: true,
+			Rail:            m.persistentRailItems(),
+			RailWidth:       l1RailWidthFor(width),
+			RailPlain:       true,
+			Content:         boundedScreenRows(append([]string(nil), content...), m.overlayBodyWidth()),
+			FooterHints:     m.overlayFooterHints(),
+			FooterInset:     1,
+		}
+		return m.renderScreen(ui.Screen{LiteralBody: true, Body: frame.Content, Service: &frame})
+	}
 	context, global := m.overlayFooterParts()
 	budget := max(0, m.height-2-len(context)-len(global))
-	body := boundedScreenRows(content, m.overlayBodyWidth())
+	body := boundedScreenRows(append([]string(nil), content...), m.overlayBodyWidth())
 	if m.height >= 24 {
 		body = (ui.Panel{Title: title, Lines: body, Width: width, Height: budget, Theme: operatorUITheme()}).Render()
 	}

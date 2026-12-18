@@ -80,7 +80,7 @@ func TestOperatorThemeUsesActualViewsAndPreservesSafety(t *testing.T) {
 	m.custodyWarning = "custody retained"
 	m.errorText = "permission denied"
 	view := m.View()
-	for _, want := range []string{"▌a Actions", "demo-api", "custody retained", "permission denied"} {
+	for _, want := range []string{"▌    a Actions", "demo-api", "custody retained", "permission denied"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("missing %q\n%s", want, view)
 		}
@@ -107,7 +107,7 @@ func TestOperatorThemeCompactTabsKeepActiveView(t *testing.T) {
 		view := m.View()
 		found := false
 		for _, item := range m.serviceRailItems() {
-			if item.Active && strings.Contains(view, "▌"+item.Key+" "+item.Label) {
+			if item.Active && strings.Contains(view, "▌    "+item.Key+" "+item.Label) {
 				found = true
 			}
 		}

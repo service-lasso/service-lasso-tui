@@ -70,7 +70,7 @@ func TestStackScreenLayoutChromeAndFocusSwitching(t *testing.T) {
 			t.Fatalf("header missing %q: %q", want, lines[0])
 		}
 	}
-	for _, want := range []string{"╭─ Views", "┬─ Services"} {
+	for _, want := range []string{"╭─ Views", "┬─ ● Services"} {
 		if !strings.Contains(lines[1], want) {
 			t.Fatalf("top border missing %q: %q", want, lines[1])
 		}
@@ -156,7 +156,7 @@ func TestStackScreenLayoutChromeAndFocusSwitching(t *testing.T) {
 	}
 	inspectorSep := ""
 	for _, line := range rawInspectorLines {
-		if strings.Contains(ansi.Strip(line), "├─ Inspector") {
+		if strings.Contains(ansi.Strip(line), "├─ ● Inspector") {
 			inspectorSep = line
 			break
 		}

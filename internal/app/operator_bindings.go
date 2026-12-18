@@ -38,8 +38,10 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 		return bindings
 	}
 	if m.railFocused && level == 2 && m.service != "" {
-		add("↑/↓ sections", "up", "down", "j", "home", "end")
-		add("Enter/→ open", "enter", "right")
+		add("↑/↓ tree", "up", "down", "j", "home", "end")
+		add("→ expand/open", "right")
+		add("← collapse", "left")
+		add("Enter open", "enter")
 		add("Tab panels", "tab", "shift+tab")
 		add("Esc back", "esc")
 		withoutFooter("F5/Ctrl+R refresh", "f5", "ctrl+r")

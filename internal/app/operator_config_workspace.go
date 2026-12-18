@@ -317,8 +317,10 @@ func configTableLines(cells [][]string, selected, offset, height, width int) []s
 		}
 		return -1
 	}
-	if len(columns) > 1 {
-		shrink(1, 12)
+	// Narrow optional cells before shortening the field path so long selectors
+	// stay readable on one row at the minimum viewport.
+	if i := valueIndex(); i >= 0 {
+		shrink(i, columns[i].min)
 	}
 	if i := typeIndex(); i >= 0 {
 		shrink(i, columns[i].min)
@@ -327,9 +329,6 @@ func configTableLines(cells [][]string, selected, offset, height, width int) []s
 		dropType()
 	}
 	if i := stateIndex(); i >= 0 {
-		shrink(i, columns[i].min)
-	}
-	if i := valueIndex(); i >= 0 {
 		shrink(i, columns[i].min)
 	}
 	if excess := sum() - budget(); excess > 0 {

@@ -1,6 +1,6 @@
 === overview ===
   SL  Service Lasso   Stack › Services                                                                          ● live  
-╭─ Views ─────────┬─ Services ─────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Views ─────────┬─ ● Services ───────────────────────────────────────────────────────────────────────────────────────╮
 │▌ 1 Stack ▾      │ 2 services · 2 stopped                                                                             │
 │    › Services   │  NAME                 STATE             UPTIME       PORT                                          │
 │      Graph      │  demo-api             ■ stopped                                                                    │
@@ -38,7 +38,7 @@
 
 === fleet ===
   SL  Service Lasso   Fleet                                                                                     ● live  
-╭─ Views ─────────┬─ Fleet ────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Views ─────────┬─ ● Fleet ──────────────────────────────────────────────────────────────────────────────────────────╮
 │  1 Stack ▸      ├─ Fleet actions · runtime scope ────────────────────────────────────────────────────────────────────┤
 │▌ 2 Fleet        │  ACTION                 STATE                                                                      │
 │  3 Activity ▸   │> Start all              available                                                                  │
@@ -76,7 +76,7 @@
 
 === security ===
   SL  Service Lasso   Admin › Security                                                                          ● live  
-╭─ Views ─────────┬─ Security ─────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Views ─────────┬─ ● Security ───────────────────────────────────────────────────────────────────────────────────────╮
 │  1 Stack ▸      │ Snapshot: complete                                                               expires in 26680d │
 │  2 Fleet        │  SUBJECT                          POLICY / GRANT / DESCRIPTION                                     │
 │  3 Activity ▸   │> Runtime policy Remote authentication required: yes                                                │
@@ -114,7 +114,7 @@
 
 === routes ===
   SL  Service Lasso   Admin › Routes                                                                            ● live  
-╭─ Views ─────────┬─ Routes ───────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Views ─────────┬─ ● Routes ─────────────────────────────────────────────────────────────────────────────────────────╮
 │  1 Stack ▸      │ Snapshot: complete                                                               expires in 26680d │
 │  2 Fleet        │> demo-api: HTTP () ·  port=unknown                                                                 │
 │  3 Activity ▸   │    Protocol: http · endpoint · local                                                               │
@@ -152,45 +152,45 @@
 
 === config ===
  SL Service Lasso  scratch  ● live 2s                                                                                   
-╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
-│ o Overview   │  Config                                                                                               │
-│ a Actions    │                                                                                                       │
-│ l Logs       │    *  NAME / CONFIG TREE  VALUE  TYPE     STATE                     │ FIELD CONSTRAINTS · PORT        │
-│▌c Config     │  >    PORT                18080  integer  available                 │ Type: integer · Default: —      │
-│ b Backups    │       ENABLED             true   boolean  read-only                 │ Range: —                        │
-│ s Setup      │  0 staged changes · * marks pending edits                                                             │
-│ u Updates    │                                                                                                       │
-│ t Terminal   │                                                                                                       │
-│ r Recovery   │                                                                                                       │
-│ d Deps       │                                                                                                       │
-│ e Endpoints  │                                                                                                       │
-│ v Variables  │                                                                                                       │
-│ h Health     │                                                                                                       │
-│ i History    │                                                                                                       │
-│ m Metadata   │                                                                                                       │
-│ p Access     │                                                                                                       │
-│ k Secrets    │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● demo-api · Config ──────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Config                                                                                            │
+│   › Services    │                                                                                                    │
+│     Graph       │    *  NAME / CONFIG TREE  VALUE  TYPE     STATE                   │ FIELD CONSTRAINTS · PORT       │
+│   demo-api ▾    │  >    PORT                18080  integer  available               │ Type: integer · Default: —     │
+│     o Overview  │       ENABLED             true   boolean  read-only               │ Range: —                       │
+│     a Actions   │  0 staged changes · * marks pending edits                                                          │
+│     l Logs      │                                                                                                    │
+│▌    c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === inbox ===
   SL  Service Lasso   Activity › Inbox                                                                          ● live  
-╭─ Views ─────────┬─ Inbox ────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Views ─────────┬─ ● Inbox ──────────────────────────────────────────────────────────────────────────────────────────╮
 │  1 Stack ▸      │ Snapshot: complete                                                               expires in 26680d │
 │  2 Fleet        │  TIME     SOURCE       MESSAGE                                                             STATE   │
 │▌ 3 Activity ▾   │> 4h ago   runtime/dem… Runtime observation available                                       unread  │
@@ -228,345 +228,345 @@ L reload  D remove  Tab panels  F5 refresh  Esc back                            
 
 === lifecycle ===
  SL Service Lasso  scratch  ● live 2s                                                                                   
-╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
-│ o Overview   │  Actions                                                                                              │
-│▌a Actions    │                                                                                                       │
-│ l Logs       │  > Start    available                                                                                 │
-│ c Config     │    Stop     available                                                                                 │
-│ b Backups    │    inspect  Read owned marker · available                                                             │
-│ s Setup      │                                                                                                       │
-│ u Updates    │                                                                                                       │
-│ t Terminal   │                                                                                                       │
-│ r Recovery   │                                                                                                       │
-│ d Deps       │                                                                                                       │
-│ e Endpoints  │                                                                                                       │
-│ v Variables  │                                                                                                       │
-│ h Health     │                                                                                                       │
-│ i History    │                                                                                                       │
-│ m Metadata   │                                                                                                       │
-│ p Access     │                                                                                                       │
-│ k Secrets    │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● demo-api · Actions ─────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Actions                                                                                           │
+│   › Services    │                                                                                                    │
+│     Graph       │  > Start    available                                                                              │
+│   demo-api ▾    │    Stop     available                                                                              │
+│     o Overview  │    inspect  Read owned marker · available                                                          │
+│▌    a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === setup ===
  SL Service Lasso  scratch  ● live 2s                                                                                   
-╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
-│ o Overview   │  Setup                                                                                                │
-│ a Actions    │                                                                                                       │
-│ l Logs       │  > prepare  Prepare owned service · never_run · available                                             │
-│ c Config     │                                                                                                       │
-│ b Backups    │                                                                                                       │
-│▌s Setup      │                                                                                                       │
-│ u Updates    │                                                                                                       │
-│ t Terminal   │                                                                                                       │
-│ r Recovery   │                                                                                                       │
-│ d Deps       │                                                                                                       │
-│ e Endpoints  │                                                                                                       │
-│ v Variables  │                                                                                                       │
-│ h Health     │                                                                                                       │
-│ i History    │                                                                                                       │
-│ m Metadata   │                                                                                                       │
-│ p Access     │                                                                                                       │
-│ k Secrets    │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● demo-api · Setup ───────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Setup                                                                                             │
+│   › Services    │                                                                                                    │
+│     Graph       │  > prepare  Prepare owned service · never_run · available                                          │
+│   demo-api ▾    │                                                                                                    │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│▌    s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === declared_actions ===
  SL Service Lasso  scratch  ● live 2s                                                                                   
-╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
-│ o Overview   │  Declared actions                                                                                     │
-│ a Actions    │                                                                                                       │
-│ l Logs       │  > inspect  Read owned marker · available                                                             │
-│ c Config     │  Alt+PgUp/PgDn inspect declared schema and reference labels (read-only)                               │
-│ b Backups    │                                                                                                       │
-│ s Setup      │                                                                                                       │
-│ u Updates    │                                                                                                       │
-│ t Terminal   │                                                                                                       │
-│ r Recovery   │                                                                                                       │
-│ d Deps       │                                                                                                       │
-│ e Endpoints  │                                                                                                       │
-│ v Variables  │                                                                                                       │
-│ h Health     │                                                                                                       │
-│ i History    │                                                                                                       │
-│ m Metadata   │                                                                                                       │
-│ p Access     │                                                                                                       │
-│ k Secrets    │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● demo-api · Declared actions ────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Declared actions                                                                                  │
+│   › Services    │                                                                                                    │
+│     Graph       │  > inspect  Read owned marker · available                                                          │
+│   demo-api ▾    │  Alt+PgUp/PgDn inspect declared schema and reference labels (read-only)                            │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === removal ===
  SL Service Lasso  scratch  ● live 2s                                                                                   
-╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
-│ o Overview   │  > data: retain                                                                                       │
-│ a Actions    │    runtime: remove                                                                                    │
-│ l Logs       │                                                                                                       │
-│ c Config     │                                                                                                       │
-│ b Backups    │                                                                                                       │
-│ s Setup      │                                                                                                       │
-│ u Updates    │                                                                                                       │
-│ t Terminal   │                                                                                                       │
-│ r Recovery   │                                                                                                       │
-│ d Deps       │                                                                                                       │
-│ e Endpoints  │                                                                                                       │
-│ v Variables  │                                                                                                       │
-│ h Health     │                                                                                                       │
-│ i History    │                                                                                                       │
-│ m Metadata   │                                                                                                       │
-│ p Access     │                                                                                                       │
-│ k Secrets    │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● demo-api · Removal ─────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  > data: retain                                                                                    │
+│   › Services    │    runtime: remove                                                                                 │
+│     Graph       │                                                                                                    │
+│   demo-api ▾    │                                                                                                    │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === logs ===
  SL Service Lasso  scratch  ● live 1s                                                                                   
-╭─ Sections ───┬ echo-service ─────────────────────────────────────────────────────────────────────────────────────────╮
-│ o Overview   │  Logs                                                                                                 │
-│ a Actions    │                                                                                                       │
-│▌l Logs       │  combined · 30 logs · complete observation                                                            │
-│ c Config     │                                                                                                       │
-│ b Backups    │     TIME (UTC)   STREAM   TEXT                                                                        │
-│ s Setup      │   > 13:04:05.123 stdout   observed log row 0                                                          │
-│ u Updates    │     13:04:05.123 stdout   observed log row 1                                                          │
-│ t Terminal   │     13:04:05.123 stdout   observed log row 2                                                          │
-│ r Recovery   │     13:04:05.123 stdout   observed log row 3                                                          │
-│ d Deps       │     13:04:05.123 stdout   observed log row 4                                                          │
-│ e Endpoints  │     13:04:05.123 stdout   observed log row 5                                                          │
-│ v Variables  │     13:04:05.123 stdout   observed log row 6                                                          │
-│ h Health     │     13:04:05.123 stdout   observed log row 7                                                          │
-│ i History    │     13:04:05.123 stdout   observed log row 8                                                          │
-│ m Metadata   │     13:04:05.123 stdout   observed log row 9                                                          │
-│ p Access     │     13:04:05.123 stdout   observed log row 10                                                         │
-│ k Secrets    │     13:04:05.123 stdout   observed log row 11                                                         │
-│              │     13:04:05.123 stdout   observed log row 12                                                         │
-│              │     13:04:05.123 stdout   observed log row 13                                                         │
-│              │     13:04:05.123 stdout   observed log row 14                                                         │
-│              │     13:04:05.123 stdout   observed log row 15                                                         │
-│              │     13:04:05.123 stdout   observed log row 16                                                         │
-│              │     13:04:05.123 stdout   observed log row 17                                                         │
-│              │     13:04:05.123 stdout   observed log row 18                                                         │
-│              │     13:04:05.123 stdout   observed log row 19                                                         │
-│              │     13:04:05.123 stdout   observed log row 20                                                         │
-│              │     13:04:05.123 stdout   observed log row 21                                                         │
-│              │     13:04:05.123 stdout   observed log row 22                                                         │
-│              │   Selected log · 1 of 30                                                                              │
-│              │   Time      2026-11-28T13:04:05.123Z                                                                  │
-│              │   Stream    stdout                                                                                    │
-│              │   Text      observed log row 0                                                                        │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● echo-service · Logs ────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Logs                                                                                              │
+│   › Services    │                                                                                                    │
+│     Graph       │  combined · 30 logs · complete observation                                                         │
+│   echo-service ▾│                                                                                                    │
+│     o Overview  │     TIME (UTC)   STREAM   TEXT                                                                     │
+│     a Actions   │   > 13:04:05.123 stdout   observed log row 0                                                       │
+│▌    l Logs      │     13:04:05.123 stdout   observed log row 1                                                       │
+│     c Config    │     13:04:05.123 stdout   observed log row 2                                                       │
+│     b Backups   │     13:04:05.123 stdout   observed log row 3                                                       │
+│     s Setup     │     13:04:05.123 stdout   observed log row 4                                                       │
+│     u Updates   │     13:04:05.123 stdout   observed log row 5                                                       │
+│     t Terminal  │     13:04:05.123 stdout   observed log row 6                                                       │
+│     r Recovery  │     13:04:05.123 stdout   observed log row 7                                                       │
+│     d Deps      │     13:04:05.123 stdout   observed log row 8                                                       │
+│     e Endpoints │     13:04:05.123 stdout   observed log row 9                                                       │
+│     v Variables │     13:04:05.123 stdout   observed log row 10                                                      │
+│     h Health    │     13:04:05.123 stdout   observed log row 11                                                      │
+│     i History   │     13:04:05.123 stdout   observed log row 12                                                      │
+│     m Metadata  │     13:04:05.123 stdout   observed log row 13                                                      │
+│     p Access    │     13:04:05.123 stdout   observed log row 14                                                      │
+│     k Secrets   │     13:04:05.123 stdout   observed log row 15                                                      │
+│ 2 Fleet         │     13:04:05.123 stdout   observed log row 16                                                      │
+│ 3 Activity ▸    │     13:04:05.123 stdout   observed log row 17                                                      │
+│ 4 Catalog       │     13:04:05.123 stdout   observed log row 18                                                      │
+│ 5 Admin ▸       │     13:04:05.123 stdout   observed log row 19                                                      │
+│ 6 Instances     │     13:04:05.123 stdout   observed log row 20                                                      │
+│                 │     13:04:05.123 stdout   observed log row 21                                                      │
+│                 │     13:04:05.123 stdout   observed log row 22                                                      │
+│                 │   Selected log · 1 of 30                                                                           │
+│                 │   Time      2026-11-28T13:04:05.123Z                                                               │
+│                 │   Stream    stdout                                                                                 │
+│                 │   Text      observed log row 0                                                                     │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === config-edit ===
- SL Service Lasso  scratch  ● live 2s                                                                                   
-╭─ Sections ───┬ demo-api · L3 · Configuration editor ─────────────────────────────────────────────────────────────────╮
-│ o Overview   │  Editing configuration                                                                                │
-│ a Actions    │  : 18081▏                                                                                             │
-│ l Logs       │    *  NAME / CONFIG TREE  VALUE  TYPE     STATE                                                       │
-│▌c Config     │  >    PORT                18080  integer  available                                                   │
-│ b Backups    │       ENABLED             true   boolean  read-only                                                   │
-│ s Setup      │  Staged configuration changes: 0                                                                      │
-│ u Updates    │  Alt+Enter stage field  Alt+f next field  Alt+k add collection entry                                  │
-│ t Terminal   │                                                                                                       │
-│ r Recovery   │                                                                                                       │
-│ d Deps       │                                                                                                       │
-│ e Endpoints  │                                                                                                       │
-│ v Variables  │                                                                                                       │
-│ h Health     │                                                                                                       │
-│ i History    │                                                                                                       │
-│ m Metadata   │                                                                                                       │
-│ p Access     │                                                                                                       │
-│ k Secrets    │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Configuration editor  scratch  ● live 2s                                                        
+╭─ Views ─────────┬─ ● demo-api · L3 · Configuration editor ───────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Editing configuration                                                                             │
+│   › Services    │  : 18081▏                                                                                          │
+│     Graph       │    *  NAME / CONFIG TREE  VALUE  TYPE     STATE                                                    │
+│   demo-api ▾    │  >    PORT                18080  integer  available                                                │
+│     o Overview  │       ENABLED             true   boolean  read-only                                                │
+│     a Actions   │  Staged configuration changes: 0                                                                   │
+│     l Logs      │  Alt+Enter stage field  Alt+f next field  Alt+k add collection entry                               │
+│▌    c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 Esc back  Enter review all changes  Alt+Enter stage and return  ←/→ cursor  Backspace  Ctrl+S Review changes            
 
 === guarded-confirmation ===
- SL Service Lasso  scratch  ● live 2s                                                                                   
-╭─ Sections ───┬ demo-api · Demo API · L3 · Start service ────────────────────────────────────────────────── ● Running ╮
-│ o Overview   │  Start service                                                                                        │
-│▌a Actions    │  Type confirmation: ▏                                                                                 │
-│ l Logs       │  Original preview targets:                                                                            │
-│ c Config     │    demo-api                                                                                           │
-│ b Backups    │  Original effects:                                                                                    │
-│ s Setup      │    start_runtime                                                                                      │
-│ u Updates    │  Confirmation required: true                                                                          │
-│ t Terminal   │  Confirmation phrase: confirm service-start 0123456789abcdef0123456789abcdef                          │
-│ r Recovery   │  Confirmation expires: 2100-01-01T00:00:00.000Z                                                       │
-│ d Deps       │  Preview expires: 2100-01-01T00:00:00.000Z                                                            │
-│ e Endpoints  │  Alt+PgUp/PgDn review; Alt+Home return to confirmation                                                │
-│ v Variables  │  > Start available                                                                                    │
-│ h Health     │    Stop available                                                                                     │
-│ i History    │    Declared · inspect · available                                                                     │
-│ m Metadata   │                                                                                                       │
-│ p Access     │                                                                                                       │
-│ k Secrets    │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Start service  scratch  ● live 2s                                                               
+╭─ Views ─────────┬─ ● demo-api · Demo API · L3 · Start service ──────────────────────────────────────────── ● Running ╮
+│ 1 Stack ▾       │  Start service                                                                                     │
+│   › Services    │  Type confirmation: ▏                                                                              │
+│     Graph       │  Original preview targets:                                                                         │
+│   demo-api ▾    │    demo-api                                                                                        │
+│     o Overview  │  Original effects:                                                                                 │
+│▌    a Actions   │    start_runtime                                                                                   │
+│     l Logs      │  Confirmation required: true                                                                       │
+│     c Config    │  Confirmation phrase: confirm service-start 0123456789abcdef0123456789abcdef                       │
+│     b Backups   │  Confirmation expires: 2100-01-01T00:00:00.000Z                                                    │
+│     s Setup     │  Preview expires: 2100-01-01T00:00:00.000Z                                                         │
+│     u Updates   │  Alt+PgUp/PgDn review; Alt+Home return to confirmation                                             │
+│     t Terminal  │  > Start available                                                                                 │
+│     r Recovery  │    Stop available                                                                                  │
+│     d Deps      │    Declared · inspect · available                                                                  │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 Esc back  Enter confirm  ←/→ cursor  Backspace                                                                          
 
 === help ===
- SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                  
-L2 · Stack > demo-api > Overview · Keyboard help                                                                        
-╭ Keyboard help ───────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│/ Search Help                                                                                                         │
-│View: detail                                                                                                          │
-│←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop · R Restart · L Reload · D Remove          │
-│Tab panels · F5/Ctrl+R refresh · t Terminal                                                                           │
-│:/Ctrl+K Palette · q Quit · Ctrl+C                                                                                    │
-│Tab / Shift+Tab moves focus between the Section rail and Main panel.                                                  │
-│Section rail: ↑/↓ select · Enter/→ open · Esc back to L1.                                                             │
-│Main panel: Left/Right and section letters stay inside this service item.                                             │
-│Digits never change views here. Escape restores the L1 row.                                                           │
-│▌o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery  d Dependencies       │
-│e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets                                        │
-│S Start · X Stop · R Restart                                                                                          │
-│L Reload service · D Remove service                                                                                   │
-│exact Core typed phrase required                                                                                      │
-│What changed                                                                                                          │
-│Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R recovery → r · h backups → b · uppercase │
-│S/X/R/L/D actions                                                                                                     │
-│p Endpoints → e · I History → i · H Health → h · D Declared actions → a Actions                                       │
-│Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                                            │
-│Palette destinations show their level and breadcrumb.                                                                 │
-│Navigation:                                                                                                           │
-│left, right · ←/→/letters sections                                                                                    │
-│o · o Overview                                                                                                        │
-│a · a Actions                                                                                                         │
-│l · l Logs                                                                                                            │
-│c · c Config                                                                                                          │
-│b · b Backups                                                                                                         │
-│s · s Setup                                                                                                           │
-│u · u Updates                                                                                                         │
-│r · r Recovery                                                                                                        │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-↑/↓ PgUp/PgDn scroll help · Esc / ? Close help · / Search Help                                                          
-:/Ctrl+K Palette · q Quit · Ctrl+C                                                                                      
+  SL  Service Lasso   Stack › demo-api › Overview                                                               ● live  
+╭─ Views ─────────┬─ ● Keyboard help ──────────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │/ Search Help                                                                                       │
+│   › Services    │L2 · Stack > demo-api > Overview                                                                    │
+│     Graph       │View: detail                                                                                        │
+│   demo-api ▾    │←/→/letters sections · Esc back · ↑/↓ rows · Enter task · S Start · X Stop · R Restart · L Reload   │
+│▌    o Overview  │D Remove · Tab panels · F5/Ctrl+R refresh · t Terminal                                              │
+│     a Actions   │:/Ctrl+K Palette · q Quit · Ctrl+C                                                                  │
+│     l Logs      │Tab / Shift+Tab moves focus between the Views tree and Main panel.                                  │
+│     c Config    │Views tree: ↑/↓ select · → expand/open · ← collapse · Enter open · Esc back to L1.                  │
+│     b Backups   │Main panel: Left/Right and section letters stay inside this service item.                           │
+│     s Setup     │Digits never change views here. Escape restores the L1 row.                                         │
+│     u Updates   │▌o Overview  a Actions  l Logs  c Config  b Backups  s Setup  u Updates  t Terminal  r Recovery     │
+│     t Terminal  │d Dependencies  e Endpoints  v Variables  h Health  i History  m Metadata  p Access  k Secrets      │
+│     r Recovery  │S Start · X Stop · R Restart                                                                        │
+│     d Deps      │L Reload service · D Remove service                                                                 │
+│     e Endpoints │exact Core typed phrase required                                                                    │
+│     v Variables │What changed                                                                                        │
+│     h Health    │Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R recovery → r · h backup│
+│     i History   │s → b · uppercase S/X/R/L/D actions                                                                 │
+│     m Metadata  │p Endpoints → e · I History → i · H Health → h · D Declared actions → a Actions                     │
+│     p Access    │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                          │
+│     k Secrets   │Palette destinations show their level and breadcrumb.                                               │
+│ 2 Fleet         │Navigation:                                                                                         │
+│ 3 Activity ▸    │left, right · ←/→/letters sections                                                                  │
+│ 4 Catalog       │o · o Overview                                                                                      │
+│ 5 Admin ▸       │a · a Actions                                                                                       │
+│ 6 Instances     │l · l Logs                                                                                          │
+│                 │c · c Config                                                                                        │
+│                 │b · b Backups                                                                                       │
+│                 │s · s Setup                                                                                         │
+│                 │u · u Updates                                                                                       │
+│                 │r · r Recovery                                                                                      │
+│                 │d · d Dependencies                                                                                  │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ↑/↓ PgUp/PgDn scroll help  Esc / ? Close help  / Search Help  :/Ctrl+K Palette  q Quit  Ctrl+C                         
 
 === palette ===
- SL  Service Lasso  operator/v2 scratch · ● live 5s · actor:? · inbox:? visible unread                                  
-L1 · Stack · Command palette                                                                                            
-╭ Command palette ─────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│> Fleet▏                                                                                                              │
-│Views and loaded services · 1/1 · read navigation                                                                     │
-│> L1 · Fleet [2]                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-↑↓ select · Esc cancel · Enter open · Backspace · Ctrl+V quote                                                          
-? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
+  SL  Service Lasso   Stack › Services                                                                          ● live  
+╭─ Views ─────────┬─ ● Command palette ────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │> Fleet▏                                                                                            │
+│    › Services   │Views and loaded services · 1/1 · read navigation                                                   │
+│      Graph      │> L1 · Fleet [2]                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ↑↓ select  Esc cancel  Enter open  Backspace  Ctrl+V quote  ? Help  :/Ctrl+K Palette  q Quit  Ctrl+C                   
 
 === terminal-read-only ===
  SL  Service Lasso  operator/v2 scratch · ● live 2s · actor:? · inbox:? visible unread                                  
@@ -607,39 +607,39 @@ Esc back · Ctrl+] Detach
 ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                             
 
 === pinned-release ===
- SL Service Lasso  scratch  connecting                                                                                  
-╭─ Sections ───┬ @tui · L3 · Actions ──────────────────────────────────────────────────────────────────────────────────╮
-│ o Overview   │  Service Lasso · New releases                                                                         │
-│▌a Actions    │  Service @tui                                                                                         │
-│ l Logs       │  Current old                                                                                          │
-│ c Config     │  New new                                                                                              │
-│ b Backups    │  Install this release for @tui?                                                                       │
-│ s Setup      │  Phrase: install @tui new                                                                             │
-│ u Updates    │  Confirmation: ▏                                                                                      │
-│ t Terminal   │  Type the phrase exactly · Enter installs · Esc declines                                              │
-│ r Recovery   │                                                                                                       │
-│ d Deps       │                                                                                                       │
-│ e Endpoints  │                                                                                                       │
-│ v Variables  │                                                                                                       │
-│ h Health     │                                                                                                       │
-│ i History    │                                                                                                       │
-│ m Metadata   │                                                                                                       │
-│ p Access     │                                                                                                       │
-│ k Secrets    │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-│              │                                                                                                       │
-╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SL Service Lasso  L3 · Actions  scratch  connecting                                                                    
+╭─ Views ─────────┬─ ● @tui · L3 · Actions ────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Service Lasso · New releases                                                                      │
+│   › Services    │  Service @tui                                                                                      │
+│     Graph       │  Current old                                                                                       │
+│   @tui ▾        │  New new                                                                                           │
+│     o Overview  │  Install this release for @tui?                                                                    │
+│▌    a Actions   │  Phrase: install @tui new                                                                          │
+│     l Logs      │  Confirmation: ▏                                                                                   │
+│     c Config    │  Type the phrase exactly · Enter installs · Esc declines                                           │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
 Esc back  Enter install  Backspace  Ctrl+U clear  Ctrl+V quote                                                          

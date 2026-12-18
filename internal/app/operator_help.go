@@ -7,24 +7,34 @@ import (
 
 // Help describes the same scoped dispatch model as the footer.
 func (m operatorModel) operatorHelpLines() []string {
+	return m.operatorHelpLinesWrapped(m.width)
+}
+
+func (m operatorModel) operatorHelpLinesWrapped(width int) []string {
+	if width < 1 {
+		width = m.width
+	}
+	if width < 1 {
+		width = 80
+	}
 	lines := []string{"Keyboard help", m.navigationBreadcrumb(), "View: " + m.journey, "Esc / ? Close help"}
-	lines = append(lines, m.footerLines(max(1, m.width))...)
+	lines = append(lines, m.footerLines(width)...)
 	switch m.navigationLevel() {
 	case 1:
 		lines = append(lines,
 			"L1 selects an item before opening L2.",
-			"Tab / Shift+Tab moves focus between the Views rail and Main panel.",
-			"Views rail: ↑/↓ or j/k select · → expand/open · ← collapse · Enter activates · Esc returns to Main panel.",
+			"Tab / Shift+Tab moves focus between the Views tree and Main panel.",
+			"Views tree: ↑/↓ or j/k select · → expand/open · ← collapse · Enter activates · Esc returns to Main panel.",
 			"Main panel: ↑/↓ select · Enter activates · Left/Right and 1–6 remain view shortcuts.",
 		)
 		if m.stackWorkspaceAvailable() {
-			lines = append(lines, "Stack Tab cycles Views rail, Services, Inspector, and Logs when the dock is open.")
+			lines = append(lines, "Stack Tab cycles Views tree, Services, Inspector, and Logs when the dock is open.")
 		}
 	case 2:
 		if m.service != "" {
 			lines = append(lines,
-				"Tab / Shift+Tab moves focus between the Section rail and Main panel.",
-				"Section rail: ↑/↓ select · Enter/→ open · Esc back to L1.",
+				"Tab / Shift+Tab moves focus between the Views tree and Main panel.",
+				"Views tree: ↑/↓ select · → expand/open · ← collapse · Enter open · Esc back to L1.",
 				"Main panel: Left/Right and section letters stay inside this service item.",
 			)
 		} else if len(m.navigationSections()) > 1 {
@@ -34,7 +44,7 @@ func (m operatorModel) operatorHelpLines() []string {
 		}
 		lines = append(lines, "Digits never change views here. Escape restores the L1 row.")
 		if m.service != "" {
-			lines = append(lines, m.serviceSectionRows(max(1, m.width))...)
+			lines = append(lines, m.serviceSectionRows(width)...)
 		} else if len(m.navigationSections()) > 1 {
 			lines = append(lines, m.navigationTabs())
 		}
@@ -80,7 +90,7 @@ func (m operatorModel) operatorHelpLines() []string {
 	if m.navigationLevel() != 3 {
 		lines = append(lines, "What changed")
 		for _, change := range []string{operatorKeysChanged, "p Endpoints → e · I History → i · H Health → h · D Declared actions → a Actions", "Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore"} {
-			lines = append(lines, operatorReviewWrap(change, max(1, m.width))...)
+			lines = append(lines, operatorReviewWrap(change, width)...)
 		}
 	}
 	lines = append(lines, "Palette destinations show their level and breadcrumb.")
@@ -105,12 +115,8 @@ func (m operatorModel) operatorHelpLines() []string {
 		}
 		lines = append(lines, group.Name+":")
 		for _, entry := range entries {
-			lines = append(lines, operatorReviewWrap(entry, max(1, m.width))...)
+			lines = append(lines, operatorReviewWrap(entry, width)...)
 		}
-	}
-	width := m.width
-	if width < 1 {
-		width = 80
 	}
 	for i := range lines {
 		lines[i] = padLine(operatorText(lines[i]), width)
@@ -122,9 +128,10 @@ func (m operatorModel) operatorHelpLines() []string {
 func (m operatorModel) operatorHelpContent() []string {
 	layout := m
 	layout.width = m.overlayBodyWidth()
-	lines := layout.operatorHelpLines()
+	width := max(1, layout.width)
+	lines := m.operatorHelpLinesWrapped(width)
 	if len(lines) >= 4 {
-		lines = append(append([]string{}, lines[2:3]...), lines[4:]...)
+		lines = append(append([]string{}, lines[1], lines[2]), lines[4:]...)
 	}
 	if m.helpQuery != "" {
 		filtered := []string{}
@@ -141,7 +148,7 @@ func (m operatorModel) operatorHelpContent() []string {
 	topics := []string{}
 	for _, topic := range operatorHelpTopics() {
 		if m.helpQuery == "" || strings.Contains(strings.ToLower(topic), strings.ToLower(m.helpQuery)) {
-			topics = append(topics, operatorReviewWrap(topic, max(1, layout.width))...)
+			topics = append(topics, operatorReviewWrap(topic, max(1, width))...)
 		}
 	}
 	if len(topics) > 0 {
@@ -161,9 +168,9 @@ func (m operatorModel) operatorHelpContent() []string {
 }
 func operatorHelpTopics() []string {
 	return []string{
-		"Focus panels: Tab / Shift+Tab moves between the rail and the Main panel; Esc from a rail returns focus.",
-		"Browse L1 tree: focus the Views rail, use ↑/↓ or j/k, → expands/opens, ← collapses, Enter activates.",
-		"Open a service section: focus the Section rail at L2, use ↑/↓, Enter/→ opens the section.",
+		"Focus panels: Tab / Shift+Tab moves between the Views tree and the Main panel; Esc from the tree returns focus.",
+		"Browse L1 tree: focus the Views tree, use ↑/↓ or j/k, → expands/opens, ← collapses, Enter activates.",
+		"Open a service section: focus the Views tree at L2, use ↑/↓, Enter/→ opens the section.",
 		"Start a stack: Fleet > Start all; review Core preview and type its exact phrase.",
 		"Read logs: open a service > Logs > Enter; f follows, / searches inside the viewer.",
 		"Change config: open a service > Config; Enter edits, Ctrl+S reviews staged changes.",

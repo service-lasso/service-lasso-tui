@@ -14,13 +14,17 @@ type l1CenteredLine struct {
 	Style lipgloss.Style
 }
 
+func l1RailWidthFor(width int) int {
+	if width >= 50 {
+		return 17
+	}
+	return min(17, max(6, width/3))
+}
+
 func (m operatorModel) l1Dimensions(width, height int) (railWidth, contentWidth, innerHeight int) {
 	w, h := max(1, width), max(1, height)
-	railWidth = 17
-	if w < 50 {
-		railWidth = min(17, max(6, w/3))
-	}
-	contentWidth = max(1, w-2-railWidth-1)
+	railWidth = l1RailWidthFor(w)
+	contentWidth = max(1, w-railWidth-3)
 	innerHeight = max(0, h-1-1-2)
 	return railWidth, contentWidth, innerHeight
 }
@@ -324,10 +328,7 @@ func (m operatorModel) renderL1Frame(rootLabel, subLabel, topTitle string, link 
 	}
 	w, h := max(1, m.width), max(1, m.height)
 	theme := operatorUITheme()
-	railWidth := 17
-	if w < 50 {
-		railWidth = min(17, max(6, w/3))
-	}
+	railWidth := l1RailWidthFor(w)
 	frame := ui.ServiceScreen{
 		Width:           w,
 		Height:          h,

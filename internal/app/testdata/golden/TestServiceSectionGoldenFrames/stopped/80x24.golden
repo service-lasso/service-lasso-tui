@@ -1,441 +1,441 @@
 === Overview ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│▌o Overview   │  Service overview                                             │
-│ a Actions    │                                                               │
-│ l Logs       │  Process     Stopped                                          │
-│ c Config     │  Health      Unavailable                                      │
-│ b Backups    │  Installed   yes                                              │
-│ s Setup      │  Configured  Unavailable                                      │
-│ u Updates    │  Updates     Not reported                                     │
-│ t Terminal   │                                                               │
-│ r Recovery   │  Endpoints & dependencies                                     │
-│ d Deps       │                                                               │
-│ e Endpoints  │  Endpoints     No endpoints reported.                         │
-│ v Variables  │  Dependencies  No dependencies reported.                      │
-│ h Health     │                                                               │
-│ i History    │  Actions                                                      │
-│ m Metadata   │                                                               │
-│ p Access     │  Action availability is not reported.                         │
-│ k Secrets    │                                                               │
-│              │  Recent logs                                                  │
-│              │  Not reported.                                                │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Overview ─────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Service overview                                          │
+│   › Services    │                                                            │
+│     Graph       │  Process     Stopped                                       │
+│   @nginx ▾      │  Health      Unavailable                                   │
+│▌    o Overview  │  Installed   yes                                           │
+│     a Actions   │  Configured  Unavailable                                   │
+│     l Logs      │  Updates     Not reported                                  │
+│     c Config    │                                                            │
+│     b Backups   │  Endpoints & dependencies                                  │
+│     s Setup     │                                                            │
+│     u Updates   │  Endpoints     No endpoints reported.                      │
+│     t Terminal  │  Dependencies  No dependencies reported.                   │
+│     r Recovery  │                                                            │
+│     d Deps      │  Actions                                                   │
+│     e Endpoints │                                                            │
+│     v Variables │  Action availability is not reported.                      │
+│     h Health    │                                                            │
+│     i History   │  Recent logs                                               │
+│     m Metadata  │  Not reported.                                             │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Actions ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│▌a Actions    │  Actions                                                      │
-│ l Logs       │                                                               │
-│ c Config     │  No lifecycle actions reported.                               │
-│ b Backups    │                                                               │
-│ s Setup      │                                                               │
-│ u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Actions ──────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...               │
+│   › Services    │  Actions                                                   │
+│     Graph       │                                                            │
+│   @nginx ▾      │  No lifecycle actions reported.                            │
+│     o Overview  │                                                            │
+│▌    a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Logs ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Logs                                                         │
-│ a Actions    │                                                               │
-│▌l Logs       │  combined · Pending · no snapshot loaded for this selection.  │
-│ c Config     │                                                               │
-│ b Backups    │     TIME (UTC)   STREAM   TEXT                                │
-│ s Setup      │   Waiting for logs for the selected service.                  │
-│ u Updates    │   Selected log                                                │
-│ t Terminal   │   Select a log row to inspect its timestamp and text.         │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Logs ─────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Logs                                                      │
+│   › Services    │                                                            │
+│     Graph       │  combined                                                  │
+│   @nginx ▾      │  Pending · no snapshot loaded for this selection.          │
+│     o Overview  │                                                            │
+│     a Actions   │     TIME (UTC)   STREAM   TEXT                             │
+│▌    l Logs      │   Waiting for logs for the selected service.               │
+│     c Config    │   Selected log                                             │
+│     b Backups   │   Select a log row to inspect its timestamp and text.      │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Config ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│ a Actions    │  Config                                                       │
-│ l Logs       │                                                               │
-│▌c Config     │  No configuration reported.                                   │
-│ b Backups    │                                                               │
-│ s Setup      │                                                               │
-│ u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Config ───────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...               │
+│   › Services    │  Config                                                    │
+│     Graph       │                                                            │
+│   @nginx ▾      │  No configuration reported.                                │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│▌    c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Backups ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│ a Actions    │  Backups                                                      │
-│ l Logs       │                                                               │
-│ c Config     │  Config history not loaded. Toggle Config history to retry.   │
-│▌b Backups    │                                                               │
-│ s Setup      │                                                               │
-│ u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Backups ──────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...               │
+│   › Services    │  Backups                                                   │
+│     Graph       │                                                            │
+│   @nginx ▾      │  Config history not loaded. Toggle Config history to       │
+│     o Overview  │  retry.                                                    │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│▌    b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Setup ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│ a Actions    │  Setup                                                        │
-│ l Logs       │                                                               │
-│ c Config     │  No setup form reported.                                      │
-│ b Backups    │                                                               │
-│▌s Setup      │                                                               │
-│ u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Setup ────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...               │
+│   › Services    │  Setup                                                     │
+│     Graph       │                                                            │
+│   @nginx ▾      │  No setup form reported.                                   │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│▌    s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Updates ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│ a Actions    │  Updates                                                      │
-│ l Logs       │                                                               │
-│ c Config     │  No update status reported.                                   │
-│ b Backups    │                                                               │
-│ s Setup      │                                                               │
-│▌u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Updates ──────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...               │
+│   › Services    │  Updates                                                   │
+│     Graph       │                                                            │
+│   @nginx ▾      │  No update status reported.                                │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│▌    u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Terminal ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Terminal                                                     │
-│ a Actions    │                                                               │
-│ l Logs       │  Enter opens a read-only managed terminal attachment.         │
-│ c Config     │                                                               │
-│ b Backups    │                                                               │
-│ s Setup      │                                                               │
-│ u Updates    │                                                               │
-│▌t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Terminal ─────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Terminal                                                  │
+│   › Services    │                                                            │
+│     Graph       │  Enter opens a read-only managed terminal attachment.      │
+│   @nginx ▾      │                                                            │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│▌    t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Recovery ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│ a Actions    │  Recovery                                                     │
-│ l Logs       │                                                               │
-│ c Config     │  No recovery records reported.                                │
-│ b Backups    │                                                               │
-│ s Setup      │                                                               │
-│ u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│▌r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Recovery ─────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...               │
+│   › Services    │  Recovery                                                  │
+│     Graph       │                                                            │
+│   @nginx ▾      │  No recovery records reported.                             │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│▌    r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Dependencies ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Dependencies                                                 │
-│ a Actions    │                                                               │
-│ l Logs       │  Depends on                                                   │
-│ c Config     │                                                               │
-│ b Backups    │  No dependencies reported.                                    │
-│ s Setup      │                                                               │
-│ u Updates    │  Dependents                                                   │
-│ t Terminal   │                                                               │
-│ r Recovery   │  No dependents observation reported.                          │
-│▌d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Dependencies ─────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Dependencies                                              │
+│   › Services    │                                                            │
+│     Graph       │  Depends on                                                │
+│   @nginx ▾      │                                                            │
+│     o Overview  │  No dependencies reported.                                 │
+│     a Actions   │                                                            │
+│     l Logs      │  Dependents                                                │
+│     c Config    │                                                            │
+│     b Backups   │  No dependents observation reported.                       │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│▌    d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Endpoints ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│ a Actions    │  Endpoints                                                    │
-│ l Logs       │                                                               │
-│ c Config     │  No endpoints on loaded pages; observation incomplete.        │
-│ b Backups    │                                                               │
-│ s Setup      │                                                               │
-│ u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│▌e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Endpoints ────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...               │
+│   › Services    │  Endpoints                                                 │
+│     Graph       │                                                            │
+│   @nginx ▾      │  No endpoints on loaded pages; observation incomplete.     │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│▌    e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Variables ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│ a Actions    │  Variables                                                    │
-│ l Logs       │                                                               │
-│ c Config     │  No variables on loaded pages; observation incomplete.        │
-│ b Backups    │                                                               │
-│ s Setup      │                                                               │
-│ u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│▌v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Variables ────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...               │
+│   › Services    │  Variables                                                 │
+│     Graph       │                                                            │
+│   @nginx ▾      │  No variables on loaded pages; observation incomplete.     │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│▌    v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Health ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│ a Actions    │  Health                                                       │
-│ l Logs       │                                                               │
-│ c Config     │  No health records on loaded pages; observation incomplete.   │
-│ b Backups    │                                                               │
-│ s Setup      │                                                               │
-│ u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│▌h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Health ───────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...               │
+│   › Services    │  Health                                                    │
+│     Graph       │                                                            │
+│   @nginx ▾      │  No health records on loaded pages; observation            │
+│     o Overview  │  incomplete.                                               │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│▌    h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === History ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│ a Actions    │  History                                                      │
-│ l Logs       │                                                               │
-│ c Config     │  No history records on loaded pages; observation incomplete.  │
-│ b Backups    │                                                               │
-│ s Setup      │                                                               │
-│ u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│▌i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · History ──────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...               │
+│   › Services    │  History                                                   │
+│     Graph       │                                                            │
+│   @nginx ▾      │  No history records on loaded pages; observation           │
+│     o Overview  │  incomplete.                                               │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│▌    i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Metadata ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│ a Actions    │  Metadata                                                     │
-│ l Logs       │                                                               │
-│ c Config     │  No metadata reported.                                        │
-│ b Backups    │                                                               │
-│ s Setup      │                                                               │
-│ u Updates    │                                                               │
-│ t Terminal   │                                                               │
-│ r Recovery   │                                                               │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│▌m Metadata   │                                                               │
-│ p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Metadata ─────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...               │
+│   › Services    │  Metadata                                                  │
+│     Graph       │                                                            │
+│   @nginx ▾      │  No metadata reported.                                     │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│▌    m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Access ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│ a Actions    │  Service access                                               │
-│ l Logs       │                                                               │
-│ c Config     │  ACTOR         SERVICE GRANTS                                 │
-│ b Backups    │  Not reported  Unreported                                     │
-│ s Setup      │                                                               │
-│ u Updates    │  Runtime permissions                                          │
-│ t Terminal   │                                                               │
-│ r Recovery   │  No runtime permissions reported.                             │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│▌p Access     │                                                               │
-│ k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Access ───────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...               │
+│   › Services    │  Service access                                            │
+│     Graph       │                                                            │
+│   @nginx ▾      │  ACTOR         SERVICE GRANTS                              │
+│     o Overview  │  Not reported  Unreported                                  │
+│     a Actions   │                                                            │
+│     l Logs      │  Runtime permissions                                       │
+│     c Config    │                                                            │
+│     b Backups   │  No runtime permissions reported.                          │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│▌    p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help
 
 === Secrets ===
  SL Service Lasso  default  connecting                                          
-╭─ Sections ───┬ @nginx · NGINX ──────────────────────────────────── ■ Stopped ╮
-│ o Overview   │  Connecting to authenticated operator API...                  │
-│ a Actions    │  Service secrets                                              │
-│ l Logs       │                                                               │
-│ c Config     │  Service grants  Unreported                                   │
-│ b Backups    │                                                               │
-│ s Setup      │  References                                                   │
-│ u Updates    │                                                               │
-│ t Terminal   │  No matching references on loaded pages; inventory            │
-│ r Recovery   │  incomplete.                                                  │
-│ d Deps       │                                                               │
-│ e Endpoints  │                                                               │
-│ v Variables  │                                                               │
-│ h Health     │                                                               │
-│ i History    │                                                               │
-│ m Metadata   │                                                               │
-│ p Access     │                                                               │
-│▌k Secrets    │                                                               │
-│              │                                                               │
-│              │                                                               │
-│              │                                                               │
-╰──────────────┴───────────────────────────────────────────────────────────────╯
+╭─ Views ─────────┬─ ● @nginx · NGINX · Secrets ──────────────────── ■ Stopped ╮
+│   › Services    │  Connecting to authenticated operator API...               │
+│     Graph       │  Service secrets                                           │
+│   @nginx ▾      │                                                            │
+│     o Overview  │  Service grants  Unreported                                │
+│     a Actions   │                                                            │
+│     l Logs      │  References                                                │
+│     c Config    │                                                            │
+│     b Backups   │  No matching references on loaded pages; inventory         │
+│     s Setup     │  incomplete.                                               │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+│▌    k Secrets   │                                                            │
+╰────── ↓ 5 more ─┴────────────────────────────────────────────────────────────╯
 S start  L reload  D remove  Tab panels  F5 refresh  Esc back             ? help

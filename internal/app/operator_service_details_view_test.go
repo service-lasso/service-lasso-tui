@@ -46,7 +46,7 @@ func TestServiceDetailsPrimaryLayout(t *testing.T) {
 			m = next.(operatorModel)
 			visible += "\n" + check()
 		}
-		for _, text := range []string{"@nginx · NGINX", "● Running", "healthy", "Configured", "▌o Overview", "a Actions", "l Logs"} {
+		for _, text := range []string{"@nginx · NGINX", "● Running", "healthy", "Configured", "▌    o Overview", "a Actions", "l Logs"} {
 			if !strings.Contains(visible, text) {
 				t.Fatalf("missing %q at %v", text, size)
 			}

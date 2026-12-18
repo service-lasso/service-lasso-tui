@@ -411,7 +411,7 @@ func (m operatorModel) View() string {
 	if m.navigationInspection != "" {
 		if m.service != "" {
 			width := max(1, m.serviceContentWidth())
-			body := strings.Split(ansi.Wordwrap(operatorText(m.navigationInspection), width, ""), "\n")
+			body := append([]string{m.navigationBreadcrumb()}, strings.Split(ansi.Wordwrap(operatorText(m.navigationInspection), width, ""), "\n")...)
 			height := m.serviceContentHeight()
 			if len(body) > height {
 				body = body[:height]
@@ -420,7 +420,7 @@ func (m operatorModel) View() string {
 		}
 		w, h := max(1, m.width), max(1, m.height)
 		_, contentWidth, innerHeight := m.l1Dimensions(w, h)
-		body := strings.Split(ansi.Wordwrap(operatorText(m.navigationInspection), max(1, contentWidth), ""), "\n")
+		body := append(strings.Split(ansi.Wordwrap(operatorText(m.navigationBreadcrumb()), max(1, contentWidth), ""), "\n"), strings.Split(ansi.Wordwrap(operatorText(m.navigationInspection), max(1, contentWidth), ""), "\n")...)
 		if len(body) > innerHeight {
 			body = body[:innerHeight]
 		}

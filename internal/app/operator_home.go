@@ -67,7 +67,7 @@ func stackNavigation(width int, hasService bool) string {
 		}
 	}
 	if width >= 78 {
-		line += operatorRender(operatorCanvasStyle.Foreground(operatorMuted), "   Tab / ←→ All views")
+		line += operatorRender(operatorCanvasStyle.Foreground(operatorMuted), "   1–6 Views · Tab panels")
 	}
 	return padLine(line, width)
 }

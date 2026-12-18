@@ -24,8 +24,8 @@ func (m operatorModel) operatorHelpLinesWrapped(width int) []string {
 		lines = append(lines,
 			"L1 selects an item before opening L2.",
 			"Tab / Shift+Tab moves focus between the Views tree and Main panel.",
-			"Views tree: ↑/↓ or j/k select · → expand/open · ← collapse · Enter activates · Esc returns to Main panel.",
-			"Main panel: ↑/↓ select · Enter activates · Left/Right and 1–6 remain view shortcuts.",
+			"Views tree: ↑/↓ or j/k select · → expand/open · ← collapse · Enter activates · [/] subviews · Esc returns to Main panel.",
+			"Main panel: ↑/↓ select · Enter activates · 1–6 jump views · ←/→ and [/] belong to the Views tree (Tab).",
 		)
 		if m.stackWorkspaceAvailable() {
 			lines = append(lines, "Stack Tab cycles Views tree, Services, Inspector, and Logs when the dock is open.")
@@ -35,10 +35,10 @@ func (m operatorModel) operatorHelpLinesWrapped(width int) []string {
 			lines = append(lines,
 				"Tab / Shift+Tab moves focus between the Views tree and Main panel.",
 				"Views tree: ↑/↓ select · → expand/open · ← collapse · Enter open · Esc back to L1.",
-				"Main panel: Left/Right and section letters stay inside this service item.",
+				"Main panel: ↑/↓ select · Enter task · section letters switch sections · ←/→ belong to the Views tree (Tab).",
 			)
 		} else if len(m.navigationSections()) > 1 {
-			lines = append(lines, "Left/Right and section letters stay inside this item.")
+			lines = append(lines, "Section letters stay inside this item · ←/→ belong to the Views tree (Tab).")
 		} else {
 			lines = append(lines, "Keys apply only to this selected item.")
 		}
@@ -81,7 +81,7 @@ func (m operatorModel) operatorHelpLinesWrapped(width int) []string {
 	if m.navigationLevel() != 3 && m.listFilterEligible() {
 		lines = append(lines, "/ fuzzy filters loaded rows with a match count; Enter accepts.", "Focused Esc clears and returns to the list; accepted L2 Esc returns to L1.")
 	}
-	if m.navigationLevel() == 1 && (m.journey == "overview" || m.journey == "graph") {
+	if m.navigationLevel() == 1 && m.railFocused && (m.journey == "overview" || m.journey == "graph") {
 		lines = append(lines, "[/] switches Services / Graph.")
 	}
 	if m.journey == "graph" && m.navigationLevel() == 1 && m.pageSelectionCurrent() && !m.graph.Stale {

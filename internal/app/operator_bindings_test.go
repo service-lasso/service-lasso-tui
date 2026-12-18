@@ -734,12 +734,21 @@ func TestScopedBindings259PeerBracketsAndSingletonBar(t *testing.T) {
 		m.service = ""
 		m.journey = journey
 		m.acceptPageSelection(m.ticket())
-		if !m.bindingAllowed("]") {
-			t.Fatalf("%s peer bracket binding missing", journey)
+		if m.bindingAllowed("]") || m.bindingAllowed("[") || strings.Contains(m.navigationFooter(), "[/]") || strings.Contains(m.navigationFooter(), "←/→") {
+			t.Fatalf("%s Main panel advertises Views-tree keys", journey)
 		}
 		next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{']'}})
+		mMain := next.(operatorModel)
+		if mMain.journey != journey || mMain.navigationLevel() != 1 || mMain.railFocused {
+			t.Fatal("Main bracket escaped its panel")
+		}
+		m = railFocusKey(t, m, "tab")
+		if !m.bindingAllowed("]") {
+			t.Fatalf("%s peer bracket binding missing while Views focused", journey)
+		}
+		next, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{']'}})
 		m = next.(operatorModel)
-		if m.journey == journey || m.navigationLevel() != 1 {
+		if m.journey == journey || m.navigationLevel() != 1 || m.railFocused {
 			t.Fatal("declared peer bracket did not stay at L1")
 		}
 		m.navigationParent = &operatorNavigationFrame{Journey: m.journey}

@@ -150,7 +150,6 @@ assert os.path.isdir(os.environ["HOME"]) and os.path.isdir(os.environ["TMPDIR"])
 assert os.get_terminal_size(0).columns==120 and os.get_terminal_size(0).lines==32
 if sys.platform=="darwin":assert os.path.isdir(os.path.join(os.environ["HOME"],"Library","Application Support"))
 observations=${JSON.stringify(observations)}
-routes=iter(['/graph','/inbox','/queue','/audit'])
 help_open=False
 palette_open=False
 tty.setraw(0)
@@ -187,11 +186,7 @@ while True:
    help_open=False
    print('Service Lasso  operator/v2',flush=True)
    continue
-  if os.read(0,1)+os.read(0,1)!=b'[C':raise RuntimeError('unexpected synthetic key')
-  route=next(routes)
-  with open(observations) as source:rows=json.load(source)
-  rows.append({'method':'GET','pathname':'/api/operator/v2'+route,'statusCode':200})
-  with open(observations,'w') as target:json.dump(rows,target)
+  if os.read(0,1)+os.read(0,1) not in (b'[C', b'[D'):raise RuntimeError('unexpected synthetic key')
  if b==b'q':
   for fd in [0,1,2]:os.close(fd)
   time.sleep(.25)

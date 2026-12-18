@@ -230,9 +230,8 @@ q Quit · Ctrl+C
 │  3 Activity ▸   │:/Ctrl+K Palette · q Quit · Ctrl+C                                                                  │
 │  4 Catalog      │L1 selects an item before opening L2.                                                               │
 │  5 Admin ▸      │Tab / Shift+Tab moves focus between the Views tree and Main panel.                                  │
-│  6 Instances    │Views tree: ↑/↓ or j/k select · → expand/open · ← collapse · Enter activates · Esc returns to Main …│
-│                 │Main panel: ↑/↓ select · Enter activates · Left/Right and 1–6 remain view shortcuts.                │
-│                 │[/] switches Services / Graph.                                                                      │
+│  6 Instances    │Views tree: ↑/↓ or j/k select · → expand/open · ← collapse · Enter activates · [/] subviews · Esc r…│
+│                 │Main panel: ↑/↓ select · Enter activates · 1–6 jump views · ←/→ and [/] belong to the Views tree (T…│
 │                 │What changed                                                                                        │
 │                 │Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R recovery → r · h backup│
 │                 │s → b · uppercase S/X/R/L/D actions                                                                 │
@@ -240,8 +239,7 @@ q Quit · Ctrl+C
 │                 │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                          │
 │                 │Palette destinations show their level and breadcrumb.                                               │
 │                 │Navigation:                                                                                         │
-│                 │left, right, 1, 2, 3, 4, 5, 6 · ←/→ / 1–6 views                                                     │
-│                 │[, ] · [/] subviews                                                                                 │
+│                 │1, 2, 3, 4, 5, 6 · 1–6 views                                                                        │
 │                 │up, down, j, k, home, end, pgup, pgdown · ↑/↓ rows                                                  │
 │                 │Tools:                                                                                              │
 │                 │, · , Settings                                                                                      │
@@ -255,6 +253,8 @@ q Quit · Ctrl+C
 │                 │How do I…                                                                                           │
 │                 │Focus panels: Tab / Shift+Tab moves between the Views tree and the Main panel; Esc from the tree ret│
 │                 │urns focus.                                                                                         │
+│                 │Browse L1 tree: focus the Views tree, use ↑/↓ or j/k, → expands/opens, ← collapses, Enter activates.│
+│                 │Open a service section: focus the Views tree at L2, use ↑/↓, Enter/→ opens the section.             │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
  ↑/↓ PgUp/PgDn scroll help  Esc / ? Close help  / Search Help  , Settings  :/Ctrl+K Palette  q Quit  Ctrl+C             
 === help-search ===

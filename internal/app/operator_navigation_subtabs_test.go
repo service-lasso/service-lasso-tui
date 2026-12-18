@@ -17,11 +17,15 @@ func TestNavigation256EmptyPeersCycleAtL1(t *testing.T) {
 				m := operatorModel{ctx: context.Background(), journey: start, focus: 1, width: size[0], height: size[1]}
 				sections := m.navigationSections()
 				for _, section := range append(sections[1:], sections[0]) {
+					m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyTab})
+					if !m.railFocused || !m.bindingAllowed("]") {
+						t.Fatalf("peer bracket binding missing while Views focused: %s / %s", m.navigationTabs(), m.navigationFooter())
+					}
 					m = navigationRune243(m, "]")
-					if m.journey != section.Journey || m.navigationLevel() != 1 {
+					if m.journey != section.Journey || m.navigationLevel() != 1 || m.railFocused {
 						t.Fatalf("got %s L%d want %s L1", m.journey, m.navigationLevel(), section.Journey)
 					}
-					if !strings.Contains(m.operatorTabs(size[0]-4), "["+section.Label+"]") || !m.bindingAllowed("]") {
+					if !strings.Contains(m.operatorTabs(size[0]-4), "["+section.Label+"]") {
 						t.Fatalf("missing current peer or hint: %s / %s", m.navigationTabs(), m.navigationFooter())
 					}
 					for _, root := range operatorRootLabels {
@@ -34,13 +38,15 @@ func TestNavigation256EmptyPeersCycleAtL1(t *testing.T) {
 						t.Fatalf("current peer invisible: %s", view)
 					}
 				}
+				m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyTab})
 				m = navigationRune243(m, "[")
-				if m.journey != sections[len(sections)-1].Journey {
+				if m.journey != sections[len(sections)-1].Journey || m.railFocused {
 					t.Fatal("reverse wrap failed")
 				}
-				m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyRight})
-				if m.journey != operatorRoots[(operatorRoot(start)+1)%len(operatorRoots)] {
-					t.Fatal("root arrow changed meaning")
+				nextRoot := (operatorRoot(start) + 1) % len(operatorRoots)
+				m = navigationRune243(m, fmt.Sprint(nextRoot+1))
+				if m.journey != operatorRoots[nextRoot] {
+					t.Fatal("digit root shortcut changed meaning")
 				}
 			})
 		}
@@ -52,6 +58,7 @@ func TestNavigation256PeerPositionAndTicketCustody(t *testing.T) {
 	m.queue.Rows = []api.OperatorQueueRow{{Summary: "queue-only"}, {Summary: "second"}, {Summary: "third"}}
 	m.acceptPageSelection(m.ticket())
 	old := m.ticket()
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyTab})
 	m = navigationRune243(m, "]")
 	next, _ := m.Update(operatorLoaded{Ticket: old, Data: api.OperatorPage[api.OperatorQueueRow]{Rows: []api.OperatorQueueRow{{RowID: "stale", Summary: "STALE RESPONSE"}}}})
 	m = next.(operatorModel)
@@ -62,10 +69,12 @@ func TestNavigation256PeerPositionAndTicketCustody(t *testing.T) {
 		t.Fatal("old peer read/rows admitted")
 	}
 	m.row, m.scroll = 3, 2
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyTab})
 	m = navigationRune243(m, "[")
 	if m.row != 2 || m.scroll != 1 {
 		t.Fatalf("queue selection lost: %d/%d", m.row, m.scroll)
 	}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyTab})
 	m = navigationRune243(m, "]")
 	if m.row != 3 || m.scroll != 2 {
 		t.Fatal("audit selection lost")
@@ -91,6 +100,7 @@ func TestNavigation256RowContextDoesNotLeakAcrossPeers(t *testing.T) {
 	if m.journey != "inbox" || m.navigationLevel() != 1 {
 		t.Fatal("parent lost")
 	}
+	m = navigationKey243(m, tea.KeyMsg{Type: tea.KeyTab})
 	m = navigationRune243(m, "]")
 	if m.journey != "queue" || m.navigationItem != "" || m.navigationItemID != "" || strings.Contains(m.View(), "PRIVATE ROW CONTEXT") {
 		t.Fatal("previous peer row leaked")

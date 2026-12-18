@@ -1,15 +1,14 @@
 === overview ===
   SL  Service Lasso   Stack › Services                               × offline  
 ╭─ Views ─────────┬─ Services ─────────────────────────────────────────────────╮
-│▌ 1 Stack        │                                                            │
+│▌ 1 Stack ▾      │                                                            │
 │    › Services   │                                                            │
 │      Graph      │                                                            │
 │  2 Fleet        │                                                            │
-│  3 Activity     │                                                            │
+│  3 Activity ▸   │                                                            │
 │  4 Catalog      │                                                            │
-│  5 Admin        │                                                            │
-│  6 Instances    │                                                            │
-│                 │                    Connecting to Core…                     │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                    Connecting to Core…                     │
 │                 │                     Retrying every 2s                      │
 │                 │   Source unavailable; retained observation needs refresh   │
 │                 │                                                            │
@@ -20,13 +19,14 @@
 │                 │                                                            │
 │                 │                                                            │
 │                 │                                                            │
-│                 │                                                            │
 ╰─────────────────┴────────────────────────────────────────────────────────────╯
+ Error: Source unavailable; retained observation needs                          
+ refresh                                                                        
  F5 retry  , settings  : palette  q quit                                 ? help 
 
 === detail ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │▌o Overview   │  Form: current read unavailable; retained values need refresh │
 │ a Actions    │  Error: Source unavailable; retained observation needs        │
 │ l Logs       │  refresh                                                      │
@@ -48,18 +48,18 @@
 │              │  Action availability is not reported.                         │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                      ? help
+Tab panels  F5 refresh  Esc back                                          ? help
 
 === graph ===
   SL  Service Lasso   Stack › Graph                                  × offline  
 ╭─ Views ─────────┬─ Graph ────────────────────────────────────────────────────╮
-│▌ 1 Stack        │                                                            │
+│▌ 1 Stack ▾      │                                                            │
 │      Services   │                                                            │
 │    › Graph      │                                                            │
 │  2 Fleet        │                                                            │
-│  3 Activity     │                                                            │
+│  3 Activity ▸   │                                                            │
 │  4 Catalog      │                                                            │
-│  5 Admin        │                                                            │
+│  5 Admin ▸      │                                                            │
 │  6 Instances    │                                                            │
 │                 │                    Connecting to Core…                     │
 │                 │                     Retrying every 2s                      │
@@ -78,7 +78,7 @@ F5 refresh  esc back                                                      ? help
 
 === variables ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Error: Source unavailable; retained observation needs        │
 │ a Actions    │  refresh                                                      │
 │ l Logs       │  Variables                                                    │
@@ -100,11 +100,11 @@ F5 refresh  esc back                                                      ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === endpoints ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Error: Source unavailable; retained observation needs        │
 │ a Actions    │  refresh                                                      │
 │ l Logs       │  Endpoints                                                    │
@@ -126,11 +126,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === lifecycle ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh │
 │▌a Actions    │  Error: Source unavailable; retained observation needs        │
 │ l Logs       │  refresh                                                      │
@@ -152,11 +152,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                      ? help
+Tab panels  F5 refresh  Esc back                                          ? help
 
 === metadata ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh │
 │ a Actions    │  Error: Source unavailable; retained observation needs        │
 │ l Logs       │  refresh                                                      │
@@ -178,11 +178,11 @@ F5 refresh  esc back                                                      ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                      ? help
+Tab panels  F5 refresh  Esc back                                          ? help
 
 === config ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh │
 │ a Actions    │  Error: Source unavailable; retained observation needs        │
 │ l Logs       │  refresh                                                      │
@@ -204,11 +204,11 @@ F5 refresh  esc back                                                      ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                      ? help
+Tab panels  F5 refresh  Esc back                                          ? help
 
 === setup ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh │
 │ a Actions    │  Error: Source unavailable; retained observation needs        │
 │ l Logs       │  refresh                                                      │
@@ -230,11 +230,11 @@ F5 refresh  esc back                                                      ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                      ? help
+Tab panels  F5 refresh  Esc back                                          ? help
 
 === declared_actions ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh │
 │ a Actions    │  Error: Source unavailable; retained observation needs        │
 │ l Logs       │  refresh                                                      │
@@ -256,11 +256,11 @@ F5 refresh  esc back                                                      ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                      ? help
+Tab panels  F5 refresh  Esc back                                          ? help
 
 === updates ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh │
 │ a Actions    │  Error: Source unavailable; retained observation needs        │
 │ l Logs       │  refresh                                                      │
@@ -282,11 +282,11 @@ F5 refresh  esc back                                                      ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                      ? help
+Tab panels  F5 refresh  Esc back                                          ? help
 
 === health_history ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Error: Source unavailable; retained observation needs        │
 │ a Actions    │  refresh                                                      │
 │ l Logs       │  Health                                                       │
@@ -308,11 +308,11 @@ F5 refresh  esc back                                                      ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === history ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Error: Source unavailable; retained observation needs        │
 │ a Actions    │  refresh                                                      │
 │ l Logs       │  History                                                      │
@@ -334,19 +334,19 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === inbox ===
   SL  Service Lasso   Activity › Inbox                               × offline  
 ╭─ Views ─────────┬─ Inbox ────────────────────────────────────────────────────╮
-│  1 Stack        │ Error: Source unavailable; retained observation needs      │
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
 │  2 Fleet        │ refresh                                                    │
-│▌ 3 Activity     │ Snapshot: complete                       expires in 26680d │
+│▌ 3 Activity ▾   │ Snapshot: complete                       expires in 26680d │
 │    › Inbox      │  TIME     SOURCE       MESSAGE                     STATE   │
 │      Queue      │> 4h ago   runtime/dem… Runtime observation availa… unread  │
 │      Audit      │                                                            │
 │  4 Catalog      │                                                            │
-│  5 Admin        │                                                            │
+│  5 Admin ▸      │                                                            │
 │  6 Instances    │                                                            │
 │                 │                                                            │
 │                 │                                                            │
@@ -365,14 +365,14 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 === queue ===
   SL  Service Lasso   Activity › Queue                               × offline  
 ╭─ Views ─────────┬─ Queue ────────────────────────────────────────────────────╮
-│  1 Stack        │ Error: Source unavailable; retained observation needs      │
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
 │  2 Fleet        │ refresh                                                    │
-│▌ 3 Activity     │ Snapshot: complete                       expires in 26680d │
+│▌ 3 Activity ▾   │ Snapshot: complete                       expires in 26680d │
 │      Inbox      │  TIME     SOURCE       MESSAGE                     STATE   │
 │    › Queue      │> 2h ago   demo-api/fa… Review failed check         pending │
 │      Audit      │                                                            │
 │  4 Catalog      │                                                            │
-│  5 Admin        │                                                            │
+│  5 Admin ▸      │                                                            │
 │  6 Instances    │                                                            │
 │                 │                                                            │
 │                 │                                                            │
@@ -391,14 +391,14 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 === audit ===
   SL  Service Lasso   Activity › Audit                               × offline  
 ╭─ Views ─────────┬─ Audit ────────────────────────────────────────────────────╮
-│  1 Stack        │ Error: Source unavailable; retained observation needs      │
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
 │  2 Fleet        │ refresh                                                    │
-│▌ 3 Activity     │ Snapshot: complete                       expires in 26680d │
+│▌ 3 Activity ▾   │ Snapshot: complete                       expires in 26680d │
 │      Inbox      │  TIME     SOURCE       MESSAGE                     STATE   │
 │      Queue      │> 2d ago   local-token  read · Observed read        success │
 │    › Audit      │                                                            │
 │  4 Catalog      │                                                            │
-│  5 Admin        │                                                            │
+│  5 Admin ▸      │                                                            │
 │  6 Instances    │                                                            │
 │                 │                                                            │
 │                 │                                                            │
@@ -416,7 +416,7 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 
 === logs ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ echo-service ────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ echo-service ─────────────────────────────────────────────────╮
 │ o Overview   │  Logs                                                         │
 │ a Actions    │                                                               │
 │▌l Logs       │  combined · Read failed · Source unavailable; retained        │
@@ -438,11 +438,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │              │   Time      2026-11-28T13:04:05.123Z                          │
 │              │   Stream    stdout                                            │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === removal ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh │
 │ a Actions    │  Error: Source unavailable; retained observation needs        │
 │ l Logs       │  refresh                                                      │
@@ -464,16 +464,16 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                      ? help
+Tab panels  F5 refresh  Esc back                                          ? help
 
 === fleet ===
   SL  Service Lasso   Fleet                                          × offline  
 ╭─ Views ─────────┬─ Fleet ────────────────────────────────────────────────────╮
-│  1 Stack        │                                                            │
+│  1 Stack ▸      │                                                            │
 │▌ 2 Fleet        │                                                            │
-│  3 Activity     │                                                            │
+│  3 Activity ▸   │                                                            │
 │  4 Catalog      │                                                            │
-│  5 Admin        │                                                            │
+│  5 Admin ▸      │                                                            │
 │  6 Instances    │                                                            │
 │                 │                                                            │
 │                 │                                                            │
@@ -494,7 +494,7 @@ F5 refresh  esc back                                                      ? help
 
 === recovery ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Error: Source unavailable; retained observation needs        │
 │ a Actions    │  refresh                                                      │
 │ l Logs       │  Recovery                                                     │
@@ -516,16 +516,16 @@ F5 refresh  esc back                                                      ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === security ===
   SL  Service Lasso   Admin › Security                               × offline  
 ╭─ Views ─────────┬─ Security ─────────────────────────────────────────────────╮
-│  1 Stack        │ Error: Source unavailable; retained observation needs      │
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
 │  2 Fleet        │ refresh                                                    │
-│  3 Activity     │ Snapshot: complete                       expires in 26680d │
+│  3 Activity ▸   │ Snapshot: complete                       expires in 26680d │
 │  4 Catalog      │  SUBJECT                    POLICY / GRANT / DESCRIPTION   │
-│▌ 5 Admin        │> Runtime policy Remote authentication required: yes        │
+│▌ 5 Admin ▾      │> Runtime policy Remote authentication required: yes        │
 │    › Security   │  Runtime policy Trust proxy headers: no                    │
 │      MCP        │  Runtime policy SSO enabled: no                            │
 │      Network    │  Runtime policy Local token configured: no                 │
@@ -547,11 +547,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 === mcp ===
   SL  Service Lasso   Admin › MCP                                    × offline  
 ╭─ Views ─────────┬─ MCP ──────────────────────────────────────────────────────╮
-│  1 Stack        │                                                            │
+│  1 Stack ▸      │                                                            │
 │  2 Fleet        │                                                            │
-│  3 Activity     │                                                            │
+│  3 Activity ▸   │                                                            │
 │  4 Catalog      │                                                            │
-│▌ 5 Admin        │                                                            │
+│▌ 5 Admin ▾      │                                                            │
 │      Security   │                                                            │
 │    › MCP        │                                                            │
 │      Network    │                                                            │
@@ -573,11 +573,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 === network ===
   SL  Service Lasso   Admin › Network                                × offline  
 ╭─ Views ─────────┬─ Network ──────────────────────────────────────────────────╮
-│  1 Stack        │                                                            │
+│  1 Stack ▸      │                                                            │
 │  2 Fleet        │                                                            │
-│  3 Activity     │                                                            │
+│  3 Activity ▸   │                                                            │
 │  4 Catalog      │                                                            │
-│▌ 5 Admin        │                                                            │
+│▌ 5 Admin ▾      │                                                            │
 │      Security   │                                                            │
 │      MCP        │                                                            │
 │    › Network    │                                                            │
@@ -599,11 +599,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 === installed ===
   SL  Service Lasso   Admin › Installed                              × offline  
 ╭─ Views ─────────┬─ Installed ────────────────────────────────────────────────╮
-│  1 Stack        │                                                            │
+│  1 Stack ▸      │                                                            │
 │  2 Fleet        │                                                            │
-│  3 Activity     │                                                            │
+│  3 Activity ▸   │                                                            │
 │  4 Catalog      │                                                            │
-│▌ 5 Admin        │                                                            │
+│▌ 5 Admin ▾      │                                                            │
 │      Security   │                                                            │
 │      MCP        │                                                            │
 │      Network    │                                                            │
@@ -625,11 +625,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 === routes ===
   SL  Service Lasso   Admin › Routes                                 × offline  
 ╭─ Views ─────────┬─ Routes ───────────────────────────────────────────────────╮
-│  1 Stack        │ Error: Source unavailable; retained observation needs      │
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
 │  2 Fleet        │ refresh                                                    │
-│  3 Activity     │ Snapshot: complete                       expires in 26680d │
+│  3 Activity ▸   │ Snapshot: complete                       expires in 26680d │
 │  4 Catalog      │> demo-api: HTTP () ·  port=unknown                         │
-│▌ 5 Admin        │    Protocol: http · endpoint · local                       │
+│▌ 5 Admin ▾      │    Protocol: http · endpoint · local                       │
 │      Security   │    Route: available ·  · runtime stopped                   │
 │      MCP        │                                                            │
 │      Network    │                                                            │
@@ -651,11 +651,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 === telemetry ===
   SL  Service Lasso   Admin › Telemetry                              × offline  
 ╭─ Views ─────────┬─ Telemetry ────────────────────────────────────────────────╮
-│  1 Stack        │                                                            │
+│  1 Stack ▸      │                                                            │
 │  2 Fleet        │                                                            │
-│  3 Activity     │                                                            │
+│  3 Activity ▸   │                                                            │
 │  4 Catalog      │                                                            │
-│▌ 5 Admin        │                                                            │
+│▌ 5 Admin ▾      │                                                            │
 │      Security   │                                                            │
 │      MCP        │                                                            │
 │      Network    │                                                            │
@@ -677,11 +677,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 === secrets_broker ===
   SL  Service Lasso   Admin › Secrets Broker                         × offline  
 ╭─ Views ─────────┬─ Secrets Broker ───────────────────────────────────────────╮
-│  1 Stack        │ Error: Source unavailable; retained observation needs      │
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
 │  2 Fleet        │ refresh                                                    │
-│  3 Activity     │ Snapshot: complete                       expires in 26680d │
+│  3 Activity ▸   │ Snapshot: complete                       expires in 26680d │
 │  4 Catalog      │> demo/public-reference [present]                           │
-│▌ 5 Admin        │    Provider: vault · Namespace: demo                       │
+│▌ 5 Admin ▾      │    Provider: vault · Namespace: demo                       │
 │      Security   │    Consuming services: demo-api                            │
 │      MCP        │                                                            │
 │      Network    │                                                            │
@@ -703,11 +703,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 === catalog ===
   SL  Service Lasso   Catalog                                        × offline  
 ╭─ Views ─────────┬─ Catalog ──────────────────────────────────────────────────╮
-│  1 Stack        │ Error: Source unavailable; retained observation needs      │
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
 │  2 Fleet        │ refresh                                                    │
-│  3 Activity     │ Snapshot: complete                       expires in 26680d │
+│  3 Activity ▸   │ Snapshot: complete                       expires in 26680d │
 │▌ 4 Catalog      │> demo-package: Demo package [tools] · not installed        │
-│  5 Admin        │                                                            │
+│  5 Admin ▸      │                                                            │
 │  6 Instances    │                                                            │
 │                 │                                                            │
 │                 │                                                            │
@@ -729,11 +729,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 === register ===
   SL  Service Lasso   Admin › Register                               × offline  
 ╭─ Views ─────────┬─ Register ─────────────────────────────────────────────────╮
-│  1 Stack        │ Error: Source unavailable; retained observation needs      │
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
 │  2 Fleet        │ refresh                                                    │
-│  3 Activity     │> Registration availability is not loaded. Press F5/Ctrl+R  │
+│  3 Activity ▸   │> Registration availability is not loaded. Press F5/Ctrl+R  │
 │  4 Catalog      │  to retry.                                                 │
-│▌ 5 Admin        │                                                            │
+│▌ 5 Admin ▾      │                                                            │
 │      Security   │                                                            │
 │      MCP        │                                                            │
 │      Network    │                                                            │
@@ -755,11 +755,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 === instances ===
   SL  Service Lasso   Instances                                      × offline  
 ╭─ Views ─────────┬─ Instances ────────────────────────────────────────────────╮
-│  1 Stack        │ Error: Source unavailable; retained observation needs      │
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
 │  2 Fleet        │ refresh                                                    │
-│  3 Activity     │ Snapshot: complete                       expires in 26680d │
+│  3 Activity ▸   │ Snapshot: complete                       expires in 26680d │
 │  4 Catalog      │> Scratch runtime [running] · sl_0123456789abcdef · not     │
-│  5 Admin        │  selectable: no unambiguous loopback endpoint              │
+│  5 Admin ▸      │  selectable: no unambiguous loopback endpoint              │
 │▌ 6 Instances    │                                                            │
 │                 │                                                            │
 │                 │                                                            │
@@ -780,7 +780,7 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 
 === service_access ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s  local-token                 
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Error: Source unavailable; retained observation needs        │
 │ a Actions    │  refresh                                                      │
 │ l Logs       │  Service access                                               │
@@ -802,11 +802,11 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
 
 === service_secrets ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
-╭ demo-api ────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────╮
 │ o Overview   │  Error: Source unavailable; retained observation needs        │
 │ a Actions    │  refresh                                                      │
 │ l Logs       │  Service secrets                                              │
@@ -828,4 +828,4 @@ L reload  D remove  F5 refresh  esc back                                  ? help
 │              │                                                               │
 │              │                                                               │
 ╰──────────────┴───────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                  ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help

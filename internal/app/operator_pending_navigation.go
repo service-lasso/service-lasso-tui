@@ -38,6 +38,9 @@ func (m *operatorModel) deferNavigationKey(key tea.KeyMsg) bool {
 	if m.pendingNavigation != nil && !m.pendingNavigationScope(m.pendingNavigation) {
 		m.pendingNavigation = nil
 	}
+	if m.railFocused {
+		return false
+	}
 	if m.navigationLevel() == 2 && m.navigationItem != "" {
 		return false
 	}

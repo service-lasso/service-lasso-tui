@@ -409,12 +409,21 @@ func serviceHeaderFieldWidth(fields []string) int {
 
 func (m operatorModel) serviceRailItems() []ui.RailItem {
 	items := make([]ui.RailItem, 0, len(operatorServiceSections))
-	for _, section := range operatorServiceSections {
+	cursor := -1
+	if m.railFocused && m.navigationLevel() == 2 && m.service != "" {
+		cursor = m.l2RailCursor
+	}
+	for index, section := range operatorServiceSections {
 		label := section.Label
 		if section.Key == "d" && label == "Dependencies" {
 			label = "Deps"
 		}
-		items = append(items, ui.RailItem{Key: section.Key, Label: label, Active: m.navigationSectionCurrent(section)})
+		items = append(items, ui.RailItem{
+			Key:    section.Key,
+			Label:  label,
+			Active: m.navigationSectionCurrent(section),
+			Cursor: index == cursor,
+		})
 	}
 	return items
 }
@@ -459,7 +468,9 @@ func serviceFooterLabel(key, help string) string {
 	case "f5":
 		return "F5 " + strings.ToLower(rest)
 	case "esc":
-		return "esc " + strings.ToLower(rest)
+		return "Esc " + strings.ToLower(rest)
+	case "tab":
+		return "Tab panels"
 	case "?":
 		return "? " + strings.ToLower(rest)
 	}
@@ -492,6 +503,10 @@ func (m operatorModel) serviceFooterLabels() (map[string]string, string) {
 			case "c":
 				if key == "C" && binding.Help == "C cancel" {
 					labels["cancel"] = "C cancel"
+				}
+			case "tab":
+				if key == "tab" {
+					labels["tab"] = "Tab panels"
 				}
 			case "?":
 				if binding.Kind == Global && helpLabel == "" {
@@ -577,6 +592,7 @@ func (m operatorModel) serviceFooterParts(width int) ([]string, string) {
 	}
 	add("l", 3)
 	add("d", 2)
+	add("tab", 4)
 	add("f5", 4)
 	add("esc", 5)
 	add("cancel", 6)
@@ -650,14 +666,25 @@ func (m operatorModel) serviceFrame() ui.ServiceScreen {
 	}
 	groups, help := m.serviceFooterParts(width)
 	frame := ui.ServiceScreen{
-		Header:       m.serviceConnectionHeader(width),
-		Title:        title,
-		Subtitle:     m.serviceFrameSubtitle(),
-		Badge:        badge,
-		BadgeColor:   color,
-		Rail:         m.serviceRailItems(),
-		FooterGroups: groups,
-		FooterHelp:   help,
+		Header:         m.serviceConnectionHeader(width),
+		Title:          title,
+		Subtitle:       m.serviceFrameSubtitle(),
+		Badge:          badge,
+		BadgeColor:     color,
+		TopLeftFocused: m.railFocused,
+		Rail:           m.serviceRailItems(),
+		FooterGroups:   groups,
+		FooterHelp:     help,
+		FooterInset:    1,
+	}
+	if m.railFocused && m.navigationLevel() == 2 && m.service != "" {
+		frame.FooterHints = []ui.FooterHint{
+			{Key: "↑/↓", Label: "sections"},
+			{Key: "Enter/→", Label: "open"},
+			{Key: "Tab", Label: "panels"},
+			{Key: "Esc", Label: "back"},
+		}
+		frame.FooterHelpHint = &ui.FooterHint{Key: "?", Label: "help"}
 	}
 	return frame
 }

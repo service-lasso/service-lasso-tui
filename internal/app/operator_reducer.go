@@ -35,6 +35,7 @@ func (m *operatorModel) openStackService(journey string) tea.Cmd {
 	m.service = service
 	m.retainServiceFrameSummary(selected)
 	m.journey = journey
+	m.railFocused = false
 	if journey == "detail" {
 		m.detailTab = 0
 	}

@@ -526,12 +526,22 @@ func stackTableRowLine(style lipgloss.Style, name, state, uptime, port, health, 
 func stackHelpHint() *ui.FooterHint { return &ui.FooterHint{Key: "?", Label: "help"} }
 
 func (m operatorModel) stackFooterHints(link stackLinkState, selected *stackScreenRow, canOpen bool) ([]ui.FooterHint, *ui.FooterHint) {
+	if m.railFocused && m.navigationLevel() == 1 {
+		return m.l1FooterHints(link)
+	}
 	if link != stackLinkLive {
 		return []ui.FooterHint{
 			{Key: "F5", Label: "retry"},
 			{Key: ",", Label: "settings"},
 			{Key: ":", Label: "palette"},
 			{Key: "q", Label: "quit"},
+		}, stackHelpHint()
+	}
+	if m.stackWorkspaceAvailable() && (m.stackPane == 1 || m.stackPane == 2) {
+		return []ui.FooterHint{
+			{Key: "↑/↓", Label: "scroll"},
+			{Key: "Tab", Label: "panels"},
+			{Key: ":", Label: "palette"},
 		}, stackHelpHint()
 	}
 	hints := []ui.FooterHint{}
@@ -548,8 +558,8 @@ func (m operatorModel) stackFooterHints(link stackLinkState, selected *stackScre
 			hints = append(hints, ui.FooterHint{Key: "R", Label: "restart"})
 		}
 	}
-	if m.stackWorkspaceAvailable() {
-		hints = append(hints, ui.FooterHint{Key: "Tab", Label: "pane"})
+	if m.stackWorkspaceAvailable() && !m.railFocused {
+		hints = append(hints, ui.FooterHint{Key: "Tab", Label: "panels"})
 	}
 	hints = append(hints, ui.FooterHint{Key: ":", Label: "palette"})
 	return hints, stackHelpHint()
@@ -626,6 +636,11 @@ func (m operatorModel) stackScreenView() string {
 	now := m.observationTime()
 	link := m.stackLink()
 	_, contentWidth, innerHeight := m.l1Dimensions(w, h)
+	extraNotices := append([]string{}, m.l1NoticeLines(contentWidth)...)
+	extraNotices = append(extraNotices, m.l1OperationLines(contentWidth)...)
+	if len(extraNotices) > 0 {
+		innerHeight = max(0, innerHeight-len(extraNotices))
+	}
 
 	var events []stackScreenEvent
 	var selected *stackScreenRow
@@ -647,15 +662,15 @@ func (m operatorModel) stackScreenView() string {
 			selected = &rows[0]
 		}
 		attLine = m.stackAttentionLine(rows, events, now, w)
-		notice := 0
+		notice := len(extraNotices)
 		if attLine != "" {
-			notice = 1
+			notice++
 		}
 		innerHeight = max(0, h-1-1-notice-2)
 
-		servicesFocused := m.focus == 1 && m.stackPane == 0
-		inspectorFocused := m.focus == 1 && m.stackPane == 1
-		logsFocused := m.focus == 1 && (m.stackPane == 2 || m.stackLogsDock)
+		servicesFocused := m.focus == 1 && m.stackPane == 0 && !m.railFocused
+		inspectorFocused := m.focus == 1 && m.stackPane == 1 && !m.railFocused
+		logsFocused := m.focus == 1 && (m.stackPane == 2 || m.stackLogsDock) && !m.railFocused
 		showLogs := m.stackLogsDock || m.stackPane == 2
 		showEvents := h >= 34 && !showLogs && !m.stackZoom && len(events) > 0
 		if m.stackZoom {
@@ -877,13 +892,14 @@ func (m operatorModel) stackScreenView() string {
 	} else if m.stackZoom && m.stackPane == 0 {
 		topRight = "Services · zoomed"
 	}
-	servicesFocused := m.focus == 1 && m.stackPane == 0
+	servicesFocused := m.focus == 1 && m.stackPane == 0 && !m.railFocused
 
 	hints, help := m.stackFooterHints(link, selected, centered == false && m.stackServiceOpenAvailable())
 	var notice []string
 	if attLine != "" {
-		notice = []string{attLine}
+		notice = append(notice, attLine)
 	}
+	notice = append(notice, extraNotices...)
 	return m.renderL1Frame("Stack", subview, topRight, link, content, seps, servicesFocused, hints, help, notice)
 }
 
@@ -1126,7 +1142,5 @@ func (m operatorModel) stackLogLines() []string {
 
 func (m operatorModel) stackScreenEligible() bool {
 	return m.journey == "overview" && m.navigationLevel() == 1 &&
-		!m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired &&
-		m.operation == nil && m.warning == "" && m.custodyWarning == "" &&
-		m.terminalRefreshWarning == "" && len(m.fieldErrors) == 0
+		!m.draft.Dirty && m.draft.Preview == nil && !m.draft.Sent && !m.draft.Retired
 }

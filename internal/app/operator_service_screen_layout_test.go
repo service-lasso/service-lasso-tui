@@ -78,7 +78,7 @@ func serviceFooterMatchesBinding(m operatorModel, binding Binding, group string)
 		for _, key := range binding.Keys.Keys() {
 			lower := strings.ToLower(key)
 			switch lower {
-			case "s", "x", "r", "l", "d", "f5", "esc", "?":
+			case "s", "x", "r", "l", "d", "tab", "f5", "esc", "?":
 				if serviceFooterLabel(lower, binding.Help) == group {
 					return true
 				}

@@ -11,8 +11,16 @@ func (m operatorModel) usesActionModal() bool {
 	return m.navigationLevel() == 3 && active && !m.draft.Sent && !m.draft.Retired && (m.serviceShortcutAction != "" || m.journey == "fleet" && m.fleetShortcutAction != "")
 }
 func (m operatorModel) actionModalView() string {
+	w, h := max(1, m.width), max(1, m.height)
 	width := max(20, min(100, m.width-4))
-	inner := width - 2
+	if m.serviceTaskFrameActive() {
+		width = max(2, min(width, m.serviceContentPaneWidth()))
+	}
+	if m.service == "" {
+		_, contentWidth, _ := m.l1Dimensions(w, h)
+		width = max(2, min(width, contentWidth))
+	}
+	inner := max(1, width-2)
 	layout := m
 	layout.width = inner
 	title := serviceShortcutLabel(m.serviceShortcutAction)
@@ -82,8 +90,23 @@ func (m operatorModel) actionModalView() string {
 		critical("Core has not admitted an executable preview.")
 	}
 	if m.serviceTaskFrameActive() {
-		contentWidth := max(1, m.width-2)
+		paneWidth := max(2, m.serviceContentPaneWidth())
 		available := max(2, m.height-4)
+		height := min(available, max(3, len(content)+2))
+		rows := operatorViewport(content, max(1, height-2), max(0, editor), pinned)
+		modal := ui.Modal(title, rows, width, height, operatorUITheme())
+		left := max(0, (paneWidth-width)/2)
+		for i := range modal {
+			modal[i] = strings.Repeat(" ", left) + modal[i]
+		}
+		body := make([]string, max(0, (available-height)/2))
+		body = append(body, modal...)
+		frame := m.serviceFrame()
+		return m.renderScreen(ui.Screen{Body: body, Service: &frame})
+	}
+	if m.service == "" {
+		_, contentWidth, innerHeight := m.l1Dimensions(w, h)
+		available := max(2, innerHeight)
 		height := min(available, max(3, len(content)+2))
 		rows := operatorViewport(content, max(1, height-2), max(0, editor), pinned)
 		modal := ui.Modal(title, rows, width, height, operatorUITheme())
@@ -91,11 +114,20 @@ func (m operatorModel) actionModalView() string {
 		for i := range modal {
 			modal[i] = strings.Repeat(" ", left) + modal[i]
 		}
-		body := make([]string, max(0, (available-height)/2))
+		body := make([]string, max(0, (innerHeight-height)/2))
 		body = append(body, modal...)
-		frame := m.serviceFrame()
-		frame.Rail = nil
-		return m.renderScreen(ui.Screen{Body: body, Service: &frame})
+		for len(body) < innerHeight {
+			body = append(body, "")
+		}
+		root := m.l1RootLabel()
+		sub := m.l1SubviewLabel()
+		topTitle := sub
+		if topTitle == "" {
+			topTitle = root
+		}
+		link := m.l1LinkState()
+		hints, help := m.l1FooterHints(link)
+		return m.renderL1Frame(root, sub, topTitle, link, body, nil, m.focus == 1 && !m.railFocused, hints, help, nil)
 	}
 	context, global := m.overlayFooterParts()
 	available := max(2, m.height-2-len(context)-len(global))

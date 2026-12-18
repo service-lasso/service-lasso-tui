@@ -21,7 +21,7 @@ func TestNavigation256EmptyPeersCycleAtL1(t *testing.T) {
 					if m.journey != section.Journey || m.navigationLevel() != 1 {
 						t.Fatalf("got %s L%d want %s L1", m.journey, m.navigationLevel(), section.Journey)
 					}
-					if !strings.Contains(m.operatorTabs(size[0]-4), "["+section.Label+"]") || !strings.Contains(m.navigationFooter(), "[/]") {
+					if !strings.Contains(m.operatorTabs(size[0]-4), "["+section.Label+"]") || !m.bindingAllowed("]") {
 						t.Fatalf("missing current peer or hint: %s / %s", m.navigationTabs(), m.navigationFooter())
 					}
 					for _, root := range operatorRootLabels {

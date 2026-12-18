@@ -197,6 +197,7 @@ func (m *operatorModel) paletteKey(key tea.KeyMsg) tea.Cmd {
 			}
 		}
 		m.journey, m.service, m.focus = target.Journey, target.Service, 1
+		m.railFocused = false
 		if target.Journey == "detail" {
 			m.detailTab = 0
 		}

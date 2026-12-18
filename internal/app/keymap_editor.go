@@ -6,7 +6,7 @@ import "github.com/service-lasso/service-lasso-tui/internal/api"
 // domain handler remains responsible for the typed value and preview contract.
 func (m operatorModel) editorControls() []operatorBinding {
 	var result []operatorBinding
-	add := func(label string, keys ...string) { result = append(result, operatorBinding{keys, label}) }
+	add := func(label string, keys ...string) { result = append(result, operatorBinding{Keys: keys, Label: label}) }
 	switch {
 	case m.logViewer.Active:
 		return nil

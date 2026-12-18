@@ -78,7 +78,7 @@ L1_LOCATION_MARKERS = {
 
 
 def service_title_marker(service):
-    return '╭ ' + service + ' '
+    return '┬ ' + service + ' '
 
 
 def service_section_marker(section):
@@ -578,7 +578,7 @@ def main():
         stage = 'lifecycle ' + action + ': second preview'
         key(action_key)
         wait(lambda: frame_contains(*l3_task, 'Confirmation phrase:'), 20)
-        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', terminal_frame())[-1].strip()
+        phrase = re.findall(r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(confirm [a-z-]+ [a-f0-9]{32})', terminal_frame())[-1].strip()
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')
@@ -1103,7 +1103,7 @@ def main():
         key(b'7')
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
-        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm config-patch [a-f0-9]{32})', text())[-1].strip()
+        phrase = re.findall(r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(confirm config-patch [a-f0-9]{32})', text())[-1].strip()
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')
@@ -1136,7 +1136,7 @@ def main():
         offset = len(decoded)
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
-        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm declared-action-run [a-f0-9]{32})', text())[-1].strip()
+        phrase = re.findall(r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(confirm declared-action-run [a-f0-9]{32})', text())[-1].strip()
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')
@@ -1269,7 +1269,7 @@ def main():
         offset = len(decoded)
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
-        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm queue-plan-execute [a-f0-9]{32})', text())[-1].strip()
+        phrase = re.findall(r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(confirm queue-plan-execute [a-f0-9]{32})', text())[-1].strip()
         key(b'\x15')
         type_queue_confirmation(phrase, key, redraw_with)
         key(b'\r')
@@ -1315,7 +1315,7 @@ def main():
         offset = len(decoded)
         key(b'\r')
         wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 30)
-        phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
+        phrase = re.findall(r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
         key(phrase.encode('utf-8'))
         key(b'\r')
         wait(lambda: 'service_install succeeded/' in text(), 60)
@@ -1540,7 +1540,7 @@ def main():
                 wait(lambda: draft_label in frame(offset))
             key(b'\r')
             wait(lambda: 'Confirmation phrase:' in frame(offset))
-            phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', frame(offset))[-1]
+            phrase = re.findall(r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(confirm [a-z-]+ [a-f0-9]{32})', frame(offset))[-1]
             key(b'\x15')
             key(phrase.encode('utf-8'))
             key(b'\r')
@@ -1648,7 +1648,7 @@ def main():
             wait(lambda: draft_status_label(action) in frame(offset))
             key(b'\r')
             prefix = 'confirm ' + action.replace('_', '-') + ' '
-            pattern = r'Confirmation phrase:[\s│|]+(' + re.escape(prefix) + r'[a-f0-9]{32})'
+            pattern = r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(' + re.escape(prefix) + r'[a-f0-9]{32})'
             wait(lambda: re.search(pattern, frame(offset)) is not None, 15)
             return re.findall(pattern, frame(offset))[-1]
 
@@ -2140,7 +2140,7 @@ def main():
             key(b'\r')
             key(b'\r')
             wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[cancel_offset:]))
-            phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
+            phrase = re.findall(r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(confirm [a-z-]+ [a-f0-9]{32})', text())[-1].strip()
             key(b'\x15')
             key(phrase.encode('utf-8'))
             key(b'\r')
@@ -2211,7 +2211,7 @@ def main():
             key(b'B')
             wait(lambda: 'Restore preview: backup ' + revision_id in ANSI.sub('', decoded).replace('\r', ''), 20)
             preview_frame = redraw_with('Confirmation phrase:')
-            phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm service-configure [a-f0-9]{32})',
+            phrase = re.findall(r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(confirm service-configure [a-f0-9]{32})',
                                 preview_frame)[-1].strip()
             history_reads_before = reads('config/backups', required=True)
             key(b'\x15')
@@ -2408,7 +2408,7 @@ def main():
                 wait(lambda: draft_status_label('service_remove_retain_data') in ANSI.sub('', decoded[offset:]))
                 key(b'\r')
                 wait(lambda: 'Confirmation phrase:' in ANSI.sub('', decoded[offset:]), 20)
-                phrase = re.findall(r'Confirmation phrase:[\s│|]+(confirm service-remove-retain-data [a-f0-9]{32})',
+                phrase = re.findall(r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(confirm service-remove-retain-data [a-f0-9]{32})',
                                     ANSI.sub('', decoded[offset:]).replace('\r', ''))[-1].strip()
                 overview_before = observations_count('GET', '/api/operator/v2/services', required=True)
                 key(b'\x15')

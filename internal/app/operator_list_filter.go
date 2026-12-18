@@ -26,7 +26,7 @@ func (m operatorModel) listFilterReadAdmitted() bool {
 	return m.pageSelectionCurrent() && !m.observationDisplayBlocked() && (!m.formReadFailed() || m.observationCanRenderRetained())
 }
 func (m operatorModel) listFilterEligible() bool {
-	if m.focus != 1 || m.navigationLevel() >= 3 || m.navigationItem != "" || m.navigationItemID != "" || !m.listFilterReadAdmitted() || m.loading {
+	if m.railFocused || m.focus != 1 || m.navigationLevel() >= 3 || m.navigationItem != "" || m.navigationItemID != "" || !m.listFilterReadAdmitted() || m.loading {
 		return false
 	}
 	switch m.journey {
@@ -147,6 +147,9 @@ func (m *operatorModel) handleListFilterKey(key tea.KeyMsg) bool {
 	if !m.listFilterCurrent() || m.helpOpen || m.palette != nil {
 		return false
 	}
+	if m.railFocused && !m.listFilter.Focused {
+		return false
+	}
 	copy := *m.listFilter
 	m.listFilter = &copy
 	filter := m.listFilter
@@ -226,52 +229,80 @@ func (m operatorModel) useListFilterView() bool {
 	return m.listFilterReadAdmitted() && m.listFilterCurrent() && (m.listFilter.Focused || m.navigationLevel() < 3) && (m.listFilter.Query != "" || m.listFilter.Focused)
 }
 func (m operatorModel) operatorListFilterView() string {
-	serviceL2 := m.serviceSectionChrome() && !m.listFilter.Focused
-	width := max(20, m.width-4)
-	if serviceL2 {
-		width = m.serviceContentWidth()
-	}
-	var lines []string
-	tabs := 0
-	var footers []string
-	if !serviceL2 {
-		lines = append(lines, m.operatorConnectionHeader(width))
+	if m.service != "" {
+		width := m.serviceContentWidth()
+		var lines []string
+		for _, notice := range []struct{ label, value string }{{"Storage custody: ", m.custodyWarning}, {"Warning: ", m.warning}, {"Read failed: ", m.errorText}, {"Readback: ", m.terminalRefreshWarning}} {
+			if notice.value != "" {
+				lines = append(lines, notice.label+operatorText(notice.value))
+			}
+		}
+		if m.operation != nil {
+			op := m.operation.Operation
+			lines = append(lines, "Operation "+operatorText(op.OperationID), "  "+operatorText(op.ActionID+" "+op.Status+"/"+op.Phase))
+		}
+		rows := m.rowLines()
+		indices := m.listFilterIndicesForRows(rows)
+		if m.listFilter.Notice != "" {
+			lines = append(lines, "Filter: "+operatorText(m.listFilter.Notice))
+		}
+		label := fmt.Sprintf("/ %s  · %d/%d", operatorText(m.listFilter.Query), len(indices), len(rows))
 		if m.listFilter.Focused {
-			lines = append(lines, m.navigationBreadcrumb())
-		} else if m.service != "" {
-			lines = append(lines, m.styledServiceChrome(width)...)
-			tabs = len(m.serviceSectionRows(width))
-		} else {
-			lines = append(lines, m.navigationBreadcrumb())
-			root := m.rootTabRows(width)
-			lines = append(lines, root...)
-			tabs = len(root)
+			label += " · Enter accept · Esc clear"
 		}
-		footers = m.footerLines(width)
-	}
-	for _, notice := range []struct{ label, value string }{{"Storage custody: ", m.custodyWarning}, {"Warning: ", m.warning}, {"Read failed: ", m.errorText}, {"Readback: ", m.terminalRefreshWarning}} {
-		if notice.value != "" {
-			lines = append(lines, notice.label+operatorText(notice.value))
+		lines = append(lines, label)
+		available := max(1, m.serviceContentHeight()-len(lines))
+		selected := 0
+		for i, index := range indices {
+			if index == m.row {
+				selected = i
+			}
 		}
+		start := operatorVisibleStart(selected, len(indices), available)
+		highlight := func(text string) string {
+			return operatorRender(lipgloss.NewStyle().Bold(true).Foreground(operatorAmber), text)
+		}
+		for _, index := range indices[start:min(len(indices), start+available)] {
+			prefix := "  "
+			if index == m.row {
+				prefix = "> "
+			}
+			row := fuzzyHighlight(operatorText(rows[index]), m.listFilter.Query, highlight)
+			lines = append(lines, prefix+ui.Fit(row, width-2))
+		}
+		if len(indices) == 0 {
+			notice := "No matching rows. / edits the filter; Esc returns to the parent."
+			if m.listFilter.Focused || m.navigationLevel() == 1 {
+				notice = "No matching rows. Esc clears the filter."
+			}
+			lines = append(lines, notice)
+		}
+		return m.renderServiceContent(lines)
 	}
-	if m.operation != nil {
-		op := m.operation.Operation
-		lines = append(lines, "Operation "+operatorText(op.OperationID), "  "+operatorText(op.ActionID+" "+op.Status+"/"+op.Phase))
+
+	w, h := max(1, m.width), max(1, m.height)
+	_, contentWidth, innerHeight := m.l1Dimensions(w, h)
+	root := m.l1RootLabel()
+	sub := m.l1SubviewLabel()
+	title := sub
+	if title == "" {
+		title = root
 	}
+	link := m.l1LinkState()
+	hints, help := m.l1FooterHints(link)
+	body := append([]string{}, m.l1NoticeLines(contentWidth)...)
+	body = append(body, m.l1OperationLines(contentWidth)...)
 	rows := m.rowLines()
 	indices := m.listFilterIndicesForRows(rows)
 	if m.listFilter.Notice != "" {
-		lines = append(lines, "Filter: "+operatorText(m.listFilter.Notice))
+		body = append(body, operatorRender(operatorPlainStyle.Foreground(operatorAmber), " Filter: "+operatorText(m.listFilter.Notice)))
 	}
 	label := fmt.Sprintf("/ %s  · %d/%d", operatorText(m.listFilter.Query), len(indices), len(rows))
 	if m.listFilter.Focused {
 		label += " · Enter accept · Esc clear"
 	}
-	lines = append(lines, label)
-	available := max(1, m.height-len(lines)-len(footers))
-	if serviceL2 {
-		available = max(1, m.serviceContentHeight()-len(lines))
-	}
+	body = append(body, operatorRender(operatorPlainStyle.Bold(true), " "+label))
+	available := max(1, innerHeight-len(body))
 	selected := 0
 	for i, index := range indices {
 		if index == m.row {
@@ -288,20 +319,19 @@ func (m operatorModel) operatorListFilterView() string {
 			prefix = "> "
 		}
 		row := fuzzyHighlight(operatorText(rows[index]), m.listFilter.Query, highlight)
-		lines = append(lines, prefix+ui.Fit(row, width-2))
+		body = append(body, prefix+ui.Fit(row, max(1, contentWidth-2)))
 	}
 	if len(indices) == 0 {
 		notice := "No matching rows. / edits the filter; Esc returns to the parent."
 		if m.listFilter.Focused || m.navigationLevel() == 1 {
 			notice = "No matching rows. Esc clears the filter."
 		}
-		lines = append(lines, notice)
+		body = append(body, notice)
 	}
-	if serviceL2 {
-		return m.renderServiceContent(lines)
+	if len(body) > innerHeight {
+		body = body[:innerHeight]
 	}
-	lines = append(lines, footers...)
-	return m.composeReadScreen(lines, tabs, len(footers))
+	return m.renderL1Frame(root, sub, title, link, body, nil, m.focus == 1 && !m.railFocused, hints, help, nil)
 }
 
 func (m operatorModel) filteredRowAvailable() bool {

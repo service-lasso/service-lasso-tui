@@ -106,6 +106,10 @@ type operatorModel struct {
 	stackLogsDock                  bool
 	stackPane                      int
 	stackZoom                      bool
+	railFocused                    bool
+	l1RailCursor                   int
+	l1RailExpanded                 map[int]bool
+	l2RailCursor                   int
 	observationClock               func() time.Time
 	observationForegroundSelection observationSelection
 	observationSequence            uint64

@@ -233,7 +233,7 @@ func (m operatorModel) bindings() Bindings {
 		}
 		result = append(result, binding)
 	}
-	owner := func(help string, keys ...string) {
+	ownerWithFooter := func(help string, allowFooter bool, keys ...string) {
 		group, kind := "Tools", Tool
 		for _, k := range keys {
 			switch k {
@@ -243,7 +243,7 @@ func (m operatorModel) bindings() Bindings {
 				group, kind = "Actions", Action
 			}
 		}
-		footer := help != "" && !strings.HasPrefix(help, "Editor ")
+		footer := allowFooter && help != "" && !strings.HasPrefix(help, "Editor ")
 		if (m.width < 80 || m.height < 24) && (help == "S Start" || help == "X Stop" || help == "R Restart" || help == "L Reload" || help == "D Remove" || help == "* Favorite") {
 			footer = false
 		}
@@ -263,6 +263,12 @@ func (m operatorModel) bindings() Bindings {
 		}
 		add(help, group, kind, footer, alwaysEnabled, nil, keys...)
 
+	}
+	owner := func(help string, keys ...string) {
+		ownerWithFooter(help, true, keys...)
+	}
+	withoutFooter := func(help string, keys ...string) {
+		ownerWithFooter(help, false, keys...)
 	}
 	extra := func(help string, keys ...string) {
 		var missing []string
@@ -305,10 +311,14 @@ func (m operatorModel) bindings() Bindings {
 		owner("Ctrl+V quote", "ctrl+v")
 	default:
 		if m.navigationLevel() == 1 {
-			add(", Settings", "Tools", Tool, true, alwaysEnabled, func(m *operatorModel) tea.Cmd { return m.beginSettings() }, ",")
+			add(", Settings", "Tools", Tool, !m.railFocused, alwaysEnabled, func(m *operatorModel) tea.Cmd { return m.beginSettings() }, ",")
 		}
 		for _, binding := range m.bindingDeclarations() {
-			owner(binding.Label, binding.Keys...)
+			if binding.NoFooter {
+				withoutFooter(binding.Label, binding.Keys...)
+			} else {
+				owner(binding.Label, binding.Keys...)
+			}
 		}
 		if m.navigationLevel() == 2 && !seen["enter"] {
 			add("Enter task", "Actions", Action, true, func(m operatorModel) (bool, string) {
@@ -318,7 +328,7 @@ func (m operatorModel) bindings() Bindings {
 				return false, "Current read, permission, or operation custody does not allow this task"
 			}, nil, "enter")
 		}
-		if m.navigationLevel() == 2 && m.service == "" && !seen["e"] && m.navigationItem == "" {
+		if m.navigationLevel() == 2 && m.service == "" && !seen["e"] && m.navigationItem == "" && !m.railFocused {
 			switch m.journey {
 			case "fleet", "recovery", "lifecycle", "config", "setup", "declared_actions", "updates", "metadata", "removal", "inbox", "queue":
 				if !(m.journey == "config" && m.configTab == 1) {
@@ -331,7 +341,7 @@ func (m operatorModel) bindings() Bindings {
 				}
 			}
 		}
-		if m.navigationLevel() < 3 && m.journey == "declared_actions" {
+		if m.navigationLevel() < 3 && m.journey == "declared_actions" && !m.railFocused {
 			owner("Alt+PgUp/PgDn inspect", "alt+pgup", "alt+pgdown")
 		}
 		if m.terminal != nil {
@@ -354,7 +364,7 @@ func (m operatorModel) bindings() Bindings {
 		if m.listFilterEligible() {
 			add("/ Filter list", "Tools", Tool, m.width >= 80, alwaysEnabled, nil, "/")
 		}
-		if m.journey == "config" && m.configTab == 0 && m.navigationLevel() == 2 {
+		if m.journey == "config" && m.configTab == 0 && m.navigationLevel() == 2 && !m.railFocused {
 			add("E External YAML", "Actions", Action, true, func(m operatorModel) (bool, string) {
 				if m.canStartConfigWorkspace() && len(configProjectionFields(*m.config)) > 0 {
 					return true, ""
@@ -368,11 +378,13 @@ func (m operatorModel) bindings() Bindings {
 				return false, "No admitted staged configuration changes"
 			}, nil, "ctrl+s")
 		}
-		if m.draft.Action == "config_patch" && m.draft.Preview == nil && !m.draft.Sent {
+		if m.draft.Action == "config_patch" && m.draft.Preview == nil && !m.draft.Sent && !m.railFocused {
 			extra("Ctrl+S Review changes", "ctrl+s")
 		}
-		for _, binding := range m.editorControls() {
-			extra("Editor "+binding.Label, binding.Keys...)
+		if !m.railFocused {
+			for _, binding := range m.editorControls() {
+				extra("Editor "+binding.Label, binding.Keys...)
+			}
 		}
 
 	}

@@ -734,8 +734,8 @@ func TestScopedBindings259PeerBracketsAndSingletonBar(t *testing.T) {
 		m.service = ""
 		m.journey = journey
 		m.acceptPageSelection(m.ticket())
-		if !strings.Contains(m.navigationFooter(), "[/] subviews") {
-			t.Fatalf("%s peer hint missing", journey)
+		if !m.bindingAllowed("]") {
+			t.Fatalf("%s peer bracket binding missing", journey)
 		}
 		next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{']'}})
 		m = next.(operatorModel)
@@ -743,7 +743,7 @@ func TestScopedBindings259PeerBracketsAndSingletonBar(t *testing.T) {
 			t.Fatal("declared peer bracket did not stay at L1")
 		}
 		m.navigationParent = &operatorNavigationFrame{Journey: m.journey}
-		if strings.Contains(m.navigationFooter(), "[/]") || strings.Contains(m.navigationTabs(), "o ") || strings.Contains(m.navigationFooter(), "←/→") {
+		if m.bindingAllowed("]") || strings.Contains(m.navigationFooter(), "[/]") || strings.Contains(m.navigationTabs(), "o ") || strings.Contains(m.navigationFooter(), "←/→") {
 			t.Fatal("singleton item advertises nonexistent sections or peers")
 		}
 	}

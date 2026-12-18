@@ -13,10 +13,45 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 	if m.palette != nil || m.helpOpen || m.discardQuitReview {
 		return nil
 	}
+	if m.railFocused && m.navigationLevel() == 1 {
+		switch k {
+		case "up", "k", "down", "j", "home", "end":
+			key := k
+			return func(m *operatorModel) tea.Cmd { m.moveL1RailCursor(key); return nil }
+		case "left":
+			return func(m *operatorModel) tea.Cmd { return m.l1RailLeft() }
+		case "right":
+			return func(m *operatorModel) tea.Cmd { return m.l1RailRight() }
+		case "enter":
+			return func(m *operatorModel) tea.Cmd { return m.l1RailOpen() }
+		case "esc":
+			return func(m *operatorModel) tea.Cmd { m.railFocused = false; return nil }
+		}
+	}
+	if m.railFocused && m.navigationLevel() == 2 && m.service != "" {
+		switch k {
+		case "up", "down", "j", "home", "end":
+			key := k
+			return func(m *operatorModel) tea.Cmd { m.moveL2RailCursor(key); return nil }
+		case "left":
+			return func(m *operatorModel) tea.Cmd { return nil }
+		case "right", "enter":
+			return func(m *operatorModel) tea.Cmd { return m.l2RailOpen() }
+		case "esc":
+			return func(m *operatorModel) tea.Cmd { m.railFocused = false; return m.navigationBack() }
+		}
+	}
+	if (m.navigationLevel() == 1 || m.navigationLevel() == 2) && (k == "tab" || k == "shift+tab") {
+		direction := 1
+		if k == "shift+tab" {
+			direction = -1
+		}
+		return func(m *operatorModel) tea.Cmd { return m.cyclePanelFocus(direction) }
+	}
 	if k == "/" && m.listFilterEligible() {
 		return (*operatorModel).beginListFilter
 	}
-	if m.journey == "config" && m.configTab == 0 {
+	if m.journey == "config" && m.configTab == 0 && !m.railFocused {
 		if k == "ctrl+s" {
 			return (*operatorModel).reviewConfigChanges
 		}
@@ -125,15 +160,8 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 	if action := activityActionForKey(m.journey, k); action != "" && m.service == "" && m.navigationLevel() < 3 {
 		return func(m *operatorModel) tea.Cmd { return m.openActivityShortcut(action) }
 	}
-	if m.stackWorkspaceAvailable() {
-		switch k {
-		case "tab":
-			return func(m *operatorModel) tea.Cmd { return m.cycleStackPane(1) }
-		case "shift+tab":
-			return func(m *operatorModel) tea.Cmd { return m.cycleStackPane(-1) }
-		case "z":
-			return (*operatorModel).zoomStackPane
-		}
+	if m.stackWorkspaceAvailable() && !m.railFocused && k == "z" {
+		return (*operatorModel).zoomStackPane
 	}
 	if m.navigationLevel() == 2 && m.journey == "variables" && k == "y" {
 		return func(m *operatorModel) tea.Cmd {

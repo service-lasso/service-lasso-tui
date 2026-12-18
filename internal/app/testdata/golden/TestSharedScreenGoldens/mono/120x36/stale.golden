@@ -1,44 +1,44 @@
 === overview ===
-   SL  Service Lasso  operator/v2 scratch · ◌ stale 12s · retry 4s · actor:? · inbox:? visible unread                   
-  L1 · Stack  all                                                                                                       
-  [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances                                [/] [Services]  Graph  
-╭ Stack ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  Stack                                                                                                               │
-│  Favorites: all (F changes local filter)                                                                             │
-│  Snapshot: stale; retained rows need refresh                                                                         │
-│  Retained warning: Stale retained observation; refresh required                                                      │
-│  > demo-api  demo-api  installed=yes configured=yes running=no health=unknown update=not_checked favorite=unknown    │
-│    demo-web  demo-web  installed=yes configured=yes running=no health=unknown update=not_checked favorite=unknown    │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-  ←/→ / 1–6 views · [/] subviews · ↑/↓ rows · * Favorite · , Settings · F5/Ctrl+R refresh · f filter · F Favorites      
-  Space Pause · / Filter list                                                                                           
-  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C                                                                           
+  SL  Service Lasso   Stack › Services                                                                          ● live  
+╭─ Views ─────────┬─ Services ─────────────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │ 2 services · 2 stopped                                                                             │
+│    › Services   │  NAME                 STATE             UPTIME       PORT                                          │
+│      Graph      │  demo-api             ■ stopped                                                                    │
+│  2 Fleet        │  demo-web             ■ stopped                                                                    │
+│  3 Activity ▸   ├─ Inspector · demo-api ─────────────────────────────────────────────────────────────────────────────┤
+│  4 Catalog      │ State         ■ stopped                                                                            │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Retained warning: Stale retained observation; refresh required                                                         
+ S start  R restart  : palette                                                                                   ? help 
 
 === detail ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │▌o Overview   │  Form: current read unavailable; retained values need refresh                                         │
 │ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
 │ l Logs       │  Service overview                                                                                     │
@@ -72,18 +72,18 @@
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === graph ===
   SL  Service Lasso   Stack › Graph                                                                             ● live  
 ╭─ Views ─────────┬─ Graph ────────────────────────────────────────────────────────────────────────────────────────────╮
-│▌ 1 Stack        │                                                                                                    │
+│▌ 1 Stack ▾      │                                                                                                    │
 │      Services   │                                                                                                    │
 │    › Graph      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -110,11 +110,11 @@ F5 refresh  esc back                                                            
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
+ / Filter list  Tab panels  : palette                                                                            ? help 
 
 === variables ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
 │ a Actions    │  Variables                                                                                            │
 │ l Logs       │                                                                                                       │
@@ -148,11 +148,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                                                          ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === endpoints ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
 │ a Actions    │  Endpoints                                                                                            │
 │ l Logs       │                                                                                                       │
@@ -186,11 +186,11 @@ L reload  D remove  F5 refresh  esc back                                        
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                                                          ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === lifecycle ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
 │▌a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
 │ l Logs       │  Actions                                                                                              │
@@ -224,11 +224,11 @@ L reload  D remove  F5 refresh  esc back                                        
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === metadata ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
 │ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
 │ l Logs       │  Metadata                                                                                             │
@@ -262,11 +262,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === config ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
 │ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
 │ l Logs       │  Config                                                                                               │
@@ -300,11 +300,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === setup ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
 │ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
 │ l Logs       │  Setup                                                                                                │
@@ -338,11 +338,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === declared_actions ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
 │ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
 │ l Logs       │  Declared actions                                                                                     │
@@ -376,11 +376,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === updates ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
 │ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
 │ l Logs       │  Updates                                                                                              │
@@ -414,11 +414,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === health_history ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
 │ a Actions    │  Health                                                                                               │
 │ l Logs       │                                                                                                       │
@@ -452,11 +452,11 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                                                          ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === history ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
 │ a Actions    │  History                                                                                              │
 │ l Logs       │                                                                                                       │
@@ -490,19 +490,19 @@ L reload  D remove  F5 refresh  esc back                                        
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                                                          ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === inbox ===
   SL  Service Lasso   Activity › Inbox                                                                          ● live  
 ╭─ Views ─────────┬─ Inbox ────────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │ Retained warning: Stale retained observation; refresh required                                     │
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
 │  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
-│▌ 3 Activity     │  TIME     SOURCE       MESSAGE                                                             STATE   │
+│▌ 3 Activity ▾   │  TIME     SOURCE       MESSAGE                                                             STATE   │
 │    › Inbox      │> 4h ago   runtime/dem… Runtime observation available                                       unread  │
 │      Queue      │                                                                                                    │
 │      Audit      │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -528,19 +528,19 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  m Mark read  H Hide/show  , Settings  F5/Ctrl+R refresh    ? help 
+ Enter open  m Mark read  H Hide/show  f filter  / Filter list  Tab panels  : palette                            ? help 
 
 === queue ===
   SL  Service Lasso   Activity › Queue                                                                          ● live  
 ╭─ Views ─────────┬─ Queue ────────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │ Retained warning: Stale retained observation; refresh required                                     │
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
 │  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
-│▌ 3 Activity     │  TIME     SOURCE       MESSAGE                                                             STATE   │
+│▌ 3 Activity ▾   │  TIME     SOURCE       MESSAGE                                                             STATE   │
 │      Inbox      │> 2h ago   demo-api/fa… Review failed check                                                 pending │
 │    › Queue      │                                                                                                    │
 │      Audit      │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -566,19 +566,19 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  P Run plan  K Acknowledge  Y Defer  , Settings             ? help 
+ Enter open  P Run plan  K Acknowledge  Y Defer  f filter  / Filter list  Tab panels  : palette                  ? help 
 
 === audit ===
   SL  Service Lasso   Activity › Audit                                                                          ● live  
 ╭─ Views ─────────┬─ Audit ────────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │ Retained warning: Stale retained observation; refresh required                                     │
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
 │  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
-│▌ 3 Activity     │  TIME     SOURCE       MESSAGE                                                             STATE   │
+│▌ 3 Activity ▾   │  TIME     SOURCE       MESSAGE                                                             STATE   │
 │      Inbox      │> 2d ago   local-token  read · Observed read                                                success │
 │      Queue      │                                                                                                    │
 │    › Audit      │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -604,11 +604,11 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  , Settings  F5/Ctrl+R refresh  f filter  / Filter list     ? help 
+ Enter open  f filter  / Filter list  Tab panels  : palette                                                      ? help 
 
 === logs ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ echo-service ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ echo-service ─────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
 │ a Actions    │  > 2026-11-28T13:04:05.123Z stdout observed log row 0                                                 │
 │▌l Logs       │    2026-11-28T13:04:05.123Z stdout observed log row 1                                                 │
@@ -642,11 +642,11 @@ L reload  D remove  F5 refresh  esc back                                        
 │              │    2026-11-28T13:04:05.123Z stdout observed log row 29                                                │
 │              │  Log search:  (/ edit, Enter apply, Escape retain, empty clears)                                      │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                                                          ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === removal ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Form: current read unavailable; retained values need refresh                                         │
 │ a Actions    │  Retained warning: Stale retained observation; refresh required                                       │
 │ l Logs       │  > data: retain                                                                                       │
@@ -680,16 +680,16 @@ L reload  D remove  F5 refresh  esc back                                        
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-F5 refresh  esc back                                                                                              ? help
+Tab panels  F5 refresh  Esc back                                                                                  ? help
 
 === fleet ===
   SL  Service Lasso   Fleet                                                                                     ● live  
 ╭─ Views ─────────┬─ Fleet ────────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │▌ 2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -718,11 +718,11 @@ F5 refresh  esc back                                                            
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  : palette                                             ? help 
+ Tab panels  : palette                                                                                           ? help 
 
 === recovery ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
 │ a Actions    │  Recovery                                                                                             │
 │ l Logs       │                                                                                                       │
@@ -756,16 +756,16 @@ F5 refresh  esc back                                                            
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                                                          ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === security ===
   SL  Service Lasso   Admin › Security                                                                          ● live  
 ╭─ Views ─────────┬─ Security ─────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │ Retained warning: Stale retained observation; refresh required                                     │
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
 │  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
-│  3 Activity     │  SUBJECT                          POLICY / GRANT / DESCRIPTION                                     │
+│  3 Activity ▸   │  SUBJECT                          POLICY / GRANT / DESCRIPTION                                     │
 │  4 Catalog      │> Runtime policy Remote authentication required: yes                                                │
-│▌ 5 Admin        │  Runtime policy Trust proxy headers: no                                                            │
+│▌ 5 Admin ▾      │  Runtime policy Trust proxy headers: no                                                            │
 │    › Security   │  Runtime policy SSO enabled: no                                                                    │
 │      MCP        │  Runtime policy Local token configured: no                                                         │
 │      Network    │  Runtime policy Local operator configured: no                                                      │
@@ -794,16 +794,16 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  , Settings  F5/Ctrl+R refresh  / Filter list  : palette    ? help 
+ Enter open  / Filter list  Tab panels  : palette                                                                ? help 
 
 === mcp ===
   SL  Service Lasso   Admin › MCP                                                                               ● live  
 ╭─ Views ─────────┬─ MCP ──────────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │      Security   │                                                                                                    │
 │    › MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -832,16 +832,16 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
+ / Filter list  Tab panels  : palette                                                                            ? help 
 
 === network ===
   SL  Service Lasso   Admin › Network                                                                           ● live  
 ╭─ Views ─────────┬─ Network ──────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │      Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │    › Network    │                                                                                                    │
@@ -870,16 +870,16 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
+ / Filter list  Tab panels  : palette                                                                            ? help 
 
 === installed ===
   SL  Service Lasso   Admin › Installed                                                                         ● live  
 ╭─ Views ─────────┬─ Installed ────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │      Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -908,16 +908,16 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
+ / Filter list  Tab panels  : palette                                                                            ? help 
 
 === routes ===
   SL  Service Lasso   Admin › Routes                                                                            ● live  
 ╭─ Views ─────────┬─ Routes ───────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │ Retained warning: Stale retained observation; refresh required                                     │
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
 │  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
-│  3 Activity     │> demo-api: HTTP () ·  port=unknown                                                                 │
+│  3 Activity ▸   │> demo-api: HTTP () ·  port=unknown                                                                 │
 │  4 Catalog      │    Protocol: http · endpoint · local                                                               │
-│▌ 5 Admin        │    Route: available ·  · runtime stopped                                                           │
+│▌ 5 Admin ▾      │    Route: available ·  · runtime stopped                                                           │
 │      Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -946,16 +946,16 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  , Settings  F5/Ctrl+R refresh  / Filter list  : palette    ? help 
+ Enter open  / Filter list  Tab panels  : palette                                                                ? help 
 
 === telemetry ===
   SL  Service Lasso   Admin › Telemetry                                                                         ● live  
 ╭─ Views ─────────┬─ Telemetry ────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │                                                                                                    │
+│  1 Stack ▸      │                                                                                                    │
 │  2 Fleet        │                                                                                                    │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │      Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -984,16 +984,16 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                ? help 
+ / Filter list  Tab panels  : palette                                                                            ? help 
 
 === secrets_broker ===
   SL  Service Lasso   Admin › Secrets Broker                                                                    ● live  
 ╭─ Views ─────────┬─ Secrets Broker ───────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │ Retained warning: Stale retained observation; refresh required                                     │
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
 │  2 Fleet        │ Snapshot: complete                                                               expires in 26680d │
-│  3 Activity     │> demo/public-reference [present]                                                                   │
+│  3 Activity ▸   │> demo/public-reference [present]                                                                   │
 │  4 Catalog      │    Provider: vault · Namespace: demo                                                               │
-│▌ 5 Admin        │    Consuming services: demo-api                                                                    │
+│▌ 5 Admin ▾      │    Consuming services: demo-api                                                                    │
 │      Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -1022,16 +1022,16 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  , Settings  F5/Ctrl+R refresh  / Filter list  : palette    ? help 
+ Enter open  / Filter list  Tab panels  : palette                                                                ? help 
 
 === catalog ===
   SL  Service Lasso   Catalog                                                                                   ● live  
 ╭─ Views ─────────┬─ Catalog ──────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │ Retained warning: Stale retained observation; refresh required                                     │
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
 │  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
-│  3 Activity     │> demo-package: Demo package [tools] · not installed                                                │
+│  3 Activity ▸   │> demo-package: Demo package [tools] · not installed                                                │
 │▌ 4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │  6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -1060,16 +1060,16 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  ↑/↓ rows  Enter open  , Settings  F5/Ctrl+R refresh  / Filter list  : palette                  ? help 
+ Enter open  / Filter list  Tab panels  : palette                                                                ? help 
 
 === register ===
   SL  Service Lasso   Admin › Register                                                                          ● live  
 ╭─ Views ─────────┬─ Register ─────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │ Retained warning: Stale retained observation; refresh required                                     │
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
 │  2 Fleet        │> Registration availability is not loaded. Press F5/Ctrl+R to retry.                                │
-│  3 Activity     │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
 │  4 Catalog      │                                                                                                    │
-│▌ 5 Admin        │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
 │      Security   │                                                                                                    │
 │      MCP        │                                                                                                    │
 │      Network    │                                                                                                    │
@@ -1098,16 +1098,16 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  [/] subviews  ↑/↓ rows  Enter open  , Settings  F5/Ctrl+R refresh  : palette                   ? help 
+ Enter open  Tab panels  : palette                                                                               ? help 
 
 === instances ===
   SL  Service Lasso   Instances                                                                                 ● live  
 ╭─ Views ─────────┬─ Instances ────────────────────────────────────────────────────────────────────────────────────────╮
-│  1 Stack        │ Retained warning: Stale retained observation; refresh required                                     │
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
 │  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
-│  3 Activity     │> Scratch runtime [running] · sl_0123456789abcdef · not selectable: no unambiguous loopback endpoint│
+│  3 Activity ▸   │> Scratch runtime [running] · sl_0123456789abcdef · not selectable: no unambiguous loopback endpoint│
 │  4 Catalog      │                                                                                                    │
-│  5 Admin        │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
 │▌ 6 Instances    │                                                                                                    │
 │                 │                                                                                                    │
 │                 │                                                                                                    │
@@ -1136,11 +1136,11 @@ L reload  D remove  F5 refresh  esc back                                        
 │                 │                                                                                                    │
 │                 │                                                                                                    │
 ╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ←/→ / 1–6 views  ↑/↓ rows  Enter open  , Settings  F5/Ctrl+R refresh  Alt+C profile  / Filter list  : palette   ? help 
+ Enter open  Alt+C profile  / Filter list  Tab panels  : palette                                                 ? help 
 
 === service_access ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s  local-token                                                         
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
 │ a Actions    │  Service access                                                                                       │
 │ l Logs       │                                                                                                       │
@@ -1174,11 +1174,11 @@ L reload  D remove  F5 refresh  esc back                                        
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                                                          ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
 
 === service_secrets ===
  SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
-╭ demo-api ────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+╭─ Sections ───┬ demo-api ─────────────────────────────────────────────────────────────────────────────────────────────╮
 │ o Overview   │  Retained warning: Stale retained observation; refresh required                                       │
 │ a Actions    │  Service secrets                                                                                      │
 │ l Logs       │                                                                                                       │
@@ -1212,4 +1212,4 @@ L reload  D remove  F5 refresh  esc back                                        
 │              │                                                                                                       │
 │              │                                                                                                       │
 ╰──────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────╯
-L reload  D remove  F5 refresh  esc back                                                                          ? help
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help

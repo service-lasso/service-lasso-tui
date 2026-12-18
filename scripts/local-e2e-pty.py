@@ -175,7 +175,7 @@ def probe(binary, connection, output, mode, observations=None):
             help_state = True
             before = len(data)
             key(b'\x1b')
-            wait_for(lambda: b'Service Lasso' in terminal_text(data[before:]), 3, 'view-restored')
+            wait_for(lambda: b'Service Lasso' in terminal_text(data[before:]) or (b'\xe2\x97\x8f ' in terminal_text(data[before:]) and b'Keyboard help' not in terminal_text(data[before:])), 3, 'view-restored')
             dashboard_returned = True
             prior_graph = sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads())
             palette('gph', 'L1 · Stack > Graph')

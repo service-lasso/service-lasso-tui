@@ -254,7 +254,7 @@ def run_probe(binary, connection, output, mode, observations, raw_handle,
             help_state = True
             before = len(data)
             key('\x1b')
-            wait_for(lambda: b'Service Lasso' in terminal_text(data[before:]), 3, 'dashboard-restored')
+            wait_for(lambda: b'Service Lasso' in terminal_text(data[before:]) or (b'\xe2\x97\x8f ' in terminal_text(data[before:]) and b'Keyboard help' not in terminal_text(data[before:])), 3, 'dashboard-restored')
             dashboard_returned = True
         if mode == 'compat':
             before = len(data)

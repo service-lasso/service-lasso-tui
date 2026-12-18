@@ -248,7 +248,7 @@ func configTableLines(cells [][]string, selected, offset, height, width int) []s
 		min, width   int
 	}
 	headers := []string{"*", "NAME / CONFIG TREE", "VALUE", "TYPE", "STATE"}
-	minimums := []int{1, 8, 4, 4, 5}
+	minimums := []int{1, 8, 5, 4, 5}
 	columns := make([]configColumn, 0, len(headers))
 	for i, header := range headers {
 		natural := ansi.StringWidth(header)

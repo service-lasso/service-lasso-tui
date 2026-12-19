@@ -8,7 +8,7 @@ use serde::{
 };
 use std::{collections::HashSet, fmt, marker::PhantomData, time::SystemTime};
 
-struct Object<T>(T);
+pub(super) struct Object<T>(pub(super) T);
 
 impl<'de, T: Deserialize<'de>> Deserialize<'de> for Object<T> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
@@ -28,28 +28,35 @@ impl<'de, T: Deserialize<'de>> Deserialize<'de> for Object<T> {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct Envelope {
+struct Envelope<T> {
     contract_version: String,
     request_id: String,
     generated_at: String,
-    data: Object<Page>,
+    data: Object<T>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub(super) struct Page {
+#[serde(bound(deserialize = "T: Deserialize<'de>"))]
+pub struct Page<T> {
     pub snapshot_id: String,
     pub source_revision: String,
     pub expires_at: String,
     #[serde(deserialize_with = "Option::deserialize")]
     pub next_cursor: Option<String>,
-    truncated: bool,
+    pub truncated: bool,
     #[serde(deserialize_with = "rows")]
-    pub rows: Vec<Service>,
+    pub rows: Vec<T>,
 }
 
-fn rows<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Service>, D::Error> {
-    Ok(Vec::<Object<Service>>::deserialize(d)?
+pub(super) fn object<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<T, D::Error> {
+    Ok(Object::<T>::deserialize(d)?.0)
+}
+
+pub(super) fn rows<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    d: D,
+) -> Result<Vec<T>, D::Error> {
+    Ok(Vec::<Object<T>>::deserialize(d)?
         .into_iter()
         .map(|o| o.0)
         .collect())
@@ -85,16 +92,16 @@ pub struct Service {
     pub capability_ids: Vec<String>,
 }
 
-fn text(s: &str, limit: usize) -> bool {
+pub(super) fn text(s: &str, limit: usize) -> bool {
     s.len() <= limit
         && !s
             .chars()
             .any(|c| c.is_control() || matches!(c,'\u{2028}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
 }
-fn id(s: &str) -> bool {
+pub(super) fn id(s: &str) -> bool {
     !s.is_empty() && text(s, 128)
 }
-fn service_id(raw: &str) -> bool {
+pub(super) fn service_id(raw: &str) -> bool {
     let s = raw.strip_prefix('@').unwrap_or(raw);
     let base = s.split('.').next().unwrap_or("").to_ascii_uppercase();
     id(raw)
@@ -153,7 +160,7 @@ const CAPABILITIES: &[&str] = &[
 ];
 
 impl Service {
-    fn valid(&self) -> bool {
+    pub(super) fn valid(&self) -> bool {
         let mut seen = HashSet::new();
         service_id(&self.service_id)
             && text(&self.display_name, 256)
@@ -192,7 +199,7 @@ impl Service {
     }
 }
 
-fn timestamp(s: &str) -> Result<DateTime<Utc>, Error> {
+pub(super) fn timestamp(s: &str) -> Result<DateTime<Utc>, Error> {
     const FMT: &str = "%Y-%m-%dT%H:%M:%S%.3fZ";
     let dt = NaiveDateTime::parse_from_str(s, FMT).map_err(|_| Error::InvalidResponse)?;
     if s.len() != 24
@@ -204,25 +211,41 @@ fn timestamp(s: &str) -> Result<DateTime<Utc>, Error> {
     Ok(dt.and_utc())
 }
 
-pub(super) fn decode(body: &[u8]) -> Result<Page, Error> {
+pub(super) fn envelope<T: serde::de::DeserializeOwned>(
+    body: &[u8],
+) -> Result<(T, DateTime<Utc>), Error> {
     let Object(envelope) =
-        serde_json::from_slice::<Object<Envelope>>(body).map_err(|_| Error::InvalidResponse)?;
-    let Object(page) = envelope.data;
-    if envelope.contract_version != "service-lasso-operator.v2"
-        || !id(&envelope.request_id)
-        || !id(&page.snapshot_id)
+        serde_json::from_slice::<Object<Envelope<T>>>(body).map_err(|_| Error::InvalidResponse)?;
+    if envelope.contract_version != "service-lasso-operator.v2" || !id(&envelope.request_id) {
+        return Err(Error::InvalidResponse);
+    }
+    Ok((envelope.data.0, timestamp(&envelope.generated_at)?))
+}
+
+pub(super) fn page<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<Page<T>, Error> {
+    let (page, generated) = envelope::<Page<T>>(body)?;
+    if !id(&page.snapshot_id)
         || !id(&page.source_revision)
         || page.next_cursor.as_deref().is_some_and(|v| !id(v))
-        || !page.rows.iter().all(Service::valid)
     {
         return Err(Error::InvalidResponse);
     }
     let expires = timestamp(&page.expires_at)?;
-    if expires <= timestamp(&envelope.generated_at)?
+    if expires <= generated
         || expires <= DateTime::<Utc>::from(SystemTime::now())
-        || page.truncated
         || page.rows.is_empty() && page.next_cursor.is_some()
     {
+        return Err(Error::Incomplete);
+    }
+    Ok(page)
+}
+
+pub(super) fn decode(body: &[u8]) -> Result<Page<Service>, Error> {
+    let page = page::<Service>(body)?;
+    if !page.rows.iter().all(Service::valid) {
+        return Err(Error::InvalidResponse);
+    }
+    if page.truncated {
         return Err(Error::Incomplete);
     }
     Ok(page)

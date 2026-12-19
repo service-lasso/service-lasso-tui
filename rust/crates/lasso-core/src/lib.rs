@@ -1,9 +1,15 @@
-//! Read-only local Core inventory. Each refresh returns one complete snapshot.
+//! Read-only local Core operator projections.
+mod detail;
+mod graph;
+mod observations;
+pub use detail::*;
+pub use graph::*;
+pub use observations::*;
 mod wire;
 
 use reqwest::{StatusCode, header::HeaderValue, redirect};
 use std::{collections::HashSet, fmt, net::SocketAddr, time::Duration};
-use tokio::runtime::Runtime;
+use tokio::runtime::Runtime as TokioRuntime;
 pub use wire::Service;
 
 const MAX_PAGES: usize = 128;
@@ -44,7 +50,7 @@ pub struct Client {
     http: reqwest::Client,
     endpoint: String,
     credential: HeaderValue,
-    runtime: Runtime,
+    runtime: TokioRuntime,
 }
 
 impl Client {
@@ -75,7 +81,7 @@ impl Client {
             .map_err(|_| Error::Unavailable)?;
         Ok(Self {
             http,
-            endpoint: format!("http://{addr}/api/operator/v2/services"),
+            endpoint: format!("http://{addr}/api/operator/v2"),
             credential,
             runtime,
         })
@@ -83,11 +89,52 @@ impl Client {
 
     /// Fetch all pages in runtime order. A failed continuation never exposes a prefix.
     pub fn services(&self) -> Result<Vec<Service>, Error> {
+        self.bounded(self.inventory())
+    }
+
+    fn bounded<T>(&self, read: impl Future<Output = Result<T, Error>>) -> Result<T, Error> {
         self.runtime.block_on(async {
-            tokio::time::timeout(DEADLINE, self.inventory())
+            tokio::time::timeout(DEADLINE, read)
                 .await
                 .map_err(|_| Error::Timeout)?
         })
+    }
+
+    fn get(&self, path: &str) -> reqwest::RequestBuilder {
+        self.http
+            .get(format!("{}{path}", self.endpoint))
+            .header("x-service-lasso-admin-token", self.credential.clone())
+    }
+
+    async fn fetch(&self, request: reqwest::RequestBuilder) -> Result<Vec<u8>, Error> {
+        let mut response = request.send().await.map_err(|e| {
+            if e.is_timeout() {
+                Error::Timeout
+            } else {
+                Error::Unavailable
+            }
+        })?;
+        match response.status() {
+            StatusCode::OK => {}
+            StatusCode::UNAUTHORIZED => return Err(Error::Authentication),
+            StatusCode::FORBIDDEN => return Err(Error::PermissionDenied),
+            StatusCode::NOT_FOUND | StatusCode::NOT_IMPLEMENTED => {
+                return Err(Error::Unsupported);
+            }
+            StatusCode::CONFLICT | StatusCode::GONE => return Err(Error::Incomplete),
+            s if s.is_server_error() || s == StatusCode::TOO_MANY_REQUESTS => {
+                return Err(Error::Unavailable);
+            }
+            _ => return Err(Error::InvalidResponse),
+        }
+        let mut body = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(|_| Error::InvalidResponse)? {
+            if chunk.len() > MAX_BYTES - body.len() {
+                return Err(Error::InvalidResponse);
+            }
+            body.extend_from_slice(&chunk);
+        }
+        Ok(body)
     }
 
     async fn inventory(&self) -> Result<Vec<Service>, Error> {
@@ -98,40 +145,12 @@ impl Client {
         let mut binding = None;
         for _ in 0..MAX_PAGES {
             let mut request = self
-                .http
-                .get(&self.endpoint)
-                .header("x-service-lasso-admin-token", self.credential.clone())
+                .get("/services")
                 .query(&[("filter", "all"), ("limit", "25")]);
             if let Some(ref next) = cursor {
                 request = request.query(&[("cursor", next)]);
             }
-            let mut response = request.send().await.map_err(|e| {
-                if e.is_timeout() {
-                    Error::Timeout
-                } else {
-                    Error::Unavailable
-                }
-            })?;
-            match response.status() {
-                StatusCode::OK => {}
-                StatusCode::UNAUTHORIZED => return Err(Error::Authentication),
-                StatusCode::FORBIDDEN => return Err(Error::PermissionDenied),
-                StatusCode::NOT_FOUND | StatusCode::NOT_IMPLEMENTED => {
-                    return Err(Error::Unsupported);
-                }
-                StatusCode::CONFLICT | StatusCode::GONE => return Err(Error::Incomplete),
-                s if s.is_server_error() || s == StatusCode::TOO_MANY_REQUESTS => {
-                    return Err(Error::Unavailable);
-                }
-                _ => return Err(Error::InvalidResponse),
-            }
-            let mut body = Vec::new();
-            while let Some(chunk) = response.chunk().await.map_err(|_| Error::InvalidResponse)? {
-                if chunk.len() > MAX_BYTES - body.len() {
-                    return Err(Error::InvalidResponse);
-                }
-                body.extend_from_slice(&chunk);
-            }
+            let body = self.fetch(request).await?;
             let page = wire::decode(&body)?;
             // Older Core builds ignore limit, return the first 100 records and do
             // not mark truncation. Never report this ambiguous cap as complete.

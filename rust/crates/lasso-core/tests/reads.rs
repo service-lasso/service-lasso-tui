@@ -1,0 +1,212 @@
+mod common;
+use common::{page, response, serve, service};
+use lasso_core::{Client, Error, Graph};
+use serde_json::{Value, json};
+
+const NOW: &str = "2026-01-01T00:00:00.000Z";
+
+fn envelope(data: Value) -> Value {
+    let mut value = page(vec![], None);
+    value["data"] = data;
+    value
+}
+
+fn read<T>(path: &str, body: Value, call: impl FnOnce(&Client) -> T) -> T {
+    serve(vec![(path.into(), response(200, body))], call)
+}
+
+fn available() -> Value {
+    json!({"supported":true,"available":true,"reasonCode":null})
+}
+
+fn edge(source: &str) -> Value {
+    json!({"fromServiceId":source,"toServiceId":"api","kind":"service","state":"satisfied"})
+}
+
+#[test]
+fn detail_allows_only_matching_public_metadata() {
+    let body = envelope(json!({
+        "summary":service("api"),"provider":{"role":"service","availability":available()},
+        "dependencies":[edge("db")],
+        "endpoints":[{"label":"web","protocol":"https","port":443,"availability":available()}],
+        "variableMetadata":[{"name":"KEY","scope":"manifest","resolution":"masked"}],
+        "setupMetadata":[{"stepId":"init","description":"Initialize","rerun":"manual",
+            "definitionRevision":"r1","inputFields":[],"status":null,"availability":available(),"expectedRevision":"r1"}],
+        "actionMetadata":[{"actionId":"clean","description":"Clean","definitionRevision":"r1",
+            "payloadPolicy":{"inline":false,"references":false,"allowMixed":false,"required":false},
+            "inputFields":null,"payloadReferences":[],"requiredProfile":"operator","requiredScopes":[],
+            "declaredPermission":"service:read","availability":available(),"expectedRevision":"r1"}]
+    }));
+    let detail = |data| read("/services/api", data, |client| client.detail("api"));
+    let value = detail(body.clone()).unwrap();
+    assert_eq!(value.action_metadata[0].action_id, "clean");
+    assert_eq!(value.setup_metadata[0].step_id, "init");
+    assert_eq!(value.endpoints[0].port, Some(443));
+    for (key, bad) in [
+        ("/summary/serviceId", json!("other")),
+        ("/provider/availability/available", json!(false)),
+        ("/dependencies/0/toServiceId", json!("db")),
+        ("/endpoints/0/port", json!(0)),
+        (
+            "/actionMetadata/0/inputFields",
+            json!({"secret":"fixture-only"}),
+        ),
+        ("/setupMetadata/0/definitionRevision", json!("other")),
+        ("/variableMetadata/0/name", json!("\u{1b}[31m")),
+    ] {
+        let mut reject = body.clone();
+        *reject["data"].pointer_mut(key).unwrap() = bad;
+        assert_eq!(detail(reject).unwrap_err(), Error::InvalidResponse);
+    }
+}
+
+#[test]
+fn logs_preserve_window_and_bind_stream_service_and_rows() {
+    let row = json!({"rowId":"l1","serviceId":"api","stream":"stderr","runId":"run","time":NOW,"text":"A & B","truncated":true});
+    let mut body = page(vec![row.clone()], Some("next"));
+    body["data"]["truncated"] = json!(true);
+    let logs = |data| {
+        read(
+            "/services/api/logs?limit=25&stream=stderr&search=A+%26+B&cursor=before",
+            data,
+            |client| client.logs("api", "stderr", "A & B", Some("before")),
+        )
+    };
+    let value = logs(body.clone()).unwrap();
+    assert!(value.truncated && value.rows[0].truncated);
+    assert_eq!(value.next_cursor.as_deref(), Some("next"));
+    for (key, bad) in [
+        ("/rows/0/serviceId", json!("other")),
+        ("/rows/0/stream", json!("stdout")),
+        ("/rows/0/text", json!("bad\ntext")),
+        ("/rows/0/time", json!("now")),
+        ("/rows", json!([row, row])),
+        ("/nextCursor", json!("before")),
+    ] {
+        let mut reject = body.clone();
+        *reject["data"].pointer_mut(key).unwrap() = bad;
+        assert_eq!(logs(reject).unwrap_err(), Error::InvalidResponse);
+    }
+}
+
+#[test]
+fn runtime_preserves_nulls_and_rejects_mismatches() {
+    let body = envelope(json!({
+        "observedAt":NOW,"coreUptimeMs":5000,"activeOperations":{"scope":"workspace","count":2},
+        "rows":[{"serviceId":"api","stackIntent":"optional","uptimeMs":null,"restartCount":null},
+            {"serviceId":"db","uptimeMs":500,"restartCount":0}],
+        "incidents":[{"at":NOW,"serviceId":"api","kind":"health_failed"}]
+    }));
+    let runtime = |data| {
+        read(
+            "/stack-runtime?serviceId=api&serviceId=db",
+            data,
+            |client| client.stack_runtime(&["api".into(), "db".into()]),
+        )
+    };
+    let frame = runtime(body.clone()).unwrap();
+    assert_eq!(frame.active_operations, Some(2));
+    assert_eq!(frame.rows[0].uptime_ms, None);
+    assert_eq!(frame.rows[1].restart_count, Some(0));
+    for (key, bad) in [
+        ("/rows/0/serviceId", json!("db")),
+        ("/rows/1/restartCount", json!(-1)),
+        ("/incidents/0/serviceId", json!("other")),
+        ("/activeOperations/scope", json!("local")),
+        ("/incidents/0/at", json!("2026-01-01T00:00:00.001Z")),
+    ] {
+        let mut reject = body.clone();
+        *reject["data"].pointer_mut(key).unwrap() = bad;
+        assert_eq!(runtime(reject).unwrap_err(), Error::InvalidResponse);
+    }
+}
+
+fn fragment(id: &str, edges: Vec<Value>, offset: usize, total: usize) -> Value {
+    let complete = offset + edges.len() == total;
+    json!({"node":{"serviceId":id,"role":"service","presence":"present","availability":available()},
+        "edges":edges,"edgeOffset":offset,"edgeTotal":total,"complete":complete})
+}
+fn graph(first: Value, last: Value) -> Result<Graph, Error> {
+    serve(
+        vec![
+            ("/graph?limit=10".into(), response(200, first)),
+            ("/graph?limit=10&cursor=abc%3A1".into(), response(200, last)),
+        ],
+        Client::graph,
+    )
+}
+
+#[test]
+fn graph_reassembles_only_complete_consistent_snapshots() {
+    let first = page(vec![fragment("api", vec![edge("db")], 0, 2)], Some("abc:1"));
+    let mut last = page(
+        vec![
+            fragment("api", vec![edge("redis")], 1, 2),
+            fragment("db", vec![], 0, 0),
+            fragment("redis", vec![], 0, 0),
+        ],
+        None,
+    );
+    last["data"]["rows"][2]["node"] = json!({"serviceId":"redis","role":"unknown","presence":"missing","availability":{"supported":true,"available":false,"reasonCode":"dependency_blocked"}});
+    last["data"]["rows"][0]["edges"][0]["state"] = json!("blocked");
+    let result = graph(first.clone(), last.clone()).unwrap();
+    assert_eq!((result.nodes.len(), result.edges.len()), (3, 2));
+    assert_eq!(result.nodes[2].presence, "missing");
+    for (key, bad) in [
+        ("/snapshotId", json!("other")),
+        ("/sourceRevision", json!("other")),
+        ("/expiresAt", json!("2098-01-01T00:00:00.000Z")),
+        ("/nextCursor", json!("abc:1")),
+        ("/truncated", json!(true)),
+        ("/rows/0/node/role", json!("provider")),
+        ("/rows/0/edgeOffset", json!(0)),
+        ("/rows/0/edgeTotal", json!(4)),
+        ("/rows/0/edges/0/fromServiceId", json!("db")),
+        ("/rows/0/edges/0/fromServiceId", json!("unknown")),
+        ("/rows/1/node/serviceId", json!("api")),
+        ("/rows/0/complete", json!(false)),
+    ] {
+        let mut reject = last.clone();
+        *reject["data"].pointer_mut(key).unwrap() = bad;
+        assert!(graph(first.clone(), reject).is_err(), "{key}");
+    }
+    assert_eq!(
+        graph(first, page(vec![], None)).unwrap_err(),
+        Error::Incomplete
+    );
+}
+
+#[test]
+fn invalid_queries_are_rejected_before_io_and_errors_are_closed() {
+    let client = Client::new("http://127.0.0.1:1", "fixture-only").unwrap();
+    assert_eq!(
+        client.detail("../admin").unwrap_err(),
+        Error::InvalidResponse
+    );
+    assert_eq!(
+        client
+            .logs("api", "combined", &"x".repeat(257), None)
+            .unwrap_err(),
+        Error::InvalidResponse
+    );
+    assert_eq!(
+        client.stack_runtime(&["a".into(), "a".into()]).unwrap_err(),
+        Error::InvalidResponse
+    );
+    assert_eq!(
+        client
+            .stack_runtime(&(0..26).map(|i| i.to_string()).collect::<Vec<_>>())
+            .unwrap_err(),
+        Error::InvalidResponse
+    );
+    let err = serve(
+        vec![(
+            "/services/api/logs?limit=25&stream=combined".into(),
+            response(410, "fixture-only"),
+        )],
+        |c| c.logs("api", "combined", "", None),
+    )
+    .unwrap_err();
+    assert_eq!(err, Error::Incomplete);
+    assert!(!err.to_string().contains("fixture-only"));
+}

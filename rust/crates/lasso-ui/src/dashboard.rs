@@ -1,8 +1,9 @@
 use super::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 #[derive(Clone, Copy)]
 enum Hit {
+    Sample(usize),
     Row(usize),
     Incident(usize),
     Metric,
@@ -11,6 +12,8 @@ enum Hit {
 }
 #[derive(Default)]
 pub struct Dashboard {
+    history: VecDeque<Sample>,
+    inspection: Option<usize>,
     data: DashboardData,
     runtime: HashMap<String, RuntimeRow>,
     cursor: usize,
@@ -23,7 +26,7 @@ pub struct Dashboard {
     capacity: usize,
     feed_capacity: usize,
 }
-fn uptime(ms: u64) -> String {
+pub(crate) fn uptime(ms: u64) -> String {
     let secs = ms / 1000;
     match secs {
         0..=59 => format!("{secs}s"),
@@ -48,8 +51,108 @@ fn clock(at: &str) -> &str {
     at.get(11..19).unwrap_or(at)
 }
 
+struct Sample {
+    at: String,
+    values: [Option<u64>; 4],
+}
+
 impl Dashboard {
+    /// Record workspace observations, including those obtained while on Stack.
+    pub fn observe(&mut self, data: &DashboardData) {
+        if data.observed_at.is_empty() || self.history.iter().any(|s| s.at == data.observed_at) {
+            return;
+        }
+        if self.history.len() == 180 {
+            self.history.pop_front();
+            self.inspection = self.inspection.and_then(|i| i.checked_sub(1))
+        }
+        self.history.push_back(Sample {
+            at: data.observed_at.clone(),
+            values: [
+                Some(data.rows.iter().filter(|s| s.running == "yes").count() as u64),
+                Some(
+                    data.rows
+                        .iter()
+                        .filter(|s| s.health_status == "healthy")
+                        .count() as u64,
+                ),
+                data.core_uptime_ms,
+                data.active_operations,
+            ],
+        });
+        self.hits.clear();
+    }
+    fn plots(&mut self, f: &mut Frame<'_>, areas: [Rect; 4]) {
+        let start = self
+            .history
+            .len()
+            .saturating_sub((areas[0].width - 4) as usize);
+        self.inspection = self.inspection.filter(|&i| i >= start);
+        for (col, (r, c)) in areas.into_iter().zip([CYAN, GREEN, LAV, AMBER]).enumerate() {
+            let rows = r.height - 5;
+            let end = r.bottom() - 3;
+            let max = self
+                .history
+                .iter()
+                .skip(start)
+                .filter_map(|s| s.values[col])
+                .max()
+                .unwrap_or(0)
+                .max(1);
+            for y in r.y + 3..=end {
+                line(
+                    f,
+                    r.x + 2,
+                    y,
+                    r.width - 4,
+                    &"·".repeat((r.width - 4) as usize),
+                    LINE,
+                );
+            }
+            for (i, sample) in self.history.iter().enumerate().skip(start) {
+                let x = r.right() - 2 - (self.history.len() - i) as u16;
+                let area = Rect::new(x, r.y + 3, 1, rows);
+                self.hits.push((area, Hit::Sample(i)));
+                if self.inspection == Some(i) {
+                    f.buffer_mut().set_style(area, Style::new().bg(FOCUS))
+                }
+                let Some(value) = sample.values[col] else {
+                    line(f, x, end, 1, "?", DIM);
+                    continue;
+                };
+                if value == 0 {
+                    line(f, x, end, 1, "─", c);
+                    continue;
+                }
+                let ticks = (value as u128 * rows as u128 * 8 / max as u128).max(1) as u16;
+                for step in 0..ticks.div_ceil(8) {
+                    let glyph = ["", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
+                        [(ticks - step * 8).min(8) as usize];
+                    line(
+                        f,
+                        x,
+                        end - step,
+                        1,
+                        glyph,
+                        if self.inspection == Some(i) { INK } else { c },
+                    );
+                }
+            }
+            let caption = if let Some(i) = self.inspection {
+                let s = &self.history[i];
+                let value = s.values[col].map_or("—".into(), |n| {
+                    if col == 2 { uptime(n) } else { n.to_string() }
+                });
+                format!("{}  {value}", clock(&s.at))
+            } else {
+                format!("{} reads · [ ]", self.history.len() - start)
+            };
+            line(f, r.x + 2, end + 1, r.width - 4, &caption, DIM);
+        }
+    }
+
     pub fn load(&mut self, mut data: DashboardData) {
+        self.observe(&data);
         let id = self
             .data
             .rows
@@ -136,6 +239,13 @@ impl Dashboard {
                     });
                 }
                 _ => match pointer(&event, &self.hits)? {
+                    Hit::Sample(i) => {
+                        self.inspection = if self.inspection == Some(i) {
+                            None
+                        } else {
+                            Some(i)
+                        }
+                    }
                     Hit::Row(i) => {
                         self.cursor = i;
                         self.incidents = false;
@@ -160,6 +270,19 @@ impl Dashboard {
                         .map(str::to_owned);
                 }
                 Tab | BackTab => self.incidents = !self.incidents && !self.events().is_empty(),
+                Char('[') if !self.history.is_empty() => {
+                    self.inspection = Some(
+                        self.inspection
+                            .unwrap_or(self.history.len())
+                            .saturating_sub(1),
+                    )
+                }
+                Char(']') => {
+                    self.inspection = self
+                        .inspection
+                        .map(|i| i + 1)
+                        .filter(|&i| i < self.history.len())
+                }
                 Char('t') | Left | Right => self.restarts = !self.restarts,
                 _ if self.incidents => {
                     self.incident = moved(self.incident, k, self.events().len(), self.feed_capacity)
@@ -214,7 +337,13 @@ impl Dashboard {
             format!("{} UTC", clock(&d.observed_at))
         };
         line(f, r.right() - 21, r.y, 20, &time, DIM);
-        let height = if r.height >= 26 { 5 } else { 4 };
+        let height = if r.height >= 29 && self.history.len() > 1 {
+            (r.height / 3).min(13)
+        } else if r.height >= 26 {
+            5
+        } else {
+            4
+        };
         let w = r.width / 4;
         let areas: [Rect; 4] = std::array::from_fn(|i| {
             Rect::new(
@@ -265,7 +394,7 @@ impl Dashboard {
         }
         let y = r.y + height + 1;
         let h = r.bottom() - y - 1;
-        let left = r.width * 3 / 5;
+        let left = (u32::from(r.width) * 3 / 5) as u16;
         self.list = Rect::new(r.x, y, left, h);
         let side = Rect::new(r.x + left + 1, y, r.width - left - 1, h);
         let sh = if h >= 18 { 8 } else { 6 };
@@ -454,5 +583,8 @@ impl Dashboard {
             "↑ ↓ Select   PgUp PgDn   ● Health",
             DIM,
         );
+        if height > 5 {
+            self.plots(f, areas)
+        }
     }
 }

@@ -1,0 +1,316 @@
+//! Loopback operator contract tests. No installed service or remote credentials.
+use lasso_core::{
+    Client, Error,
+    LifecycleAction::{self, *},
+    LifecycleError,
+};
+use serde_json::{Value, json};
+use std::{
+    io::{BufRead, BufReader, Read, Write},
+    net::TcpListener,
+    thread,
+    time::{Duration, Instant},
+};
+
+const NOW: &str = "2026-01-01T00:00:00.000Z";
+const EXPIRY: &str = "2099-01-01T00:00:00.000Z";
+const CTX: &str = "GET /reconciliation-context";
+const GRANT: &str = "GET /services/app/lifecycle-availability";
+const PREVIEW: &str = "POST /services/app/preview";
+const EXECUTE: &str = "POST /services/app/execute";
+const POLL: &str = "GET /operations/mcp-operation-001";
+
+fn context() -> Value {
+    let binding = format!("slrc_{}", "4".repeat(64));
+    json!({"contractVersion":"service-lasso-durable-reconciliation-context.v1","context":{
+        "instanceBinding":binding,"workspaceBinding":binding,"actorBinding":binding,"clientBinding":binding
+    }})
+}
+fn available() -> Value {
+    json!({"supported":true,"available":true,"reasonCode":null})
+}
+fn grants() -> Value {
+    let ids = [
+        "service_install",
+        "service_configure",
+        "service_start",
+        "service_stop",
+        "service_restart",
+        "update_check",
+        "update_download",
+        "service_reload",
+    ];
+    json!({"serviceId":"app","definitionRevision":"definition","generation":"gen","modelEpoch":"epoch",
+        "capabilities":ids.map(|id|json!({"id":id,"availability":available(),"requiredProfile":"operator","requiredScopes":["service-lasso:read","service-lasso:lifecycle:write"],
+            "confirmationPolicy":"required","bindingRequirements":["definition_revision","runtime_generation","model_epoch"]})),
+        "mutationBindings":ids.map(|id|json!({"actionId":id,"availability":available(),"expectedRevision":"rev"})),
+        "availability":available()})
+}
+fn phrase(a: LifecycleAction) -> String {
+    format!("confirm service-{} {}", a.verb(), "a".repeat(32))
+}
+fn preview(a: LifecycleAction) -> Value {
+    let targets = if a == Start {
+        vec!["db", "app"]
+    } else {
+        vec!["app"]
+    };
+    json!({"planId":"plan-1","serviceId":"app","actionId":format!("service_{}",a.verb()),"definitionRevision":"definition","expectedRevision":"rev","generation":"gen","modelEpoch":"epoch","targets":targets,"effects":[format!("{}_runtime",a.verb())],"availability":available(),
+        "confirmation":{"required":true,"id":"confirmation","phraseKey":phrase(a),"expiresAt":EXPIRY},"expiresAt":EXPIRY})
+}
+fn operation(a: LifecycleAction) -> Value {
+    json!({"operationId":"mcp-operation-001","actionId":format!("service_{}",a.verb()),"serviceId":"app","targets":["app"],"status":"queued","phase":"preflight","outcome":null,"correlationId":"correlation","createdAt":NOW,"updatedAt":NOW,"expiresAt":EXPIRY,"cancellationSupported":false})
+}
+type Step = (&'static str, u16, Value);
+fn plan(a: LifecycleAction) -> Vec<Step> {
+    vec![
+        (CTX, 200, context()),
+        (GRANT, 200, grants()),
+        (PREVIEW, 200, preview(a)),
+        (CTX, 200, context()),
+    ]
+}
+fn submit(a: LifecycleAction) -> Vec<Step> {
+    let mut steps = plan(a);
+    steps.extend([
+        (CTX, 200, context()),
+        (GRANT, 200, grants()),
+        (CTX, 200, context()),
+        (
+            EXECUTE,
+            200,
+            json!({"kind":"accepted","operation":operation(a)}),
+        ),
+    ]);
+    steps
+}
+fn run(a: LifecycleAction, steps: Vec<Step>, test: impl FnOnce(&Client)) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let client = Client::new(
+        &format!("http://{}", listener.local_addr().unwrap()),
+        "test-credential",
+    )
+    .unwrap();
+    let worker = thread::spawn(move || {
+        for (expected, status, body) in steps {
+            let deadline = Instant::now() + Duration::from_secs(4);
+            let mut socket = loop {
+                match listener.accept() {
+                    Ok((s, _)) => break s,
+                    Err(e)
+                        if e.kind() == std::io::ErrorKind::WouldBlock
+                            && Instant::now() < deadline =>
+                    {
+                        thread::sleep(Duration::from_millis(1))
+                    }
+                    _ => panic!("expected {expected}"),
+                }
+            };
+            socket.set_nonblocking(false).unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+            let mut reader = BufReader::new(&socket);
+            let headers: Vec<_> = reader
+                .by_ref()
+                .lines()
+                .map(Result::unwrap)
+                .take_while(|s| !s.is_empty())
+                .collect();
+            assert_eq!(
+                headers[0],
+                format!("{} HTTP/1.1", expected.replace(" /", " /api/operator/v2/"))
+            );
+            assert!(headers.iter().any(|s|s.eq_ignore_ascii_case("x-service-lasso-admin-token: test-credential")));
+            if expected.starts_with("POST") {
+                let n = headers
+                    .iter()
+                    .find_map(|h| {
+                        h.to_lowercase()
+                            .strip_prefix("content-length: ")
+                            .map(|s| s.parse::<usize>().unwrap())
+                    })
+                    .unwrap();
+                assert!(
+                    headers
+                        .iter()
+                        .any(|s| s.eq_ignore_ascii_case("content-type: application/json"))
+                );
+                let mut raw = vec![0; n];
+                reader.read_exact(&mut raw).unwrap();
+                let mut value: Value = serde_json::from_slice(&raw).unwrap();
+                if expected == PREVIEW {
+                    assert_eq!(
+                        value,
+                        json!({"actionId":format!("service_{}",a.verb()),"definitionRevision":"definition","expectedRevision":"rev","input":{}})
+                    );
+                } else {
+                    let key = value
+                        .as_object_mut()
+                        .unwrap()
+                        .remove("idempotencyKey")
+                        .unwrap();
+                    let key = key.as_str().unwrap();
+                    assert!(key.len() == 32 && key.bytes().all(|b| b.is_ascii_hexdigit()));
+                    assert_eq!(
+                        value,
+                        json!({"planId":"plan-1","expectedRevision":"rev","confirmationId":"confirmation","confirmationResponse":phrase(a)})
+                    );
+                }
+            }
+            let data=if expected==CTX||status>=400{body}else{json!({"contractVersion":"service-lasso-operator.v2","generatedAt":NOW,"requestId":"read","data":body})}.to_string();
+            write!(
+                socket,
+                "HTTP/1.1 {status} Status\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{data}",
+                data.len()
+            )
+            .unwrap();
+        }
+    });
+    test(&client);
+    worker.join().unwrap();
+}
+#[test]
+fn guarded_lifecycle_all_actions_and_durable_results() {
+    for a in [Start, Stop, Restart] {
+        let mut steps = submit(a);
+        if a == Stop {
+            steps[7].1 = 202
+        }
+        let mut op = operation(a);
+        let (status, phase) = match a {
+            Start => ("succeeded", "completed"),
+            Stop => ("failed", "interrupted"),
+            Restart => ("unknown_after_crash", "unknown_after_crash"),
+        };
+        op["status"] = json!(status);
+        op["outcome"] = json!(status);
+        op["phase"] = json!(phase);
+        steps.extend([
+            (CTX, 200, context()),
+            (POLL, 200, json!({"operation":op})),
+            (CTX, 200, context()),
+        ]);
+        run(a, steps, |c| {
+            let p = c.preview("app", a).unwrap();
+            assert_eq!(p.action(), a);
+            assert_eq!(p.phrase(), phrase(a));
+            assert_eq!(p.expires_at(), EXPIRY);
+            assert_eq!(p.effects(), [format!("{}_runtime", a.verb())]);
+            assert_eq!(p.targets().len(), if a == Start { 2 } else { 1 });
+            assert!(!format!("{p:?}").contains(&phrase(a)));
+            let r = c.execute(p, &phrase(a)).unwrap();
+            assert!(!r.terminal());
+            assert_eq!(r.status(), "queued");
+            assert!(!format!("{r:?}").contains("slrc_"));
+            let r = c.operation(&r).unwrap();
+            assert_eq!(r.status(), status);
+            assert_eq!(r.phase(), phase);
+            assert!(r.terminal());
+            assert_eq!(r.targets(), ["app"]);
+        })
+    }
+}
+#[test]
+fn wrong_confirmation_and_bad_targets_fail_closed() {
+    run(Start, plan(Start), |c| {
+        assert_eq!(
+            c.preview("../app", Start).unwrap_err(),
+            LifecycleError::Core(Error::InvalidResponse)
+        );
+        let p = c.preview("app", Start).unwrap();
+        assert_eq!(
+            c.execute(p, &format!("{} ", phrase(Start))).unwrap_err(),
+            LifecycleError::Confirmation
+        );
+    });
+    for (path, value) in [
+        ("/serviceId", json!("other")),
+        ("/actionId", json!("service_stop")),
+        ("/targets", json!(["db"])),
+        ("/targets", json!(["app", "app"])),
+        ("/effects", json!(["stop_runtime"])),
+        ("/confirmation/phraseKey", json!(phrase(Stop))),
+        ("/confirmation/expiresAt", json!(NOW)),
+        ("/generation", json!("other")),
+        ("/expectedRevision", json!("other")),
+    ] {
+        let mut steps = plan(Start);
+        *steps[2].2.pointer_mut(path).unwrap() = value;
+        run(Start, steps, |c| assert!(c.preview("app", Start).is_err()));
+    }
+}
+#[test]
+fn context_and_availability_cannot_change_before_dispatch() {
+    for i in [4, 5, 6] {
+        let mut steps = submit(Start);
+        steps.truncate(if i == 4 { 5 } else { 7 });
+        if i == 5 {
+            steps[i].2["modelEpoch"] = json!("other")
+        } else {
+            steps[i].2["context"]["actorBinding"] = json!(format!("slrc_{}", "5".repeat(64)))
+        }
+        run(Start, steps, |c| {
+            let p = c.preview("app", Start).unwrap();
+            assert_eq!(
+                c.execute(p, &phrase(Start)).unwrap_err(),
+                LifecycleError::Stale
+            )
+        })
+    }
+    let mut steps = plan(Start);
+    steps.truncate(2);
+    steps[1].2["mutationBindings"][2] = json!({"actionId":"service_start","expectedRevision":null,"availability":{"supported":true,"available":false,"reasonCode":"permission_denied"}});
+    run(Start, steps, |c| {
+        assert_eq!(
+            c.preview("app", Start).unwrap_err(),
+            LifecycleError::Denied("permission denied")
+        )
+    });
+}
+#[test]
+fn never_expose_error_payload_or_claim_a_failed_dispatch() {
+    for status in [200, 403, 503] {
+        let mut steps = submit(Restart);
+        steps[7] = (EXECUTE, status, json!({"message":"private-canary"}));
+        run(Restart, steps, |c| {
+            let p = c.preview("app", Restart).unwrap();
+            let e = c.execute(p, &phrase(Restart)).unwrap_err();
+            assert_eq!(e, LifecycleError::Uncertain);
+            assert!(!e.to_string().contains("private-canary"))
+        })
+    }
+}
+#[test]
+fn operation_readback_cannot_switch_root_or_fake_success() {
+    for key in [
+        "correlationId",
+        "operationId",
+        "serviceId",
+        "actionId",
+        "status",
+        "phase",
+    ] {
+        let mut steps = submit(Stop);
+        let mut op = operation(Stop);
+        op[key] = if key == "status" {
+            json!("succeeded")
+        } else {
+            json!("other")
+        };
+        steps.extend([
+            (CTX, 200, context()),
+            (POLL, 200, json!({"operation":op})),
+            (CTX, 200, context()),
+        ]);
+        run(Stop, steps, |c| {
+            let p = c.preview("app", Stop).unwrap();
+            let r = c.execute(p, &phrase(Stop)).unwrap();
+            assert_eq!(
+                c.operation(&r).unwrap_err(),
+                LifecycleError::Core(Error::InvalidResponse)
+            )
+        })
+    }
+}

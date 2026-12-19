@@ -69,3 +69,7 @@ missing process/mapping/global-variable projections and real upstream inventory
 failures stay explicit and tracked. Admin Variables placement belongs to #277.
 
 TUI #296 restores the recent Stack Logs dock latest-line witness and wide capacity under SPEC-270 DOCK-296.
+
+The #312 Rust port starts as an opt-in, read-only Stack client alongside
+the shipped Go TUI. SPEC-312 RST-1 through RST-4 define this boundary.
+Core remains authoritative. Rust is excluded from release assets.

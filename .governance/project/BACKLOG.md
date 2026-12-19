@@ -83,3 +83,10 @@ Parent tracker: #159.
   socket health, provider health, recovery state or endpoint URLs.
 
 - #296 — active: SPEC-270 DOCK-296; newest visible admitted dock logs and restored wide capacity after #274.
+
+## Parallel Rust port
+
+- #312 — SPEC-312 RST-1..4, opt-in Cargo workspace, read-only Stack integration,
+  operational safeguards and automated proof. Dependencies are #313 (Core
+  inventory) and #314 (Stack presentation). Their issue-specific backlog
+  entries map the individual library requirements.

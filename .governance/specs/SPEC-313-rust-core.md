@@ -20,3 +20,14 @@ The shipped Go client and release outputs stay unchanged.
   success and failure through a loopback HTTP fixture, including cross-page
   consistency, credential handling, redirects and redaction. Fixture evidence
   is distinct from installed Core or platform release qualification.
+
+### Compatibility boundary
+
+Core 929f6f89 ignores the services limit, returns at most 100 rows and sets
+truncated false. See [Core #2166](https://github.com/service-lasso/service-lasso/issues/2166).
+Accept a standalone page of at most 99 rows. Report the ambiguous 100-row cap
+as incomplete. For paged responses enforce 25 rows per page, a consistent
+snapshot ID, source revision and expiry, unique service IDs and advancing
+cursors. Limit each response to 256 KiB and each refresh to 128 pages and
+eight seconds. Only HTTP on a numeric loopback address with an explicit port
+is supported in this iteration.

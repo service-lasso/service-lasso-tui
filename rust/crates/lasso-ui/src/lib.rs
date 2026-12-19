@@ -6,6 +6,7 @@ use crossterm::event::{
     Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
 use ratatui::layout::Rect;
+use std::collections::{HashMap, HashSet};
 
 /// Independent observations from one validated operator/v2 inventory row.
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
@@ -34,6 +35,8 @@ pub enum Action {
 enum Hit {
     Select(usize),
     Filter,
+    Sort,
+    Star,
     Details,
     Toggle,
     Help,
@@ -49,7 +52,19 @@ struct Viewport {
     detail_limit: usize,
 }
 
+#[derive(Default, Copy, Clone)]
+enum Sort {
+    #[default]
+    Core,
+    Name,
+    Health,
+    Uptime,
+    Restarts,
+}
 pub struct Stack {
+    runtime: HashMap<String, visual::RuntimeRow>,
+    stars: HashSet<String>,
+    sort: Sort,
     endpoint: String,
     demo: bool,
     rows: Vec<Row>,
@@ -72,6 +87,9 @@ impl Stack {
     /// Use a display-safe endpoint label without credentials.
     pub fn new(endpoint: &str, demo: bool) -> Self {
         Self {
+            runtime: HashMap::new(),
+            stars: HashSet::new(),
+            sort: Sort::Core,
             endpoint: endpoint.to_owned(),
             demo,
             rows: vec![],
@@ -103,6 +121,7 @@ impl Stack {
     /// Atomically replace a complete snapshot. Restore the selected ID, not its old index.
     pub fn loaded(&mut self, rows: Vec<Row>, observed_at: &str) {
         let anchor = self.selected().map(|s| s.service_id.clone());
+        self.runtime.clear();
         self.rows = rows;
         self.fetching = false;
         self.failure = None;
@@ -117,6 +136,8 @@ impl Stack {
         self.failure = Some(safe_message.into());
         if !retain {
             self.rows.clear();
+            self.stars.clear();
+            self.runtime.clear();
             self.query.clear();
             self.editing = None;
             self.reindex(None);
@@ -127,6 +148,36 @@ impl Stack {
         self.visible
             .get(self.cursor)
             .map(|&index| &self.rows[index])
+    }
+
+    /// Attach runtime to the last inventory. Clear absent values on every refresh.
+    pub fn set_runtime(&mut self, rows: Vec<visual::RuntimeRow>) {
+        self.runtime = rows
+            .into_iter()
+            .map(|r| (r.service_id.clone(), r))
+            .collect();
+        let anchor = self.selected().map(|r| r.service_id.clone());
+        self.reindex(anchor.as_deref())
+    }
+
+    fn sort_next(&mut self) {
+        self.sort = match self.sort {
+            Sort::Core => Sort::Name,
+            Sort::Name => Sort::Health,
+            Sort::Health => Sort::Uptime,
+            Sort::Uptime => Sort::Restarts,
+            Sort::Restarts => Sort::Core,
+        };
+        let anchor = self.selected().map(|r| r.service_id.clone());
+        self.reindex(anchor.as_deref());
+    }
+    fn star(&mut self) {
+        if let Some(id) = self.selected().map(|r| r.service_id.clone()) {
+            if !self.stars.remove(&id) {
+                self.stars.insert(id.clone());
+            }
+            self.reindex(Some(&id))
+        }
     }
 
     fn reindex(&mut self, anchor: Option<&str>) {
@@ -149,6 +200,25 @@ impl Stack {
             })
             .map(|(i, _)| i)
             .collect();
+        self.visible.sort_by_key(|&i| {
+            let row = &self.rows[i];
+            let rt = self.runtime.get(&row.service_id);
+            let rank = match self.sort {
+                Sort::Core | Sort::Name => None,
+                Sort::Health => Some(match row.health_status.as_str() {
+                    "healthy" => 0,
+                    "unhealthy" => 2,
+                    _ => 1,
+                }),
+                Sort::Uptime => rt.and_then(|r| r.uptime_ms),
+                Sort::Restarts => rt.and_then(|r| r.restart_count),
+            };
+            (
+                !self.stars.contains(&row.service_id),
+                std::cmp::Reverse(rank),
+                matches!(self.sort, Sort::Name).then_some(&row.service_id),
+            )
+        });
         let restored = anchor.and_then(|id| {
             self.visible
                 .iter()
@@ -249,6 +319,8 @@ impl Stack {
             Char(' ') => return Some(Action::Pause),
             F(1) | Char('?') => self.help = true,
             Char('/') => self.filter(),
+            Char('o') => self.sort_next(),
+            Char('*') => self.star(),
             Esc if self.details => self.details = false,
             Esc => {
                 let id = self.selected().map(|r| r.service_id.clone());
@@ -309,6 +381,8 @@ impl Stack {
                                 self.move_cursor(i)
                             }
                             Hit::Filter => self.filter(),
+                            Hit::Sort => self.sort_next(),
+                            Hit::Star => self.star(),
                             Hit::Details => self.details = self.selected().is_some(),
                             Hit::Toggle => {
                                 self.details = !self.details && self.selected().is_some()

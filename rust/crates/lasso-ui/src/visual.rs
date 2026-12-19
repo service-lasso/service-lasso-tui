@@ -12,6 +12,7 @@ mod dashboard;
 #[path = "graph.rs"]
 mod graph;
 pub use dashboard::Dashboard;
+pub(crate) use dashboard::uptime;
 pub use graph::Graph;
 
 /// The runtime rows may be a subset of inventory. Workspace observations are
@@ -107,7 +108,7 @@ fn panel(f: &mut Frame<'_>, r: Rect, title: &str, accent: Color, active: bool) {
     }
     f.render_widget(block, r);
 }
-fn bar(f: &mut Frame<'_>, x: u16, y: u16, w: u16, num: u64, total: u64, c: Color) {
+pub(crate) fn bar(f: &mut Frame<'_>, x: u16, y: u16, w: u16, num: u64, total: u64, c: Color) {
     line(f, x, y, w, &"┈".repeat(w as usize), LINE);
     if total == 0 || num == 0 {
         return;

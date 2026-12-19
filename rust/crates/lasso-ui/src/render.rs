@@ -1,4 +1,7 @@
-use super::{Action, Hit, Row, Stack, Viewport};
+use super::{
+    Action, Hit, Row, Sort, Stack, Viewport,
+    visual::{RuntimeRow, bar, uptime},
+};
 use ratatui::{
     prelude::*,
     widgets::{Block, BorderType, Clear, Paragraph},
@@ -72,13 +75,33 @@ fn field(lines: &mut Vec<(String, Color)>, width: u16, s: &str, color: Color) {
     }
     lines.push((line, color));
 }
-fn inspector(row: &Row, width: u16) -> Vec<(String, Color)> {
+fn inspector(row: &Row, width: u16, runtime: Option<&RuntimeRow>) -> Vec<(String, Color)> {
     let mut lines = Vec::new();
     field(&mut lines, width, &row.service_id, CYAN);
     if !row.display_name.is_empty() && row.display_name != row.service_id {
         field(&mut lines, width, &row.display_name, INK)
     }
     lines.push((String::new(), DIM));
+    if let Some(rt) = runtime {
+        field(
+            &mut lines,
+            width,
+            &format!(
+                "Uptime     {}",
+                rt.uptime_ms.map_or("unknown".into(), uptime)
+            ),
+            CYAN,
+        );
+        field(
+            &mut lines,
+            width,
+            &format!(
+                "Restarts   {}",
+                rt.restart_count.map_or("unknown".into(), |n| n.to_string())
+            ),
+            LAV,
+        );
+    }
     for (key, value) in [
         ("Installed", &row.installed),
         ("Configured", &row.configured),
@@ -239,24 +262,26 @@ impl Stack {
             text(f, Rect::new(x, r.y + r.height / 2, w, 1), msg, DIM);
             return;
         }
-        let extra = if w >= 105 {
-            3
-        } else if w >= 84 {
-            2
-        } else if w >= 68 {
-            1
-        } else {
-            0
-        };
         let mut columns = vec![("Health", 17), ("Running", 9)];
-        if extra >= 1 {
+        if w >= 54 {
+            columns.push(("Uptime", 12))
+        }
+        if w >= 65 {
+            columns.push(("Restarts", 11))
+        }
+        let peak = self
+            .runtime
+            .values()
+            .filter_map(|r| r.uptime_ms)
+            .max()
+            .unwrap_or(0);
+        if w >= 80 {
+            columns.push(("vs peak", (w - 68).clamp(11, 23)))
+        }
+        if w >= 110 {
             columns.push(("Update", 18))
         }
-        if extra >= 2 {
-            columns.push(("Install", 10));
-            columns.push(("Config", 10))
-        }
-        if extra >= 3 {
+        if w >= 132 {
             columns.push(("Inbox", 10));
             columns.push(("Queue", 10))
         }
@@ -283,9 +308,13 @@ impl Stack {
                 f.buffer_mut().set_style(hit, Style::new().bg(FOCUS));
                 text(f, Rect::new(x - 1, dy, 1, 1), "▌", CYAN);
             }
+            let star = u16::from(self.stars.contains(&row.service_id)) * 2;
+            if star > 0 {
+                text(f, Rect::new(x, dy, 1, 1), "★", AMBER)
+            }
             text(
                 f,
-                Rect::new(x, dy, id_width - 1, 1),
+                Rect::new(x + star, dy, id_width - 1 - star, 1),
                 &row.service_id,
                 if active { CYAN } else { INK },
             );
@@ -297,32 +326,62 @@ impl Stack {
             let health = format!("{badge} {}", row.health_status);
             let unread = count(row.inbox_unread);
             let pending = count(row.queue_pending);
-            let values = [
-                health.as_str(),
-                &row.running,
-                &row.update_status,
-                &row.installed,
-                &row.configured,
-                &unread,
-                &pending,
-            ];
+            let rt = self.runtime.get(&row.service_id);
+            let up = rt.and_then(|r| r.uptime_ms);
+            let restarts = rt.and_then(|r| r.restart_count);
+            let duration = up.map_or("—".into(), uptime);
+            let tally = restarts.map_or("—".into(), |n| n.to_string());
             let mut dx = x + id_width;
-            for (col, ((_, width), value)) in columns.iter().zip(values).enumerate() {
-                let c = match col {
-                    0 => state(&row.health_status),
-                    5 | 6 => LAV,
-                    _ => state(value),
+            for &(label, width) in &columns {
+                let (value, c) = match label {
+                    "Health" => (&health, state(&row.health_status)),
+                    "Running" => (&row.running, state(&row.running)),
+                    "Uptime" => (&duration, CYAN),
+                    "Restarts" => (&tally, LAV),
+                    "Update" => (&row.update_status, state(&row.update_status)),
+                    "Inbox" => (&unread, LAV),
+                    "Queue" => (&pending, LAV),
+                    _ => {
+                        if let Some(ms) = up {
+                            bar(f, dx, dy, width - 2, ms, peak, CYAN)
+                        }
+                        dx += width;
+                        continue;
+                    }
                 };
                 text(f, Rect::new(dx, dy, width - 1, 1), value, c);
                 dx += width;
             }
         }
+        let y = r.bottom() - 2;
         text(
             f,
-            Rect::new(x, r.bottom() - 2, w, 1),
-            &format!("{} / {len}   ·   ↑ ↓ select   PgUp / PgDn", self.cursor + 1),
+            Rect::new(x, y, w - 27, 1),
+            &format!("{} / {len}", self.cursor + 1),
             DIM,
-        )
+        );
+        let mode = match self.sort {
+            Sort::Core => "Core",
+            Sort::Name => "Name",
+            Sort::Health => "Health",
+            Sort::Uptime => "Uptime",
+            Sort::Restarts => "Restarts",
+        };
+        self.button(f, r.right() - 28, y, &format!(" o {mode} "), Hit::Sort);
+        self.button(
+            f,
+            r.right() - 14,
+            y,
+            if self
+                .selected()
+                .is_some_and(|row| self.stars.contains(&row.service_id))
+            {
+                " * Unpin "
+            } else {
+                " * Pin "
+            },
+            Hit::Star,
+        );
     }
 
     fn inspect(&mut self, f: &mut Frame<'_>, r: Rect) {
@@ -338,7 +397,7 @@ impl Stack {
             );
             return;
         };
-        let lines = inspector(row, width);
+        let lines = inspector(row, width, self.runtime.get(&row.service_id));
         let page = (r.height - 3) as usize;
         self.viewport.detail_limit = lines.len().saturating_sub(page);
         self.detail_offset = self.detail_offset.min(self.viewport.detail_limit);
@@ -412,11 +471,16 @@ impl Stack {
 
     /// Draw the Stack and record hit regions for this frame only.
     pub fn draw(&mut self, f: &mut Frame<'_>) {
-        let r = f.area();
+        self.draw_in(f, f.area());
+    }
+
+    /// The host can reserve part of a full-sized terminal for a separate log dock.
+    pub fn draw_in(&mut self, f: &mut Frame<'_>, r: Rect) {
+        let r = r.intersection(f.area());
         self.viewport = Viewport::default();
         f.render_widget(Clear, r);
         f.buffer_mut().set_style(r, Style::new().fg(INK).bg(BG));
-        if r.width < 80 || r.height < 24 {
+        if r.width < 80 || r.height < 14 || f.area().height < 24 {
             f.render_widget(
                 Paragraph::new("Resize to 80 × 24 · Ctrl+C exits")
                     .fg(AMBER)
@@ -443,7 +507,7 @@ impl Stack {
             for (i, line) in [
                 "↑ ↓  j k            Select or scroll the focused panel",
                 "Page Up/Down        Move one page",
-                "Home / End          First or last entry",
+                "Home / End          First / last    o Sort    * Pin",
                 "Tab / Enter         Switch list and inspector",
                 "/                   Filter by ID, name, health or update",
                 "Esc                 Cancel, return or clear filter",

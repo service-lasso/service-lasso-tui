@@ -192,3 +192,51 @@ fn long_text_and_large_inventories_remain_navigable() {
     assert!(frame(&mut s, 80, 24).contains("read_graph"));
     assert_eq!(s.selected().unwrap().service_id, "api-999");
 }
+
+#[test]
+fn docked_runtime_sort_and_pins_follow_service_ids() {
+    use lasso_ui::visual::RuntimeRow;
+    let mut s = Stack::new("fixture", true);
+    s.loaded(vec![row("web"), row("api"), row("db")], "13:00");
+    s.set_runtime(vec![
+        RuntimeRow {
+            service_id: "api".into(),
+            uptime_ms: Some(61_000),
+            restart_count: Some(0),
+        },
+        RuntimeRow {
+            service_id: "db".into(),
+            uptime_ms: Some(87_000),
+            restart_count: None,
+        },
+    ]);
+    let mut t = Terminal::new(TestBackend::new(142, 30)).unwrap();
+    t.draw(|f| s.draw_in(f, ratatui::layout::Rect::new(2, 3, 138, 14)))
+        .unwrap();
+    let screen = t
+        .backend()
+        .buffer()
+        .content
+        .chunks(142)
+        .map(|r| r.iter().map(|c| c.symbol()).collect::<String>())
+        .collect::<Vec<_>>();
+    assert!(
+        screen[9].contains("1m 1s") && screen[9].contains('0') && screen[9].contains('█'),
+        "{}",
+        screen.join("\n")
+    );
+    assert!(screen[17..].iter().all(|s| s.trim().is_empty()));
+    click(&mut s, 8, 9);
+    assert_eq!(s.selected().unwrap().service_id, "api");
+    press(&mut s, KeyCode::Char('*'));
+    press(&mut s, KeyCode::Home);
+    assert!(frame(&mut s, 142, 30).contains("▌★ api"));
+    press(&mut s, KeyCode::Char('*'));
+    for _ in 0..3 {
+        press(&mut s, KeyCode::Char('o'));
+    }
+    press(&mut s, KeyCode::Home);
+    assert_eq!(s.selected().unwrap().service_id, "db");
+    s.loaded(vec![row("api"), row("db")], "13:05");
+    assert!(!frame(&mut s, 142, 30).contains("1m 1s"));
+}

@@ -1,4 +1,4 @@
-//! Read-only local Core operator projections.
+//! Local Core operator projections and guarded lifecycle requests.
 mod connection;
 pub use connection::{Connection, connection_hint};
 mod detail;
@@ -126,6 +126,14 @@ impl Client {
     }
 
     async fn fetch(&self, request: reqwest::RequestBuilder) -> Result<Vec<u8>, Error> {
+        self.fetch_status(request, false).await
+    }
+
+    async fn fetch_status(
+        &self,
+        request: reqwest::RequestBuilder,
+        allow_accepted: bool,
+    ) -> Result<Vec<u8>, Error> {
         let mut response = request.send().await.map_err(|e| {
             if e.is_timeout() {
                 Error::Timeout
@@ -135,6 +143,7 @@ impl Client {
         })?;
         match response.status() {
             StatusCode::OK => {}
+            StatusCode::ACCEPTED if allow_accepted => {}
             StatusCode::UNAUTHORIZED => return Err(Error::Authentication),
             StatusCode::FORBIDDEN => return Err(Error::PermissionDenied),
             StatusCode::NOT_FOUND | StatusCode::NOT_IMPLEMENTED => {
@@ -199,3 +208,6 @@ impl Client {
         Err(Error::Incomplete)
     }
 }
+
+mod lifecycle;
+pub use lifecycle::{LifecycleAction, LifecycleError, LifecyclePlan, LifecycleReceipt};

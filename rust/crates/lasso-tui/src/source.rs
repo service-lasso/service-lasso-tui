@@ -1,12 +1,39 @@
-use crate::options::Options;
-use lasso_core::{Client, Error, Service};
-use lasso_ui::Row;
-use std::sync::mpsc::{self, Receiver, SyncSender, TryRecvError};
-use std::thread;
+//! One blocking transport worker. The UI holds the newest intent while a read drains.
+use crate::{fixture, options::Options};
+use lasso_core::{Client, Detail, Error, LogPage, Service};
+use lasso_ui::{
+    Row,
+    visual::{DashboardData, Edge, GraphData, Incident, Node, RuntimeRow},
+};
+use std::{
+    sync::mpsc::{self, Receiver, SyncSender, TryRecvError},
+    thread,
+    time::{Duration, Instant},
+};
 
-pub type Snapshot = Result<Vec<Row>, Error>;
+#[derive(Clone, PartialEq, Eq)]
+pub enum Query {
+    Stack,
+    Dashboard,
+    Graph,
+    Detail(String),
+    Logs {
+        id: String,
+        stream: &'static str,
+        search: String,
+        cursor: Option<String>,
+    },
+}
+pub enum Data {
+    Stack(Vec<Row>),
+    Dashboard(DashboardData, bool),
+    Graph(GraphData),
+    Detail(Box<Detail>),
+    Logs(LogPage),
+}
+pub type ResultSet = Result<Data, Error>;
 
-fn project(s: Service) -> Row {
+pub fn project(s: Service) -> Row {
     Row {
         service_id: s.service_id,
         display_name: s.display_name,
@@ -22,118 +49,192 @@ fn project(s: Service) -> Row {
     }
 }
 
-// Deliberately separate from the live branch. Never synthesize missing observations.
-fn demo() -> Vec<Row> {
-    [
-        ("gateway", "Ingress proxy", "yes", "healthy"),
-        ("api", "Application API", "yes", "healthy"),
-        ("worker", "Background worker", "yes", "unhealthy"),
-        ("postgres", "Application database", "yes", "healthy"),
-        ("redis", "Shared cache", "yes", "unknown"),
-        ("collector", "Telemetry collector", "no", "not_configured"),
-    ]
-    .into_iter()
-    .map(|(id, name, running, health)| Row {
-        service_id: id.into(),
-        display_name: name.into(),
-        description: format!("Example {name} in the offline Stack fixture."),
-        installed: "yes".into(),
-        configured: if running == "no" { "no" } else { "yes" }.into(),
-        running: running.into(),
-        health_status: health.into(),
-        update_status: "not_checked".into(),
-        inbox_unread: Some(u32::from(health == "unhealthy")),
-        queue_pending: None,
-        capability_ids: vec!["read_overview".into()],
-    })
-    .collect()
+fn dashboard(c: &Client) -> ResultSet {
+    let inventory = c.services()?;
+    let ids: Vec<_> = inventory.iter().map(|s| s.service_id.clone()).collect();
+    let mut data = DashboardData {
+        rows: inventory.into_iter().map(project).collect(),
+        ..Default::default()
+    };
+    let start = Instant::now();
+    let mut partial = false;
+    let mut have_incidents = true;
+    let mut incidents = vec![];
+    // The empty request still reports workspace observations.
+    for offset in (0..ids.len().max(1)).step_by(25) {
+        if start.elapsed() > Duration::from_secs(8) {
+            partial = true;
+            break;
+        }
+        let frame = match c.stack_runtime(&ids[offset..(offset + 25).min(ids.len())]) {
+            Ok(frame) => frame,
+            Err(Error::Timeout | Error::Unavailable) => {
+                partial = true;
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        // Workspace-wide values repeat per batch. Use one frame, never sums.
+        if data.observed_at.is_empty() {
+            data.observed_at = frame.observed_at;
+            data.core_uptime_ms = frame.core_uptime_ms;
+            data.active_operations = frame.active_operations;
+        }
+        data.runtime
+            .extend(frame.rows.into_iter().map(|r| RuntimeRow {
+                service_id: r.service_id,
+                uptime_ms: r.uptime_ms,
+                restart_count: r.restart_count,
+            }));
+        match frame.incidents {
+            Some(rows) => incidents.extend(rows.into_iter().map(|r| Incident {
+                service_id: r.service_id,
+                kind: r.kind,
+                at: r.at,
+            })),
+            None => have_incidents = false,
+        }
+    }
+    if have_incidents && !partial {
+        incidents.sort_by(|a, b| b.at.cmp(&a.at));
+        data.incidents = Some(incidents)
+    }
+    Ok(Data::Dashboard(data, partial))
 }
 
-// The UI owns scheduling. The worker never touches the terminal and cannot
-// start another read until the previous result is consumed.
+fn fetch(c: &Client, q: Query) -> ResultSet {
+    match q {
+        Query::Stack => Ok(Data::Stack(
+            c.services()?.into_iter().map(project).collect(),
+        )),
+        Query::Dashboard => dashboard(c),
+        Query::Detail(id) => Ok(Data::Detail(Box::new(c.detail(&id)?))),
+        Query::Logs {
+            id,
+            stream,
+            search,
+            cursor,
+        } => Ok(Data::Logs(c.logs(
+            &id,
+            stream,
+            &search,
+            cursor.as_deref(),
+        )?)),
+        Query::Graph => {
+            let g = c.graph()?;
+            Ok(Data::Graph(GraphData {
+                nodes: g
+                    .nodes
+                    .into_iter()
+                    .map(|n| Node {
+                        service_id: n.service_id,
+                        role: n.role,
+                        presence: n.presence,
+                        available: n.availability.available,
+                    })
+                    .collect(),
+                edges: g
+                    .edges
+                    .into_iter()
+                    .map(|e| Edge {
+                        from_service_id: e.from_service_id,
+                        to_service_id: e.to_service_id,
+                        kind: e.kind,
+                        state: e.state,
+                    })
+                    .collect(),
+            }))
+        }
+    }
+}
 pub struct Reader {
-    request: SyncSender<()>,
-    result: Receiver<Snapshot>,
-    busy: bool,
+    request: SyncSender<Query>,
+    result: Receiver<ResultSet>,
+    active: Option<u64>,
 }
 impl Reader {
     pub fn start(o: &Options) -> Result<Self, &'static str> {
-        let client = if o.demo {
-            None
-        } else {
-            let token=std::env::var(&o.token_env).map_err(|_|"Missing local admin token. Set the selected environment variable or use --demo.")?;
-            Some(
-                Client::new(&o.api, &token)
-                    .map_err(|_| "Invalid local API endpoint or token. See --help.")?,
-            )
-        };
-        Self::spawn(move || match &client {
-            Some(c) => c.services().map(|ss| ss.into_iter().map(project).collect()),
-            None => Ok(demo()),
-        })
+        if o.demo {
+            return Self::spawn(fixture::load);
+        }
+        let token = std::env::var(&o.token_env).map_err(
+            |_| "Missing local admin token. Set the selected environment variable or use --demo.",
+        )?;
+        let client = Client::new(&o.api, &token)
+            .map_err(|_| "Invalid local API endpoint or token. See --help.")?;
+        Self::spawn(move |q| fetch(&client, q))
     }
-    fn spawn(read: impl Fn() -> Snapshot + Send + 'static) -> Result<Self, &'static str> {
+    fn spawn(read: impl Fn(Query) -> ResultSet + Send + 'static) -> Result<Self, &'static str> {
         let (request, rx) = mpsc::sync_channel(1);
         let (tx, result) = mpsc::sync_channel(1);
         thread::Builder::new()
-            .name("inventory".into())
+            .name("operator-reads".into())
             .spawn(move || {
-                while rx.recv().is_ok() {
-                    if tx.send(read()).is_err() {
+                while let Ok(q) = rx.recv() {
+                    if tx.send(read(q)).is_err() {
                         break;
                     }
                 }
             })
-            .map_err(|_| "Cannot start inventory worker.")?;
+            .map_err(|_| "Cannot start operator worker.")?;
         Ok(Self {
             request,
             result,
-            busy: false,
+            active: None,
         })
     }
-    pub fn refresh(&mut self) -> Result<bool, &'static str> {
-        if self.busy {
+    pub fn request(&mut self, epoch: u64, q: Query) -> Result<bool, &'static str> {
+        if self.active.is_some() {
             return Ok(false);
         }
         self.request
-            .try_send(())
-            .map_err(|_| "Inventory worker unavailable.")?;
-        self.busy = true;
+            .try_send(q)
+            .map_err(|_| "Operator worker unavailable.")?;
+        self.active = Some(epoch);
         Ok(true)
     }
-    pub fn poll(&mut self) -> Result<Option<Snapshot>, &'static str> {
+    pub fn poll(&mut self) -> Result<Option<(u64, ResultSet)>, &'static str> {
         match self.result.try_recv() {
-            Ok(snapshot) => {
-                self.busy = false;
-                Ok(Some(snapshot))
-            }
+            Ok(value) => Ok(Some((
+                self.active.take().ok_or("Unexpected worker response.")?,
+                value,
+            ))),
             Err(TryRecvError::Empty) => Ok(None),
-            Err(TryRecvError::Disconnected) => Err("Inventory worker stopped."),
+            Err(TryRecvError::Disconnected) => Err("Operator worker stopped."),
         }
     }
 }
-pub fn retain(err: Error) -> bool {
-    matches!(err, Error::Unavailable | Error::Timeout)
+pub fn retain(e: Error) -> bool {
+    matches!(e, Error::Timeout | Error::Unavailable)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn refresh_is_serial_and_never_falls_back_to_demo() {
-        let mut worker = Reader::spawn(|| Err(Error::Authentication)).unwrap();
-        assert!(worker.refresh().unwrap());
-        assert!(!worker.refresh().unwrap());
-        assert!(matches!(
-            worker
-                .result
-                .recv_timeout(std::time::Duration::from_secs(2)),
-            Ok(Err(Error::Authentication))
-        ));
-        assert!(!retain(Error::Authentication));
-        assert!(!retain(Error::PermissionDenied));
-        assert!(!retain(Error::InvalidResponse));
-        assert!(!retain(Error::Incomplete));
+    fn coalesces_while_busy_without_changing_owner() {
+        let mut reader = Reader::spawn(|_| Err(Error::PermissionDenied)).unwrap();
+        assert!(reader.request(9, Query::Stack).unwrap());
+        assert!(!reader.request(10, Query::Graph).unwrap());
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            if let Some((epoch, value)) = reader.poll().unwrap() {
+                assert_eq!(epoch, 9);
+                assert!(matches!(value, Err(Error::PermissionDenied)));
+                break;
+            }
+            assert!(Instant::now() < deadline);
+            thread::yield_now()
+        }
+        assert!(reader.request(10, Query::Graph).unwrap());
+        for e in [
+            Error::Authentication,
+            Error::PermissionDenied,
+            Error::InvalidResponse,
+            Error::Incomplete,
+        ] {
+            assert!(!retain(e));
+        }
         assert!(retain(Error::Timeout));
     }
 }

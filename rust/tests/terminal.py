@@ -37,6 +37,38 @@ def inventory():
                     expiresAt=stamp(now + dt.timedelta(minutes=1))))
 
 
+def view_response(url):
+    frame = inventory()
+    page = frame["data"]
+    row = page["rows"][0]
+    available = dict(supported=True, available=True, reasonCode=None)
+    query = urllib.parse.parse_qs(url.query)
+    if url.path.endswith("/fixture-api"):
+        frame["data"] = dict(summary=row, provider=dict(role="service", availability=available),
+                             dependencies=[], endpoints=[], variableMetadata=[],
+                             setupMetadata=[], actionMetadata=[])
+    elif url.path.endswith("/logs"):
+        older = "cursor" in query
+        page.update(expiresAt=EXPIRY, nextCursor=None if older or "search" in query else "older",
+                    rows=[dict(serviceId="fixture-api", rowId="old" if older else "new",
+                               stream="stderr", runId="run", truncated=False,
+                               time=frame["generatedAt"], text="archived" if older else "needle")])
+    elif url.path.endswith("/stack-runtime"):
+        frame["data"] = dict(observedAt=frame["generatedAt"], coreUptimeMs=60000,
+                             activeOperations=dict(scope="workspace", count=3),
+                             rows=[dict(serviceId=s, uptimeMs=1000, restartCount=None)
+                                   for s in query["serviceId"]], incidents=[])
+    elif url.path.endswith("/graph"):
+        node = dict(serviceId="fixture-api", role="service", presence="present", availability=available)
+        page["rows"] = [dict(node=node, edges=[], edgeOffset=0, edgeTotal=0, complete=True)]
+    elif server.batch:
+        page["rows"].extend(dict(row, serviceId=f"service-{i}") for i in range(25))
+    return frame
+
+
+EXPIRY = inventory()["data"]["expiresAt"]
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -53,7 +85,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
-        self.wfile.write(json.dumps(inventory() if status == 200 else {"message": CANARY}).encode())
+        self.wfile.write(json.dumps(view_response(url) if status == 200 else {"message": CANARY}).encode())
 
 
 def session(args, token, test):
@@ -108,6 +140,34 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
     thread.start()
     args = ["--api", f"http://127.0.0.1:{server.server_port}", "--token-env", "FIXTURE_TOKEN"]
 
+    def views(send, expect):
+        expect("Current", "fixture-api")
+        send(b"\x1b[<0;47;1M\x1b[<0;47;1m")  # click Details
+        expect("Definition", "Provider")
+        send(b"4")
+        expect("needle", "older available")
+        send(b"n")
+        expect("archived")
+        send(b"/needle\r")
+        expect("needle", "records")
+        send(b"2")
+        expect("Core uptime", "Healthy")
+        send(b"3")
+        expect("Impact", "Node ")
+
+    server.batch = True
+    session(args, TOKEN, views)
+    assert all(auth for _, _, auth in server.calls)
+    logs = [q for path, q, _ in server.calls if path.endswith("/fixture-api/logs")]
+    assert len(logs) == 3 and logs[1]["cursor"] == ["older"]
+    assert logs[2]["search"] == ["needle"] and "cursor" not in logs[2]
+    batches = [q["serviceId"] for path, q, _ in server.calls if path.endswith("/stack-runtime")]
+    assert [len(ids) for ids in batches] == [25, 1]
+    assert len(set(batches[0] + batches[1])) == 26
+    assert server.calls[-1][0] == "/api/operator/v2/graph"
+    server.batch = False
+    server.calls.clear()
+
     def live(send, expect):
         expect("Current", "fixture-api")
         send(b" ")
@@ -135,4 +195,4 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         server.release.set()
         server.shutdown()
         thread.join()
-print("PASS · demo, live inventory, pause, stale, denied, retry, pending exit, terminal restore")
+print("PASS · details, log paging and search, runtime batches, graph, demo, live inventory, pause, stale, denied, retry, pending exit, terminal restore")

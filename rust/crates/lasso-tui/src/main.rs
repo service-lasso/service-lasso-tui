@@ -1,6 +1,11 @@
+mod app;
+mod fixture;
+mod logs;
 mod options;
+mod panels;
 mod source;
 
+use app::App;
 use crossterm::{
     cursor::Show,
     event::{
@@ -9,7 +14,6 @@ use crossterm::{
     execute,
     terminal::{self, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use lasso_ui::{Action, Stack};
 use options::Options;
 use ratatui::{Terminal, backend::CrosstermBackend};
 use source::Reader;
@@ -63,33 +67,28 @@ fn run(o: Options) -> Result<(), &'static str> {
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return Err("An interactive terminal is required.");
     }
-    let mut stack = Stack::new(if o.demo { "Offline fixture" } else { &o.api }, o.demo);
+    let mut app = App::new(if o.demo { "Offline fixture" } else { &o.api }, o.demo);
     let _guard = Screen::enter(o.mouse).map_err(|_| "Cannot initialize terminal.")?;
     let mut term = Terminal::new(CrosstermBackend::new(io::stdout()))
         .map_err(|_| "Cannot access terminal.")?;
-    let mut paused = false;
-    let mut refresh = true;
     let mut next = None;
     let mut redraw = true;
     loop {
-        if let Some(result) = reader.poll()? {
-            match result {
-                Ok(rows) => stack.loaded(rows, &utc_now()),
-                Err(err) => stack.failed(&err.to_string(), source::retain(err)),
-            }
+        if let Some((epoch, result)) = reader.poll()? {
+            app.receive(epoch, result);
             next = Some(Instant::now() + REFRESH);
             redraw = true;
         }
-        if refresh || (!paused && next.is_some_and(|t| Instant::now() >= t)) {
-            refresh = false;
-            if reader.refresh()? {
-                next = None;
-                stack.loading();
-                redraw = true;
-            }
+        if app.following() && next.is_some_and(|t| Instant::now() >= t) {
+            app.pending = true;
+        }
+        if app.pending && reader.request(app.epoch, app.query())? {
+            next = None;
+            app.started();
+            redraw = true;
         }
         if redraw {
-            term.draw(|frame| stack.draw(frame))
+            term.draw(|frame| app.draw(frame))
                 .map_err(|_| "Cannot draw terminal.")?;
             redraw = false;
         }
@@ -98,15 +97,8 @@ fn run(o: Options) -> Result<(), &'static str> {
             if interrupt(&input) {
                 break;
             }
-            match stack.input(input) {
-                Some(Action::Quit) => break,
-                Some(Action::Pause) => {
-                    paused = !paused;
-                    stack.set_paused(paused);
-                    refresh = !paused;
-                }
-                Some(Action::Refresh) => refresh = true,
-                None => {}
+            if app.input(input) {
+                break;
             }
             redraw = true;
         }

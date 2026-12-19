@@ -3,12 +3,12 @@
 Keyboard-first terminal operator interface for the Service Lasso runtime HTTP
 APIs.
 
-## Rust port · opt-in read-only Stack
+## Rust port · opt-in read-only client
 
 The [Rust workspace](rust/README.md) runs alongside the shipped Go client.
 From the repository root, use a current stable Rust toolchain and run
 `cargo run --locked --manifest-path rust/Cargo.toml -- --demo` to explore
-the Stack offline. Omit `--demo` to use a local Core with the admin token
+Stack, Dashboard, dependency Graph, service details and logs offline. Omit `--demo` to use a local Core with the admin token
 already supplied via the environment. The Go launchers and packages are unchanged.
 
 ## Overview

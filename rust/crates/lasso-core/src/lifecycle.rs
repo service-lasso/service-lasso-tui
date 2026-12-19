@@ -2,7 +2,8 @@
 //! plan, and the only dispatch interface consumes that plan.
 use crate::{
     Availability, Client, Error,
-    wire::{self, Object, id, object, rows, service_id, timestamp},
+    connection::Context,
+    wire::{self, id, object, rows, service_id, timestamp},
 };
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
@@ -59,22 +60,6 @@ impl fmt::Display for LifecycleError {
 }
 impl std::error::Error for LifecycleError {}
 type Result<T> = std::result::Result<T, LifecycleError>;
-
-#[derive(Deserialize, Clone, Eq, PartialEq)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Context {
-    instance_binding: String,
-    workspace_binding: String,
-    actor_binding: String,
-    client_binding: String,
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ContextEnvelope {
-    contract_version: String,
-    #[serde(deserialize_with = "object")]
-    context: Context,
-}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -417,34 +402,6 @@ impl LifecycleReceipt {
 }
 
 impl Client {
-    async fn lifecycle_context(&self) -> std::result::Result<Context, Error> {
-        let raw = self.fetch(self.get("/reconciliation-context")).await?;
-        if raw.len() > 4096 {
-            return Err(Error::InvalidResponse);
-        }
-        let Object(value) = serde_json::from_slice::<Object<ContextEnvelope>>(&raw)
-            .map_err(|_| Error::InvalidResponse)?;
-        let c = value.context;
-        if value.contract_version != "service-lasso-durable-reconciliation-context.v1"
-            || ![
-                &c.instance_binding,
-                &c.workspace_binding,
-                &c.actor_binding,
-                &c.client_binding,
-            ]
-            .iter()
-            .all(|s| {
-                s.strip_prefix("slrc_").is_some_and(|v| {
-                    v.len() == 64
-                        && v.bytes()
-                            .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
-                })
-            })
-        {
-            return Err(Error::InvalidResponse);
-        }
-        Ok(c)
-    }
     async fn lifecycle_grants(&self, service: &str) -> std::result::Result<Grants, Error> {
         let raw = self
             .fetch(self.get(&format!("/services/{service}/lifecycle-availability")))
@@ -468,7 +425,7 @@ impl Client {
             return Err(Error::InvalidResponse.into());
         }
         let (context, grant) = self.bounded(async {
-            let context = self.lifecycle_context().await?;
+            let context = self.reconciliation_context().await?;
             Ok((context, self.lifecycle_grants(service).await?))
         })?;
         let grant = grant.admit(service, action)?;
@@ -481,7 +438,7 @@ impl Client {
         let (preview, generated) = self.bounded(async {
             let request = self.lifecycle_post(service, "preview", body);
             let preview = wire::envelope::<Preview>(&self.fetch(request).await?)?;
-            if self.lifecycle_context().await? != context {
+            if self.reconciliation_context().await? != context {
                 return Err(Error::Incomplete);
             }
             Ok(preview)
@@ -507,11 +464,11 @@ impl Client {
         plan.fresh()?;
         let service = plan.service_id();
         let grants = self.bounded(async {
-            if self.lifecycle_context().await? != plan.context {
+            if self.reconciliation_context().await? != plan.context {
                 return Err(Error::Incomplete);
             }
             let grants = self.lifecycle_grants(service).await?;
-            if self.lifecycle_context().await? != plan.context {
+            if self.reconciliation_context().await? != plan.context {
                 return Err(Error::Incomplete);
             }
             Ok(grants)
@@ -554,12 +511,12 @@ impl Client {
             return Err(LifecycleError::Stale);
         }
         let op = self.bounded(async {
-            if self.lifecycle_context().await? != previous.context {
+            if self.reconciliation_context().await? != previous.context {
                 return Err(Error::Incomplete);
             }
             let path = format!("/operations/{}", previous.operation_id());
             let response = wire::envelope::<Readback>(&self.fetch(self.get(&path)).await?)?.0;
-            if self.lifecycle_context().await? != previous.context {
+            if self.reconciliation_context().await? != previous.context {
                 return Err(Error::Incomplete);
             }
             Ok(response.operation)

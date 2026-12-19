@@ -85,12 +85,17 @@ fn submit(a: LifecycleAction) -> Vec<Step> {
     steps
 }
 fn run(a: LifecycleAction, steps: Vec<Step>, test: impl FnOnce(&Client)) {
+    run_as(a, steps, false, test)
+}
+fn run_as(a: LifecycleAction, steps: Vec<Step>, local: bool, test: impl FnOnce(&Client)) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     listener.set_nonblocking(true).unwrap();
-    let client = Client::new(
-        &format!("http://{}", listener.local_addr().unwrap()),
-        "test-credential",
-    )
+    let api = format!("http://{}", listener.local_addr().unwrap());
+    let client = if local {
+        Client::local(&api)
+    } else {
+        Client::new(&api, "test-credential")
+    }
     .unwrap();
     let worker = thread::spawn(move || {
         for (expected, status, body) in steps {
@@ -122,7 +127,18 @@ fn run(a: LifecycleAction, steps: Vec<Step>, test: impl FnOnce(&Client)) {
                 headers[0],
                 format!("{} HTTP/1.1", expected.replace(" /", " /api/operator/v2/"))
             );
-            assert!(headers.iter().any(|s|s.eq_ignore_ascii_case("x-service-lasso-admin-token: test-credential")));
+            let tokens: Vec<_> = headers
+                .iter()
+                .filter(|s| s.to_lowercase().starts_with("x-service-lasso-admin-token:"))
+                .collect();
+            if local {
+                assert!(tokens.is_empty())
+            } else {
+                assert_eq!(tokens.len(), 1);
+                assert!(
+                    tokens[0].eq_ignore_ascii_case("x-service-lasso-admin-token: test-credential")
+                )
+            }
             if expected.starts_with("POST") {
                 let n = headers
                     .iter()
@@ -159,7 +175,11 @@ fn run(a: LifecycleAction, steps: Vec<Step>, test: impl FnOnce(&Client)) {
                     );
                 }
             }
-            let data=if expected==CTX||status>=400{body}else{json!({"contractVersion":"service-lasso-operator.v2","generatedAt":NOW,"requestId":"read","data":body})}.to_string();
+            let data=if expected==CTX || status>=400 {
+                body
+            }else{
+                json!({"contractVersion":"service-lasso-operator.v2","generatedAt":NOW,"requestId":"read","data":body})
+            }.to_string();
             write!(
                 socket,
                 "HTTP/1.1 {status} Status\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{data}",
@@ -313,4 +333,22 @@ fn operation_readback_cannot_switch_root_or_fake_success() {
             )
         })
     }
+}
+
+#[test]
+fn local_actor_omits_credentials_and_requires_live_grants() {
+    run_as(Stop, submit(Stop), true, |client| {
+        let plan = client.preview("app", Stop).unwrap();
+        let receipt = client.execute(plan, &phrase(Stop)).unwrap();
+        assert!(!receipt.terminal());
+    });
+    let mut denied = submit(Stop);
+    denied.truncate(6);
+    denied[5] = (GRANT, 403, json!({"message":"private-canary"}));
+    run_as(Stop, denied, true, |client| {
+        let plan = client.preview("app", Stop).unwrap();
+        let err = client.execute(plan, &phrase(Stop)).unwrap_err();
+        assert_eq!(err, LifecycleError::Core(Error::PermissionDenied));
+        assert!(!err.to_string().contains("private-canary"));
+    });
 }

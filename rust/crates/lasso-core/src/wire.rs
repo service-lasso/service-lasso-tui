@@ -121,7 +121,7 @@ pub(super) fn service_id(raw: &str) -> bool {
 }
 
 // Keep aligned with internal/api/operator_types.go OperatorCapabilityIDs.
-const CAPABILITIES: &[&str] = &[
+pub(super) const CAPABILITIES: &[&str] = &[
     "read_overview",
     "read_detail",
     "read_graph",

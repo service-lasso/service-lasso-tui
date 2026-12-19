@@ -1,4 +1,6 @@
 //! Read-only local Core operator projections.
+mod connection;
+pub use connection::{Connection, connection_hint};
 mod detail;
 mod graph;
 mod observations;
@@ -55,18 +57,32 @@ pub struct Client {
 
 impl Client {
     pub fn new(api: &str, token: &str) -> Result<Self, Error> {
-        // Parse a socket, then reconstruct the URL. Never let URL normalization,
-        // redirects, DNS or a process-wide HTTP proxy choose the token recipient.
-        let addr = api
-            .strip_prefix("http://")
-            .filter(|s| !s.contains('%'))
-            .and_then(|s| s.strip_suffix('/').unwrap_or(s).parse::<SocketAddr>().ok())
-            .filter(|a| a.ip().is_loopback() && a.port() != 0)
-            .ok_or(Error::Configuration)?;
         if token.is_empty() || token.len() > 8192 || !token.bytes().all(|c| c.is_ascii_graphic()) {
             return Err(Error::Authentication);
         }
-        let mut credential = HeaderValue::from_str(token).map_err(|_| Error::Authentication)?;
+        Self::build(
+            api,
+            HeaderValue::from_str(token).map_err(|_| Error::Authentication)?,
+        )
+    }
+
+    /// Use only the local actor already recognized by Core. Never retry a rejected token this way.
+    pub fn local(api: &str) -> Result<Self, Error> {
+        Self::build(api, HeaderValue::from_static(""))
+    }
+
+    pub fn local_address(api: &str) -> Result<SocketAddr, Error> {
+        // Parse a socket, then reconstruct the URL. Never let URL normalization,
+        // redirects, DNS or a process-wide HTTP proxy choose the token recipient.
+        api.strip_prefix("http://")
+            .filter(|s| !s.contains('%'))
+            .and_then(|s| s.strip_suffix('/').unwrap_or(s).parse::<SocketAddr>().ok())
+            .filter(|a| a.ip().is_loopback() && a.port() != 0)
+            .ok_or(Error::Configuration)
+    }
+
+    fn build(api: &str, mut credential: HeaderValue) -> Result<Self, Error> {
+        let addr = Self::local_address(api)?;
         credential.set_sensitive(true);
         let http = reqwest::Client::builder()
             .no_proxy()
@@ -101,9 +117,12 @@ impl Client {
     }
 
     fn get(&self, path: &str) -> reqwest::RequestBuilder {
-        self.http
-            .get(format!("{}{path}", self.endpoint))
-            .header("x-service-lasso-admin-token", self.credential.clone())
+        let request = self.http.get(format!("{}{path}", self.endpoint));
+        if self.credential.is_empty() {
+            request
+        } else {
+            request.header("x-service-lasso-admin-token", self.credential.clone())
+        }
     }
 
     async fn fetch(&self, request: reqwest::RequestBuilder) -> Result<Vec<u8>, Error> {

@@ -1,5 +1,6 @@
 //! Read-only operator presentation. The caller owns transport, time and terminal custody.
 mod render;
+pub mod visual;
 
 use crossterm::event::{
     Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,

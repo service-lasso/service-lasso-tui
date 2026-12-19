@@ -94,3 +94,5 @@ Parent tracker: #159.
 - #318 — SPEC-318 LIVE-1..4, live Rust navigation, service details, logs,
   Dashboard and dependency Graph. #319 owns operator/v2 admission and #320
   owns graphical projections. Their backlog files map the library requirements.
+
+- #324 — SPEC-324 SHELL-1..4, live Rust operator integration, supported by #325, #326 and #327.

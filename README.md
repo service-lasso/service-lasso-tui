@@ -3,6 +3,14 @@
 Keyboard-first terminal operator interface for the Service Lasso runtime HTTP
 APIs.
 
+## Rust port · opt-in read-only Stack
+
+The [Rust workspace](rust/README.md) runs alongside the shipped Go client.
+From the repository root, use a current stable Rust toolchain and run
+`cargo run --locked --manifest-path rust/Cargo.toml -- --demo` to explore
+the Stack offline. Omit `--demo` to use a local Core with the admin token
+already supplied via the environment. The Go launchers and packages are unchanged.
+
 ## Overview
 
 The TUI is a plain Go binary built from `cmd/service-lasso-tui` with a single

@@ -479,6 +479,9 @@ impl Stack {
             .position(|&i| self.rows[i].service_id == id)
         {
             self.move_cursor(index);
+        } else if self.rows.iter().any(|row| row.service_id == id) {
+            self.query.clear();
+            self.reindex(Some(id));
         }
     }
 }

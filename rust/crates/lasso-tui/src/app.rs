@@ -153,6 +153,10 @@ impl App {
         {
             return;
         }
+        // Late authorization errors revoke the cache. They do not own a
+        // newer pending request or change whether it should follow.
+        let superseded = self.epoch != epoch && self.pending;
+        let continuation = self.view == Log && self.logs.historical;
         self.busy = false;
         let time = utc_now();
         let res = result.and_then(|data| {
@@ -192,7 +196,12 @@ impl App {
                 self.logs.latest();
                 self.dash = Dashboard::default();
                 self.graph = Graph::default();
+                if superseded && !continuation {
+                    self.error = None;
+                    return;
+                }
                 if self.view == Log {
+                    self.pending = false;
                     self.logs.historical = true
                 }
             }
@@ -569,6 +578,37 @@ mod tests {
         a.receive(a.epoch, Err(Error::PermissionDenied));
         assert!(a.logs.page().is_none() && a.stack.selected().is_none());
         assert!(!render(&mut a, 80, 24).contains("Health probe"));
+    }
+    #[test]
+    fn obsolete_denial_revokes_cache_without_stopping_new_log_follow() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('d'));
+        let old = a.epoch;
+        a.started();
+        key(&mut a, Char('l'));
+        a.receive(old, Err(Error::PermissionDenied));
+        assert!(a.pending && a.error.is_none() && a.stack.selected().is_none());
+        load(&mut a);
+        assert!(a.following() && a.logs.page().is_some());
+    }
+    #[test]
+    fn return_to_stack_reveals_service_outside_old_filter() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        render(&mut a, 80, 24);
+        for c in "/gateway".chars() {
+            key(&mut a, Char(c))
+        }
+        key(&mut a, Enter);
+        key(&mut a, Char('2'));
+        load(&mut a);
+        render(&mut a, 80, 24);
+        key(&mut a, Down);
+        assert_eq!(a.selected(), Some("api"));
+        key(&mut a, Char('1'));
+        load(&mut a);
+        assert_eq!(a.selected(), Some("api"));
     }
     #[test]
     fn continuation_binds_identity_and_rejects_cycles() {

@@ -1,7 +1,7 @@
 # SPEC-319 — Rust operator reads
 
-Status: Active  
-Issue: #319  
+Status: Active
+Issue: #319
 Scope: lasso-core, authenticated operator/v2 reads against Core 929f6f89.
 
 - RREAD-1. All reads use the existing loopback-only authenticated GET transport, no redirects, a 256 KiB response limit, one eight-second deadline per call and closed error categories. Reject malformed envelopes and unsafe display strings. Never surface server error bodies.

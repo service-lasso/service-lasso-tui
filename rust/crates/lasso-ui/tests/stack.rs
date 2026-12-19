@@ -97,6 +97,11 @@ fn stale_retry_pause_and_removal_have_different_meanings() {
     assert!(frame(&mut s, 80, 24).contains("Stale · Retry"));
     for failure in ["Permission denied", "Invalid response"] {
         s.failed(failure, false);
+        s.set_paused(true);
+        for (w, h) in [(80, 24), (120, 30)] {
+            assert!(frame(&mut s, w, h).contains("Unavailable · Paused 127.0.0.1"));
+        }
+        s.set_paused(false);
         let err = frame(&mut s, 80, 24);
         assert!(
             err.contains(failure) && err.contains("Unavailable") && !err.contains("private-api")

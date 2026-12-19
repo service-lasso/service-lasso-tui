@@ -167,7 +167,7 @@ impl Stack {
         };
         text(
             f,
-            Rect::new(x + 1, y + 1, 21, 1),
+            Rect::new(x + 1, y + 1, 22, 1),
             &format!("● {status}{suffix}"),
             color,
         );
@@ -176,7 +176,7 @@ impl Stack {
         let tw = (Line::raw(&time).width() as u16).min(w - 38);
         text(
             f,
-            Rect::new(x + 23, y + 1, w - 25 - tw, 1),
+            Rect::new(x + 24, y + 1, w - 26 - tw, 1),
             &self.endpoint,
             INK,
         );

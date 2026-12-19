@@ -1,4 +1,6 @@
 use super::*;
+#[path = "topology.rs"]
+mod topology;
 use std::collections::{HashMap, VecDeque};
 
 type Adjacency = Vec<Vec<(usize, usize)>>;
@@ -90,6 +92,7 @@ fn traverse(adj: &Adjacency, root: usize, impact: bool) -> Vec<Link> {
 }
 #[derive(Clone, Copy)]
 enum Hit {
+    Command(KeyCode),
     Center(usize),
     Open,
     Impact,
@@ -97,6 +100,7 @@ enum Hit {
 }
 #[derive(Default)]
 pub struct Graph {
+    map: topology::Map,
     data: GraphData,
     incoming: Adjacency,
     out: Adjacency,
@@ -114,7 +118,14 @@ fn accessible(n: &Node) -> bool {
     n.available && n.presence == "present" && matches!(n.role.as_str(), "service" | "provider")
 }
 impl Graph {
+    pub fn set_topology(&mut self, enabled: bool) {
+        self.map.enabled = enabled;
+        self.side = None;
+        self.hits.clear();
+        self.map.reset();
+    }
     pub fn load(&mut self, data: GraphData) {
+        self.map.refresh(&self.data, &data);
         let index: HashMap<_, _> = data
             .nodes
             .iter()
@@ -164,6 +175,7 @@ impl Graph {
             .map(|n| n.service_id.as_str())
     }
     fn center(&mut self, i: usize) {
+        self.map.reveal(self.root, i);
         self.root = i;
         self.side = None;
         self.cursor = 0;
@@ -184,10 +196,20 @@ impl Graph {
         use KeyCode::*;
         if matches!(event, Event::Resize(..)) {
             self.hits.clear();
+            self.map.reset();
             self.wings = [Rect::default(); 2];
             return None;
         }
         let mut cmd = key(&event);
+        if cmd == Some(Char('g'))
+            || matches!(pointer(&event, &self.hits), Some(Hit::Command(Char('g'))))
+        {
+            self.set_topology(!self.map.enabled);
+            return None;
+        }
+        if self.map.enabled {
+            return self.map_input(event);
+        }
         if let Event::Mouse(m) = event {
             match m.kind {
                 MouseEventKind::ScrollUp | MouseEventKind::ScrollDown => {
@@ -207,6 +229,7 @@ impl Graph {
                     })
                 }
                 _ => match pointer(&event, &self.hits)? {
+                    Hit::Command(k) => cmd = Some(k),
                     Hit::Center(i) => {
                         self.center(i);
                         return None;
@@ -306,6 +329,10 @@ impl Graph {
             );
             return;
         };
+        if self.map.enabled {
+            self.draw_map(f, r);
+            return;
+        }
         let w = (r.width - 10) / 3;
         let h = r.height - 6;
         let mid = r.y + 3 + h / 2;
@@ -391,12 +418,16 @@ impl Graph {
         ));
         self.hits
             .push((button(f, r.x + 21, y, " w Warning ", false), Hit::Warning));
+        self.hits.push((
+            button(f, r.x + 33, y, " g Map ", false),
+            Hit::Command(KeyCode::Char('g')),
+        ));
         line(
             f,
-            r.x + 34,
+            r.x + 42,
             y,
-            r.width - 35,
-            "← → Lane   ↑ ↓ Select   ↵ Follow   PgUp/Dn",
+            r.width - 43,
+            "← → Lane   ↑ ↓ Select   ↵ Follow",
             DIM,
         )
     }

@@ -1,15 +1,21 @@
 mod app;
+mod browse;
 mod fixture;
+mod icons;
 mod logs;
+mod operations;
 mod options;
+mod palette;
 mod panels;
+mod setup;
 mod source;
 
 use app::App;
 use crossterm::{
     cursor::Show,
     event::{
-        self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEventKind, KeyModifiers,
+        self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
+        Event, KeyCode, KeyEventKind, KeyModifiers,
     },
     execute,
     terminal::{self, EnterAlternateScreen, LeaveAlternateScreen},
@@ -34,7 +40,7 @@ impl Screen {
     fn enter(mouse: bool) -> io::Result<Self> {
         terminal::enable_raw_mode()?;
         let guard = Self { mouse };
-        execute!(io::stdout(), EnterAlternateScreen)?;
+        execute!(io::stdout(), EnterAlternateScreen, EnableBracketedPaste)?;
         if mouse {
             execute!(io::stdout(), EnableMouseCapture)?;
         }
@@ -46,7 +52,12 @@ impl Drop for Screen {
         if self.mouse {
             let _ = execute!(io::stdout(), DisableMouseCapture);
         }
-        let _ = execute!(io::stdout(), Show, LeaveAlternateScreen);
+        let _ = execute!(
+            io::stdout(),
+            DisableBracketedPaste,
+            Show,
+            LeaveAlternateScreen
+        );
         let _ = terminal::disable_raw_mode();
     }
 }
@@ -63,7 +74,21 @@ fn interrupt(event: &Event) -> bool {
 }
 
 fn run(o: Options) -> Result<(), &'static str> {
-    let mut reader = Reader::start(&o)?;
+    let mut setup = setup::Setup::new(&o);
+    let mut reader = if o.demo {
+        Some(Reader::demo()?)
+    } else if o.connect {
+        None
+    } else {
+        match setup.open(&o) {
+            Ok(r) => Some(r),
+            Err(e) => {
+                setup.error = Some(e);
+                None
+            }
+        }
+    };
+    let mut connecting = reader.is_none();
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return Err("An interactive terminal is required.");
     }
@@ -74,22 +99,53 @@ fn run(o: Options) -> Result<(), &'static str> {
     let mut next = None;
     let mut redraw = true;
     loop {
-        if let Some((epoch, result)) = reader.poll()? {
-            app.receive(epoch, result);
-            next = Some(Instant::now() + REFRESH);
-            redraw = true;
-        }
-        if app.following() && next.is_some_and(|t| Instant::now() >= t) {
-            app.pending = true;
-        }
-        if app.pending && reader.request(app.epoch, app.query())? {
-            next = None;
-            app.started();
-            redraw = true;
+        if let Some(reader) = &mut reader {
+            if let Some((epoch, result)) = reader.poll()? {
+                // Background dock and receipt reads must not postpone inventory refresh.
+                if !matches!(result, Ok(source::Data::Dock(..) | source::Data::Op(_))) {
+                    next = Some(Instant::now() + REFRESH);
+                }
+                app.receive(epoch, result);
+                redraw = true;
+            }
+            if reader.idle()
+                && let Some(command) = app.ops.take()
+            {
+                reader.request(app.epoch, source::Query::Op(command))?;
+                redraw = true
+            }
+            if app.following() && next.is_some_and(|t| Instant::now() >= t) {
+                app.pending = true;
+            }
+            if !connecting
+                && !app.ops.open
+                && app.pending
+                && reader.idle()
+                && reader.request(app.epoch, app.query())?
+            {
+                next = None;
+                app.started();
+                redraw = true;
+            }
+            if !connecting
+                && reader.idle()
+                && let Some(query) = app.dock_query()
+            {
+                reader.request(app.epoch, query)?;
+            }
         }
         if redraw {
-            term.draw(|frame| app.draw(frame))
-                .map_err(|_| "Cannot draw terminal.")?;
+            term.draw(|frame| {
+                if connecting {
+                    setup.draw(frame, &o);
+                    if frame.area().width < 80 || frame.area().height < 24 {
+                        frame.render_widget("Resize to 80 × 24 · Ctrl+C exits", frame.area())
+                    }
+                } else {
+                    app.draw(frame)
+                }
+            })
+            .map_err(|_| "Cannot draw terminal.")?;
             redraw = false;
         }
         if event::poll(POLL).map_err(|_| "Terminal input unavailable.")? {
@@ -97,8 +153,42 @@ fn run(o: Options) -> Result<(), &'static str> {
             if interrupt(&input) {
                 break;
             }
-            if app.input(input) {
-                break;
+            if connecting {
+                let size = term.size().map_err(|_| "Terminal size unavailable.")?;
+                if size.width >= 80 && size.height >= 24 {
+                    match setup.input(input) {
+                        setup::Decision::Cancel => {
+                            if reader.is_none() {
+                                break;
+                            }
+                            connecting = false;
+                            setup = setup::Setup::new(&o)
+                        }
+                        setup::Decision::Stay => {}
+                        setup::Decision::Submit => match setup.open(&o) {
+                            Ok(r) => {
+                                reader = Some(r);
+                                app = App::new(&setup.endpoint, false);
+                                next = None;
+                                connecting = false;
+                                setup = setup::Setup::new(&o)
+                            }
+                            Err(e) => setup.error = Some(e),
+                        },
+                    }
+                }
+            } else {
+                if app.input(input) {
+                    break;
+                }
+                if app.setup {
+                    app.setup = false;
+                    connecting = true;
+                    setup = setup::Setup::new(&o);
+                    if !o.demo && app.endpoint != o.api {
+                        setup.endpoint = app.endpoint.clone()
+                    }
+                }
             }
             redraw = true;
         }

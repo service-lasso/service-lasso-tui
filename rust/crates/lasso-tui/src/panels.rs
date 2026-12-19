@@ -60,7 +60,7 @@ pub fn buttons(
         x += w;
     }
 }
-fn pane(f: &mut Frame, r: Rect, title: String) -> Rect {
+pub fn pane(f: &mut Frame, r: Rect, title: String) -> Rect {
     let b = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(DIM)
@@ -70,7 +70,7 @@ fn pane(f: &mut Frame, r: Rect, title: String) -> Rect {
     f.render_widget(b, r);
     inner
 }
-fn wrap(s: &str, width: u16) -> Vec<String> {
+pub fn wrap(s: &str, width: u16) -> Vec<String> {
     let mut lines = vec![];
     let mut line = String::new();
     let mut n = 0;

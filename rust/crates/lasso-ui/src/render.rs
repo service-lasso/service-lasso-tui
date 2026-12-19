@@ -491,14 +491,41 @@ impl Stack {
         }
         self.header(f, r);
         let side = (r.width / 3).clamp(31, 54);
-        let left = Rect::new(r.x + 1, r.y + 3, r.width - side - 3, r.height - 5);
+        let embedded = r != f.area();
+        let reserve = if embedded { 4 } else { 5 };
+        let left = Rect::new(r.x + 1, r.y + 3, r.width - side - 3, r.height - reserve);
         let right = Rect::new(left.right() + 1, left.y, side, left.height);
         self.viewport.services = left;
         self.viewport.inspector = right;
         self.viewport.page = (left.height - 4) as usize;
         self.table(f, left);
         self.inspect(f, right);
-        self.footer(f, r);
+        if embedded {
+            let y = r.bottom() - 1;
+            if self.editing.is_some() || !self.query.is_empty() {
+                text(
+                    f,
+                    Rect::new(r.x + 1, y, r.width - 2, 1),
+                    &format!(
+                        "/ {}{}    ·    Esc clear",
+                        self.query,
+                        if self.editing.is_some() { "▏" } else { "" }
+                    ),
+                    CYAN,
+                );
+            } else {
+                self.button(f, r.x + 1, y, " / Filter ", Hit::Filter);
+                self.button(f, r.x + 13, y, " Tab Inspector ", Hit::Toggle);
+                text(
+                    f,
+                    Rect::new(r.x + 30, y, r.width - 31, 1),
+                    "↑ ↓ Select    o Sort    * Pin    : Find",
+                    DIM,
+                );
+            }
+        } else {
+            self.footer(f, r)
+        }
         if self.help {
             self.viewport.hits.clear();
             let area = Rect::new(r.x + (r.width - 66) / 2, r.y + (r.height - 14) / 2, 66, 14);
@@ -514,7 +541,7 @@ impl Stack {
                 "F5 / Ctrl+R         Request refresh",
                 "Space               Pause or resume polling",
                 "Click / wheel       Select or scroll a panel",
-                "1 Stack  2 Dashboard  3 Graph  4 Logs  d Details  q Quit",
+                "1–7 Views   d Details   l Logs   F3 Ops   F6 Core   q Quit",
             ]
             .iter()
             .enumerate()

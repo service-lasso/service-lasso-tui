@@ -76,3 +76,5 @@ Core remains authoritative. Rust is excluded from release assets.
 
 SPEC-318 adds four live operator views to the opt-in Rust client without
 changing Go delivery or giving Rust any mutation capability.
+
+SPEC-324 extends Rust into a live local operator with reviewed lifecycle actions and seven workspaces. Go packaging remains unchanged.

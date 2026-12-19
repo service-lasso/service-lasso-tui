@@ -1,5 +1,7 @@
 use crate::{
+    browse::Browse,
     logs::Logs,
+    operations::Operations,
     panels::*,
     source::{self, Data, Query, ResultSet},
     utc_now,
@@ -9,7 +11,7 @@ use crossterm::event::{
     KeyCode::{self, *},
     KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
-use lasso_core::Error;
+use lasso_core::{Error, LifecycleAction};
 use lasso_ui::{
     Action, Stack,
     visual::{Dashboard, Graph},
@@ -27,11 +29,22 @@ enum View {
     Graph,
     Logs,
     Details,
+    Explore,
 }
-use View::{Dashboard as Dash, Details as Detail, Graph as Map, Logs as Log, Stack as List};
+use View::{
+    Dashboard as Dash, Details as Detail, Explore, Graph as Map, Logs as Log, Stack as List,
+};
 
 pub struct App {
     stack: Stack,
+    pub endpoint: String,
+    pub setup: bool,
+    pub ops: Operations,
+    browse: Browse,
+    palette: crate::palette::Palette,
+    dock: Option<(String, Result<lasso_core::LogPage, Error>)>,
+    dock_rect: Rect,
+    dock_requested: Option<String>,
     dash: Dashboard,
     graph: Graph,
     logs: Logs,
@@ -55,10 +68,21 @@ pub struct App {
 }
 impl App {
     pub fn new(endpoint: &str, demo: bool) -> Self {
+        let mut graph = Graph::default();
+        graph.set_topology(true);
         Self {
+            graph,
+            endpoint: endpoint.into(),
+            setup: false,
+            ops: Operations::default(),
+            browse: Browse::default(),
+            palette: Default::default(),
+            dock: None,
+            dock_rect: Rect::default(),
+            dock_requested: None,
             stack: Stack::new(endpoint, demo),
             dash: Dashboard::default(),
-            graph: Graph::default(),
+
             logs: Logs::default(),
             details: Details::default(),
             view: List,
@@ -81,6 +105,7 @@ impl App {
     }
     fn selected(&self) -> Option<&str> {
         match self.view {
+            Explore => self.browse.service(),
             List => self.stack.selected().map(|r| r.service_id.as_str()),
             Dash if self.loaded => self.dash.selected(),
             Map if self.loaded => self.graph.selected(),
@@ -112,6 +137,8 @@ impl App {
         }
         self.anchor = id;
         self.view = v;
+        self.dock = None;
+        self.dock_requested = None;
         self.details = Details::default();
         self.logs = Logs::default();
         self.reset();
@@ -130,6 +157,7 @@ impl App {
     }
     pub fn query(&self) -> Query {
         match self.view {
+            Explore => Query::Records(self.browse.kind()),
             List => Query::Stack,
             Dash => Query::Dashboard,
             Map => Query::Graph,
@@ -138,7 +166,9 @@ impl App {
         }
     }
     pub fn following(&self) -> bool {
-        !self.paused && (self.view != Log || !self.logs.historical && self.logs.edit.is_none())
+        !self.ops.open
+            && !self.paused
+            && (self.view != Log || !self.logs.historical && self.logs.edit.is_none())
     }
     pub fn started(&mut self) {
         self.pending = false;
@@ -147,7 +177,50 @@ impl App {
             self.stack.loading()
         }
     }
+    pub fn dock_query(&mut self) -> Option<Query> {
+        if self.view != List
+            || self.dock_rect.is_empty()
+            || self.ops.open
+            || self.stack.modal()
+            || !self.loaded
+            || self.error.is_some()
+        {
+            return None;
+        }
+        let id = self.selected()?.to_string();
+        if self.dock_requested.as_ref() == Some(&id) {
+            return None;
+        }
+        self.dock_requested = Some(id.clone());
+        Some(Query::Dock(id))
+    }
     pub fn receive(&mut self, epoch: u64, result: ResultSet) {
+        let result = match result {
+            Ok(Data::Op(reply)) => {
+                if !self.ops.open && matches!(self.view, List | Detail) {
+                    self.pending = true
+                }
+                let revoked = matches!(
+                    reply,
+                    Err(lasso_core::LifecycleError::Core(Error::Authentication))
+                );
+                self.ops.receive(reply);
+                if !revoked {
+                    return;
+                }
+                Err(Error::Authentication)
+            }
+            Ok(Data::Dock(id, page)) => {
+                if epoch == self.epoch && self.view == List && self.selected() == Some(&id) {
+                    self.dock = Some((id, page))
+                } else {
+                    self.dock_requested = None
+                }
+                return;
+            }
+            other => other,
+        };
+
         if self.epoch != epoch
             && !matches!(result, Err(Error::Authentication | Error::PermissionDenied))
         {
@@ -161,8 +234,14 @@ impl App {
         let time = utc_now();
         let res = result.and_then(|data| {
             match data {
-                Data::Stack(rows) => {
-                    self.stack.loaded(rows, &time);
+                Data::Op(_) | Data::Dock(..) => unreachable!(),
+                Data::Records(rows) => self.browse.load(rows),
+                Data::Stack(data, partial) => {
+                    self.dock_requested = None;
+                    self.partial = partial;
+                    self.dash.observe(&data);
+                    self.stack.loaded(data.rows, &time);
+                    self.stack.set_runtime(data.runtime);
                     if !self.loaded {
                         self.stack.select_service(&self.anchor)
                     }
@@ -188,7 +267,8 @@ impl App {
         if let Err(e) = res {
             let keep = source::retain(e);
             if self.view == List || matches!(e, Error::Authentication | Error::PermissionDenied) {
-                self.stack.failed(&e.to_string(), keep)
+                self.stack
+                    .failed(&format!("{} · F6 connection · F5 retry", e), keep)
             }
             if !keep {
                 self.loaded = false;
@@ -196,6 +276,9 @@ impl App {
                 self.logs.latest();
                 self.dash = Dashboard::default();
                 self.graph = Graph::default();
+                self.graph.set_topology(true);
+                self.dock = None;
+                self.browse.load(vec![]);
                 if superseded && !continuation {
                     self.error = None;
                     return;
@@ -254,6 +337,9 @@ impl App {
             return self.stack.input(event) == Some(Action::Quit);
         }
         let key = match event {
+            Event::Key(k) if k.modifiers == KeyModifiers::CONTROL && k.code == Char('k') => {
+                Some(Char(':'))
+            }
             Event::Key(k) if k.modifiers == KeyModifiers::CONTROL && k.code == Char('r') => {
                 Some(F(5))
             }
@@ -276,6 +362,16 @@ impl App {
             },
             _ => None,
         };
+        if self.ops.open {
+            if self.ops.input(key, event) && matches!(self.view, List | Detail) {
+                self.pending = true
+            }
+            return false;
+        }
+        if self.view == Explore && self.browse.edit.is_some() {
+            self.browse.input(key, event);
+            return false;
+        }
         if self.help {
             if matches!(key, Some(Esc | Char('?') | F(1) | Enter)) {
                 self.help = false
@@ -288,12 +384,61 @@ impl App {
             }
             return false;
         }
+        if self.palette.open {
+            if let Some((target, tab)) = self.palette.input(key, event) {
+                let press = |k| Event::Key(crossterm::event::KeyEvent::new(k, KeyModifiers::NONE));
+                self.input(press(target));
+                if let Some(c) = tab {
+                    self.input(press(Char(c)));
+                }
+            }
+            return false;
+        }
         match key {
+            Some(Char(':')) => {
+                self.palette = Default::default();
+                self.palette.open = true
+            }
+            Some(F(6)) if self.demo => {}
+            Some(F(6)) => {
+                if self.ops.locked() {
+                    self.ops.open = true
+                } else {
+                    self.setup = true
+                }
+            }
+            Some(F(3)) => self.ops.open = true,
+            Some(Char('s' | 'x' | 'r'))
+                if matches!(self.view, List | Detail) && self.loaded && self.error.is_none() =>
+            {
+                if let Some(id) = self.selected().map(str::to_owned) {
+                    let action = match key {
+                        Some(Char('s')) => LifecycleAction::Start,
+                        Some(Char('x')) => LifecycleAction::Stop,
+                        _ => LifecycleAction::Restart,
+                    };
+                    self.ops.start(&id, action, self.demo)
+                }
+            }
+            Some(Char('q')) if self.ops.locked() => self.ops.open = true,
             Some(Char('q')) => return true,
             Some(Char('1')) => self.navigate(List, true),
             Some(Char('2')) => self.navigate(Dash, true),
             Some(Char('3')) => self.navigate(Map, true),
-            Some(Char('4' | 'l')) => self.navigate(Log, true),
+            Some(Char(c @ '4'..='7')) => {
+                let section = c as u8 - b'0';
+                if self.view != Explore || self.browse.section != section {
+                    self.navigate(Explore, true);
+                    self.browse = Browse::new(section);
+                    self.reset()
+                }
+            }
+            Some(Char('l')) => self.navigate(Log, true),
+            Some(Enter) if self.view == Explore => self.navigate(Detail, true),
+            Some(Esc) if self.view == Explore && self.browse.filtered() => {
+                self.browse.input(key, event);
+            }
+
             Some(Char('d')) => self.navigate(Detail, true),
             Some(Esc) if self.view != List => {
                 let v = self.back.pop().unwrap_or(List);
@@ -303,6 +448,11 @@ impl App {
             Some(F(5)) => self.refresh(),
             Some(Char('?') | F(1)) if self.view != List => self.help = true,
             _ => match self.view {
+                Explore => {
+                    if self.browse.input(key, event) {
+                        self.reset()
+                    }
+                }
                 List => match self.stack.input(event) {
                     Some(Action::Quit) => return true,
                     Some(Action::Refresh) => self.refresh(),
@@ -356,7 +506,73 @@ impl App {
         let [top, status, body, foot] =
             Layout::vertical([Length(1), Length(1), Min(1), Length(1)]).areas(r);
         if self.view == List {
-            self.stack.draw(f)
+            let dock_height = if r.height >= 26 {
+                (r.height / 4).min(13)
+            } else {
+                0
+            };
+            let [stack, dock, _] =
+                Layout::vertical([Min(14), Length(dock_height), Length(1)]).areas(r);
+            self.stack.draw_in(f, stack);
+            self.dock_rect = dock;
+            if !dock.is_empty() {
+                let id = self.selected().unwrap_or("");
+                let rect = pane(
+                    f,
+                    dock,
+                    format!(
+                        " l  Logs  /  {id}  ·  {} ",
+                        if self.paused {
+                            "Paused"
+                        } else if self.error.is_some() {
+                            "Stale"
+                        } else {
+                            "Latest"
+                        }
+                    ),
+                );
+                let lines = match &self.dock {
+                    Some((owner, Ok(page))) if id == owner && !page.rows.is_empty() => page
+                        .rows
+                        .iter()
+                        .skip(page.rows.len().saturating_sub(rect.height as usize))
+                        .map(|row| {
+                            Line::from(vec![
+                                format!(" {}  ", row.time.get(11..19).unwrap_or("—")).fg(DIM),
+                                format!("{}  ", row.stream).fg(if row.stream == "stderr" {
+                                    AMBER
+                                } else {
+                                    GREEN
+                                }),
+                                safe(&row.text).fg(INK),
+                            ])
+                        })
+                        .collect(),
+                    Some((owner, Ok(_))) if id == owner => vec![" No log records".fg(DIM).into()],
+                    Some((owner, Err(e))) if id == owner => vec![
+                        format!(" {}", e.to_string().replace("inventory", "logs"))
+                            .fg(AMBER)
+                            .into(),
+                    ],
+                    _ => vec![
+                        if id.is_empty() {
+                            " Select a service"
+                        } else {
+                            " Reading logs…"
+                        }
+                        .fg(DIM)
+                        .into(),
+                    ],
+                };
+                f.render_widget(Paragraph::new(lines), rect);
+                self.hits.push((dock, Char('l')))
+            }
+            if self.partial && self.loaded && self.error.is_none() {
+                f.render_widget(
+                    " Partial runtime ".fg(AMBER).bg(PANEL),
+                    Rect::new(r.width - 18, 2, 18, 1),
+                )
+            }
         } else {
             f.buffer_mut().set_style(r, Style::new().fg(INK).bg(BG));
             let state = if let Some(e) = &self.error {
@@ -371,10 +587,10 @@ impl App {
             } else {
                 format!("Current · {}", self.stamp)
             };
-            let label: &str = if matches!(self.view, Detail | Log) {
-                &self.anchor
+            let label = if matches!(self.view, Detail | Log) {
+                format!("{}  ·  {}", self.anchor, self.endpoint)
             } else {
-                ""
+                self.endpoint.clone()
             };
             f.render_widget(
                 Line::from(vec![
@@ -395,6 +611,7 @@ impl App {
                 status,
             );
             match self.view {
+                Explore => self.browse.draw(f, body, &mut self.hits, self.loaded),
                 Dash if self.loaded => self.dash.draw(f, body),
                 Map if self.loaded => self.graph.draw(f, body),
                 Detail if self.loaded => self.details.draw(f, body, &mut self.hits),
@@ -414,55 +631,115 @@ impl App {
                     rect,
                 )
             }
-            buttons(
-                f,
-                &mut self.hits,
-                foot,
-                &[
-                    (" Esc Back ", Esc),
-                    (" F5 Refresh ", F(5)),
-                    (
-                        if self.paused {
-                            " Space Resume "
-                        } else {
-                            " Space Pause "
-                        },
-                        Char(' '),
-                    ),
-                    (" ? Help ", Char('?')),
-                    (" q Quit ", Char('q')),
-                ],
-                None,
-            );
         }
         f.render_widget(Clear, top);
         f.render_widget(" SL ".fg(BG).bg(CYAN).bold(), top);
+        let wide = r.width >= 112;
+        let labels = if wide {
+            [
+                " 1 Stack ",
+                " 2 Dashboard ",
+                " 3 Graph ",
+                " 4 Activity ",
+                " 5 Catalog ",
+                " 6 Infrastructure ",
+                " 7 Administration ",
+            ]
+        } else {
+            [
+                " 1 Stack ",
+                " 2 Dash ",
+                " 3 Graph ",
+                " 4 Feed ",
+                " 5 Apps ",
+                " 6 Infra ",
+                " 7 Admin ",
+            ]
+        };
+        let nav = labels
+            .iter()
+            .enumerate()
+            .map(|(i, l)| (*l, Char((b'1' + i as u8) as char)))
+            .collect::<Vec<_>>();
+        let active = match self.view {
+            List | Detail => 0,
+            Dash => 1,
+            Map => 2,
+            Log => 3,
+            Explore => self.browse.section as usize - 1,
+        };
         buttons(
             f,
             &mut self.hits,
-            Rect::new(5, 0, r.width - 26, 1),
-            &[
-                (" 1 Stack ", Char('1')),
-                (" 2 Dashboard ", Char('2')),
-                (" 3 Graph ", Char('3')),
-                (" 4 Logs ", Char('4')),
-                (" d Details ", Char('d')),
-            ],
-            Some(self.view as usize),
+            Rect::new(5, 0, r.width - 16, 1),
+            &nav,
+            Some(active),
         );
+        let find = Rect::new(r.width - 18, 0, 7, 1);
+        if nav.iter().map(|x| x.0.len()).sum::<usize>() + 5 <= find.x as usize {
+            f.render_widget(" : Find".fg(LAV), find);
+            self.hits.push((find, Char(':')))
+        }
+        let badge = Rect::new(r.width - 11, 0, 11, 1);
         f.render_widget(
             if self.demo {
-                "[ DEMO · READ ONLY ]".fg(LAV)
+                " DEMO · ? ".fg(LAV)
             } else {
-                "[ CORE · READ ONLY ]".fg(DIM)
+                " F6 Core ".fg(CYAN)
             },
-            Rect::new(r.width - 20, 0, 20, 1),
+            badge,
         );
+        self.hits
+            .push((badge, if self.demo { Char('?') } else { F(6) }));
+        let mut controls = vec![];
+        if self.view != List {
+            controls.push((" Esc Back ", Esc))
+        }
+        if matches!(self.view, List | Detail) {
+            controls.extend([
+                (" s Start ", Char('s')),
+                (" x Stop ", Char('x')),
+                (" r Restart ", Char('r')),
+            ]);
+        }
+        if self.view != Detail && (self.view != Explore || self.browse.service().is_some()) {
+            controls.push((" d Details ", Char('d')))
+        }
+        if self.view != Log && (self.view != Explore || self.browse.service().is_some()) {
+            controls.push((" l Logs ", Char('l')))
+        }
+        controls.push((" F3 Ops ", F(3)));
+        if self.view == Explore {
+            controls.push((" [ ] Scroll ", Char(']')))
+        }
+        controls.extend([
+            (" ? Help ", Char('?')),
+            (" q Quit ", Char('q')),
+            (" F5 Refresh ", F(5)),
+            (
+                if self.paused {
+                    " Space Resume "
+                } else {
+                    " Space Pause "
+                },
+                Char(' '),
+            ),
+        ]);
+        buttons(f, &mut self.hits, foot, &controls, None);
+        if self.palette.open {
+            self.hits.clear();
+            self.palette.draw(f);
+            return;
+        }
+        if self.ops.open {
+            self.ops.draw(f, &mut self.hits, &self.endpoint);
+            return;
+        }
         if self.help {
             self.hits.clear();
             let area = Rect::new((r.width - 72) / 2, (r.height - 14) / 2, 72, 14);
             f.render_widget(Clear, area);
-            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 / l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  Dashboard   Tab incidents · ← → uptime/restarts · Enter details\n  Graph       ← → relations · i impact · w warning · Enter focus/open\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
+            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   Tab incidents · ← → uptime/restarts · Enter details\n  Graph       g layout · +/- zoom · f fit · i impact · w warning\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
             buttons(
                 f,
                 &mut self.hits,
@@ -565,7 +842,7 @@ mod tests {
     fn stale_scope_and_denial_never_restore_sensitive_rows() {
         let mut a = App::new("fixture", true);
         load(&mut a);
-        key(&mut a, Char('4'));
+        key(&mut a, Char('l'));
         load(&mut a);
         let epoch = a.epoch;
         let old = fixture::load(a.query());
@@ -615,7 +892,7 @@ mod tests {
         for bad in 0..6 {
             let mut a = App::new("fixture", true);
             load(&mut a);
-            key(&mut a, Char('4'));
+            key(&mut a, Char('l'));
             load(&mut a);
             let first = a.logs.page().unwrap().clone();
             key(&mut a, Char('n'));
@@ -643,5 +920,61 @@ mod tests {
                 assert!(a.logs.page().is_none())
             }
         }
+    }
+
+    #[test]
+    fn palette_routes_tabs_and_filter_owns_input() {
+        let mut a = App::new("offline", true);
+        load(&mut a);
+        for c in ":routes".chars() {
+            key(&mut a, Char(c))
+        }
+        assert!(render(&mut a, 80, 24).contains("Infrastructure · Routes"));
+        key(&mut a, Enter);
+        assert_eq!(a.browse.kind(), lasso_core::Collection::Routes);
+        load(&mut a);
+        for c in "/q7".chars() {
+            key(&mut a, Char(c))
+        }
+        key(&mut a, Enter);
+        assert!(render(&mut a, 80, 24).contains("No matches"));
+        key(&mut a, Esc);
+        assert!(render(&mut a, 80, 24).contains("Inspector"));
+        for n in '4'..='7' {
+            key(&mut a, Char(n));
+            load(&mut a);
+            assert!(render(&mut a, 80, 24).contains("Inspector"))
+        }
+    }
+    #[test]
+    fn dock_and_operations_do_not_cross_targets() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        render(&mut a, 122, 36);
+        let q = a.dock_query().unwrap();
+        key(&mut a, Down);
+        a.receive(a.epoch, fixture::load(q));
+        assert!(a.dock.is_none());
+        assert!(matches!(a.dock_query(),Some(Query::Dock(id)) if id=="api"));
+        key(&mut a, Char('r'));
+        assert!(a.ops.open && a.ops.take().is_none());
+        assert!(render(&mut a, 80, 24).contains("Offline demo"));
+        key(&mut a, Esc);
+        assert!(!a.ops.open);
+    }
+
+    #[test]
+    fn paused_stack_purges_rows_even_on_late_unauthenticated_read() {
+        let mut a = App::new("offline", true);
+        load(&mut a);
+        render(&mut a, 122, 36);
+        let q = a.dock_query().unwrap();
+        a.receive(a.epoch, fixture::load(q));
+        assert!(a.dock.is_some());
+        key(&mut a, Char(' '));
+        a.receive(a.epoch + 1, Err(Error::Authentication));
+        assert!(!a.following() && !a.loaded && a.stack.selected().is_none() && a.dock.is_none());
+        let screen = render(&mut a, 122, 36);
+        assert!(screen.contains("authentication required") && !screen.contains("gateway"));
     }
 }

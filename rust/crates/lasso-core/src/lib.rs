@@ -1,0 +1,163 @@
+//! Read-only local Core inventory. Each refresh returns one complete snapshot.
+mod wire;
+
+use reqwest::{StatusCode, header::HeaderValue, redirect};
+use std::{collections::HashSet, fmt, net::SocketAddr, time::Duration};
+use tokio::runtime::Runtime;
+pub use wire::Service;
+
+const MAX_PAGES: usize = 128;
+const MAX_BYTES: usize = 262_144;
+const DEADLINE: Duration = Duration::from_secs(8);
+
+/// Closed failure categories prevent transport details and server text reaching the terminal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Error {
+    Configuration,
+    Authentication,
+    PermissionDenied,
+    Unavailable,
+    Timeout,
+    Unsupported,
+    InvalidResponse,
+    Incomplete,
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Configuration => "Use an HTTP loopback address with an explicit port",
+            Self::Authentication => "Local Core authentication required",
+            Self::PermissionDenied => "Core denied inventory access",
+            Self::Unavailable => "Core inventory unavailable",
+            Self::Timeout => "Core inventory request timed out",
+            Self::Unsupported => "Core operator/v2 inventory unsupported",
+            Self::InvalidResponse => "Invalid Core inventory response",
+            Self::Incomplete => "Incomplete or expired Core snapshot",
+        })
+    }
+}
+impl std::error::Error for Error {}
+
+/// Blocking interface for a dedicated worker thread. Holds credentials only in memory.
+pub struct Client {
+    http: reqwest::Client,
+    endpoint: String,
+    credential: HeaderValue,
+    runtime: Runtime,
+}
+
+impl Client {
+    pub fn new(api: &str, token: &str) -> Result<Self, Error> {
+        // Parse a socket, then reconstruct the URL. Never let URL normalization,
+        // redirects, DNS or a process-wide HTTP proxy choose the token recipient.
+        let addr = api
+            .strip_prefix("http://")
+            .filter(|s| !s.contains('%'))
+            .and_then(|s| s.strip_suffix('/').unwrap_or(s).parse::<SocketAddr>().ok())
+            .filter(|a| a.ip().is_loopback() && a.port() != 0)
+            .ok_or(Error::Configuration)?;
+        if token.is_empty() || token.len() > 8192 || !token.bytes().all(|c| c.is_ascii_graphic()) {
+            return Err(Error::Authentication);
+        }
+        let mut credential = HeaderValue::from_str(token).map_err(|_| Error::Authentication)?;
+        credential.set_sensitive(true);
+        let http = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(redirect::Policy::none())
+            .retry(reqwest::retry::never())
+            .connect_timeout(Duration::from_secs(3))
+            .build()
+            .map_err(|_| Error::Unavailable)?;
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|_| Error::Unavailable)?;
+        Ok(Self {
+            http,
+            endpoint: format!("http://{addr}/api/operator/v2/services"),
+            credential,
+            runtime,
+        })
+    }
+
+    /// Fetch all pages in runtime order. A failed continuation never exposes a prefix.
+    pub fn services(&self) -> Result<Vec<Service>, Error> {
+        self.runtime.block_on(async {
+            tokio::time::timeout(DEADLINE, self.inventory())
+                .await
+                .map_err(|_| Error::Timeout)?
+        })
+    }
+
+    async fn inventory(&self) -> Result<Vec<Service>, Error> {
+        let mut rows = Vec::new();
+        let mut cursors = HashSet::new();
+        let mut services = HashSet::new();
+        let mut cursor: Option<String> = None;
+        let mut binding = None;
+        for _ in 0..MAX_PAGES {
+            let mut request = self
+                .http
+                .get(&self.endpoint)
+                .header("x-service-lasso-admin-token", self.credential.clone())
+                .query(&[("filter", "all"), ("limit", "25")]);
+            if let Some(ref next) = cursor {
+                request = request.query(&[("cursor", next)]);
+            }
+            let mut response = request.send().await.map_err(|e| {
+                if e.is_timeout() {
+                    Error::Timeout
+                } else {
+                    Error::Unavailable
+                }
+            })?;
+            match response.status() {
+                StatusCode::OK => {}
+                StatusCode::UNAUTHORIZED => return Err(Error::Authentication),
+                StatusCode::FORBIDDEN => return Err(Error::PermissionDenied),
+                StatusCode::NOT_FOUND | StatusCode::NOT_IMPLEMENTED => {
+                    return Err(Error::Unsupported);
+                }
+                StatusCode::CONFLICT | StatusCode::GONE => return Err(Error::Incomplete),
+                s if s.is_server_error() || s == StatusCode::TOO_MANY_REQUESTS => {
+                    return Err(Error::Unavailable);
+                }
+                _ => return Err(Error::InvalidResponse),
+            }
+            let mut body = Vec::new();
+            while let Some(chunk) = response.chunk().await.map_err(|_| Error::InvalidResponse)? {
+                if chunk.len() > MAX_BYTES - body.len() {
+                    return Err(Error::InvalidResponse);
+                }
+                body.extend_from_slice(&chunk);
+            }
+            let page = wire::decode(&body)?;
+            // Older Core builds ignore limit, return the first 100 records and do
+            // not mark truncation. Never report this ambiguous cap as complete.
+            if page.rows.len() > 25
+                && (cursor.is_some() || page.next_cursor.is_some() || page.rows.len() >= 100)
+            {
+                return Err(Error::Incomplete);
+            }
+            let identity = (page.snapshot_id, page.source_revision, page.expires_at);
+            if binding.get_or_insert_with(|| identity.clone()) != &identity {
+                return Err(Error::Incomplete);
+            }
+            for row in page.rows {
+                if !services.insert(row.service_id.clone()) {
+                    return Err(Error::Incomplete);
+                }
+                rows.push(row);
+            }
+            let Some(next) = page.next_cursor else {
+                return Ok(rows);
+            };
+            if !cursors.insert(next.clone()) {
+                return Err(Error::Incomplete);
+            }
+            cursor = Some(next);
+        }
+        Err(Error::Incomplete)
+    }
+}

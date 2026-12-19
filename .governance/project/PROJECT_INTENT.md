@@ -73,3 +73,6 @@ TUI #296 restores the recent Stack Logs dock latest-line witness and wide capaci
 The #312 Rust port starts as an opt-in, read-only Stack client alongside
 the shipped Go TUI. SPEC-312 RST-1 through RST-4 define this boundary.
 Core remains authoritative. Rust is excluded from release assets.
+
+SPEC-318 adds four live operator views to the opt-in Rust client without
+changing Go delivery or giving Rust any mutation capability.

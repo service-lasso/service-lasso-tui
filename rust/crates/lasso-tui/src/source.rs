@@ -1,6 +1,10 @@
 //! One blocking transport worker. The UI holds the newest intent while a read drains.
-use crate::{fixture, options::Options};
+use crate::{
+    fixture,
+    operations::{Command, Reply},
+};
 use lasso_core::{Client, Detail, Error, LogPage, Service};
+use lasso_core::{Collection, Connection, LifecycleError, Record};
 use lasso_ui::{
     Row,
     visual::{DashboardData, Edge, GraphData, Incident, Node, RuntimeRow},
@@ -11,8 +15,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-#[derive(Clone, PartialEq, Eq)]
 pub enum Query {
+    Records(Collection),
+    Dock(String),
+    Op(Command),
     Stack,
     Dashboard,
     Graph,
@@ -25,7 +31,10 @@ pub enum Query {
     },
 }
 pub enum Data {
-    Stack(Vec<Row>),
+    Stack(DashboardData, bool),
+    Records(Vec<Record>),
+    Dock(String, Result<LogPage, Error>),
+    Op(Reply),
     Dashboard(DashboardData, bool),
     Graph(GraphData),
     Detail(Box<Detail>),
@@ -49,7 +58,7 @@ pub fn project(s: Service) -> Row {
     }
 }
 
-fn dashboard(c: &Client) -> ResultSet {
+fn dashboard(c: &Client, stack: bool) -> ResultSet {
     let inventory = c.services()?;
     let ids: Vec<_> = inventory.iter().map(|s| s.service_id.clone()).collect();
     let mut data = DashboardData {
@@ -68,7 +77,7 @@ fn dashboard(c: &Client) -> ResultSet {
         }
         let frame = match c.stack_runtime(&ids[offset..(offset + 25).min(ids.len())]) {
             Ok(frame) => frame,
-            Err(Error::Timeout | Error::Unavailable) => {
+            Err(Error::Timeout | Error::Unavailable | Error::Unsupported) => {
                 partial = true;
                 continue;
             }
@@ -99,15 +108,23 @@ fn dashboard(c: &Client) -> ResultSet {
         incidents.sort_by(|a, b| b.at.cmp(&a.at));
         data.incidents = Some(incidents)
     }
-    Ok(Data::Dashboard(data, partial))
+    Ok(if stack {
+        Data::Stack(data, partial)
+    } else {
+        Data::Dashboard(data, partial)
+    })
 }
 
 fn fetch(c: &Client, q: Query) -> ResultSet {
     match q {
-        Query::Stack => Ok(Data::Stack(
-            c.services()?.into_iter().map(project).collect(),
-        )),
-        Query::Dashboard => dashboard(c),
+        Query::Stack => dashboard(c, true),
+        Query::Dashboard => dashboard(c, false),
+        Query::Records(kind) => Ok(Data::Records(c.records(kind)?)),
+        Query::Dock(id) => {
+            let result = c.logs(&id, "combined", "", None);
+            Ok(Data::Dock(id, result))
+        }
+        Query::Op(_) => unreachable!("operations require session binding"),
         Query::Detail(id) => Ok(Data::Detail(Box::new(c.detail(&id)?))),
         Query::Logs {
             id,
@@ -153,18 +170,40 @@ pub struct Reader {
     active: Option<u64>,
 }
 impl Reader {
-    pub fn start(o: &Options) -> Result<Self, &'static str> {
-        if o.demo {
-            return Self::spawn(fixture::load);
-        }
-        let token = std::env::var(&o.token_env).map_err(
-            |_| "Missing local admin token. Set the selected environment variable or use --demo.",
-        )?;
-        let client = Client::new(&o.api, &token)
-            .map_err(|_| "Invalid local API endpoint or token. See --help.")?;
-        Self::spawn(move |q| fetch(&client, q))
+    pub fn demo() -> Result<Self, &'static str> {
+        Self::spawn(fixture::load)
     }
-    fn spawn(read: impl Fn(Query) -> ResultSet + Send + 'static) -> Result<Self, &'static str> {
+    pub fn live(client: Client) -> Result<Self, &'static str> {
+        let mut session: Option<Connection> = None;
+        Self::spawn(move |q| {
+            if let Query::Op(command) = q {
+                let result = client
+                    .connect()
+                    .map_err(LifecycleError::Core)
+                    .and_then(|now| {
+                        if !session.as_ref().is_some_and(|s| s.same_context(&now)) {
+                            return Err(LifecycleError::Stale);
+                        }
+                        command.run(&client)
+                    });
+                return Ok(Data::Op(result));
+            }
+            if session.is_none() {
+                session = Some(client.connect()?)
+            }
+            let result = fetch(&client, q);
+            if matches!(result, Err(Error::Authentication | Error::PermissionDenied)) {
+                session = None
+            }
+            result
+        })
+    }
+    pub fn idle(&self) -> bool {
+        self.active.is_none()
+    }
+    fn spawn(
+        mut read: impl FnMut(Query) -> ResultSet + Send + 'static,
+    ) -> Result<Self, &'static str> {
         let (request, rx) = mpsc::sync_channel(1);
         let (tx, result) = mpsc::sync_channel(1);
         thread::Builder::new()

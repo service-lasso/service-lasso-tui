@@ -7,7 +7,9 @@ mod observations;
 pub use detail::*;
 pub use graph::*;
 pub use observations::*;
+mod explorer;
 mod wire;
+pub use explorer::{Collection, Record};
 
 use reqwest::{StatusCode, header::HeaderValue, redirect};
 use std::{collections::HashSet, fmt, net::SocketAddr, time::Duration};

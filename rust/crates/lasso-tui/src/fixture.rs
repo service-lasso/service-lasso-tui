@@ -69,7 +69,54 @@ fn edges() -> Vec<Edge> {
 pub fn load(q: Query) -> ResultSet {
     let rows = inventory();
     Ok(match q {
-        Query::Stack => Data::Stack(rows.into_iter().map(project).collect()),
+        Query::Stack => {
+            let Data::Dashboard(data, partial) = load(Query::Dashboard)? else {
+                unreachable!()
+            };
+            Data::Stack(data, partial)
+        }
+        Query::Op(_) => return Err(Error::Unsupported),
+        Query::Dock(id) => {
+            let Data::Logs(page) = load(Query::Logs {
+                id: id.clone(),
+                stream: "combined",
+                search: String::new(),
+                cursor: None,
+            })?
+            else {
+                unreachable!()
+            };
+            Data::Dock(id, Ok(page))
+        }
+        Query::Records(kind) => {
+            use lasso_core::Collection::*;
+            Data::Records(
+                rows.into_iter()
+                    .enumerate()
+                    .map(|(i, s)| {
+                        let (state, summary) = match kind {
+                            Inbox => ("unread", "Health observation"),
+                            Queue => ("open", "Review service configuration"),
+                            Audit => ("success", "Service inspected"),
+                            Catalog | Installed => ("installed", "Local service"),
+                            Network => ("allocated", "tcp · loopback"),
+                            Routes => ("active", "http · local"),
+                            Telemetry => ("api_status", "Workspace"),
+                            Security => ("permission", "Service read"),
+                            Mcp => ("tool", "Service inventory"),
+                        };
+                        lasso_core::Record {
+                            id: s.service_id.clone(),
+                            service: Some(s.service_id),
+                            name: s.display_name,
+                            state: state.into(),
+                            summary: summary.into(),
+                            fields: vec![("Example".into(), (i + 1).to_string())],
+                        }
+                    })
+                    .collect(),
+            )
+        }
         Query::Dashboard => Data::Dashboard(
             DashboardData {
                 runtime: rows

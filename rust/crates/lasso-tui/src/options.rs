@@ -9,7 +9,8 @@ Use --token-env or SERVICE_LASSO_API_TOKEN_ENV to require a token variable.
 Otherwise use SERVICE_LASSO_API_TOKEN if set, or Core's local identity.
 --connect (also --setup) requests interactive setup.
 Only numeric loopback HTTP endpoints with a port are accepted. No credentials in arguments.
-1 Stack · 2 Dashboard · 3 Graph · d Details · 4 Logs
+1 Stack · 2 Dashboard · 3 Graph · 4 Activity · 5 Catalog · 6 Infrastructure · 7 Admin
+d Details · l Logs · s Start · x Stop · r Restart · F3 Operations · F6 Core
 F5 refresh · Space pause · / filter · ? help · q quit";
 
 pub struct Options {

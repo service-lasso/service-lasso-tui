@@ -151,6 +151,10 @@ class Handler(BaseHTTPRequestHandler):
         self.server.calls.append((url.path, urllib.parse.parse_qs(url.query),
                                   self.headers.get("x-service-lasso-admin-token") == TOKEN))
         status = self.server.status
+        if url.path.endswith("/logs") and self.server.revoke:
+            self.server.log_pending.set()
+            assert self.server.log_release.wait(5)
+            status = 401
         if status == 0:
             self.server.pending.set()
             self.server.release.wait(5)
@@ -206,6 +210,9 @@ def session(args, token, test):
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
     server.calls = []
+    server.revoke = False
+    server.log_pending = threading.Event()
+    server.log_release = threading.Event()
     server.status = 200
     server.pending = threading.Event()
     server.release = threading.Event()
@@ -268,6 +275,22 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
     session(args, TOKEN, actions)
     assert server.posts == ["preview", "execute"]
     assert any(path.endswith("/operations/fixture-op") for path, _, _ in server.calls)
+    server.calls.clear()
+
+    def revoke(send, expect):
+        expect("Current", "fixture-api")
+        assert server.log_pending.wait(3)
+        send(b" ")
+        expect("Paused")
+        server.log_release.set()
+        expect("Unavailable", "authentication required")
+        server.revoke = False
+        send(b"\x12")
+        expect("fixture-api", "needle")
+
+    server.revoke = True
+    session(args, TOKEN, revoke)
+    assert sum(path.endswith("/discovery") for path, _, _ in server.calls) == 2
     server.calls.clear()
 
     def live(send, expect):

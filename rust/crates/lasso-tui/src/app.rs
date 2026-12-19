@@ -200,8 +200,15 @@ impl App {
                 if !self.ops.open && matches!(self.view, List | Detail) {
                     self.pending = true
                 }
+                let revoked = matches!(
+                    reply,
+                    Err(lasso_core::LifecycleError::Core(Error::Authentication))
+                );
                 self.ops.receive(reply);
-                return;
+                if !revoked {
+                    return;
+                }
+                Err(Error::Authentication)
             }
             Ok(Data::Dock(id, page)) => {
                 if epoch == self.epoch && self.view == List && self.selected() == Some(&id) {
@@ -954,5 +961,20 @@ mod tests {
         assert!(render(&mut a, 80, 24).contains("Offline demo"));
         key(&mut a, Esc);
         assert!(!a.ops.open);
+    }
+
+    #[test]
+    fn paused_stack_purges_rows_even_on_late_unauthenticated_read() {
+        let mut a = App::new("offline", true);
+        load(&mut a);
+        render(&mut a, 122, 36);
+        let q = a.dock_query().unwrap();
+        a.receive(a.epoch, fixture::load(q));
+        assert!(a.dock.is_some());
+        key(&mut a, Char(' '));
+        a.receive(a.epoch + 1, Err(Error::Authentication));
+        assert!(!a.following() && !a.loaded && a.stack.selected().is_none() && a.dock.is_none());
+        let screen = render(&mut a, 122, 36);
+        assert!(screen.contains("authentication required") && !screen.contains("gateway"));
     }
 }

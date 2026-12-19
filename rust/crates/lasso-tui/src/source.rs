@@ -122,6 +122,10 @@ fn fetch(c: &Client, q: Query) -> ResultSet {
         Query::Records(kind) => Ok(Data::Records(c.records(kind)?)),
         Query::Dock(id) => {
             let result = c.logs(&id, "combined", "", None);
+            // A 401 revokes the whole session. A 403 may be specific to logs.
+            if matches!(result, Err(Error::Authentication)) {
+                return Err(Error::Authentication);
+            }
             Ok(Data::Dock(id, result))
         }
         Query::Op(_) => unreachable!("operations require session binding"),
@@ -186,6 +190,9 @@ impl Reader {
                         }
                         command.run(&client)
                     });
+                if matches!(result, Err(LifecycleError::Core(Error::Authentication))) {
+                    session = None;
+                }
                 return Ok(Data::Op(result));
             }
             if session.is_none() {

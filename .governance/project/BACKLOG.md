@@ -90,3 +90,7 @@ Parent tracker: #159.
   operational safeguards and automated proof. Dependencies are #313 (Core
   inventory) and #314 (Stack presentation). Their issue-specific backlog
   entries map the individual library requirements.
+
+- #318 — SPEC-318 LIVE-1..4, live Rust navigation, service details, logs,
+  Dashboard and dependency Graph. #319 owns operator/v2 admission and #320
+  owns graphical projections. Their backlog files map the library requirements.

@@ -450,7 +450,7 @@ impl Stack {
                 "F5 / Ctrl+R         Request refresh",
                 "Space               Pause or resume polling",
                 "Click / wheel       Select or scroll a panel",
-                "q                   Quit from the Stack",
+                "1 Stack  2 Dashboard  3 Graph  4 Logs  d Details  q Quit",
             ]
             .iter()
             .enumerate()
@@ -463,6 +463,25 @@ impl Stack {
                 )
             }
             self.button(f, area.x + 2, area.bottom() - 2, " Esc Close ", Hit::Help);
+        }
+    }
+}
+
+impl Stack {
+    pub fn modal(&self) -> bool {
+        self.help || self.editing.is_some()
+    }
+
+    pub fn select_service(&mut self, id: &str) {
+        if let Some(index) = self
+            .visible
+            .iter()
+            .position(|&i| self.rows[i].service_id == id)
+        {
+            self.move_cursor(index);
+        } else if self.rows.iter().any(|row| row.service_id == id) {
+            self.query.clear();
+            self.reindex(Some(id));
         }
     }
 }

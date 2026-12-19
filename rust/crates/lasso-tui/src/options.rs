@@ -4,8 +4,9 @@ pub const USAGE: &str =
     "service-lasso-tui-rs [--api http://127.0.0.1:17883] [--token-env NAME] [--no-mouse]
 service-lasso-tui-rs --demo [--no-mouse]
 
-Read-only Stack. Live mode reads SERVICE_LASSO_API_TOKEN by default.
+Read-only Stack, Dashboard, Graph, service details and logs. Live mode reads SERVICE_LASSO_API_TOKEN by default.
 Only numeric loopback HTTP endpoints with a port are accepted. No credentials in arguments.
+1 Stack · 2 Dashboard · 3 Graph · d Details · 4 Logs
 F5 refresh · Space pause · / filter · ? help · q quit";
 
 pub struct Options {

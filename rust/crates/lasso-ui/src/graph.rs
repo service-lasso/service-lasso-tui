@@ -500,3 +500,10 @@ impl Graph {
         }
     }
 }
+
+impl Graph {
+    /// Use the same availability boundary for shell shortcuts as for Enter.
+    pub fn can_open(&self) -> bool {
+        self.data.nodes.get(self.root).is_some_and(accessible)
+    }
+}

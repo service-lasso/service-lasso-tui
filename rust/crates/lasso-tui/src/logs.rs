@@ -1,0 +1,140 @@
+use crate::source::Query;
+use crossterm::event::KeyCode;
+use lasso_core::{Error, LogPage};
+
+pub const STREAMS: [&str; 3] = ["combined", "stdout", "stderr"];
+const LIMIT: usize = 64;
+#[derive(Default)]
+pub struct Logs {
+    pub stream: usize,
+    pub search: String,
+    pub edit: Option<String>,
+    pages: Vec<LogPage>,
+    pub index: usize,
+    pub row: usize,
+    pub first: usize,
+    pub historical: bool,
+    pub message_offset: u16,
+}
+impl Logs {
+    pub fn page(&self) -> Option<&LogPage> {
+        self.pages.get(self.index)
+    }
+    pub fn query(&self, id: &str) -> Query {
+        let cursor = self
+            .index
+            .checked_sub(1)
+            .and_then(|i| self.pages.get(i)?.next_cursor.clone());
+        Query::Logs {
+            id: id.into(),
+            stream: STREAMS[self.stream],
+            search: self.search.clone(),
+            cursor,
+        }
+    }
+    pub fn latest(&mut self) {
+        self.pages.clear();
+        self.index = 0;
+        self.historical = false;
+        self.message_offset = 0;
+    }
+    pub fn accept(&mut self, page: LogPage) -> Result<(), Error> {
+        if self.index > 0 {
+            let first = self.pages.first().ok_or(Error::Incomplete)?;
+            if page.snapshot_id != first.snapshot_id
+                || page.source_revision != first.source_revision
+                || page.expires_at != first.expires_at
+                || self.pages.iter().any(|old| {
+                    page.next_cursor.is_some() && old.next_cursor == page.next_cursor
+                        || old
+                            .rows
+                            .iter()
+                            .any(|a| page.rows.iter().any(|b| a.row_id == b.row_id))
+                })
+            {
+                return Err(Error::Incomplete);
+            }
+        } else {
+            self.pages.clear()
+        }
+        self.first = 0;
+        self.row = page.rows.len().saturating_sub(1);
+        self.pages.push(page);
+        Ok(())
+    }
+    pub fn older(&self) -> bool {
+        self.index + 1 < LIMIT && self.page().is_some_and(|p| p.next_cursor.is_some())
+    }
+    pub fn capped(&self) -> bool {
+        self.index + 1 == LIMIT && self.page().is_some_and(|p| p.next_cursor.is_some())
+    }
+    pub fn select(&mut self, row: usize) {
+        if let Some(page) = self.page() {
+            self.row = row.min(page.rows.len().saturating_sub(1));
+            self.historical = true;
+            self.message_offset = 0;
+        }
+    }
+    // A changed scope invalidates in-flight reads even on cached back navigation.
+    pub fn key(&mut self, key: KeyCode) -> bool {
+        use KeyCode::*;
+        if let Some(s) = &mut self.edit {
+            match key {
+                Esc => self.edit = None,
+                Enter => {
+                    self.search = self.edit.take().unwrap();
+                    self.latest();
+                    return true;
+                }
+                Backspace => {
+                    s.pop();
+                }
+                Char(c) if !c.is_control() && s.len() + c.len_utf8() <= 256 => s.push(c),
+                _ => {}
+            }
+            return false;
+        }
+        match key {
+            Char('/') => self.edit = Some(self.search.clone()),
+            Char('t') => {
+                self.latest();
+                return true;
+            }
+            Left | BackTab | Right | Tab | Char('a' | 'o' | 'e') => {
+                self.stream = match key {
+                    Char('a') => 0,
+                    Char('o') => 1,
+                    Char('e') => 2,
+                    Left | BackTab => (self.stream + 2) % 3,
+                    _ => (self.stream + 1) % 3,
+                };
+                self.latest();
+                return true;
+            }
+            Char('n') if self.older() => {
+                self.index += 1;
+                self.historical = true;
+                self.message_offset = 0;
+                self.row = self.page().map_or(0, |p| p.rows.len().saturating_sub(1));
+                return true;
+            }
+            Char('p') if self.index > 0 => {
+                self.index -= 1;
+                self.row = 0;
+                self.message_offset = 0;
+                return true;
+            }
+            Char(']') => {
+                self.message_offset = self.message_offset.saturating_add(1);
+                self.historical = true
+            }
+            Char('[') => self.message_offset = self.message_offset.saturating_sub(1),
+            _ => {
+                if let Some(i) = super::panels::scroll(key, self.row) {
+                    self.select(i)
+                }
+            }
+        }
+        false
+    }
+}

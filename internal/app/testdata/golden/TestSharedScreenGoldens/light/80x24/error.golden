@@ -1,0 +1,831 @@
+=== overview ===
+  SL  Service Lasso   Stack › Services                               × offline  
+╭─ Views ─────────┬─ ● Services ───────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │                                                            │
+│    › Services   │                                                            │
+│      Graph      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                    Connecting to Core…                     │
+│                 │                     Retrying every 2s                      │
+│                 │   Source unavailable; retained observation needs refresh   │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ Error: Source unavailable; retained observation needs                          
+ refresh                                                                        
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== detail ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Overview ────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need      │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Error: Source unavailable; retained observation needs     │
+│   demo-api ▾    │  refresh                                                   │
+│▌    o Overview  │  Service overview                                          │
+│     a Actions   │                                                            │
+│     l Logs      │  Process     Running                                       │
+│     c Config    │  Health      healthy                                       │
+│     b Backups   │  Installed   yes                                           │
+│     s Setup     │  Configured  Unavailable                                   │
+│     u Updates   │  Updates     Not reported                                  │
+│     t Terminal  │                                                            │
+│     r Recovery  │  Endpoints & dependencies                                  │
+│     d Deps      │                                                            │
+│     e Endpoints │  Endpoints     No endpoints reported.                      │
+│     v Variables │  Dependencies  No dependencies reported.                   │
+│     h Health    │                                                            │
+│     i History   │  Actions                                                   │
+│     m Metadata  │                                                            │
+│     p Access    │  Action availability is not reported.                      │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== graph ===
+  SL  Service Lasso   Stack › Graph                                  × offline  
+╭─ Views ─────────┬─ Graph ────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │                                                            │
+│      Services   │                                                            │
+│    › Graph      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                    Connecting to Core…                     │
+│                 │                     Retrying every 2s                      │
+│                 │   Source unavailable; retained observation needs refresh   │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== variables ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Variables ───────────────────────────────────╮
+│ 1 Stack ▾       │  Error: Source unavailable; retained observation needs     │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Variables                                                 │
+│   demo-api ▾    │                                                            │
+│     o Overview  │  No variables on loaded pages; observation incomplete.     │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│▌    v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
+
+=== endpoints ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Endpoints ───────────────────────────────────╮
+│ 1 Stack ▾       │  Error: Source unavailable; retained observation needs     │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Endpoints                                                 │
+│   demo-api ▾    │                                                            │
+│     o Overview  │  No endpoints on loaded pages; observation incomplete.     │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│▌    e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
+
+=== lifecycle ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Actions ─────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need      │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Error: Source unavailable; retained observation needs     │
+│   demo-api ▾    │  refresh                                                   │
+│     o Overview  │  Actions                                                   │
+│▌    a Actions   │                                                            │
+│     l Logs      │  > Start    available                                      │
+│     c Config    │    Stop     available                                      │
+│     b Backups   │    inspect  Read owned marker · available                  │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== metadata ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Metadata ────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need      │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Error: Source unavailable; retained observation needs     │
+│   demo-api ▾    │  refresh                                                   │
+│     o Overview  │  Metadata                                                  │
+│     a Actions   │                                                            │
+│     l Logs      │  Metadata read unavailable; current values need refresh.   │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│▌    m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== config ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Config ──────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need      │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Error: Source unavailable; retained observation needs     │
+│   demo-api ▾    │  refresh                                                   │
+│     o Overview  │  Config                                                    │
+│     a Actions   │                                                            │
+│     l Logs      │  > PORT     18080 · integer                                │
+│▌    c Config    │    ENABLED  true · read-only · boolean                     │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== setup ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Setup ───────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need      │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Error: Source unavailable; retained observation needs     │
+│   demo-api ▾    │  refresh                                                   │
+│     o Overview  │  Setup                                                     │
+│     a Actions   │                                                            │
+│     l Logs      │  > prepare  Prepare owned service · never_run · available  │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│▌    s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== declared_actions ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Declared actions ────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need      │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Error: Source unavailable; retained observation needs     │
+│   demo-api ▾    │  refresh                                                   │
+│     o Overview  │  Declared actions                                          │
+│     a Actions   │                                                            │
+│     l Logs      │  > inspect  Read owned marker · available                  │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== updates ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Updates ─────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need      │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Error: Source unavailable; retained observation needs     │
+│   demo-api ▾    │  refresh                                                   │
+│     o Overview  │  Updates                                                   │
+│     a Actions   │                                                            │
+│     l Logs      │  > Check updates                                           │
+│     c Config    │    Download update                                         │
+│     b Backups   │    Install update   no candidate                           │
+│     s Setup     │                                                            │
+│▌    u Updates   │  Mode             manual                                   │
+│     t Terminal  │  Running service  no                                       │
+│     r Recovery  │  Check status     not checked                              │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== health_history ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Health ──────────────────────────────────────╮
+│ 1 Stack ▾       │  Error: Source unavailable; retained observation needs     │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Health                                                    │
+│   demo-api ▾    │                                                            │
+│     o Overview  │  No health records on loaded pages; observation            │
+│     a Actions   │  incomplete.                                               │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│▌    h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
+
+=== history ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · History ─────────────────────────────────────╮
+│ 1 Stack ▾       │  Error: Source unavailable; retained observation needs     │
+│   › Services    │  refresh                                                   │
+│     Graph       │  History                                                   │
+│   demo-api ▾    │                                                            │
+│     o Overview  │  No history records on loaded pages; observation           │
+│     a Actions   │  incomplete.                                               │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│▌    i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
+
+=== inbox ===
+  SL  Service Lasso   Activity › Inbox                               × offline  
+╭─ Views ─────────┬─ ● Inbox ──────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
+│  2 Fleet        │ refresh                                                    │
+│▌ 3 Activity ▾   │ Snapshot: complete                       expires in 26680d │
+│    › Inbox      │  TIME     SOURCE       MESSAGE                     STATE   │
+│      Queue      │> 4h ago   runtime/dem… Runtime observation availa… unread  │
+│      Audit      │                                                            │
+│  4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== queue ===
+  SL  Service Lasso   Activity › Queue                               × offline  
+╭─ Views ─────────┬─ ● Queue ──────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
+│  2 Fleet        │ refresh                                                    │
+│▌ 3 Activity ▾   │ Snapshot: complete                       expires in 26680d │
+│      Inbox      │  TIME     SOURCE       MESSAGE                     STATE   │
+│    › Queue      │> 2h ago   demo-api/fa… Review failed check         pending │
+│      Audit      │                                                            │
+│  4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== audit ===
+  SL  Service Lasso   Activity › Audit                               × offline  
+╭─ Views ─────────┬─ ● Audit ──────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
+│  2 Fleet        │ refresh                                                    │
+│▌ 3 Activity ▾   │ Snapshot: complete                       expires in 26680d │
+│      Inbox      │  TIME     SOURCE       MESSAGE                     STATE   │
+│      Queue      │> 2d ago   local-token  read · Observed read        success │
+│    › Audit      │                                                            │
+│  4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== logs ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● echo-service · Logs ────────────────────────────────────╮
+│ 1 Stack ▾       │  Logs                                                      │
+│   › Services    │                                                            │
+│     Graph       │  combined                                                  │
+│   echo-service ▾│  Read failed · Source unavailable; retained observation    │
+│     o Overview  │  needs refresh · retained logs                             │
+│     a Actions   │                                                            │
+│▌    l Logs      │     TIME (UTC)   STREAM   TEXT                             │
+│     c Config    │   > 13:04:05.123 stdout   observed log row 0               │
+│     b Backups   │     13:04:05.123 stdout   observed log row 1               │
+│     s Setup     │     13:04:05.123 stdout   observed log row 2               │
+│     u Updates   │     13:04:05.123 stdout   observed log row 3               │
+│     t Terminal  │     13:04:05.123 stdout   observed log row 4               │
+│     r Recovery  │     13:04:05.123 stdout   observed log row 5               │
+│     d Deps      │     13:04:05.123 stdout   observed log row 6               │
+│     e Endpoints │     13:04:05.123 stdout   observed log row 7               │
+│     v Variables │     13:04:05.123 stdout   observed log row 8               │
+│     h Health    │   Selected log · 1 of 30                                   │
+│     i History   │   Time      2026-11-28T13:04:05.123Z                       │
+│     m Metadata  │   Stream    stdout                                         │
+│     p Access    │   Text      observed log row 0                             │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
+
+=== removal ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Removal ─────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need      │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Error: Source unavailable; retained observation needs     │
+│   demo-api ▾    │  refresh                                                   │
+│     o Overview  │  > data: retain                                            │
+│     a Actions   │    runtime: remove                                         │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== fleet ===
+  SL  Service Lasso   Fleet                                          × offline  
+╭─ Views ─────────┬─ Fleet ────────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│▌ 2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │   Source unavailable; retained observation needs refresh   │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== recovery ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Recovery ────────────────────────────────────╮
+│ 1 Stack ▾       │  Error: Source unavailable; retained observation needs     │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Recovery                                                  │
+│   demo-api ▾    │                                                            │
+│     o Overview  │  No recovery records reported.                             │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│▌    r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
+
+=== security ===
+  SL  Service Lasso   Admin › Security                               × offline  
+╭─ Views ─────────┬─ ● Security ───────────────────────────────────────────────╮
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
+│  2 Fleet        │ refresh                                                    │
+│  3 Activity ▸   │ Snapshot: complete                       expires in 26680d │
+│  4 Catalog      │  SUBJECT                    POLICY / GRANT / DESCRIPTION   │
+│▌ 5 Admin ▾      │> Runtime policy Remote authentication required: yes        │
+│    › Security   │  Runtime policy Trust proxy headers: no                    │
+│      MCP        │  Runtime policy SSO enabled: no                            │
+│      Network    │  Runtime policy Local token configured: no                 │
+│      Installed  │  Runtime policy Local operator configured: no              │
+│      Routes     │  Runtime policy Force SSO: no                              │
+│      Telemetry  │  Runtime policy First run pending: no                      │
+│      Secrets    │  Runtime policy Credentials acknowledged: yes              │
+│      Register   │  Current actor: local-token Effective grants:              │
+│  6 Instances    │    workspace:read                                          │
+│                 │  Current actor: local-token Effective grants:              │
+│                 │    security:manage                                         │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== mcp ===
+  SL  Service Lasso   Admin › MCP                                    × offline  
+╭─ Views ─────────┬─ MCP ──────────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│▌ 5 Admin ▾      │                                                            │
+│      Security   │                                                            │
+│    › MCP        │                                                            │
+│      Network    │                                                            │
+│      Installed  │                                                            │
+│      Routes     │   Source unavailable; retained observation needs refresh   │
+│      Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== network ===
+  SL  Service Lasso   Admin › Network                                × offline  
+╭─ Views ─────────┬─ Network ──────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│▌ 5 Admin ▾      │                                                            │
+│      Security   │                                                            │
+│      MCP        │                                                            │
+│    › Network    │                                                            │
+│      Installed  │                                                            │
+│      Routes     │   Source unavailable; retained observation needs refresh   │
+│      Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== installed ===
+  SL  Service Lasso   Admin › Installed                              × offline  
+╭─ Views ─────────┬─ Installed ────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│▌ 5 Admin ▾      │                                                            │
+│      Security   │                                                            │
+│      MCP        │                                                            │
+│      Network    │                                                            │
+│    › Installed  │                                                            │
+│      Routes     │   Source unavailable; retained observation needs refresh   │
+│      Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== routes ===
+  SL  Service Lasso   Admin › Routes                                 × offline  
+╭─ Views ─────────┬─ ● Routes ─────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
+│  2 Fleet        │ refresh                                                    │
+│  3 Activity ▸   │ Snapshot: complete                       expires in 26680d │
+│  4 Catalog      │> demo-api: HTTP () ·  port=unknown                         │
+│▌ 5 Admin ▾      │    Protocol: http · endpoint · local                       │
+│      Security   │    Route: available ·  · runtime stopped                   │
+│      MCP        │                                                            │
+│      Network    │                                                            │
+│      Installed  │                                                            │
+│    › Routes     │                                                            │
+│      Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== telemetry ===
+  SL  Service Lasso   Admin › Telemetry                              × offline  
+╭─ Views ─────────┬─ Telemetry ────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│▌ 5 Admin ▾      │                                                            │
+│      Security   │                                                            │
+│      MCP        │                                                            │
+│      Network    │                                                            │
+│      Installed  │                                                            │
+│      Routes     │   Source unavailable; retained observation needs refresh   │
+│    › Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== secrets_broker ===
+  SL  Service Lasso   Admin › Secrets Broker                         × offline  
+╭─ Views ─────────┬─ ● Secrets Broker ─────────────────────────────────────────╮
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
+│  2 Fleet        │ refresh                                                    │
+│  3 Activity ▸   │ Snapshot: complete                       expires in 26680d │
+│  4 Catalog      │> demo/public-reference [present]                           │
+│▌ 5 Admin ▾      │    Provider: vault · Namespace: demo                       │
+│      Security   │    Consuming services: demo-api                            │
+│      MCP        │                                                            │
+│      Network    │                                                            │
+│      Installed  │                                                            │
+│      Routes     │                                                            │
+│      Telemetry  │                                                            │
+│    › Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== catalog ===
+  SL  Service Lasso   Catalog                                        × offline  
+╭─ Views ─────────┬─ ● Catalog ────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
+│  2 Fleet        │ refresh                                                    │
+│  3 Activity ▸   │ Snapshot: complete                       expires in 26680d │
+│▌ 4 Catalog      │> demo-package: Demo package [tools] · not installed        │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== register ===
+  SL  Service Lasso   Admin › Register                               × offline  
+╭─ Views ─────────┬─ ● Register ───────────────────────────────────────────────╮
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
+│  2 Fleet        │ refresh                                                    │
+│  3 Activity ▸   │> Registration availability is not loaded. Press F5/Ctrl+R  │
+│  4 Catalog      │  to retry.                                                 │
+│▌ 5 Admin ▾      │                                                            │
+│      Security   │                                                            │
+│      MCP        │                                                            │
+│      Network    │                                                            │
+│      Installed  │                                                            │
+│      Routes     │                                                            │
+│      Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│    › Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== instances ===
+  SL  Service Lasso   Instances                                      × offline  
+╭─ Views ─────────┬─ ● Instances ──────────────────────────────────────────────╮
+│  1 Stack ▸      │ Error: Source unavailable; retained observation needs      │
+│  2 Fleet        │ refresh                                                    │
+│  3 Activity ▸   │ Snapshot: complete                       expires in 26680d │
+│  4 Catalog      │> Scratch runtime [running] · sl_0123456789abcdef · not     │
+│  5 Admin ▸      │  selectable: no unambiguous loopback endpoint              │
+│▌ 6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== service_access ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s  local-token                 
+╭─ Views ─────────┬─ ● demo-api · Access ──────────────────────────────────────╮
+│ 1 Stack ▾       │  Error: Source unavailable; retained observation needs     │
+│   › Services    │  refresh                                                   │
+│     Graph       │  Service access                                            │
+│   demo-api ▾    │                                                            │
+│     o Overview  │  ACTOR            SERVICE GRANTS                           │
+│     a Actions   │  local-token      Unreported                               │
+│     l Logs      │                                                            │
+│     c Config    │  Runtime permissions                                       │
+│     b Backups   │                                                            │
+│     s Setup     │  workspace:read   security:manage                          │
+│     u Updates   │                                                            │
+│     t Terminal  │  Snapshot complete                                         │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│▌    p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
+
+=== service_secrets ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                              
+╭─ Views ─────────┬─ ● demo-api · Secrets ─────────────────────────────────────╮
+│   › Services    │  Error: Source unavailable; retained observation needs     │
+│     Graph       │  refresh                                                   │
+│   demo-api ▾    │  Service secrets                                           │
+│     o Overview  │                                                            │
+│     a Actions   │  Service grants  Unreported                                │
+│     l Logs      │                                                            │
+│     c Config    │  References                                                │
+│     b Backups   │                                                            │
+│     s Setup     │  Reference  demo/public-reference                          │
+│     u Updates   │  Provider   vault                                          │
+│     t Terminal  │  Namespace  demo                                           │
+│     r Recovery  │  Status     present                                        │
+│     d Deps      │                                                            │
+│     e Endpoints │  Snapshot complete                                         │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+│▌    k Secrets   │                                                            │
+╰────── ↓ 5 more ─┴────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help

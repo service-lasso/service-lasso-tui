@@ -60,12 +60,12 @@ func TestOperatorTelemetryReadFailureIsFinite(t *testing.T) {
 		{&api.OperatorPublicError{Code: "permission_denied", RequestID: "private-sentinel"}, "Telemetry access denied.", true},
 		{&api.OperatorPublicError{Code: "not_found"}, "This Core does not expose the Telemetry projection.", true},
 		{&api.OperatorError{Stage: "http", Status: http.StatusNotFound, Route: "private-sentinel"}, "This Core does not expose the Telemetry projection.", true},
-		{&api.OperatorPublicError{Code: "snapshot_expired"}, "Telemetry snapshot is stale. Press r to refresh.", false},
-		{&api.OperatorPublicError{Code: "binding_stale"}, "Telemetry snapshot is stale. Press r to refresh.", true},
-		{&api.OperatorPublicError{Code: "source_replaced"}, "Telemetry snapshot is stale. Press r to refresh.", false},
-		{&api.OperatorPublicError{Code: "source_unavailable"}, "Core Telemetry source unavailable. Press r to retry.", false},
-		{&api.OperatorError{Stage: "transport"}, "Core connection unavailable. Press r to retry.", false},
-		{errors.New("private-sentinel"), "Telemetry read failed. Press r to retry.", false},
+		{&api.OperatorPublicError{Code: "snapshot_expired"}, "Telemetry snapshot is stale. Press F5/Ctrl+R to refresh.", false},
+		{&api.OperatorPublicError{Code: "binding_stale"}, "Telemetry snapshot is stale. Press F5/Ctrl+R to refresh.", true},
+		{&api.OperatorPublicError{Code: "source_replaced"}, "Telemetry snapshot is stale. Press F5/Ctrl+R to refresh.", false},
+		{&api.OperatorPublicError{Code: "source_unavailable"}, "Core Telemetry source unavailable. Press F5/Ctrl+R to retry.", false},
+		{&api.OperatorError{Stage: "transport"}, "Core connection unavailable. Press F5/Ctrl+R to retry.", false},
+		{errors.New("private-sentinel"), "Telemetry read failed. Press F5/Ctrl+R to retry.", false},
 	}
 	for _, tc := range cases {
 		if got, clear := operatorTelemetryReadFailure(tc.err); got != tc.want || clear != tc.clear {

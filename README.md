@@ -3,9 +3,19 @@
 Keyboard-first terminal operator interface for the Service Lasso runtime HTTP
 APIs.
 
+## Rust operator
+
+Run `cargo run --locked --release --manifest-path rust/Cargo.toml` from this
+repository to connect to a local Core. Add `-- --connect` for interactive
+setup or `-- --demo` for an offline session. See the [Rust guide](rust/README.md)
+for connection options, seven workspaces and guarded start, stop and restart.
+For an installed release, keep both executables in the same directory.
+Run `service-lasso-tui --rust` for local Core. See the Rust guide for offline exploration. The launcher checks the Rust binary against its build
+digest. Use `service-lasso-tui --go` for profiles, remote login and Go-only tools.
+
 ## Overview
 
-The TUI is a plain Go binary built from `cmd/service-lasso-tui` with a single
+The compatibility client is a Go binary built from `cmd/service-lasso-tui` with a single
 Bubble Tea entry point. It is an attached operator tool: it is not a Core managed
 service and must not be autostarted by Core.
 
@@ -34,7 +44,20 @@ built with Go 1.26, which requires **macOS 12 or later**.
 
 ## Quick start
 
-Install a release from
+The quickest way to try the TUI is from a Service Lasso Core checkout, which
+ships this TUI and opens it already connected:
+
+```sh
+git clone https://github.com/service-lasso/service-lasso
+cd service-lasso
+npm ci
+npm start          # keep this running
+npm run tui        # in a second terminal, same folder
+```
+
+See [Core's Quick start](https://github.com/service-lasso/service-lasso#quick-start).
+
+To install the TUI on its own, use a release from
 [GitHub Releases](https://github.com/service-lasso/service-lasso-tui/releases).
 Stable assets are named `service-lasso-tui-<version>-<platform>`, where
 `<platform>` is one of `win32-amd64` (zip with `service-lasso-tui.exe`),
@@ -84,9 +107,10 @@ Invalid input exits 2; an unreachable Core exits 1.
 For more than one runtime, pass a metadata-only profile file with
 `--connections <file> --profile <name>`. Each profile has `url` and `tokenEnv`
 fields, may declare `authMode`, `scopes` and `theme`, and never stores the
-credential. Press `Alt+C` to cycle configured profiles. Switching clears the
-current dashboard context but retains an accepted or submission-uncertain durable
-operation in memory so its opaque ID cannot be lost or resubmitted. Theme
+credential. At L1 Instances, `Alt+C` cycles configured profiles even when Core
+does not expose an instance inventory. Switching starts at L1 Stack for the new
+profile. A submission-uncertain request or blocked storage custody prevents a
+connection switch; the original durable operation record is retained. Theme
 precedence is `--theme` > selected profile key > top-level file key > `default`;
 `NO_COLOR` overrides every theme. Passing `--theme` with a connection file
 updates that selection in the selected profile (or the top-level key when the
@@ -95,48 +119,51 @@ writing a credential.
 
 ## Views and keys
 
-Use `j`/`k` or the arrow keys to select a row, `Enter` to open or edit, `r` to
-refresh, and `q` to quit. `Tab`/`Shift+Tab` switch between the view list and rows.
-`←`/`→` change views. `?` opens contextual keyboard help and `Esc` closes it.
-`Ctrl+K` or `:` opens fuzzy view/service navigation; the palette opens read views
-only and never runs an action. `f` cycles a view's filter when it has more than
-one value, and `n` advances to the next admitted page when one is available.
-`Alt+C` cycles configured connection profiles. `g` returns to the stack from a
-service-scoped view or Fleet.
+L1 uses Left/Right and 1–6 for Stack, Fleet, Activity, Catalog, Admin and
+Instances. Up/Down selects rows; Enter opens one item at L2. At L2, Left/Right
+and section letters stay within that item, digits do not navigate, and Enter
+opens a focused L3 task. Escape returns one level with the original selection.
+The breadcrumb, current tab strip and footer identify that scope. `?` opens
+Help, `:` or Ctrl+K opens the palette, `q` quits and Ctrl+C interrupts at every
+level. Palette results show destination breadcrumbs. Use Ctrl+V or paste for
+literal reserved characters. `f` filters and `n` pages where the current section
+supports them. Configured-profile cycling is local to L1 Instances (`Alt+C`).
 
 | View | Keys and behavior |
 |---|---|
-| Stack (`overview`) | `Enter` service details; `a` lifecycle; `L` reload; `d` remove; `A` start all; `Z` stop all; `R` recovery; `F` favorites filter; `f` service filter; `Space` pause/resume stack refresh; `2`/`3`/`4` stack shortcuts for Services, Operations and Logs; `1` focuses the view list. |
-| Services (`detail`) | `1`/`2`/`3` Overview, Dependencies and Endpoints tabs; `a` lifecycle; `L` reload; `d` remove; `l` logs; `t` read-only managed terminal; `R` recovery. |
+| Stack (`overview`) | Select a service and Enter opens its L2 Overview. `F` favorites; `f` service filter; `Space` pause/resume refresh; `F5`/`Ctrl+R` refresh. |
+| Service sections (`detail`) | `o` Overview; `d` Dependencies; `t` Terminal (Enter attaches); `a` Actions; `l` Logs; `c` Config; `s` Setup; `u` Updates; `m` Metadata; `r` Recovery; `b` Backups; `e` Endpoints; `h` Health; `i` History. Left/Right cycles only this service’s sections. |
 | Graph | Read-only dependency graph groups with layout labels; `n` next page. |
 | Variables | Read-only variables; `f` cycles scope filters; `n` next page. |
 | Endpoints | Read-only service endpoints; `n` next page. |
-| Lifecycle | `Enter`/`e` opens a typed-confirmation preview for the selected capability (install, configure, start, stop, restart or reload); `g` returns to the stack. For `@tui`/`@cli`, the final `Check new releases` row opens pinned release. |
-| Metadata | `Enter`/`e` edits the favorite (row 0) or layout (row 1), with an in-app review before the direct submission. |
-| Config | `Enter`/`e` edits the selected field or catalog. In the editor: `Tab`/`Shift+Tab` next/previous field; `Alt+Enter` stage; `Alt+F` choose field; `Alt+K` choose catalog; `Alt+D` remove entry; `Alt+U` unset; `Alt+S`/`Alt+T`/`Alt+R` cycle catalog slot/target/source; `Enter` previews; type Core's exact phrase to apply. |
-| Config history | `h` opens the Config History sub-tab with a paged, content-free backup list and closed drift summary; `Enter` reads a bounded redacted diff (`+`/`-` markers, `[truncated]` disclosure); `r` previews a restore and requires Core's exact displayed phrase (bare Enter or Esc sends nothing) before exactly one idempotent execute, then tracks the durable operation and refreshes Config and history. `n` next page; `h` returns to the form. Cores without the routes report that config history is unsupported. |
-| Setup | `Enter`/`e` edits the selected setup step; `Ctrl+F` toggles force and `Alt+M` includes manual steps; `Enter` previews; type Core's exact phrase to run. |
-| Actions (`declared_actions`) | `Enter`/`e` edits the selected action; `Alt+PgUp`/`Alt+PgDn` inspect the admitted declaration; `Alt+Home` or `Esc` returns to selection; `r` refreshes; type Core's exact phrase to run. |
-| Updates | `Enter`/`e` on Check updates, Download update or Install update; each guarded mutation uses Core's preview and typed confirmation phrase. |
+| Lifecycle | `Enter` opens a typed-confirmation preview for the selected capability (install, configure, start, stop, restart or reload); Escape returns from the task to Actions, then to Stack. For `@tui`/`@cli`, the final `Check new releases` row opens pinned release. |
+| Metadata | `Enter` edits the favorite (row 0) or layout (row 1), with an in-app review before the direct submission. |
+| Config | Grouped tree with value, type, staged marker and Core constraints. `Enter` edits the selected field or catalog; `E` opens admitted scalar fields as YAML in `$EDITOR`; `Ctrl+S` reviews staged changes. In the editor: `Tab`/`Shift+Tab` next/previous field; `Alt+Enter` stages and returns to the tree; `Alt+F` choose field; `Alt+K` choose catalog; `Alt+D` remove entry; `Alt+U` unset; `Alt+S`/`Alt+T`/`Alt+R` cycle catalog slot/target/source; `Enter` (or `Ctrl+S`) reviews all changes as a diff; type Core's exact phrase to apply. |
+| List filter | `/` opens a scoped fuzzy filter on loaded rows, with highlights and matching/total count. `Enter` accepts. Focused `Esc` clears and restores the list and selected row; accepted L2 `Esc` returns to L1. Reopen with `/`, then `Esc`, to clear while staying in L2. Focused letters and symbols are text. |
+| Stack Graph / Dependencies | `[`/`]` switches Stack Services/Graph peers. The graph derives dependency order from admitted edges, uses current Core runtime order to break ties, marks cycles/shared dependencies and labels unknown state. `Enter` opens a present service; `Esc` restores the Graph row. Service `d` shows Depends on / Dependents with Core edge state. |
+| Config history | `b` opens the Backups section with a paged, content-free backup list and closed drift summary; `Enter` reads a bounded redacted diff (`+`/`-` markers, `[truncated]` disclosure); `B` previews a restore and requires Core's exact displayed phrase (bare Enter or Esc sends nothing) before exactly one idempotent execute, then tracks the durable operation and refreshes Config and history. `n` next page; `c` returns to Config. Cores without the routes report that config history is unsupported. |
+| Setup | `Enter` edits the selected setup step; `Ctrl+F` toggles force and `Alt+M` includes manual steps; `Enter` previews; type Core's exact phrase to run. |
+| Actions (`declared_actions`) | `Enter` edits the selected action; `Alt+PgUp`/`Alt+PgDn` inspect the admitted declaration; `Alt+Home` or `Esc` returns to selection; `F5`/`Ctrl+R` refreshes; type Core's exact phrase to run. |
+| Updates | `Enter` on Check updates, Download update or Install update; each guarded mutation uses Core's preview and typed confirmation phrase. |
 | Health | Read-only health history; `f` cycles status filters; `n` next page. |
 | History | Read-only operation history; `f` cycles kind filters; `n` next page. |
-| Inbox | `Enter`/`e` marks the selected row read after an in-app review; in the editor `Alt+V` switches to visibility change; `f` filters; `n` next page. |
-| Queue | `Enter`/`e` executes the selected open row's plan after preview and typed confirmation; in the editor `Alt+A` acknowledges and `Alt+Q` defers; `f` filters; `n` next page. |
+| Inbox | `Enter` marks the selected row read after an in-app review; `m` chooses mark read and `H` chooses visibility change on the selected Activity item; `f` filters; `n` next page. |
+| Queue | `Enter` executes the selected open row's plan after preview and typed confirmation; `P` chooses a plan, `K` acknowledges and `Y` defers on the selected Activity item; `f` filters; `n` next page. |
 | Audit | Read-only audit rows; `f` cycles status filters; `n` next page. |
 | Logs | `/` opens log search; `f` cycles stream filters; `Enter` applies the literal query; `Esc` retains the previous query; `n` continues only the admitted snapshot. |
-| Removal | `Enter`/`e` opens the retain-data removal preview; type Core's exact phrase to remove; `Esc` declines without executing. Removal requires a stopped, unprotected service without dependents. |
-| Fleet | `A` start all, `Z` stop all, or select a row and press `Enter`/`e`; type Core's exact phrase. Targets are ordered and read back from Core. Against a Core with the extended runtime projection (`actions=extended`) Fleet also lists **Reload runtime** and **Automatic startup: on/off** (previews the opposite of the persisted value); older Cores show only Start all and Stop all. |
-| Recovery | `Enter`/`e` runs the guarded recovery doctor for the selected service after typed confirmation; `n` pages the redacted recovery history. |
-| Security | Read-only actor policy, effective grants and permission catalogue; `r` refreshes; `n` next page. |
-| MCP | Read-only MCP transport, tools and resources; `r` refreshes; `n` next page. |
-| Network | Read-only network projections; `r` refreshes; `n` next page. |
-| Installed | Read-only installed projection; `r` refreshes; `n` next page. |
-| Routes | Read-only route intentions and status; `r` refreshes; `n` next page. |
-| Telemetry | Read-only telemetry export and request metrics; `r` refreshes; `n` next page. |
-| Secrets Broker | Read-only managed references, providers, namespaces, status and consuming services; never requests or renders a secret value; `r` refreshes; `n` next page. |
-| Catalog | `Enter` reads install availability, reviews the release, source, target service and archive SHA-256, then requires the exact displayed phrase before one execute; `Esc` declines. A confirmed install tracks Core's durable operation and refreshes Catalog and Installed after it settles. |
+| Removal | `Enter` opens the retain-data removal preview; type Core's exact phrase to remove; `Esc` declines without executing. Removal requires a stopped, unprotected service without dependents. |
+| Fleet | Select a row and Enter opens its L2 item; Enter opens the local task; type Core's exact phrase. Targets are ordered and read back from Core. Against a Core with the extended runtime projection (`actions=extended`) Fleet also lists **Reload runtime** and **Automatic startup: on/off** (previews the opposite of the persisted value); older Cores show only Start all and Stop all. |
+| Recovery | `Enter` runs the guarded recovery doctor for the selected service after typed confirmation; `n` pages the redacted recovery history. |
+| Security | Read-only actor policy, effective grants and permission catalogue; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| MCP | Read-only MCP transport, tools and resources; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| Network | Read-only network projections; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| Installed | Read-only installed projection; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| Routes | Read-only route intentions and status; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| Telemetry | Read-only telemetry export and request metrics; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| Secrets Broker | Read-only managed references, providers, namespaces, status and consuming services; never requests or renders a secret value; `F5`/`Ctrl+R` refreshes; `n` next page. |
+| Catalog | L1 Enter opens the selected package; L2 Enter reads install availability, reviews the release, source, target service and archive SHA-256, then requires the exact displayed phrase before one execute; `Esc` declines. A confirmed install tracks Core's durable operation and refreshes Catalog and Installed after it settles. |
 | Register | Lists Core's approved release repositories. Select a repository, enter the tag, expected 40-hex commit and 64-hex manifest SHA-256, then `Enter` previews the server-resolved target service; type the exact displayed phrase to execute once; `Esc` declines and sends nothing. Tracks Core's durable operation and refreshes Installed and Services. A Core without the registration routes shows registration as unsupported. |
-| Instances | `Enter` switches the session to the selected local instance only when an existing connection profile names that same loopback origin; the switch uses that profile's own credential. Rows without a loopback endpoint, without a matching profile, or with more than one matching profile (unless the current profile is one of them) stay visible and unselectable with the reason. No token or instance origin is saved. |
+| Instances | L1 Enter opens the selected instance; L2 Enter opens its confirmation task; L3 Enter switches the session to the selected local instance only when an existing connection profile names that same loopback origin; the switch uses that profile's own credential. Rows without a loopback endpoint, without a matching profile, or with more than one matching profile (unless the current profile is one of them) stay visible and unselectable with the reason. No token or instance origin is saved. |
 
 Config apply, declared action run, the Inbox/Queue review actions, queue plan execute and catalog install run against Core develop and are driven end to end by the shipped-path E2E. A Core that does not advertise a capability shows it as unavailable. See [queue plan execute](docs/capability-matrix.md#queue-plan-execute-core-2133-tui-236).
 
@@ -206,10 +233,18 @@ The local real-Core E2E suite builds an exact Core revision, starts a private
 loopback runtime, and drives the compiled TUI through POSIX PTYs on Linux/macOS
 and the pinned ConPTY helper on Windows:
 
+Clone Core and the TUI side by side, install Core's dependencies, and run the
+suite. It uses the sibling `service-lasso` checkout at its current commit:
+
 ```sh
-node scripts/run-local-e2e.mjs --core-dir /absolute/core-checkout \
-  --expected-core-revision <40-hex-core-sha> --suite all
+git clone https://github.com/service-lasso/service-lasso
+git clone https://github.com/service-lasso/service-lasso-tui
+(cd service-lasso && npm ci)
+cd service-lasso-tui && node scripts/run-local-e2e.mjs
 ```
+
+The Core clone must be fresh (clean, no build output) for each run. Pass
+`--core-dir`, `--expected-core-revision` or `--suite` to override the defaults.
 
 Use `--suite v2`, `forms`, `cancel`, `parity`, `fleet`, `admin` or `terminal` to
 run one journey group. See [the local E2E guide](docs/local-e2e.md) and
@@ -393,3 +428,93 @@ URL, terminal text, or raw error.
 See [the runtime API contract](docs/runtime-api-contract.md), [the Core
 integration and release contract](docs/core-integration-contract.md), and [the framework
 decision](docs/framework-decision.md).
+
+### Level-scoped keyboard navigation
+
+The breadcrumb identifies L1 views, L2 item sections, or an L3 task. At L1,
+Left/Right and 1–6 switch Stack, Fleet, Activity, Catalog, Admin, Instances;
+Up/Down selects rows and Enter opens the item. At L2, Left/Right and the
+visible section letters stay within that item; digits do not navigate.
+Enter opens the focused task. Uppercase L in any service section opens guarded
+Reload with Core's exact typed phrase. S/X/R/D select Start/Stop/Restart/Remove.
+From a Stack row these shortcuts select the named service action at L2, then
+Enter opens its guarded L3 preview. On Fleet, A/Z/W/O/U select Start all, Stop all,
+Restart all, Reload runtime and Autostart at L2. Enter reviews the guarded task.
+Escape returns one level with the same selection.
+Only the current level's tabs are shown. `?` opens Help, `:` or Ctrl+K opens the
+palette, `q` quits and Ctrl+C interrupts at every level. The palette shows the
+destination breadcrumb and can jump levels. In text tasks, Ctrl+V quotes the
+next reserved character; bracketed paste remains literal.
+
+At L1/L2, F5 or Ctrl+R refreshes the current read.
+Config Backups uses B for guarded Restore and refresh preserves its subtab and row.
+Footers wrap complete scoped key/label groups and omit unavailable continuation keys.
+
+### Service Logs
+
+Logs follows the selected service every second and retains up to 10,000 admitted
+rows. Enter focuses the viewer at L3. Its controls stay within Logs.
+
+| Key | Viewer action |
+| --- | --- |
+| `f` | Pause or resume follow |
+| `/` | Search the loaded rows and highlight every occurrence |
+| `n` / `N` | Next or previous occurrence |
+| `w` | Toggle line wrapping |
+| `T` | Toggle timestamps |
+| `s` | Cycle all, stdout and stderr |
+| `g` / `G` | Jump to the top and pause, or jump to the tail and follow |
+| `y` | Request a copy of the selected redacted line through OSC 52 |
+| Esc | Return to L2 Logs and restore the previous selected row |
+
+Arrow and page keys pause follow while reading. Escape from the inline search
+discards an uncommitted query and returns to L2. At L2, `/` retains the existing
+Core-backed source search. Older cursor pages remain in their original snapshot.
+
+When the newest read has no provable overlap with the retained tail, the viewer
+marks a gap and shows a new segment. Lossless forward continuation is tracked in
+[Core #2153](https://github.com/service-lasso/service-lasso/issues/2153).
+
+### Shortcut changes
+
+Lowercase letters choose service sections. Uppercase letters choose actions on
+the selected service or Activity item. The first keys notice is acknowledged by
+navigation and remembered in the metadata-only TUI preferences file. Help includes
+this mapping for later reference.
+
+| Scope | Keys | Result |
+|---|---|---|
+| L1 | Left/Right, 1–6 | Switch the six root views |
+| L2 service | o a l c b s u t r | Overview, Actions, Logs, Config, Backups, Setup, Updates, Terminal, Recovery |
+| L2 service | d e v h i m | Dependencies, Endpoints, Variables, Health, History, Metadata |
+| Stack row, L2 service | S X R L D | Start, Stop, Restart, Reload, Remove through Core preview and typed confirmation |
+| Selected service / retained operation | C | Review cancellation of the exact running operation |
+| Fleet | A Z W O U | Start all, Stop all, Restart all, Reload runtime, Autostart |
+| Activity Inbox | m H | Review mark-read or hide/show |
+| Activity Queue | P K Y | Review plan execution, acknowledgement or defer |
+| Stack | * | Toggle favorite with the observed metadata revision |
+| L1/L2 | F5, Ctrl+R | Refresh the current read |
+| Backups or its diff | B | Preview guarded restore |
+
+Restart all first previews and confirms Stop all. Once Core's durable readback
+reports success, Enter loads a fresh Start all preview with a separate phrase.
+Escape cancels the remaining sequence and retains the completed operation result.
+Lifecycle and declared actions share the service Actions list. Pinned client
+release checks retain their separate install verification.
+
+## Config tree and external YAML editor
+
+`E` opens only admitted editable scalar fields in the executable named by
+`EDITOR`. Optional fields use YAML `null` for an admitted unset; every projected
+key must remain present. Invalid YAML, unknown selectors and invalid typed values
+stay local. Saving valid changes opens the same diff, exact Core confirmation,
+single execute and durable operation readback as the field editor. File,
+template and root collections stay in their existing typed editors; staged
+collection changes are retained when editing scalar YAML. Esc never applies an
+unconfirmed change. Quitting with staged changes requires the existing discard
+review.
+
+Logs retain their L2 Core source-search owner. Inside the focused L3 viewer,
+`/` performs local fuzzy search with matched-character highlights and a
+matching/total row count; `n`/`N` navigate matches. The palette also reports its
+fuzzy result count and highlights visible matching label characters.

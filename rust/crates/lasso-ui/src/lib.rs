@@ -1,0 +1,415 @@
+//! Read-only operator presentation. The caller owns transport, time and terminal custody.
+mod render;
+pub mod visual;
+
+use crossterm::event::{
+    Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
+};
+use ratatui::layout::Rect;
+use std::collections::{HashMap, HashSet};
+
+/// Independent observations from one validated operator/v2 inventory row.
+#[derive(Clone, Default, Debug, PartialEq, Eq)]
+pub struct Row {
+    pub service_id: String,
+    pub display_name: String,
+    pub description: String,
+    pub installed: String,
+    pub configured: String,
+    pub running: String,
+    pub health_status: String,
+    pub update_status: String,
+    pub inbox_unread: Option<u32>,
+    pub queue_pending: Option<u32>,
+    pub capability_ids: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    Refresh,
+    Pause,
+    Quit,
+}
+
+#[derive(Clone, Copy)]
+enum Hit {
+    Select(usize),
+    Filter,
+    Sort,
+    Star,
+    Details,
+    Toggle,
+    Help,
+    Action(Action),
+}
+
+#[derive(Default)]
+struct Viewport {
+    hits: Vec<(Rect, Hit)>,
+    services: Rect,
+    inspector: Rect,
+    page: usize,
+    detail_limit: usize,
+}
+
+#[derive(Default, Copy, Clone)]
+enum Sort {
+    #[default]
+    Core,
+    Name,
+    Health,
+    Uptime,
+    Restarts,
+}
+pub struct Stack {
+    runtime: HashMap<String, visual::RuntimeRow>,
+    stars: HashSet<String>,
+    sort: Sort,
+    endpoint: String,
+    demo: bool,
+    rows: Vec<Row>,
+    visible: Vec<usize>,
+    cursor: usize,
+    first: usize,
+    detail_offset: usize,
+    query: String,
+    editing: Option<(String, Option<String>)>,
+    help: bool,
+    details: bool,
+    paused: bool,
+    fetching: bool,
+    last_success: Option<String>,
+    failure: Option<String>,
+    viewport: Viewport,
+}
+
+impl Stack {
+    /// Use a display-safe endpoint label without credentials.
+    pub fn new(endpoint: &str, demo: bool) -> Self {
+        Self {
+            runtime: HashMap::new(),
+            stars: HashSet::new(),
+            sort: Sort::Core,
+            endpoint: endpoint.to_owned(),
+            demo,
+            rows: vec![],
+            visible: vec![],
+            cursor: 0,
+            first: 0,
+            detail_offset: 0,
+            query: String::new(),
+            editing: None,
+            help: false,
+            details: false,
+            paused: false,
+            fetching: true,
+            last_success: None,
+            failure: None,
+            viewport: Viewport::default(),
+        }
+    }
+
+    /// An in-flight retry does not restore freshness.
+    pub fn loading(&mut self) {
+        self.fetching = true;
+    }
+
+    pub fn set_paused(&mut self, paused: bool) {
+        self.paused = paused;
+    }
+
+    /// Atomically replace a complete snapshot. Restore the selected ID, not its old index.
+    pub fn loaded(&mut self, rows: Vec<Row>, observed_at: &str) {
+        let anchor = self.selected().map(|s| s.service_id.clone());
+        self.runtime.clear();
+        self.rows = rows;
+        self.fetching = false;
+        self.failure = None;
+        self.last_success = Some(observed_at.to_owned());
+        self.reindex(anchor.as_deref());
+    }
+
+    /// Pass a bounded public error label, never a transport error or response body.
+    /// Authorization and malformed-response failures must set `retain` to false.
+    pub fn failed(&mut self, safe_message: &str, retain: bool) {
+        self.fetching = false;
+        self.failure = Some(safe_message.into());
+        if !retain {
+            self.rows.clear();
+            self.stars.clear();
+            self.runtime.clear();
+            self.query.clear();
+            self.editing = None;
+            self.reindex(None);
+        }
+    }
+
+    pub fn selected(&self) -> Option<&Row> {
+        self.visible
+            .get(self.cursor)
+            .map(|&index| &self.rows[index])
+    }
+
+    /// Attach runtime to the last inventory. Clear absent values on every refresh.
+    pub fn set_runtime(&mut self, rows: Vec<visual::RuntimeRow>) {
+        self.runtime = rows
+            .into_iter()
+            .map(|r| (r.service_id.clone(), r))
+            .collect();
+        let anchor = self.selected().map(|r| r.service_id.clone());
+        self.reindex(anchor.as_deref())
+    }
+
+    fn sort_next(&mut self) {
+        self.sort = match self.sort {
+            Sort::Core => Sort::Name,
+            Sort::Name => Sort::Health,
+            Sort::Health => Sort::Uptime,
+            Sort::Uptime => Sort::Restarts,
+            Sort::Restarts => Sort::Core,
+        };
+        let anchor = self.selected().map(|r| r.service_id.clone());
+        self.reindex(anchor.as_deref());
+    }
+    fn star(&mut self) {
+        if let Some(id) = self.selected().map(|r| r.service_id.clone()) {
+            if !self.stars.remove(&id) {
+                self.stars.insert(id.clone());
+            }
+            self.reindex(Some(&id))
+        }
+    }
+
+    fn reindex(&mut self, anchor: Option<&str>) {
+        self.viewport.hits.clear();
+        let q = self.query.to_lowercase();
+        self.visible = self
+            .rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| {
+                q.is_empty()
+                    || [
+                        &row.service_id,
+                        &row.display_name,
+                        &row.health_status,
+                        &row.update_status,
+                    ]
+                    .iter()
+                    .any(|field| field.to_lowercase().contains(&q))
+            })
+            .map(|(i, _)| i)
+            .collect();
+        self.visible.sort_by_key(|&i| {
+            let row = &self.rows[i];
+            let rt = self.runtime.get(&row.service_id);
+            let rank = match self.sort {
+                Sort::Core | Sort::Name => None,
+                Sort::Health => Some(match row.health_status.as_str() {
+                    "healthy" => 0,
+                    "unhealthy" => 2,
+                    _ => 1,
+                }),
+                Sort::Uptime => rt.and_then(|r| r.uptime_ms),
+                Sort::Restarts => rt.and_then(|r| r.restart_count),
+            };
+            (
+                !self.stars.contains(&row.service_id),
+                std::cmp::Reverse(rank),
+                matches!(self.sort, Sort::Name).then_some(&row.service_id),
+            )
+        });
+        let restored = anchor.and_then(|id| {
+            self.visible
+                .iter()
+                .position(|&i| self.rows[i].service_id == id)
+        });
+        self.cursor = restored.unwrap_or(0);
+        if restored.is_none() {
+            self.first = 0;
+            self.detail_offset = 0;
+            self.details = false;
+        }
+    }
+
+    fn move_cursor(&mut self, to: usize) {
+        let to = to.min(self.visible.len().saturating_sub(1));
+        if self.cursor != to {
+            self.cursor = to;
+            self.detail_offset = 0;
+            self.viewport.hits.clear();
+        }
+    }
+
+    fn scroll(&mut self, amount: isize, details: bool) {
+        if details {
+            self.detail_offset = self
+                .detail_offset
+                .saturating_add_signed(amount)
+                .min(self.viewport.detail_limit);
+        } else {
+            self.move_cursor(self.cursor.saturating_add_signed(amount));
+        }
+    }
+
+    fn filter(&mut self) {
+        self.details = false;
+        self.editing = Some((
+            self.query.clone(),
+            self.selected().map(|s| s.service_id.clone()),
+        ));
+    }
+
+    fn key(&mut self, key: KeyEvent) -> Option<Action> {
+        use KeyCode::*;
+        if key.kind == KeyEventKind::Release {
+            return None;
+        }
+        if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == Char('c') {
+            return Some(Action::Quit);
+        }
+        if self.help {
+            if matches!(key.code, Esc | F(1) | Char('?') | Enter) {
+                self.help = false;
+            }
+            return None;
+        }
+        if self.editing.is_some() {
+            match key.code {
+                Esc => {
+                    let (previous, anchor) = self.editing.take().unwrap_or_default();
+                    self.query = previous;
+                    self.reindex(anchor.as_deref());
+                    return None;
+                }
+                Enter => {
+                    self.editing = None;
+                    return None;
+                }
+                Backspace => {
+                    self.query.pop();
+                }
+                Char(c)
+                    if !key
+                        .modifiers
+                        .intersects(KeyModifiers::ALT | KeyModifiers::CONTROL)
+                        && !c.is_control()
+                        && self.query.len() < 256 =>
+                {
+                    self.query.push(c)
+                }
+                _ => return None,
+            }
+            self.reindex(None);
+            return None;
+        }
+        if key.modifiers == KeyModifiers::CONTROL && key.code == Char('r') {
+            return Some(Action::Refresh);
+        }
+        if key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+        {
+            return None;
+        }
+        let page = self.viewport.page.max(1) as isize;
+        match key.code {
+            Char('q') => return Some(Action::Quit),
+            F(5) => return Some(Action::Refresh),
+            Char(' ') => return Some(Action::Pause),
+            F(1) | Char('?') => self.help = true,
+            Char('/') => self.filter(),
+            Char('o') => self.sort_next(),
+            Char('*') => self.star(),
+            Esc if self.details => self.details = false,
+            Esc => {
+                let id = self.selected().map(|r| r.service_id.clone());
+                self.query.clear();
+                self.reindex(id.as_deref())
+            }
+            Tab | BackTab | Enter => self.details = !self.details && self.selected().is_some(),
+            Left => self.details = false,
+            Right => self.details = self.selected().is_some(),
+            Up | Char('k') => self.scroll(-1, self.details),
+            Down | Char('j') => self.scroll(1, self.details),
+            PageUp => self.scroll(-page, self.details),
+            PageDown => self.scroll(page, self.details),
+            Home => self.scroll(isize::MIN, self.details),
+            End => self.scroll(isize::MAX, self.details),
+            _ => {}
+        }
+        None
+    }
+
+    /// Dispatch events against the most recent frame. The host redraws after input.
+    pub fn input(&mut self, event: Event) -> Option<Action> {
+        if matches!(event, Event::Resize(..)) {
+            self.viewport = Viewport::default();
+            return None;
+        }
+        if self.viewport.page == 0 {
+            return match event {
+                Event::Key(k)
+                    if k.kind != KeyEventKind::Release
+                        && k.code == KeyCode::Char('c')
+                        && k.modifiers.contains(KeyModifiers::CONTROL) =>
+                {
+                    Some(Action::Quit)
+                }
+                _ => None,
+            };
+        }
+        match event {
+            Event::Key(key) => self.key(key),
+            Event::Mouse(m) if self.editing.is_none() => {
+                let pos = (m.column, m.row).into();
+                match m.kind {
+                    MouseEventKind::Down(MouseButton::Left) => {
+                        let hit = self
+                            .viewport
+                            .hits
+                            .iter()
+                            .rev()
+                            .find(|(r, _)| r.contains(pos))?
+                            .1;
+                        if self.help && !matches!(hit, Hit::Help) {
+                            return None;
+                        }
+                        match hit {
+                            Hit::Select(i) => {
+                                self.details = false;
+                                self.move_cursor(i)
+                            }
+                            Hit::Filter => self.filter(),
+                            Hit::Sort => self.sort_next(),
+                            Hit::Star => self.star(),
+                            Hit::Details => self.details = self.selected().is_some(),
+                            Hit::Toggle => {
+                                self.details = !self.details && self.selected().is_some()
+                            }
+                            Hit::Help => self.help = !self.help,
+                            Hit::Action(a) => return Some(a),
+                        }
+                    }
+                    MouseEventKind::ScrollUp | MouseEventKind::ScrollDown if !self.help => {
+                        let inspector = self.viewport.inspector.contains(pos);
+                        if inspector || self.viewport.services.contains(pos) {
+                            self.details = inspector && self.selected().is_some();
+                            self.scroll(
+                                if m.kind == MouseEventKind::ScrollUp {
+                                    -1
+                                } else {
+                                    1
+                                },
+                                inspector,
+                            );
+                        }
+                    }
+                    _ => {}
+                }
+                None
+            }
+            _ => None,
+        }
+    }
+}

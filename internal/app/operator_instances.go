@@ -93,11 +93,11 @@ func operatorInstancesReadFailure(err error) (notice string, clearSnapshot bool)
 		case "not_found", "unsupported_version", "unsupported_capability", "unsupported_selector":
 			return "This Core does not expose the Instances projection.", true
 		case "binding_stale":
-			return "Instances snapshot is stale. Press r to refresh.", true
+			return "Instances snapshot is stale. Press F5/Ctrl+R to refresh.", true
 		case "snapshot_expired", "source_replaced":
-			return "Instances snapshot is stale. Press r to refresh.", false
+			return "Instances snapshot is stale. Press F5/Ctrl+R to refresh.", false
 		case "source_unavailable":
-			return "Core Instances source unavailable. Press r to retry.", false
+			return "Core Instances source unavailable. Press F5/Ctrl+R to retry.", false
 		}
 	case errors.As(err, &transport):
 		switch transport.Status {
@@ -109,10 +109,10 @@ func operatorInstancesReadFailure(err error) (notice string, clearSnapshot bool)
 			return "This Core does not expose the Instances projection.", true
 		}
 		if transport.Stage == "transport" {
-			return "Core connection unavailable. Press r to retry.", false
+			return "Core connection unavailable. Press F5/Ctrl+R to retry.", false
 		}
 	}
-	return "Instances read failed. Press r to retry.", false
+	return "Instances read failed. Press F5/Ctrl+R to retry.", false
 }
 
 type operatorInstanceSwitcher interface {
@@ -135,13 +135,13 @@ func (m *operatorModel) selectInstance() tea.Cmd {
 	}
 	if name, matches := operatorInstanceProfile(m.connections, *row.BaseURL); name == "" {
 		if len(matches) > 1 {
-			m.warning = "Instance not selectable: " + operatorInstanceAmbiguousReason + " (" + operatorSafeProfileNames(matches) + "). Press p to choose the profile you intend."
+			m.warning = "Instance not selectable: " + operatorInstanceAmbiguousReason + " (" + operatorSafeProfileNames(matches) + "). Press Esc to return to the Instances list, then Alt+C to choose the profile you intend."
 			return nil
 		}
 		m.warning = "Instance not selectable: " + operatorInstanceNoProfileReason + "."
 		return nil
 	}
-	if m.draft.Sent || m.custodyBlocked {
+	if m.draft.Sent || m.custodyBlocked || m.navigationRetainedTaskPending() {
 		m.warning = "The original request and storage custody are retained. Connection changes require reconciliation."
 		return nil
 	}
@@ -170,6 +170,17 @@ func (m *operatorModel) applySessionConnection(client *api.Client, name string) 
 	m.terminalDetail = nil
 	m.terminalRefreshInFlight = false
 	m.terminalRefreshSequence++
+	for _, cancel := range m.observationCancels {
+		cancel()
+	}
+	m.observationCancels = nil
+	m.observationGates = nil
+	m.observationForegroundSelection = observationSelection{}
+	m.observationBootstrap = observationPoll{}
+	m.observationScheduled = false
+	m.observations = nil
+	m.observationPreviews = nil
+	m.observationSettledID = ""
 	m.pollScheduled = false
 	m.pollInFlight = false
 	m.pollRequest++
@@ -183,6 +194,13 @@ func (m *operatorModel) applySessionConnection(client *api.Client, name string) 
 	m.binding = api.OperatorContext{}
 	m.service = ""
 	m.journey = "overview"
+	m.navigationParent = nil
+	m.navigationItem = ""
+	m.navigationItemID = ""
+	m.navigationTaskOpen = false
+	m.navigationInspection = ""
+	m.navigationInspectionAction = ""
+	m.navigationTasksRetired = false
 	m.catalogInstallOperationID = ""
 	m.operation = nil
 	m.legacyRecord = false
@@ -190,4 +208,39 @@ func (m *operatorModel) applySessionConnection(client *api.Client, name string) 
 	m.graph = operatorGraphState{}
 	m.metadataCurrent = nil
 	return m.bootstrap()
+}
+
+// Configured profiles remain reachable even when Core has no Instances route.
+func (m *operatorModel) cycleConfiguredProfile() tea.Cmd {
+	if m.journey != "instances" || m.navigationLevel() != 1 {
+		return nil
+	}
+	if m.bootInFlight {
+		m.warning = "Connection is loading. Wait for it before switching."
+		return nil
+	}
+	if m.draft.Sent || m.custodyBlocked || m.navigationRetainedTaskPending() {
+		m.warning = "The original request and storage custody are retained. Connection changes require reconciliation."
+		return nil
+	}
+	if m.connections == nil {
+		return nil
+	}
+	names := m.connections.Names()
+	if len(names) < 2 {
+		return nil
+	}
+	next := 0
+	for i, name := range names {
+		if name == m.connection {
+			next = (i + 1) % len(names)
+			break
+		}
+	}
+	client, err := m.connections.Switch(names[next])
+	if err != nil {
+		m.errorText = api.SafeError(err)
+		return nil
+	}
+	return m.applySessionConnection(client, names[next])
 }

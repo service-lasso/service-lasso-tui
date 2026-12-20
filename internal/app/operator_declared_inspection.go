@@ -30,7 +30,7 @@ func(m operatorModel)declaredInspectionRows()[]string{
  }
  original=append(original,"Payload references (opaque tokens withheld):")
  if len(action.PayloadReferences)==0{original=append(original,"  No declared references")};for _,reference:=range action.PayloadReferences{original=append(original,"  "+reference.Label+": "+operatorReason(reference.Availability))}
- original=append(original,"Schedule/concurrency/failure metadata: unavailable in this contract","Alt+PgUp/PgDn or Up/Down inspect; Alt+Home/Escape return; r refresh")
+ original=append(original,"Schedule/concurrency/failure metadata: unavailable in this contract","Alt+PgUp/PgDn or Up/Down inspect; Alt+Home/Escape return")
  rows:=[]string{};for _,line:=range original{rows=append(rows,operatorReviewWrap(line,m.width)...)};return rows
 }
 func(m *operatorModel)moveDeclaredInspection(down bool){

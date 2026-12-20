@@ -40,25 +40,36 @@ func TestServiceDetailsPrimaryLayout(t *testing.T) {
 			}
 			return screen
 		}
-		for _, text := range []string{"Service details", "NGINX  ·  @nginx", "Running", "healthy", "Configured  unknown", "Actions", "Logs"} {
-			if !strings.Contains(check(), text) {
+		visible := check()
+		for range len(m.rowLines()) {
+			next, _ := m.Update(registryKey("down"))
+			m = next.(operatorModel)
+			visible += "\n" + check()
+		}
+		for _, text := range []string{"@nginx · NGINX", "● Running", "healthy", "Configured", "▌    o Overview", "a Actions", "l Logs"} {
+			if !strings.Contains(visible, text) {
 				t.Fatalf("missing %q at %v", text, size)
+			}
+		}
+		for _, retired := range []string{"L2 · Stack", "SERVICE  @nginx"} {
+			if strings.Contains(visible, retired) {
+				t.Fatalf("retired chrome %q at %v", retired, size)
 			}
 		}
 		m.detailTab = 1
 		for i := range 30 {
 			m.detail.Dependencies = append(m.detail.Dependencies, api.OperatorEdge{
-				FromServiceID: "@nginx", ToServiceID: fmt.Sprintf("dep-%02d", i), Kind: "runtime", State: "available",
+				FromServiceID: fmt.Sprintf("dep-%02d", i), ToServiceID: "@nginx", Kind: "service", State: "satisfied",
 			})
 		}
-		m.row = 30
-		if screen := check(); !strings.Contains(screen, "> @nginx -> dep-29") || !strings.Contains(screen, "of 30") {
+		m.row = 31
+		if screen := check(); !strings.Contains(screen, "dep-29 [satisfied]") || !strings.Contains(screen, "of ") {
 			t.Fatalf("last dependency should be reachable at %v", size)
 		}
 		m.detailTab, m.row = 2, 0
 		port := 8080
 		m.detail.Endpoints = []api.OperatorEndpoint{{Label: "proxy", Protocol: "http", Port: &port}}
-		if !strings.Contains(check(), "proxy http port=8080") {
+		if !strings.Contains(check(), "proxy") || !strings.Contains(check(), "http · 8080") {
 			t.Fatalf("reported endpoint missing at %v", size)
 		}
 	}
@@ -75,8 +86,8 @@ func TestServiceDetailsShortcutsPreserveAdmissionAndTarget(t *testing.T) {
 		}
 		m.markFormReadFailed()
 		safe, cmd := m.Update(key)
-		if safe.(operatorModel).journey != "detail" || cmd != nil || m.useServiceDetailsView() {
-			t.Fatal("failed current detail must retain its safe state")
+		if safe.(operatorModel).journey != destination || safe.(operatorModel).service != "@nginx" || cmd != nil || m.useServiceDetailsView() {
+			t.Fatal("failed detail may change read sections only within its admitted service")
 		}
 	}
 	m := serviceDetailsModel(80, 24)

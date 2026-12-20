@@ -265,9 +265,9 @@ func TestOperatorCatalogReadFailureIsFinite(t *testing.T) {
 		clear bool
 	}{
 		{&api.OperatorPublicError{Code: "permission_denied"}, "Catalog access denied.", true},
-		{&api.OperatorPublicError{Code: "source_unavailable"}, "Core Catalog source unavailable. Press r to retry.", false},
-		{&api.OperatorPublicError{Code: "snapshot_expired"}, "Catalog snapshot is stale. Press r to refresh.", false},
-		{&api.OperatorError{Stage: "transport"}, "Core connection unavailable. Press r to retry.", false},
+		{&api.OperatorPublicError{Code: "source_unavailable"}, "Core Catalog source unavailable. Press F5/Ctrl+R to retry.", false},
+		{&api.OperatorPublicError{Code: "snapshot_expired"}, "Catalog snapshot is stale. Press F5/Ctrl+R to refresh.", false},
+		{&api.OperatorError{Stage: "transport"}, "Core connection unavailable. Press F5/Ctrl+R to retry.", false},
 	}
 	for _, tc := range cases {
 		if got, clear := operatorCatalogReadFailure(tc.err); got != tc.want || clear != tc.clear {
@@ -292,7 +292,7 @@ func TestOperatorSecretsBrokerRowsNeverShowValues(t *testing.T) {
 }
 
 func TestOperatorSecretsBrokerReadFailureIsFinite(t *testing.T) {
-	if got, clear := operatorSecretsBrokerReadFailure(&api.OperatorPublicError{Code: "source_unavailable"}); got != "Core Secrets Broker source unavailable. Press r to retry." || clear {
+	if got, clear := operatorSecretsBrokerReadFailure(&api.OperatorPublicError{Code: "source_unavailable"}); got != "Core Secrets Broker source unavailable. Press F5/Ctrl+R to retry." || clear {
 		t.Fatalf("unexpected broker failure classification %q clear %t", got, clear)
 	}
 	if got, clear := operatorSecretsBrokerReadFailure(&api.OperatorPublicError{Code: "permission_denied"}); got != "Secrets Broker access denied." || !clear {

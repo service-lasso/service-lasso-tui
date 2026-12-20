@@ -1,11 +1,11 @@
 package app
 
 import (
-	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
+	"github.com/service-lasso/service-lasso-tui/internal/ui"
 )
 
 const terminalPollDelay = 200 * time.Millisecond
@@ -164,14 +164,8 @@ func (m *operatorModel) handleTerminalKey(key tea.KeyMsg) tea.Cmd {
 			m.invalidate()
 			return tea.Quit
 		case tea.KeyEscape:
-			if !state.previewUntil.IsZero() {
-				state.cancelApproval()
-				return m.terminalNext()
-			}
-			if !state.inputEnabled {
-				m.terminal = nil
-				return nil
-			}
+			m.terminal = nil
+			return nil
 		case tea.KeyF2:
 			if state.inputEnabled || !state.previewUntil.IsZero() || state.busy == operatorTerminalPreview ||
 				state.busy == operatorTerminalEnable || state.pending == operatorTerminalEnable {
@@ -225,11 +219,8 @@ func (m operatorModel) terminalView() string {
 	if width < 1 || height < 1 {
 		return ""
 	}
-	lines := []string{
-		operatorRender(operatorBandStyle.Bold(true).Foreground(operatorTeal), padLine(" Service Lasso · Terminal", width)),
-		" " + operatorText(state.attachment.ticket.Service),
-	}
-	mode, keys := "Read-only", "Ctrl+] Detach"
+
+	mode := "Read-only"
 	switch {
 	case state.failed:
 		mode = "Unavailable"
@@ -241,14 +232,10 @@ func (m operatorModel) terminalView() string {
 		mode = "Opening read-only attachment…"
 	case state.inputEnabled:
 		mode = "Input enabled"
-		keys = "F2 Read-only · " + keys
 	case !state.previewUntil.IsZero():
 		mode = "Confirm terminal input and process resize"
-		keys = "Enter Enable · Esc Cancel · " + keys
-	case state.inputAllowed:
-		keys = "F2 Request input · " + keys
 	}
-	lines = append(lines, " "+mode, " "+keys)
+	lines := []string{" " + mode}
 	rows, cols := operatorTerminalViewport(width, height)
 	cells, gap := state.attachment.rendered(cols, rows)
 	if state.warning != "" {
@@ -259,19 +246,19 @@ func (m operatorModel) terminalView() string {
 		lines = append(lines, "")
 	}
 	lines = append(lines, cells...)
-	if len(lines) > height {
-		lines = lines[:height]
-	}
+
 	for index := range lines {
 		lines[index] = padLine(lines[index], width)
 	}
-	return strings.Join(lines, "\n")
+	return m.renderScreen(ui.Screen{Header: m.operatorConnectionHeader(width), Breadcrumb: m.navigationBreadcrumb() + " · Terminal", Body: lines, ContextFooter: operatorWrapHints(m.navigationFooter(), width), GlobalFooter: operatorWrapHints(m.operatorGlobalHints(), width), LiteralBody: true})
 }
 
 // Program shutdown also happens on transport errors and external signals that
 // never become a key in the model.
 func closeOperatorTerminalModel(model tea.Model) {
 	switch model := model.(type) {
+	case browserOnboardingModel:
+		closeOperatorTerminalModel(model.child)
 	case connectionModel:
 		closeOperatorTerminalModel(model.child)
 	case operatorModel:
@@ -286,6 +273,8 @@ func closeOperatorTerminalModel(model tea.Model) {
 
 func operatorTerminalViewActive(model tea.Model) bool {
 	switch model := model.(type) {
+	case browserOnboardingModel:
+		return operatorTerminalViewActive(model.child)
 	case connectionModel:
 		return operatorTerminalViewActive(model.child)
 	case operatorModel:

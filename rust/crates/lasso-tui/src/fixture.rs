@@ -1,0 +1,246 @@
+//! Explicit offline examples. No transport errors can enter this module.
+use crate::source::{Data, Query, ResultSet, project};
+use lasso_core::{
+    Availability, Detail, Endpoint, Error, LogPage, LogRow, Provider, Service, Variable,
+};
+use lasso_ui::visual::{DashboardData, Edge, GraphData, Incident, Node, RuntimeRow};
+
+fn inventory() -> Vec<Service> {
+    [
+        ("gateway", "Ingress proxy", "yes", "healthy"),
+        ("api", "Application API", "yes", "healthy"),
+        ("worker", "Background worker", "yes", "unhealthy"),
+        ("postgres", "Application database", "yes", "healthy"),
+        ("redis", "Shared cache", "yes", "unknown"),
+        ("collector", "Telemetry collector", "no", "not_configured"),
+    ]
+    .into_iter()
+    .map(|(id, name, running, health)| Service {
+        service_id: id.into(),
+        display_name: name.into(),
+        description: format!("Example {name} in the offline Stack fixture."),
+        installed: "yes".into(),
+        configured: if running == "no" { "no" } else { "yes" }.into(),
+        running: running.into(),
+        health_status: health.into(),
+        update_status: "not_checked".into(),
+        inbox_unread: Some(u32::from(health == "unhealthy")),
+        queue_pending: None,
+        capability_ids: vec![
+            "read_overview".into(),
+            "read_detail".into(),
+            "read_logs".into(),
+        ],
+        definition_revision: "demo-r1".into(),
+        generation: "demo-g1".into(),
+        model_epoch: "demo-e1".into(),
+    })
+    .collect()
+}
+fn available() -> Availability {
+    Availability {
+        available: true,
+        supported: true,
+        reason_code: None,
+    }
+}
+fn edges() -> Vec<Edge> {
+    [
+        ("api", "gateway"),
+        ("redis", "api"),
+        ("postgres", "api"),
+        ("redis", "worker"),
+        ("postgres", "worker"),
+    ]
+    .into_iter()
+    .map(|(src, dst)| Edge {
+        from_service_id: src.into(),
+        to_service_id: dst.into(),
+        kind: "service".into(),
+        state: if src == "redis" {
+            "unknown"
+        } else {
+            "satisfied"
+        }
+        .into(),
+    })
+    .collect()
+}
+pub fn load(q: Query) -> ResultSet {
+    let rows = inventory();
+    Ok(match q {
+        Query::Stack => {
+            let Data::Dashboard(data, partial) = load(Query::Dashboard)? else {
+                unreachable!()
+            };
+            Data::Stack(data, partial)
+        }
+        Query::Op(_) => return Err(Error::Unsupported),
+        Query::Dock(id) => {
+            let Data::Logs(page) = load(Query::Logs {
+                id: id.clone(),
+                stream: "combined",
+                search: String::new(),
+                cursor: None,
+            })?
+            else {
+                unreachable!()
+            };
+            Data::Dock(id, Ok(page))
+        }
+        Query::Records(kind) => {
+            use lasso_core::Collection::*;
+            Data::Records(
+                rows.into_iter()
+                    .enumerate()
+                    .map(|(i, s)| {
+                        let (state, summary) = match kind {
+                            Inbox => ("unread", "Health observation"),
+                            Queue => ("open", "Review service configuration"),
+                            Audit => ("success", "Service inspected"),
+                            Catalog | Installed => ("installed", "Local service"),
+                            Network => ("allocated", "tcp · loopback"),
+                            Routes => ("active", "http · local"),
+                            Telemetry => ("api_status", "Workspace"),
+                            Security => ("permission", "Service read"),
+                            Mcp => ("tool", "Service inventory"),
+                        };
+                        lasso_core::Record {
+                            id: s.service_id.clone(),
+                            service: Some(s.service_id),
+                            name: s.display_name,
+                            state: state.into(),
+                            summary: summary.into(),
+                            fields: vec![("Example".into(), (i + 1).to_string())],
+                        }
+                    })
+                    .collect(),
+            )
+        }
+        Query::Dashboard => Data::Dashboard(
+            DashboardData {
+                runtime: rows
+                    .iter()
+                    .enumerate()
+                    .map(|(i, s)| RuntimeRow {
+                        service_id: s.service_id.clone(),
+                        uptime_ms: (i != 5).then_some(12000000 + i as u64 * 8800000),
+                        restart_count: Some([0, 1, 7, 0, 2, 0][i]),
+                    })
+                    .collect(),
+                rows: rows.into_iter().map(project).collect(),
+                observed_at: "2026-01-01T12:00:00.000Z".into(),
+                active_operations: Some(0),
+                core_uptime_ms: Some(86400000),
+                incidents: Some(vec![Incident {
+                    service_id: "worker".into(),
+                    at: "2026-01-01T11:59:00.000Z".into(),
+                    kind: "health_failed".into(),
+                }]),
+            },
+            false,
+        ),
+        Query::Graph => Data::Graph(GraphData {
+            nodes: rows
+                .into_iter()
+                .map(|s| Node {
+                    service_id: s.service_id,
+                    role: "service".into(),
+                    presence: "present".into(),
+                    available: true,
+                })
+                .collect(),
+            edges: edges(),
+        }),
+        Query::Detail(id) => {
+            let summary = rows
+                .into_iter()
+                .find(|s| s.service_id == id)
+                .ok_or(Error::Unsupported)?;
+            let port = match id.as_str() {
+                "api" => 8080,
+                "postgres" => 5432,
+                "redis" => 6379,
+                "gateway" => 443,
+                _ => 0,
+            };
+            Data::Detail(Box::new(Detail {
+                summary,
+                provider: Provider {
+                    role: "service".into(),
+                    availability: available(),
+                },
+                dependencies: edges()
+                    .into_iter()
+                    .filter(|e| e.to_service_id == id)
+                    .map(|e| lasso_core::Edge {
+                        from_service_id: e.from_service_id,
+                        to_service_id: e.to_service_id,
+                        kind: e.kind,
+                        state: e.state,
+                    })
+                    .collect(),
+                endpoints: if port == 0 {
+                    vec![]
+                } else {
+                    vec![Endpoint {
+                        label: "public".into(),
+                        protocol: "tcp".into(),
+                        port: Some(port),
+                        availability: available(),
+                    }]
+                },
+                variable_metadata: vec![Variable {
+                    name: "SERVICE_TOKEN".into(),
+                    scope: "runtime".into(),
+                    resolution: "masked".into(),
+                }],
+                setup_metadata: vec![],
+                action_metadata: vec![],
+            }))
+        }
+        Query::Logs {
+            id,
+            stream,
+            search,
+            cursor,
+        } => {
+            let mut events: Vec<_> = (0..60)
+                .filter_map(|n| {
+                    let (kind, msg) = if n % 7 == 0 {
+                        ("stderr", "Health probe delayed")
+                    } else {
+                        ("stdout", "Request processed")
+                    };
+                    let text = format!("{id} · {msg} · event {n}");
+                    if stream != "combined" && kind != stream
+                        || !text.to_lowercase().contains(&search.to_lowercase())
+                    {
+                        return None;
+                    }
+                    Some(LogRow {
+                        row_id: format!("record-{n}"),
+                        service_id: id.clone(),
+                        stream: kind.into(),
+                        run_id: "demo-run".into(),
+                        time: format!("2026-01-01T11:59:{n:02}.000Z"),
+                        text,
+                        truncated: false,
+                    })
+                })
+                .collect();
+            if let Some(c) = cursor {
+                events.truncate(c.parse().map_err(|_| Error::Incomplete)?)
+            }
+            let start = events.len().saturating_sub(25);
+            Data::Logs(LogPage {
+                snapshot_id: "demo".into(),
+                source_revision: "fixture".into(),
+                expires_at: "2099-01-01T00:00:00.000Z".into(),
+                next_cursor: (start > 0).then(|| start.to_string()),
+                truncated: false,
+                rows: events.split_off(start),
+            })
+        }
+    })
+}

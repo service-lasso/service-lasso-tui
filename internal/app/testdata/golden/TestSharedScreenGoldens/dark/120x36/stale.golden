@@ -1,0 +1,1215 @@
+=== overview ===
+  SL  Service Lasso   Stack › Services                                                                          ● live  
+╭─ Views ─────────┬─ ● Services ───────────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │ 2 services · 2 stopped                                                                             │
+│    › Services   │  NAME                 STATE             UPTIME       PORT                                          │
+│      Graph      │  demo-api             ■ stopped                                                                    │
+│  2 Fleet        │  demo-web             ■ stopped                                                                    │
+│  3 Activity ▸   ├─ Inspector · demo-api ─────────────────────────────────────────────────────────────────────────────┤
+│  4 Catalog      │ State         ■ stopped                                                                            │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Retained warning: Stale retained observation; refresh required                                                         
+ S start  R restart  : palette                                                                                   ? help 
+
+=== detail ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Overview ────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need refresh                                      │
+│   › Services    │  Retained warning: Stale retained observation; refresh required                                    │
+│     Graph       │  Service overview                                                                                  │
+│   demo-api ▾    │                                                                                                    │
+│▌    o Overview  │  Process     Running                                                                               │
+│     a Actions   │  Health      healthy                                                                               │
+│     l Logs      │  Installed   yes                                                                                   │
+│     c Config    │  Configured  Unavailable                                                                           │
+│     b Backups   │  Updates     Not reported                                                                          │
+│     s Setup     │                                                                                                    │
+│     u Updates   │  Endpoints & dependencies                                                                          │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │  Endpoints     No endpoints reported.                                                              │
+│     d Deps      │  Dependencies  No dependencies reported.                                                           │
+│     e Endpoints │                                                                                                    │
+│     v Variables │  Actions                                                                                           │
+│     h Health    │                                                                                                    │
+│     i History   │  Action availability is not reported.                                                              │
+│     m Metadata  │                                                                                                    │
+│     p Access    │  Recent logs                                                                                       │
+│     k Secrets   │  Not reported.                                                                                     │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                                                                  ? help
+
+=== graph ===
+  SL  Service Lasso   Stack › Graph                                                                             ● live  
+╭─ Views ─────────┬─ Graph ────────────────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │                                                                                                    │
+│      Services   │                                                                                                    │
+│    › Graph      │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                      No graph nodes reported.                                      │
+│                 │                        Notice: Stale retained observation; refresh required                        │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ / Filter list  Tab panels  : palette                                                                            ? help 
+
+=== variables ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Variables ───────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Retained warning: Stale retained observation; refresh required                                    │
+│   › Services    │  Variables                                                                                         │
+│     Graph       │                                                                                                    │
+│   demo-api ▾    │  No variables on loaded pages; observation incomplete.                                             │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│▌    v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
+
+=== endpoints ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Endpoints ───────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Retained warning: Stale retained observation; refresh required                                    │
+│   › Services    │  Endpoints                                                                                         │
+│     Graph       │                                                                                                    │
+│   demo-api ▾    │  No endpoints on loaded pages; observation incomplete.                                             │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│▌    e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
+
+=== lifecycle ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Actions ─────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need refresh                                      │
+│   › Services    │  Retained warning: Stale retained observation; refresh required                                    │
+│     Graph       │  Actions                                                                                           │
+│   demo-api ▾    │                                                                                                    │
+│     o Overview  │  > Start    available                                                                              │
+│▌    a Actions   │    Stop     available                                                                              │
+│     l Logs      │    inspect  Read owned marker · available                                                          │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                                                                  ? help
+
+=== metadata ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Metadata ────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need refresh                                      │
+│   › Services    │  Retained warning: Stale retained observation; refresh required                                    │
+│     Graph       │  Metadata                                                                                          │
+│   demo-api ▾    │                                                                                                    │
+│     o Overview  │  Metadata read unavailable; current values need refresh.                                           │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│▌    m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                                                                  ? help
+
+=== config ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Config ──────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need refresh                                      │
+│   › Services    │  Retained warning: Stale retained observation; refresh required                                    │
+│     Graph       │  Config                                                                                            │
+│   demo-api ▾    │                                                                                                    │
+│     o Overview  │  > PORT     18080 · integer                                                                        │
+│     a Actions   │    ENABLED  true · read-only · boolean                                                             │
+│     l Logs      │                                                                                                    │
+│▌    c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                                                                  ? help
+
+=== setup ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Setup ───────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need refresh                                      │
+│   › Services    │  Retained warning: Stale retained observation; refresh required                                    │
+│     Graph       │  Setup                                                                                             │
+│   demo-api ▾    │                                                                                                    │
+│     o Overview  │  > prepare  Prepare owned service · never_run · available                                          │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│▌    s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                                                                  ? help
+
+=== declared_actions ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Declared actions ────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need refresh                                      │
+│   › Services    │  Retained warning: Stale retained observation; refresh required                                    │
+│     Graph       │  Declared actions                                                                                  │
+│   demo-api ▾    │                                                                                                    │
+│     o Overview  │  > inspect  Read owned marker · available                                                          │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                                                                  ? help
+
+=== updates ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Updates ─────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need refresh                                      │
+│   › Services    │  Retained warning: Stale retained observation; refresh required                                    │
+│     Graph       │  Updates                                                                                           │
+│   demo-api ▾    │                                                                                                    │
+│     o Overview  │  > Check updates                                                                                   │
+│     a Actions   │    Download update                                                                                 │
+│     l Logs      │    Install update   no candidate                                                                   │
+│     c Config    │                                                                                                    │
+│     b Backups   │  Mode             manual                                                                           │
+│     s Setup     │  Running service  no                                                                               │
+│▌    u Updates   │  Check status     not checked                                                                      │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                                                                  ? help
+
+=== health_history ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Health ──────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Retained warning: Stale retained observation; refresh required                                    │
+│   › Services    │  Health                                                                                            │
+│     Graph       │                                                                                                    │
+│   demo-api ▾    │  No health records on loaded pages; observation incomplete.                                        │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│▌    h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
+
+=== history ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · History ─────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Retained warning: Stale retained observation; refresh required                                    │
+│   › Services    │  History                                                                                           │
+│     Graph       │                                                                                                    │
+│   demo-api ▾    │  No history records on loaded pages; observation incomplete.                                       │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│▌    i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
+
+=== inbox ===
+  SL  Service Lasso   Activity › Inbox                                                                          ● live  
+╭─ Views ─────────┬─ ● Inbox ──────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
+│  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
+│▌ 3 Activity ▾   │  TIME     SOURCE       MESSAGE                                                             STATE   │
+│    › Inbox      │> 4h ago   runtime/dem… Runtime observation available                                       unread  │
+│      Queue      │                                                                                                    │
+│      Audit      │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open  m Mark read  H Hide/show  f filter  / Filter list  Tab panels  : palette                            ? help 
+
+=== queue ===
+  SL  Service Lasso   Activity › Queue                                                                          ● live  
+╭─ Views ─────────┬─ ● Queue ──────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
+│  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
+│▌ 3 Activity ▾   │  TIME     SOURCE       MESSAGE                                                             STATE   │
+│      Inbox      │> 2h ago   demo-api/fa… Review failed check                                                 pending │
+│    › Queue      │                                                                                                    │
+│      Audit      │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open  P Run plan  K Acknowledge  Y Defer  f filter  / Filter list  Tab panels  : palette                  ? help 
+
+=== audit ===
+  SL  Service Lasso   Activity › Audit                                                                          ● live  
+╭─ Views ─────────┬─ ● Audit ──────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
+│  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
+│▌ 3 Activity ▾   │  TIME     SOURCE       MESSAGE                                                             STATE   │
+│      Inbox      │> 2d ago   local-token  read · Observed read                                                success │
+│      Queue      │                                                                                                    │
+│    › Audit      │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open  f filter  / Filter list  Tab panels  : palette                                                      ? help 
+
+=== logs ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● echo-service · Logs ────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Retained warning: Stale retained observation; refresh required                                    │
+│   › Services    │  > 2026-11-28T13:04:05.123Z stdout observed log row 0                                              │
+│     Graph       │    2026-11-28T13:04:05.123Z stdout observed log row 1                                              │
+│   echo-service ▾│    2026-11-28T13:04:05.123Z stdout observed log row 2                                              │
+│     o Overview  │    2026-11-28T13:04:05.123Z stdout observed log row 3                                              │
+│     a Actions   │    2026-11-28T13:04:05.123Z stdout observed log row 4                                              │
+│▌    l Logs      │    2026-11-28T13:04:05.123Z stdout observed log row 5                                              │
+│     c Config    │    2026-11-28T13:04:05.123Z stdout observed log row 6                                              │
+│     b Backups   │    2026-11-28T13:04:05.123Z stdout observed log row 7                                              │
+│     s Setup     │    2026-11-28T13:04:05.123Z stdout observed log row 8                                              │
+│     u Updates   │    2026-11-28T13:04:05.123Z stdout observed log row 9                                              │
+│     t Terminal  │    2026-11-28T13:04:05.123Z stdout observed log row 10                                             │
+│     r Recovery  │    2026-11-28T13:04:05.123Z stdout observed log row 11                                             │
+│     d Deps      │    2026-11-28T13:04:05.123Z stdout observed log row 12                                             │
+│     e Endpoints │    2026-11-28T13:04:05.123Z stdout observed log row 13                                             │
+│     v Variables │    2026-11-28T13:04:05.123Z stdout observed log row 14                                             │
+│     h Health    │    2026-11-28T13:04:05.123Z stdout observed log row 15                                             │
+│     i History   │    2026-11-28T13:04:05.123Z stdout observed log row 16                                             │
+│     m Metadata  │    2026-11-28T13:04:05.123Z stdout observed log row 17                                             │
+│     p Access    │    2026-11-28T13:04:05.123Z stdout observed log row 18                                             │
+│     k Secrets   │    2026-11-28T13:04:05.123Z stdout observed log row 19                                             │
+│ 2 Fleet         │    2026-11-28T13:04:05.123Z stdout observed log row 20                                             │
+│ 3 Activity ▸    │    2026-11-28T13:04:05.123Z stdout observed log row 21                                             │
+│ 4 Catalog       │    2026-11-28T13:04:05.123Z stdout observed log row 22                                             │
+│ 5 Admin ▸       │    2026-11-28T13:04:05.123Z stdout observed log row 23                                             │
+│ 6 Instances     │    2026-11-28T13:04:05.123Z stdout observed log row 24                                             │
+│                 │    2026-11-28T13:04:05.123Z stdout observed log row 25                                             │
+│                 │    2026-11-28T13:04:05.123Z stdout observed log row 26                                             │
+│                 │    2026-11-28T13:04:05.123Z stdout observed log row 27                                             │
+│                 │    2026-11-28T13:04:05.123Z stdout observed log row 28                                             │
+│                 │    2026-11-28T13:04:05.123Z stdout observed log row 29                                             │
+│                 │  Log search:  (/ edit, Enter apply, Escape retain, empty clears)                                   │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
+
+=== removal ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Removal ─────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Form: current read unavailable; retained values need refresh                                      │
+│   › Services    │  Retained warning: Stale retained observation; refresh required                                    │
+│     Graph       │  > data: retain                                                                                    │
+│   demo-api ▾    │    runtime: remove                                                                                 │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                                                                  ? help
+
+=== fleet ===
+  SL  Service Lasso   Fleet                                                                                     ● live  
+╭─ Views ─────────┬─ Fleet ────────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                                                                    │
+│▌ 2 Fleet        │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                   Retained warning: Stale retained observation; refresh required                   │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Tab panels  : palette                                                                                           ? help 
+
+=== recovery ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Recovery ────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Retained warning: Stale retained observation; refresh required                                    │
+│   › Services    │  Recovery                                                                                          │
+│     Graph       │                                                                                                    │
+│   demo-api ▾    │  No recovery records reported.                                                                     │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│▌    r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
+
+=== security ===
+  SL  Service Lasso   Admin › Security                                                                          ● live  
+╭─ Views ─────────┬─ ● Security ───────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
+│  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
+│  3 Activity ▸   │  SUBJECT                          POLICY / GRANT / DESCRIPTION                                     │
+│  4 Catalog      │> Runtime policy Remote authentication required: yes                                                │
+│▌ 5 Admin ▾      │  Runtime policy Trust proxy headers: no                                                            │
+│    › Security   │  Runtime policy SSO enabled: no                                                                    │
+│      MCP        │  Runtime policy Local token configured: no                                                         │
+│      Network    │  Runtime policy Local operator configured: no                                                      │
+│      Installed  │  Runtime policy Force SSO: no                                                                      │
+│      Routes     │  Runtime policy First run pending: no                                                              │
+│      Telemetry  │  Runtime policy Credentials acknowledged: yes                                                      │
+│      Secrets    │  Current actor: local-token Effective grants: workspace:read                                       │
+│      Register   │  Current actor: local-token Effective grants: security:manage                                      │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open  / Filter list  Tab panels  : palette                                                                ? help 
+
+=== mcp ===
+  SL  Service Lasso   Admin › MCP                                                                               ● live  
+╭─ Views ─────────┬─ MCP ──────────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
+│      Security   │                                                                                                    │
+│    › MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                   Retained warning: Stale retained observation; refresh required                   │
+│                 │                                        No rows to display.                                         │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ / Filter list  Tab panels  : palette                                                                            ? help 
+
+=== network ===
+  SL  Service Lasso   Admin › Network                                                                           ● live  
+╭─ Views ─────────┬─ Network ──────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
+│      Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│    › Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                   Retained warning: Stale retained observation; refresh required                   │
+│                 │                                        No rows to display.                                         │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ / Filter list  Tab panels  : palette                                                                            ? help 
+
+=== installed ===
+  SL  Service Lasso   Admin › Installed                                                                         ● live  
+╭─ Views ─────────┬─ Installed ────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
+│      Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│    › Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                   Retained warning: Stale retained observation; refresh required                   │
+│                 │                                        No rows to display.                                         │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ / Filter list  Tab panels  : palette                                                                            ? help 
+
+=== routes ===
+  SL  Service Lasso   Admin › Routes                                                                            ● live  
+╭─ Views ─────────┬─ ● Routes ─────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
+│  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
+│  3 Activity ▸   │> demo-api: HTTP () ·  port=unknown                                                                 │
+│  4 Catalog      │    Protocol: http · endpoint · local                                                               │
+│▌ 5 Admin ▾      │    Route: available ·  · runtime stopped                                                           │
+│      Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│    › Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open  / Filter list  Tab panels  : palette                                                                ? help 
+
+=== telemetry ===
+  SL  Service Lasso   Admin › Telemetry                                                                         ● live  
+╭─ Views ─────────┬─ Telemetry ────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
+│      Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│    › Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                   Retained warning: Stale retained observation; refresh required                   │
+│                 │                                        No rows to display.                                         │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ / Filter list  Tab panels  : palette                                                                            ? help 
+
+=== secrets_broker ===
+  SL  Service Lasso   Admin › Secrets Broker                                                                    ● live  
+╭─ Views ─────────┬─ ● Secrets Broker ─────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
+│  2 Fleet        │ Snapshot: complete                                                               expires in 26680d │
+│  3 Activity ▸   │> demo/public-reference [present]                                                                   │
+│  4 Catalog      │    Provider: vault · Namespace: demo                                                               │
+│▌ 5 Admin ▾      │    Consuming services: demo-api                                                                    │
+│      Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│    › Secrets    │                                                                                                    │
+│      Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open  / Filter list  Tab panels  : palette                                                                ? help 
+
+=== catalog ===
+  SL  Service Lasso   Catalog                                                                                   ● live  
+╭─ Views ─────────┬─ ● Catalog ────────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
+│  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
+│  3 Activity ▸   │> demo-package: Demo package [tools] · not installed                                                │
+│▌ 4 Catalog      │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open  / Filter list  Tab panels  : palette                                                                ? help 
+
+=== register ===
+  SL  Service Lasso   Admin › Register                                                                          ● live  
+╭─ Views ─────────┬─ ● Register ───────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
+│  2 Fleet        │> Registration availability is not loaded. Press F5/Ctrl+R to retry.                                │
+│  3 Activity ▸   │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│▌ 5 Admin ▾      │                                                                                                    │
+│      Security   │                                                                                                    │
+│      MCP        │                                                                                                    │
+│      Network    │                                                                                                    │
+│      Installed  │                                                                                                    │
+│      Routes     │                                                                                                    │
+│      Telemetry  │                                                                                                    │
+│      Secrets    │                                                                                                    │
+│    › Register   │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open  Tab panels  : palette                                                                               ? help 
+
+=== instances ===
+  SL  Service Lasso   Instances                                                                                 ● live  
+╭─ Views ─────────┬─ ● Instances ──────────────────────────────────────────────────────────────────────────────────────╮
+│  1 Stack ▸      │ Retained warning: Stale retained observation; refresh required                                     │
+│  2 Fleet        │ Snapshot: stale; retained rows need refresh                                      expires in 26680d │
+│  3 Activity ▸   │> Scratch runtime [running] · sl_0123456789abcdef · not selectable: no unambiguous loopback endpoint│
+│  4 Catalog      │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
+│▌ 6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open  Alt+C profile  / Filter list  Tab panels  : palette                                                 ? help 
+
+=== service_access ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s  local-token                                                         
+╭─ Views ─────────┬─ ● demo-api · Access ──────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Retained warning: Stale retained observation; refresh required                                    │
+│   › Services    │  Service access                                                                                    │
+│     Graph       │                                                                                                    │
+│   demo-api ▾    │  ACTOR            SERVICE GRANTS                                                                   │
+│     o Overview  │  local-token      Unreported                                                                       │
+│     a Actions   │                                                                                                    │
+│     l Logs      │  Runtime permissions                                                                               │
+│     c Config    │                                                                                                    │
+│     b Backups   │  workspace:read   security:manage                                                                  │
+│     s Setup     │                                                                                                    │
+│     u Updates   │  Snapshot stale · F5 refresh                                                                       │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│▌    p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help
+
+=== service_secrets ===
+ SL Service Lasso  scratch  ◌ stale 12s · retry 4s                                                                      
+╭─ Views ─────────┬─ ● demo-api · Secrets ─────────────────────────────────────────────────────────────────────────────╮
+│ 1 Stack ▾       │  Retained warning: Stale retained observation; refresh required                                    │
+│   › Services    │  Service secrets                                                                                   │
+│     Graph       │                                                                                                    │
+│   demo-api ▾    │  Service grants  Unreported                                                                        │
+│     o Overview  │                                                                                                    │
+│     a Actions   │  References                                                                                        │
+│     l Logs      │                                                                                                    │
+│     c Config    │  Reference  demo/public-reference                                                                  │
+│     b Backups   │  Provider   vault                                                                                  │
+│     s Setup     │  Namespace  demo                                                                                   │
+│     u Updates   │  Status     present                                                                                │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │  Snapshot complete                                                                                 │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│▌    k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                                                              ? help

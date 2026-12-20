@@ -1,13 +1,14 @@
 package app
 
 import (
-	"unicode"
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/service-lasso/service-lasso-tui/internal/api"
@@ -16,6 +17,7 @@ import (
 // operatorConfigHistoryState is the Config view's local, replaceable history
 // observation. It never carries backup content, only the bounded projection.
 type operatorConfigHistoryState struct {
+	Pages       int
 	Loaded      bool
 	Unsupported bool
 	Stale       bool
@@ -93,7 +95,7 @@ func configHistoryReadFailure(err error) (notice string, unsupported bool) {
 		case "permission_denied":
 			return "Configuration history access denied.", false
 		case "binding_stale", "snapshot_expired", "source_replaced":
-			return "Config history snapshot is stale. Toggle Config history to refresh.", false
+			return "Config history snapshot is stale. Press F5/Ctrl+R to refresh.", false
 		case "source_unavailable":
 			return "Core configuration source unavailable. Toggle Config history to retry.", false
 		}
@@ -116,19 +118,49 @@ func configHistoryReadFailure(err error) (notice string, unsupported bool) {
 }
 
 func (m *operatorModel) loadConfigHistory(cursor *string) tea.Cmd {
+	scope := m.observationScope()
+	if p := m.observations[scope]; p.InFlight {
+		var saved *string
+		if cursor != nil {
+			value := *cursor
+			saved = &value
+		}
+		p.Pending = &observationPending{m.ticket(), saved}
+		m.setObservation(scope, p)
+		return nil
+	}
 	if m.discovery == nil || !api.OperatorServiceID(m.service) || !m.binding.Valid() {
 		return nil
 	}
 	m.request++
+	m.bindObservationSelection(scope)
 	m.loading = true
-	ticket, client, ctx, binding, service := m.ticket(), m.client, m.requestContext(), m.binding, m.service
+	if m.cancel != nil {
+		m.cancel()
+	}
+	ctx, cancel := context.WithCancel(m.ctx)
+	m.cancel = cancel
+	ticket, client, binding, service := m.ticket(), m.client, m.binding, m.service
+	gate := m.observationGate(scope)
 	var saved *string
 	if cursor != nil {
 		value := *cursor
 		saved = &value
 	}
 	return func() tea.Msg {
+		defer cancel()
 		result := operatorConfigHistoryLoaded{Ticket: ticket, Cursor: saved}
+		select {
+		case gate <- struct{}{}:
+			defer func() { <-gate }()
+		case <-ctx.Done():
+			result.Err = ctx.Err()
+			return result
+		}
+		if ctx.Err() != nil {
+			result.Err = ctx.Err()
+			return result
+		}
 		if err := operatorSameContext(ctx, client, binding); err != nil {
 			result.Err = err
 			return result
@@ -167,10 +199,11 @@ func (m *operatorModel) acceptConfigHistoryLoaded(msg operatorConfigHistoryLoade
 		return
 	}
 	if msg.Cursor == nil {
+		m.configHistory.Pages = 0
 		m.configHistory.Revisions = nil
 		m.configHistory.Next = nil
 	} else if m.configHistory.Next == nil || *m.configHistory.Next != *msg.Cursor {
-		m.errorText = "The config history page is no longer current. Toggle Config history to refresh."
+		m.errorText = "The config history page is no longer current. Press F5/Ctrl+R to refresh."
 		m.configHistory.Stale = true
 		return
 	}
@@ -193,6 +226,7 @@ func (m *operatorModel) acceptConfigHistoryLoaded(msg operatorConfigHistoryLoade
 		m.configHistory.Stale = true
 		return
 	}
+	m.configHistory.Pages++
 	m.configHistory.CurrentHash = msg.Backups.CurrentHash
 	m.configHistory.Next = msg.Backups.Page.NextCursor
 	m.configHistory.Complete = msg.Backups.Page.NextCursor == nil
@@ -249,9 +283,20 @@ func (m *operatorModel) acceptConfigDiffLoaded(msg operatorConfigDiffLoaded) {
 	m.row, m.scroll = 0, 0
 }
 
+// A retained continuation belongs only to its admitted, non-stale history read.
+// The scoped key declaration and its reducer handler share this predicate.
+func (m operatorModel) configHistoryContinuationAvailable() bool {
+	return m.journey == "config" && m.configTab == 1 && !m.loading && m.configHistory.Diff == nil && m.configHistory.Next != nil && m.configHistory.Loaded && !m.configHistory.Stale && m.pageSelectionCurrent()
+}
+
+// Preserve the existing restore readiness contract for both presentation and
+// the guarded preview; this grants no execution or confirmation authority.
+func (m operatorModel) configRestoreAvailable(revisionID string) bool {
+	return !m.mutationBlocked() && !m.loading && m.discovery != nil && m.binding.Valid() && api.OperatorConfigRevisionID(revisionID) && m.pageSelectionCurrent()
+}
+
 func (m *operatorModel) beginConfigRestore(revisionID string) tea.Cmd {
-	if m.mutationBlocked() || m.loading || m.discovery == nil || !m.binding.Valid() ||
-		!api.OperatorConfigRevisionID(revisionID) || !m.pageSelectionCurrent() {
+	if !m.configRestoreAvailable(revisionID) {
 		return nil
 	}
 	m.request++
@@ -488,7 +533,7 @@ func (m operatorModel) configHistoryHeaderRows() []string {
 		return rows
 	}
 	if m.configHistory.Stale {
-		rows = append(rows, "Config history snapshot is stale. Toggle Config history to refresh.")
+		rows = append(rows, "Config history snapshot is stale. Press F5/Ctrl+R to refresh.")
 	}
 	if drift := m.configHistory.Drift; drift != nil {
 		summary := drift.Summary
@@ -605,7 +650,7 @@ func (m *operatorModel) configHistoryKey(key tea.KeyMsg) (tea.Cmd, bool) {
 			}
 			return nil, true
 		case "n":
-			if m.loading || m.configHistory.Diff != nil || m.configHistory.Next == nil {
+			if !m.bindingAllowed("n") {
 				return nil, true
 			}
 			return m.loadConfigHistory(m.configHistory.Next), true

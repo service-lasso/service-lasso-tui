@@ -1,5 +1,7 @@
 # SPEC-185: Read navigation command palette
 
+Keyboard navigation clauses (KRT-002/KRT-009 or PAL-1/PAL-2) are refined and superseded where conflicting by active [SPEC-243 NAV-1..5](SPEC-243-level-navigation.md). Standalone global keys apply during tasks; use Ctrl+V quote or bracketed paste for literal reserved runes.
+
 Issue #185, parent #159; extends SPEC-001 KRT-002 after #184.
 
 - PAL-1: Ctrl+K or `:` opens a keyboard-only fuzzy subsequence list of real

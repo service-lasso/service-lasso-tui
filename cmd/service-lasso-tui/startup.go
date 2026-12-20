@@ -81,13 +81,22 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 	configPath := startup.Flags.String("connections", "", "connection profile configuration file")
 	profile := startup.Flags.String("profile", "", "configured connection profile")
 	tokenEnv := startup.Flags.String("token-env", "", "credential environment variable name")
-	theme := startup.Flags.String("theme", "", "colour theme: default, light or high-contrast")
+	theme := startup.Flags.String("theme", "", "colour theme: auto, dark, light or high-contrast")
+	adminOrigin := startup.Flags.String("service-admin-origin", "", "verified Service Admin browser origin for first-run setup")
+	ascii := startup.Flags.Bool("ascii", false, "use ASCII borders and state markers")
 	startup.ParseFailure = startup.Flags.Parse(publicTail)
 	if startup.ParseFailure != nil {
 		startup.Failure = startup.ParseFailure
 		startup.Status = 2
 		startup.Returned = true
 		return startup.Status
+	}
+	if err := app.ValidateServiceAdminOrigin(*adminOrigin); err != nil {
+		startup.Failure = err
+		startup.Status = 2
+		startup.Returned = true
+		fmt.Fprintln(os.Stderr, err.Error())
+		return 2
 	}
 	if *version {
 		output := startup.Output
@@ -102,6 +111,7 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 		startup.Returned = true
 		return startup.Status
 	}
+	app.SetOperatorASCII(*ascii)
 	requestedTheme := strings.TrimSpace(*theme)
 	if err := app.ValidateOperatorTheme(requestedTheme); err != nil {
 		startup.Failure = err
@@ -157,7 +167,13 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 	if resolvedTheme == "" && startup.Manager != nil {
 		resolvedTheme = startup.Manager.Theme()
 	}
-	if err := app.SetOperatorTheme(resolvedTheme); err != nil {
+	asciiExplicit := false
+	startup.Flags.Visit(func(f *flag.Flag) {
+		if f.Name == "ascii" {
+			asciiExplicit = true
+		}
+	})
+	if err := app.ConfigurePresentation(resolvedTheme, *ascii, asciiExplicit); err != nil {
 		startup.Failure = err
 		fmt.Fprintln(os.Stderr, err.Error())
 		startup.Status = 2
@@ -178,6 +194,25 @@ func runPublicCommand(startup *startupOccurrence, receiver *lifetime.Receiver, p
 		}
 	}
 
+	target := *apiURL
+	if target == "" && startup.Manager != nil {
+		target = startup.Manager.CurrentProfile().URL
+	}
+	if target == "" {
+		target = os.Getenv("SERVICE_LASSO_API_URL")
+	}
+	setupOrigin := *adminOrigin
+	if setupOrigin == "" && startup.Manager != nil {
+		setupOrigin = startup.Manager.CurrentProfile().ServiceAdminOrigin
+	}
+	if err := app.ValidateServiceAdminOrigin(setupOrigin); err != nil {
+		startup.Failure = err
+		startup.Status = 2
+		startup.Returned = true
+		fmt.Fprintln(os.Stderr, err.Error())
+		return 2
+	}
+	model = app.WithBrowserOnboarding(model, startup.Context, target, setupOrigin)
 	startup.Initial = model
 	if terminal == nil {
 		startup.Final, startup.RunFailure = app.RunOwned(model, receiver, tea.WithAltScreen())

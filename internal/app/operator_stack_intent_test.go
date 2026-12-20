@@ -39,11 +39,23 @@ func TestStackAuthoritativeIntentClassification(t *testing.T) {
 			if text != tc.label || m.stackNeedsAttention(*service, now) != tc.attention {
 				t.Fatalf("%s classification %q", tc.intent, text)
 			}
+			wantState := "■ stopped"
+			if tc.attention {
+				wantState = "✕ failing"
+			}
 			for _, size := range [][2]int{{120, 32}, {80, 24}} {
 				m.width, m.height = size[0], size[1]
-				view := m.View()
-				if !strings.Contains(view, tc.label) || !strings.Contains(view, "> demo-api") || !strings.Contains(view, "q Quit") {
-					t.Fatalf("%v missing intent/selection/recovery:\n%s", size, view)
+				view := ansi.Strip(m.View())
+				if !strings.Contains(view, wantState) || !strings.Contains(view, "Inspector · demo-api") || !strings.Contains(view, "? help") {
+					t.Fatalf("%v missing state/selection/footer:\n%s", size, view)
+				}
+				if tc.attention != strings.Contains(view, "▲ 1 needs attention") {
+					t.Fatalf("%v attention line mismatch for %s:\n%s", size, tc.intent, view)
+				}
+				for _, noise := range []string{"Unavailable", "N/A", "N/R", "Pending", "not reported", "unknown"} {
+					if strings.Contains(view, noise) {
+						t.Fatalf("%v noise %q:\n%s", size, noise, view)
+					}
 				}
 				lines := strings.Split(view, "\n")
 				if len(lines) != size[1] {

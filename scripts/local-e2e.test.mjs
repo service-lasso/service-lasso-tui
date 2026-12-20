@@ -1,11 +1,12 @@
 import test from 'node:test';
+import {createServer} from 'node:http';
 import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,chmod,readFile,rm,realpath,symlink,utimes} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
 import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command,recordAdminFixtureFailure,blockedJourneyStages} from './run-local-e2e.mjs';
-import {seedAdminService} from './local-e2e-admin.mjs';
+import {seedAdminService,startAdminRelay} from './local-e2e-admin.mjs';
 
 test('all requires v2, forms, cancellation, live parity, fleet, Admin and managed terminal journeys',()=>{
  assert.equal(suitePassed('all',[{mode:'compat',status:'passed'},{mode:'v2',status:'blocked'}]),false);
@@ -27,16 +28,30 @@ test('all requires v2, forms, cancellation, live parity, fleet, Admin and manage
  assert.equal(suitePassed('v2',[{mode:'v2',status:'blocked'}]),false);
 });
 test('the bounded ordinary Core fixture lease excludes the separate generational terminal mode',()=>{
- assert.equal(backendFixtureTimeout('v2'),180_000);
+ // Non-admin suites also run the guarded permission-denial proof on the ordinary lease.
+ assert.equal(backendFixtureTimeout('v2'),270_000);
  assert.equal(backendFixtureTimeout('admin'),360_000);
  assert.equal(backendFixtureTimeout('all'),600_000);
- assert.equal(backendFixtureTimeout('terminal'),60_000);
+ assert.equal(backendFixtureTimeout('terminal'),150_000);
 });
 test('Admin gets its own per-mode budget without changing other modes',()=>{
  assert.equal(modeTimeout('admin'),300_000);
  assert.equal(modeTimeout('terminal'),120_000);
- assert.equal(modeTimeout('fleet'),120_000);
- assert.equal(modeTimeout('forms'),120_000);
+ assert.equal(modeTimeout('fleet','linux'),120_000);
+ assert.equal(modeTimeout('forms','linux'),180_000);
+});
+test('shared Forms and Windows Fleet allowances preserve other budgets and the Core lease cap',()=>{
+ assert.equal(modeTimeout('fleet','win32'),180_000);
+ assert.equal(modeTimeout('fleet','darwin'),120_000);
+ assert.equal(modeTimeout('forms','win32'),180_000);
+ assert.equal(modeTimeout('forms','darwin'),180_000);
+ assert.equal(modeTimeout('forms','linux'),180_000);
+ assert.equal(modeTimeout('shipped','darwin'),120_000);
+ assert.equal(backendFixtureTimeout('all','darwin'),600_000);
+ assert.equal(modeTimeout('shipped','win32'),120_000);
+ assert.equal(backendFixtureTimeout('shipped','win32'),270_000);
+ assert.equal(backendFixtureTimeout('all','win32'),600_000);
+ assert.equal(backendFixtureTimeout('all','linux'),600_000);
 });
 test('a missing or unparseable driver result is a closed failed stage',()=>{
  assert.deepEqual(noResultStage('admin',{timedOut:true,exitCode:null}),
@@ -99,7 +114,12 @@ test('Admin fixture preparation failure writes private evidence and a closed sta
   }finally{await rm(root,{recursive:true,force:true});}
 });
 test('explicit source revision and supported suites are mandatory',()=>{
- assert.throws(()=>parseOptions([]));assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','develop']));
+ const none={coreDir:()=>undefined,revision:()=>undefined};
+ assert.throws(()=>parseOptions([],none));
+ const sibling={coreDir:()=>'/tmp/sibling-core',revision:dir=>dir===path.resolve('/tmp/sibling-core')?'b'.repeat(40):undefined};
+ assert.deepEqual([parseOptions([],sibling)['core-dir'],parseOptions([],sibling)['expected-core-revision'],parseOptions([],sibling).suite],['/tmp/sibling-core','b'.repeat(40),'all']);
+ assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40)],sibling)['expected-core-revision'],'a'.repeat(40));
+ assert.throws(()=>parseOptions(['--core-dir','/tmp/core'],none));assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','develop']));
  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','compat']),/compat entrypoint was removed/);
  assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','all']).suite,'all');
  assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','admin']).suite,'admin');
@@ -121,7 +141,15 @@ test('private connection rejects broad permissions and remote token destinations
   await writeFile(file,JSON.stringify({url:'http://remote.invalid',token:'x'.repeat(32)}));await assert.rejects(validateConnection(file,async()=>({verified:true})));
  }finally{await rm(root,{recursive:true});}
 });
-test('actual synthetic terminal waits readiness and reaps after stream EOF before exit',{skip:process.platform==='win32'},async()=>{
+test('conditional fleet inbox projection rejects malformed evidence',{skip:process.platform==='win32'},()=>{
+ const result=spawnSync(process.env.TUI_E2E_TEST_PYTHON??(process.platform==='win32'?'python':'python3'),['-B','scripts/local-e2e-pty.test.py'],{encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr);
+});
+
+for (const fixture of [{name:'positive',count:1,badge:'   1 unread',truncated:false},{name:'empty',count:0,badge:'',truncated:false},{name:'partial',count:1,badge:'   1+ unread',truncated:true}]) {
+test('actual synthetic terminal waits readiness and reaps after stream EOF before exit: '+fixture.name,{skip:process.platform==='win32'},async()=>{
+ const server=createServer((request,response)=>{assert.equal(request.url,'/api/operator/v2/inbox?limit=25&filter=unread');response.setHeader('content-type','application/json');response.end(JSON.stringify({contractVersion:'service-lasso-operator.v2',data:{snapshotId:'synthetic-inbox',rows:Array.from({length:fixture.count},()=>({status:'unread',visibility:'visible'})),nextCursor:null,truncated:fixture.truncated}}));});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const root=await mkdtemp(path.join(tmpdir(),'tui-e2e-terminal-'));try{
   const executable=path.join(root,'terminal.py');
   const observations=path.join(root,'observations.json');
@@ -131,22 +159,34 @@ assert os.path.isdir(os.environ["HOME"]) and os.path.isdir(os.environ["TMPDIR"])
 assert os.get_terminal_size(0).columns==120 and os.get_terminal_size(0).lines==32
 if sys.platform=="darwin":assert os.path.isdir(os.path.join(os.environ["HOME"],"Library","Application Support"))
 observations=${JSON.stringify(observations)}
-routes=iter(['/graph','/inbox','/queue','/audit'])
 help_open=False
 palette_open=False
 tty.setraw(0)
 time.sleep(.25)
-print('Service\\x1b[32m Lasso\\x1b[0m  operator/v2\\n● LIVE · now',flush=True)
+print(' SL  Service\\x1b[32m Lasso\\x1b[0m   Stack › Services        ● live · 127.0.0.1:12345${fixture.badge}\\n╭─ Views ─┬─ Services ─╮\\n│▌ 1 Stack │ ${fixture.count===0?'0 services':'2 services · 1 running · 1 stopped'}\\n│  › Services │ NAME  STATE  UPTIME  PORT\\n│          │ @traefik  ● running  30m  19084\\n│          │ Ports 19084',flush=True)
 while True:
  b=os.read(0,1)
  if b==b':':
   palette_open=True
+  palette_query=b''
   print('Command palette',flush=True)
- if b==bytes([13]) and palette_open:
+  continue
+ if palette_open:
+  if b==bytes([22]):continue
+  if b!=bytes([13]):
+   palette_query+=b
+   labels={'graph':'L1 · Stack > Graph','gph':'L1 · Stack > Graph','inbox':'L1 · Activity','queue':'L1 · Activity > Queue','audit':'L1 · Activity > Audit'}
+   query=palette_query.decode('ascii')
+   if query.lower() in labels:print('> '+query+'▏'+chr(10)+'> '+labels[query.lower()],flush=True)
+   continue
   palette_open=False
+  route='/graph' if palette_query.lower()==b'gph' else '/'+palette_query.decode('ascii').lower()
+  assert route in ['/graph','/inbox','/queue','/audit']
   with open(observations) as source:rows=json.load(source)
-  rows.append({'method':'GET','pathname':'/api/operator/v2/graph','statusCode':200})
+  rows.append({'method':'GET','pathname':'/api/operator/v2'+route,'statusCode':200})
   with open(observations,'w') as target:json.dump(rows,target)
+  print({'/graph':'Stack › Graph\\n▌ 1 Stack\\n› Graph','/inbox':'Activity › Inbox\\n▌ 3 Activity\\n› Inbox','/queue':'Activity › Queue\\n▌ 3 Activity\\n› Queue','/audit':'Activity › Audit\\n▌ 3 Activity\\n› Audit'}[route],flush=True)
+  continue
  if b==b'?':
   help_open=True
   print('Keyboard help - Esc / ?',flush=True)
@@ -155,25 +195,23 @@ while True:
    help_open=False
    print('Service Lasso  operator/v2',flush=True)
    continue
-  if os.read(0,1)+os.read(0,1)!=b'[C':raise RuntimeError('unexpected synthetic key')
-  route=next(routes)
-  with open(observations) as source:rows=json.load(source)
-  rows.append({'method':'GET','pathname':'/api/operator/v2'+route,'statusCode':200})
-  with open(observations,'w') as target:json.dump(rows,target)
+  if os.read(0,1)+os.read(0,1) not in (b'[C', b'[D'):raise RuntimeError('unexpected synthetic key')
  if b==b'q':
   for fd in [0,1,2]:os.close(fd)
   time.sleep(.25)
   os._exit(0)
 `,{mode:0o700});
-  const connection=path.join(root,'connection.json');await writeFile(connection,JSON.stringify({url:'http://127.0.0.1:12345',token:'synthetic-terminal-fixture-only'}),{mode:0o600});
-  const output=path.join(root,'proof');await writeFile(observations,JSON.stringify([{method:'GET',pathname:'/api/operator/v2/discovery',statusCode:200},{method:'GET',pathname:'/api/operator/v2/services',statusCode:200}]));const driver=path.resolve('scripts/local-e2e-pty.py');
+  const connection=path.join(root,'connection.json');await writeFile(connection,JSON.stringify({url:'http://127.0.0.1:'+server.address().port,token:'synthetic-terminal-fixture-only'}),{mode:0o600});
+  const output=path.join(root,'proof');await writeFile(observations,JSON.stringify([{method:'GET',pathname:'/api/operator/v2/discovery',statusCode:200},{method:'GET',pathname:'/api/operator/v2/services',statusCode:200},...['network','routes','secrets-broker','inbox'].map(suffix=>({method:'GET',pathname:'/api/operator/v2/'+suffix,statusCode:200}))]));const driver=path.resolve('scripts/local-e2e-pty.py');
   const exit=await new Promise((resolve,reject)=>{const child=spawn(process.env.TUI_E2E_TEST_PYTHON??(process.platform==='win32'?'python':'python3'),['-B',driver,'--binary',executable,'--connection-file',connection,'--output',output,'--mode','v2','--observations',observations],{stdio:['ignore','pipe','pipe']});child.on('error',reject);child.on('close',resolve);});
-  assert.equal(exit,0);assert.deepEqual(JSON.parse(await readFile(observations)).map(row=>row.pathname),['/api/operator/v2/discovery','/api/operator/v2/services','/api/operator/v2/graph','/api/operator/v2/inbox','/api/operator/v2/queue','/api/operator/v2/audit','/api/operator/v2/graph']);const result=JSON.parse(await readFile(path.join(output,'result.json')));
-  assert.equal(result.status,'passed');assert.equal(result.reason,null);assert.equal(result.exitCode,0);assert.equal(result.actualWaitpid,true);assert.equal(result.interruptedForCleanup,false);
+  assert.equal(exit,0);assert.deepEqual(JSON.parse(await readFile(observations)).map(row=>row.pathname),['/api/operator/v2/discovery','/api/operator/v2/services','/api/operator/v2/network','/api/operator/v2/routes','/api/operator/v2/secrets-broker','/api/operator/v2/inbox','/api/operator/v2/graph','/api/operator/v2/inbox','/api/operator/v2/queue','/api/operator/v2/audit','/api/operator/v2/graph']);const result=JSON.parse(await readFile(path.join(output,'result.json')));
+  assert.equal(result.status,'passed');assert.equal(result.reason,null);assert.equal(result.exitCode,0);assert.equal(result.events.filter(event=>event.key==='Queue').length,1);assert.equal(result.actualWaitpid,true);assert.equal(result.interruptedForCleanup,false);
   assert.equal(result.failedExpectation,null);assert.ok(result.capturedBytes>0);assert.deepEqual(result.operatorReadStatusCounts,{discovery:{'200':1},services:{'200':1}});assert.equal(result.paletteOpened,true);assert.equal(result.paletteNavigationReadObserved,true);assert.equal(result.helpStateObserved,true);assert.equal(result.dashboardRestored,true);assert.equal(result.readyBeforeKeys,true);assert.equal(result.tokenLeaked,false);assert.ok(result.qToReapSeconds>=.2);assert.ok(result.qToReapSeconds<2);
-  const ready=result.events.find(row=>Object.hasOwn(row,'readyAtSeconds'));const key=result.events.find(row=>row.key==='q');assert.ok(key.atSeconds>=ready.readyAtSeconds);
- }finally{await rm(root,{recursive:true});}
+  const ready=result.events.find(row=>Object.hasOwn(row,'readyAtSeconds'));const key=result.events.findLast(row=>row.key==='q');assert.ok(key.atSeconds>=ready.readyAtSeconds);
+ }finally{await new Promise(resolve=>server.close(resolve));await rm(root,{recursive:true});}
 });
+
+}
 
 test('stale or unqualified Core receipts fail before private connection use',()=>{
  const receipt={schemaVersion:1,coreRevision:'a'.repeat(40),coreTree:'b'.repeat(40),classification:'source-built-ordinary-smoke',cleanSource:true,coreArtifactSHA256:'c'.repeat(64),sourceInputSHA256:'d'.repeat(64),artifactInventorySHA256:'e'.repeat(64),initializationAPI:true,privacy:{verified:true,policy:process.platform==='win32'?'current-owner-and-system':'current-owner-mode',protected:true,proofSHA256:'3'.repeat(64)},build:{command:[process.execPath,'/tools/npm-cli.js','run','build'],exitCode:0,signal:null},tools:{node:'v22.23.2',nodeSHA256:'1'.repeat(64),npmCLI:{path:'/tools/npm-cli.js',sha256:'2'.repeat(64),packageVersion:'10'},npm:'10',typescript:'5',compilerSHA256:'f'.repeat(64)},installedDependencies:{dependency:{}}};
@@ -236,4 +274,33 @@ test('checkout-scoped canonical LF bytes stay clean with isolated Git config',as
   assert.equal(await readFile(file, 'utf8'), 'line\n');
   assert.equal(git('false', 'status', '--porcelain'), '');
  }finally{await rm(root,{recursive:true});}
+});
+
+
+test('Admin relay admits repeated read-only observation responses without weakening actor or cursor witnesses', async () => {
+ const {createServer}=await import('node:http');const {writeFile}=await import('node:fs/promises');
+ const root=await realpath(await mkdtemp(path.join(tmpdir(),'tui-267-admin-retry-')));const mode=path.join(root,'identity');await writeFile(mode,'owner');const seen=[];
+ const backend=createServer((req,res)=>{
+  seen.push({method:req.method,path:req.url,role:req.headers['x-service-lasso-zitadel-roles'],local:req.headers['x-service-lasso-admin-token']});
+  res.setHeader('content-type','application/json');
+  const security=new URL(req.url,'http://local').pathname==='/api/operator/v2/security';const role=req.headers['x-service-lasso-zitadel-roles'];
+  if(security && role==='viewer' && req.url.includes('cursor=')){res.writeHead(409);res.end(JSON.stringify({error:{code:'binding_stale'}}));return}
+  if(security && role==='service-identity'){res.writeHead(403);res.end(JSON.stringify({error:{code:'permission_denied'}}));return}
+  res.end('{}');
+ });await new Promise(resolve=>backend.listen(0,'127.0.0.1',resolve));let relay;
+ try {
+  relay=await startAdminRelay({url:`http://127.0.0.1:${backend.address().port}`,token:'fixture-read-token'},mode);
+  const read=async path=>fetch(relay.url+path,{headers:{'x-service-lasso-admin-token':'fixture-read-token'}});
+  for(const name of ['security','security','mcp','network','installed','routes','telemetry','secrets-broker','catalog','instances'])assert.equal((await read('/api/operator/v2/'+name)).status,200);
+  assert.equal((await read('/api/operator/v2/security?cursor=owned-continuation')).status,200);
+  await writeFile(mode,'viewer');assert.equal((await read('/api/operator/v2/security?cursor=owned-continuation')).status,409);
+  for(let i=0;i<3;i++)assert.equal((await read('/api/operator/v2/security')).status,200);
+  await writeFile(mode,'denied');for(let i=0;i<3;i++)assert.equal((await read('/api/operator/v2/security')).status,403);
+  assert.deepEqual(relay.verify(),{readOnly:true,coreCursorBindingStale:true,corePermissionDenied:true});
+  const viewers=seen.filter(r=>r.role==='viewer');assert.equal(viewers.length,4);assert.ok(viewers.every(r=>r.local===undefined));
+  assert.ok(seen.every(r=>r.method==='GET'));
+  const before=seen.length;assert.equal((await read('/outside-allowed-api')).status,404);assert.equal(seen.length,before);
+  assert.equal((await fetch(relay.url+'/api/operator/v2/security',{method:'POST',headers:{'x-service-lasso-admin-token':'fixture-read-token'}})).status,405);
+  assert.equal(seen.length,before);assert.throws(()=>relay.verify(),/expected read-only/);
+ } finally {await relay?.stop();await new Promise(resolve=>backend.close(resolve));await rm(root,{recursive:true,force:true})}
 });

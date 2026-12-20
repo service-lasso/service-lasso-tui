@@ -6,6 +6,8 @@ early operator TUI (GA `2026.12.4-e107d21`). Stable releases publish from
 CLI/Service Admin comparison: [`docs/parity-matrix.md`](../../docs/parity-matrix.md).
 Parent tracker: #159.
 
+- #250 — active: shared ordinary operator shell, SPEC-007 SHELL-1..4 and SPEC-243 NAV-5.
+
 ## Done
 
 - #164/#167: removed the native-owner release gate and scoped-release scaffolding.
@@ -29,3 +31,70 @@ Parent tracker: #159.
 5. Lifecycle cancel confirmation and real-Core E2E: #186 (KRT-004). Windows ConPTY lane stability: #187 → SPEC-187 CONPTY-1..4.
 6. Admin parity #190: Security, MCP, Network, Installed, Routes and Telemetry (SPEC-190 SEC-1..3, ADM-1..3 and TEL-1..3; Core #2096/#2097). Fleet actions and recovery #191 (SPEC-191 FR-TUI-1..5, Core SPEC-2066).
 7. Keep the local Core E2E lanes (`docs/local-e2e.md`) green on Windows and macOS; follow Core operator/v2 additions as they ship.
+
+- #243 — active: SPEC-243 NAV-1..6, level-scoped keyboard navigation and regression proof.
+
+- #245 — active: documentation alignment of `docs/serviceadmin-parity-design.md` Section 6 and historical navigation illustrations with SPEC-243 NAV-1..6 and SPEC-185 PAL-1..4.
+
+- #247 — current rendered L1/L2/L3 mockups in `docs/serviceadmin-parity-design.md` Sections 3–4; SPEC-243 NAV-1..5, fixture renderer and return-navigation proof.
+
+- #249 — active: Config L3 field/collection breadcrumb and single truthful Enter hint; SPEC-243 NAV-3/NAV-5.
+
+## Phase 0 navigation blockers
+
+- #255 — active: consistent L2 service header and complete wrapped section keys; SPEC-152 NAV-5 / SPEC-243 NAV-5.
+- #254 (parent #253 Phase 0 B1): focused task input and guarded unsent-draft quit → SPEC-254 INPUT-1..3; source reducer proofs, no release authority.
+- #256 (parent #253): L1 Activity/Admin peer subviews and safe row context → SPEC-256 SUB-1..3; refines SPEC-243 NAV-1/NAV-5.
+
+- #257 (parent #253 Phase 0 B2): guarded service Reload and L1 Fleet A/Z adjacent action route → SPEC-257 SHORT-1..3.
+- #258 (parent #253 Phase 0): scoped pending read navigation → SPEC-243 NAV-7..8; startup/refresh identity and rejection proofs, scratch Core latency PTY proof.
+
+- #259 (parent #253 Phase 0): scoped refresh/footer declarations and compact renderer parity → SPEC-243 NAV-9..11.
+
+- #267 (parent #263 Phase 1c) — active: SPEC-267 LIVE-1..5; scoped visible
+  observations, independent scheduling/backoff, safe last-good receipts and
+  post-settlement refresh. No release/promotion authority.
+- #268 (master #263 Phase 1b) — active: shared typed screen shell, components,
+  responsive migration, theme/ASCII and structured rows; SPEC-268 SHELL-1, UI-1,
+  THM-1, ROW-1, PROOF-1. Depends on Phase 0; coordinates footer contract with #266.
+
+- #266 (parent #263 Phase 1a) — active: typed scoped binding registry and dispatch, generated footer/help/palette hints; SPEC-266 KEY-1..3.
+
+- #272 (parent #263 Phase 2c) — complete (PR #291, develop `bbb033c`): SPEC-272 LOG-1..5; bounded admitted Logs tail, focused viewer/search, severity and copy. Lossless forward continuation remains Core #2153.
+- #270 (parent #263 Phase 2b) — complete: responsive Stack workspace, optional Logs
+  dock and service Overview panels; SPEC-270 VIEW-1..4 and PROOF-270. Shared
+  navigation integrated after #269 in PR #290; verified closed, Logs owner coordinates with #272.
+- #269 (parent #263 Phase 2a) — complete: SPEC-269 KEYS-1..5, PROOF-269;
+  section remap, guarded service/runtime shortcuts, Activity and favorite CAS,
+  metadata-only keys notice and native source evidence.
+
+- #271 (parent #263 Phase 2d) — complete (PR #292, develop `3077fde`): SPEC-271 CFG-1..2, EDIT-1,
+  FILTER-1, TREE-1 and PROOF-271. Config tree, private allowlisted editor,
+  scoped fuzzy filters and dependency navigation. Shared presentation composes
+  actual #270/#272 integration; real scratch Core/Web proof retained separately.
+
+- #273 Service parity — SPEC-273 §§Access and Secrets, Variables and Overview; active.
+
+- #276 (parent #263 Phase 3e) — complete (PR #293, develop `919f4ef`): SPEC-276 ONB-1..2, PREF-1,
+  HELP-1 and PROOF-276. Browser-owned setup, presentation settings and Help.
+
+- #274 (parent #263 Phase 3a) — complete (PR #294, develop `bfaf373`): SPEC-274 SIGNAL-1..2, ROW-1,
+  COPY-1 and PROOF-274; scoped fleet tiles and header Inbox without inferred
+  socket health, provider health, recovery state or endpoint URLs.
+
+- #296 — active: SPEC-270 DOCK-296; newest visible admitted dock logs and restored wide capacity after #274.
+
+## Parallel Rust port
+
+- #312 — SPEC-312 RST-1..4, opt-in Cargo workspace, read-only Stack integration,
+  operational safeguards and automated proof. Dependencies are #313 (Core
+  inventory) and #314 (Stack presentation). Their issue-specific backlog
+  entries map the individual library requirements.
+
+- #318 — SPEC-318 LIVE-1..4, live Rust navigation, service details, logs,
+  Dashboard and dependency Graph. #319 owns operator/v2 admission and #320
+  owns graphical projections. Their backlog files map the library requirements.
+
+- #324 — SPEC-324 SHELL-1..4, live Rust operator integration, supported by #325, #326 and #327.
+
+- #332 · SPEC-332 sections 1–3 · Native Rust release packaging and Go compatibility.

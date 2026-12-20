@@ -106,6 +106,12 @@ func stackCheckLatencyRows(checks stackServiceChecks, status string, service api
 		}
 		recent = fmt.Sprintf("Latest %d ms · %s", latest.DurationMS, latestState)
 	}
+	if height < 3 {
+		if height == 1 {
+			return []string{row(base, "ID: "+operatorText(service.ServiceID)+" · "+runtimeMetrics+" · "+recent)}
+		}
+		return []string{row(base, "ID: "+operatorText(service.ServiceID)+" · "+stackCheckStrip(checks, status, base, max(1, width-ansi.StringWidth("ID: "+service.ServiceID+recent)-8))+" "+recent), row(band, "Runtime: "+stackRunningLabel(service.Running)+" · "+runtimeMetrics)}
+	}
 	if height < 7 {
 		// Reserve graphical space even when the panel cannot fit full axes.
 		guideWidth := max(1, width-ansi.StringWidth(recent)-3)

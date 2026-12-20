@@ -54,16 +54,15 @@ func operatorReloadLifecycleFixture() api.OperatorLifecycleAvailability {
 }
 
 func TestHelpShowsServiceRemovalAndReloadBindings(t *testing.T) {
-	for _, journey := range []string{"overview", "detail"} {
-		m := dashboardTestModel()
-		m.journey = journey
-		m.helpOpen = true
-		view := m.View()
-		for _, want := range []string{"Reload service", "Remove service"} {
-			if !strings.Contains(view, want) {
-				t.Fatalf("%s help missing %q", journey, want)
-			}
-		}
+	m := dashboardTestModel()
+	m.journey = "overview"
+	m.helpOpen = true
+	if strings.Contains(m.View(), "Reload service") || strings.Contains(m.View(), "Remove service") {
+		t.Fatal("L1 help advertises service task shortcuts")
+	}
+	m.journey, m.service = "detail", "demo-api"
+	if !strings.Contains(m.View(), "Reload service") || !strings.Contains(m.View(), "Remove service") || !strings.Contains(m.View(), "exact Core typed phrase required") || !strings.Contains(m.View(), "sections") || !strings.Contains(m.navigationTabs(), "a Actions") || !strings.Contains(m.navigationTabs(), "d Dependencies") {
+		t.Fatal("service actions/removal sections are unreachable")
 	}
 }
 

@@ -64,7 +64,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 |---|---|---|---|---|---|
 | Choose a runtime (URL, profile) | Done (proxy to one Core) | Done: `--api`, `--profile`, `--connections`, `--connect`, `p` selector | Done: `--core-url`, named `connection`, `config`; shared TUI profiles | `/api/health`, `/api/operator/v2/discovery` | TUI `docs/capability-matrix.md` TUI-CONNECTION-001..006; CLI README shared-profile contract; CLI [#95](https://github.com/service-lasso/service-lasso-cli/issues/95) |
 | Authenticate (local token, OAuth bearer) | Done (sign-in, first-run) | Done: local-admin token env, masked login, `oauth-bearer` profiles | Done: `SERVICE_LASSO_CORE_TOKEN` env; shared-profile credential env and auth mode, never saved | `x-service-lasso-admin-token`, Bearer | `internal/api/admission.go`, `internal/api/connections.go`; CLI `src/core-client.ts` |
-| First-run setup / break-glass | Done | Missing | n/a | `/api/runtime/auth/first-run*` | Low priority; Admin owns onboarding |
+| First-run setup / break-glass | Done | Browser-only setup; public policy notice and automatic resume | n/a | Public GET `/api/runtime/security`, `/api/setup/status` | SPEC-276: no TUI credential reveal, bootstrap or acknowledgement. Explicit validated Service Admin origin only; Core does not project its address. |
 | Show client version | Done | Done: `--version` and exact release version/commit stamping | Done: native and extracted portable versions agree; release workflows stamp the exact version | n/a | TUI [#183](https://github.com/service-lasso/service-lasso-tui/issues/183); CLI [#94](https://github.com/service-lasso/service-lasso-cli/issues/94) |
 | Local multi-instance picker | Partial | Develop: read-only local instance list; a non-null loopback endpoint switches only to an already-configured profile with the same normalised origin and uses that profile's own credential, without saving a token or origin | Partial (named connections) | v2 `instances` over the host registry | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192) |
 
@@ -115,7 +115,7 @@ neither client writes credentials into the shared file. CLI #95 uses it read-onl
 | Capability | Service Admin | TUI | CLI | Core API | Evidence / issue |
 |---|---|---|---|---|---|
 | Scaffold a service (`service init`) | n/a | n/a | Done with `--template-root`; default gate blocked on a published template tag | none | CLI #8 |
-| Register a released service | Partial (catalog, archives) | Develop: the Register view shows Core availability and the public allowlist; enter tag, expected commit and manifest SHA-256, preview the resolved target service, type the exact phrase, execute once and track the durable operation, then refresh Installed and Services. A malformed selection is refused locally; a Core without the routes reports registration unsupported. | Done (`service register`, `service operation`) | v2 `register/availability`, `register/preview`, `register/execute`, `operations/{id}` | TUI unit tests cover closed decoders, validation, decline, wrong phrase, single execute and operation readback. Real-Core E2E refuses malformed selections with zero execute; the positive path is blocked on unavailable release resolution. TUI [#227](https://github.com/service-lasso/service-lasso-tui/issues/227); Core #2122 |
+| Register a released service | Partial (catalog, archives) | Develop: the Register view shows Core availability and the public allowlist; enter tag, expected commit and manifest SHA-256, preview the resolved target service, type the exact phrase, execute once and track the durable operation, then refresh Installed and Services. A malformed selection is refused locally; a Core without the routes reports registration unsupported. | Done (`service register`, `service operation`) | v2 `register/availability`, `register/preview`, `register/execute`, `operations/{id}` | TUI unit tests cover closed decoders, validation, decline, wrong phrase, single execute and operation readback. Real-Core E2E refuses malformed and unapproved selections with zero execute, then registers for real against Core's owned loopback release fixture: preview, decline (no execute), preview, exact phrase, one execute, `service_registration succeeded/completed` readback and the service visible from Core. No network or credentials are needed. TUI [#227](https://github.com/service-lasso/service-lasso-tui/issues/227), [#239](https://github.com/service-lasso/service-lasso-tui/issues/239); Core #2122, #2138 |
 | Catalog install | Done | Develop: guarded install through the v2 catalog availability, preview, typed confirmation, execute and operation readback; the shipped E2E installs from the owned offline fixture catalog | Missing | v2 `catalog/{id}/install/*`, `operations/{id}` | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192), Core #2098 |
 | Secrets Broker screens | Done | Develop: read-only inventory references and consuming services; no reveal path | Missing | v2 `secrets-broker` | TUI [#192](https://github.com/service-lasso/service-lasso-tui/issues/192), Core #2098 |
 
@@ -170,3 +170,32 @@ not exercised against a remote catalog.
 Admin template screens (`chats`, `users`, `tasks`, `apps`), a TypeScript/Ink
 rewrite (rejected in `framework-decision.md`), direct `POST /api/services/{id}/{action}`
 lifecycle calls, and any secret reveal.
+
+## Phase 3b service scope (#273)
+
+L2 `p` Access shows the admitted current actor kind and **runtime** effective permission names. Service-specific grants are **not reported by Core**; group templates/catalogue never establish grants. L2 `k` Secrets filters exact consuming service membership from the closed reference inventory, with reference/provider/namespace/reference-state only. Mapping, provider lifecycle/health and WebDAV grants are not reported. Partial/truncated inventory cannot establish an empty service inventory. Reveal and KV write remain web-only by policy.
+
+Variables show the admitted name, logical scope and set/unset/masked observation. RESOLVED/TEMPLATE, visibility, source and values are not reported; `y` refuses copy for every current DTO row, including masked rows. Admin Variables placement belongs to #277; no global inventory is inferred from a service read. Overview reports unavailable PID/start/run/isolation/build/install paths (Core #2156). Declared/installed versions remain on the existing Installed projection as package metadata; the service Overview does not infer a live process version.
+
+Proof: scoped service parity tests, existing closed Security/Broker/Variables decoder tests, actor/service custody, paging/expiry tests, two-size shared renderer goldens; native and hosted evidence recorded in the issue PR.
+
+Upstream projection owners: Core #2160 service grants; #2161 public variable metadata/global inventory; #2162 mapping/provider/WebDAV metadata. Core #2156 retains process/header facts and #2157 fleet status.
+
+Real Broker limitation: normal browser-generated secret inventory is unavailable through exact Core929f6f89 due to source-ID admission defect [Core #2163](https://github.com/service-lasso/service-lasso/issues/2163). Native unavailable rendering is verified separately from closed positive fixture membership rendering.
+
+| Presentation settings | Done | L1 `,` and Help: theme, ASCII, cadence, future mouse preference | n/a | Metadata-only `tui-preferences.json` | SPEC-276 PREF-1; no runtime mutation. |
+| Help routines and search | Done | Generated current-level keymap plus `/` topic search | n/a | Scoped binding registry | SPEC-276 HELP-1; focused search keeps printable keys literal. |
+
+## Phase 3a Stack signals (#274)
+
+SPEC-274 adds eight scoped tiles, UPD from the admitted service updateStatus,
+REC `N/R`, a generation-bound Favorites strip and an independent live visible
+Inbox chip. Network first-page allocations and Traefik entrypoint intent are
+reported as such; neither establishes listening sockets or proxy health.
+Broker inventory read availability does not establish provider health/lockouts.
+Core uptime is reported; lane/log volume remain unavailable. Ports, Broker
+locks, recovery state and public endpoint URL limits are explicit in Stack.
+Current operator/v2 endpoint DTOs contain no admitted public URL, so `y` copy
+is withheld rather than manufacturing an address. Core follow-up:
+[service-lasso#2157](https://github.com/service-lasso/service-lasso/issues/2157).
+These are contract gaps, not completed web parity or policy-only exclusions.

@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -29,7 +28,7 @@ func (m operatorModel) pinnedReleaseRow() bool {
 }
 func (m *operatorModel) beginPinnedRelease() tea.Cmd {
 	m.expirePages(time.Now())
-	if m.focus != 1 || !m.pageSelectionCurrent() || m.formReadFailed() || m.mutationBlocked() || m.loading || m.discovery == nil || !m.binding.Valid() || m.draft.Dirty || m.draft.Sent || m.operation != nil && !m.operation.Operation.CanClear() {
+	if !m.canStartPinnedRelease() {
 		return nil
 	}
 	ticket := m.ticket()
@@ -124,16 +123,12 @@ func (m operatorModel) submitPinnedRelease() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	// The confirmation displays the complete tag and service before dispatch.
-	if len(m.pinnedReleaseLines()) > m.height {
+	review, width, height := m.pinnedReleaseReviewRows()
+	if len(review) > height || width < 1 {
 		state.Error = "Enlarge the terminal to review the complete release before installing."
 		return m, nil
 	}
-	for _, line := range m.pinnedReleaseLines() {
-		if len([]rune(line)) > m.width {
-			state.Error = "Enlarge the terminal to review the complete release before installing."
-			return m, nil
-		}
-	}
+
 	state.Error = ""
 	state.Busy = true
 	state.Installing = true
@@ -181,10 +176,41 @@ func (m operatorModel) pinnedReleaseLines() []string {
 	}
 	return lines
 }
-func (m operatorModel) pinnedReleaseView() string {
-	lines := m.pinnedReleaseLines()
-	for i, line := range lines {
-		lines[i] = operatorText(line)
+
+// The complete review is allocated before dispatch admission. Wrapping changes
+// only layout, never the tag, bound target, exact phrase or verification path.
+func (m operatorModel) pinnedReleaseBodyRows(width int) []string {
+	rows := []string{}
+	for _, line := range m.pinnedReleaseLines() {
+		rows = append(rows, operatorReviewWrap(line, max(1, width))...)
 	}
-	return strings.Join(lines, "\n")
+	return rows
+}
+
+func (m operatorModel) pinnedReleaseReviewRows() ([]string, int, int) {
+	if m.service != "" {
+		width := max(1, m.serviceContentWidth())
+		height := max(1, m.serviceContentHeight())
+		return m.pinnedReleaseBodyRows(width), width, height
+	}
+	w, h := max(1, m.width), max(1, m.height)
+	_, width, height := m.l1Dimensions(w, h)
+	return m.pinnedReleaseBodyRows(max(1, width)), max(1, width), max(1, height)
+}
+func (m operatorModel) pinnedReleaseView() string {
+	rows, _, height := m.pinnedReleaseReviewRows()
+	if len(rows) > height {
+		rows = rows[:height]
+	}
+	if m.service != "" {
+		return m.renderServiceContent(rows)
+	}
+	root := m.l1RootLabel()
+	sub := m.l1SubviewLabel()
+	title := sub
+	if title == "" {
+		title = root
+	}
+	link := m.l1LinkState()
+	return m.renderL1Frame(root, sub, title, link, rows, nil, m.focus == 1 && !m.railFocused, m.navigationFooterHints(true), stackHelpHint(), nil)
 }

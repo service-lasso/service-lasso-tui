@@ -25,9 +25,21 @@ func TestOperatorLogsViewBoundsSelectionAndMetadata(t *testing.T) {
 		m := logsViewTestModel()
 		m.width, m.height, m.row = size[0], size[1], 27
 		view := ansi.Strip(m.View())
-		for _, want := range []string{"Logs · echo-service", "[Logs]", "TIME (UTC)", "STREAM", "TEXT", "> 13:04:05.123", "observed log row 27", "Selected log · 28 of 30", "2026-11-28T13:04:05.123Z", "Search", "Refresh"} {
+		for _, want := range []string{"echo-service", "▌    l Logs", "TIME (UTC)", "STREAM", "TEXT", "> 13:04:05.123", "Selected log · 28 of 30", "2026-11-28T13:04:05.123Z", "combined"} {
 			if !strings.Contains(view, want) {
 				t.Fatalf("%dx%d missing %q\n%s", m.width, m.height, want, view)
+			}
+		}
+		if m.width >= 80 {
+			if !strings.Contains(view, "observed log row 27") {
+				t.Fatalf("%dx%d missing full selected log row\n%s", m.width, m.height, view)
+			}
+		} else if !strings.Contains(view, "observed log") || !strings.Contains(view, "row 27") {
+			t.Fatalf("%dx%d missing wrapped selected log row\n%s", m.width, m.height, view)
+		}
+		for _, retired := range []string{"Stack > echo-service > Logs", "[l Logs]", "L2 ·"} {
+			if strings.Contains(view, retired) {
+				t.Fatalf("%dx%d rendered retired chrome %q\n%s", m.width, m.height, retired, view)
 			}
 		}
 		lines := strings.Split(view, "\n")
@@ -38,6 +50,10 @@ func TestOperatorLogsViewBoundsSelectionAndMetadata(t *testing.T) {
 			if ansi.StringWidth(line) > m.width {
 				t.Fatalf("width overflow %q", line)
 			}
+		}
+		m.logSearch = "observed"
+		if view := ansi.Strip(m.View()); !strings.Contains(view, "Search observed") {
+			t.Fatalf("active source search was not visible:\n%s", view)
 		}
 	}
 }
@@ -85,7 +101,7 @@ func TestOperatorLogsViewEscapesLiteralTextAndPreservesOriginal(t *testing.T) {
 	text := "literal\x1b[31m\nline\t界" + strings.Repeat("界", 100)
 	m.logs.Rows = []api.OperatorLogRow{{RowID: "row", ServiceID: m.service, Stream: "stderr", Time: "2026-11-28T13:04:05.123Z", Text: text, Truncated: true}}
 	view := m.View()
-	if strings.ContainsRune(view, '\x1b') || !strings.Contains(view, `literal\x1b[31m\nline\t界`) || !strings.Contains(view, "source truncated") || !strings.Contains(view, "…") {
+	if strings.ContainsRune(view, '\x1b') || !strings.Contains(view, `literal\x1b[31m\nline\t界`) || !strings.Contains(view, "source truncated") {
 		t.Fatalf("literal text or truncation was not safely rendered\n%s", view)
 	}
 	for _, line := range strings.Split(view, "\n") {

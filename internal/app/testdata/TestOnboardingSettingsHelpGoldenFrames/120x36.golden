@@ -1,0 +1,333 @@
+=== checking ===
+Service Lasso · public setup policy                                                                                     
+First-run setup                                                                                                         
+Checking public first-run policy…                                                                                       
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+q Quit · Ctrl+C                                                                                                         
+=== notice ===
+Service Lasso · public setup policy                                                                                     
+First-run setup                                                                                                         
+Finish first-run setup in your browser.                                                                                 
+                                                                                                                        
+Service Admin: https://admin.example.test/                                                                              
+                                                                                                                        
+Browser owns vault setup and credential acknowledgement.                                                                
+Waiting for both public setup gates to clear; resumes automatically.                                                    
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+q Quit · Ctrl+C                                                                                                         
+=== no-url ===
+Service Lasso · public setup policy                                                                                     
+First-run setup                                                                                                         
+Finish first-run setup in your browser.                                                                                 
+                                                                                                                        
+Service Admin setup URL: not reported by Core.                                                                          
+Use your configured Service Admin browser origin.                                                                       
+Set --service-admin-origin to display its verified address.                                                             
+                                                                                                                        
+Browser owns vault setup and credential acknowledgement.                                                                
+Waiting for both public setup gates to clear; resumes automatically.                                                    
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+q Quit · Ctrl+C                                                                                                         
+=== unavailable ===
+Service Lasso · public setup policy                                                                                     
+First-run setup                                                                                                         
+Finish first-run setup in your browser.                                                                                 
+                                                                                                                        
+Service Admin: https://admin.example.test/                                                                              
+                                                                                                                        
+Browser owns vault setup and credential acknowledgement.                                                                
+Waiting for both public setup gates to clear; resumes automatically.                                                    
+Policy read unavailable; setup completion is unverified.                                                                
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+q Quit · Ctrl+C                                                                                                         
+=== settings ===
+  SL  Service Lasso   Stack › Services                                                                   ◌ Connecting…  
+╭─ Views ─────────┬─ ● Settings ───────────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │Presentation preferences (metadata only)                                                            │
+│    › Services   │Use arrows or Enter to change; Esc returns.                                                         │
+│      Graph      │                                                                                                    │
+│  2 Fleet        │> Theme: auto                                                                                       │
+│  3 Activity ▸   │  ASCII borders: false                                                                              │
+│  4 Catalog      │  Live cadence: normal                                                                              │
+│  5 Admin ▸      │  Mouse preference: false (Phase 4; inactive)                                                       │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Esc back  ↑/↓ select  ←/→ change  Enter change  ? Help  :/Ctrl+K Palette  q Quit  Ctrl+C                               
+=== save-error ===
+  SL  Service Lasso   Stack › Services                                                                   ◌ Connecting…  
+╭─ Views ─────────┬─ ● Settings ───────────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │Presentation preferences (metadata only)                                                            │
+│    › Services   │Use arrows or Enter to change; Esc returns.                                                         │
+│      Graph      │                                                                                                    │
+│  2 Fleet        │> Theme: auto                                                                                       │
+│  3 Activity ▸   │  ASCII borders: false                                                                              │
+│  4 Catalog      │  Live cadence: normal                                                                              │
+│  5 Admin ▸      │  Mouse preference: false (Phase 4; inactive)                                                       │
+│  6 Instances    │                                                                                                    │
+│                 │Preferences could not be saved; session only.                                                       │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Esc back  ↑/↓ select  ←/→ change  Enter change  ? Help  :/Ctrl+K Palette  q Quit  Ctrl+C                               
+=== help ===
+  SL  Service Lasso   Stack › Services                                                                   ◌ Connecting…  
+╭─ Views ─────────┬─ ● Keyboard help ──────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │/ Search Help                                                                                       │
+│    › Services   │L1 · Stack                                                                                          │
+│      Graph      │View: overview                                                                                      │
+│  2 Fleet        │↑/↓ rows · , Settings · Tab panels · F5/Ctrl+R refresh · f filter                                   │
+│  3 Activity ▸   │:/Ctrl+K Palette · q Quit · Ctrl+C                                                                  │
+│  4 Catalog      │L1 selects an item before opening L2.                                                               │
+│  5 Admin ▸      │Tab / Shift+Tab moves focus between the Views tree and Main panel.                                  │
+│  6 Instances    │Views tree: ↑/↓ or j/k select · → expand/open · ← collapse · Enter/→ open and stay in Views · Ctrl+…│
+│                 │Main panel: ↑/↓ select · Enter activates · 1–6 jump views · ←/→ and [/] belong to the Views tree (T…│
+│                 │What changed                                                                                        │
+│                 │Keys changed · r refresh → F5/Ctrl+R · B dependencies → d · d remove → D · R recovery → r · h backup│
+│                 │s → b · uppercase S/X/R/L/D actions                                                                 │
+│                 │p Endpoints → e · I History → i · H Health → h · D Declared actions → a Actions                     │
+│                 │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                          │
+│                 │Palette destinations show their level and breadcrumb.                                               │
+│                 │Navigation:                                                                                         │
+│                 │1, 2, 3, 4, 5, 6 · 1–6 views                                                                        │
+│                 │up, down, j, k, home, end, pgup, pgdown · ↑/↓ rows                                                  │
+│                 │Tools:                                                                                              │
+│                 │, · , Settings                                                                                      │
+│                 │tab, shift+tab · Tab panels                                                                         │
+│                 │f5, ctrl+r · F5/Ctrl+R refresh                                                                      │
+│                 │f · f filter                                                                                        │
+│                 │Global:                                                                                             │
+│                 │:, ctrl+k · :/Ctrl+K Palette                                                                        │
+│                 │q · q Quit                                                                                          │
+│                 │ctrl+c · Ctrl+C                                                                                     │
+│                 │How do I…                                                                                           │
+│                 │Focus panels: Tab / Shift+Tab moves between the Views tree and the Main panel; Ctrl+Enter opens the │
+│                 │selection and focuses Main; Esc from the tree returns focus.                                        │
+│                 │Browse L1 tree: focus the Views tree, use ↑/↓ or j/k, → expands/opens, ← collapses, Enter/→ opens an│
+│                 │d stays in Views.                                                                                   │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ↑/↓ PgUp/PgDn scroll help  Esc / ? Close help  / Search Help  , Settings  :/Ctrl+K Palette  q Quit  Ctrl+C             
+=== help-search ===
+  SL  Service Lasso   Stack › Services                                                                   ◌ Connecting…  
+╭─ Views ─────────┬─ ● Keyboard help ──────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │Search: restore · Enter accepts · Esc clears                                                        │
+│    › Services   │Activity Alt+V/A/Q → H/K/Y · Backups r Restore → B Restore                                          │
+│      Graph      │How do I…                                                                                           │
+│  2 Fleet        │Restore a backup: service > Backups; select revision and B Restore; review and confirm.             │
+│  3 Activity ▸   │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ↑/↓ PgUp/PgDn scroll help  Esc / ? Close help  / Search Help  , Settings  Ctrl+C                                       
+=== help-empty ===
+  SL  Service Lasso   Stack › Services                                                                   ◌ Connecting…  
+╭─ Views ─────────┬─ ● Keyboard help ──────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │Search: nothing-matches · Enter accepts · Esc clears                                                │
+│    › Services   │No matching Help topics or bindings.                                                                │
+│      Graph      │                                                                                                    │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ↑/↓ PgUp/PgDn scroll help  Esc / ? Close help  / Search Help  , Settings  Ctrl+C                                       

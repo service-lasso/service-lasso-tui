@@ -1,0 +1,20 @@
+{
+  "candidateCommit": "b4ce2ef101b9a2fac9ed37e60e21547828a54d5a",
+  "kind": "actual native tmux capture-pane -e rendered into fixed-grid PNG",
+  "sizes": [
+    "80x24",
+    "120x36"
+  ],
+  "files": {
+    "b4-editor-receipt.json": "8c3873ddd6a488db5f90e56448111ebb63ef9e78de04b921e59a601ac40747aa",
+    "b4-journey-receipt.json": "764caf03bd101a9aeab8e260223599d653be787d5dcef329ae2abdc29ac27445",
+    "dependencies-120x36.png": "cc2e368b355e1c943cc84acf0b95d8521ca3dacd4e685b0a06e63015e722d73b",
+    "dependencies-80x24.png": "65ba7aa1168e810ee33a80968e58683cb76b0e2e8682ac00a3026017bda79f94",
+    "modified-config-120x36.png": "967f1f5214965b0a553be4ea1fa240c83093afcbbd12ecf2dbae23ceef9017dd",
+    "modified-config-80x24.png": "99c6ef34c2ba6d70f1485b7fc62d92c25d856b0be18dab0d97c7a92cfe7962c3",
+    "preview-120x36.png": "fbe0767a533d20ebcbb42f5ac16fdcbc0a9fc8d2a4bbdc03fa842152551a862e",
+    "preview-80x24.png": "b948602e9c6d9a7d3f3af1cf24f7c904c9000f4a98671b984c60bceb4561fcd2",
+    "stack-graph-120x36.png": "d6a49f92dd57335e5cf28de9b6764a0d1999fb5350aab21ef092d0c73547ed5a",
+    "stack-graph-80x24.png": "390a03fbcff89374a80708213986ec031330cc059a6e96b8ebb45218c539fbd0"
+  }
+}

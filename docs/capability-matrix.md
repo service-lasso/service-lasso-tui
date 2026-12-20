@@ -23,7 +23,8 @@ non-v2 operator routes are pinned-release check/install.
 | Updates check/download/install | Updates rows `Enter`/`e`; typed confirmation | `/services/{id}/update-form`, `/services/{id}/preview`, `/services/{id}/execute` | `updates` (read), `cancel` (update_download); check/install unit only |
 | Pinned release | Lifecycle `Check new releases` row for `@tui`/`@cli`; type `install <service> <candidateTag>` | v1 `/api/services/{id}/pinned-release/check`, v1 `/api/services/{id}/pinned-release/install` | `run-pinned-release-e2e.mjs` / `pinned-release-pty.py` |
 | Catalog install | Catalog `Enter` reads availability and preview; type the exact displayed phrase | `/catalog`, `/catalog/{packageID}/install/availability`, `/catalog/{packageID}/install/preview`, `/catalog/{packageID}/install/execute` | `catalog-install` (shipped driver: declined preview, typed phrase, one execute, installed readback against the owned fixture archive) |
-| Register released service | Register view (palette); pick an allowlisted repo, enter tag, 40-hex commit and 64-hex manifest SHA-256; `Enter` previews; type the exact displayed phrase | `/register/availability`, `/register/preview`, `/register/execute` | `register` (v2 driver) |
+| Register released service | Register view (palette); pick an allowlisted repo, enter tag, 40-hex commit and 64-hex manifest SHA-256; `Enter` previews; type the exact displayed phrase | `/register/availability`, `/register/preview`, `/register/execute` | `register` (v2 driver; positive path via Core's loopback release fixture) |
+| Lifecycle permission denial | `oauth-bearer` profile with a read-only token; the lifecycle view shows Core's `permission denied` per action and refuses a draft | `/services/{id}/lifecycle-availability` (Core answers 403 `permission_denied` to `/services/{id}/preview` and audits `mcp.action.denied`) | `permission-denial` (forms driver, guarded OAuth fixture) |
 | Logs view/search | Logs (`l`); `/` search; `f` stream filter; `n` next page | `/services/{id}/logs` (`stream`, `search`) | unit only |
 | Inbox and queue | Inbox `Enter`/`e` mark read, `Alt+V` visibility; Queue `Enter`/`e` plan execute, `Alt+A` acknowledge, `Alt+Q` defer | `/inbox`, `/queue`, `/inbox/{rowID}`, `/queue/{rowID}/preview`, `/queue/{rowID}/acknowledge`, `/queue/{rowID}/defer` | `inbox-mark-read`, `inbox-visibility`, `queue-defer`, `queue-acknowledge`, `queue-execute` (shipped driver) |
 | Graph, variables, endpoints, health, audit, history | Graph, Variables, Endpoints, Health, Audit and History views; `f` filters where available, `n` next page | `/graph`, `/services/{id}/variables`, `/services/{id}/endpoints`, `/services/{id}/health-history`, `/audit`, `/services/{id}/history` | `graph`, `variables`, `endpoints`, `health`, `audit`, `history` |
@@ -65,3 +66,51 @@ Core attaches a `planId` to open service queue rows whose kind has a closed reme
 ## Catalog install E2E
 
 The Core operator-e2e fixture serves an owned offline catalog: a loopback GitHub-style release API with one `catalog-e2e.zip` archive for package `catalog-e2e-package` (service `catalog-e2e`). The shipped driver declines one preview, then types the phrase, executes once and reads back the package as installed.
+
+## Phase 3b service scope (#273)
+
+L2 `p` Access shows the admitted current actor kind and **runtime** effective permission names. Service-specific grants are **not reported by Core**; group templates/catalogue never establish grants. L2 `k` Secrets filters exact consuming service membership from the closed reference inventory, with reference/provider/namespace/reference-state only. Mapping, provider lifecycle/health and WebDAV grants are not reported. Partial/truncated inventory cannot establish an empty service inventory. Reveal and KV write remain web-only by policy.
+
+Variables show the admitted name, logical scope and set/unset/masked observation. RESOLVED/TEMPLATE, visibility, source and values are not reported; `y` refuses copy for every current DTO row, including masked rows. Admin Variables placement belongs to #277; no global inventory is inferred from a service read. Overview reports unavailable PID/start/run/isolation/build/install paths (Core #2156). Declared/installed versions remain on the existing Installed projection as package metadata; the service Overview does not infer a live process version.
+
+Proof: scoped service parity tests, existing closed Security/Broker/Variables decoder tests, actor/service custody, paging/expiry tests, two-size shared renderer goldens; native and hosted evidence recorded in the issue PR.
+
+Upstream projection owners: Core #2160 service grants; #2161 public variable metadata/global inventory; #2162 mapping/provider/WebDAV metadata. Core #2156 retains process/header facts and #2157 fleet status.
+
+Real Broker limitation: normal browser-generated secret inventory is unavailable through exact Core929f6f89 due to source-ID admission defect [Core #2163](https://github.com/service-lasso/service-lasso/issues/2163). Native unavailable rendering is verified separately from closed positive fixture membership rendering.
+
+## Browser onboarding and presentation (#276)
+
+Startup reads only public GET `/api/runtime/security` policy.firstRunPending and
+GET `/api/setup/status` setupMode. The closed public decoder returns only two
+first-run booleans. A public configured local operator/token identity with
+credentialsAcknowledged=true and no firstRunPending is established; Broker
+setupMode alone then describes operational vault availability and does not reopen
+first-run. This decision never uses presence of a TUI token. A fresh blank vault
+without acknowledged configured identity still gates startup; pending credential
+acknowledgement always dominates. Setup, credential reveal and acknowledgement remain browser-only.
+No browser launches or TUI setup mutations exist. `--service-admin-origin` wins
+above profile `serviceAdminOrigin`; both require a validated origin without
+userinfo, path, query or fragment (HTTPS except loopback HTTP). Core does not
+report an authoritative Service Admin address, so absence is displayed explicitly.
+Initial unsupported policy discovery preserves ordinary authenticated startup;
+a successfully observed pending gate cannot be cleared by a failed read.
+
+L1 comma and L1 Help open settings; Escape restores the underlying row. Theme,
+ASCII, cadence and inactive future mouse preference live in the existing
+metadata-only preferences file, preserving keysRevision and foreign keys. Explicit
+CLI/profile/file theme selection takes precedence at startup, as does explicit
+CLI ASCII. Save failures retain session choices and display a safe error. Help
+is generated from scoped bindings and includes searchable task routines.
+
+Core #2158 tracks the missing authoritative Service Admin origin projection.
+Core #2159 records the investigated ordinary-fixture readiness distinction;
+configured acknowledged identity is established even when Broker setupMode remains.
+
+Stack fleet signals (#274, SPEC-274): eight tiles, current actor-bound visible
+Inbox refresh (exact count only for complete untruncated pages; `+` marks partial),
+scoped favorites and update metadata. Network allocation/Traefik intent remain
+separate from actual socket/proxy health. REC, Broker health/lockouts, Core lane/
+log volume and public endpoint URLs are not reported by Core; no endpoint copy
+binding is admitted. Core #2157 owns the missing closed projections. Local
+source/golden, isolated-runtime, native capture and hosted evidence are distinct.

@@ -1,0 +1,189 @@
+=== success ===
+  SL  Service Lasso   Stack › Services                                                               ● live   1 unread  
+╭─ Views ─────────┬─ ● Services ───────────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │ 2 services · 2 stopped                                                                             │
+│    › Services   │  NAME                 STATE             UPTIME       PORT                                          │
+│      Graph      │  demo-api             ■ stopped                                                                    │
+│  2 Fleet        │  demo-web             ■ stopped                                                                    │
+│  3 Activity ▸   ├─ Inspector · demo-api ─────────────────────────────────────────────────────────────────────────────┤
+│  4 Catalog      │ State         ■ stopped                                                                            │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open  S start  R restart  Tab panels  : palette                                                           ? help 
+
+=== loading ===
+  SL  Service Lasso   Stack › Services                                                                          ● live  
+╭─ Views ─────────┬─ ● Services ───────────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │ 2 services · 2 stopped                                                                             │
+│    › Services   │  NAME                 STATE             UPTIME       PORT                                          │
+│      Graph      │  demo-api             ■ stopped                                                                    │
+│  2 Fleet        │  demo-web             ■ stopped                                                                    │
+│  3 Activity ▸   ├─ Inspector · demo-api ─────────────────────────────────────────────────────────────────────────────┤
+│  4 Catalog      │ State         ■ stopped                                                                            │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ S start  R restart  : palette                                                                                   ? help 
+
+=== empty ===
+  SL  Service Lasso   Stack › Services                                                                          ● live  
+╭─ Views ─────────┬─ ● Services ───────────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │ 0 services                                                                                         │
+│    › Services   │  NAME                 STATE             UPTIME       PORT                                          │
+│      Graph      │ No services observed.                                                                              │
+│  2 Fleet        │                                                                                                    │
+│  3 Activity ▸   │                                                                                                    │
+│  4 Catalog      │                                                                                                    │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Tab panels  : palette                                                                                           ? help 
+
+=== unavailable ===
+  SL  Service Lasso   Stack › Services                                                                          ● live  
+╭─ Views ─────────┬─ ● Services ───────────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │ 2 services · 2 stopped                                                                             │
+│    › Services   │  NAME                 STATE             UPTIME       PORT                                          │
+│      Graph      │  demo-api             ■ stopped                                                                    │
+│  2 Fleet        │  demo-web             ■ stopped                                                                    │
+│  3 Activity ▸   ├─ Inspector · demo-api ─────────────────────────────────────────────────────────────────────────────┤
+│  4 Catalog      │ State         ■ stopped                                                                            │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open  S start  R restart  Tab panels  : palette                                                           ? help 
+
+=== partial ===
+  SL  Service Lasso   Stack › Services                                                              ● live   1+ unread  
+╭─ Views ─────────┬─ ● Services ───────────────────────────────────────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │ 2 services · 2 stopped                                                                             │
+│    › Services   │  NAME                 STATE             UPTIME       PORT                                          │
+│      Graph      │  demo-api             ■ stopped                                                                    │
+│  2 Fleet        │  demo-web             ■ stopped                                                                    │
+│  3 Activity ▸   ├─ Inspector · demo-api ─────────────────────────────────────────────────────────────────────────────┤
+│  4 Catalog      │ State         ■ stopped                                                                            │
+│  5 Admin ▸      │                                                                                                    │
+│  6 Instances    │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ Enter open  S start  R restart  Tab panels  : palette                                                           ? help 

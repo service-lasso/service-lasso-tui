@@ -60,14 +60,14 @@ func operatorSecurityYesNo(active bool) string {
 
 func operatorSecurityGrants(title string, grants []string) []string {
 	if len(grants) == 0 {
-		return []string{"  " + title + ": none"}
+		return []string{title + ": none"}
 	}
 	if len(grants) == 1 && grants[0] == "*" {
-		return []string{"  " + title + ": all (*)"}
+		return []string{title + ": all (*)"}
 	}
-	lines := []string{"  " + title}
+	lines := []string{title + "  | GRANT"}
 	for _, grant := range grants {
-		lines = append(lines, "    "+grant)
+		lines = append(lines, title+"  | "+grant)
 	}
 	return lines
 }
@@ -87,11 +87,11 @@ func operatorSecurityReadFailure(err error) (notice string, clearSnapshot bool) 
 		case "not_found", "unsupported_version", "unsupported_capability", "unsupported_selector":
 			return "This Core does not expose the Security projection.", true
 		case "binding_stale":
-			return "Security snapshot is stale. Press r to refresh.", true
+			return "Security snapshot is stale. Press F5/Ctrl+R to refresh.", true
 		case "snapshot_expired", "source_replaced":
-			return "Security snapshot is stale. Press r to refresh.", false
+			return "Security snapshot is stale. Press F5/Ctrl+R to refresh.", false
 		case "source_unavailable":
-			return "Core Security source unavailable. Press r to retry.", false
+			return "Core Security source unavailable. Press F5/Ctrl+R to retry.", false
 		}
 	case errors.As(err, &transport):
 		switch transport.Status {
@@ -103,8 +103,8 @@ func operatorSecurityReadFailure(err error) (notice string, clearSnapshot bool) 
 			return "This Core does not expose the Security projection.", true
 		}
 		if transport.Stage == "transport" {
-			return "Core connection unavailable. Press r to retry.", false
+			return "Core connection unavailable. Press F5/Ctrl+R to retry.", false
 		}
 	}
-	return "Security read failed. Press r to retry.", false
+	return "Security read failed. Press F5/Ctrl+R to retry.", false
 }

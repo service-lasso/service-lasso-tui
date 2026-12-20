@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 """Drive the real TUI through the implemented feature surface using tmux."""
-import argparse, base64, json, os, pathlib, subprocess, sys, tempfile, time
+import argparse, base64, json, os, pathlib, re, subprocess, sys, tempfile, time
+
+DRAFT_STATUS = re.compile(
+    r'\b(?:Editing(?=\s|$)|Review configuration changes|Review removal|Run declared action|'
+    r'Run setup step|Edit metadata|(?:Start|Stop|Restart|Reload) service|Install|Configure|'
+    r'Check updates|Download update|update install|inbox mark read|inbox set visibility|'
+    r'queue defer|queue acknowledge|queue plan execute|runtime start all|runtime stop all|'
+    r'runtime reload|runtime set autostart|service recovery doctor|service registration)\b')
 
 def main():
     parser = argparse.ArgumentParser()
@@ -27,7 +34,7 @@ def main():
         last = ''
         while time.monotonic() < deadline:
             last = capture()
-            if needle in last: return last
+            if (needle.search(last) is not None if isinstance(needle, re.Pattern) else needle in last): return last
             time.sleep(.1)
         raise RuntimeError(f'missing {needle!r}\n{last}')
 
@@ -63,23 +70,32 @@ def main():
             send(tab); view = wait_for(needle); record(needle.strip('[]').lower(), 1.0)
             seen.append(needle)
 
-        # Walk the implemented journey rail and collect every screen title.
-        titles = {'GRAPH','VARIABLES','ENDPOINTS','LIFECYCLE','METADATA','INBOX','QUEUE','AUDIT','LOGS'}
-        for _ in range(12):
-            send('Right'); time.sleep(.25); view = capture()
-            for title in list(titles):
-                if title in view: titles.remove(title); seen.append(title); record(title.lower(), .8)
-            if not titles: break
-        if titles: failures.append('journeys not reached: ' + ','.join(sorted(titles)))
+        # Navigate to every implemented journey through the global palette so
+        # Left/Right remain scoped to the focused Views tree, then collect each title.
+        titles = {
+            'GRAPH': ('graph', 'Stack › Graph'),
+            'VARIABLES': ('variables', '· Variables'),
+            'ENDPOINTS': ('endpoints', '· Endpoints'),
+            'LIFECYCLE': ('lifecycle', '· Actions'),
+            'METADATA': ('metadata', '· Metadata'),
+            'INBOX': ('inbox', 'Activity › Inbox'),
+            'QUEUE': ('queue', 'Activity › Queue'),
+            'AUDIT': ('audit', 'Activity › Audit'),
+            'LOGS': ('logs', '· Logs'),
+        }
+        for title, (query, marker) in titles.items():
+            send(':'); wait_for('Command palette')
+            send(query); time.sleep(.25)
+            send('Enter'); view = wait_for(marker, 12)
+            seen.append(title); record(title.lower(), .8)
+        if set(titles) - set(seen): failures.append('journeys not reached: ' + ','.join(sorted(set(titles) - set(seen))))
 
         # Return to lifecycle and prove the server-issued preview path.
-        for _ in range(12):
-            send('Left'); time.sleep(.2); view = capture()
-            if 'LIFECYCLE' in view: break
-        if 'LIFECYCLE' not in view: failures.append('lifecycle screen not reachable')
-        else:
-            send('Down','Down','Down','Enter'); wait_for('Draft:')
-            send('Enter'); wait_for('Confirmation phrase:'); record('preview', 2.5); seen.append('PREVIEW')
+        send(':'); wait_for('Command palette')
+        send('lifecycle'); time.sleep(.25); send('Enter')
+        view = wait_for('· Actions', 12)
+        send('Down','Down','Down','Enter'); wait_for(DRAFT_STATUS)
+        send('Enter'); wait_for('Confirmation phrase:'); record('preview', 2.5); seen.append('PREVIEW')
 
         send('q'); time.sleep(.5)
         result = {'ok': not failures, 'failures': failures, 'seen': seen,

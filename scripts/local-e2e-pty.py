@@ -10,6 +10,27 @@ def terminal_text(body):
     return value.replace(b'\r', b'').replace(b'\n', b'')
 
 
+def inbox_badge(page):
+    """Expected optional header badge from a successful fleet unread page."""
+    if not isinstance(page, dict) or not isinstance(page.get('rows'), list) or not isinstance(page.get('snapshotId'), str) or not page['snapshotId'] or type(page.get('truncated')) is not bool or 'nextCursor' not in page:
+        raise ValueError('invalid fleet inbox projection')
+    cursor = page['nextCursor']
+    if cursor is not None and (not isinstance(cursor, str) or not cursor):
+        raise ValueError('invalid fleet inbox cursor')
+    count = 0
+    for row in page['rows']:
+        if not isinstance(row, dict) or row.get('status') not in ('read', 'unread') or row.get('visibility') not in ('visible', 'hidden'):
+            raise ValueError('invalid fleet inbox row')
+        if row['status'] == 'unread' and row['visibility'] == 'visible':
+            count += 1
+    return (str(count) + ('+' if cursor is not None or page['truncated'] else '') + ' unread').encode() if count else None
+
+
+def inbox_badge_observed(body, expected):
+    badges = re.findall(rb'(?<![0-9])\d+\+? unread', terminal_text(body))
+    return expected in badges if expected is not None else not badges
+
+
 def operator_status_counts(observations):
     counts = {'discovery': {}, 'services': {}}
     try:
@@ -89,14 +110,28 @@ def probe(binary, connection, output, mode, observations=None):
         nonlocal expectation
         expectation = label
         deadline = time.monotonic() + seconds
-        while not reaped and not predicate() and time.monotonic() < deadline:
+        while True:
+            if predicate():
+                return
+            if reaped or time.monotonic() >= deadline:
+                raise RuntimeError('terminal expectation not observed')
             collect(min(deadline, time.monotonic() + .05))
-        if not predicate():
-            raise RuntimeError('terminal expectation not observed')
 
     def key(value):
         os.write(master, value)
         events.append({'key': value.decode('ascii'), 'atSeconds': time.monotonic() - started})
+
+    def palette(query, breadcrumb):
+        before = len(data)
+        key(b':')
+        wait_for(lambda: b'Command palette' in terminal_text(data[before:]), 3, 'palette-visible')
+        before = len(data)
+        query = query.replace('q', 'Q')
+        key(query.encode('utf-8'))
+        wait_for(lambda: ('> ' + query + '▏').encode('utf-8') in terminal_text(data[before:])
+                 and ('> ' + breadcrumb).encode('utf-8') in terminal_text(data[before:]),
+                 3, 'palette-selection-visible')
+        key(b'\r')
 
     def resize(width, height):
         fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack('HHHH', height, width, 0, 0))
@@ -135,12 +170,27 @@ def probe(binary, connection, output, mode, observations=None):
                 return [row for row in rows if isinstance(row, dict)]
             def operator_reads():
                 return [row for row in observed_rows() if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
-            wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and any(b'\xe2\x97\x8f ' + state + b' \xc2\xb7' in terminal_text(data) for state in [b'API CONNECTED', b'OBSERVED', b'LIVE']), 10, 'initial-operator-read')
-            key(b'\x1b[C')
-            wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()), 10, 'graph-read')
-            for suffix in ['/inbox', '/queue', '/audit']:
-                key(b'\x1b[C')
-                wait_for(lambda suffix=suffix: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads()), 10, suffix[1:] + '-read')
+            wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and b'\xe2\x97\x8f live' in terminal_text(data) and b'Stack \xe2\x80\xba Services' in terminal_text(data), 10, 'initial-operator-read')
+            wait_for(lambda: all(label in terminal_text(data) for label in [b'Stack \xe2\x80\xba Services', b'NAME', b'STATE', b'UPTIME', b'PORT']) and re.search(rb'(?<![0-9])(?:0 services\b|[1-9][0-9]* services? \xc2\xb7)', terminal_text(data)) is not None, 15, 'stack-current-signals')
+            wait_for(lambda: all(any(row.get('pathname') == '/api/operator/v2/' + suffix for row in operator_reads()) for suffix in ['network', 'routes', 'inbox']) and any(row.get('pathname') == '/api/operator/v2/secrets-broker' and row.get('statusCode') in (200, 503) for row in observed_rows()), 15, 'stack-signal-core-reads')
+            expectation = 'fleet-inbox-projection'
+            inbox_status, inbox_page = operator_http('GET', '/api/operator/v2/inbox?limit=25&filter=unread')
+            if inbox_status != 200:
+                raise RuntimeError('fleet inbox projection unavailable')
+            if not isinstance(inbox_page, dict) or inbox_page.get('contractVersion') != 'service-lasso-operator.v2':
+                raise RuntimeError('invalid fleet inbox envelope')
+            expected_badge = inbox_badge(inbox_page.get('data'))
+            wait_for(lambda: inbox_badge_observed(data, expected_badge), 10, 'conditional-fleet-inbox-badge')
+            palette('graph', 'L1 · Stack > Graph')
+            wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) and all(marker in terminal_text(data) for marker in ['Stack › Graph'.encode(), '› Graph'.encode(), '▌ 1 Stack'.encode()]), 10, 'graph-location')
+            for suffix, palette_label, view_label in [('/inbox', 'L1 · Activity', 'Inbox'),
+                                                      ('/queue', 'L1 · Activity > Queue', 'Queue'),
+                                                      ('/audit', 'L1 · Activity > Audit', 'Audit')]:
+                palette(suffix[1:], palette_label)
+                wait_for(lambda suffix=suffix, view_label=view_label: any(str(row.get('pathname', '')).endswith(suffix) for row in operator_reads())
+                         and ('Activity › ' + view_label).encode('utf-8') in terminal_text(data)
+                         and ('› ' + view_label).encode('utf-8') in terminal_text(data)
+                         and '▌ 3 Activity'.encode('utf-8') in terminal_text(data), 10, suffix[1:] + '-location')
         expectation = 'terminal-raw-mode'
         ready = True
         canonical = bool(termios.tcgetattr(master)[3] & termios.ICANON)
@@ -154,62 +204,19 @@ def probe(binary, connection, output, mode, observations=None):
             help_state = True
             before = len(data)
             key(b'\x1b')
-            wait_for(lambda: b'Service Lasso' in terminal_text(data[before:]), 3, 'view-restored')
+            wait_for(lambda: b'Service Lasso' in terminal_text(data[before:]) or (b'\xe2\x97\x8f ' in terminal_text(data[before:]) and b'Keyboard help' not in terminal_text(data[before:])), 3, 'view-restored')
             dashboard_returned = True
-            before = len(data)
-            key(b':')
-            wait_for(lambda: b'Command palette' in terminal_text(data[before:]), 3, 'palette-visible')
-            palette_opened = True
             prior_graph = sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads())
-            key(b'gph')
-            key(b'\r')
-            wait_for(lambda: sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) > prior_graph, 10, 'palette-graph-read')
+            palette('gph', 'L1 · Stack > Graph')
+            palette_opened = True
+            wait_for(lambda: sum(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) > prior_graph and b'Stack \xe2\x80\xba Graph' in terminal_text(data), 10, 'palette-graph-read')
             palette_navigated = True
             if os.environ.get('TUI_E2E_REGISTER') == '1':
-                # Register: a fresh availability GET supplies the allowlist that the
-                # view must render. Opening the form and submitting a malformed commit
-                # is refused locally; a direct Core preview of an unapproved repository
-                # is refused by Core. Neither path may dispatch an execute.
-                status, availability = operator_http('GET', '/api/operator/v2/register/availability')
-                if status != 200:
-                    raise RuntimeError('register availability unavailable')
-                availability_data = availability.get('data', {}) if isinstance(availability, dict) else {}
-                allowlist = [row.get('repo') for row in availability_data.get('allowlist', []) if isinstance(row, dict)]
-                if not allowlist or not all(isinstance(repo, str) and '/' in repo for repo in allowlist):
-                    raise RuntimeError('register allowlist missing')
-                before = len(data)
-                key(b':')
-                wait_for(lambda: b'Command palette' in terminal_text(data[before:]), 3, 'register-palette-visible')
-                key(b'regis')
-                key(b'\r')
-                wait_for(lambda: any(str(row.get('pathname', '')) == '/api/operator/v2/register/availability' and row.get('statusCode') == 200 for row in operator_reads()), 10, 'register-read')
-                wait_for(lambda: allowlist[0].encode() in terminal_text(data[before:]), 5, 'register-allowlist-rendered')
-                key(b'\r')
-                wait_for(lambda: b'Register released service' in terminal_text(data[before:]), 3, 'register-form-visible')
-                key(b'\t')
-                key(b'v1.0.0')
-                key(b'\t')
-                key(b'not-a-commit')
-                key(b'\t')
-                key(b'a' * 64)
-                key(b'\r')
-                wait_for(lambda: b'lowercase 40-character commit SHA' in terminal_text(data[before:]), 3, 'register-client-refusal')
-                key(b'\x1b')
-                status, _ = operator_http('POST', '/api/operator/v2/register/preview', {
-                    'expectedRevision': availability_data.get('expectedRevision'),
-                    'repo': 'service-lasso/not-approved', 'tag': 'v1.0.0',
-                    'expectedCommit': 'b' * 40, 'expectedManifestSha256': 'a' * 64,
-                })
-                if status not in (400, 403):
-                    raise RuntimeError('Core accepted an unapproved registration selection')
-                execute_posts = sum(1 for row in observed_rows()
-                                    if row.get('method') == 'POST' and row.get('pathname') == '/api/operator/v2/register/execute')
-                if execute_posts != 0:
-                    raise RuntimeError('registration journey dispatched an execute')
-                checks.append({'journey': 'register', 'availabilityRendered': True, 'allowlistCount': len(allowlist),
-                               'malformedRefused': True, 'coreRefusalStatus': status, 'executePosts': execute_posts,
-                               'blocked': True,
-                               'reason': 'positive registration needs network/credentials to resolve a real GitHub release'})
+                from local_e2e_register import run_register_journey
+                run_register_journey(send=lambda value: key(value.encode('utf-8')), mark=lambda: len(data),
+                                     since=lambda offset: terminal_text(data[offset:]), wait_for=wait_for,
+                                     operator_http=operator_http, observed_rows=observed_rows, operator_reads=operator_reads,
+                                     checks=checks, fixture_file=os.environ['TUI_E2E_REGISTER_FIXTURE'])
         if mode == 'compat':
             before = len(data)
             key(b'?')

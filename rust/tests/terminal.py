@@ -1,0 +1,325 @@
+"""Exercise the compiled client on a Linux PTY. No external Core or token required."""
+import datetime as dt
+import fcntl
+import json
+import os
+import pty
+import select
+import struct
+import subprocess
+import sys
+import termios
+import threading
+import time
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+BINARY = sys.argv[1:]
+TOKEN = "private-fixture-credential"
+CANARY = "private-server-error-never-render"
+
+
+def inventory():
+    now = dt.datetime.now(dt.timezone.utc)
+
+    def stamp(t):
+        return t.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+    row = dict(serviceId="fixture-api", displayName="Example inventory",
+               description="Local fixture", definitionRevision="rev-1",
+               generation="g1", modelEpoch="e1", installed="yes", configured="yes",
+               running="yes", healthStatus="unhealthy", updateStatus="not_checked",
+               inboxUnread=2, queuePending=None, capabilityIds=["read_overview"])
+    return dict(contractVersion="service-lasso-operator.v2", requestId="read-1",
+                generatedAt=stamp(now), data=dict(
+                    snapshotId="snap1", sourceRevision="rev1", rows=[row],
+                    nextCursor=None, truncated=False,
+                    expiresAt=stamp(now + dt.timedelta(minutes=1))))
+
+
+PHRASE = "confirm service-start " + "a" * 32
+AVAILABLE = dict(supported=True, available=True, reasonCode=None)
+SERVICE = "fixture-api"
+
+
+def lifecycle(path):
+    frame = inventory()
+    if path.endswith("/lifecycle-availability"):
+        actions = ["service_install", "service_configure", "service_start", "service_stop",
+                   "service_restart", "update_check", "update_download", "service_reload"]
+        frame["data"] = dict(
+            serviceId=SERVICE, definitionRevision="rev-1", generation="g1", modelEpoch="e1",
+            capabilities=[dict(id=a, availability=AVAILABLE, requiredProfile="operator",
+                               requiredScopes=["service-lasso:read", "service-lasso:lifecycle:write"],
+                               confirmationPolicy="required",
+                               bindingRequirements=["definition_revision", "runtime_generation", "model_epoch"])
+                          for a in actions],
+            mutationBindings=[dict(actionId=a, availability=AVAILABLE, expectedRevision="rev")
+                              for a in actions], availability=AVAILABLE)
+    elif path.endswith("/preview"):
+        frame["data"] = dict(
+            planId="plan-1", serviceId=SERVICE, actionId="service_start", definitionRevision="rev-1",
+            expectedRevision="rev", generation="g1", modelEpoch="e1", targets=["db", SERVICE],
+            effects=["start_runtime"], availability=AVAILABLE, expiresAt=EXPIRY,
+            confirmation=dict(required=True, id="approval", phraseKey=PHRASE, expiresAt=EXPIRY))
+    else:
+        op = dict(operationId="fixture-op", serviceId=SERVICE, actionId="service_start",
+                  targets=[SERVICE], status="queued", phase="preflight", outcome=None,
+                  correlationId="correlation", createdAt="2026-01-01T00:00:00.000Z",
+                  updatedAt=frame["generatedAt"], expiresAt=EXPIRY, cancellationSupported=False)
+        if path.endswith("/execute"):
+            frame["data"] = dict(kind="accepted", operation=op)
+        else:
+            op.update(status="succeeded", outcome="succeeded", phase="completed")
+            frame["data"] = dict(operation=op)
+    return frame
+
+
+def view_response(url):
+    if url.path.endswith(("/lifecycle-availability", "/operations/fixture-op")):
+        return lifecycle(url.path)
+    frame = inventory()
+    page = frame["data"]
+    row = page["rows"][0]
+    available = dict(supported=True, available=True, reasonCode=None)
+    query = urllib.parse.parse_qs(url.query)
+    if url.path.endswith("/discovery"):
+        limits = dict(requestBytes=65536, responseBytes=262144, errorBytes=8192, depth=16,
+                      totalValues=8192, propertyNameBytes=128, publicStringBytes=4096,
+                      idBytes=128, summaryBytes=512, displayNameBytes=256,
+                      descriptionBytes=1024, pageRows=100, contextBytes=4096)
+        frame["data"] = dict(metadataRevision="rev", modelEpoch="e1", supportedJourneys=["overview"],
+                             mutationSemantics="unavailable", limits=limits,
+                             capabilities=[dict(id="read_overview", availability=available,
+                                                requiredProfile="observer", requiredScopes=["service-lasso:read"],
+                                                confirmationPolicy="none", bindingRequirements=[])])
+    elif url.path.endswith("/reconciliation-context"):
+        return dict(contractVersion="service-lasso-durable-reconciliation-context.v1",
+                    context={k+"Binding": "slrc_"+"a"*64 for k in ("instance", "workspace", "actor", "client")})
+    elif url.path.endswith("/catalog"):
+        page["rows"] = [dict(rowId="pkg", packageId="fixture", displayName="Fixture package",
+                             category="Storage", approved=True, installed=False,
+                             serviceId=None, installedVersion=None)]
+    elif url.path.endswith("/fixture-api"):
+        frame["data"] = dict(summary=row, provider=dict(role="service", availability=available),
+                             dependencies=[], endpoints=[], variableMetadata=[],
+                             setupMetadata=[], actionMetadata=[])
+    elif url.path.endswith("/logs"):
+        older = "cursor" in query
+        page.update(expiresAt=EXPIRY, nextCursor=None if older or "search" in query else "older",
+                    rows=[dict(serviceId="fixture-api", rowId="old" if older else "new",
+                               stream="stderr", runId="run", truncated=False,
+                               time=frame["generatedAt"], text="archived" if older else "needle")])
+    elif url.path.endswith("/stack-runtime"):
+        frame["data"] = dict(observedAt=frame["generatedAt"], coreUptimeMs=60000,
+                             activeOperations=dict(scope="workspace", count=3),
+                             rows=[dict(serviceId=s, uptimeMs=1000, restartCount=None)
+                                   for s in query["serviceId"]], incidents=[])
+    elif url.path.endswith("/graph"):
+        node = dict(serviceId="fixture-api", role="service", presence="present", availability=available)
+        page["rows"] = [dict(node=node, edges=[], edgeOffset=0, edgeTotal=0, complete=True)]
+    elif server.batch:
+        page["rows"].extend(dict(row, serviceId=f"service-{i}") for i in range(25))
+    return frame
+
+
+EXPIRY = inventory()["data"]["expiresAt"]
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_POST(self):
+        assert self.headers.get("x-service-lasso-admin-token") == TOKEN
+        assert self.path in [f"/api/operator/v2/services/{SERVICE}/{verb}"
+                             for verb in ["preview", "execute"]]
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path.endswith("/execute"):
+            assert data["confirmationResponse"] == PHRASE and data["planId"] == "plan-1"
+            assert len(data["idempotencyKey"]) == 32
+        else:
+            assert data["actionId"] == "service_start"
+        self.server.posts.append(self.path.rsplit("/", 1)[-1])
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(lifecycle(self.path)).encode())
+
+    def do_GET(self):
+        url = urllib.parse.urlsplit(self.path)
+        self.server.calls.append((url.path, urllib.parse.parse_qs(url.query),
+                                  self.headers.get("x-service-lasso-admin-token") == TOKEN))
+        status = self.server.status
+        if url.path.endswith("/logs") and self.server.revoke:
+            self.server.log_pending.set()
+            assert self.server.log_release.wait(5)
+            status = 401
+        if status == 0:
+            self.server.pending.set()
+            self.server.release.wait(5)
+            return
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(view_response(url) if status == 200 else {"message": CANARY}).encode())
+
+
+def session(args, token, test):
+    master, slave = pty.openpty()
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 120, 0, 0))
+    original = termios.tcgetattr(slave)
+    env = dict(TERM="xterm-256color", LANG="C.UTF-8", PATH=os.environ["PATH"])
+    if token:
+        env["FIXTURE_TOKEN"] = token
+    proc = subprocess.Popen([*BINARY, *args], stdin=slave, stdout=slave, stderr=slave, env=env)
+    output = bytearray()
+
+    def send(data):
+        os.write(master, data)
+
+    def expect(*words):
+        deadline = time.monotonic() + 4
+        begin = len(output)
+        while time.monotonic() < deadline:
+            if select.select([master], [], [], 0.1)[0]:
+                output.extend(os.read(master, 65536))
+                if all(word.encode() in output[begin:] for word in words):
+                    return
+        raise AssertionError(f"Missing terminal markers {words}")
+
+    try:
+        test(send, expect)
+        send(b"q")
+        assert proc.wait(timeout=2) == 0
+        while select.select([master], [], [], 0)[0]:
+            output.extend(os.read(master, 65536))
+        assert original == termios.tcgetattr(slave)
+        for code in (b"\x1b[?1006h", b"\x1b[?1006l"):
+            assert (code in output) == ("--no-mouse" not in args)
+        assert b"\x1b[?1049h" in output and b"\x1b[?1049l" in output
+        assert TOKEN.encode() not in output and CANARY.encode() not in output
+        assert (b"DEMO" in output) == ("--demo" in args)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        os.close(master)
+        os.close(slave)
+
+
+with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+    server.calls = []
+    server.revoke = False
+    server.log_pending = threading.Event()
+    server.log_release = threading.Event()
+    server.status = 200
+    server.pending = threading.Event()
+    server.release = threading.Event()
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    args = ["--api", f"http://127.0.0.1:{server.server_port}", "--token-env", "FIXTURE_TOKEN"]
+
+    def views(send, expect):
+        expect("Current", "fixture-api", "needle")
+        send(b"\x1b[<0;34;30M\x1b[<0;34;30m")  # click Details
+        expect("Definition", "Provider")
+        send(b"l")
+        expect("needle", "older available")
+        send(b"n")
+        expect("archived")
+        send(b"/needle\r")
+        expect("needle", "records")
+        send(b"2")
+        expect("Core uptime", "Healthy")
+        send(b"3")
+        expect("Impact", "Node ")
+        send(b"5")
+        expect("Fixture package", "Storage")
+
+    server.batch = True
+    session(args, TOKEN, views)
+    assert all(auth for _, _, auth in server.calls)
+    logs = [q for path, q, _ in server.calls if path.endswith("/fixture-api/logs")]
+    assert len(logs) in (3, 4) and logs[-2]["cursor"] == ["older"]
+    assert logs[-1]["search"] == ["needle"] and "cursor" not in logs[-1]
+    batches = [q["serviceId"] for path, q, _ in server.calls if path.endswith("/stack-runtime")]
+    assert [len(ids) for ids in batches] == [25, 1, 25, 1]
+    assert len(set(batches[0] + batches[1])) == 26
+    assert server.calls[-1][0] == "/api/operator/v2/catalog"
+    server.batch = False
+    server.calls.clear()
+
+    def setup(send, expect):
+        expect("Connect to Service Lasso")
+        send(b"\t\x1b[200~" + TOKEN.encode() + b"\x1b[201~\r")
+        expect("Current", "fixture-api", "needle")
+
+    session(["--connect", *args], None, setup)
+    assert server.calls and all(auth for _, _, auth in server.calls)
+    server.calls.clear()
+
+    def actions(send, expect):
+        expect("Current", "fixture-api", "needle")
+        send(b"s")
+        expect("start_runtime", PHRASE)
+        send(b"\r")
+        expect("Type the exact confirmation phrase")
+        assert server.posts == ["preview"]
+        send(b"\x1b[200~" + PHRASE.encode() + b"\x1b[201~\r")
+        expect("succeeded", "completed")
+        send(b"\x1b")
+        expect("fixture-api")
+
+    server.posts = []
+    session(args, TOKEN, actions)
+    assert server.posts == ["preview", "execute"]
+    assert any(path.endswith("/operations/fixture-op") for path, _, _ in server.calls)
+    server.calls.clear()
+
+    def revoke(send, expect):
+        expect("Current", "fixture-api")
+        assert server.log_pending.wait(3)
+        send(b" ")
+        expect("Paused")
+        server.log_release.set()
+        expect("Unavailable", "authentication required")
+        server.revoke = False
+        send(b"\x12")
+        expect("fixture-api", "needle")
+
+    server.revoke = True
+    session(args, TOKEN, revoke)
+    assert sum(path.endswith("/discovery") for path, _, _ in server.calls) == 2
+    server.calls.clear()
+
+    def live(send, expect):
+        expect("Current", "fixture-api", "needle")
+        send(b" ")
+        expect("Paused")
+        server.status = 503
+        send(b"\x12")  # Ctrl+R requests one refresh while paused.
+        expect("Stale", "Core inventory unavailable")
+        server.status = 403
+        send(b"\x12")
+        # Ratatui emits only changed cells, reusing the previous "Core " prefix.
+        expect("Unavailable", "denied")
+        server.status = 200
+        send(b"\x12")
+        expect("fixture-api", "needle")
+        server.status = 0
+        send(b"\x12")
+        assert server.pending.wait(2)  # quit must not wait on the network
+
+    try:
+        session(["--demo", "--no-mouse"], None, lambda _, expect: expect("DEMO", "postgres"))
+        session(args, TOKEN, live)
+        assert all(auth for _, _, auth in server.calls)
+        assert [path.rsplit("/", 1)[1] for path, _, _ in server.calls[:2]] == ["discovery", "reconciliation-context"]
+        assert [call for call in server.calls if call[0].endswith("/services")] == [("/api/operator/v2/services",
+                                 {"limit": ["25"], "filter": ["all"]}, True)] * 5
+    finally:
+        server.release.set()
+        server.shutdown()
+        thread.join()
+print("PASS · setup, discovery, confirmed lifecycle and receipt, Catalog, details, log paging and search, runtime batches, graph, demo, live inventory, pause, stale, denied, retry, pending exit, terminal restore")

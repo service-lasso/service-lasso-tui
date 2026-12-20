@@ -9,7 +9,7 @@ import (
 	"github.com/service-lasso/service-lasso-tui/internal/api"
 )
 
-const operatorLogsFollowInterval = 2 * time.Second
+const operatorLogsFollowInterval = time.Second
 const operatorLogsRestartNotice = "Log output changed; restarted from the newest page."
 
 // operatorFollowTick is an owned timer ticket. A stale sequence cannot start a
@@ -17,6 +17,9 @@ const operatorLogsRestartNotice = "Log output changed; restarted from the newest
 type operatorFollowTick struct{ Epoch, Sequence uint64 }
 
 func (m *operatorModel) stopLogFollow() {
+	if m.journey != "logs" {
+		m.logViewer.FollowSet = false
+	}
 	m.logsNotice = ""
 	if !m.followLogs {
 		return
@@ -26,14 +29,19 @@ func (m *operatorModel) stopLogFollow() {
 	m.followScheduled = false
 }
 
-func (m *operatorModel) nextLogFollowTick() tea.Cmd {
+func (m *operatorModel) nextLogFollowTick() tea.Cmd { return m.nextLogFollowTickAt(time.Now()) }
+func (m *operatorModel) nextLogFollowTickAt(now time.Time) tea.Cmd {
 	if !m.followLogs || m.followScheduled {
 		return nil
 	}
 	m.followTimer++
 	m.followScheduled = true
 	epoch, sequence := m.epoch, m.followTimer
-	return tea.Tick(operatorLogsFollowInterval, func(time.Time) tea.Msg {
+	delay := operatorLogsFollowInterval
+	if p := m.observations[m.observationScope()]; p.Failures > 0 && p.Due.After(now) {
+		delay = min(15*time.Second, p.Due.Sub(now))
+	}
+	return tea.Tick(delay, func(time.Time) tea.Msg {
 		return operatorFollowTick{Epoch: epoch, Sequence: sequence}
 	})
 }
@@ -54,11 +62,11 @@ func (m *operatorModel) toggleLogFollow() tea.Cmd {
 // Core returns log rows oldest-first, including the newest window on page one.
 // Keeping the last row selected shows the newest rows without reordering data.
 func (m *operatorModel) scrollLogsToNewest() {
-	if m.journey != "logs" || len(m.logs.Rows) == 0 {
+	if m.journey != "logs" || len(m.logViewerRows()) == 0 {
 		m.row, m.scroll = 0, 0
 		return
 	}
-	m.row = len(m.logs.Rows) - 1
+	m.row = len(m.logViewerRows()) - 1
 	visible := m.height - 12
 	if visible < 1 {
 		visible = 1
@@ -76,6 +84,9 @@ func (m *operatorModel) followLogsCurrent() bool {
 }
 
 func (m *operatorModel) acceptFollowTick(msg operatorFollowTick) (operatorModel, tea.Cmd) {
+	return m.acceptFollowTickAt(msg, time.Now())
+}
+func (m *operatorModel) acceptFollowTickAt(msg operatorFollowTick, now time.Time) (operatorModel, tea.Cmd) {
 	if msg.Epoch != m.epoch || msg.Sequence != m.followTimer || !m.followLogs {
 		return *m, nil
 	}
@@ -84,11 +95,17 @@ func (m *operatorModel) acceptFollowTick(msg operatorFollowTick) (operatorModel,
 		m.stopLogFollow()
 		return *m, nil
 	}
-	if m.loading {
-		return *m, m.nextLogFollowTick()
+	p := m.observations[m.observationScope()]
+	if m.loading || m.logFollowHidden() || p.Failures > 0 && now.Before(p.Due) {
+		return *m, m.nextLogFollowTickAt(now)
 	}
-	next := m.nextLogFollowTick()
-	return *m, tea.Batch(m.load(nil), next)
+	next := m.nextLogFollowTickAt(now)
+	command := m.loadRead(nil, true)
+	if command != nil && m.loading {
+		ticket := m.ticket()
+		m.followReadTicket = &ticket
+	}
+	return *m, tea.Batch(command, next)
 }
 
 func operatorLogsRestartable(err error) bool {
@@ -113,4 +130,8 @@ func (m *operatorModel) restartLogsFromNewest(cursor *string) tea.Cmd {
 	m.logsNotice = operatorLogsRestartNotice
 	m.markPageStale()
 	return m.load(nil)
+}
+
+func (m operatorModel) hiddenFollowResult(ticket operatorTicket) bool {
+	return m.followReadTicket != nil && *m.followReadTicket == ticket && (!m.followLogs || m.logFollowHidden())
 }

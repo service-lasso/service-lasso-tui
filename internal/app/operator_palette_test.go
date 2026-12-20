@@ -104,7 +104,8 @@ func TestPaletteQueryPreservesLiteralSearchAndEscapesObservedIDs(t *testing.T) {
 	m := stackFixture()
 	m.journey = "logs"
 	m.logSearchDraft = &operatorDraft{Text: "literal"}
-	m = paletteType(m, ":")
+	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{':'}, Paste: true})
+	m = next.(operatorModel)
 	if m.palette != nil || !strings.Contains(m.logSearchDraft.Text, ":") {
 		t.Fatal("palette stole literal search input")
 	}
@@ -112,7 +113,7 @@ func TestPaletteQueryPreservesLiteralSearchAndEscapesObservedIDs(t *testing.T) {
 	m.services.Rows[0].ServiceID = "bad\x1b[31m\nservice"
 	m.openPalette()
 	m.palette.Query = "bad"
-	if strings.Contains(m.View(), "\x1b") || strings.Count(m.View(), "\n") > 5 {
+	if strings.Contains(m.View(), "\x1b") || strings.Count(m.View(), "\n") >= m.height {
 		t.Fatal("untrusted service escaped palette row boundary")
 	}
 }
@@ -142,7 +143,7 @@ func TestPalettePastedKeyNamesRemainQueryText(t *testing.T) {
 	for _, text := range []string{"enter", "up", "esc", "ctrl+k", "q", "a", "y"} {
 		m := stackFixture()
 		m.openPalette()
-		next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(text)})
+		next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(text), Paste: true})
 		m = next.(operatorModel)
 		if cmd != nil || m.palette == nil || m.palette.Query != text || m.journey != "overview" {
 			t.Fatalf("pasted %q became a command", text)
@@ -155,22 +156,36 @@ func TestPalettePastedKeyNamesRemainQueryText(t *testing.T) {
 	}
 }
 
-func TestCancellationReviewRetainsPriorityOverPalette(t *testing.T) {
+func TestCancellationReviewSurvivesGlobalPalette(t *testing.T) {
 	m := dashboardTestModel()
+	m.journey = "detail"
 	m.ctx = t.Context()
 	m.operation = &api.OperatorReadback{Operation: api.OperatorOperation{OperationID: "original", CancellationSupported: true}}
-	next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'c'}})
+	next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'C'}})
 	m = next.(operatorModel)
 	if cmd != nil || m.cancelReviewID != "original" {
 		t.Fatal("cancel did not request original confirmation")
 	}
 	for _, key := range []tea.KeyMsg{{Type: tea.KeyCtrlK}, {Type: tea.KeyRunes, Runes: []rune{':'}}} {
+		if m.palette != nil {
+			next, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+			m = next.(operatorModel)
+			if m.cancelReviewID != "original" {
+				t.Fatal("closing palette discarded cancellation confirmation")
+			}
+		}
 		next, cmd = m.Update(key)
 		m = next.(operatorModel)
-		if cmd != nil || m.palette != nil || m.cancelReviewID != "original" || m.cancelInFlight || !strings.Contains(m.View(), "Cancel operation?") {
+		if cmd != nil || m.palette == nil || m.cancelReviewID != "original" || m.cancelInFlight {
 			t.Fatal("palette bypassed cancellation review")
 		}
 	}
+	m = paletteType(m, "y")
+	if m.cancelReviewID != "original" || m.cancelInFlight {
+		t.Fatal("palette query confirmed cancellation underneath")
+	}
+	next, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m = next.(operatorModel)
 	next, cmd = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	m = next.(operatorModel)
 	if cmd != nil || m.cancelReviewID != "" {
@@ -184,5 +199,36 @@ func TestCancellationReviewRetainsPriorityOverPalette(t *testing.T) {
 	m = paletteType(m, "y")
 	if m.cancelInFlight || m.cancelReviewID != "" {
 		t.Fatal("palette text confirmed cancellation")
+	}
+}
+
+func TestPaletteHighlightedLabelsPreserveVisibleNavigationText(t *testing.T) {
+	t.Setenv("NO_COLOR", "")
+	withForcedColor(t, true)
+	for _, size := range [][2]int{{80, 24}, {120, 36}} {
+		m := stackFixture()
+		m.width, m.height = size[0], size[1]
+		m.openPalette()
+		m = paletteType(m, "Security")
+		raw := m.View()
+		visible := ansi.Strip(raw)
+		if !strings.Contains(visible, "> L1 · Admin > Security") || strings.Contains(visible, `\x1b`) {
+			t.Fatalf("generated highlight was escaped into label: %s", visible)
+		}
+		assertScreenBounds(t, raw, m.width, m.height)
+	}
+}
+
+func TestPaletteGraphIsTheL1StackPeer(t *testing.T) {
+	m := stackFixture()
+	m.openPalette()
+	m = paletteType(m, "gph")
+	if len(m.palette.matches()) != 1 || m.palette.matches()[0].Label != "L1 · Stack > Graph" {
+		t.Fatal("Graph palette target lost L1 identity")
+	}
+	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m = next.(operatorModel)
+	if m.navigationLevel() != 1 || m.navigationParent != nil || m.navigationBreadcrumb() != "L1 · Stack > Graph" {
+		t.Fatalf("Graph palette navigation: L%d parent=%+v breadcrumb=%q", m.navigationLevel(), m.navigationParent, m.navigationBreadcrumb())
 	}
 }

@@ -7,10 +7,13 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 )
 
 const (
 	OperatorThemeDefault      = "default"
+	OperatorThemeDark         = "dark"
+	OperatorThemeAuto         = "auto"
 	OperatorThemeLight        = "light"
 	OperatorThemeHighContrast = "high-contrast"
 )
@@ -79,6 +82,7 @@ var (
 	operatorAlertBand   lipgloss.Color
 	operatorFocusBG     lipgloss.Color
 	operatorBaseStyle   lipgloss.Style
+	operatorPlainStyle  lipgloss.Style
 	operatorCanvasStyle lipgloss.Style
 	operatorBandStyle   lipgloss.Style
 	operatorBrandStyle  lipgloss.Style
@@ -99,8 +103,11 @@ func ValidateOperatorTheme(name string) error {
 	if name == "" {
 		return nil
 	}
+	if name == OperatorThemeAuto || name == OperatorThemeDark {
+		return nil
+	}
 	if _, ok := operatorThemes[name]; !ok {
-		return fmt.Errorf("invalid theme %q: choose default, light or high-contrast", name)
+		return fmt.Errorf("invalid theme %q: choose auto, dark, default, light or high-contrast", name)
 	}
 	return nil
 }
@@ -114,6 +121,20 @@ func SetOperatorTheme(name string) error {
 	}
 	if err := ValidateOperatorTheme(name); err != nil {
 		return err
+	}
+	operatorPresentationThemeChoice = name
+	if name == OperatorThemeDefault {
+		operatorPresentationThemeChoice = OperatorThemeDark
+	}
+	if name == OperatorThemeAuto {
+		if termenv.HasDarkBackground() {
+			name = OperatorThemeDefault
+		} else {
+			name = OperatorThemeLight
+		}
+	}
+	if name == OperatorThemeDark {
+		name = OperatorThemeDefault
 	}
 	activeOperatorTheme = name
 	applyOperatorPalette(operatorThemes[name])
@@ -139,9 +160,10 @@ func applyOperatorPalette(p operatorThemePalette) {
 }
 
 // rebuildOperatorThemeStyles re-derives every package-level style from the
-// active palette, including the shared view and dashboard styles.
+// active palette, including the shared view styles.
 func rebuildOperatorThemeStyles(p operatorThemePalette) {
 	operatorBaseStyle = lipgloss.NewStyle().Foreground(operatorTextColor).Background(operatorSurface)
+	operatorPlainStyle = lipgloss.NewStyle().Foreground(operatorTextColor).Background(operatorSurface)
 	operatorCanvasStyle = lipgloss.NewStyle().Foreground(operatorTextColor).Background(operatorCanvas)
 	operatorBandStyle = lipgloss.NewStyle().Foreground(operatorTextColor).Background(operatorBand)
 
@@ -160,21 +182,10 @@ func rebuildOperatorThemeStyles(p operatorThemePalette) {
 	}
 	operatorFocusStyle = focus
 
-	tuiTitleStyle = operatorBandStyle.Bold(true)
 	tuiMetaStyle = operatorBaseStyle.Foreground(operatorMuted)
-	tuiSelectedStyle = operatorFocusStyle
-	tuiFooterStyle = operatorBandStyle
 	tuiErrorStyle = operatorBaseStyle.Bold(true).Foreground(operatorCoral)
 	tuiWarningStyle = operatorBaseStyle.Foreground(operatorAmber)
 
-	dashboardTitle = operatorBandStyle.Bold(true).Foreground(operatorTeal)
-	dashboardMeta = operatorBaseStyle.Foreground(operatorMuted)
-	dashboardSelect = operatorFocusStyle
-	dashboardBar = operatorBandStyle
-	dashboardBorder = operatorBaseStyle.Foreground(operatorMuted)
-	dashboardGood = operatorBaseStyle.Foreground(operatorGreen)
-	dashboardWarn = operatorBaseStyle.Foreground(operatorAmber)
-	dashboardMuted = operatorBaseStyle.Foreground(operatorMuted)
 }
 
 func operatorRender(style lipgloss.Style, text string) string {
@@ -186,12 +197,18 @@ func operatorRender(style lipgloss.Style, text string) string {
 
 func operatorViewLabel(name string) string {
 	switch name {
+	case "service_access":
+		return "Access"
+	case "service_secrets":
+		return "Secrets"
 	case "overview":
 		return "Stack"
 	case "detail":
 		return "Services"
-	case "declared_actions":
+	case "lifecycle":
 		return "Actions"
+	case "declared_actions":
+		return "Declared actions"
 	case "health_history":
 		return "Health"
 	case "mcp":
@@ -211,59 +228,47 @@ func operatorViewLabel(name string) string {
 // The active tab stays visible in a bounded window of actual keyboard journeys.
 // This is presentation only: it never fabricates shortcut keys or destinations.
 func (m operatorModel) operatorTabs(width int) string {
-	selected := 0
-	for i, name := range operatorViews {
-		if name == m.journey {
-			selected = i
-			break
+	if m.navigationLevel() == 1 {
+		return strings.Join(m.rootTabRows(width), "\n")
+	}
+	text := m.navigationTabs()
+	parts := strings.Split(text, "  ")
+	active := 0
+	for i, p := range parts {
+		if strings.HasPrefix(p, "[") {
+			active = i
 		}
 	}
-	start := selected
-	used := ansi.StringWidth(operatorViewLabel(operatorViews[selected])) + 4
-	for start > 0 {
-		n := ansi.StringWidth(operatorViewLabel(operatorViews[start-1])) + 4
-		if used+n > width {
-			break
-		}
-		used += n
+	start := active
+	used := ansi.StringWidth(parts[active])
+	for start > 0 && used+2+ansi.StringWidth(parts[start-1]) <= width {
 		start--
+		used += 2 + ansi.StringWidth(parts[start])
 	}
-	parts := []string{}
-	for i := start; i < len(operatorViews); i++ {
-		label := " " + operatorViewLabel(operatorViews[i]) + " "
-		if i == selected {
-			label = "[" + operatorViewLabel(operatorViews[i]) + "]"
-		}
-		if ansi.StringWidth(strings.Join(parts, "  "))+ansi.StringWidth(label)+2 > width {
-			break
-		}
-		if i == selected {
-			label = operatorRender(operatorBrandStyle, label)
-		}
-		parts = append(parts, label)
-	}
-	return padLine(strings.Join(parts, "  "), width)
+	return padLine(strings.Join(parts[start:], "  "), width)
 }
 
 func (m operatorModel) operatorConnectionHeader(width int) string {
-	status := "CONNECTING"
-	if m.discovery != nil {
-		status = "API CONNECTED"
-	}
-	if m.loading {
-		status = "READING"
-	}
-	if m.errorText != "" {
-		status = "READ FAILED"
-	}
-	profile := ansi.Truncate(operatorText(m.connection), max(8, width/4), "…")
+	status := m.observationStatus(m.observationTime())
+	profile := operatorText(m.connection)
 	if profile == "" {
 		profile = "default"
 	}
-	if width < 78 {
-		return operatorRender(operatorBrandStyle, " SL ") + operatorRender(operatorBandStyle.Bold(true), padLine(fmt.Sprintf(" Service Lasso · %s · %s", profile, status), width-4))
+	origin, actor, inbox := m.headerIdentity()
+	if origin != "" {
+		profile += "@" + origin
 	}
-	return operatorRender(operatorBrandStyle, " SL ") + operatorRender(operatorBandStyle.Bold(true), padLine(fmt.Sprintf(" Service Lasso  operator/v2 · %s · %s", profile, status), width-4))
+	brand := " Service Lasso "
+	if width >= 100 {
+		brand = " Service Lasso  operator/v2 "
+	}
+	suffix := fmt.Sprintf(" · %s · actor:%s · inbox:%s", status, actor, inbox)
+	if width < 100 {
+		suffix = fmt.Sprintf(" · %s · actor:%s · inbox:%s", status, actor, strings.ReplaceAll(inbox, " visible unread", " vis"))
+	}
+	budget := max(1, width-4-ansi.StringWidth(brand+suffix))
+	profile = ansi.Truncate(profile, budget, "…")
+	return operatorRender(operatorBrandStyle, " SL ") + operatorRender(operatorBandStyle.Bold(true), padLine(brand+profile+suffix, width-4))
 }
 
 // Read receipt age is a local successful observation, never probe latency,

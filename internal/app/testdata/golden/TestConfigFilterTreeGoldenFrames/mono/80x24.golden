@@ -1,0 +1,129 @@
+=== config-modified ===
+ SL Service Lasso  default  ● live 2s                                           
+╭─ Views ─────────┬─ ● root · Config ──────────────────────────────────────────╮
+│ 1 Stack ▾       │  Config                                                    │
+│   › Services    │                                                            │
+│     Graph       │    *  NAME / CONFIG TREE  VALUE  TYPE     STATE            │
+│   root ▾        │    *  enabled             true   boolean  available        │
+│     o Overview  │  >    autostart           false  boolean  available        │
+│     a Actions   │  FIELD CONSTRAINTS · autostart                             │
+│     l Logs      │  Type: boolean · Default: —                                │
+│▌    c Config    │  Range: —                                                  │
+│     b Backups   │  1 staged changes · * marks pending edits                  │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
+
+=== config-diff ===
+ SL Service Lasso  L3 · Review configuration changes  default  ● live 2s        
+╭─ Views ─────────┬─ ● root · L3 · Review configuration changes ───────────────╮
+│ 1 Stack ▾       │  Review configuration changes                              │
+│   › Services    │  Type confirmation: ▏                                      │
+│     Graph       │  Configuration diff:                                       │
+│   root ▾        │  enabled                                                   │
+│     o Overview  │  - false                                                   │
+│     a Actions   │  + true                                                    │
+│     l Logs      │  Original preview targets:                                 │
+│▌    c Config    │    root                                                    │
+│     b Backups   │  Original effects:                                         │
+│     s Setup     │    materialize_config                                      │
+│     u Updates   │  Confirmation required: true                               │
+│     t Terminal  │  Confirmation phrase:                                      │
+│     r Recovery  │    confirm config-patch aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa   │
+│     d Deps      │  Confirmation expires: 2099-12-15T02:00:00.000Z            │
+│     e Endpoints │  Preview expires: 2099-12-15T02:00:00.000Z                 │
+│     v Variables │  Alt+PgUp/PgDn review; Alt+Home return to confirmation     │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Esc back  Enter confirm  ←/→ cursor  Backspace                                  
+
+=== dependencies ===
+ SL Service Lasso  default  ● live 2s                                           
+╭─ Views ─────────┬─ ● root · Root service · Dependencies ─────────────────────╮
+│ 1 Stack ▾       │  Dependencies                                              │
+│   › Services    │                                                            │
+│     Graph       │  Depends on                                                │
+│   root ▾        │                                                            │
+│     o Overview  │  ● db [satisfied]                                          │
+│     a Actions   │                                                            │
+│     l Logs      │  Dependents                                                │
+│     c Config    │                                                            │
+│     b Backups   │  ! worker [blocked]                                        │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│▌    d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+L reload  D remove  Tab panels  F5 refresh  Esc back                      ? help
+
+=== graph ===
+  SL  Service Lasso   Stack › Graph                                     ● live  
+╭─ Views ─────────┬─ ● Graph ──────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │ Dependency order (derived from admitted edges) · runtime   │
+│      Services   │ state unknown unless current Overview supplies it          │
+│    › Graph      │        ↻ root [cycle] · unknown                            │
+│  2 Fleet        │>     ? db · unknown                                        │
+│  3 Activity ▸   │    ? root · unknown                                        │
+│  4 Catalog      │  ? worker · unknown                                        │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ Enter open  / Filter list  Tab panels  : palette                        ? help 
+
+=== filter ===
+ SL Service Lasso  L3 · Filter list  default  ● live 2s                         
+╭─ Views ─────────┬─ ● root · L3 · Filter list ────────────────────────────────╮
+│ 1 Stack ▾       │  / enb  · 1/2 · Enter accept · Esc clear                   │
+│   › Services    │  > enabled = false [boolean] available readonly=false      │
+│     Graph       │                                                            │
+│   root ▾        │                                                            │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│▌    c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Enter accept filter  Esc clear filter  Backspace  Ctrl+U clear  ↑↓ matches      

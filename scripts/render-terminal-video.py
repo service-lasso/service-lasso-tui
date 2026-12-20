@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Render timestamped PTY output into MP4/WebM terminal video."""
 import argparse, base64, json, os, pathlib, subprocess, tempfile
-from PIL import Image, ImageDraw, ImageFont
 
 COLS, ROWS = 120, 32
 CELL_W, CELL_H = 10, 20
@@ -121,6 +120,7 @@ def apply_chunk(screen, row, col, raw, fg=None, bg=None):
     return row, col, fg, bg
 
 def render(screen, font, path):
+    from PIL import Image, ImageDraw
     image = Image.new("RGB", (COLS * CELL_W, ROWS * CELL_H), DEFAULT_BG)
     draw = ImageDraw.Draw(image)
     for y, line in enumerate(screen):
@@ -133,12 +133,19 @@ def render(screen, font, path):
     image.save(path)
 
 def main():
+    from PIL import ImageFont
+    global COLS, ROWS
     parser = argparse.ArgumentParser()
     parser.add_argument("--chunks", type=pathlib.Path, required=True)
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--ffmpeg", default=os.environ.get("FFMPEG", "ffmpeg"))
     parser.add_argument("--frame-out")
+    parser.add_argument("--cols", type=int, default=120)
+    parser.add_argument("--rows", type=int, default=32)
     args = parser.parse_args()
+    if not (1 <= args.cols <= 500 and 1 <= args.rows <= 200):
+        parser.error("terminal dimensions must be 1..500 columns and 1..200 rows")
+    COLS, ROWS = args.cols, args.rows
     chunks = [json.loads(line) for line in args.chunks.read_text().splitlines() if line.strip()]
     if not chunks:
         raise SystemExit("no terminal chunks")

@@ -48,6 +48,7 @@ type operatorReceivedFailure struct {
 	Err     error `json:"-"`
 }
 type operatorDraft struct {
+	PhraseErrorPlan                                                               string
 	Scope, Generation, ModelEpoch                                                 string
 	ReadConnection, ReadSelection                                                 uint64
 	Service, ReadService, ReadJourney, ReadFilter                                 string
@@ -79,6 +80,7 @@ type operatorDraft struct {
 	ReferenceMode                                                                 bool
 	PayloadRef                                                                    *string
 	ConfigOperations                                                              []api.OperatorConfigOperation
+	ConfigOriginal                                                                []api.OperatorField
 	QueueRow                                                                      *api.OperatorQueueRow
 	InboxRow                                                                      *api.OperatorInboxRow
 	Catalog                                                                       *api.OperatorCatalog
@@ -94,6 +96,49 @@ type operatorDraft struct {
 func (operatorDraft) MarshalJSON() ([]byte, error) { return []byte("{}"), nil }
 
 type operatorModel struct {
+	dependencyGraph                *operatorDependencyObservation
+	listFilter                     *operatorListFilter
+	configWorkspace                *configWorkspace
+	configExternal                 *operatorTicket
+	workspace                      operatorWorkspace
+	workspaceSequence              uint64
+	workspaceCancel                context.CancelFunc
+	stackLogsDock                  bool
+	stackPane                      int
+	stackZoom                      bool
+	railFocused                    bool
+	l1RailCursor                   int
+	l1RailExpanded                 map[int]bool
+	l2RailCursor                   int
+	observationClock               func() time.Time
+	observationForegroundSelection observationSelection
+	observationSequence            uint64
+	observationOverflowGate        chan struct{}
+
+	observationCancels map[observationScope]context.CancelFunc
+
+	observationGates map[observationScope]chan struct{}
+
+	observationBootstrap observationPoll
+
+	observationPreviews map[observationScope]operatorLoaded
+
+	observationTimer     uint64
+	observationScheduled bool
+	observations         map[observationScope]observationPoll
+	observationSettledID string
+
+	pendingNavigation                         *operatorPendingNavigation
+	discardQuitReview                         bool
+	navigationTasksRetired                    bool
+	navigationItemID                          string
+	navigationInspectionAction                string
+	navigationInspection                      string
+	navigationTaskOrigin                      *operatorNavigationFrame
+	navigationLiteralNext                     bool
+	navigationItem                            string
+	navigationTaskOpen                        bool
+	navigationParent                          *operatorNavigationFrame
 	client                                    *api.Client
 	ctx                                       context.Context
 	connection                                string
@@ -104,11 +149,13 @@ type operatorModel struct {
 	pollScheduled, pollInFlight               bool
 	cancelSequence                            uint64
 	cancelInFlight, cancelAttempted           bool
+	cancelShortcutID                          string
 	cancelReviewID                            string
 	terminalRefreshID, terminalRefreshWarning string
 	terminalRefreshSequence                   uint64
 	terminalRefreshInFlight                   bool
 	terminalDetail                            *api.OperatorDetail
+	serviceFrameRetained                      operatorServiceFrameObservation
 	terminalRefreshFailures                   []operatorTerminalRefreshFailure
 	editorFailures                            []operatorEditorFailure
 	receivedFailures                          []operatorReceivedFailure
@@ -116,11 +163,33 @@ type operatorModel struct {
 	discovery                                 *api.OperatorDiscovery
 	binding                                   api.OperatorContext
 	service, journey                          string
+	actionAvailability                        *operatorActionAvailability
+	actionAvailabilityPending                 bool
+	actionAvailabilitySequence                uint64
+	actionAvailabilityCancel                  context.CancelFunc
+	actionAvailabilityGate                    chan struct{}
 	pendingLifecycleAction                    string
+	actionsReadWarning                        string
+	serviceShortcutAction                     string
+	activityShortcutAction                    string
+	reloadShortcutOrigin                      *operatorNavigationFrame
+	reloadShortcutPending                     bool
+	fleetShortcutAction                       string
+	fleetRestart                              *operatorFleetRestart
 	detailTab                                 int
+	keysNotice                                bool
+	keysNoticePath                            string
+	settingsOpen                              bool
+	settingsRow                               int
+	settingsError                             string
+	preferences                               operatorPreferences
+	helpQuery                                 string
+	helpSearching                             bool
 	helpOpen                                  bool
+	helpOffset                                int
 	palette                                   *operatorPalette
 	filters                                   map[string]string
+	logViewer                                 operatorLogViewer
 	logSearch                                 string
 	logSearchDraft                            *operatorDraft
 	followLogs                                bool
@@ -128,6 +197,7 @@ type operatorModel struct {
 	followScheduled                           bool
 	followEpoch                               uint64
 	followService                             string
+	followReadTicket                          *operatorTicket
 	logsNotice                                string
 	journeyPositions                          map[string]operatorJourneyPosition
 	pageSelections                            map[string]operatorPageSelection
@@ -152,6 +222,7 @@ type operatorModel struct {
 	stackChecks                               map[string]stackServiceChecks
 	stackChecksPending                        bool
 	stackRuntime                              stackRuntimeState
+	headerInbox, fleetSignals                 fleetSignalState
 	services                                  operatorPageState[api.OperatorService]
 	graph                                     operatorGraphState
 	variables                                 operatorPageState[api.OperatorVariable]
@@ -163,6 +234,9 @@ type operatorModel struct {
 	audit                                     operatorPageState[api.OperatorAuditRow]
 	logs                                      operatorPageState[api.OperatorLogRow]
 	security                                  operatorPageState[api.OperatorSecurityRow]
+	serviceSecurity                           operatorPageState[api.OperatorSecurityRow]
+	serviceBroker                             operatorPageState[api.OperatorSecretsBrokerRow]
+	variableCopyNotice                        string
 	mcp                                       operatorPageState[api.OperatorMcpRow]
 	network                                   operatorPageState[api.OperatorNetworkRow]
 	installed                                 operatorPageState[api.OperatorInstalledRow]
@@ -209,7 +283,7 @@ func NewOperator(client *api.Client, ctx context.Context, connection string) tea
 	if w, h, err := term.GetSize(os.Stdout.Fd()); err == nil && w > 0 && h > 0 {
 		width, height = w, h
 	}
-	return operatorModel{client: client, ctx: ctx, connection: connection, store: store, epoch: 1, bootInFlight: true, journey: "overview", focus: 1, filters: map[string]string{}, width: width, height: height}
+	return configureKeysNotice(operatorModel{client: client, ctx: ctx, connection: connection, store: store, epoch: 1, bootInFlight: true, journey: "overview", focus: 1, filters: map[string]string{}, width: width, height: height})
 }
 func NewOperatorWithConnections(client *api.Client, connections connectionManager, ctx context.Context) tea.Model {
 	if connections == nil {
@@ -225,7 +299,7 @@ func (m operatorModel) Init() tea.Cmd { return m.bootstrap() }
 // missing or legacy own record. Read journeys remain useful while mutation
 // admission waits for exact own-ID restoration and validated migration.
 func (m operatorModel) mutationBlocked() bool {
-	return m.custodyBlocked || m.restorationBlocked || len(m.saved) > 0 && (m.legacyRecord || m.operation == nil)
+	return m.navigationTasksRetired && m.navigationRetainedTaskPending() || m.custodyBlocked || m.restorationBlocked || len(m.saved) > 0 && (m.legacyRecord || m.operation == nil)
 }
 
 func (m operatorModel) canReviewCancellation() bool {
@@ -261,6 +335,26 @@ func (m operatorModel) bootstrap() tea.Cmd {
 	}
 }
 func (m *operatorModel) invalidate() {
+	m.retainServiceFrameObservation()
+	m.variableCopyNotice = ""
+	m.retireForeignLogQuery()
+	m.retireWorkspaceRead()
+	m.captureObservationSelection()
+	if m.actionAvailabilityCancel != nil {
+		m.actionAvailabilityCancel()
+		m.actionAvailabilityCancel = nil
+	}
+	m.actionAvailabilityPending = false
+	m.actionAvailabilitySequence++
+	m.cancelObservation()
+	m.pendingLifecycleAction = ""
+	m.serviceShortcutAction = ""
+	m.activityShortcutAction = ""
+	m.cancelShortcutID = ""
+	m.reloadShortcutOrigin = nil
+	m.reloadShortcutPending = false
+	m.fleetShortcutAction = ""
+	m.pendingNavigation = nil
 	m.terminal = nil
 	m.pinnedRelease = nil
 	m.stackChecks = nil
@@ -268,6 +362,8 @@ func (m *operatorModel) invalidate() {
 	m.stackRuntime = stackRuntimeState{}
 	m.metadataCurrent = nil
 	m.logSearchDraft = nil
+	m.logViewer.Active = false
+	m.logViewer.Search = nil
 	m.declaredReadReview = false
 	m.declaredReadOffset = 0
 	if m.cancel != nil {
@@ -276,6 +372,7 @@ func (m *operatorModel) invalidate() {
 	}
 	m.selection++
 	m.request++
+	m.bindObservationSelection(m.observationScope())
 	m.loading = false
 	m.row = 0
 	m.scroll = 0
@@ -289,25 +386,47 @@ func (m *operatorModel) invalidate() {
 	m.recoveryHistory = operatorPageState[api.OperatorRecoveryRow]{}
 	m.config = nil
 	m.configTab = 0
-	m.configHistory = operatorConfigHistoryState{}
+	restore := m.configHistory.Restore
+	if restore != nil && !restore.Sent {
+		restore = nil
+	}
+	m.configHistory = operatorConfigHistoryState{Restore: restore}
 	m.setup = nil
 	m.actions = nil
+	m.actionsReadWarning = ""
 	m.updates = nil
 	m.removal = nil
-	m.catalogInstall = nil
-	m.registerForm = nil
+	if m.catalogInstall == nil || !m.catalogInstall.Sent {
+		m.catalogInstall = nil
+	}
+	if m.registerForm == nil || !m.registerForm.Sent {
+		m.registerForm = nil
+	}
 }
 func (m operatorModel) ticket() operatorTicket {
 	return operatorTicket{m.epoch, m.selection, m.request, m.service, m.journey, m.filter(), m.readSearch(), m.binding}
 }
 func (m operatorModel) current(t operatorTicket) bool { return t == m.ticket() }
-func (m *operatorModel) load(cursor *string) tea.Cmd {
+func (m *operatorModel) load(cursor *string) tea.Cmd  { return m.loadRead(cursor, false) }
+func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
+	scope := m.observationScope()
+	if p := m.observations[scope]; p.InFlight {
+		var saved *string
+		if cursor != nil {
+			value := *cursor
+			saved = &value
+		}
+		p.Pending = &observationPending{m.ticket(), saved}
+		m.setObservation(scope, p)
+		return nil
+	}
+
 	m.declaredReadReview = false
 	m.declaredReadOffset = 0
 	if m.discovery == nil {
 		return nil
 	}
-	if allowed, code := operatorReadAdmission(m.discovery, m.journey); !allowed {
+	if allowed, code := operatorReadAdmission(m.discovery, m.journey); !allowed && !(bracket && m.journey == "config" && scope.Section == 1 && m.binding.Valid() && api.OperatorServiceID(m.service)) {
 		m.errorText = api.OperatorMessage(code)
 		m.loading = false
 		return nil
@@ -318,18 +437,52 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 	ctx, cancel := context.WithCancel(m.ctx)
 	m.cancel = cancel
 	m.request++
+	m.bindObservationSelection(scope)
 	m.loading = true
 	if m.journey == "overview" || m.journey == "graph" || m.journey == "metadata" {
 		m.metadataCurrent = nil
 	}
 	metadataAllowed, _ := operatorReadAdmission(m.discovery, "metadata")
 	ticket, client := m.ticket(), m.client
+	section := scope.Section
+	var availabilityGate chan struct{}
+	if m.journey == "lifecycle" || m.journey == "removal" {
+		if m.actionAvailabilityGate == nil {
+			m.actionAvailabilityGate = make(chan struct{}, 1)
+		}
+		availabilityGate = m.actionAvailabilityGate
+	}
+	gate := m.observationGate(scope)
+	dependencyDetail := m.journey == "detail" && m.detailTab == 1
 	var savedCursor *string
 	if cursor != nil {
 		value := *cursor
 		savedCursor = &value
 	}
 	return func() tea.Msg {
+		defer cancel()
+		select {
+		case gate <- struct{}{}:
+			defer func() { <-gate }()
+		case <-ctx.Done():
+			return operatorLoaded{Ticket: ticket, Cursor: savedCursor, Err: ctx.Err()}
+		}
+		if err := ctx.Err(); err != nil {
+			return operatorLoaded{Ticket: ticket, Cursor: savedCursor, Err: err}
+		}
+		if availabilityGate != nil {
+			select {
+			case availabilityGate <- struct{}{}:
+				defer func() { <-availabilityGate }()
+			case <-ctx.Done():
+				return operatorLoaded{Ticket: ticket, Cursor: savedCursor, Err: ctx.Err()}
+			}
+		}
+		if bracket {
+			if err := operatorSameContext(ctx, client, ticket.Binding); err != nil {
+				return operatorLoaded{Ticket: ticket, Cursor: savedCursor, Err: err}
+			}
+		}
 		var data any
 		var err error
 		switch ticket.Journey {
@@ -347,6 +500,11 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 			}
 		case "detail":
 			data, err = client.OperatorDetail(ctx, ticket.Service)
+			if err == nil && dependencyDetail {
+				detail := data.(api.OperatorDetail)
+				graph, graphErr := readDependencyGraph(ctx, client, ticket.Binding)
+				data = operatorDependencyDetail{detail, graph, graphErr}
+			}
 		case "graph":
 			page, readErr := client.OperatorGraph(ctx, savedCursor)
 			err = readErr
@@ -372,9 +530,31 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 		case "recovery":
 			data, err = client.OperatorRecovery(ctx, ticket.Service, savedCursor)
 		case "lifecycle":
-			data, err = client.OperatorLifecycleAvailability(ctx, ticket.Service)
+			lifecycle, readErr := client.OperatorLifecycleAvailability(ctx, ticket.Service)
+			err = readErr
+			if err == nil {
+				read := operatorActionsRead{Lifecycle: lifecycle}
+				declared, declaredErr := client.OperatorActionForm(ctx, ticket.Service)
+				read.DeclaredError = declaredErr
+				if declaredErr == nil {
+					read.Declared = &declared
+				}
+				data = read
+			}
 		case "config":
-			data, err = client.OperatorConfigForm(ctx, ticket.Service)
+			if bracket && section == 1 {
+				history := operatorConfigHistoryLoaded{Ticket: ticket}
+				history.Backups, err = client.OperatorConfigBackups(ctx, ticket.Service, savedCursor)
+				if err == nil {
+					drift, readErr := client.OperatorConfigDrift(ctx, ticket.Service)
+					err = readErr
+					history.Drift = &drift
+				}
+				history.Err = err
+				data = history
+			} else {
+				data, err = client.OperatorConfigForm(ctx, ticket.Service)
+			}
 		case "setup":
 			data, err = client.OperatorSetupForm(ctx, ticket.Service)
 		case "declared_actions":
@@ -399,7 +579,7 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 			data = operatorMetadataRead{observation}
 		case "removal":
 			data, err = client.OperatorRemovalForm(ctx, ticket.Service)
-		case "security":
+		case "security", "service_access":
 			data, err = client.OperatorSecurity(ctx, savedCursor)
 		case "mcp":
 			data, err = client.OperatorMcp(ctx, savedCursor)
@@ -411,7 +591,7 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 			data, err = client.OperatorRoutes(ctx, savedCursor)
 		case "telemetry":
 			data, err = client.OperatorTelemetry(ctx, savedCursor)
-		case "secrets_broker":
+		case "secrets_broker", "service_secrets":
 			data, err = client.OperatorSecretsBroker(ctx, savedCursor)
 		case "catalog":
 			data, err = client.OperatorCatalog(ctx, savedCursor)
@@ -422,11 +602,25 @@ func (m *operatorModel) load(cursor *string) tea.Cmd {
 		default:
 			err = &api.OperatorPublicError{Code: "unsupported_capability"}
 		}
+		if bracket && err == nil {
+			err = operatorSameContext(ctx, client, ticket.Binding)
+		}
 		return operatorLoaded{ticket, savedCursor, data, err}
 	}
 }
 func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 	switch value := msg.Data.(type) {
+	case operatorActionsRead:
+		if err := m.applyLoaded(operatorLoaded{Ticket: msg.Ticket, Data: value.Lifecycle}); err != nil {
+			return err
+		}
+		m.actions = value.Declared
+		m.actionsReadWarning = ""
+		if value.DeclaredError != nil {
+			m.actionsReadWarning = api.SafeError(value.DeclaredError)
+		}
+
+		return nil
 	case operatorMetadataRead:
 		if value.Observation.Err != nil {
 			return value.Observation.Err
@@ -436,6 +630,10 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		}
 		m.meta = &value.Observation.Value
 		m.acceptMetadata(value.Observation)
+	case operatorDependencyDetail:
+		detail := value.Detail
+		m.detail = &detail
+		m.dependencyGraph = &operatorDependencyObservation{m.pageSelection(), value.Graph, value.GraphError}
 	case operatorOverviewRead:
 		for _, observation := range value.Metadata {
 			if !operatorMetadataObservationBound(observation, msg.Ticket) {
@@ -482,8 +680,18 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 	case api.OperatorPage[api.OperatorAuditRow]:
 		return m.audit.append(value, msg.Cursor, func(r api.OperatorAuditRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorLogRow]:
-		return m.logs.append(value, msg.Cursor, func(r api.OperatorLogRow) string { return r.RowID })
+		if err := m.logs.append(value, msg.Cursor, func(r api.OperatorLogRow) string { return r.RowID }); err != nil {
+			return err
+		}
+		if msg.Cursor == nil {
+			m.logViewer.Tail.merge(m.pageSelection(), value.Rows)
+		}
+		m.logViewer.Version++
+		return nil
 	case api.OperatorPage[api.OperatorSecurityRow]:
+		if msg.Ticket.Journey == "service_access" {
+			return m.serviceSecurity.append(value, msg.Cursor, func(r api.OperatorSecurityRow) string { return r.RowID })
+		}
 		return m.security.append(value, msg.Cursor, func(r api.OperatorSecurityRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorMcpRow]:
 		return m.mcp.append(value, msg.Cursor, func(r api.OperatorMcpRow) string { return r.RowID })
@@ -496,6 +704,9 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 	case api.OperatorPage[api.OperatorTelemetryRow]:
 		return m.telemetry.append(value, msg.Cursor, func(r api.OperatorTelemetryRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorSecretsBrokerRow]:
+		if msg.Ticket.Journey == "service_secrets" {
+			return m.serviceBroker.append(value, msg.Cursor, func(r api.OperatorSecretsBrokerRow) string { return r.RowID })
+		}
 		return m.secretsBroker.append(value, msg.Cursor, func(r api.OperatorSecretsBrokerRow) string { return r.RowID })
 	case api.OperatorPage[api.OperatorCatalogRow]:
 		return m.catalog.append(value, msg.Cursor, func(r api.OperatorCatalogRow) string { return r.RowID })

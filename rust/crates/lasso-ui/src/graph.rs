@@ -1,0 +1,540 @@
+use super::*;
+#[path = "topology.rs"]
+mod topology;
+use std::collections::{HashMap, VecDeque};
+
+type Adjacency = Vec<Vec<(usize, usize)>>;
+
+// Kosaraju with explicit stacks so a deep declaration chain cannot exhaust
+// the terminal thread's stack. Count cyclic nodes, not paths through them.
+fn cyclic(out: &Adjacency, incoming: &Adjacency) -> Vec<bool> {
+    let mut seen = vec![false; out.len()];
+    let mut order = Vec::with_capacity(out.len());
+    for root in 0..out.len() {
+        if seen[root] {
+            continue;
+        }
+        let mut stack = vec![(root, 0)];
+        seen[root] = true;
+        while let Some((i, next)) = stack.pop() {
+            if let Some(&(j, _)) = out[i].get(next) {
+                stack.push((i, next + 1));
+                if !seen[j] {
+                    seen[j] = true;
+                    stack.push((j, 0));
+                }
+            } else {
+                order.push(i)
+            }
+        }
+    }
+    seen.fill(false);
+    let mut cycles = vec![false; out.len()];
+    for i in order.into_iter().rev() {
+        if seen[i] {
+            continue;
+        }
+        let mut group = vec![i];
+        seen[i] = true;
+        let mut pos = 0;
+        while pos < group.len() {
+            for &(j, _) in &incoming[group[pos]] {
+                if !seen[j] {
+                    seen[j] = true;
+                    group.push(j)
+                }
+            }
+            pos += 1;
+        }
+        if group.len() > 1 || out[i].iter().any(|&(j, _)| j == i) {
+            for j in group {
+                cycles[j] = true
+            }
+        }
+    }
+    cycles
+}
+#[derive(Clone, Copy)]
+struct Link {
+    id: usize,
+    edge: usize,
+    hops: usize,
+}
+fn traverse(adj: &Adjacency, root: usize, impact: bool) -> Vec<Link> {
+    let mut links = vec![];
+    let Some(direct) = adj.get(root) else {
+        return links;
+    };
+    links.extend(direct.iter().map(|&(id, edge)| Link { id, edge, hops: 1 }));
+    if !impact {
+        return links;
+    }
+    let mut visited = vec![false; adj.len()];
+    visited[root] = true;
+    let mut queue = VecDeque::from([(root, 0)]);
+    while let Some((i, hops)) = queue.pop_front() {
+        for &(id, edge) in &adj[i] {
+            if visited[id] {
+                continue;
+            }
+            visited[id] = true;
+            queue.push_back((id, hops + 1));
+            if hops > 0 {
+                links.push(Link {
+                    id,
+                    edge,
+                    hops: hops + 1,
+                })
+            }
+        }
+    }
+    links
+}
+#[derive(Clone, Copy)]
+enum Hit {
+    Command(KeyCode),
+    Center(usize),
+    Open,
+    Impact,
+    Warning,
+}
+#[derive(Default)]
+pub struct Graph {
+    map: topology::Map,
+    data: GraphData,
+    incoming: Adjacency,
+    out: Adjacency,
+    cycles: Vec<bool>,
+    links: [Vec<Link>; 2],
+    wings: [Rect; 2],
+    root: usize,
+    side: Option<usize>,
+    cursor: usize,
+    cap: usize,
+    impact: bool,
+    hits: Vec<(Rect, Hit)>,
+}
+fn accessible(n: &Node) -> bool {
+    n.available && n.presence == "present" && matches!(n.role.as_str(), "service" | "provider")
+}
+impl Graph {
+    pub fn set_topology(&mut self, enabled: bool) {
+        self.map.enabled = enabled;
+        self.side = None;
+        self.hits.clear();
+        self.map.reset();
+    }
+    pub fn load(&mut self, data: GraphData) {
+        self.map.refresh(&self.data, &data);
+        let index: HashMap<_, _> = data
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (n.service_id.as_str(), i))
+            .collect();
+        // A refresh can reorder either wing without changing the selected ID.
+        let target = self.side.and_then(|side| {
+            let link = self.links[side].get(self.cursor)?;
+            let id = index.get(self.data.nodes[link.id].service_id.as_str())?;
+            Some((side, *id, self.data.edges[link.edge].kind.clone()))
+        });
+        let root = self.selected().and_then(|id| index.get(id)).copied();
+        self.incoming = vec![vec![]; data.nodes.len()];
+        self.out = vec![vec![]; data.nodes.len()];
+        for (e, edge) in data.edges.iter().enumerate() {
+            if let (Some(&a), Some(&b)) = (
+                index.get(edge.from_service_id.as_str()),
+                index.get(edge.to_service_id.as_str()),
+            ) {
+                self.incoming[b].push((a, e));
+                self.out[a].push((b, e));
+            }
+        }
+        self.cycles = cyclic(&self.out, &self.incoming);
+        self.data = data;
+        self.center(root.unwrap_or(0));
+        if root.is_some()
+            && let Some((side, id, kind)) = target
+            && let Some(pos) = self.links[side]
+                .iter()
+                .position(|link| link.id == id && self.data.edges[link.edge].kind == kind)
+        {
+            self.side = Some(side);
+            self.cursor = pos;
+        }
+    }
+    pub fn select(&mut self, id: &str) {
+        if let Some(i) = self.data.nodes.iter().position(|n| n.service_id == id) {
+            self.center(i)
+        }
+    }
+    pub fn selected(&self) -> Option<&str> {
+        self.data
+            .nodes
+            .get(self.root)
+            .map(|n| n.service_id.as_str())
+    }
+    fn center(&mut self, i: usize) {
+        self.map.reveal(self.root, i);
+        self.root = i;
+        self.side = None;
+        self.cursor = 0;
+        self.hits.clear();
+        self.links = [
+            traverse(&self.incoming, i, self.impact),
+            traverse(&self.out, i, self.impact),
+        ];
+    }
+    fn warning(&self, i: usize) -> bool {
+        self.cycles[i]
+            || !accessible(&self.data.nodes[i])
+            || self.incoming[i]
+                .iter()
+                .any(|&(_, e)| self.data.edges[e].state != "satisfied")
+    }
+    pub fn input(&mut self, event: Event) -> Option<String> {
+        use KeyCode::*;
+        if matches!(event, Event::Resize(..)) {
+            self.hits.clear();
+            self.map.reset();
+            self.wings = [Rect::default(); 2];
+            return None;
+        }
+        let mut cmd = key(&event);
+        if cmd == Some(Char('g'))
+            || matches!(pointer(&event, &self.hits), Some(Hit::Command(Char('g'))))
+        {
+            self.set_topology(!self.map.enabled);
+            return None;
+        }
+        if self.map.enabled {
+            return self.map_input(event);
+        }
+        if let Event::Mouse(m) = event {
+            match m.kind {
+                MouseEventKind::ScrollUp | MouseEventKind::ScrollDown => {
+                    let side = self
+                        .wings
+                        .iter()
+                        .position(|r| r.contains((m.column, m.row).into()))
+                        .filter(|&s| !self.links[s].is_empty());
+                    if self.side != side {
+                        self.cursor = 0;
+                        self.side = side;
+                    }
+                    cmd = Some(if m.kind == MouseEventKind::ScrollUp {
+                        Up
+                    } else {
+                        Down
+                    })
+                }
+                _ => match pointer(&event, &self.hits)? {
+                    Hit::Command(k) => cmd = Some(k),
+                    Hit::Center(i) => {
+                        self.center(i);
+                        return None;
+                    }
+                    Hit::Open => {
+                        self.side = None;
+                        cmd = Some(Enter)
+                    }
+                    Hit::Impact => cmd = Some(Char('i')),
+                    Hit::Warning => cmd = Some(Char('w')),
+                },
+            }
+        }
+        self.hits.clear();
+        let n = self.data.nodes.len();
+        match cmd? {
+            Char('i') => {
+                self.impact = !self.impact;
+                self.center(self.root)
+            }
+            Char('w') => {
+                if let Some(i) = (1..=n)
+                    .map(|k| (self.root + k) % n)
+                    .find(|&i| self.warning(i))
+                {
+                    self.center(i)
+                }
+            }
+            Left | Right => {
+                let s = usize::from(cmd == Some(Right));
+                if self.side == Some(1 - s) {
+                    self.side = None;
+                } else if self.side.is_none() && !self.links[s].is_empty() {
+                    self.side = Some(s);
+                    self.cursor = 0
+                }
+            }
+            Enter => {
+                if let Some(s) = self.side {
+                    self.center(self.links[s][self.cursor].id)
+                } else {
+                    return self
+                        .data
+                        .nodes
+                        .get(self.root)
+                        .filter(|n| accessible(n))
+                        .map(|n| n.service_id.clone());
+                }
+            }
+            k => {
+                if let Some(s) = self.side {
+                    self.cursor = moved(self.cursor, k, self.links[s].len(), self.cap)
+                } else {
+                    let i = moved(self.root, k, n, self.cap);
+                    if i != self.root {
+                        self.center(i)
+                    }
+                }
+            }
+        }
+        None
+    }
+    pub fn draw(&mut self, f: &mut Frame<'_>, r: Rect) {
+        self.hits.clear();
+        self.wings = [Rect::default(); 2];
+        if !ready(f, r) {
+            return;
+        }
+        let d = &self.data;
+        let blocked = d.edges.iter().filter(|e| e.state == "blocked").count();
+        let missing = d.nodes.iter().filter(|n| n.presence == "missing").count();
+        let loops = self.cycles.iter().filter(|&&b| b).count();
+        line(
+            f,
+            r.x + 1,
+            r.y,
+            r.width - 2,
+            &format!(
+                "Graph  {} nodes · {} edges     {blocked} blocked   {missing} missing   {loops} in cycles",
+                d.nodes.len(),
+                d.edges.len()
+            ),
+            if blocked + missing + loops > 0 {
+                AMBER
+            } else {
+                CYAN
+            },
+        );
+        let Some(n) = d.nodes.get(self.root) else {
+            line(
+                f,
+                r.x + 2,
+                r.y + 3,
+                r.width - 4,
+                "No dependency nodes returned",
+                DIM,
+            );
+            return;
+        };
+        if self.map.enabled {
+            self.draw_map(f, r);
+            return;
+        }
+        let w = (r.width - 10) / 3;
+        let h = r.height - 6;
+        let mid = r.y + 3 + h / 2;
+        self.cap = (h / 4) as usize;
+        let central = Rect::new(r.x + w + 5, mid - 4, r.width - w * 2 - 10, 9);
+        line(
+            f,
+            central.x + 1,
+            r.y + 1,
+            central.width - 2,
+            &format!("Node {} / {}", self.root + 1, d.nodes.len()),
+            CYAN,
+        );
+        panel(f, central, "Selected", CYAN, self.side.is_none());
+        let x = central.x + 2;
+        let width = central.width - 4;
+        line(f, x, mid - 3, width, &n.service_id, CYAN);
+        line(
+            f,
+            x,
+            mid - 2,
+            width,
+            &format!("{} · {}", n.role, n.presence),
+            DIM,
+        );
+        let ok = accessible(n);
+        line(
+            f,
+            x,
+            mid - 1,
+            width,
+            if ok {
+                "● available"
+            } else {
+                "▲ unavailable"
+            },
+            if ok { GREEN } else { AMBER },
+        );
+        line(
+            f,
+            x,
+            mid + 1,
+            width,
+            &format!(
+                "{} in   {} out",
+                self.incoming[self.root].len(),
+                self.out[self.root].len()
+            ),
+            INK,
+        );
+        if self.cycles[self.root] {
+            line(f, x, mid + 2, width, "↻ In cycle", AMBER)
+        }
+        if ok {
+            line(f, x, mid + 3, width, "↵ Details", CYAN);
+            self.hits.push((central, Hit::Open));
+        }
+        for s in 0..2 {
+            let area = Rect::new(if s == 0 { r.x } else { r.right() - w }, r.y + 3, w, h);
+            self.wings[s] = area;
+            self.draw_wing(f, s, area, mid);
+        }
+        line(
+            f,
+            r.x + 1,
+            r.bottom() - 3,
+            r.width - 2,
+            if self.impact {
+                "Declared impact   ─▶ direct   ┄▶ indirect · shortest distance"
+            } else {
+                "Declared dependencies   Providers ─▶ Selected ─▶ Consumers"
+            },
+            DIM,
+        );
+        let y = r.bottom() - 1;
+        if ok {
+            self.hits
+                .push((button(f, r.x + 1, y, " ↵ Open ", false), Hit::Open));
+        }
+        self.hits.push((
+            button(f, r.x + 10, y, " i Impact ", self.impact),
+            Hit::Impact,
+        ));
+        self.hits
+            .push((button(f, r.x + 21, y, " w Warning ", false), Hit::Warning));
+        self.hits.push((
+            button(f, r.x + 33, y, " g Map ", false),
+            Hit::Command(KeyCode::Char('g')),
+        ));
+        line(
+            f,
+            r.x + 42,
+            y,
+            r.width - 43,
+            "← → Lane   ↑ ↓ Select   ↵ Follow",
+            DIM,
+        )
+    }
+    fn draw_wing(&mut self, f: &mut Frame<'_>, s: usize, area: Rect, mid: u16) {
+        let links = &self.links[s];
+        let active = self.side == Some(s);
+        let start = window(if active { self.cursor } else { 0 }, links.len(), self.cap);
+        let count = self.cap.min(links.len());
+        let title = if s == 0 { "Providers" } else { "Consumers" };
+        line(
+            f,
+            area.x + 1,
+            area.y - 2,
+            area.width - 1,
+            &format!(
+                "{title} · {}–{}/{}",
+                (start + 1).min(links.len()),
+                start + count,
+                links.len()
+            ),
+            if active { CYAN } else { DIM },
+        );
+        if count == 0 {
+            line(f, area.x + 2, mid, area.width - 3, "No links", DIM);
+            return;
+        }
+        let top = mid - 2 * count as u16 + 1;
+        let wire = if s == 0 { area.right() } else { area.x - 5 };
+        let last = top + 4 * (count as u16 - 1) + 1;
+        for y in (top + 1).min(mid)..=last.max(mid) {
+            line(f, wire + 2, y, 1, "│", DIM)
+        }
+        for (j, l) in links.iter().skip(start).take(count).enumerate() {
+            let y = top + j as u16 * 4 + 1;
+            let node = &self.data.nodes[l.id];
+            let e = &self.data.edges[l.edge];
+            let (label, c) = if l.hops > 1 {
+                (format!("{} hops", l.hops), LAV)
+            } else {
+                (
+                    format!("{} · {}", e.kind, e.state),
+                    match e.state.as_str() {
+                        "satisfied" => GREEN,
+                        "blocked" => RED,
+                        _ => AMBER,
+                    },
+                )
+            };
+            let card = Rect::new(area.x, y - 1, area.width, 3);
+            let focus = active && self.cursor == start + j;
+            panel(f, card, &label, c, focus);
+            let (icon, color) = if node.presence == "missing" {
+                ("?", RED)
+            } else if !accessible(node) {
+                ("▲", AMBER)
+            } else if self.cycles[l.id] {
+                ("↻", AMBER)
+            } else {
+                ("●", GREEN)
+            };
+            line(f, card.x + 1, y, 1, icon, color);
+            line(
+                f,
+                card.x + 3,
+                y,
+                card.width - 4,
+                &node.service_id,
+                if focus { CYAN } else { INK },
+            );
+            self.hits.push((card, Hit::Center(l.id)));
+            let seg = if l.hops > 1 { "┄" } else { "─" };
+            let tee = match (s, y == top + 1 && y < mid, y == last && y > mid) {
+                (0, true, _) => "╮",
+                (0, _, true) => "╯",
+                (1, true, _) => "╭",
+                (1, _, true) => "╰",
+                (0, _, _) => "┤",
+                _ => "├",
+            };
+            line(f, wire + 2, y, 1, tee, DIM);
+            if s == 0 {
+                line(f, wire, y, 2, &seg.repeat(2), c)
+            } else {
+                line(f, wire + 3, y, 2, &format!("{seg}▶"), c)
+            }
+        }
+        let joint = if count == 1 {
+            "─"
+        } else if count % 2 == 1 {
+            "┼"
+        } else if s == 0 {
+            "├"
+        } else {
+            "┤"
+        };
+        line(f, wire + 2, mid, 1, joint, CYAN);
+        if s == 0 {
+            line(f, wire + 3, mid, 2, "─▶", CYAN)
+        } else {
+            line(f, wire, mid, 2, "──", CYAN)
+        }
+    }
+}
+
+impl Graph {
+    /// Use the same availability boundary for shell shortcuts as for Enter.
+    pub fn can_open(&self) -> bool {
+        self.data.nodes.get(self.root).is_some_and(accessible)
+    }
+}

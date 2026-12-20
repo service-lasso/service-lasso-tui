@@ -49,10 +49,10 @@ func(m *operatorModel)loadDraftLifecycleBinding()tea.Cmd{
  return func()tea.Msg{if err:=operatorSameContext(ctx,client,binding);err!=nil{return operatorDraftBinding{Ticket:ticket,Action:action,Err:err}};current,err:=client.OperatorLifecycleAvailability(ctx,service);if err==nil{err=operatorSameContext(ctx,client,binding)};return operatorDraftBinding{ticket,action,current,err}}
 }
 func(m *operatorModel)beginEdit()tea.Cmd{
+ if m.selectedCombinedDeclaredAction(){return m.beginCombinedDeclaredAction()}
  if m.pinnedReleaseRow(){return m.beginPinnedRelease()}
  m.expirePages(time.Now())
- if !m.pageSelectionCurrent()||m.formReadFailed(){return nil}
- if m.mutationBlocked()||m.draft.Sent||m.loading||m.discovery==nil||!m.binding.Valid()||m.operation!=nil&&!m.operation.Operation.CanClear(){return nil}
+ if !m.canStartDraft(){return nil}
  original:=m.draft
  d:=operatorDraft{ReadConnection:m.epoch,ReadSelection:m.selection,Service:m.service,ReadService:m.service,ReadJourney:m.journey,ReadFilter:m.filter(),Context:m.binding,Dirty:true,Values:map[string][]byte{},RootMode:"read-only",RootProtected:true}
  switch m.journey{
@@ -63,8 +63,8 @@ func(m *operatorModel)beginEdit()tea.Cmd{
  case "lifecycle":
   if m.lifecycle==nil||!m.lifecycle.Availability.Available||m.row>=len(m.lifecycle.Capabilities){return nil};cap:=m.lifecycle.Capabilities[m.row];if !cap.Availability.Available{return nil};d.Action=cap.ID;d.Definition=*m.lifecycle.DefinitionRevision;for _,binding:=range m.lifecycle.MutationBindings{if binding.ActionID==cap.ID&&binding.Availability.Available&&binding.ExpectedRevision!=nil{d.Expected=*binding.ExpectedRevision}};if d.Expected==""{return nil};d.Input=[]byte("{}");if d.Action=="service_reload"{d.Input=nil}
  case "config":
-  if m.config==nil||!m.config.Availability.Available{return nil};d.Action="config_patch";d.Definition=m.config.DefinitionRevision;d.Expected=d.Definition;d.ConfigModelEpoch=m.config.ModelEpoch
-  if m.row<len(m.config.Fields){field:=m.config.Fields[m.row];if field.Readonly||!field.Availability.Available{return nil};d.Fields=[]api.OperatorField{field};d.Selector=field.Selector;text,err:=operatorFieldTextCause(field);if err!=nil{m.editorCandidateFailure(original,d,err);return nil};d.Text=text;d.Values[field.Selector]=append([]byte(nil),field.Value...)
+  if m.config==nil||!m.config.Availability.Available{return nil};d.ConfigOriginal=configOriginalFields(*m.config);d.ConfigOperations=append([]api.OperatorConfigOperation(nil),m.stagedConfigOperations()...);d.Action="config_patch";d.Definition=m.config.DefinitionRevision;d.Expected=d.Definition;d.ConfigModelEpoch=m.config.ModelEpoch
+  if m.row<len(m.config.Fields){field:=m.config.Fields[m.row];for _,operation:=range d.ConfigOperations{if operation.Selector==field.Selector{if operation.Op=="set"{field.Value=operation.Value}else if operation.Op=="unset"{field.Value=[]byte("null")}}};if field.Readonly||!field.Availability.Available{return nil};d.Fields=[]api.OperatorField{field};d.Selector=field.Selector;text,err:=operatorFieldTextCause(field);if err!=nil{m.editorCandidateFailure(original,d,err);return nil};d.Text=text;d.Values[field.Selector]=append([]byte(nil),field.Value...)
   }else{index:=m.row-len(m.config.Fields);if index<0||index>=len(m.config.Catalogs){return nil};catalog:=m.config.Catalogs[index];if catalog.Readonly||!catalog.Availability.Available||len(catalog.Slots)==0{return nil};d.Catalog=&catalog;d.Selector=catalog.Selector;d.Text=""}
  case "setup":
   if m.setup==nil||!m.setup.Availability.Available||m.row>=len(m.setup.Steps){return nil};step:=m.setup.Steps[m.row];if !step.Availability.Available{return nil};d.Action="setup_step_run";d.Definition=m.setup.DefinitionRevision;if step.ExpectedRevision==nil{return nil};d.Expected=*step.ExpectedRevision;d.StepID=step.StepID;d.Fields=append([]api.OperatorField(nil),step.InputFields...)
@@ -78,7 +78,7 @@ func(m *operatorModel)beginEdit()tea.Cmd{
   if m.queue.Stale||m.row>=len(m.queue.Rows){return nil};row:=m.queue.Rows[m.row];d.Service=row.ServiceID;d.Expected=m.queue.Revision;d.QueueRow=&row
   // A planned open row previews its plan when discovery admits queue_plan_execute
   // (Core #2133); any other unresolved row starts as a projection-CAS
-  // acknowledgement. alt+a/alt+q switch a draft to acknowledge/defer.
+  // acknowledgement. Scoped Activity shortcuts select acknowledge/defer before editing.
   if planned,_:=operatorCapabilityAdmission(m.discovery,"queue_plan_execute");row.Status=="open"&&row.PlanID!=nil&&planned{d.Action="queue_plan_execute"}else if row.Status=="open"||row.Status=="deferred"{d.Action="queue_acknowledge";d.Text="acknowledge"}else{return nil}
  case "metadata":
   if m.meta==nil||!m.meta.Availability.Available||m.meta.SourceRevision==nil||m.row>1{return nil};observation,ok:=m.metadataCurrent[m.service];if !ok||observation.Err!=nil||observation.Key.Connection!=m.epoch||observation.Key.Binding!=m.binding||observation.Key.Generation==""{return nil};d.MetadataGeneration=observation.Key.Generation;d.Action="service_meta_patch";d.Expected=*m.meta.SourceRevision;d.Selector="favorite";d.Text="false";if m.meta.Favorite!=nil{d.Text=strconv.FormatBool(!*m.meta.Favorite)};if m.row==1{d.Selector="position";d.Text="automatic";if m.meta.Position!=nil{d.Text=strconv.Itoa(m.meta.Position.X)+","+strconv.Itoa(m.meta.Position.Y)}}
@@ -144,9 +144,6 @@ func(m *operatorModel)editKey(msg tea.KeyMsg)tea.Cmd{
  case "alt+i":if m.draft.Action=="declared_action_run"&&m.draft.Payload!=nil{m.draft.InlinePayload=!m.draft.InlinePayload}
  case "alt+o":if m.draft.Action=="declared_action_run"{if m.draft.Payload!=nil&&m.draft.Payload.OverlaySchema!=nil{m.errorText="This draft is a reference overlay. Start a new inline draft to omit the reference.";return nil};m.draft.PayloadRef=nil;m.draft.ReferenceMode=false;if m.draft.Payload!=nil{m.showPayloadFocus()}}
  case "alt+l":if m.draft.Action=="service_meta_patch"{m.draft.Selector="position";m.setEditorText("automatic")}
- case "alt+v":if m.draft.InboxRow!=nil{m.draft.Action="inbox_set_visibility";m.setEditorText("hidden");if m.draft.InboxRow.Visibility=="hidden"{m.setEditorText("visible")}}
- case "alt+a":if m.draft.QueueRow!=nil{m.draft.Action="queue_acknowledge";m.setEditorText("acknowledge")}
- case "alt+q":if m.draft.QueueRow!=nil{m.draft.Action="queue_defer";m.setEditorText("")}
  case "alt+s":m.cycleConfigSlot()
  case "alt+t":m.cycleConfigTarget()
  case "alt+r":m.cycleConfigSource()
@@ -193,10 +190,10 @@ func(m *operatorModel)submitPreview()tea.Cmd{
 }
 func(m *operatorModel)submitPreviewWithEntropy(entropy io.Reader)tea.Cmd{
  if m.mutationBlocked()||m.draft.Preview==nil||m.draft.Sent{return nil};if !m.draftSelectionCurrent()||(m.draft.Preview.ServiceID!=m.draft.Service||m.draft.Preview.Scope!=m.draft.Scope||m.draft.Scope==api.OperatorRuntimeScope&&m.draft.Preview.ActionID!=m.draft.Action){m.errorText=api.SafeError(&api.OperatorError{Stage:"context"});return nil};p:=*m.draft.Preview
- if !api.OperatorConfirmationResponseValid(p,m.draft.Text){m.errorText="Enter the exact displayed confirmation phrase.";return nil}
+ if !api.OperatorConfirmationResponseValid(p,m.draft.Text){m.errorText="Enter the exact displayed confirmation phrase.";m.draft.PhraseErrorPlan=p.PlanID;return nil}
  var nonce [24]byte;if _,err:=io.ReadFull(entropy,nonce[:]);err!=nil{m.editorFailure(m.draft,api.OperatorInvalidRequestCause(err));m.errorText="Unable to allocate an operation key.";return nil};key:=hex.EncodeToString(nonce[:]);m.draft.Idempotency=key
  request:=api.OperatorExecuteRequest{PlanID:p.PlanID,IdempotencyKey:key,ExpectedRevision:p.ExpectedRevision};if p.Confirmation.Required{response:=m.draft.Text;request.ConfirmationID=p.Confirmation.ID;request.ConfirmationResponse=&response}
- ticket:=m.ticket();m.draft.MutationTicket=&ticket;m.draft.Sent=true;m.loading=true;epoch,binding,expected,client,ctx:=m.epoch,m.draft.Context,append([]byte(nil),m.saved...),m.client,m.ctx;source:=api.OperatorExecutionSource{Input:append([]byte(nil),m.draft.Input...),ConfigOperations:m.draft.ConfigOperations,QueueRow:m.draft.QueueRow,QueueService:m.draft.ReadService,QueueFilter:m.draft.ReadFilter}
+ if m.draft.PhraseErrorPlan==p.PlanID&&m.errorText=="Enter the exact displayed confirmation phrase."{m.errorText=""};m.draft.PhraseErrorPlan="";ticket:=m.ticket();m.draft.MutationTicket=&ticket;m.draft.Sent=true;m.loading=true;epoch,binding,expected,client,ctx:=m.epoch,m.draft.Context,append([]byte(nil),m.saved...),m.client,m.ctx;source:=api.OperatorExecutionSource{Input:append([]byte(nil),m.draft.Input...),ConfigOperations:m.draft.ConfigOperations,QueueRow:m.draft.QueueRow,QueueService:m.draft.ReadService,QueueFilter:m.draft.ReadFilter}
  return func()tea.Msg{submission,err:=client.OperatorExecute(ctx,request,p,binding,source);return operatorSubmitted{epoch,binding,expected,submission,err,ticket}}
 }
 // This session retains one original cancellation attempt after possible POST.

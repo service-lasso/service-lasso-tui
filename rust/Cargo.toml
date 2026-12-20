@@ -1,0 +1,4 @@
+[workspace]
+members = ["crates/lasso-core", "crates/lasso-ui", "crates/lasso-tui"]
+default-members = ["crates/lasso-tui"]
+resolver = "3"

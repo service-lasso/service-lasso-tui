@@ -136,95 +136,139 @@ Rejected alternatives:
 - **Rust + Ratatui**: fastest, but a third language and no reuse of current terminal ownership code.
 - **TS + OpenTUI**: least mature Windows path and not aligned with this repository.
 
-The screen map, layout, keymap, and polling rules are renderer-neutral and remain the target.
+The screen map and polling guidance remain design references. The current rendered mockups below follow the navigation contract in Section 6.
 
-## 3. Layout
+## 3. Current layout
 
-```
-┌─ Lasso TUI ────────────────────────────────────────────────────────────────────────────────────┐
-│ SIDEBAR (22 cols)   │ MAIN PANE (list or detail)                                                │
-│ Service Admin       │                                                                           │
-│ Operations          │                                                                           │
-│ Secrets Broker      │                                                                           │
-│ Configuration       ├───────────────────────────────────────────────────────────────────────────┤
-│                     │ LOG DOCK (toggle with `), follows the selected service                    │
-├─────────────────────┴───────────────────────────────────────────────────────────────────────────┤
-│ STATUS BAR: connection · actor · runtime health · counts · inbox unread · last refresh · hints  │
-└─────────────────────────────────────────────────────────────────────────────────────────────────┘
-```
-- Sidebar mirrors `sidebar-data.ts` groups; collapses to icons/initials under 100 cols, hidden under 80.
-- Main pane: a table screen or a detail screen with tabs.
-- Log dock: bottom split showing the selected service's tail; `` ` `` toggles, `+`/`-` resizes.
-- Status bar: always visible; turns red/amber when offline or degraded.
-- Overlays: command palette, confirm dialogs, toasts, help.
+The current navigation contract is [SPEC-243 NAV-1–6](../.governance/specs/SPEC-243-level-navigation.md).
+L1 has root view tabs, L2 replaces those with sections of the selected item,
+and L3 hides the navigation tabs. Each level shows its breadcrumb and local
+keys followed by the global footer. There is no sidebar in these current frames.
 
----
+## 4. Current rendered mockups (120×34 terminal)
 
-## 4. Mockups (120×34)
-Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all numbers, are illustrative.
+These plain-text frames were captured from `operatorModel.View` on develop
+`7d1dbf94bb7788508134f1ab85a284208380bd1e` for #247, with ANSI styling stripped
+and trailing spaces removed. The examples use synthetic `demo-api` and
+`demo-web` data from `stackFixture` / `serviceDetailsModel`.
+Unknown/unavailable values are retained exactly.
 
-### 4.1 Dashboard
-```
-┌ Lasso ─────────────────────────────────────────────────────────────────────────── ● healthy  127.0.0.1:17883 ┐
-│ SERVICE ADMIN       │ Dashboard                                                     generation lane: selected│
-│ ▸ Dashboard         │ ┌ Runtime health ┐┌ Services ──────┐┌ Inbox unread ┐┌ Listen ports ┐┌ Log volume ┐ │
-│   Services          │ │ ● healthy      ││ 12 total       ││ 3            ││ 14           ││ 18.2k lines│ │
-│   Dependencies      │ │ reloaded 09:41 ││ 9 run · 1 deg  ││              ││ Traefik: 6   ││ 2 crashes  │ │
-│   Routes            │ └────────────────┘│ 2 stopped      │└──────────────┘└──────────────┘└────────────┘ │
-│   Logs              │                   └────────────────┘                                             │
-│   Runtime           │ Warnings and problem services                                                    │
-│   MCP               │  ▲ @secretsbroker   degraded   health check failing for 2m      [enter] open     │
-│   Installed         │  ■ @example-api     stopped    exited with code 1               [s] start        │
-│   Variables         │                                                                                  │
-│   Network           │ Favorite services                                                                │
-│   Security          │  ★ @serviceadmin    ● running  healthy  3h 12m   ui http://127.0.0.1:17700/      │
-│ OPERATIONS          │  ★ @node            ● running  healthy  3h 12m                                   │
-│   Inbox         3   │                                                                                  │
-│   Telemetry         │ All other services (8)                                         [/] filter        │
-│   Audit             │  ● @traefik  ● @postgres  ○ @mailpit  ● @worker  …                               │
-│ SECRETS BROKER      │                                                                                  │
-│   RAM files         │ Runtime actions:  [A] start all   [Z] stop all   [⇧L] reload                    │
-│   Secrets           │                                                                                  │
-├─────────────────────┴──────────────────────────────────────────────────────────────────────────────────┤
-│ ● connected local-root │ 9▶ 1▲ 2■ │ inbox 3 │ refreshed 2s ago │ ^K palette  ? help  q quit              │
-└────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-```
+The same-service path is: select `demo-web` at L1 → `Enter` → L2 Overview → `B` → L2 Dependencies → `↓` →
+`Enter` → L3 read inspection. A successful detail fixture response is admitted
+between the first and second frames, including a synthetic runtime dependency
+on `demo-api`. `Esc` from L3 returns to that Dependencies row.
+`Esc` again returns to the same selected Stack row. The capture probe checked
+both returns. Brackets mark the active tab, while `>` marks the selected row.
+At 120 columns the L2 strip ends in the renderer's `…` overflow indicator.
 
-### 4.2 Services list
-```
-│ Services                    12 total · 9 running · 1 degraded · 2 stopped     filter: █              │
-│ ★  SERVICE           STATUS       HEALTH    UPTIME   UPDATES     RECOVERY   LINKS                     │
-│ ★  @serviceadmin     ● running    healthy   3h 12m   latest      ok         ui                        │
-│ ★  @node             ● running    healthy   3h 12m   latest      ok                                   │
-│ ▸  @secretsbroker    ▲ degraded   warning   3h 11m   available   attention  api                       │
-│    @traefik          ● running    healthy   3h 12m   latest      ok         dashboard                 │
-│    @example-api      ■ stopped    critical  —        latest      blocked                              │
-│    @mailpit          ○ available  —         —        —           —          ui                        │
-│ ─────────────────────────────────────────────────────────────────────────────────────────────────────│
-│ enter open  s start  S stop  r restart  L reload  i install  f fav  o open url  y copy url  ` logs   │
-```
+### 4.1 L1 · Stack, demo-web selected
 
-### 4.3 Service detail (Overview tab)
-```
-│ @secretsbroker  ▲ degraded · warning                                       ← esc back               │
-│ 1 Overview  2 Dependencies  3 Endpoints  4 Variables  5 Config  6 Logs  7 Terminal  8 Setup  9 Access 0 Secrets │
-│ ┌ Run status ──────────────────────┐ ┌ Isolation ────────────────────┐ ┌ Updates ─────────────────┐ │
-│ │ state     running                │ │ mode     direct               │ │ installed 1.0.0-rc.1     │ │
-│ │ health    warning                │ │ require  none                 │ │ available 1.0.0-rc.2     │ │
-│ │ pid       18244   run r_8f2…     │ │ limits   not enforced         │ │ [d] download [I] install │ │
-│ │ uptime    3h 11m                 │ └───────────────────────────────┘ └──────────────────────────┘ │
-│ │ last check 09:52:10              │ ┌ Recovery ─────────────────────────────────────────────────┐ │
-│ │ summary   health check failing   │ │ monitor attention · last restart 07:40 · [D] run doctor   │ │
-│ └──────────────────────────────────┘ └───────────────────────────────────────────────────────────┘ │
-│ Start trace (last attempt)                                                                         │
-│  ✓ dependency_resolution  ✓ port_selection  ✓ artifact_acquisition  ✓ env_merge                   │
-│  ✓ process_spawn          ✗ health_check: http 503 from /health        ○ terminal_outcome          │
-│ Recent logs ───────────────────────────────────────────────────────────────────────────────────── │
-│ 09:52:08 stderr  provider vault unreachable, retrying in 5s                                       │
-│ s start  S stop  r restart  L reload  c config  f fav  o open                                     │
+Root tabs and the selected service are visible. The last two lines are the exact
+local and global footers.
+
+```text
+
+   SL  Service Lasso  operator/v2                                        ● OBSERVED · read age unavailable
+       default · complete observation                                      manual refresh
+  L1 · Stack · [1 Stack]  2 Fleet  3 Activity  4 Catalog  5 Admin  6 Instances
+
+  ▌ HEALTH                     ▌ NEEDS ATTENTION            ▌ ACTIVE OPERATIONS          ▌ CORE UPTIME
+  ▌ 0 of 2 checked             ▌ 0 need attention           ▌ Count unavailable          ▌ Unavailable
+  ▌                            ▌                            ▌                            ▌
+
+   SERVICES                                           Runtime order    demo-web                     STOPPED / UNKNOWN
+     NAME               STATE             RUN UPTIME 15M CHECKS        HTTP check latency · last 15m
+     demo-api           Stopped / unknown            ───────────────   ID: demo-web                       Unavailable
+  ▌> demo-web           Stopped / unknown            ───────────────
+
+
+
+
+                                                                             ───────────────────────────────────────
+                                                                             −15m                               now
+                                                                       ─ No measurement · Unavailable
+                                                                       Uptime Stopped · Restarts Unavailable
+
+
+
+
+
+   running 0 · stopped 2 · unknown 0             █ pass ▂ fail · gap
+
+  ▌ NEEDS ATTENTION · 0 services                                                                         unverified 2
+   No conditions requiring attention observed.
+   Incident history unavailable · summary observations only
+
+  ←/→ / 1–6 views · ↑/↓ rows · Enter open · r refresh
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C
 ```
 
-### 4.4 Logs (full screen or dock)
+### 4.2 L2 · Stack > demo-web > Dependencies
+
+The item section strip replaces the root tabs. Dependencies is active and its `demo-api` row is selected. The footer
+advertises section navigation and the local read task.
+
+```text
+   SL  Service Lasso  operator/v2 · default · API CONNECTED
+  o Overview  [B Dependencies]  t Terminal  a Actions  l Logs  c Config  s Setup  u Updates  m Metadata  R Recovery  …
+  L2 · Stack > demo-web > Dependencies
+   demo-web
+   DEPENDENCIES
+   > demo-web -> demo-api [runtime available]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  ←/→/letters sections · ↑/↓ rows · Enter task · Esc back · r refresh · t Terminal
+  ? Help · :/Ctrl+K Palette · q Quit · Ctrl+C
+```
+
+### 4.3 L3 · Stack > demo-web > Dependencies > Task
+
+This is the actual read-inspection output after `Enter` on the selected
+dependency row. It shows no tabs and only `Esc back` locally, followed by the same global keys.
+The renderer emits four lines for this task. The remaining terminal area is
+blank and is omitted here.
+
+```text
+L3 · Stack > demo-web > Dependencies > Task
+demo-web -> demo-api [runtime available]
+Esc back
+? Help · :/Ctrl+K Palette · q Quit · Ctrl+C
+```
+
+### 4.4 Earlier design concepts
+
+<details>
+<summary>Historical logs, palette, confirmation, offline and terminal proposals</summary>
+
+These earlier design concepts preserve the original parity proposals. Section 6
+and the README describe implemented controls. The parity matrix records delivery
+status.
+
+#### Historical 4.4 Logs (full screen or dock)
 ```
 │ Logs  @secretsbroker   type: [stdout] stderr access error   ● following       lines 18,204           │
 │ 09:51:58  INFO  listening on 127.0.0.1:17890                                                         │
@@ -236,21 +280,17 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
 │ f follow  t type  / search  n/N next/prev  PgUp older  w wrap  > send stdin  e export  esc back      │
 ```
 
-### 4.5 Command palette (Ctrl+K or :)
+#### Historical 4.5 Command palette (Ctrl+K or :)
 ```
-                ┌ > rest█ ────────────────────────────────────────────┐
-                │ SERVICES                                            │
-                │ ▸ @restapi                         open details     │
-                │ ACTIONS                                             │
-                │   Restart @secretsbroker           r                │
-                │ NAVIGATE                                            │
-                │   Runtime                          g u              │
-                │ THEME                                               │
-                │   Dark · Light · System                             │
+                ┌ > stack█ ───────────────────────────────────────────┐
+                │ READ DESTINATIONS                                   │
+                │ ▸ L1 · Stack                                        │
+                │   L2 · Stack > @secretsbroker > Overview             │
+                │ ↑/↓ select · Enter open · Esc cancel                 │
                 └─────────────────────────────────────────────────────┘
 ```
 
-### 4.6 Confirm dialog
+#### Historical 4.6 Confirm dialog
 ```
                 ┌ Stop all services? ─────────────────────────────────┐
                 │ POST /api/runtime/actions/stopAll                   │
@@ -261,7 +301,7 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
                 └─────────────────────────────────────────────────────┘
 ```
 
-### 4.7 Offline / not running
+#### Historical 4.7 Offline / not running
 ```
 ┌ Lasso ───────────────────────────────────────────────────────────────── ○ offline ┐
 │                                                                                   │
@@ -279,12 +319,15 @@ Service names other than `@serviceadmin`, `@node` and `@secretsbroker`, and all 
 └───────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 4.8 Managed terminal attachment
+#### Historical 4.8 Managed terminal attachment
 ```
 ┌ @worker · Read-only · F2 Request input ──────────────────────── Ctrl+] detach ┐
 │ <the service's own TUI or shell, rendered byte-for-byte>                       │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+
+</details>
 
 ---
 
@@ -350,37 +393,35 @@ substituted with client-side state.
 
 ## 6. Keybindings
 
-**Global**
-| Key | Action |
-|---|---|
-| `Ctrl+K` or `:` | Command palette (services, actions, screens, theme) |
-| `g` then `d s p o l u m i v n y` | Go to Dashboard, Services, dePendencies, rOutes, Logs, rUntime, Mcp, Installed, Variables, Network, securitY |
-| `g` then `b t a` | inBox, Telemetry, Audit |
-| `Tab` / `Shift+Tab` | Cycle focus: sidebar → main → log dock |
-| `/` | Filter current list |
-| `` ` `` | Toggle log dock |
-| `Ctrl+R` | Refresh now |
-| `?` | Help overlay for the current screen |
-| `Esc` / `q` | Back; `q` on root quits; `Ctrl+C` always quits |
+The current contract is [SPEC-243 NAV-1–6](../.governance/specs/SPEC-243-level-navigation.md),
+merged in #244. It refines [SPEC-001](../.governance/specs/SPEC-001-keyboard-runtime-tui.md)
+and [SPEC-185](../.governance/specs/SPEC-185-command-palette.md). The historical
+sidebar, global `g` sequences, focus-cycle keys and numbered detail tabs are
+superseded navigation concepts. The current bindings are listed below.
 
-**Lists and service detail**
-| Key | Action |
+| Level | Scope and handled navigation |
 |---|---|
-| `↑↓` / `j k`, `PgUp PgDn`, `g g` / `G` | Move |
-| `Enter` | Open |
-| `s` / `S` | Start / Stop (stop confirms) |
-| `r` / `L` | Restart / Reload (confirm) |
-| `i` / `c` | Install / Config action |
-| `f` | Toggle favourite |
-| `o` / `y` | Open URL in browser / copy URL |
-| `1`–`0` or `Alt+1`–`Alt+0` | Detail tabs (Admin uses Ctrl+1..0, which most terminals don't deliver) |
-| `A` / `Z` / `Shift+L` | Start all / Stop all / Reload runtime |
-| `Shift+R` | Selected service recovery |
+| L1 · views (NAV-1) | `←` / `→` and `1`–`6` switch Stack, Fleet, Activity, Catalog, Admin and Instances. `↑` / `↓` select rows. `Enter` opens the selected item at L2. |
+| L2 · item sections (NAV-2) | `←` / `→` and displayed section letters change sections within that item. Digits do not navigate. `↑` / `↓` select rows where the section has movable rows. `Enter` opens a local L3 task. Existing operations remain reachable through local sections. |
+| L3 · task (NAV-3) | Keys apply to the focused task input, inspection or confirmation. Arrows and digits never switch views or sections. `Esc` returns to L2, preserving its section and row. L2 `Esc` restores the L1 selection. |
+| All levels (NAV-4) | `?` opens help, `:` / `Ctrl+K` opens the palette, `q` quits and `Ctrl+C` interrupts. Use `Ctrl+V` quote or bracketed paste for literal reserved runes in task input. |
+| L1 · Instances only (NAV-6) | `Alt+C` cycles configured connection profiles, even without Core instance inventory. The new session starts at L1 Stack and retains durable operation custody rules. Other views and levels neither handle nor advertise this binding. |
 
-**Logs**: `f` follow, `t` type, `/` search, `n N` next/prev, `PgUp` older, `w` wrap, `>` send stdin line, `e` export to file.
-**Terminal**: `t` in Service Details opens the read-only viewer. `F2` requests
-input, Enter confirms, and `F2` disables input and process resize again.
-`Ctrl+]` detaches independently of the service process.
+**Visible scope (NAV-5):** the breadcrumb names L1, L2 or L3 and the current
+path. L1 shows root tabs. L2 replaces them with item-section tabs. L3 hides
+the navigation tab strip. The footer advertises only keys handled in the current
+context, including applicable task-specific controls.
+
+**Palette (NAV-4, SPEC-185 PAL-1–4):** results show destination breadcrumbs and
+provide the only cross-level jump. They contain read navigation destinations,
+including observed service IDs. Selecting a result never creates an action
+draft, preview or execution request. Action-related destinations continue through local availability, preview,
+confirmation and readback. `Esc` cancels the palette without changing the current view.
+
+For current per-section operation and terminal controls, see the
+[README level-scoped keyboard navigation](../README.md#level-scoped-keyboard-navigation).
+Sections 3–4 show current fixture-rendered navigation; broader parity proposals
+in this document remain subject to the current keymap.
 
 ---
 
@@ -414,7 +455,7 @@ Rules: pause polling for hidden screens; exponential backoff (1→2→4→8 s, c
 ## 9. Error and offline states
 | Situation | Behaviour |
 |---|---|
-| Runtime unreachable at start | Offline screen (4.7) with the discovery trail, auto-retry, `[s]` runs `service-lasso start` (opt-in) |
+| Runtime unreachable at start | Offline screen (historical proposal) with the discovery trail, auto-retry, `[s]` runs `service-lasso start` (opt-in) |
 | Connection lost mid-session | Status bar turns red "reconnecting"; screens keep last data dimmed with "stale 12s" |
 | 401 / 403 | Login screen / "Forbidden: actor lacks permission X" toast; actions greyed |
 | 404 on optional APIs (audit, inbox) | Screen shows "not available on this runtime" (Admin does the same) |

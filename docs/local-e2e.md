@@ -3,10 +3,13 @@
 Run from a clean TUI checkout with the Go version in `go.mod`, Node22.23.2 and Python3 on Linux:
 
 ```sh
-node scripts/run-local-e2e.mjs --core-dir /absolute/core-checkout --expected-core-revision FULL_40_HEX_SHA --suite all
+git clone https://github.com/service-lasso/service-lasso
+git clone https://github.com/service-lasso/service-lasso-tui
+(cd service-lasso && npm ci)
+cd service-lasso-tui && node scripts/run-local-e2e.mjs
 ```
 
-First install Core dependencies with `npm ci --ignore-scripts --no-audit --no-fund` in its isolated checkout. The selected Core checkout must have no pre-existing `dist` output; use a fresh owned checkout for each source-build run. The exact Core checkout must provide `scripts/operator-e2e-fixture.mjs`. The helper builds that revision, creates private isolated workspace/registry/auth state, starts a real loopback API on port0, and announces private connection and public provenance receipt paths. Override its path with `--core-fixture-helper`; specify an absolute Go binary with `--go`. The client runner owns the helper and sends `stop\n` in `finally`, waits for its actual exit, and checks that its credential file disappeared. The existing user runtime is never selected automatically. Output defaults to a new private temporary directory; `--output-dir` must name a fresh path.
+By default the runner targets the sibling `../service-lasso` checkout at its HEAD with `--suite all`; the Core clone must be clean and fresh (no build output) for each run, and `--core-dir`, `--expected-core-revision` and `--suite` still override these defaults. First install Core dependencies with `npm ci --ignore-scripts --no-audit --no-fund` in its isolated checkout. The selected Core checkout must have no pre-existing `dist` output; use a fresh owned checkout for each source-build run. The exact Core checkout must provide `scripts/operator-e2e-fixture.mjs`. The helper builds that revision, creates private isolated workspace/registry/auth state, starts a real loopback API on port0, and announces private connection and public provenance receipt paths. Override its path with `--core-fixture-helper`; specify an absolute Go binary with `--go`. The client runner owns the helper and sends `stop\n` in `finally`, waits for its actual exit, and checks that its credential file disappeared. The existing user runtime is never selected automatically. Output defaults to a new private temporary directory; `--output-dir` must name a fresh path.
 
 The runner verifies the selected clean Core revision and builds the exact TUI with embedded VCS metadata. It owns the private backend fixture and always waits for its shutdown and credential removal. The valid local token stays in the private connection file and child environment. Public summaries retain outcome, provenance and token-leak checks.
 
@@ -43,7 +46,21 @@ The terminal adapter for forms and fleet operations uses POSIX PTYs on Linux and
 
 Windows selects the ordinary ConPTY adapter with explicit Python3.12 AMD64 and hash-pinned pywinpty3.0.5. Supply `--python` for that environment and `--npm-cli` for the actual npm-cli.js file. The automatic platform workflow prepares both with the shared Core privacy bootstrap. macOS and Linux run the same ordinary journeys through the POSIX adapter. See [platform setup and evidence](local-e2e-platforms.md). Source fixture tests run with `node --test scripts/local-e2e.test.mjs`.
 
-Authentication-negative identity is distinct from access denial: local loopback fallback can remain local-root. Permission/lifecycle denial is visibly BLOCKED pending a genuinely guarded OAuth fixture. Reconnect is bound to increased actual successful health/services request counts in the Core owner’s request observations, rather than a possibly coalesced redraw.
+Authentication-negative identity is distinct from access denial: local loopback fallback can remain local-root, so the token-identity stage proves only authentication.
+
+The `permission-denial` stage proves real access denial. It runs in every suite except `admin`.
+- The Core fixture (service-lasso/service-lasso#2138) starts a second loopback API server on the same roots, with real MCP OAuth in guarded mode. A fixture-owned ES256 issuer and JWKS mint a short-lived, Core-verified token that carries only `service-lasso:read`. Core relaxes nothing.
+- The TUI connects through a metadata-only `oauth-bearer` profile and opens a seeded service's lifecycle view. Core reports `permission denied` for every lifecycle action, the TUI renders that, refuses to open a draft and sends no mutation.
+- The runner then submits a `service_start` preview with the same identity. Core must answer 403 `permission_denied`, an unauthenticated request must get 401, and `/api/audit` must show a new `mcp.action.denied` event for that actor.
+- The seeded service is removed before later journeys run.
+
+`journey-register` (v2 driver) is hermetic. Core's fixture serves an approved-publisher release (`service-lasso/lasso-archive@v0.0.0-operator-e2e`) through the explicit, test-only `operatorReleaseRegistrationLoopbackOriginForTests` option. Production registration stays locked to `api.github.com` and GitHub HTTPS assets. The journey:
+1. proves the local and Core refusals;
+2. previews and declines with no execute;
+3. previews again, types the exact phrase and executes once;
+4. checks the `service_registration succeeded/` readback and that the registered service is visible from Core.
+
+No stage in `--suite all` is expected to report BLOCKED. Reconnect is bound to increased actual successful health/services request counts in the Core owner’s request observations, rather than a possibly coalesced redraw.
 
 ## Manual diagnostic and release tools
 

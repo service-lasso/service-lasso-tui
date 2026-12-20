@@ -1,10 +1,12 @@
 package app
 
+import "time"
+
 // Admin projections enforce authorization on their own HTTP routes and have
 // no entries in Core's closed discovery capability catalog.
 func operatorAdminJourney(journey string) bool {
 	switch journey {
-	case "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances":
+	case "service_access", "service_secrets", "security", "mcp", "network", "installed", "routes", "telemetry", "secrets_broker", "catalog", "register", "instances":
 		return true
 	default:
 		return false
@@ -13,6 +15,8 @@ func operatorAdminJourney(journey string) bool {
 
 func (m *operatorModel) adminReadFailed(err error) bool {
 	switch m.journey {
+	case "service_access":
+		adminPageReadFailed(m, &m.serviceSecurity, operatorSecurityReadFailure, err)
 	case "security":
 		adminPageReadFailed(m, &m.security, operatorSecurityReadFailure, err)
 	case "mcp":
@@ -25,6 +29,8 @@ func (m *operatorModel) adminReadFailed(err error) bool {
 		adminPageReadFailed(m, &m.routes, operatorRoutesReadFailure, err)
 	case "telemetry":
 		adminPageReadFailed(m, &m.telemetry, operatorTelemetryReadFailure, err)
+	case "service_secrets":
+		adminPageReadFailed(m, &m.serviceBroker, operatorSecretsBrokerReadFailure, err)
 	case "secrets_broker":
 		adminPageReadFailed(m, &m.secretsBroker, operatorSecretsBrokerReadFailure, err)
 	case "catalog":
@@ -60,30 +66,35 @@ func adminPageReadFailed[T any](m *operatorModel, page *operatorPageState[T], cl
 }
 
 func (m operatorModel) adminSnapshotStatus() string {
+	now := m.observationTime()
 	switch m.journey {
+	case "service_access":
+		return m.serviceSecurity.statusAt(now)
 	case "security":
-		return m.security.status()
+		return m.security.statusAt(now)
 	case "mcp":
-		return m.mcp.status()
+		return m.mcp.statusAt(now)
 	case "network":
-		return m.network.status()
+		return m.network.statusAt(now)
 	case "installed":
-		return m.installed.status()
+		return m.installed.statusAt(now)
 	case "routes":
-		return m.routes.status()
+		return m.routes.statusAt(now)
 	case "telemetry":
-		return m.telemetry.status()
+		return m.telemetry.statusAt(now)
+	case "service_secrets":
+		return m.serviceBroker.statusAt(now)
 	case "secrets_broker":
-		return m.secretsBroker.status()
+		return m.secretsBroker.statusAt(now)
 	case "catalog":
-		return m.catalog.status()
+		return m.catalog.statusAt(now)
 	case "instances":
-		return m.instances.status()
+		return m.instances.statusAt(now)
 	default:
 		return ""
 	}
 }
 
-func (p operatorPageState[T]) status() string {
-	return operatorSnapshotStatus(p.Snapshot, p.Expiry, p.Complete, p.Stale, p.Truncated, len(p.Rows))
+func (p operatorPageState[T]) statusAt(now time.Time) string {
+	return operatorSnapshotStatus(p.Snapshot, p.Expiry, p.Complete, p.Stale, p.Truncated, len(p.Rows), now)
 }

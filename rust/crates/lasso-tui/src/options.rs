@@ -1,0 +1,170 @@
+use std::ffi::OsString;
+
+pub const USAGE: &str =
+    "service-lasso-tui-rs [--connect] [--api http://127.0.0.1:17883] [--token-env NAME] [--no-mouse]
+service-lasso-tui-rs --demo [--no-mouse]
+
+Live targets use --api, then SERVICE_LASSO_API_URL, then http://127.0.0.1:17883.
+Use --token-env or SERVICE_LASSO_API_TOKEN_ENV to require a token variable.
+Otherwise use SERVICE_LASSO_API_TOKEN if set, or Core's local identity.
+--connect (also --setup) requests interactive setup.
+Only numeric loopback HTTP endpoints with a port are accepted. No credentials in arguments.
+1 Stack · 2 Dashboard · 3 Graph · 4 Activity · 5 Catalog · 6 Infrastructure · 7 Admin
+d Details · l Logs · s Start · x Stop · r Restart · F3 Operations · F6 Core
+F5 refresh · Space pause · / filter · ? help · q quit";
+
+pub struct Options {
+    pub api: String,
+    pub token_env: String,
+    pub demo: bool,
+    pub connect: bool,
+    pub require_token: bool,
+    pub mouse: bool,
+}
+
+impl Options {
+    pub fn parse(args: impl Iterator<Item = OsString>) -> Result<Option<Self>, &'static str> {
+        Self::parse_with(args, |key| std::env::var_os(key))
+    }
+
+    fn parse_with(
+        args: impl Iterator<Item = OsString>,
+        env: impl Fn(&str) -> Option<OsString>,
+    ) -> Result<Option<Self>, &'static str> {
+        let mut api = None;
+        let mut connect = false;
+        let mut token_env = None;
+        let mut demo = false;
+        let mut mouse = true;
+        let mut args = args.map(|arg| arg.into_string().map_err(|_| "Arguments must be Unicode."));
+        while let Some(arg) = args.next() {
+            match arg?.as_str() {
+                "-h" | "--help" => return Ok(None),
+                "--connect" | "--setup" if !connect => connect = true,
+                "--demo" if !demo => demo = true,
+                "--no-mouse" if mouse => mouse = false,
+                "--api" if api.is_none() => {
+                    api = Some(args.next().ok_or("Missing API endpoint.")??)
+                }
+                "--token-env" if token_env.is_none() => {
+                    token_env = Some(args.next().ok_or("Missing token variable name.")??);
+                }
+                _ => return Err("Unexpected or repeated argument. See --help."),
+            }
+        }
+        let setting = |key: &str| -> Result<Option<String>, &'static str> {
+            env(key)
+                .map(|v| {
+                    v.into_string()
+                        .map_err(|_| "Connection settings must be Unicode.")
+                })
+                .transpose()
+        };
+        if !demo {
+            if api.is_none() {
+                api = setting("SERVICE_LASSO_API_URL")?
+            }
+            if token_env.is_none() {
+                token_env = setting("SERVICE_LASSO_API_TOKEN_ENV")?
+            }
+        }
+        let require_token = token_env.is_some();
+        let explicit_api = api.is_some();
+        let options = Self {
+            api: api.unwrap_or_else(|| "http://127.0.0.1:17883".into()),
+            token_env: token_env.unwrap_or_else(|| "SERVICE_LASSO_API_TOKEN".into()),
+            require_token,
+            connect,
+            demo,
+            mouse,
+        };
+        if demo && (explicit_api || options.require_token || options.connect) {
+            return Err("Choose --demo or a live connection.");
+        }
+        if options.token_env.is_empty()
+            || !options
+                .token_env
+                .bytes()
+                .enumerate()
+                .all(|(i, b)| b == b'_' || b.is_ascii_alphabetic() || i > 0 && b.is_ascii_digit())
+        {
+            return Err("Invalid token variable name.");
+        }
+        // Keep malformed URLs and embedded credentials off the setup screen.
+        if !demo {
+            lasso_core::Client::local_address(&options.api).map_err(lasso_core::connection_hint)?;
+        }
+        Ok(Some(options))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn parse(args: &[&str]) -> Result<Option<Options>, &'static str> {
+        Options::parse_with(args.iter().map(OsString::from), |_| None)
+    }
+    #[test]
+    fn live_options_precedence_and_isolation() {
+        let env = |s: &str| {
+            Some(OsString::from(match s {
+                "SERVICE_LASSO_API_URL" => "http://127.0.0.1:17884",
+                "SERVICE_LASSO_API_TOKEN_ENV" => "MY_ENV",
+                _ => panic!("unexpected environment read"),
+            }))
+        };
+        let args = |v: Vec<&str>| {
+            v.into_iter()
+                .map(OsString::from)
+                .collect::<Vec<_>>()
+                .into_iter()
+        };
+        let a = Options::parse_with(args(vec!["--connect"]), env)
+            .unwrap()
+            .unwrap();
+        assert_eq!(a.api, "http://127.0.0.1:17884");
+        assert_eq!(a.token_env, "MY_ENV");
+        assert!(a.connect && a.require_token);
+        let b = Options::parse_with(
+            args(vec![
+                "--api",
+                "http://[::1]:80",
+                "--token-env",
+                "LOCAL",
+                "--setup",
+            ]),
+            |_| panic!(),
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(b.api, "http://[::1]:80");
+        assert_eq!(b.token_env, "LOCAL");
+        assert!(b.require_token && b.connect);
+        let d = Options::parse_with(args(vec!["--demo"]), |_| panic!())
+            .unwrap()
+            .unwrap();
+        assert!(d.demo && !d.require_token);
+        assert!(Options::parse_with(args(vec![]), |_| Some("invalid".into())).is_err());
+    }
+    #[test]
+    fn explicit_sources_and_private_errors() {
+        let o = parse(&[]).unwrap().unwrap();
+        assert!(!o.demo && o.mouse);
+        assert_eq!(o.api, "http://127.0.0.1:17883");
+        assert_eq!(o.token_env, "SERVICE_LASSO_API_TOKEN");
+        let d = parse(&["--demo", "--no-mouse"]).unwrap().unwrap();
+        assert!(d.demo && !d.mouse);
+        for args in [
+            &["--demo", "--api", "raw-private"][..],
+            &["--token-env", "raw-private"],
+            &["--token", "raw-private"],
+            &["--api"],
+            &["--api", "http://raw-private@127.0.0.1:8080"],
+            &["--demo", "--connect"],
+            &["--connect", "--setup"],
+            &["--demo", "--demo"],
+        ] {
+            assert!(!parse(args).err().unwrap().contains("raw-private"));
+        }
+    }
+}

@@ -1,8 +1,30 @@
 """Read the six Admin projections on POSIX PTYs and Windows ConPTY."""
 
+import re
+
 SECURITY_PATH = '/api/operator/v2/security'
+DRAFT_STATUS = re.compile(
+    r'\b(?:Editing(?=\s|$)|Review configuration changes|Review removal|Run declared action|'
+    r'Run setup step|Edit metadata|(?:Start|Stop|Restart|Reload) service|Install|Configure|'
+    r'Check updates|Download update|update install|inbox mark read|inbox set visibility|'
+    r'queue defer|queue acknowledge|queue plan execute|runtime start all|runtime stop all|'
+    r'runtime reload|runtime set autostart|service recovery doctor|service registration)\b')
 PRIVATE_CANARIES = ('security-e2e-private-identity', 'admin-e2e-private-service-value',
                     'private-admin-e2e.invalid')
+
+
+ADMIN_SCREEN_MARKERS = {
+    'Security': ('Admin › Security', '▌ 5 Admin', '› Security'),
+    'MCP': ('Admin › MCP', '▌ 5 Admin', '› MCP'),
+    'Network': ('Admin › Network', '▌ 5 Admin', '› Network'),
+    'Installed': ('Admin › Installed', '▌ 5 Admin', '› Installed'),
+    'Routes': ('Admin › Routes', '▌ 5 Admin', '› Routes'),
+    'Telemetry': ('Admin › Telemetry', '▌ 5 Admin', '› Telemetry'),
+    'Secrets Broker': ('Admin › Secrets Broker', '▌ 5 Admin', '› Secrets'),
+    'Register': ('Admin › Register', '▌ 5 Admin', '› Register'),
+    'Catalog': ('▌ 4 Catalog',),
+    'Instances': ('▌ 6 Instances',),
+}
 
 
 def admin_route_path(title, route=None):
@@ -31,10 +53,11 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
         key(b':')
         redraw_with('Command palette')
         key(title.encode('ascii'))
-        redraw_with('View ' + title)
+        redraw_with(('L1 · ' if title in ('Catalog', 'Instances') else 'L1 · Admin > ') + title)
         set_stage('admin Core read ' + title)
         key(b'\r')
         wait(lambda: reads(path, status) > baseline)
+        wait(lambda: all(marker in text() for marker in ADMIN_SCREEN_MARKERS[title]))
 
     def enter_state(title, route, options, status=None):
         enter(title, route, status)
@@ -42,7 +65,7 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
         for width, height in ((120, 32), (80, 24)):
             set_stage('admin rendered %s %dx%d' % (title, width, height))
             set_viewport(width, height)
-            view = redraw_with(title)
+            view = redraw_with(*ADMIN_SCREEN_MARKERS[title], title)
             if not any(option in view for option in options):
                 view = text()
             if not any(option in view for option in options):
@@ -54,7 +77,7 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
                            'realRowRendered': True})
 
     set_stage('admin stack readiness')
-    wait(lambda: 'admin-e2e' in text() and 'RUN UPTIME' in text())
+    wait(lambda: 'admin-e2e' in text() and 'Stack › Services' in text() and 'NAME' in text())
     run_security_journey(mode_file, enter, lambda status=None: reads(SECURITY_PATH, status),
                          key, wait, redraw_with, set_stage, set_viewport, checks)
 
@@ -70,7 +93,7 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
         for width, height in ((120, 32), (80, 24)):
             set_stage('admin rendered %s %dx%d' % (title, width, height))
             set_viewport(width, height)
-            redraw_with(*markers)
+            redraw_with(*ADMIN_SCREEN_MARKERS[title], *markers)
             checks.append({'journey': title.lower(), 'columns': width, 'rows': height,
                            'realRowRendered': True})
 
@@ -85,7 +108,7 @@ def run_admin_journey(*, mode_file, key, wait, text, redraw_with,
 def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_stage, set_viewport, checks):
     def refresh_success():
         baseline = reads(200)
-        key(b'r')
+        key(b'\x1b[15~')
         wait(lambda: reads(200) == baseline + 1)
         key(b'\x1b[H')
 
@@ -95,7 +118,7 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
         set_stage('security owner policy and grants %dx%d' % (width, height))
         set_viewport(width, height)
         key(b'\x1b[H')
-        redraw_with('Current actor: local-token', 'Runtime policy', 'Remote authentication required: no',
+        redraw_with(*ADMIN_SCREEN_MARKERS['Security'], 'Current actor: local-token', 'Runtime policy', 'Remote authentication required: no',
                     'Local token configured: yes', 'Effective grants', 'workspace:read')
         checks.append({'journey': 'security', 'columns': width, 'rows': height,
                        'corePolicy': True, 'coreEffectiveGrants': True})
@@ -104,15 +127,21 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
     before = reads()
     key(b'\r')
     key(b'e')
-    if reads() != before or 'Draft:' in redraw_with('Runtime policy'):
+    if reads() != before:
         raise RuntimeError('Security exposed an edit action')
+    if DRAFT_STATUS.search(redraw_with('Runtime policy')):
+        raise RuntimeError('Security exposed an edit action')
+    before = reads(200)
+    key(b'\x1b')
+    wait(lambda: reads(200) > before)
+    redraw_with(*ADMIN_SCREEN_MARKERS['Security'], 'Runtime policy')
 
     set_stage('security actual next page and permission catalogue')
     before = reads(200)
     key(b'n')
     wait(lambda: reads(200) == before + 1)
     key(b'\x1b[F')
-    redraw_with('Permission: broker:resolve-scoped')
+    redraw_with('Permission:', 'broker:resolve-scoped')
     checks.append({'journey': 'security', 'continuedCoreSnapshot': True, 'lastPermissionVisible': True})
 
     set_stage('security new owner snapshot before actor switch')
@@ -132,16 +161,23 @@ def run_security_journey(mode_file, enter, reads, key, wait, redraw_with, set_st
 
     set_stage('security actual scoped viewer policy')
     refresh_success()
-    view = redraw_with('Current actor: zitadel', 'Remote authentication required: yes',
-                       'SSO enabled: yes', 'audit:read')
-    if 'security:manage' in view:
+    viewer_markers = ('Current actor: zitadel', 'Remote authentication required: yes',
+                      'SSO enabled: yes', 'audit:read')
+    view = redraw_with(*viewer_markers)
+    if re.search(r'Current actor:\s*zitadel[^\n]*Effective grants:\s*audit:read', view) is None or 'Effective grants: security:manage' in view:
+        # A resize can race the refresh response and concatenate the prior owner
+        # frame with the viewer frame; require a fresh composed viewer frame.
+        view = redraw_with(*viewer_markers)
+    if re.search(r'Current actor:\s*zitadel[^\n]*Effective grants:\s*audit:read', view) is None:
+        raise RuntimeError('The scoped viewer actor grants were not rendered')
+    if 'Effective grants: security:manage' in view:
         raise RuntimeError('The viewer inherited an owner grant')
     checks.append({'journey': 'security', 'coreRejectedForeignCursor': True, 'scopedActorVisible': True})
 
     set_stage('security actual permission denial clears previous rows')
     set_mode(mode_file, 'denied')
     before = reads(403)
-    key(b'r')
+    key(b'\x1b[15~')
     wait(lambda: reads(403) == before + 1)
     view = redraw_with('Security access denied')
     if any(marker in view for marker in ('Runtime policy', 'Current actor:', 'Effective grants', 'Built-in group:')):

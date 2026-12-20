@@ -6,3 +6,4 @@ coverage/
 # Python bytecode from the E2E harness
 __pycache__/
 *.pyc
+/rust/target/

@@ -1,0 +1,713 @@
+=== Overview ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Overview ─────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Service overview                                                                                  │
+│   › Services    │                                                                                                    │
+│     Graph       │  Process     Stopped                                                                               │
+│   @nginx ▾      │  Health      Unavailable                                                                           │
+│▌    o Overview  │  Installed   yes                                                                                   │
+│     a Actions   │  Configured  Unavailable                                                                           │
+│     l Logs      │  Updates     Not reported                                                                          │
+│     c Config    │                                                                                                    │
+│     b Backups   │  Endpoints & dependencies                                                                          │
+│     s Setup     │                                                                                                    │
+│     u Updates   │  Endpoints     No endpoints reported.                                                              │
+│     t Terminal  │  Dependencies  No dependencies reported.                                                           │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │  Actions                                                                                           │
+│     e Endpoints │                                                                                                    │
+│     v Variables │  Action availability is not reported.                                                              │
+│     h Health    │                                                                                                    │
+│     i History   │  Recent logs                                                                                       │
+│     m Metadata  │  Not reported.                                                                                     │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Actions ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Actions ──────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  Actions                                                                                           │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  No lifecycle actions reported.                                                                    │
+│     o Overview  │                                                                                                    │
+│▌    a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Logs ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Logs ─────────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Logs                                                                                              │
+│   › Services    │                                                                                                    │
+│     Graph       │  combined · Pending · no snapshot loaded for this selection.                                       │
+│   @nginx ▾      │                                                                                                    │
+│     o Overview  │     TIME (UTC)   STREAM   TEXT                                                                     │
+│     a Actions   │   Waiting for logs for the selected service.                                                       │
+│▌    l Logs      │   Selected log                                                                                     │
+│     c Config    │   Select a log row to inspect its timestamp and text.                                              │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Config ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Config ───────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  Config                                                                                            │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  No configuration reported.                                                                        │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│▌    c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Backups ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Backups ──────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  Backups                                                                                           │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  Config history not loaded. Toggle Config history to retry.                                        │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│▌    b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Setup ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Setup ────────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  Setup                                                                                             │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  No setup form reported.                                                                           │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│▌    s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Updates ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Updates ──────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  Updates                                                                                           │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  No update status reported.                                                                        │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│▌    u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Terminal ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Terminal ─────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Terminal                                                                                          │
+│   › Services    │                                                                                                    │
+│     Graph       │  Enter opens a read-only managed terminal attachment.                                              │
+│   @nginx ▾      │                                                                                                    │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│▌    t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Recovery ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Recovery ─────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  Recovery                                                                                          │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  No recovery records reported.                                                                     │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│▌    r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Dependencies ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Dependencies ─────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Dependencies                                                                                      │
+│   › Services    │                                                                                                    │
+│     Graph       │  Depends on                                                                                        │
+│   @nginx ▾      │                                                                                                    │
+│     o Overview  │  No dependencies reported.                                                                         │
+│     a Actions   │                                                                                                    │
+│     l Logs      │  Dependents                                                                                        │
+│     c Config    │                                                                                                    │
+│     b Backups   │  No dependents observation reported.                                                               │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│▌    d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Endpoints ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Endpoints ────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  Endpoints                                                                                         │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  No endpoints on loaded pages; observation incomplete.                                             │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│▌    e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Variables ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Variables ────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  Variables                                                                                         │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  No variables on loaded pages; observation incomplete.                                             │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│▌    v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Health ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Health ───────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  Health                                                                                            │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  No health records on loaded pages; observation incomplete.                                        │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│▌    h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== History ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · History ──────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  History                                                                                           │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  No history records on loaded pages; observation incomplete.                                       │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│▌    i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Metadata ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Metadata ─────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  Metadata                                                                                          │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  No metadata reported.                                                                             │
+│     o Overview  │                                                                                                    │
+│     a Actions   │                                                                                                    │
+│     l Logs      │                                                                                                    │
+│     c Config    │                                                                                                    │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│▌    m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Access ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Access ───────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  Service access                                                                                    │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  ACTOR         SERVICE GRANTS                                                                      │
+│     o Overview  │  Not reported  Unreported                                                                          │
+│     a Actions   │                                                                                                    │
+│     l Logs      │  Runtime permissions                                                                               │
+│     c Config    │                                                                                                    │
+│     b Backups   │  No runtime permissions reported.                                                                  │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│▌    p Access    │                                                                                                    │
+│     k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help
+
+=== Secrets ===
+ SL Service Lasso  default  connecting                                                                                  
+╭─ Views ─────────┬─ ● @nginx · NGINX · Secrets ──────────────────────────────────────────────────────────── ■ Stopped ╮
+│ 1 Stack ▾       │  Connecting to authenticated operator API...                                                       │
+│   › Services    │  Service secrets                                                                                   │
+│     Graph       │                                                                                                    │
+│   @nginx ▾      │  Service grants  Unreported                                                                        │
+│     o Overview  │                                                                                                    │
+│     a Actions   │  References                                                                                        │
+│     l Logs      │                                                                                                    │
+│     c Config    │  No matching references on loaded pages; inventory incomplete.                                     │
+│     b Backups   │                                                                                                    │
+│     s Setup     │                                                                                                    │
+│     u Updates   │                                                                                                    │
+│     t Terminal  │                                                                                                    │
+│     r Recovery  │                                                                                                    │
+│     d Deps      │                                                                                                    │
+│     e Endpoints │                                                                                                    │
+│     v Variables │                                                                                                    │
+│     h Health    │                                                                                                    │
+│     i History   │                                                                                                    │
+│     m Metadata  │                                                                                                    │
+│     p Access    │                                                                                                    │
+│▌    k Secrets   │                                                                                                    │
+│ 2 Fleet         │                                                                                                    │
+│ 3 Activity ▸    │                                                                                                    │
+│ 4 Catalog       │                                                                                                    │
+│ 5 Admin ▸       │                                                                                                    │
+│ 6 Instances     │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+│                 │                                                                                                    │
+╰─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────╯
+S start  L reload  D remove  Tab panels  F5 refresh  Esc back                                                     ? help

@@ -32,7 +32,7 @@ func TestOperatorBootRestoreContextMismatchRetainsRaw(t *testing.T){
  if actual.operation!=nil||string(actual.saved)!=string(raw)||actual.warning==""{t.Fatal("mismatched restore attached or lost original record")}
 }
 func TestOperatorSelectionPreservesChosenOverviewRow(t *testing.T){
- model:=operatorModel{ctx:context.Background(),epoch:1,journey:"overview",focus:1,row:1,services:operatorPageState[api.OperatorService]{Rows:[]api.OperatorService{{ServiceID:"first"},{ServiceID:"chosen"}}}}
+ model:=operatorModel{ctx:context.Background(),epoch:1,journey:"overview",focus:1,row:1,services:operatorPageState[api.OperatorService]{Snapshot:"snapshot",Revision:"revision",Rows:[]api.OperatorService{operatorJourneyService("first"),operatorJourneyService("chosen")}}}
  model.acceptPageSelection(model.ticket())
  updated,_:=model.Update(tea.KeyMsg{Type:tea.KeyEnter});actual:=updated.(operatorModel)
  if actual.service!="chosen"||actual.journey!="detail"{t.Fatal("selection reset chose a different row")}
@@ -86,7 +86,7 @@ func TestOperatorEditorCRLFLineBoundaries(t *testing.T){
 }
 func TestOperatorUnknownRequestAllowsReadOnlyNavigation(t *testing.T){
  original:=operatorDraft{Sent:true,Dirty:true,Action:"install",Context:api.OperatorContext{},Input:[]byte("{}")}
- model:=operatorModel{journey:"overview",focus:0,width:80,height:24,draft:original}
+ model:=operatorModel{journey:"overview",focus:1,width:80,height:24,draft:original}
  updated,_:=model.Update(tea.KeyMsg{Type:tea.KeyTab});actual:=updated.(operatorModel)
  if actual.focus!=1||!actual.draft.Sent||string(actual.draft.Input)!="{}"{t.Fatal("read navigation lost unknown request custody")}
  actual.beginEdit();if !actual.draft.Sent||actual.draft.Action!="install"{t.Fatal("new editing replaced unknown request")}

@@ -1,0 +1,831 @@
+=== overview ===
+  SL  Service Lasso   Stack › Services                                  ● live  
+╭─ Views ─────────┬─ ● Services ───────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │ 2 services · 2 stopped                                     │
+│    › Services   │ NAME            STATE        UPTIME   PORT                 │
+│      Graph      │ demo-api        ■ stopped                                  │
+│  2 Fleet        │ demo-web        ■ stopped                                  │
+│  3 Activity ▸   ├─ Inspector · demo-api ─────────────────────────────────────┤
+│  4 Catalog      │ State         ■ stopped                                    │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ S start  R restart  : palette                                           ? help 
+
+=== detail ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Demo API · Overview ────────────── ● Running ╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  Service overview                                          │
+│     Graph       │                                                            │
+│   demo-api ▾    │  Process     Running                                       │
+│▌    o Overview  │  Health      healthy                                       │
+│     a Actions   │  Installed   yes                                           │
+│     l Logs      │  Configured  Unavailable                                   │
+│     c Config    │  Updates     Not reported                                  │
+│     b Backups   │                                                            │
+│     s Setup     │  Endpoints & dependencies                                  │
+│     u Updates   │                                                            │
+│     t Terminal  │  Endpoints     No endpoints reported.                      │
+│     r Recovery  │  Dependencies  No dependencies reported.                   │
+│     d Deps      │                                                            │
+│     e Endpoints │  Actions                                                   │
+│     v Variables │                                                            │
+│     h Health    │  Action availability is not reported.                      │
+│     i History   │                                                            │
+│     m Metadata  │  Recent logs                                               │
+│     p Access    │  Not reported.                                             │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== graph ===
+  SL  Service Lasso   Stack › Graph                              ◌ Connecting…  
+╭─ Views ─────────┬─ Graph ────────────────────────────────────────────────────╮
+│▌ 1 Stack ▾      │                                                            │
+│      Services   │                                                            │
+│    › Graph      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                       Loading Graph…                       │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== variables ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Variables ───────────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  Variables                                                 │
+│     Graph       │                                                            │
+│   demo-api ▾    │  No variables on loaded pages; observation incomplete.     │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│▌    v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== endpoints ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Endpoints ───────────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  Endpoints                                                 │
+│     Graph       │                                                            │
+│   demo-api ▾    │  No endpoints on loaded pages; observation incomplete.     │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│▌    e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== lifecycle ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Actions ─────────────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  Actions                                                   │
+│     Graph       │                                                            │
+│   demo-api ▾    │  > Start    available                                      │
+│     o Overview  │    Stop     available                                      │
+│▌    a Actions   │    inspect  Read owned marker · available                  │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== metadata ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Metadata ────────────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  Metadata                                                  │
+│     Graph       │                                                            │
+│   demo-api ▾    │  No metadata reported.                                     │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│▌    m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== config ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Config ──────────────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  Config                                                    │
+│     Graph       │                                                            │
+│   demo-api ▾    │  > PORT     18080 · integer                                │
+│     o Overview  │    ENABLED  true · read-only · boolean                     │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│▌    c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== setup ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Setup ───────────────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  Setup                                                     │
+│     Graph       │                                                            │
+│   demo-api ▾    │  > prepare  Prepare owned service · never_run · available  │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│▌    s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== declared_actions ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Declared actions ────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  Declared actions                                          │
+│     Graph       │                                                            │
+│   demo-api ▾    │  > inspect  Read owned marker · available                  │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== updates ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Updates ─────────────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  Updates                                                   │
+│     Graph       │                                                            │
+│   demo-api ▾    │  > Check updates                                           │
+│     o Overview  │    Download update                                         │
+│     a Actions   │    Install update   no candidate                           │
+│     l Logs      │                                                            │
+│     c Config    │  Mode             manual                                   │
+│     b Backups   │  Running service  no                                       │
+│     s Setup     │  Check status     not checked                              │
+│▌    u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== health_history ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Health ──────────────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  Health                                                    │
+│     Graph       │                                                            │
+│   demo-api ▾    │  No health records on loaded pages; observation            │
+│     o Overview  │  incomplete.                                               │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│▌    h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== history ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · History ─────────────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  History                                                   │
+│     Graph       │                                                            │
+│   demo-api ▾    │  No history records on loaded pages; observation           │
+│     o Overview  │  incomplete.                                               │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│▌    i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== inbox ===
+  SL  Service Lasso   Activity › Inbox                           ◌ Connecting…  
+╭─ Views ─────────┬─ Inbox ────────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│▌ 3 Activity ▾   │                                                            │
+│    › Inbox      │                                                            │
+│      Queue      │                                                            │
+│      Audit      │                                                            │
+│  4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                       Loading Inbox…                       │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== queue ===
+  SL  Service Lasso   Activity › Queue                           ◌ Connecting…  
+╭─ Views ─────────┬─ Queue ────────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│▌ 3 Activity ▾   │                                                            │
+│      Inbox      │                                                            │
+│    › Queue      │                                                            │
+│      Audit      │                                                            │
+│  4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                       Loading Queue…                       │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== audit ===
+  SL  Service Lasso   Activity › Audit                           ◌ Connecting…  
+╭─ Views ─────────┬─ Audit ────────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│▌ 3 Activity ▾   │                                                            │
+│      Inbox      │                                                            │
+│      Queue      │                                                            │
+│    › Audit      │                                                            │
+│  4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                       Loading Audit…                       │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== logs ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● echo-service · Logs ────────────────────────────────────╮
+│ 1 Stack ▾       │  Logs                                                      │
+│   › Services    │                                                            │
+│     Graph       │  combined · Loading… 30 logs · complete observation        │
+│   echo-service ▾│                                                            │
+│     o Overview  │     TIME (UTC)   STREAM   TEXT                             │
+│     a Actions   │   > 13:04:05.123 stdout   observed log row 0               │
+│▌    l Logs      │     13:04:05.123 stdout   observed log row 1               │
+│     c Config    │     13:04:05.123 stdout   observed log row 2               │
+│     b Backups   │     13:04:05.123 stdout   observed log row 3               │
+│     s Setup     │     13:04:05.123 stdout   observed log row 4               │
+│     u Updates   │     13:04:05.123 stdout   observed log row 5               │
+│     t Terminal  │     13:04:05.123 stdout   observed log row 6               │
+│     r Recovery  │     13:04:05.123 stdout   observed log row 7               │
+│     d Deps      │     13:04:05.123 stdout   observed log row 8               │
+│     e Endpoints │     13:04:05.123 stdout   observed log row 9               │
+│     v Variables │     13:04:05.123 stdout   observed log row 10              │
+│     h Health    │   Selected log · 1 of 30                                   │
+│     i History   │   Time      2026-11-28T13:04:05.123Z                       │
+│     m Metadata  │   Stream    stdout                                         │
+│     p Access    │   Text      observed log row 0                             │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== removal ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Removal ─────────────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  > data: retain                                            │
+│     Graph       │    runtime: remove                                         │
+│   demo-api ▾    │                                                            │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== fleet ===
+  SL  Service Lasso   Fleet                                      ◌ Connecting…  
+╭─ Views ─────────┬─ Fleet ────────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│▌ 2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                       Loading Fleet…                       │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== recovery ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Recovery ────────────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  Recovery                                                  │
+│     Graph       │                                                            │
+│   demo-api ▾    │  No recovery records reported.                             │
+│     o Overview  │                                                            │
+│     a Actions   │                                                            │
+│     l Logs      │                                                            │
+│     c Config    │                                                            │
+│     b Backups   │                                                            │
+│     s Setup     │                                                            │
+│     u Updates   │                                                            │
+│     t Terminal  │                                                            │
+│▌    r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== security ===
+  SL  Service Lasso   Admin › Security                           ◌ Connecting…  
+╭─ Views ─────────┬─ Security ─────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│▌ 5 Admin ▾      │                                                            │
+│    › Security   │                                                            │
+│      MCP        │                                                            │
+│      Network    │                                                            │
+│      Installed  │                                                            │
+│      Routes     │                     Loading Security…                      │
+│      Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== mcp ===
+  SL  Service Lasso   Admin › MCP                                ◌ Connecting…  
+╭─ Views ─────────┬─ MCP ──────────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│▌ 5 Admin ▾      │                                                            │
+│      Security   │                                                            │
+│    › MCP        │                                                            │
+│      Network    │                                                            │
+│      Installed  │                                                            │
+│      Routes     │                        Loading MCP…                        │
+│      Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== network ===
+  SL  Service Lasso   Admin › Network                            ◌ Connecting…  
+╭─ Views ─────────┬─ Network ──────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│▌ 5 Admin ▾      │                                                            │
+│      Security   │                                                            │
+│      MCP        │                                                            │
+│    › Network    │                                                            │
+│      Installed  │                                                            │
+│      Routes     │                      Loading Network…                      │
+│      Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== installed ===
+  SL  Service Lasso   Admin › Installed                          ◌ Connecting…  
+╭─ Views ─────────┬─ Installed ────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│▌ 5 Admin ▾      │                                                            │
+│      Security   │                                                            │
+│      MCP        │                                                            │
+│      Network    │                                                            │
+│    › Installed  │                                                            │
+│      Routes     │                     Loading Installed…                     │
+│      Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== routes ===
+  SL  Service Lasso   Admin › Routes                             ◌ Connecting…  
+╭─ Views ─────────┬─ Routes ───────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│▌ 5 Admin ▾      │                                                            │
+│      Security   │                                                            │
+│      MCP        │                                                            │
+│      Network    │                                                            │
+│      Installed  │                                                            │
+│    › Routes     │                      Loading Routes…                       │
+│      Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== telemetry ===
+  SL  Service Lasso   Admin › Telemetry                          ◌ Connecting…  
+╭─ Views ─────────┬─ Telemetry ────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│▌ 5 Admin ▾      │                                                            │
+│      Security   │                                                            │
+│      MCP        │                                                            │
+│      Network    │                                                            │
+│      Installed  │                                                            │
+│      Routes     │                     Loading Telemetry…                     │
+│    › Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== secrets_broker ===
+  SL  Service Lasso   Admin › Secrets Broker                     ◌ Connecting…  
+╭─ Views ─────────┬─ Secrets Broker ───────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│▌ 5 Admin ▾      │                                                            │
+│      Security   │                                                            │
+│      MCP        │                                                            │
+│      Network    │                                                            │
+│      Installed  │                                                            │
+│      Routes     │                  Loading Secrets Broker…                   │
+│      Telemetry  │                                                            │
+│    › Secrets    │                                                            │
+│      Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== catalog ===
+  SL  Service Lasso   Catalog                                    ◌ Connecting…  
+╭─ Views ─────────┬─ Catalog ──────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│▌ 4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                      Loading Catalog…                      │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== register ===
+  SL  Service Lasso   Admin › Register                           ◌ Connecting…  
+╭─ Views ─────────┬─ Register ─────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│▌ 5 Admin ▾      │                                                            │
+│      Security   │                                                            │
+│      MCP        │                                                            │
+│      Network    │                                                            │
+│      Installed  │                                                            │
+│      Routes     │                     Loading Register…                      │
+│      Telemetry  │                                                            │
+│      Secrets    │                                                            │
+│    › Register   │                                                            │
+│  6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== instances ===
+  SL  Service Lasso   Instances                                  ◌ Connecting…  
+╭─ Views ─────────┬─ Instances ────────────────────────────────────────────────╮
+│  1 Stack ▸      │                                                            │
+│  2 Fleet        │                                                            │
+│  3 Activity ▸   │                                                            │
+│  4 Catalog      │                                                            │
+│  5 Admin ▸      │                                                            │
+│▌ 6 Instances    │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                     Loading Instances…                     │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+│                 │                                                            │
+╰─────────────────┴────────────────────────────────────────────────────────────╯
+ F5 retry  , settings  : palette  q quit                                 ? help 
+
+=== service_access ===
+ SL Service Lasso  scratch  connecting  local-token                             
+╭─ Views ─────────┬─ ● demo-api · Access ──────────────────────────────────────╮
+│ 1 Stack ▾       │  Loading...                                                │
+│   › Services    │  Service access                                            │
+│     Graph       │                                                            │
+│   demo-api ▾    │  ACTOR            SERVICE GRANTS                           │
+│     o Overview  │  local-token      Unreported                               │
+│     a Actions   │                                                            │
+│     l Logs      │  Runtime permissions                                       │
+│     c Config    │                                                            │
+│     b Backups   │  workspace:read   security:manage                          │
+│     s Setup     │                                                            │
+│     u Updates   │  Snapshot complete                                         │
+│     t Terminal  │                                                            │
+│     r Recovery  │                                                            │
+│     d Deps      │                                                            │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│▌    p Access    │                                                            │
+╰────── ↓ 6 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help
+
+=== service_secrets ===
+ SL Service Lasso  scratch  connecting                                          
+╭─ Views ─────────┬─ ● demo-api · Secrets ─────────────────────────────────────╮
+│   › Services    │  Loading...                                                │
+│     Graph       │  Service secrets                                           │
+│   demo-api ▾    │                                                            │
+│     o Overview  │  Service grants  Unreported                                │
+│     a Actions   │                                                            │
+│     l Logs      │  References                                                │
+│     c Config    │                                                            │
+│     b Backups   │  Reference  demo/public-reference                          │
+│     s Setup     │  Provider   vault                                          │
+│     u Updates   │  Namespace  demo                                           │
+│     t Terminal  │  Status     present                                        │
+│     r Recovery  │                                                            │
+│     d Deps      │  Snapshot complete                                         │
+│     e Endpoints │                                                            │
+│     v Variables │                                                            │
+│     h Health    │                                                            │
+│     i History   │                                                            │
+│     m Metadata  │                                                            │
+│     p Access    │                                                            │
+│▌    k Secrets   │                                                            │
+╰────── ↓ 5 more ─┴────────────────────────────────────────────────────────────╯
+Tab panels  F5 refresh  Esc back                                          ? help

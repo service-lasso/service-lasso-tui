@@ -5,7 +5,7 @@ Service Lasso runtime: see services and their state, inspect config, logs and
 history, and run install/config/start/stop/restart through Core's durable
 operation contract.
 
-- One Go binary per platform, no runtime dependencies.
+- One provider archive per platform with a Go entrypoint and verified native Rust operator (#332).
 - Speaks only Core's operator/v2 API; Core owns authorization.
 - Never stores credentials.
 - Ships as a release-native `@tui` provider that Core launches on demand.
@@ -33,3 +33,48 @@ TUI #192 adds a read-only Secrets Broker inventory (never a secret value), a
 guarded catalog install flow (availability, preview, typed confirmation,
 execute, durable operation readback) and a session-only local instance picker
 under SPEC-192 BRK-1..2, CAT-1..4, INS-1..2 and E2E-192.
+
+TUI #243 scopes navigation to the current level, preserving operator task access under SPEC-243 NAV-1..6.
+
+TUI #267 makes admitted visible observations live with scoped last-good data,
+independent of durable operation polling, under SPEC-267 LIVE-1..5.
+TUI #268 unifies operator presentation through a shared responsive screen shell
+and semantic components while retaining runtime admission, actor and custody
+contracts (SPEC-268).
+
+TUI #266 centralizes scoped keyboard dispatch and accessible key hints under SPEC-266 KEY-1..3, preserving guarded operation owners.
+
+Phase 2c #272 makes admitted service logs a bounded live viewport with focused
+search and explicit continuity limits under Core's operator/v2 read contract.
+TUI #270 adds the responsive Stack workspace and admitted service Overview
+panels under SPEC-270 VIEW-1..4, preserving scoped navigation and Core custody.
+TUI #269 makes service and runtime actions reachable through scoped shortcuts
+and Core's existing preview, confirmation and durable result flow (SPEC-269).
+
+TUI #271 adds typed grouped configuration, a private allowlisted external editor,
+scoped list search and admitted dependency navigation under SPEC-271, preserving
+Core-owned preview, confirmation, execution and durable readback.
+
+TUI #276 adds browser-owned first-run discovery, metadata-only scoped settings,
+and searchable generated Help under SPEC-276 ONB-1..2, PREF-1, HELP-1, PROOF-276.
+
+TUI #274 adds scoped Stack fleet signals, update metadata, favorites and live
+visible Inbox observation under SPEC-274, explicitly withholding unreported
+listening sockets, provider health, recovery state and endpoint URLs.
+
+TUI #273 adds service-scoped Access and secret-reference metadata, with shared
+Variables presentation and refused copy when Core reports no public value
+(SPEC-273). Runtime effective permissions remain distinct from service grants;
+missing process/mapping/global-variable projections and real upstream inventory
+failures stay explicit and tracked. Admin Variables placement belongs to #277.
+
+TUI #296 restores the recent Stack Logs dock latest-line witness and wide capacity under SPEC-270 DOCK-296.
+
+The #312 Rust port starts as an opt-in, read-only Stack client alongside
+the shipped Go TUI. SPEC-312 RST-1 through RST-4 define this boundary.
+Core remains authoritative. Rust is excluded from release assets.
+
+SPEC-318 adds four live operator views to the opt-in Rust client without
+changing Go delivery or giving Rust any mutation capability.
+
+SPEC-324 extends Rust into a live local operator with reviewed lifecycle actions and seven workspaces. Go packaging remains unchanged.

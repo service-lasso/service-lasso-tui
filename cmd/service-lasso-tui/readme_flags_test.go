@@ -41,6 +41,11 @@ func TestReadmeDocumentsOnlyDefinedFlags(t *testing.T) {
 			if match[1] == "compat-v1" && !strings.Contains(line, "service-lasso-tui ") {
 				continue // the README explicitly says this flag does not exist
 			}
+			rust, tail := selectRust([]string{match[0]}, "", "", "")
+			if len(tail) == 0 && (rust || match[0] == "--go") {
+				checked++
+				continue
+			}
 			if startup.Flags.Lookup(match[1]) == nil {
 				t.Errorf("README documents --%s, which service-lasso-tui does not define: %q", match[1], strings.TrimSpace(line))
 			}

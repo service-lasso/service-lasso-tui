@@ -14,7 +14,7 @@ import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-BINARY = sys.argv[1]
+BINARY = sys.argv[1:]
 TOKEN = "private-fixture-credential"
 CANARY = "private-server-error-never-render"
 
@@ -172,7 +172,7 @@ def session(args, token, test):
     env = dict(TERM="xterm-256color", LANG="C.UTF-8", PATH=os.environ["PATH"])
     if token:
         env["FIXTURE_TOKEN"] = token
-    proc = subprocess.Popen([BINARY, *args], stdin=slave, stdout=slave, stderr=slave, env=env)
+    proc = subprocess.Popen([*BINARY, *args], stdin=slave, stdout=slave, stderr=slave, env=env)
     output = bytearray()
 
     def send(data):

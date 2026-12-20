@@ -1,0 +1,53 @@
+name: Native operator archives
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+  pull_request:
+    branches: [develop]
+    paths:
+      - '.github/workflows/native-archives.yml'
+      - '.github/workflows/release*.yml'
+      - 'scripts/build-native-archive.py'
+      - 'cmd/service-lasso-tui/rust.go'
+permissions:
+  contents: read
+jobs:
+  archive:
+    name: Archive / ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-latest, target: linux-amd64}
+          - {runner: ubuntu-24.04-arm, target: linux-arm64}
+          - {runner: windows-latest, target: win32-amd64}
+          - {runner: macos-15, target: darwin-arm64}
+          - {runner: macos-15-intel, target: darwin-amd64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+      - name: Build and exercise the extracted archive
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          export RELEASE_SHA="$(git rev-parse HEAD)"
+          export RELEASE_VERSION="${VERSION:-2026.1.1-${RELEASE_SHA:0:7}}"
+          python3 scripts/build-native-archive.py native-archives "${{ matrix.target }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-${{ matrix.target }}
+          path: native-archives/*
+          if-no-files-found: error
+          retention-days: 7

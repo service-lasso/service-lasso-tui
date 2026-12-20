@@ -5,7 +5,7 @@ Service Lasso runtime: see services and their state, inspect config, logs and
 history, and run install/config/start/stop/restart through Core's durable
 operation contract.
 
-- One Go binary per platform, no runtime dependencies.
+- One provider archive per platform with a Go entrypoint and verified native Rust operator (#332).
 - Speaks only Core's operator/v2 API; Core owns authorization.
 - Never stores credentials.
 - Ships as a release-native `@tui` provider that Core launches on demand.

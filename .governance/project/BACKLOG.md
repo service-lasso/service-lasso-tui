@@ -96,3 +96,5 @@ Parent tracker: #159.
   owns graphical projections. Their backlog files map the library requirements.
 
 - #324 — SPEC-324 SHELL-1..4, live Rust operator integration, supported by #325, #326 and #327.
+
+- #332 · SPEC-332 sections 1–3 · Native Rust release packaging and Go compatibility.

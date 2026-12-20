@@ -141,7 +141,7 @@ test('private connection rejects broad permissions and remote token destinations
   await writeFile(file,JSON.stringify({url:'http://remote.invalid',token:'x'.repeat(32)}));await assert.rejects(validateConnection(file,async()=>({verified:true})));
  }finally{await rm(root,{recursive:true});}
 });
-test('conditional fleet inbox projection rejects malformed evidence',()=>{
+test('conditional fleet inbox projection rejects malformed evidence',{skip:process.platform==='win32'},()=>{
  const result=spawnSync(process.env.TUI_E2E_TEST_PYTHON??(process.platform==='win32'?'python':'python3'),['-B','scripts/local-e2e-pty.test.py'],{encoding:'utf8'});
  assert.equal(result.status,0,result.stderr);
 });

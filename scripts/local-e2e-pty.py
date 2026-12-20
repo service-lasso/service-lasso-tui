@@ -10,7 +10,6 @@ def terminal_text(body):
     return value.replace(b'\r', b'').replace(b'\n', b'')
 
 
-
 def inbox_badge(page):
     """Expected optional header badge from a successful fleet unread page."""
     if not isinstance(page, dict) or not isinstance(page.get('rows'), list) or not isinstance(page.get('snapshotId'), str) or not page['snapshotId'] or type(page.get('truncated')) is not bool or 'nextCursor' not in page:
@@ -178,7 +177,9 @@ def probe(binary, connection, output, mode, observations=None):
             inbox_status, inbox_page = operator_http('GET', '/api/operator/v2/inbox?limit=25&filter=unread')
             if inbox_status != 200:
                 raise RuntimeError('fleet inbox projection unavailable')
-            expected_badge = inbox_badge(inbox_page)
+            if not isinstance(inbox_page, dict) or inbox_page.get('contractVersion') != 'service-lasso-operator.v2':
+                raise RuntimeError('invalid fleet inbox envelope')
+            expected_badge = inbox_badge(inbox_page.get('data'))
             wait_for(lambda: inbox_badge_observed(data, expected_badge), 10, 'conditional-fleet-inbox-badge')
             palette('graph', 'L1 · Stack > Graph')
             wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) and all(marker in terminal_text(data) for marker in ['Stack › Graph'.encode(), '› Graph'.encode(), '▌ 1 Stack'.encode()]), 10, 'graph-location')

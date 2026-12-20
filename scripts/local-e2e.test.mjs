@@ -148,7 +148,7 @@ test('conditional fleet inbox projection rejects malformed evidence',{skip:proce
 
 for (const fixture of [{name:'positive',count:1,badge:'   1 unread',truncated:false},{name:'empty',count:0,badge:'',truncated:false},{name:'partial',count:1,badge:'   1+ unread',truncated:true}]) {
 test('actual synthetic terminal waits readiness and reaps after stream EOF before exit: '+fixture.name,{skip:process.platform==='win32'},async()=>{
- const server=createServer((request,response)=>{assert.equal(request.url,'/api/operator/v2/inbox?limit=25&filter=unread');response.setHeader('content-type','application/json');response.end(JSON.stringify({snapshotId:'synthetic-inbox',rows:Array.from({length:fixture.count},()=>({status:'unread',visibility:'visible'})),nextCursor:null,truncated:fixture.truncated}));});
+ const server=createServer((request,response)=>{assert.equal(request.url,'/api/operator/v2/inbox?limit=25&filter=unread');response.setHeader('content-type','application/json');response.end(JSON.stringify({contractVersion:'service-lasso-operator.v2',data:{snapshotId:'synthetic-inbox',rows:Array.from({length:fixture.count},()=>({status:'unread',visibility:'visible'})),nextCursor:null,truncated:fixture.truncated}}));});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const root=await mkdtemp(path.join(tmpdir(),'tui-e2e-terminal-'));try{
   const executable=path.join(root,'terminal.py');

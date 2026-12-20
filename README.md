@@ -10,8 +10,7 @@ repository to connect to a local Core. Add `-- --connect` for interactive
 setup or `-- --demo` for an offline session. See the [Rust guide](rust/README.md)
 for connection options, seven workspaces and guarded start, stop and restart.
 For an installed release, keep both executables in the same directory.
-Run `service-lasso-tui --rust` for local Core or `service-lasso-tui --rust --demo`
-for offline exploration. The launcher checks the Rust binary against its build
+Run `service-lasso-tui --rust` for local Core. See the Rust guide for offline exploration. The launcher checks the Rust binary against its build
 digest. Use `service-lasso-tui --go` for profiles, remote login and Go-only tools.
 
 ## Overview

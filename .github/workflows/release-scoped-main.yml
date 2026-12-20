@@ -93,8 +93,14 @@ jobs:
           test "$help_status" = 0 -o "$help_status" = 2
           grep -F -- "-connect" "$RUNNER_TEMP/tui-help.txt" >/dev/null
 
+  native-archives:
+    needs: validate-source
+    uses: ./.github/workflows/native-archives.yml
+    with:
+      version: ${{ needs.validate-source.outputs.version }}
+
   package:
-    needs: [validate-source, platform-smoke]
+    needs: [validate-source, platform-smoke, native-archives]
     runs-on: ubuntu-latest
     env:
       GOFLAGS: ""
@@ -123,30 +129,18 @@ jobs:
       - name: Build Core manifest validator
         working-directory: core-validator
         run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
-      - name: Build and archive Windows, Linux and macOS binaries
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/release-assets
+      - name: Stamp and validate the native provider manifest
         shell: bash
         env:
           ASSET_DIR: ${{ runner.temp }}/release-assets
         run: |
           set -euo pipefail
-          mkdir -p "$ASSET_DIR/stage"
-          targets=(
-            "windows amd64 zip service-lasso-tui.exe win32-amd64"
-            "linux amd64 tar service-lasso-tui linux-amd64"
-            "linux arm64 tar service-lasso-tui linux-arm64"
-            "darwin amd64 tar service-lasso-tui darwin-amd64"
-            "darwin arm64 tar service-lasso-tui darwin-arm64"
-          )
-          for target in "${targets[@]}"; do
-            read -r goos goarch kind executable suffix <<< "$target"
-            staged="$ASSET_DIR/stage/$executable"
-            asset_base="service-lasso-tui-${RELEASE_VERSION}-${suffix}"
-            bash scripts/build-release-binary.sh "$goos" "$goarch" "$staged"
-            go version -m "$staged" | grep -F "vcs.revision=$RELEASE_SHA" >/dev/null
-            if [ "$kind" = zip ]; then (cd "$ASSET_DIR/stage" && zip -q "../${asset_base}.zip" "$executable"); else (cd "$ASSET_DIR/stage" && tar -czf "../${asset_base}.tar.gz" "$executable"); fi
-            rm -f "$staged"
-          done
-          rmdir "$ASSET_DIR/stage"
+          test "$(find "$ASSET_DIR" -type f | wc -l)" = 5
           node scripts/stamp-service-json.mjs --template service.json --version "$RELEASE_VERSION" --tag "${RELEASE_VERSION}" --asset-dir "$ASSET_DIR"
           node scripts/validate-service-json.mjs --core-dir core-validator --stamped "$ASSET_DIR/service.json"
           (cd "$ASSET_DIR" && sha256sum service-lasso-tui-"$RELEASE_VERSION"-* service.json > SHA256SUMS.txt)
@@ -163,10 +157,10 @@ jobs:
             asset="service-lasso-tui-${RELEASE_VERSION}-${suffix}"
             root="$(mktemp -d)"
             if [ "$suffix" = win32-amd64 ]; then
-              test "$(unzip -Z1 "$asset.zip")" = service-lasso-tui.exe
+              test "$(unzip -Z1 "$asset.zip")" = $'service-lasso-tui.exe\nservice-lasso-tui-rs.exe'
               unzip -q "$asset.zip" -d "$root"; exe="$root/service-lasso-tui.exe"
             else
-              test "$(tar -tzf "$asset.tar.gz")" = service-lasso-tui
+              test "$(tar -tzf "$asset.tar.gz")" = $'service-lasso-tui\nservice-lasso-tui-rs'
               tar -xzf "$asset.tar.gz" -C "$root"; exe="$root/service-lasso-tui"
             fi
             go version -m "$exe" | grep -F "vcs.revision=$RELEASE_SHA" >/dev/null

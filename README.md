@@ -3,17 +3,20 @@
 Keyboard-first terminal operator interface for the Service Lasso runtime HTTP
 APIs.
 
-## Rust operator · opt-in
+## Rust operator
 
 Run `cargo run --locked --release --manifest-path rust/Cargo.toml` from this
 repository to connect to a local Core. Add `-- --connect` for interactive
 setup or `-- --demo` for an offline session. See the [Rust guide](rust/README.md)
 for connection options, seven workspaces and guarded start, stop and restart.
-The Go launchers and release packages remain unchanged.
+For an installed release, keep both executables in the same directory.
+Run `service-lasso-tui --rust` for local Core or `service-lasso-tui --rust --demo`
+for offline exploration. The launcher checks the Rust binary against its build
+digest. Use `service-lasso-tui --go` for profiles, remote login and Go-only tools.
 
 ## Overview
 
-The TUI is a plain Go binary built from `cmd/service-lasso-tui` with a single
+The compatibility client is a Go binary built from `cmd/service-lasso-tui` with a single
 Bubble Tea entry point. It is an attached operator tool: it is not a Core managed
 service and must not be autostarted by Core.
 

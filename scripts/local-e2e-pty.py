@@ -171,7 +171,7 @@ def probe(binary, connection, output, mode, observations=None):
             def operator_reads():
                 return [row for row in observed_rows() if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
             wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and b'\xe2\x97\x8f live' in terminal_text(data) and b'Stack \xe2\x80\xba Services' in terminal_text(data), 10, 'initial-operator-read')
-            wait_for(lambda: all(label in terminal_text(data) for label in [b'Stack \xe2\x80\xba Services', b'NAME', b'STATE', b'UPTIME', b'PORT']) and re.search(rb'\d+ services? \xc2\xb7', terminal_text(data)) is not None, 15, 'stack-current-signals')
+            wait_for(lambda: all(label in terminal_text(data) for label in [b'Stack \xe2\x80\xba Services', b'NAME', b'STATE', b'UPTIME', b'PORT']) and re.search(rb'(?<![0-9])(?:0 services\b|[1-9][0-9]* services? \xc2\xb7)', terminal_text(data)) is not None, 15, 'stack-current-signals')
             wait_for(lambda: all(any(row.get('pathname') == '/api/operator/v2/' + suffix for row in operator_reads()) for suffix in ['network', 'routes', 'inbox']) and any(row.get('pathname') == '/api/operator/v2/secrets-broker' and row.get('statusCode') in (200, 503) for row in observed_rows()), 15, 'stack-signal-core-reads')
             expectation = 'fleet-inbox-projection'
             inbox_status, inbox_page = operator_http('GET', '/api/operator/v2/inbox?limit=25&filter=unread')

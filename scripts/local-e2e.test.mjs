@@ -163,7 +163,7 @@ help_open=False
 palette_open=False
 tty.setraw(0)
 time.sleep(.25)
-print(' SL  Service\\x1b[32m Lasso\\x1b[0m   Stack › Services        ● live · 127.0.0.1:12345${fixture.badge}\\n╭─ Views ─┬─ Services ─╮\\n│▌ 1 Stack │ 2 services · 1 running · 1 stopped\\n│  › Services │ NAME  STATE  UPTIME  PORT\\n│          │ @traefik  ● running  30m  19084\\n│          │ Ports 19084',flush=True)
+print(' SL  Service\\x1b[32m Lasso\\x1b[0m   Stack › Services        ● live · 127.0.0.1:12345${fixture.badge}\\n╭─ Views ─┬─ Services ─╮\\n│▌ 1 Stack │ ${fixture.count===0?'0 services':'2 services · 1 running · 1 stopped'}\\n│  › Services │ NAME  STATE  UPTIME  PORT\\n│          │ @traefik  ● running  30m  19084\\n│          │ Ports 19084',flush=True)
 while True:
  b=os.read(0,1)
  if b==b':':

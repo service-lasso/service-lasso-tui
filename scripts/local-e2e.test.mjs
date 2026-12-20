@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {createServer} from 'node:http';
 import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,chmod,readFile,rm,realpath,symlink,utimes} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -140,7 +141,15 @@ test('private connection rejects broad permissions and remote token destinations
   await writeFile(file,JSON.stringify({url:'http://remote.invalid',token:'x'.repeat(32)}));await assert.rejects(validateConnection(file,async()=>({verified:true})));
  }finally{await rm(root,{recursive:true});}
 });
-test('actual synthetic terminal waits readiness and reaps after stream EOF before exit',{skip:process.platform==='win32'},async()=>{
+test('conditional fleet inbox projection rejects malformed evidence',()=>{
+ const result=spawnSync(process.env.TUI_E2E_TEST_PYTHON??(process.platform==='win32'?'python':'python3'),['-B','scripts/local-e2e-pty.test.py'],{encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr);
+});
+
+for (const fixture of [{name:'positive',count:1,badge:'   1 unread',truncated:false},{name:'empty',count:0,badge:'',truncated:false},{name:'partial',count:1,badge:'   1+ unread',truncated:true}]) {
+test('actual synthetic terminal waits readiness and reaps after stream EOF before exit: '+fixture.name,{skip:process.platform==='win32'},async()=>{
+ const server=createServer((request,response)=>{assert.equal(request.url,'/api/operator/v2/inbox?limit=25&filter=unread');response.setHeader('content-type','application/json');response.end(JSON.stringify({snapshotId:'synthetic-inbox',rows:Array.from({length:fixture.count},()=>({status:'unread',visibility:'visible'})),nextCursor:null,truncated:fixture.truncated}));});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const root=await mkdtemp(path.join(tmpdir(),'tui-e2e-terminal-'));try{
   const executable=path.join(root,'terminal.py');
   const observations=path.join(root,'observations.json');
@@ -154,7 +163,7 @@ help_open=False
 palette_open=False
 tty.setraw(0)
 time.sleep(.25)
-print(' SL  Service\\x1b[32m Lasso\\x1b[0m   Stack › Services        ● live · 127.0.0.1:12345   1 unread\\n╭─ Views ─┬─ Services ─╮\\n│▌ 1 Stack │ 2 services · 1 running · 1 stopped\\n│  › Services │ NAME  STATE  UPTIME  PORT\\n│          │ @traefik  ● running  30m  19084\\n│          │ Ports 19084',flush=True)
+print(' SL  Service\\x1b[32m Lasso\\x1b[0m   Stack › Services        ● live · 127.0.0.1:12345${fixture.badge}\\n╭─ Views ─┬─ Services ─╮\\n│▌ 1 Stack │ 2 services · 1 running · 1 stopped\\n│  › Services │ NAME  STATE  UPTIME  PORT\\n│          │ @traefik  ● running  30m  19084\\n│          │ Ports 19084',flush=True)
 while True:
  b=os.read(0,1)
  if b==b':':
@@ -192,15 +201,17 @@ while True:
   time.sleep(.25)
   os._exit(0)
 `,{mode:0o700});
-  const connection=path.join(root,'connection.json');await writeFile(connection,JSON.stringify({url:'http://127.0.0.1:12345',token:'synthetic-terminal-fixture-only'}),{mode:0o600});
+  const connection=path.join(root,'connection.json');await writeFile(connection,JSON.stringify({url:'http://127.0.0.1:'+server.address().port,token:'synthetic-terminal-fixture-only'}),{mode:0o600});
   const output=path.join(root,'proof');await writeFile(observations,JSON.stringify([{method:'GET',pathname:'/api/operator/v2/discovery',statusCode:200},{method:'GET',pathname:'/api/operator/v2/services',statusCode:200},...['network','routes','secrets-broker','inbox'].map(suffix=>({method:'GET',pathname:'/api/operator/v2/'+suffix,statusCode:200}))]));const driver=path.resolve('scripts/local-e2e-pty.py');
   const exit=await new Promise((resolve,reject)=>{const child=spawn(process.env.TUI_E2E_TEST_PYTHON??(process.platform==='win32'?'python':'python3'),['-B',driver,'--binary',executable,'--connection-file',connection,'--output',output,'--mode','v2','--observations',observations],{stdio:['ignore','pipe','pipe']});child.on('error',reject);child.on('close',resolve);});
   assert.equal(exit,0);assert.deepEqual(JSON.parse(await readFile(observations)).map(row=>row.pathname),['/api/operator/v2/discovery','/api/operator/v2/services','/api/operator/v2/network','/api/operator/v2/routes','/api/operator/v2/secrets-broker','/api/operator/v2/inbox','/api/operator/v2/graph','/api/operator/v2/inbox','/api/operator/v2/queue','/api/operator/v2/audit','/api/operator/v2/graph']);const result=JSON.parse(await readFile(path.join(output,'result.json')));
   assert.equal(result.status,'passed');assert.equal(result.reason,null);assert.equal(result.exitCode,0);assert.equal(result.events.filter(event=>event.key==='Queue').length,1);assert.equal(result.actualWaitpid,true);assert.equal(result.interruptedForCleanup,false);
   assert.equal(result.failedExpectation,null);assert.ok(result.capturedBytes>0);assert.deepEqual(result.operatorReadStatusCounts,{discovery:{'200':1},services:{'200':1}});assert.equal(result.paletteOpened,true);assert.equal(result.paletteNavigationReadObserved,true);assert.equal(result.helpStateObserved,true);assert.equal(result.dashboardRestored,true);assert.equal(result.readyBeforeKeys,true);assert.equal(result.tokenLeaked,false);assert.ok(result.qToReapSeconds>=.2);assert.ok(result.qToReapSeconds<2);
   const ready=result.events.find(row=>Object.hasOwn(row,'readyAtSeconds'));const key=result.events.findLast(row=>row.key==='q');assert.ok(key.atSeconds>=ready.readyAtSeconds);
- }finally{await rm(root,{recursive:true});}
+ }finally{await new Promise(resolve=>server.close(resolve));await rm(root,{recursive:true});}
 });
+
+}
 
 test('stale or unqualified Core receipts fail before private connection use',()=>{
  const receipt={schemaVersion:1,coreRevision:'a'.repeat(40),coreTree:'b'.repeat(40),classification:'source-built-ordinary-smoke',cleanSource:true,coreArtifactSHA256:'c'.repeat(64),sourceInputSHA256:'d'.repeat(64),artifactInventorySHA256:'e'.repeat(64),initializationAPI:true,privacy:{verified:true,policy:process.platform==='win32'?'current-owner-and-system':'current-owner-mode',protected:true,proofSHA256:'3'.repeat(64)},build:{command:[process.execPath,'/tools/npm-cli.js','run','build'],exitCode:0,signal:null},tools:{node:'v22.23.2',nodeSHA256:'1'.repeat(64),npmCLI:{path:'/tools/npm-cli.js',sha256:'2'.repeat(64),packageVersion:'10'},npm:'10',typescript:'5',compilerSHA256:'f'.repeat(64)},installedDependencies:{dependency:{}}};

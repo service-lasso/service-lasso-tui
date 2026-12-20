@@ -10,6 +10,28 @@ def terminal_text(body):
     return value.replace(b'\r', b'').replace(b'\n', b'')
 
 
+
+def inbox_badge(page):
+    """Expected optional header badge from a successful fleet unread page."""
+    if not isinstance(page, dict) or not isinstance(page.get('rows'), list) or not isinstance(page.get('snapshotId'), str) or not page['snapshotId'] or type(page.get('truncated')) is not bool or 'nextCursor' not in page:
+        raise ValueError('invalid fleet inbox projection')
+    cursor = page['nextCursor']
+    if cursor is not None and (not isinstance(cursor, str) or not cursor):
+        raise ValueError('invalid fleet inbox cursor')
+    count = 0
+    for row in page['rows']:
+        if not isinstance(row, dict) or row.get('status') not in ('read', 'unread') or row.get('visibility') not in ('visible', 'hidden'):
+            raise ValueError('invalid fleet inbox row')
+        if row['status'] == 'unread' and row['visibility'] == 'visible':
+            count += 1
+    return (str(count) + ('+' if cursor is not None or page['truncated'] else '') + ' unread').encode() if count else None
+
+
+def inbox_badge_observed(body, expected):
+    badges = re.findall(rb'(?<![0-9])\d+\+? unread', terminal_text(body))
+    return expected in badges if expected is not None else not badges
+
+
 def operator_status_counts(observations):
     counts = {'discovery': {}, 'services': {}}
     try:
@@ -150,8 +172,14 @@ def probe(binary, connection, output, mode, observations=None):
             def operator_reads():
                 return [row for row in observed_rows() if row.get('method') == 'GET' and str(row.get('pathname', '')).startswith('/api/operator/v2/') and row.get('statusCode') == 200]
             wait_for(lambda: any(row.get('pathname') == '/api/operator/v2/discovery' for row in operator_reads()) and b'\xe2\x97\x8f live' in terminal_text(data) and b'Stack \xe2\x80\xba Services' in terminal_text(data), 10, 'initial-operator-read')
-            wait_for(lambda: all(label in terminal_text(data) for label in [b'Stack \xe2\x80\xba Services', b'NAME', b'STATE', b'UPTIME', b'PORT']) and re.search(rb'\d+ services? \xc2\xb7', terminal_text(data)) is not None and re.search(rb'\d+\+? unread', terminal_text(data)) is not None, 15, 'stack-current-signals-and-scoped-inbox')
+            wait_for(lambda: all(label in terminal_text(data) for label in [b'Stack \xe2\x80\xba Services', b'NAME', b'STATE', b'UPTIME', b'PORT']) and re.search(rb'\d+ services? \xc2\xb7', terminal_text(data)) is not None, 15, 'stack-current-signals')
             wait_for(lambda: all(any(row.get('pathname') == '/api/operator/v2/' + suffix for row in operator_reads()) for suffix in ['network', 'routes', 'inbox']) and any(row.get('pathname') == '/api/operator/v2/secrets-broker' and row.get('statusCode') in (200, 503) for row in observed_rows()), 15, 'stack-signal-core-reads')
+            expectation = 'fleet-inbox-projection'
+            inbox_status, inbox_page = operator_http('GET', '/api/operator/v2/inbox?limit=25&filter=unread')
+            if inbox_status != 200:
+                raise RuntimeError('fleet inbox projection unavailable')
+            expected_badge = inbox_badge(inbox_page)
+            wait_for(lambda: inbox_badge_observed(data, expected_badge), 10, 'conditional-fleet-inbox-badge')
             palette('graph', 'L1 · Stack > Graph')
             wait_for(lambda: any(str(row.get('pathname', '')).endswith('/graph') for row in operator_reads()) and all(marker in terminal_text(data) for marker in ['Stack › Graph'.encode(), '› Graph'.encode(), '▌ 1 Stack'.encode()]), 10, 'graph-location')
             for suffix, palette_label, view_label in [('/inbox', 'L1 · Activity', 'Inbox'),

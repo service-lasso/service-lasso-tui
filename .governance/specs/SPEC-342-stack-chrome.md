@@ -24,3 +24,19 @@ Owned files: lasso-ui/src/render.rs, lasso-tui/src/app.rs chrome and help,
 Stack/chrome tests and scoped proof fixtures. Parent owns Dashboard rendering,
 shared visual tests and Dashboard terminal scenarios. Existing API requests and
 guarded action contracts remain authoritative.
+
+- STACK-3: Show Services, Favourites, Service groups, Bulk operations and
+  Variables with keyboard and pointer routes. Favourites are explicitly local
+  session pins. Variables use the existing selected-service redacted metadata.
+  Group inventory, global variable inventory and bulk fleet dispatch remain
+  explicitly unsupported where no admitted Rust contract exists; never infer
+  those capabilities or synthesize group records or batch mutations.
+- PORT-1: Read Core’s existing Network collection through a shared helper.
+  Select only allocated records with a service and a parsed nonzero u16 port,
+  first per service. Authentication failure revokes the read; other optional
+  failures return an empty map, clearing previous ports. A port allocation is
+  not proof of a listening socket.
+
+Additional approved files: lasso-ui/src/lib.rs Stack state, new ports.rs and
+its narrow source/main/fixture/Stack-receive wiring. Coordinate Browse arms
+with #344; parent can reuse ports helper for Dashboard integration.

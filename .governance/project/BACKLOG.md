@@ -98,3 +98,5 @@ Parent tracker: #159.
 - #324 — SPEC-324 SHELL-1..4, live Rust operator integration, supported by #325, #326 and #327.
 
 - #332 · SPEC-332 sections 1–3 · Native Rust release packaging and Go compatibility.
+
+- #349 — active ordinary E2E fixture isolation, SPEC-349 requirements 1–3.

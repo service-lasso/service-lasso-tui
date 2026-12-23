@@ -73,7 +73,20 @@ pub fn load(q: Query) -> ResultSet {
             let Data::Dashboard(data, partial) = load(Query::Dashboard)? else {
                 unreachable!()
             };
-            Data::Stack(data, partial)
+            Data::Stack(
+                data,
+                partial,
+                [
+                    ("gateway", 443),
+                    ("api", 8080),
+                    ("worker", 8081),
+                    ("postgres", 5432),
+                    ("redis", 6379),
+                ]
+                .into_iter()
+                .map(|(id, port)| (id.into(), port))
+                .collect(),
+            )
         }
         Query::Op(_) => return Err(Error::Unsupported),
         Query::Dock(id) => {

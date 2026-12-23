@@ -84,3 +84,5 @@ preserving authoritative records, explicit missing telemetry and existing guarde
 service actions. Offline visual fixtures never become live source data.
 SPEC-343 LOGS-1 adds a pure bounded selected-service Activity log presentation;
 Core remains the source of timestamps, streams, messages and access authority.
+
+TUI #342 matches sibling Rust lab Stack and shared navigation chrome under SPEC-342 STACK-1..2, CHROME-1 and PROOF-1, preserving live Core truth and guarded actions.

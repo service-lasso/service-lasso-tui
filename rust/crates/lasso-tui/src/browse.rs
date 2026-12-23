@@ -518,10 +518,15 @@ impl Browse {
         let one = (inner.width * 40 / 100).clamp(12, 32).min(inner.width);
         let third = if inner.width >= 51 { 15 } else { 10 }.min(inner.width.saturating_sub(one));
         let two = inner.width.saturating_sub(one + third);
+        let state_heading = if Line::raw(cols.2).width() > usize::from(third.saturating_sub(1)) {
+            "State"
+        } else {
+            cols.2
+        };
         for (x, w, s) in [
             (inner.x, one, cols.0),
             (inner.x + one, two, cols.1),
-            (inner.x + one + two, third, cols.2),
+            (inner.x + one + two, third, state_heading),
         ] {
             text(f, x, inner.y, w.saturating_sub(1), s, DIM, PANEL);
         }
@@ -978,6 +983,39 @@ mod tests {
             .iter()
             .map(|c| c.symbol())
             .collect()
+    }
+    #[test]
+    fn every_administration_heading_fits_compact_state_column() {
+        for (_, hotkey, page) in tabs(7) {
+            let mut view = Browse::new(7);
+            key(&mut view, Char(*hotkey));
+            view.load(demo_records(*page));
+            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|f| view.draw(f, f.area(), &mut vec![], true))
+                .unwrap();
+            let heading = terminal.backend().buffer().content[160..240]
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            let (first, second, third) = page.columns();
+            assert!(
+                heading.contains(first) && heading.contains(second),
+                "{page:?}: {heading}"
+            );
+            let expected = if matches!(
+                page,
+                BrowsePage::Runtime | BrowsePage::Instances | BrowsePage::Security
+            ) {
+                "State"
+            } else {
+                third
+            };
+            assert!(heading.contains(expected), "{page:?}: {heading}");
+            for partial in ["Runtime s", "Connectio", "Protectio"] {
+                assert!(!heading.contains(partial), "{page:?}: {heading}");
+            }
+        }
     }
     #[test]
     fn administration_count_and_filter_share_pane_border_without_extra_summary_row() {

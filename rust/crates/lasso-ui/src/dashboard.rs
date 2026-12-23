@@ -1,8 +1,16 @@
 use super::*;
+#[path = "overview.rs"]
+mod overview;
+pub use overview::{Consumer, Reading, Resources};
+
 use std::collections::{HashMap, VecDeque};
 
 #[derive(Clone, Copy)]
 enum Hit {
+    Section(usize),
+    Range(usize),
+    Sort(bool),
+    Chart(usize),
     Sample(usize),
     Row(usize),
     Incident(usize),
@@ -12,6 +20,7 @@ enum Hit {
 }
 #[derive(Default)]
 pub struct Dashboard {
+    overview: overview::Overview,
     history: VecDeque<Sample>,
     inspection: Option<usize>,
     data: DashboardData,
@@ -308,6 +317,11 @@ impl Dashboard {
 
     pub fn load(&mut self, mut data: DashboardData) {
         self.observe(&data);
+        if let Some(resources) = data.resources.as_mut() {
+            self.overview.append(resources);
+        } else {
+            self.overview = Default::default();
+        }
         let id = self
             .data
             .rows
@@ -371,9 +385,13 @@ impl Dashboard {
     }
     pub fn input(&mut self, event: Event) -> Option<String> {
         if matches!(event, Event::Resize(..)) {
+            self.overview.plots.clear();
             self.hits.clear();
             self.list = Rect::default();
             self.feed = Rect::default();
+            return None;
+        }
+        if self.data.resources.is_some() && self.overview_input(&event) {
             return None;
         }
         let mut cmd = key(&event);
@@ -394,6 +412,7 @@ impl Dashboard {
                     });
                 }
                 _ => match pointer(&event, &self.hits)? {
+                    Hit::Section(_) | Hit::Range(_) | Hit::Sort(_) | Hit::Chart(_) => return None,
                     Hit::Sample(i) => {
                         self.inspection = if self.inspection == Some(i) {
                             None
@@ -455,6 +474,18 @@ impl Dashboard {
         if !ready(f, r) {
             return;
         }
+        if self.data.resources.is_some() {
+            let body = self.sections(f, r);
+            if !matches!(self.overview.section, 5 | 7) {
+                self.draw_overview(f, body);
+                return;
+            }
+            self.draw_health(f, body);
+            return;
+        }
+        self.draw_health(f, r);
+    }
+    fn draw_health(&mut self, f: &mut Frame<'_>, r: Rect) {
         let d = &self.data;
         let n = d.rows.len();
         let up = d.rows.iter().filter(|s| s.running == "yes").count();
@@ -910,8 +941,20 @@ impl Dashboard {
             .push((button(f, r.x + 1, y, " ↵ Open ", true), Hit::Open));
         self.hits
             .push((button(f, r.x + 11, y, " t Metric ", false), Hit::Metric));
-        self.hits
-            .push((button(f, r.x + 23, y, " Tab Incidents ", false), Hit::Focus));
+        self.hits.push((
+            button(
+                f,
+                r.x + 23,
+                y,
+                if self.data.resources.is_some() {
+                    " i Incidents "
+                } else {
+                    " Tab Incidents "
+                },
+                false,
+            ),
+            Hit::Focus,
+        ));
         line(
             f,
             r.x + 40,

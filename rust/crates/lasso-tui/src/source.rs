@@ -202,6 +202,7 @@ impl Reader {
     }
     pub fn live(client: Client) -> Result<Self, &'static str> {
         let mut session: Option<Connection> = None;
+        let mut host = crate::host::Counters::default();
         Self::spawn(move |q| {
             if let Query::Op(command) = q {
                 let result = client
@@ -221,9 +222,51 @@ impl Reader {
             if session.is_none() {
                 session = Some(client.connect()?)
             }
-            let result = fetch(&client, q);
+            let result = fetch(&client, q).and_then(|mut result| {
+                if let Data::Dashboard(data, _) = &mut result {
+                    let count = match client.records(Collection::Telemetry) {
+                        Ok(rows) => rows
+                            .iter()
+                            .find(|r| r.name == "api_summary" && r.summary == "runtime")
+                            .and_then(|r| r.fields.iter().find(|(k, _)| k == "totalObservedCount"))
+                            .and_then(|(_, v)| v.parse::<u64>().ok()),
+                        Err(Error::Authentication) => return Err(Error::Authentication),
+                        Err(_) => None,
+                    };
+                    let mut resources = host.sample(count);
+                    match client.records(Collection::Network) {
+                        Ok(rows) => {
+                            for row in rows {
+                                if row.state != "allocated" {
+                                    continue;
+                                }
+                                if let Some(id) = row.service
+                                    && let Some(port) = row
+                                        .fields
+                                        .iter()
+                                        .find(|(k, _)| k == "port")
+                                        .and_then(|(_, v)| v.parse::<u16>().ok())
+                                        .filter(|p| *p != 0)
+                                {
+                                    resources
+                                        .rows
+                                        .entry(id)
+                                        .or_default()
+                                        .port
+                                        .get_or_insert(port);
+                                }
+                            }
+                        }
+                        Err(Error::Authentication) => return Err(Error::Authentication),
+                        Err(_) => {}
+                    }
+                    data.resources = Some(Box::new(resources));
+                }
+                Ok(result)
+            });
             if matches!(result, Err(Error::Authentication | Error::PermissionDenied)) {
-                session = None
+                session = None;
+                host = Default::default();
             }
             result
         })

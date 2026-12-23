@@ -40,6 +40,7 @@ fn view(w: u16, h: u16, draw: impl FnOnce(&mut Frame<'_>, Rect)) -> String {
 fn sample() -> DashboardData {
     DashboardData {
         checks: vec![],
+        resources: None,
         rows: ["db", "worker", "api"]
             .map(|id| Row {
                 service_id: id.into(),
@@ -483,4 +484,48 @@ fn dashboard_passive_checks_do_not_invent_health() {
     let text = view(240, 52, |f, r| d.draw(f, r));
     assert!(!text.contains("HTTP checks"));
     assert!(!text.contains("0 / 3"));
+}
+
+#[test]
+fn lab_overview_handles_ranges_zoom_and_real_missing_values() {
+    let mut d = Dashboard::default();
+    let mut data = sample();
+    data.resources = Some(Box::new(Resources {
+        history: vec![Reading {
+            at: std::time::Instant::now(),
+            values: [Some(30.), Some(2.), None, None],
+        }],
+        capacity: Some(8.),
+        ..Default::default()
+    }));
+    d.load(data);
+    for (w, h) in [(80, 21), (100, 27), (128, 36), (240, 51)] {
+        let text = view(w, h, |f, r| d.draw(f, r));
+        for title in [
+            "System overview",
+            "CPU  30.0%",
+            "Memory  2.00 GiB",
+            "Network  —",
+            "Requests  —",
+            "Top consumers",
+            "usage unavailable",
+        ] {
+            assert!(text.contains(title), "{title} at {w} {text}");
+        }
+        d.input(click(9, 4));
+        let zoom = view(w, h, |f, r| d.draw(f, r));
+        assert!(!zoom.contains("Memory  2.00 GiB"));
+        d.input(key(KeyCode::Char('v')));
+        for _ in 0..8 {
+            d.input(key(KeyCode::Tab));
+            view(w, h, |f, r| d.draw(f, r));
+        }
+    }
+    d.input(key(KeyCode::Char('t')));
+    d.input(key(KeyCode::Left));
+    let text = view(240, 51, |f, r| d.draw(f, r));
+    assert_eq!(text.matches("◆ -2s").count(), 4);
+    assert!(text.contains("-15m"));
+    d.input(key(KeyCode::Char('h')));
+    assert!(view(128, 36, |f, r| d.draw(f, r)).contains("Core uptime"));
 }

@@ -29,6 +29,8 @@ pub enum Action {
     Refresh,
     Pause,
     Quit,
+    Graph,
+    Details,
 }
 
 #[derive(Clone, Copy)]
@@ -63,6 +65,9 @@ enum Sort {
 }
 pub struct Stack {
     runtime: HashMap<String, visual::RuntimeRow>,
+    ports: HashMap<String, u16>,
+    favorites_only: bool,
+    partial: bool,
     stars: HashSet<String>,
     sort: Sort,
     endpoint: String,
@@ -88,6 +93,9 @@ impl Stack {
     pub fn new(endpoint: &str, demo: bool) -> Self {
         Self {
             runtime: HashMap::new(),
+            ports: HashMap::new(),
+            favorites_only: false,
+            partial: false,
             stars: HashSet::new(),
             sort: Sort::Core,
             endpoint: endpoint.to_owned(),
@@ -122,6 +130,7 @@ impl Stack {
     pub fn loaded(&mut self, rows: Vec<Row>, observed_at: &str) {
         let anchor = self.selected().map(|s| s.service_id.clone());
         self.runtime.clear();
+        self.ports.clear();
         self.rows = rows;
         self.fetching = false;
         self.failure = None;
@@ -138,10 +147,39 @@ impl Stack {
             self.rows.clear();
             self.stars.clear();
             self.runtime.clear();
+            self.ports.clear();
             self.query.clear();
             self.editing = None;
             self.reindex(None);
         }
+    }
+
+    /// Session-only pins; this does not write Core metadata.
+    pub fn favourites(&mut self, enabled: bool) {
+        let anchor = self.selected().map(|row| row.service_id.clone());
+        self.favorites_only = enabled;
+        self.reindex(anchor.as_deref());
+    }
+    pub fn failure_label(&self) -> Option<&str> {
+        self.failure.as_deref()
+    }
+    pub fn filter_label(&self) -> Option<String> {
+        if self.editing.is_some() {
+            Some(format!("/ {}▏ · Enter apply · Esc cancel", self.query))
+        } else if !self.query.is_empty() {
+            Some(format!("Filter {} · Esc clear", self.query))
+        } else {
+            None
+        }
+    }
+    pub fn set_partial(&mut self, partial: bool) {
+        self.partial = partial;
+    }
+    pub fn inventory_len(&self) -> usize {
+        self.rows.len()
+    }
+    pub fn set_ports(&mut self, ports: HashMap<String, u16>) {
+        self.ports = ports;
     }
 
     pub fn selected(&self) -> Option<&Row> {
@@ -188,15 +226,16 @@ impl Stack {
             .iter()
             .enumerate()
             .filter(|(_, row)| {
-                q.is_empty()
-                    || [
-                        &row.service_id,
-                        &row.display_name,
-                        &row.health_status,
-                        &row.update_status,
-                    ]
-                    .iter()
-                    .any(|field| field.to_lowercase().contains(&q))
+                (!self.favorites_only || self.stars.contains(&row.service_id))
+                    && (q.is_empty()
+                        || [
+                            &row.service_id,
+                            &row.display_name,
+                            &row.health_status,
+                            &row.update_status,
+                        ]
+                        .iter()
+                        .any(|field| field.to_lowercase().contains(&q)))
             })
             .map(|(i, _)| i)
             .collect();

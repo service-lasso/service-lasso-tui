@@ -7,6 +7,7 @@ mod operations;
 mod options;
 mod palette;
 mod panels;
+mod ports;
 mod setup;
 mod source;
 

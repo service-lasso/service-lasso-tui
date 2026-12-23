@@ -31,7 +31,7 @@ pub enum Query {
     },
 }
 pub enum Data {
-    Stack(DashboardData, bool),
+    Stack(DashboardData, bool, std::collections::HashMap<String, u16>),
     Records(Vec<Record>),
     Dock(String, Result<LogPage, Error>),
     Op(Reply),
@@ -132,7 +132,7 @@ fn dashboard(c: &Client, stack: bool) -> ResultSet {
         data.incidents = Some(incidents)
     }
     Ok(if stack {
-        Data::Stack(data, partial)
+        Data::Stack(data, partial, crate::ports::allocated(c)?)
     } else {
         Data::Dashboard(data, partial)
     })

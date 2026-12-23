@@ -89,7 +89,7 @@ fn observed_and_unknown_are_distinct() {
             "Restarts  0",
             "1m 1s",
             "Unknown",
-            "███",
+            "━━━",
             "service down",
             "12:00:30",
         ] {
@@ -283,7 +283,7 @@ fn history_preserves_missing_zero_and_receipt_identity() {
         screen.contains("13:00:35  —") && screen.contains("13:00:35  45s"),
         "{screen}"
     );
-    d.input(click(29, 10));
+    d.input(click(29, 7));
     let screen = view(128, 40, |f, r| d.draw(f, r));
     assert!(
         screen.contains("13:00:30  0") && screen.contains("13:00:30  —"),
@@ -369,4 +369,69 @@ fn map_pages_bound_dense_cycles_and_show_external_links() {
     g.input(key(KeyCode::End));
     assert_eq!(g.selected(), Some("test-24"));
     assert_eq!(g.input(key(KeyCode::Enter)).as_deref(), Some("test-24"));
+}
+
+#[test]
+fn wide_dashboard_bounds_selection_and_keeps_adjacent_metrics_separate() {
+    let mut d = Dashboard::default();
+    let mut data = DashboardData {
+        core_uptime_ms: Some(399_600_000),
+        active_operations: Some(0),
+        ..Default::default()
+    };
+    for i in 0..17 {
+        let id = format!("service-{i}");
+        data.rows.push(Row {
+            service_id: id.clone(),
+            display_name: format!("Service number {i}"),
+            running: if i < 5 { "yes" } else { "no" }.into(),
+            health_status: "unknown".into(),
+            update_status: "not_checked".into(),
+            ..Default::default()
+        });
+        data.runtime.push(RuntimeRow {
+            service_id: id,
+            uptime_ms: (i < 5).then_some(399_600_000),
+            restart_count: Some(0),
+        });
+    }
+    for second in 0..3 {
+        data.observed_at = format!("2026-12-23T05:42:5{second}Z");
+        d.load(data.clone());
+    }
+    let mut t = Terminal::new(TestBackend::new(240, 54)).unwrap();
+    t.draw(|f| d.draw(f, f.area())).unwrap();
+    let b = t.backend().buffer();
+    let rows: Vec<String> = b
+        .content
+        .chunks(240)
+        .map(|cells| cells.iter().map(|c| c.symbol()).collect())
+        .collect();
+    let text = rows.join("\n");
+    for item in [
+        "5 / 17",
+        "17 unknown",
+        "3 reads",
+        "Stopped",
+        "Health",
+        "not checked",
+        "Service number 16",
+        "Service coverage",
+    ] {
+        assert!(text.contains(item), "{item}");
+    }
+    assert_eq!(text.matches("3 reads").count(), 1);
+    assert_eq!(rows.iter().filter(|s| s.contains("━━━━")).count(), 5);
+    assert!(!text.contains(&"━".repeat(25)));
+    assert!(!text.contains(&"█".repeat(4)));
+    assert_eq!(b[(3, 50)].bg, b[(3, 13)].bg);
+    assert_ne!(b[(3, 9)].bg, b[(3, 50)].bg);
+    d.input(click(10, 12));
+    assert_eq!(d.selected(), Some("service-1"));
+    d.input(key(KeyCode::Char('t')));
+    let text = view(80, 21, |f, r| d.draw(f, r));
+    assert!(text.contains("Restarts") && text.contains("service-1"));
+    for w in 80..=250 {
+        view(w, 29, |f, r| d.draw(f, r));
+    }
 }

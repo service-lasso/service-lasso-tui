@@ -42,9 +42,99 @@ fn health(s: &str) -> (char, Color) {
         _ => ('○', DIM),
     }
 }
+// Keep the focus border, but reserve the selection fill for the current item.
+fn pane(f: &mut Frame<'_>, area: Rect, title: &str, accent: Color, focused: bool) {
+    panel(f, area, title, accent, focused);
+    if focused {
+        f.buffer_mut().set_style(area, Style::new().bg(PANEL));
+    }
+}
+
+fn meter(f: &mut Frame<'_>, x: u16, y: u16, width: u16, value: u64, peak: u64, color: Color) {
+    line(f, x, y, width, &"─".repeat(width as usize), LINE);
+    if value > 0 && peak > 0 {
+        let filled = (u128::from(value) * u128::from(width))
+            .div_ceil(u128::from(peak))
+            .min(u128::from(width)) as usize;
+        line(f, x, y, width, &"━".repeat(filled), color);
+    }
+}
+
+fn state(value: &str) -> (&'static str, Color) {
+    match value {
+        "yes" => ("Running", GREEN),
+        "no" => ("Stopped", DIM),
+        _ => ("Unknown", DIM),
+    }
+}
+
+// All segments use the inventory denominator. Missing and negative readings
+// stay distinct even when no services report health.
+fn coverage_panel(f: &mut Frame<'_>, area: Rect, rows: &[Row]) {
+    panel(f, area, "Service coverage", CYAN, false);
+    let x = area.x + 2;
+    let width = (area.width - 29).min(44);
+    let n = rows.len();
+    let mut yes = [0usize; 4];
+    let mut no = [0usize; 4];
+    for row in rows {
+        for (index, value) in [
+            &row.installed,
+            &row.configured,
+            &row.running,
+            &row.health_status,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            match (index, value.as_str()) {
+                (3, "healthy") | (0..=2, "yes") => yes[index] += 1,
+                (3, "unhealthy") | (0..=2, "no") => no[index] += 1,
+                _ => {}
+            }
+        }
+    }
+    for (i, label) in ["Installed", "Configured", "Running", "Healthy"]
+        .into_iter()
+        .enumerate()
+    {
+        let y = area.y + 1 + i as u16;
+        line(f, x, y, 11, label, INK);
+        let end_yes = yes[i] * usize::from(width) / n;
+        let end_no = (yes[i] + no[i]) * usize::from(width) / n;
+        for j in 0..width {
+            let (glyph, color) = if usize::from(j) < end_yes {
+                ("▪", GREEN)
+            } else if usize::from(j) < end_no {
+                ("▪", if i == 3 { RED } else { AMBER })
+            } else {
+                ("·", DIM)
+            };
+            line(f, x + 12 + j, y, 1, glyph, color);
+        }
+        line(
+            f,
+            x + width + 14,
+            y,
+            area.width - width - 18,
+            &format!("{} / {n}", yes[i]),
+            INK,
+        );
+    }
+    let y = area.y + 6;
+    line(f, x, y, 7, "▪ Yes", GREEN);
+    line(f, x + 8, y, 6, "▪ No", AMBER);
+    line(f, x + 15, y, 12, "▪ Unhealthy", RED);
+    line(f, x + 29, y, 10, "· Unknown", DIM);
+}
+
 fn tile(f: &mut Frame<'_>, r: Rect, title: &str, value: String, caption: &str, c: Color) {
     panel(f, r, title, c, false);
     line(f, r.x + 2, r.y + 1, r.width - 4, &value, c);
+    f.buffer_mut().set_style(
+        Rect::new(r.x + 2, r.y + 1, r.width - 4, 1),
+        Style::new().bold(),
+    );
     line(f, r.x + 2, r.y + 2, r.width - 4, caption, DIM);
 }
 fn clock(at: &str) -> &str {
@@ -53,6 +143,7 @@ fn clock(at: &str) -> &str {
 
 struct Sample {
     at: String,
+    services: u64,
     values: [Option<u64>; 4],
 }
 
@@ -68,6 +159,7 @@ impl Dashboard {
         }
         self.history.push_back(Sample {
             at: data.observed_at.clone(),
+            services: data.rows.len() as u64,
             values: [
                 Some(data.rows.iter().filter(|s| s.running == "yes").count() as u64),
                 Some(
@@ -89,54 +181,40 @@ impl Dashboard {
             .saturating_sub((areas[0].width - 4) as usize);
         self.inspection = self.inspection.filter(|&i| i >= start);
         for (col, (r, c)) in areas.into_iter().zip([CYAN, GREEN, LAV, AMBER]).enumerate() {
-            let rows = r.height - 5;
-            let end = r.bottom() - 3;
-            let max = self
+            let y = r.y + 4;
+            let len = (self.history.len() - start) as u16;
+            let pad = r.width - 4 - len;
+            line(f, r.x + 2, y, pad, &"·".repeat(pad as usize), LINE);
+            let peak = self
                 .history
                 .iter()
                 .skip(start)
                 .filter_map(|s| s.values[col])
                 .max()
-                .unwrap_or(0)
+                .unwrap_or(1)
                 .max(1);
-            for y in r.y + 3..=end {
-                line(
-                    f,
-                    r.x + 2,
-                    y,
-                    r.width - 4,
-                    &"·".repeat((r.width - 4) as usize),
-                    LINE,
-                );
-            }
             for (i, sample) in self.history.iter().enumerate().skip(start) {
                 let x = r.right() - 2 - (self.history.len() - i) as u16;
-                let area = Rect::new(x, r.y + 3, 1, rows);
+                let area = Rect::new(x, y, 1, 1);
                 self.hits.push((area, Hit::Sample(i)));
-                if self.inspection == Some(i) {
-                    f.buffer_mut().set_style(area, Style::new().bg(FOCUS))
+                let selected = self.inspection == Some(i);
+                if selected {
+                    f.buffer_mut().set_style(area, Style::new().bg(c));
                 }
-                let Some(value) = sample.values[col] else {
-                    line(f, x, end, 1, "?", DIM);
-                    continue;
+                let scale = if col < 2 {
+                    sample.services.max(1)
+                } else {
+                    peak
                 };
-                if value == 0 {
-                    line(f, x, end, 1, "─", c);
-                    continue;
-                }
-                let ticks = (value as u128 * rows as u128 * 8 / max as u128).max(1) as u16;
-                for step in 0..ticks.div_ceil(8) {
-                    let glyph = ["", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
-                        [(ticks - step * 8).min(8) as usize];
-                    line(
-                        f,
-                        x,
-                        end - step,
-                        1,
-                        glyph,
-                        if self.inspection == Some(i) { INK } else { c },
-                    );
-                }
+                let (glyph, fg) = match sample.values[col] {
+                    None => ("?", DIM),
+                    Some(0) => ("─", c),
+                    Some(v) => {
+                        let level = (u128::from(v) * 8).div_ceil(u128::from(scale)) as usize;
+                        (["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"][level - 1], c)
+                    }
+                };
+                line(f, x, y, 1, glyph, if selected { BG } else { fg });
             }
             let caption = if let Some(i) = self.inspection {
                 let s = &self.history[i];
@@ -144,10 +222,19 @@ impl Dashboard {
                     if col == 2 { uptime(n) } else { n.to_string() }
                 });
                 format!("{}  {value}", clock(&s.at))
+            } else if col == 0 {
+                let count = self.history.len() - start;
+                if count == 1 {
+                    "1 read".into()
+                } else {
+                    format!("{count} reads · [ ] Inspect")
+                }
             } else {
-                format!("{} reads · [ ]", self.history.len() - start)
+                String::new()
             };
-            line(f, r.x + 2, end + 1, r.width - 4, &caption, DIM);
+            if !caption.is_empty() && (self.inspection.is_some() || r.width >= 28) {
+                line(f, r.x + 2, y - 1, r.width - 4, &caption, DIM);
+            }
         }
     }
 
@@ -337,8 +424,8 @@ impl Dashboard {
             format!("{} UTC", clock(&d.observed_at))
         };
         line(f, r.right() - 21, r.y, 20, &time, DIM);
-        let height = if r.height >= 29 && self.history.len() > 1 {
-            (r.height / 3).min(13)
+        let height = if r.height >= 29 {
+            6
         } else if r.height >= 26 {
             5
         } else {
@@ -358,7 +445,10 @@ impl Dashboard {
             areas[0],
             "Running",
             format!("{up} / {n}"),
-            "Services",
+            &format!(
+                "{} stopped",
+                d.rows.iter().filter(|s| s.running == "no").count()
+            ),
             CYAN,
         );
         tile(
@@ -366,8 +456,20 @@ impl Dashboard {
             areas[1],
             "Healthy",
             format!("{ok} / {n}"),
-            &format!("{bad} unhealthy"),
-            if bad > 0 { AMBER } else { GREEN },
+            &if n > ok + bad && areas[1].width >= 32 {
+                format!("{bad} unhealthy · {} unknown", n - ok - bad)
+            } else if n > ok + bad && bad == 0 {
+                format!("{} unknown", n - ok - bad)
+            } else {
+                format!("{bad} unhealthy")
+            },
+            if bad > 0 {
+                AMBER
+            } else if ok == 0 {
+                DIM
+            } else {
+                GREEN
+            },
         );
         tile(
             f,
@@ -389,7 +491,15 @@ impl Dashboard {
         if height == 5 {
             for (i, count, c) in [(0, up, CYAN), (1, ok, GREEN)] {
                 let a = areas[i];
-                bar(f, a.x + 2, a.y + 3, a.width - 4, count as u64, n as u64, c);
+                meter(
+                    f,
+                    a.x + 2,
+                    a.y + 3,
+                    (a.width - 4).min(24),
+                    count as u64,
+                    n as u64,
+                    c,
+                );
             }
         }
         let y = r.y + height + 1;
@@ -397,10 +507,25 @@ impl Dashboard {
         let left = (u32::from(r.width) * 3 / 5) as u16;
         self.list = Rect::new(r.x, y, left, h);
         let side = Rect::new(r.x + left + 1, y, r.width - left - 1, h);
-        let sh = if h >= 18 { 8 } else { 6 };
-        self.feed = Rect::new(side.x, y + sh, side.width, h - sh);
+        let sh = if h >= 24 {
+            11
+        } else if h >= 18 {
+            8
+        } else {
+            6
+        };
+        let summary = if h >= 26 && side.width >= 46 && n > 0 {
+            8
+        } else {
+            0
+        };
+        self.feed = Rect::new(side.x, y + sh + summary, side.width, h - sh - summary);
+        if summary != 0 {
+            let overview = Rect::new(side.x, y + sh, side.width, summary);
+            coverage_panel(f, overview, &d.rows);
+        }
         let first = Rect::new(side.x, y, side.width, sh);
-        panel(
+        pane(
             f,
             self.list,
             &format!("Services · {n}"),
@@ -423,36 +548,97 @@ impl Dashboard {
             .filter_map(|s| self.value(&s.service_id))
             .max()
             .unwrap_or(0);
-        let cap = (h - 4) as usize;
+        let space = h - 4;
+        let stride = if n > 0
+            && n <= usize::from(space / 2)
+            && d.rows
+                .iter()
+                .any(|s| !s.display_name.is_empty() && s.display_name != s.service_id)
+        {
+            2
+        } else {
+            1
+        };
+        let cap = usize::from(space / stride);
         self.capacity = cap;
         let start = window(self.cursor, n, cap);
-        let name_width = (left / 3).clamp(16, 35);
-        let bars = left - name_width - 16;
+        let state_col = left >= 58;
+        let health_col = left >= 76;
+        let update_col = left >= 106;
+        let columns =
+            12 * u16::from(state_col) + 14 * u16::from(health_col) + 18 * u16::from(update_col);
+        let bars = (left - columns - 33).clamp(6, 24);
+        let meter_x = self.list.right() - 14 - bars;
+        let name_end = meter_x - columns;
+        let state_x = name_end;
+        let health_x = state_x + 12;
+        let update_x = health_x + 14;
+        if state_col {
+            line(f, state_x, y + 1, 11, "State", DIM);
+        }
+        if health_col {
+            line(f, health_x, y + 1, 13, "Health", DIM);
+        }
+        if update_col {
+            line(f, update_x, y + 1, 17, "Update", DIM);
+        }
         if n == 0 {
             line(f, r.x + 2, y + 3, left - 4, "No services returned", DIM)
         }
         for (i, s) in d.rows.iter().enumerate().skip(start).take(cap) {
-            let yy = y + 2 + (i - start) as u16;
-            let area = Rect::new(r.x + 1, yy, left - 2, 1);
+            let yy = y + 2 + (i - start) as u16 * stride;
+            let area = Rect::new(r.x + 1, yy, left - 2, stride);
             self.hits.push((area, Hit::Row(i)));
             let active = self.selected() == Some(&s.service_id);
-            f.buffer_mut()
-                .set_style(area, Style::new().bg(if active { FOCUS } else { PANEL }));
+            if active {
+                f.buffer_mut().set_style(area, Style::new().bg(FOCUS));
+                line(f, r.x + 1, yy, 1, "▎", CYAN);
+            }
             let (glyph, c) = health(&s.health_status);
+            let (status, color) = state(&s.running);
             line(f, r.x + 2, yy, 1, &glyph.to_string(), c);
+            let name_width = name_end - r.x - 5;
             line(
                 f,
                 r.x + 4,
                 yy,
-                name_width - 2,
+                name_width,
                 &s.service_id,
                 if active { CYAN } else { INK },
             );
-            let x = r.x + name_width + 3;
-            if let Some(v) = self.value(&s.service_id) {
-                bar(
+            if active {
+                f.buffer_mut()
+                    .set_style(Rect::new(r.x + 4, yy, name_width, 1), Style::new().bold());
+            }
+            if stride == 2 && s.display_name != s.service_id {
+                line(f, r.x + 4, yy + 1, name_width, &s.display_name, DIM);
+            }
+            if state_col {
+                line(f, state_x, yy, 11, status, color);
+            }
+            if health_col {
+                let label = match s.health_status.as_str() {
+                    "healthy" => "Healthy",
+                    "unhealthy" => "Unhealthy",
+                    _ => "Unknown",
+                };
+                line(f, health_x, yy, 13, label, c);
+            }
+            if update_col {
+                let label = s.update_status.replace('_', " ");
+                line(
                     f,
-                    x,
+                    update_x,
+                    yy,
+                    17,
+                    if label.is_empty() { "Unknown" } else { &label },
+                    DIM,
+                );
+            }
+            if let Some(v) = self.value(&s.service_id) {
+                meter(
+                    f,
+                    meter_x,
                     yy,
                     bars,
                     v,
@@ -464,9 +650,9 @@ impl Dashboard {
                 } else {
                     uptime(v)
                 };
-                line(f, x + bars + 1, yy, 10, &format!("{label:>10}"), INK)
+                line(f, meter_x + bars + 1, yy, 11, &format!("{label:>11}"), INK)
             } else {
-                line(f, x + bars + 1, yy, 10, "   Unknown", DIM)
+                line(f, meter_x + bars + 1, yy, 11, "    Unknown", DIM)
             }
         }
         let scale = if self.restarts { "Restarts" } else { "Uptime" };
@@ -487,13 +673,23 @@ impl Dashboard {
         let width = first.width - 4;
         if let Some(id) = self.selected() {
             line(f, x, y + 1, width, id, CYAN);
+            f.buffer_mut()
+                .set_style(Rect::new(x, y + 1, width, 1), Style::new().bold());
             if let Some(row) = d.rows.iter().find(|s| s.service_id == id) {
                 line(
                     f,
                     x,
                     y + 2,
                     width,
-                    &format!("Running {} · {}", row.running, row.health_status),
+                    &format!(
+                        "{} · Health {}",
+                        state(&row.running).0,
+                        if row.health_status.is_empty() {
+                            "unknown"
+                        } else {
+                            &row.health_status
+                        }
+                    ),
                     health(&row.health_status).1,
                 );
             }
@@ -509,22 +705,47 @@ impl Dashboard {
             if sh >= 8
                 && let Some(row) = d.rows.iter().find(|s| s.service_id == id)
             {
+                let known = |v: &str| {
+                    if v.is_empty() {
+                        "Unknown".to_string()
+                    } else {
+                        v.replace('_', " ")
+                    }
+                };
                 line(f, x, y + 5, width, &row.display_name, DIM);
                 line(
                     f,
                     x,
                     y + 6,
                     width,
-                    &format!("Update    {}", row.update_status),
+                    &format!("Update    {}", known(&row.update_status)),
                     DIM,
-                )
+                );
+                if sh >= 11 {
+                    line(
+                        f,
+                        x,
+                        y + 8,
+                        width,
+                        &format!("Installed    {}", known(&row.installed)),
+                        INK,
+                    );
+                    line(
+                        f,
+                        x,
+                        y + 9,
+                        width,
+                        &format!("Configured   {}", known(&row.configured)),
+                        INK,
+                    );
+                }
             }
         } else {
             line(f, x, y + 2, width, "No selection", DIM);
         }
         let feed = self.feed;
         let events = self.data.incidents.as_deref().unwrap_or_default();
-        panel(f, feed, "Recent incidents", CYAN, self.incidents);
+        pane(f, feed, "Recent incidents", CYAN, self.incidents);
         self.feed_capacity = ((feed.height - 2) / 2) as usize;
         if events.is_empty() {
             line(
@@ -583,7 +804,7 @@ impl Dashboard {
             "↑ ↓ Select   PgUp PgDn   ● Health",
             DIM,
         );
-        if height > 5 {
+        if height > 5 && !self.history.is_empty() {
             self.plots(f, areas)
         }
     }

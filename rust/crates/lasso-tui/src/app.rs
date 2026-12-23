@@ -633,6 +633,7 @@ impl App {
             }
         }
         f.render_widget(Clear, top);
+        f.buffer_mut().set_style(top, Style::new().bg(PANEL));
         f.render_widget(" SL ".fg(BG).bg(CYAN).bold(), top);
         let wide = r.width >= 112;
         let labels = if wide {
@@ -783,6 +784,22 @@ mod tests {
             modifiers: KeyModifiers::NONE
         })));
     }
+    #[test]
+    fn dashboard_header_covers_the_terminal_between_tabs_and_controls() {
+        let mut app = App::new("fixture", true);
+        load(&mut app);
+        key(&mut app, Char('2'));
+        load(&mut app);
+        let mut terminal = Terminal::new(TestBackend::new(240, 54)).unwrap();
+        terminal.draw(|f| app.draw(f)).unwrap();
+        let cells = terminal.backend().buffer();
+        for x in 0..240 {
+            assert!(matches!(cells[(x, 0)].bg, PANEL | CYAN), "header cell {x}");
+        }
+        assert_eq!(cells[(140, 0)].bg, PANEL);
+        assert_eq!(cells[(17, 0)].bg, CYAN);
+    }
+
     #[test]
     fn navigation_preserves_service_and_editors_own_shortcuts() {
         let mut a = App::new("fixture", true);

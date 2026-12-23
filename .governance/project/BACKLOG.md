@@ -105,3 +105,5 @@ Parent tracker: #159.
 - #343 — SPEC-343 LOGS-1 adds the lab-default scoped Activity Live logs table; #344 owns bounded selected-service admission and default tab.
 
 - #349 — active ordinary E2E fixture isolation, SPEC-349 requirements 1–3.
+
+- #352 · In progress · SPEC-352 §1–5 · Compare the seven Rust workspaces with the terminal lab and correct visual differences.

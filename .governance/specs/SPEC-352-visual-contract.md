@@ -1,4 +1,4 @@
-# Active · #352 Rust lab visual contract
+# Active · #352 Rust TUI visual contract
 
 The supplied screenshot and matching local Go lasso-lab terminal frames define
 the reference. A frame count or a successful render alone cannot prove parity.
@@ -10,7 +10,7 @@ the reference. A frame count or a successful render alone cannot prove parity.
 3. Graph and Activity. Match panel bounds, graph and log styling, scales,
    headers and detail density at the reference sizes.
 4. Catalog, Infrastructure and Administration. Align tab strips, list panels,
-   cards, inspectors, selection and padding with the reference at all widths.
+   tables, inspectors, selection and padding with the reference at all widths.
 5. Evidence. Compare terminal cells against the real lab at 80×24, 128×39 and
    240×54. Report residual differences. Preserve actual operator bindings,
    unavailable states and Core data. Never supply simulated data in live mode.

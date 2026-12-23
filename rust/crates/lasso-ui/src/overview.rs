@@ -345,7 +345,14 @@ impl Dashboard {
         line(f, x, r.y, 9, "[t] Range", DIM);
         x += 10;
         for (i, label) in [(2, " 1m "), (0, " 5m "), (1, " 15m ")] {
-            let hit = choice(f, x, r.y, label, self.overview.range == i, CYAN);
+            let hit = choice(
+                f,
+                x,
+                r.y,
+                label,
+                self.overview.range == i,
+                if self.overview.range == i { CYAN } else { DIM },
+            );
             self.hits.push((hit, Hit::Range(i)));
             x = hit.right() + 1;
         }
@@ -762,7 +769,7 @@ impl Dashboard {
                 &row.service_id,
                 if selected { CYAN } else { INK },
             );
-            let (text, color) = consumer_state(row);
+            let (text, color) = consumer_state(row, res.demo);
             line(f, state, yy, port - state - 1, text, color);
             let usage = res.rows.get(&row.service_id);
             line(
@@ -796,10 +803,11 @@ impl Dashboard {
         }
     }
 }
-fn consumer_state(row: &Row) -> (&'static str, Color) {
+fn consumer_state(row: &Row, demo: bool) -> (&'static str, Color) {
     match (row.running.as_str(), row.health_status.as_str()) {
         ("no", _) => ("○ stopped", DIM),
         (_, "healthy") => ("● healthy", GREEN),
+        (_, "unhealthy") if demo => ("▲ degraded", AMBER),
         (_, "unhealthy") => ("▲ unhealthy", AMBER),
         ("yes", _) => ("● running", CYAN),
         _ => ("○ unknown", DIM),

@@ -254,7 +254,7 @@ impl Graph {
                 CYAN,
             ),
             (" − ".into(), KeyCode::Char('-'), INK),
-            (format!("{:3}% ", scale * 25), KeyCode::Null, INK),
+            (format!("{:3}%", scale * 25), KeyCode::Null, INK),
             (" + ".into(), KeyCode::Char('+'), INK),
             (" Fit ".into(), KeyCode::Char('f'), CYAN),
             (" Reset ".into(), KeyCode::Char('0'), DIM),
@@ -268,7 +268,7 @@ impl Graph {
                 self.hits
                     .push((Rect::new(cx, frame.y, width, 1), Hit::Command(key)));
             }
-            cx += width;
+            cx += width + 1;
         }
         for y in (body.y + 1..body.bottom()).step_by(3) {
             for x in (body.x + 2..body.right()).step_by(6) {

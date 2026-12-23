@@ -107,3 +107,16 @@ fn lab_panel_bounds_and_focus() {
     assert!(reference.next().is_none());
     assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
 }
+
+#[test]
+fn dashboard_and_graph_controls_match_lab() {
+    let dashboard = frame(128, '2');
+    let row = |buf: &Buffer, y: u16| (0..128).map(|x| buf[(x, y)].symbol()).collect::<String>();
+    let ranges = row(&dashboard, 3);
+    for (label, color) in [("1m", DIM), ("5m", BG), ("15m", DIM)] {
+        let x = ranges.chars().count() - ranges[ranges.find(label).unwrap()..].chars().count();
+        assert_eq!(dashboard[(x as u16, 3)].fg, color);
+    }
+    assert!(row(&dashboard, 28).contains("▲ degraded"));
+    assert!(row(&frame(128, '3'), 3).contains(" Impact ─ − ─100%─ + ─ Fit ─ Reset "));
+}

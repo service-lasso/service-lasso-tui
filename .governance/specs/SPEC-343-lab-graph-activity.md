@@ -28,3 +28,16 @@ selection and fit/zoom, resize safety, unavailable and stale action refusal,
 identity-bound preview and demo refusal. Run Rust formatting, strict Clippy,
 workspace tests and terminal integration; obtain distinct exact-head review and
 normal required checks before merge. Preserve visual comparisons as evidence.
+
+## LOGS-1 · Scoped Activity live-log table
+Activity opens Live logs through the shared Browse owner. A separate pure
+live_logs.rs renderer displays one explicitly selected real service's admitted
+bounded combined log records, with actual timestamp, stream or reported level,
+message, selection and horizontal message context. No fleet fan-out or inferred
+severity is allowed. Missing access/running service remains explicit. Distribution
+counts describe the visible bounded records only; any timeline uses actual
+reported timestamps and cannot imply continuous coverage or a fleet rate. Demo
+records remain isolated. Inbox/Queue/Audit retain the separate timeline renderer.
+Verify genuine record-field rendering, scope, missing timestamps/levels,
+stream-to-severity non-inference, bounded distribution, filtering, resize and
+selection/context scrolling.

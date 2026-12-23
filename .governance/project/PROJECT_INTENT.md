@@ -82,3 +82,5 @@ SPEC-324 extends Rust into a live local operator with reviewed lifecycle actions
 SPEC-343 matches Rust Graph and Activity presentation to the sibling lab while
 preserving authoritative records, explicit missing telemetry and existing guarded
 service actions. Offline visual fixtures never become live source data.
+SPEC-343 LOGS-1 adds a pure bounded selected-service Activity log presentation;
+Core remains the source of timestamps, streams, messages and access authority.

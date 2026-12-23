@@ -100,3 +100,4 @@ Parent tracker: #159.
 - #332 · SPEC-332 sections 1–3 · Native Rust release packaging and Go compatibility.
 
 - #343 — active: SPEC-343 GRAPH-1, ACTION-1, ACTIVITY-1 and PROOF-1; lab Graph/Activity parity with truthful live projections and guarded previews.
+- #343 — SPEC-343 LOGS-1 adds the lab-default scoped Activity Live logs table; #344 owns bounded selected-service admission and default tab.

@@ -5,7 +5,7 @@ import {mkdtemp,mkdir,writeFile,chmod,readFile,rm,realpath,symlink,utimes} from 
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
-import {restartForAdmin,parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command,recordAdminFixtureFailure,blockedJourneyStages} from './run-local-e2e.mjs';
+import {retainFirstBuild,restartForAdmin,parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command,recordAdminFixtureFailure,blockedJourneyStages} from './run-local-e2e.mjs';
 import {seedAdminService,startAdminRelay} from './local-e2e-admin.mjs';
 
 test('all requires v2, forms, cancellation, live parity, fleet, Admin and managed terminal journeys',()=>{
@@ -317,4 +317,29 @@ test('full suite closes the old fixture before an identity-bound standalone admi
   for (const key of Object.keys(first)) {
     await assert.rejects(restartForAdmin(stop,async () => ({...first,[key]:'changed'}),first), /identity mismatch/);
   }
+});
+
+test('retain only the bound first build and refuse unrelated files', async t => {
+  const {createHash} = await import('node:crypto');
+  const {readdir} = await import('node:fs/promises');
+  const hash = data => createHash('sha256').update(data).digest('hex');
+  const root = await mkdtemp(path.join(tmpdir(),'first-build-'));
+  t.after(() => rm(root,{recursive:true,force:true}));
+  const dir = path.join(root,'dist');
+  await mkdir(dir);
+  await writeFile(path.join(dir,'index.js'),'original');
+  const expected = hash(JSON.stringify([{path:'dist/index.js',sha256:hash('original')}]));
+  await writeFile(path.join(dir,'unrelated'),'keep');
+  await assert.rejects(retainFirstBuild(root,root,expected), /inventory changed/);
+  assert.equal(await readFile(path.join(dir,'unrelated'),'utf8'),'keep');
+  await rm(path.join(dir,'unrelated'));
+  if (process.platform !== 'win32') {
+    await symlink('index.js',path.join(dir,'link'));
+    await assert.rejects(retainFirstBuild(root,root,expected), /unexpected Core build entry/);
+    await rm(path.join(dir,'link'));
+  }
+  await retainFirstBuild(root,root,expected);
+  const [archive] = await readdir(root);
+  assert.match(archive,/^first-build-/);
+  assert.equal(await readFile(path.join(root,archive,'dist','index.js'),'utf8'),'original');
 });

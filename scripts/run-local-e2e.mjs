@@ -5,7 +5,7 @@ import {seedOperatorFleet, stopOwnedFleet} from './local-e2e-fleet.mjs';
 import {spawn,spawnSync} from 'node:child_process';
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
 import {statSync} from 'node:fs';
-import {mkdtemp, mkdir, readFile, writeFile, stat, lstat, realpath, rm} from 'node:fs/promises';
+import {readdir, rename, mkdtemp, mkdir, readFile, writeFile, stat, lstat, realpath, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
@@ -217,6 +217,30 @@ async function startGenerationalTerminalCore(repo, coreDir, output, artifactSHA2
   } finally { lines.close(); }
 }
 
+// Core refuses a source build over an existing dist. Retain only the
+// verified output of this suite, using the pinned builder’s inventory order.
+export async function retainFirstBuild(coreDir, output, expected) {
+  const dist = path.join(coreDir, 'dist');
+  if (!(await lstat(dist)).isDirectory()) throw new Error('invalid Core build directory');
+  const rows = [];
+  async function walk(dir) {
+    const entries = await readdir(dir, {withFileTypes:true});
+    for (const entry of entries.sort((a,b) => a.name.localeCompare(b.name))) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) await walk(file);
+      else if (entry.isFile()) rows.push({
+        path:path.relative(coreDir,file).split(path.sep).join('/'),
+        sha256:digest(await readFile(file)),
+      });
+      else throw new Error('unexpected Core build entry');
+    }
+  }
+  await walk(dist);
+  if (!rows.length || digest(JSON.stringify(rows)) !== expected) throw new Error('Core build inventory changed');
+  const evidence = await mkdtemp(path.join(output, 'first-build-'));
+  await rename(dist, path.join(evidence, 'dist'));
+}
+
 // A single ordinary fixture has a hard 600 s lease. Never borrow the
 // remaining fleet budget for the full Administration keyboard journey.
 export async function restartForAdmin(stop, start, first) {
@@ -354,7 +378,10 @@ export async function run(options){
     }
     for(const mode of modes){
       if (mode === 'admin' && options.suite === 'all') {
-        await restartForAdmin(stopOrdinaryBackend, startOrdinaryBackend, receipt);
+        await restartForAdmin(async () => {
+          await stopOrdinaryBackend();
+          await retainFirstBuild(coreDir, output, receipt.artifactInventorySHA256);
+        }, startOrdinaryBackend, receipt);
       }
       if (mode === 'parity') await seedOperatorParity(coreDir, backendOutput, connection, privacyModule);
       let cancelFixture, fleetFixture, adminRelay, adminIdentity, generational, modeConnection = connectionFile;

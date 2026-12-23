@@ -40,6 +40,7 @@ fn view(w: u16, h: u16, draw: impl FnOnce(&mut Frame<'_>, Rect)) -> String {
 fn sample() -> DashboardData {
     DashboardData {
         checks: vec![],
+        resources: None,
         rows: ["db", "worker", "api"]
             .map(|id| Row {
                 service_id: id.into(),
@@ -483,4 +484,106 @@ fn dashboard_passive_checks_do_not_invent_health() {
     let text = view(240, 52, |f, r| d.draw(f, r));
     assert!(!text.contains("HTTP checks"));
     assert!(!text.contains("0 / 3"));
+}
+
+#[test]
+fn lab_overview_handles_ranges_zoom_and_real_missing_values() {
+    let mut d = Dashboard::default();
+    let mut data = sample();
+    data.resources = Some(Box::new(Resources {
+        history: vec![Reading {
+            at: std::time::Instant::now(),
+            values: [Some(30.), Some(2.), None, None],
+        }],
+        capacity: Some(8.),
+        ..Default::default()
+    }));
+    d.load(data);
+    for (w, h) in [(80, 21), (100, 27), (128, 36), (240, 51)] {
+        let text = view(w, h, |f, r| d.draw(f, r));
+        for title in [
+            "System overview",
+            "CPU  30.0%",
+            "Memory  2.00 GiB",
+            "Network  —",
+            "Requests  —",
+            "Top consumers",
+            "usage unavailable",
+        ] {
+            assert!(text.contains(title), "{title} at {w} {text}");
+        }
+        d.input(click(9, 4));
+        let zoom = view(w, h, |f, r| d.draw(f, r));
+        assert!(!zoom.contains("Memory  2.00 GiB"));
+        d.input(key(KeyCode::Char('v')));
+        for _ in 0..8 {
+            d.input(key(KeyCode::Tab));
+            view(w, h, |f, r| d.draw(f, r));
+        }
+    }
+    d.input(key(KeyCode::Char('t')));
+    d.input(key(KeyCode::Left));
+    let text = view(240, 51, |f, r| d.draw(f, r));
+    assert_eq!(text.matches("◆ -2s").count(), 4);
+    assert!(text.contains("-15m"));
+    d.input(key(KeyCode::Char('h')));
+    assert!(view(128, 36, |f, r| d.draw(f, r)).contains("Core uptime"));
+}
+
+#[test]
+fn overview_connected_trace_preserves_missing_reads_and_gaps() {
+    let now = std::time::Instant::now();
+    for (gap, missing, connected) in [(5, false, true), (5, true, false), (20, false, false)] {
+        let mut d = Dashboard::default();
+        let mut data = sample();
+        let point = |sec, v| Reading {
+            at: now - std::time::Duration::from_secs(sec),
+            values: [v, None, None, None],
+        };
+        let mut history = vec![point(gap, Some(100.))];
+        if missing {
+            history.push(point(2, None));
+        }
+        history.push(point(0, Some(100.)));
+        data.resources = Some(Box::new(Resources {
+            history,
+            ..Default::default()
+        }));
+        d.load(data);
+        d.input(key(KeyCode::Char('t')));
+        d.input(key(KeyCode::Char('t')));
+        let frame = view(240, 51, |f, r| d.draw(f, r));
+        assert_eq!(frame.contains("████"), connected);
+        d.input(mouse(12, 6, MouseEventKind::Moved));
+        assert_eq!(view(240, 51, |f, r| d.draw(f, r)).matches("◆ -").count(), 4);
+    }
+}
+
+#[test]
+fn lab_section_shortcuts_bind_devices_and_incidents_to_the_right_selection() {
+    let mut d = Dashboard::default();
+    let mut data = sample();
+    data.resources = Some(Box::new(Resources {
+        disks: vec![("sda".into(), Some((3., 1.))), ("sdb".into(), None)],
+        ..Default::default()
+    }));
+    data.incidents = Some(vec![Incident {
+        service_id: "worker".into(),
+        kind: "health_failed".into(),
+        at: "2026-12-23T01:02:03Z".into(),
+    }]);
+    d.load(data.clone());
+    d.input(key(KeyCode::Char('D')));
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("3.00 MiB/s"));
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("›sda"));
+    d.input(click(10, 7));
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("›sdb"));
+    assert_eq!(d.selected(), None);
+    assert_eq!(d.input(key(KeyCode::Enter)), None);
+    d.input(key(KeyCode::Char('A')));
+    d.load(data);
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("health failed"));
+    assert_eq!(d.input(key(KeyCode::Enter)).as_deref(), Some("worker"));
+    d.input(key(KeyCode::Char('O')));
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("System overview"));
 }

@@ -349,7 +349,7 @@ impl Dashboard {
                     .is_some_and(|(s, t, k)| e.service_id == *s && e.at == *t && e.kind == *k)
             })
             .unwrap_or(0);
-        self.incidents = focused && !self.events().is_empty();
+        self.incidents = (focused || self.overview.section == 7) && !self.events().is_empty();
         self.hits.clear();
     }
     fn events(&self) -> &[Incident] {
@@ -361,12 +361,15 @@ impl Dashboard {
     pub fn select(&mut self, id: &str) {
         if let Some(i) = self.data.rows.iter().position(|s| s.service_id == id) {
             self.cursor = i;
-            self.incidents = false;
+            self.incidents = self.overview.section == 7 && !self.events().is_empty();
             self.hits.clear();
         }
     }
     pub fn selected(&self) -> Option<&str> {
-        if self.incidents {
+        if self.overview.section == 3 {
+            return None;
+        }
+        if self.incidents || self.overview.section == 7 {
             return self.incident_row().map(|e| e.service_id.as_str());
         }
         self.data
@@ -476,7 +479,11 @@ impl Dashboard {
         }
         if self.data.resources.is_some() {
             let body = self.sections(f, r);
-            if !matches!(self.overview.section, 5 | 7) {
+            if self.overview.section == 7 {
+                self.draw_alerts(f, body);
+                return;
+            }
+            if self.overview.section != 5 {
                 self.draw_overview(f, body);
                 return;
             }

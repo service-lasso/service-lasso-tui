@@ -3,6 +3,7 @@ use std::time::Instant;
 
 #[derive(Default, Clone, Debug)]
 pub struct Resources {
+    pub disks: Vec<(String, Option<(f64, f64)>)>,
     pub history: Vec<Reading>,
     pub rows: HashMap<String, Consumer>,
     pub capacity: Option<f64>,
@@ -23,6 +24,7 @@ pub struct Consumer {
 pub(super) struct Overview {
     pub(super) section: usize,
     range: usize,
+    device: usize,
     memory: bool,
     samples: VecDeque<Reading>,
     inspect: Option<u64>,
@@ -134,6 +136,12 @@ impl Dashboard {
                 }
             }
         }
+        if let Some(Char(c)) = k
+            && let Some(page) = "OCMDNHRA".find(c)
+        {
+            self.change_page(page);
+            return true;
+        }
         match k {
             Some(Tab | BackTab) => {
                 self.change_page((page + if k == Some(Tab) { 1 } else { 7 }) % 8)
@@ -141,7 +149,16 @@ impl Dashboard {
             Some(Char('v')) => self.change_page(0),
             Some(Char('h')) => self.change_page(5),
             Some(Char('a')) => self.change_page(7),
-            Some(Char('i')) if matches!(page, 5 | 7) => {
+            Some(key) if page == 3 => {
+                self.overview.device = moved(
+                    self.overview.device,
+                    key,
+                    self.data.resources.as_ref().unwrap().disks.len(),
+                    self.capacity,
+                );
+            }
+            Some(Enter) if page == 7 && self.events().is_empty() => return true,
+            Some(Char('i')) if page == 5 => {
                 self.incidents = !self.incidents && !self.events().is_empty()
             }
             _ if matches!(page, 5 | 7) => return false,
@@ -231,6 +248,58 @@ impl Dashboard {
             ),
             DIM,
         );
+        if page == 3 {
+            let area = Rect::new(r.x + 1, r.y + 1, r.width - 2, r.height - 2);
+            self.list = area;
+            self.capacity = (area.height - 3) as usize;
+            panel(f, area, "Disk · device throughput", CYAN, false);
+            let x = area.x + 2;
+            line(
+                f,
+                x,
+                area.y + 1,
+                area.width - 4,
+                "Device                  Read                     Write",
+                DIM,
+            );
+            self.overview.device = self.overview.device.min(res.disks.len().saturating_sub(1));
+            let start = window(self.overview.device, res.disks.len(), self.capacity);
+            for (j, (name, rates)) in res.disks.iter().enumerate().skip(start).take(self.capacity) {
+                let y = area.y + 2 + (j - start) as u16;
+                if j == self.overview.device {
+                    f.buffer_mut().set_style(
+                        Rect::new(x - 1, y, area.width - 2, 1),
+                        Style::new().bg(FOCUS),
+                    );
+                }
+                line(f, x, y, 22, name, INK);
+                if let Some((read, write)) = rates {
+                    line(f, x + 24, y, 22, &format!("↓ {read:.2} MiB/s"), CYAN);
+                    line(f, x + 49, y, 22, &format!("↑ {write:.2} MiB/s"), LAV);
+                } else {
+                    line(f, x + 24, y, 35, "Awaiting consecutive samples", DIM)
+                }
+            }
+            if res.disks.is_empty() {
+                line(
+                    f,
+                    x,
+                    area.y + 2,
+                    area.width - 4,
+                    "No device measurements available",
+                    DIM,
+                )
+            }
+            line(
+                f,
+                r.x + 1,
+                r.bottom() - 1,
+                r.width - 2,
+                "Tab Next   ↑ ↓ Device   v Overview   Rates include partitions",
+                DIM,
+            );
+            return;
+        }
         let mut x = r.right() - 28;
         line(f, x, r.y, 9, "[t] Range", DIM);
         x += 10;
@@ -245,26 +314,9 @@ impl Dashboard {
             self.hits.push((b, Hit::Range(i)));
             x = b.right() + 1;
         }
-        let h = if page == 6 {
-            0
-        } else if page == 3 {
-            4
-        } else {
-            (r.height - 2) * 2 / 3
-        };
+        let h = if page == 6 { 0 } else { (r.height - 2) * 2 / 3 };
         let grid = Rect::new(r.x + 1, r.y + 1, r.width - 2, h);
         self.overview.plots.clear();
-        if page == 3 {
-            panel(f, grid, "Disk", LAV, false);
-            line(
-                f,
-                grid.x + 2,
-                grid.y + 1,
-                grid.width - 4,
-                "No disk measurements reported by Core",
-                DIM,
-            );
-        }
         let charts: &[usize] = match page {
             0 => &[0, 1, 2, 3],
             1 => &[0],
@@ -331,6 +383,7 @@ impl Overview {
             1 => capacity.unwrap_or(1.),
             _ => 1.,
         };
+        let mut stats = (0., 0usize, 0f64);
         let mut closest = f64::INFINITY;
         let mut current = None;
         if let Some(last) = self.samples.back() {
@@ -348,6 +401,9 @@ impl Overview {
                     current = p.values[i]
                 }
                 if let Some(v) = p.values[i] {
+                    stats.0 += v;
+                    stats.1 += 1;
+                    stats.2 = stats.2.max(v);
                     let index =
                         ((1. - seconds / span as f64) * f64::from(plot.width - 1)).round() as usize;
                     if let Some((end, to, at)) = newer
@@ -374,6 +430,17 @@ impl Overview {
         }
         let label = current.map(|v| value(i, v)).unwrap_or_else(|| "—".into());
         panel(f, r, &format!("{}  {label}", TITLES[i]), col, false);
+        if self.inspect.is_none() && stats.1 > 0 && r.width >= 58 {
+            let text = format!(
+                " avg {}  max {} ",
+                value(i, stats.0 / stats.1 as f64),
+                value(i, stats.2)
+            );
+            let width = text.len() as u16;
+            if width + label.len() as u16 + 18 < r.width {
+                line(f, r.right() - width - 2, r.y, width, &text, DIM);
+            }
+        }
         for n in 0..3 {
             let y = plot.y + (plot.height - 1) * n / 2;
             let v = high * f64::from(2 - n) / 2.;
@@ -581,5 +648,71 @@ impl Dashboard {
         if ids.is_empty() {
             line(f, x, y + 1, r.width - 4, "No services returned", DIM)
         }
+    }
+}
+
+impl Dashboard {
+    pub(super) fn draw_alerts(&mut self, f: &mut Frame, r: Rect) {
+        let area = Rect::new(r.x + 1, r.y, r.width - 2, r.height - 1);
+        self.feed = area;
+        self.feed_capacity = (area.height - 3) as usize;
+        panel(f, area, "Alerts · Recent incidents", AMBER, false);
+        let x = area.x + 2;
+        let middle = area.x + area.width / 2;
+        line(f, x, area.y + 1, 27, "Time UTC    Service", DIM);
+        line(f, middle, area.y + 1, 24, "Observation", DIM);
+        let Some(events) = self.data.incidents.as_ref() else {
+            line(
+                f,
+                x,
+                area.y + 2,
+                area.width - 4,
+                "Incident history not reported",
+                DIM,
+            );
+            return;
+        };
+        if events.is_empty() {
+            line(
+                f,
+                x,
+                area.y + 2,
+                area.width - 4,
+                "No recent incidents reported",
+                DIM,
+            );
+        }
+        let start = window(self.incident, events.len(), self.feed_capacity);
+        for (j, event) in events
+            .iter()
+            .enumerate()
+            .skip(start)
+            .take(self.feed_capacity)
+        {
+            let y = area.y + 2 + (j - start) as u16;
+            let row = Rect::new(x - 1, y, area.width - 2, 1);
+            if self.incident == j {
+                f.buffer_mut().set_style(row, Style::new().bg(FOCUS));
+            }
+            line(f, x, y, 10, clock(&event.at), DIM);
+            line(f, x + 12, y, middle - x - 13, &event.service_id, INK);
+            line(
+                f,
+                middle,
+                y,
+                area.right() - middle - 2,
+                &event.kind.replace('_', " "),
+                AMBER,
+            );
+            self.hits.push((row, Hit::Incident(j)));
+        }
+        line(
+            f,
+            r.x + 1,
+            r.bottom() - 1,
+            r.width - 2,
+            "Tab Next   ↑ ↓ Select   ↵ Service   h Service health   v Overview",
+            DIM,
+        );
     }
 }

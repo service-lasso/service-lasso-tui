@@ -291,5 +291,9 @@ fn demo_resources() -> lasso_ui::visual::Resources {
         rows,
         capacity: Some(8.),
         demo: true,
+        disks: vec![
+            ("demo-data".into(), Some((7., 3.))),
+            ("demo-logs".into(), Some((1., 5.))),
+        ],
     }
 }

@@ -558,3 +558,29 @@ fn overview_connected_trace_preserves_missing_reads_and_gaps() {
         assert_eq!(view(240, 51, |f, r| d.draw(f, r)).matches("◆ -").count(), 4);
     }
 }
+
+#[test]
+fn lab_section_shortcuts_bind_devices_and_incidents_to_the_right_selection() {
+    let mut d = Dashboard::default();
+    let mut data = sample();
+    data.resources = Some(Box::new(Resources {
+        disks: vec![("sda".into(), Some((3., 1.)))],
+        ..Default::default()
+    }));
+    data.incidents = Some(vec![Incident {
+        service_id: "worker".into(),
+        kind: "health_failed".into(),
+        at: "2026-12-23T01:02:03Z".into(),
+    }]);
+    d.load(data.clone());
+    d.input(key(KeyCode::Char('D')));
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("3.00 MiB/s"));
+    assert_eq!(d.selected(), None);
+    assert_eq!(d.input(key(KeyCode::Enter)), None);
+    d.input(key(KeyCode::Char('A')));
+    d.load(data);
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("health failed"));
+    assert_eq!(d.input(key(KeyCode::Enter)).as_deref(), Some("worker"));
+    d.input(key(KeyCode::Char('O')));
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("System overview"));
+}

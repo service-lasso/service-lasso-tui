@@ -5,6 +5,7 @@ use std::time::Instant;
 pub(super) struct Counters {
     cpu: Option<(u64, u64)>,
     net: Option<Interfaces>,
+    disks: Interfaces,
     requests: Option<u64>,
     at: Option<Instant>,
 }
@@ -51,6 +52,23 @@ fn bytes(new: &Interfaces, old: &Interfaces) -> Option<u64> {
             .checked_add(tx.checked_sub(*b)?)
     })
 }
+// Linux diskstats reports sectors in units of 512 bytes, including NVMe.
+fn disks(s: &str) -> Interfaces {
+    s.lines()
+        .filter_map(|row| {
+            let mut fields = row.split_whitespace();
+            let name = fields.nth(2)?;
+            if name.starts_with("loop") || name.starts_with("ram") {
+                return None;
+            }
+            Some((
+                name.to_owned(),
+                (fields.nth(2)?.parse().ok()?, fields.nth(3)?.parse().ok()?),
+            ))
+        })
+        .take(128)
+        .collect()
+}
 fn memory(s: &str) -> Option<(f64, f64)> {
     let read = |key: &str| {
         s.lines()
@@ -77,6 +95,7 @@ impl Counters {
         let current = Self {
             cpu: cpu(&read("/proc/stat")),
             net: network(&read("/proc/net/dev")),
+            disks: disks(&read("/proc/diskstats")),
             requests,
             at: Some(Instant::now()),
         };
@@ -103,9 +122,23 @@ impl Counters {
                 .and_then(|(new, old)| Some(bytes(new, old)? as f64 / elapsed? / 1e6)),
             rate(requests, self.requests),
         ];
+        let disks = current
+            .disks
+            .iter()
+            .map(|(name, (r, w))| {
+                let rates = self.disks.get(name).and_then(|(a, b)| {
+                    Some((
+                        rate(Some(*r), Some(*a))? / 2048.,
+                        rate(Some(*w), Some(*b))? / 2048.,
+                    ))
+                });
+                (name.clone(), rates)
+            })
+            .collect();
         *self = current;
         Resources {
             history: vec![Reading { at, values }],
+            disks,
             capacity: mem.map(|m| m.0),
             ..Default::default()
         }
@@ -114,6 +147,12 @@ impl Counters {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_complete_device_sector_pairs_are_retained() {
+        let rows =
+            disks("7 1 loop0 2 1 39 0 0 0 22 5\n8 0 sda 7 10 2048 12 98 12 4096 1\n8 3 bad 2");
+        assert_eq!(rows, Interfaces::from([("sda".to_owned(), (2048, 4096))]));
+    }
     #[test]
     fn interface_changes_and_independent_resets_break_the_trace() {
         let original = Interfaces::from([("eth0".into(), (30, 100))]);

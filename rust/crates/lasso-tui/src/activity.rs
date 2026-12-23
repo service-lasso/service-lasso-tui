@@ -19,11 +19,11 @@ pub(super) struct ActivityRender {
     pub inspector: Rect,
     pub limit: usize,
 }
-const PANEL: Color = Color::Rgb(14, 24, 34);
-const INK: Color = Color::Rgb(203, 219, 233);
-const DIM: Color = Color::Rgb(144, 167, 188);
-const CYAN: Color = Color::Rgb(77, 225, 210);
-const LINE: Color = Color::Rgb(45, 67, 85);
+const PANEL: Color = Color::Rgb(14, 23, 34);
+const INK: Color = Color::Rgb(223, 235, 245);
+const DIM: Color = Color::Rgb(145, 167, 189);
+const CYAN: Color = Color::Rgb(85, 228, 214);
+const LINE: Color = Color::Rgb(54, 76, 96);
 const FOCUS: Color = Color::Rgb(21, 56, 63);
 
 fn safe(s: &str) -> String {
@@ -32,20 +32,69 @@ fn safe(s: &str) -> String {
         " ",
     )
 }
+fn ellipsize(s: &str, width: u16) -> String {
+    let s = safe(s);
+    if Line::raw(&s).width() <= usize::from(width) {
+        return s;
+    }
+    let mut result = String::new();
+    for ch in s.chars() {
+        if Line::raw(format!("{result}{ch}")).width() + 1 > usize::from(width) {
+            break;
+        }
+        result.push(ch);
+    }
+    result.push('…');
+    result
+}
+fn wrap_lines(lines: Vec<Line<'_>>, width: u16) -> Vec<Line<'static>> {
+    let width = usize::from(width).max(1);
+    let mut result = vec![];
+    for line in lines {
+        let text = line
+            .spans
+            .iter()
+            .map(|s| s.content.as_ref())
+            .collect::<String>();
+        let text = safe(&text);
+        let mut row = String::new();
+        for word in text.split_whitespace() {
+            if !row.is_empty() && Line::raw(format!("{row} {word}")).width() > width {
+                result.push(Line::raw(std::mem::take(&mut row)));
+            }
+            if !row.is_empty() {
+                row.push(' ');
+            }
+            for ch in word.chars() {
+                if !row.is_empty() && Line::raw(format!("{row}{ch}")).width() > width {
+                    result.push(Line::raw(std::mem::take(&mut row)));
+                }
+                row.push(ch);
+            }
+        }
+        result.push(Line::raw(row));
+    }
+    result
+}
 fn text(f: &mut Frame<'_>, r: Rect, s: &str, color: Color) {
     if r.width > 0 && r.height > 0 {
-        f.render_widget(Paragraph::new(safe(s)).style(Style::new().fg(color)), r);
+        f.render_widget(
+            Paragraph::new(ellipsize(s, r.width)).style(Style::new().fg(color)),
+            r,
+        );
     }
 }
-fn pane(f: &mut Frame<'_>, r: Rect, title: &str) {
+fn pane(f: &mut Frame<'_>, r: Rect, title: &str, accent: Color) {
     f.render_widget(
         Block::bordered()
-            .title(format!(" {} ", safe(title)))
-            .border_style(Style::new().fg(LINE))
-            .bg(PANEL),
+            .border_type(ratatui::widgets::BorderType::Rounded)
+            .border_style(accent)
+            .bg(PANEL)
+            .title(Line::styled(format!("─ {title} "), Style::new().fg(accent))),
         r,
     );
 }
+
 fn field<'a>(row: &'a Record, key: &str) -> Option<&'a str> {
     row.fields
         .iter()
@@ -54,12 +103,13 @@ fn field<'a>(row: &'a Record, key: &str) -> Option<&'a str> {
 }
 fn severity(row: &Record) -> Color {
     match field(row, "severity").unwrap_or(&row.state) {
-        "error" | "failed" | "critical" => Color::Rgb(255, 108, 118),
-        "warning" | "blocked" => Color::Rgb(255, 189, 86),
-        "success" | "completed" => Color::Rgb(99, 222, 159),
+        "error" | "failed" | "critical" => Color::Rgb(255, 133, 136),
+        "warning" | "blocked" => Color::Rgb(255, 197, 107),
+        "success" | "completed" => Color::Rgb(108, 222, 163),
         _ => CYAN,
     }
 }
+
 pub(super) fn draw(f: &mut Frame<'_>, area: Rect, view: ActivityView<'_>) -> ActivityRender {
     let mut out = ActivityRender {
         hits: vec![],
@@ -67,89 +117,83 @@ pub(super) fn draw(f: &mut Frame<'_>, area: Rect, view: ActivityView<'_>) -> Act
         inspector: Rect::default(),
         limit: 0,
     };
-    if area.width < 8 || area.height < 5 {
+    if area.width < 40 || area.height < 8 {
         return out;
     }
-    let wide = area.width >= 100;
-    let split = if wide { area.width * 3 / 5 } else { area.width };
-    let feed = Rect::new(area.x, area.y, split, area.height);
-    pane(f, feed, view.title);
-    let capacity = usize::from(feed.height.saturating_sub(3) / 3);
-    let offset = view.cursor / capacity.max(1) * capacity;
-    for (slot, (_index, row)) in view
+    let items = view
         .visible
         .iter()
         .enumerate()
-        .skip(offset)
-        .take(capacity)
-        .filter_map(|(slot, &index)| view.rows.get(index).map(|r| (slot, (index, r))))
-    {
-        let y = feed.y + 1 + ((slot - offset) * 3) as u16;
-        let r = Rect::new(feed.x + 1, y, feed.width - 2, 2);
-        let selected = slot == view.cursor;
-        f.buffer_mut()
-            .set_style(r, Style::new().bg(if selected { FOCUS } else { PANEL }));
-        text(f, Rect::new(r.x + 1, y, 2, 1), "●", severity(row));
-        let service = row.service.as_deref().unwrap_or(&row.name);
-        let time = field(row, "createdAt").or_else(|| field(row, "time"));
-        let label = match time {
-            Some(time) => format!(
-                "{}  {}",
-                time.split_once('T')
-                    .map(|(_, t)| t.trim_end_matches('Z'))
-                    .unwrap_or(time),
-                service
-            ),
-            None => service.to_owned(),
-        };
-        text(
-            f,
-            Rect::new(r.x + 4, y, r.width.saturating_sub(20), 1),
-            &label,
-            if selected { CYAN } else { INK },
-        );
-        if r.width > 22 {
-            text(
-                f,
-                Rect::new(r.right() - 15, y, 14, 1),
-                field(row, "severity").unwrap_or(&row.state),
-                severity(row),
-            );
-        }
-        text(
-            f,
-            Rect::new(r.x + 4, y + 1, r.width.saturating_sub(5), 1),
-            &row.summary,
-            DIM,
-        );
-        out.hits.push((r, slot));
-    }
+        .filter_map(|(slot, &index)| view.rows.get(index).map(|row| (slot, row)))
+        .collect::<Vec<_>>();
+    let split = (area.width - 1) * 57 / 100;
+    let list = Rect::new(area.x, area.y, split, area.height);
+    let context = Rect::new(
+        list.right() + 1,
+        area.y,
+        area.width - split - 1,
+        area.height,
+    );
+    pane(f, list, view.title, CYAN);
+    pane(f, context, "Inspector", LINE);
+    out.inspector = context;
+    let count = items.len();
+    let selected = items
+        .iter()
+        .find(|(slot, _)| *slot == view.cursor)
+        .map(|(_, row)| *row);
+    let selected_pos = items
+        .iter()
+        .position(|(slot, _)| *slot == view.cursor)
+        .unwrap_or(0);
     text(
         f,
-        Rect::new(feed.x + 2, feed.bottom() - 2, feed.width - 4, 1),
+        Rect::new(list.right() - 11, list.y, 10, 1),
         &format!(
-            "{} records · {}–{}",
-            view.visible.len(),
-            if view.visible.is_empty() {
-                0
-            } else {
-                offset + 1
-            },
-            (offset + capacity).min(view.visible.len())
+            " {}/{} ",
+            if count == 0 { 0 } else { selected_pos + 1 },
+            count
         ),
         DIM,
     );
-    if !wide {
-        return out;
+    let left = (list.width - 6) * 40 / 100;
+    let right = ((list.width - 6) * 29 / 100).min(18);
+    let middle = list.width - 6 - left - right;
+    let x = list.x + 3;
+    let y = list.y + 1;
+    for (dx, w, label) in [
+        (0, left, "Item"),
+        (left, middle, "Value"),
+        (left + middle, right, "State"),
+    ] {
+        text(f, Rect::new(x + dx, y, w, 1), label, DIM);
     }
-    let context = Rect::new(feed.right(), area.y, area.width - split, area.height);
-    out.inspector = context;
-    pane(f, context, "Context");
-    let Some(row) = view
-        .visible
-        .get(view.cursor)
-        .and_then(|&i| view.rows.get(i))
-    else {
+    let capacity = usize::from(list.height - 3);
+    let first = selected_pos.saturating_sub(capacity.saturating_sub(1));
+    for (j, (slot, row)) in items.iter().skip(first).take(capacity).enumerate() {
+        let yy = y + 1 + j as u16;
+        let hit = Rect::new(list.x + 1, yy, list.width - 2, 1);
+        let active = *slot == view.cursor;
+        if active {
+            f.buffer_mut().set_style(hit, Style::new().bg(FOCUS));
+            text(f, Rect::new(hit.x, yy, 1, 1), "›", CYAN);
+        }
+        text(
+            f,
+            Rect::new(x, yy, left - 1, 1),
+            &row.name.clone(),
+            if active { CYAN } else { INK },
+        );
+        text(f, Rect::new(x + left, yy, middle - 1, 1), &row.summary, DIM);
+        text(
+            f,
+            Rect::new(x + left + middle, yy, right, 1),
+            &row.state,
+            severity(row),
+        );
+        out.hits.push((hit, *slot));
+    }
+    let Some(row) = selected else {
         text(
             f,
             Rect::new(context.x + 2, context.y + 2, context.width - 4, 1),
@@ -158,56 +202,61 @@ pub(super) fn draw(f: &mut Frame<'_>, area: Rect, view: ActivityView<'_>) -> Act
         );
         return out;
     };
-    let inner = Rect::new(
-        context.x + 2,
-        context.y + 2,
-        context.width - 4,
-        context.height - 4,
+    let x = context.x + 2;
+    let y = context.y + 2;
+    let width = context.width - 4;
+    text(f, Rect::new(x, y, width, 1), &row.name.clone(), CYAN);
+    text(
+        f,
+        Rect::new(x, y + 1, width, 1),
+        &format!("{}  ·  {}", row.summary, row.state),
+        severity(row),
     );
-    let mut lines = vec![
-        Line::styled(safe(&row.name), Style::new().fg(CYAN)),
-        Line::styled(safe(&row.state), Style::new().fg(severity(row))),
-        Line::default(),
-        Line::raw(safe(&row.summary)),
-        Line::default(),
-    ];
-    lines.extend(
-        row.fields
-            .iter()
-            .map(|(k, v)| Line::styled(format!("{}: {}", safe(k), safe(v)), Style::new().fg(DIM))),
+    text(
+        f,
+        Rect::new(x, y + 2, width, 1),
+        &"─".repeat(usize::from(width)),
+        LINE,
     );
-    lines.push(Line::default());
-    lines.push(Line::styled("Related records", Style::new().fg(CYAN)));
-    if let Some(service) = row.service.as_deref() {
+    let lines = {
+        let mut lines = vec![Line::raw(safe(&row.summary)), Line::default()];
         lines.extend(
-            view.rows
+            row.fields
                 .iter()
-                .filter(|r| r.id != row.id && r.service.as_deref() == Some(service))
-                .take(5)
-                .map(|r| Line::raw(safe(&r.summary))),
+                .map(|(k, v)| Line::raw(format!("{}: {}", safe(k), safe(v)))),
         );
-        let y = context.bottom() - 2;
-        text(f, Rect::new(inner.x, y, 12, 1), "d Details", CYAN);
-        text(f, Rect::new(inner.x + 13, y, 12, 1), "l Logs", CYAN);
-        out.actions
-            .push((Rect::new(inner.x, y, 12, 1), KeyCode::Char('d')));
-        out.actions
-            .push((Rect::new(inner.x + 13, y, 12, 1), KeyCode::Char('l')));
-    }
-    out.limit = lines
-        .len()
-        .saturating_sub(usize::from(inner.height.saturating_sub(1)));
+        lines
+    };
+    let capacity = usize::from(context.height.saturating_sub(9));
+    let lines = wrap_lines(lines, width);
+    out.limit = lines.len().saturating_sub(capacity);
+    let wrapped = Paragraph::new(lines).fg(INK);
     f.render_widget(
-        Paragraph::new(lines).style(Style::new().fg(INK)).scroll((
+        wrapped.scroll((
             view.offset.min(out.limit).min(usize::from(u16::MAX)) as u16,
             0,
         )),
-        Rect::new(
-            inner.x,
-            inner.y,
-            inner.width,
-            inner.height.saturating_sub(1),
-        ),
+        Rect::new(x, y + 4, width, capacity as u16),
     );
+    if out.limit > 0 {
+        text(
+            f,
+            Rect::new(x, context.bottom() - 3, width, 1),
+            &format!(
+                "PgUp/Dn  {}/{}",
+                view.offset.min(out.limit) + capacity,
+                out.limit + capacity
+            ),
+            DIM,
+        );
+    }
+    if row.service.is_some() {
+        let hit = Rect::new(x, context.bottom() - 2, 12, 1);
+        text(f, hit, "d Details", CYAN);
+        out.actions.push((hit, KeyCode::Char('d')));
+        let hit = Rect::new(x + 13, context.bottom() - 2, width.saturating_sub(13), 1);
+        text(f, hit, "l Logs", CYAN);
+        out.actions.push((hit, KeyCode::Char('l')));
+    }
     out
 }

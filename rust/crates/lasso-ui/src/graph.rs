@@ -1,4 +1,5 @@
 use super::*;
+use ratatui::widgets::Paragraph;
 #[path = "topology.rs"]
 mod topology;
 use std::collections::{HashMap, VecDeque};
@@ -123,6 +124,9 @@ fn accessible(n: &Node) -> bool {
 impl Graph {
     pub fn set_topology(&mut self, enabled: bool) {
         self.map.enabled = enabled;
+        if enabled && self.data.nodes.is_empty() {
+            self.impact = true;
+        }
         self.side = None;
         self.hits.clear();
         self.map.reset();
@@ -211,6 +215,13 @@ impl Graph {
         let mut cmd = key(&event);
         let mode = match pointer(&event, &self.hits) {
             Some(Hit::Mode(mode)) => Some(mode),
+            _ if matches!(cmd, Some(Char('D' | 'N' | 'S' | 'I' | 'H'))) => match cmd {
+                Some(Char('D')) => Some(0),
+                Some(Char('N')) => Some(1),
+                Some(Char('S')) => Some(2),
+                Some(Char('I')) => Some(3),
+                _ => Some(4),
+            },
             _ if cmd == Some(Tab) => Some((self.mode + 1) % 5),
             _ if cmd == Some(BackTab) => Some((self.mode + 4) % 5),
             _ => None,
@@ -218,7 +229,9 @@ impl Graph {
         if let Some(mode) = mode {
             self.mode = mode;
             self.map.enabled = true;
-            self.impact = mode == 3;
+            if mode == 3 {
+                self.impact = true;
+            }
             self.center(self.root);
             return None;
         }
@@ -339,7 +352,7 @@ impl Graph {
         if !ready(f, r) {
             return;
         }
-        let mut x = r.x;
+        let mut x = r.x + 1;
         let modes = [
             "Dependencies",
             "Network topology",
@@ -347,26 +360,55 @@ impl Graph {
             "Impact analysis",
             "Health overlay",
         ];
+        let mut end = r.right() - 1;
+        if modes.iter().map(|s| s.len() + 3).sum::<usize>() > usize::from(end - x) {
+            end -= 7;
+            for (left, label, mode) in [
+                (end + 1, " ‹ ", (self.mode + 4) % 5),
+                (end + 4, " › ", (self.mode + 1) % 5),
+            ] {
+                let hit = Rect::new(left, r.y, 3, 1);
+                f.render_widget(Paragraph::new(label).fg(CYAN).bg(PANEL), hit);
+                self.hits.push((hit, Hit::Mode(mode)));
+            }
+        }
         let mut start = 0;
         while start < usize::from(self.mode)
             && modes[start..=usize::from(self.mode)]
                 .iter()
                 .map(|s| s.len() + 3)
                 .sum::<usize>()
-                > usize::from(r.width)
+                > usize::from(end - x)
         {
             start += 1;
         }
         for (mode, title) in modes.iter().enumerate().skip(start) {
             let width = title.len() as u16 + 2;
-            if x + width > r.right() {
+            if x + width > end {
                 break;
             }
-            let hit = button(f, x, r.y, &format!(" {title} "), self.mode == mode as u8);
+            let hit = Rect::new(x, r.y, width, 1);
+            f.render_widget(
+                Paragraph::new(format!(" {title} "))
+                    .fg(if self.mode == mode as u8 { INK } else { DIM })
+                    .bg(if self.mode == mode as u8 { FOCUS } else { BG }),
+                hit,
+            );
+            let key = b"dnsih"[mode] as char;
+            if let Some(i) = title.to_ascii_lowercase().find(key) {
+                f.buffer_mut()[(x + 1 + i as u16, r.y)]
+                    .set_style(Style::new().fg(CYAN).add_modifier(Modifier::UNDERLINED));
+            }
             self.hits.push((hit, Hit::Mode(mode as u8)));
             x = hit.right() + 1;
         }
-        let r = Rect::new(r.x, r.y + 1, r.width, r.height - 1);
+        let inset = u16::from(self.map.enabled);
+        let r = Rect::new(
+            r.x + inset,
+            r.y + 1,
+            r.width.saturating_sub(inset * 2),
+            r.height - 1,
+        );
         if matches!(self.mode, 1 | 2 | 4) {
             line(
                 f,
@@ -385,25 +427,23 @@ impl Graph {
             return;
         }
         let d = &self.data;
-        let blocked = d.edges.iter().filter(|e| e.state == "blocked").count();
-        let missing = d.nodes.iter().filter(|n| n.presence == "missing").count();
-        let loops = self.cycles.iter().filter(|&&b| b).count();
-        line(
-            f,
-            r.x + 1,
-            r.y,
-            r.width - 2,
-            &format!(
-                "Graph  {} nodes · {} edges     {blocked} blocked   {missing} missing   {loops} in cycles",
-                d.nodes.len(),
-                d.edges.len()
-            ),
-            if blocked + missing + loops > 0 {
-                AMBER
-            } else {
-                CYAN
-            },
-        );
+        if !self.map.enabled {
+            let blocked = d.edges.iter().filter(|e| e.state == "blocked").count();
+            let missing = d.nodes.iter().filter(|n| n.presence == "missing").count();
+            let loops = self.cycles.iter().filter(|&&v| v).count();
+            line(
+                f,
+                r.x + 1,
+                r.y,
+                r.width - 2,
+                &format!(
+                    "Graph {} nodes · {} edges · {blocked} blocked · {missing} missing · {loops} in cycles",
+                    d.nodes.len(),
+                    d.edges.len()
+                ),
+                CYAN,
+            );
+        }
         let Some(n) = d.nodes.get(self.root) else {
             line(
                 f,

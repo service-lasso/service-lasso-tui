@@ -1,5 +1,4 @@
 //! A selected-service retained log snapshot, never a fleet or rate projection.
-use chrono::DateTime;
 use crossterm::event::KeyCode;
 use lasso_core::Record;
 use ratatui::{
@@ -20,12 +19,12 @@ pub(super) struct LogRender {
     pub inspector: Rect,
     pub limit: usize,
 }
-const PANEL: Color = Color::Rgb(14, 24, 34);
-const INK: Color = Color::Rgb(203, 219, 233);
-const DIM: Color = Color::Rgb(144, 167, 188);
-const CYAN: Color = Color::Rgb(77, 225, 210);
-const LAV: Color = Color::Rgb(184, 156, 255);
-const LINE: Color = Color::Rgb(45, 67, 85);
+const PANEL: Color = Color::Rgb(14, 23, 34);
+const INK: Color = Color::Rgb(223, 235, 245);
+const DIM: Color = Color::Rgb(145, 167, 189);
+const CYAN: Color = Color::Rgb(85, 228, 214);
+const LAV: Color = Color::Rgb(179, 161, 255);
+const LINE: Color = Color::Rgb(54, 76, 96);
 const FOCUS: Color = Color::Rgb(21, 56, 63);
 fn safe(s: &str) -> String {
     s.replace(
@@ -45,44 +44,67 @@ fn stream(row: &Record) -> &str {
 fn color(row: &Record) -> Color {
     if stream(row) == "stderr" { LAV } else { DIM }
 }
+fn ellipsize(s: &str, width: u16) -> String {
+    let s = safe(s);
+    if Line::raw(&s).width() <= usize::from(width) {
+        return s;
+    }
+    let mut result = String::new();
+    for ch in s.chars() {
+        if Line::raw(format!("{result}{ch}")).width() + 1 > usize::from(width) {
+            break;
+        }
+        result.push(ch);
+    }
+    result.push('…');
+    result
+}
+fn wrap_lines(lines: Vec<Line<'_>>, width: u16) -> Vec<Line<'static>> {
+    let width = usize::from(width).max(1);
+    let mut result = vec![];
+    for line in lines {
+        let text = line
+            .spans
+            .iter()
+            .map(|s| s.content.as_ref())
+            .collect::<String>();
+        let text = safe(&text);
+        let mut row = String::new();
+        for word in text.split_whitespace() {
+            if !row.is_empty() && Line::raw(format!("{row} {word}")).width() > width {
+                result.push(Line::raw(std::mem::take(&mut row)));
+            }
+            if !row.is_empty() {
+                row.push(' ');
+            }
+            for ch in word.chars() {
+                if !row.is_empty() && Line::raw(format!("{row}{ch}")).width() > width {
+                    result.push(Line::raw(std::mem::take(&mut row)));
+                }
+                row.push(ch);
+            }
+        }
+        result.push(Line::raw(row));
+    }
+    result
+}
 fn text(f: &mut Frame<'_>, r: Rect, s: &str, c: Color) {
     if r.width > 0 && r.height > 0 {
-        f.render_widget(Paragraph::new(safe(s)).fg(c), r);
+        f.render_widget(Paragraph::new(ellipsize(s, r.width)).fg(c), r);
     }
 }
-fn pane(f: &mut Frame<'_>, r: Rect, title: &str) {
+fn pane(f: &mut Frame<'_>, r: Rect, title: &str, accent: Color) {
     f.render_widget(
         Block::bordered()
-            .title(format!(" {} ", safe(title)))
-            .border_style(LINE)
+            .title(Line::styled(
+                format!("─ {} ", safe(title)),
+                Style::new().fg(accent),
+            ))
+            .border_type(ratatui::widgets::BorderType::Rounded)
+            .border_style(accent)
             .bg(PANEL),
         r,
     );
-}
-// Equal-duration bins over actual retained timestamps. Missing/invalid time is
-// counted separately; the snapshot provides no continuous coverage guarantee.
-fn distribution(rows: &[&Record]) -> ([usize; 24], usize) {
-    let times = rows
-        .iter()
-        .filter_map(|r| {
-            field(r, "time")
-                .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
-                .map(|t| t.timestamp_millis())
-        })
-        .collect::<Vec<_>>();
-    let mut bins = [0; 24];
-    if let (Some(&lo), Some(&hi)) = (times.iter().min(), times.iter().max()) {
-        let span = i128::from(hi) - i128::from(lo);
-        for &time in &times {
-            let index = if span == 0 {
-                23
-            } else {
-                ((i128::from(time) - i128::from(lo)) * 24 / span).min(23) as usize
-            };
-            bins[index] += 1;
-        }
-    }
-    (bins, rows.len() - times.len())
 }
 pub(super) fn draw(f: &mut Frame<'_>, area: Rect, view: LogView<'_>) -> LogRender {
     let mut out = LogRender {
@@ -91,202 +113,192 @@ pub(super) fn draw(f: &mut Frame<'_>, area: Rect, view: LogView<'_>) -> LogRende
         inspector: Rect::default(),
         limit: 0,
     };
-    if area.width < 40 || area.height < 12 {
+    if area.width < 40 || area.height < 8 {
         return out;
     }
-    pane(f, area, "Live logs");
-    let x = area.x + 2;
-    let width = area.width - 4;
-    let Some(scope) = view.scope else {
-        text(
-            f,
-            Rect::new(x, area.y + 2, width, 1),
-            "No running service · select an available service to read logs",
-            DIM,
-        );
-        return out;
-    };
-    text(
-        f,
-        Rect::new(x, area.y + 1, width, 1),
-        &format!("Service: {scope} · bounded retained snapshot"),
-        CYAN,
-    );
-    let records = view
+    let items = view
         .visible
         .iter()
-        .filter_map(|&i| view.rows.get(i))
-        .filter(|r| r.service.as_deref() == Some(scope))
+        .enumerate()
+        .filter_map(|(slot, &index)| {
+            view.rows
+                .get(index)
+                .filter(|row| row.service.as_deref() == view.scope && view.scope.is_some())
+                .map(|row| (slot, row))
+        })
         .collect::<Vec<_>>();
-    let stdout = records.iter().filter(|r| stream(r) == "stdout").count();
-    let stderr = records.iter().filter(|r| stream(r) == "stderr").count();
+    let stdout = items.iter().filter(|(_, r)| stream(r) == "stdout").count();
+    let stderr = items.iter().filter(|(_, r)| stream(r) == "stderr").count();
+    let name = |row: &Record| {
+        format!(
+            "{} {}",
+            field(row, "time")
+                .map(|t| t
+                    .split_once('T')
+                    .map(|(_, t)| t.trim_end_matches('Z'))
+                    .unwrap_or(t))
+                .unwrap_or("—"),
+            view.scope.unwrap_or("unreported")
+        )
+    };
+    let split = (area.width - 1) * 57 / 100;
+    let list = Rect::new(area.x, area.y, split, area.height);
+    let context = Rect::new(
+        list.right() + 1,
+        area.y,
+        area.width - split - 1,
+        area.height,
+    );
+    pane(f, list, "Live logs", CYAN);
+    pane(f, context, "Inspector", LINE);
+    out.inspector = context;
+    let count = items.len();
+    let selected = items
+        .iter()
+        .find(|(slot, _)| *slot == view.cursor)
+        .map(|(_, row)| *row);
+    let selected_pos = items
+        .iter()
+        .position(|(slot, _)| *slot == view.cursor)
+        .unwrap_or(0);
     text(
         f,
-        Rect::new(x, area.y + 2, width, 1),
+        Rect::new(list.right() - 11, list.y, 10, 1),
         &format!(
-            "{} visible records · stdout {stdout} · stderr {stderr} · other {} · levels unreported",
-            records.len(),
-            records.len() - stdout - stderr
+            " {}/{} ",
+            if count == 0 { 0 } else { selected_pos + 1 },
+            count
         ),
         DIM,
     );
-    let (bins, undated) = distribution(&records);
-    let maximum = bins.iter().copied().max().unwrap_or(0);
-    let histogram = if maximum == 0 {
-        "Timestamps unreported".to_owned()
-    } else {
-        let glyphs = ['·', '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
-        let marks = bins
-            .iter()
-            .map(|&n| {
-                if n == 0 {
-                    '·'
-                } else {
-                    glyphs[(n * 7 / maximum + 1).min(8)]
-                }
-            })
-            .collect::<String>();
-        format!("{marks}  retained time bins · {undated} undated · coverage unknown")
-    };
-    text(f, Rect::new(x, area.y + 3, width, 1), &histogram, CYAN);
-    let time_w = 12;
-    let stream_w = 8;
-    let service_w = if width >= 100 { 22 } else { 14 };
-    let message_x = x + time_w + stream_w + service_w;
-    let columns = [
-        (x, time_w, "TIME"),
-        (x + time_w, stream_w, "STREAM"),
-        (x + time_w + stream_w, service_w, "SERVICE"),
-        (message_x, area.right() - 2 - message_x, "MESSAGE"),
-    ];
-    for (left, w, label) in columns {
-        text(f, Rect::new(left, area.y + 5, w, 1), label, DIM);
+    let left = (list.width - 6) * 40 / 100;
+    let right = ((list.width - 6) * 29 / 100).min(18);
+    let middle = list.width - 6 - left - right;
+    let x = list.x + 3;
+    let y = list.y + 1;
+    for (dx, w, label) in [
+        (0, left, "Item"),
+        (left, middle, "Value"),
+        (left + middle, right, "State"),
+    ] {
+        text(f, Rect::new(x + dx, y, w, 1), label, DIM);
     }
-    let capacity = usize::from(area.height.saturating_sub(13));
-    let first = view.cursor / capacity.max(1) * capacity;
-    for (slot, &index) in view.visible.iter().enumerate().skip(first).take(capacity) {
-        let Some(row) = view
-            .rows
-            .get(index)
-            .filter(|r| r.service.as_deref() == Some(scope))
-        else {
-            continue;
-        };
-        let y = area.y + 6 + (slot - first) as u16;
-        let hit = Rect::new(area.x + 1, y, area.width - 2, 1);
-        if slot == view.cursor {
+    let capacity = usize::from(list.height - 3);
+    let first = selected_pos.saturating_sub(capacity.saturating_sub(1));
+    for (j, (slot, row)) in items.iter().skip(first).take(capacity).enumerate() {
+        let yy = y + 1 + j as u16;
+        let hit = Rect::new(list.x + 1, yy, list.width - 2, 1);
+        let active = *slot == view.cursor;
+        if active {
             f.buffer_mut().set_style(hit, Style::new().bg(FOCUS));
+            text(f, Rect::new(hit.x, yy, 1, 1), "›", CYAN);
         }
-        let time = field(row, "time").unwrap_or("—");
-        let time = time
-            .split_once('T')
-            .map(|(_, t)| t.trim_end_matches('Z'))
-            .unwrap_or(time);
-        text(f, Rect::new(x, y, time_w - 1, 1), time, DIM);
         text(
             f,
-            Rect::new(x + time_w, y, stream_w - 1, 1),
+            Rect::new(x, yy, left - 1, 1),
+            &name(row),
+            if active { CYAN } else { INK },
+        );
+        text(
+            f,
+            Rect::new(x + left, yy, middle - 1, 1),
+            field(row, "text").unwrap_or(&row.summary),
+            DIM,
+        );
+        text(
+            f,
+            Rect::new(x + left + middle, yy, right, 1),
             stream(row),
             color(row),
         );
-        text(
-            f,
-            Rect::new(x + time_w + stream_w, y, service_w - 1, 1),
-            scope,
-            if slot == view.cursor { CYAN } else { INK },
-        );
-        text(
-            f,
-            Rect::new(message_x, y, area.right() - 2 - message_x, 1),
-            field(row, "text").unwrap_or(&row.summary),
-            INK,
-        );
-        out.hits.push((hit, slot));
+        out.hits.push((hit, *slot));
     }
-    let context = Rect::new(area.x + 1, area.bottom() - 6, area.width - 2, 5);
-    out.inspector = context;
-    pane(f, context, "Selected message · [ ] horizontal scroll");
-    if let Some(row) = view
-        .visible
-        .get(view.cursor)
-        .and_then(|&i| view.rows.get(i))
-        .filter(|r| r.service.as_deref() == Some(scope))
-    {
+    let Some(row) = selected else {
         text(
             f,
-            Rect::new(x, context.y + 1, width, 1),
+            Rect::new(context.x + 2, context.y + 2, context.width - 4, 1),
+            &view
+                .scope
+                .map(|scope| format!("Service: {scope}"))
+                .unwrap_or_else(|| "No running service".into()),
+            DIM,
+        );
+        if view.scope.is_some() {
+            text(
+                f,
+                Rect::new(context.x + 2, context.y + 3, context.width - 4, 1),
+                "No retained records",
+                DIM,
+            );
+        }
+        return out;
+    };
+    let x = context.x + 2;
+    let y = context.y + 2;
+    let width = context.width - 4;
+    text(f, Rect::new(x, y, width, 1), &name(row), CYAN);
+    text(
+        f,
+        Rect::new(x, y + 1, width, 1),
+        &format!(
+            "{}  ·  {}",
+            field(row, "text").unwrap_or(&row.summary),
+            stream(row)
+        ),
+        color(row),
+    );
+    text(
+        f,
+        Rect::new(x, y + 2, width, 1),
+        &"─".repeat(usize::from(width)),
+        LINE,
+    );
+    let lines = vec![
+        Line::raw(format!(
+            "Service: {}  ·  {}",
+            view.scope.unwrap_or("unreported"),
+            stream(row)
+        )),
+        Line::raw(field(row, "time").unwrap_or("Timestamps unreported")),
+        Line::default(),
+        Line::raw(safe(field(row, "text").unwrap_or(&row.summary))),
+        Line::raw(format!("stdout {stdout} · stderr {stderr}")),
+        Line::raw("bounded retained snapshot · levels unreported"),
+        Line::raw(format!(
+            "Run: {}",
+            field(row, "runId").unwrap_or("unreported")
+        )),
+        Line::raw(format!(
+            "Truncated: {}",
+            field(row, "truncated").unwrap_or("unreported")
+        )),
+    ];
+    let capacity = usize::from(context.height.saturating_sub(9));
+    let lines = wrap_lines(lines, width);
+    out.limit = lines.len().saturating_sub(capacity);
+    let wrapped = Paragraph::new(lines).fg(INK);
+    f.render_widget(
+        wrapped.scroll((
+            view.offset.min(out.limit).min(usize::from(u16::MAX)) as u16,
+            0,
+        )),
+        Rect::new(x, y + 4, width, capacity as u16),
+    );
+    if out.limit > 0 {
+        text(
+            f,
+            Rect::new(x, context.bottom() - 3, width, 1),
             &format!(
-                "{} · {} · run {}",
-                scope,
-                stream(row),
-                field(row, "runId").unwrap_or("unreported")
+                "PgUp/Dn  {}/{}",
+                view.offset.min(out.limit) + capacity,
+                out.limit + capacity
             ),
             DIM,
         );
-        let message = safe(field(row, "text").unwrap_or(&row.summary));
-        out.limit = Line::raw(&message)
-            .width()
-            .saturating_sub(usize::from(width));
-        f.render_widget(
-            Paragraph::new(message).fg(INK).scroll((
-                0,
-                view.offset.min(out.limit).min(usize::from(u16::MAX)) as u16,
-            )),
-            Rect::new(x, context.y + 2, width, 1),
-        );
-        text(
-            f,
-            Rect::new(x, context.y + 3, width, 1),
-            match field(row, "truncated") {
-                Some("true") => "Source message truncated",
-                Some("false") => "Source message not truncated",
-                _ => "Source truncation unreported",
-            },
-            DIM,
-        );
-        // These route through the existing selected-service navigation owner.
-        out.actions
-            .push((Rect::new(x, area.bottom() - 1, 11, 1), KeyCode::Char('d')));
-        text(f, Rect::new(x, area.bottom() - 1, 11, 1), "d Details", CYAN);
     }
+    let hit = Rect::new(x, context.bottom() - 2, width, 1);
+    f.buffer_mut().set_style(hit, Style::new().bg(FOCUS));
+    text(f, hit, "l Open logs", CYAN);
+    out.actions.push((hit, KeyCode::Char('l')));
     out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn timestamp_bins_use_actual_instants_and_retain_undated_count() {
-        let row = |time: &str| Record {
-            id: time.into(),
-            service: Some("api".into()),
-            name: "api".into(),
-            state: "stdout".into(),
-            summary: "log".into(),
-            fields: vec![("time".into(), time.into())],
-        };
-        let rows = [
-            row("2026-12-23T12:00:00Z"),
-            row("2026-12-23T13:00:00+01:00"),
-            row("2026-12-23T12:00:10Z"),
-            row("unknown"),
-        ];
-        let (bins, undated) = distribution(&rows.iter().collect::<Vec<_>>());
-        assert_eq!(undated, 1);
-        assert_eq!(bins.iter().sum::<usize>(), 3);
-        assert_eq!(bins[0], 2);
-        assert_eq!(bins[23], 1);
-        let boundary_rows = [
-            row("2026-12-23T12:00:00Z"),
-            row("2026-12-23T12:00:05Z"),
-            row("2026-12-23T12:00:09.900Z"),
-            row("2026-12-23T12:00:10Z"),
-        ];
-        let (bins, undated) = distribution(&boundary_rows.iter().collect::<Vec<_>>());
-        assert_eq!(undated, 0);
-        assert_eq!(bins[0], 1);
-        assert_eq!(bins[12], 1); // Exact midpoint starts the second half.
-        assert_eq!(bins[23], 2); // Near-end values share the final interval.
-        assert_eq!(bins.iter().sum::<usize>(), 4);
-    }
 }

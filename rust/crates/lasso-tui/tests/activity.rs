@@ -48,7 +48,11 @@ fn selection_paging_context_and_navigation_use_actual_records() {
                 .iter()
                 .map(|c| c.symbol())
                 .collect::<String>();
-            assert!(text.contains("Event 16") && text.contains("Related records"));
+            assert!(
+                text.contains("Event 16")
+                    && text.contains("Inspector")
+                    && text.contains("Actual event 16")
+            );
             let inspector = output.inspector;
             let context = (inspector.y..inspector.bottom())
                 .flat_map(|y| (inspector.x..inspector.right()).map(move |x| (x, y)))
@@ -101,4 +105,43 @@ fn empty_and_unbound_records_never_offer_service_navigation() {
             )
         })
         .unwrap();
+}
+
+#[test]
+fn filtered_slots_and_long_inspector_scroll_remain_bound_to_selected_record() {
+    let mut rows = records();
+    rows[16].summary = "Actual selected text ".repeat(160);
+    rows[16]
+        .fields
+        .push(("lastField".into(), "actual-end".into()));
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| {
+            let out = draw(
+                f,
+                f.area(),
+                ActivityView {
+                    rows: &rows,
+                    visible: &[20, 2, 16],
+                    cursor: 2,
+                    offset: usize::MAX,
+                    title: "Inbox",
+                },
+            );
+            assert_eq!(
+                out.hits.iter().map(|(_, slot)| *slot).collect::<Vec<_>>(),
+                vec![0, 1, 2]
+            );
+            assert!(out.limit > 0 && out.actions.len() == 2);
+        })
+        .unwrap();
+    let text = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(text.contains("Event 16") && text.contains("lastField: actual-end"));
+    assert!(!text.contains("Actual event 23"));
 }

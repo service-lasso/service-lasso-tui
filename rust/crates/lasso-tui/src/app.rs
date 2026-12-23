@@ -266,12 +266,13 @@ impl App {
             match data {
                 Data::Op(_) | Data::Dock(..) => unreachable!(),
                 Data::Records(rows) => self.browse.load(rows),
-                Data::Stack(data, partial) => {
+                Data::Stack(data, partial, ports) => {
                     self.dock_requested = None;
                     self.partial = partial;
                     self.dash.observe(&data);
                     self.stack.loaded(data.rows, &time);
                     self.stack.set_runtime(data.runtime);
+                    self.stack.set_ports(ports);
                     if !self.loaded {
                         self.stack.select_service(&self.anchor)
                     }

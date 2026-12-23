@@ -246,14 +246,23 @@ impl Stack {
         let w = r.width - 4;
         let len = self.visible.len();
         let title = if self.query.is_empty() {
-            format!("Services · {len}")
+            format!(
+                "{} · {len}",
+                if self.favorites_only {
+                    "Favourites"
+                } else {
+                    "Services"
+                }
+            )
         } else {
             format!("Services · {len}/{}", self.rows.len())
         };
         pane(f, r, &title, !self.details);
         self.button(f, r.right() - 12, r.y, " / Filter ", Hit::Filter);
         if len == 0 {
-            let msg = if !self.rows.is_empty() {
+            let msg = if self.favorites_only && self.query.is_empty() {
+                "No session favourites · * pins a service"
+            } else if !self.rows.is_empty() {
                 "No matches · Esc clears filter"
             } else if self.failure.is_some() {
                 "Inventory unavailable · F5 retry"
@@ -334,6 +343,10 @@ impl Stack {
                 ("yes", _) => ("● running", CYAN),
                 _ => ("◆ unknown", DIM),
             };
+            let port = self
+                .ports
+                .get(&row.service_id)
+                .map_or("—".into(), |port| port.to_string());
             let duration = self
                 .runtime
                 .get(&row.service_id)
@@ -344,6 +357,7 @@ impl Stack {
                 let (value, c) = match label {
                     "Service" => (name.as_str(), if active { CYAN } else { INK }),
                     "Status" => (status, color),
+                    "Port" => (port.as_str(), DIM),
                     "Uptime" => (duration.as_str(), DIM),
                     _ => ("—", DIM),
                 };

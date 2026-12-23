@@ -2,7 +2,6 @@ mod app;
 mod browse;
 mod fixture;
 mod host;
-mod icons;
 mod logs;
 mod operations;
 mod options;

@@ -660,7 +660,7 @@ impl App {
             }
             return false;
         }
-        if self.view == Explore && self.browse.edit.is_some() {
+        if self.view == Explore && (self.browse.edit.is_some() || self.browse.reading()) {
             self.browse.input(key, event);
             return false;
         }
@@ -779,7 +779,7 @@ impl App {
             Some(Char('l')) => self.navigate(Log, true),
             Some(Enter) if self.view == List && self.stack_tab <= 1 => self.navigate(Detail, true),
             Some(Enter) if self.view == Explore && self.browse.service().is_none() => {
-                self.browse.input(Some(Char('v')), event);
+                self.browse.input(Some(Enter), event);
             }
             Some(Enter) if self.view == Explore => self.navigate(Detail, true),
             Some(Esc) if self.view == Explore && self.browse.filtered() => {
@@ -1720,15 +1720,10 @@ mod tests {
             key(&mut a, Char(n));
             load(&mut a);
             let screen = render(&mut a, 80, 24);
-            assert!(screen.contains(if n == '5' {
-                "Details"
-            } else if n == '4' {
-                "Live logs"
-            } else if n == '7' {
-                "Runtime"
-            } else {
-                "Inspector"
-            }));
+            assert!(screen.contains("Inspector"));
+            if n == '4' {
+                assert!(screen.contains("Live logs"));
+            }
         }
     }
     #[test]

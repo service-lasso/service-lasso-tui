@@ -7,7 +7,7 @@ use crossterm::event::{
 use lasso_core::{Collection, Record};
 use ratatui::{
     prelude::*,
-    widgets::{Block, BorderType, Paragraph, Sparkline},
+    widgets::{Block, BorderType, Paragraph},
 };
 #[path = "activity.rs"]
 mod activity;
@@ -19,9 +19,6 @@ mod live_logs;
 mod page;
 pub use page::BrowsePage;
 use page::{field, tabs};
-const SELECTED: Color = Color::Rgb(17, 39, 49);
-const LINE: Color = Color::Rgb(44, 64, 80);
-const BRIGHT: Color = Color::Rgb(229, 244, 250);
 pub fn demo_records(page: BrowsePage) -> Vec<Record> {
     examples::records(page)
 }
@@ -118,7 +115,10 @@ impl Browse {
                     || [&r.name, &r.summary, &r.state, &r.id]
                         .iter()
                         .any(|v| v.to_lowercase().contains(&q))
-                    || r.fields.iter().any(|(_, v)| v.to_lowercase().contains(&q))
+                    || r.fields
+                        .iter()
+                        .filter(|(k, _)| k != "pageHint")
+                        .any(|(_, v)| v.to_lowercase().contains(&q))
             })
             .map(|(i, _)| i)
             .collect();
@@ -146,6 +146,51 @@ impl Browse {
                 }
                 Some(Char(c)) if !c.is_control() && s.len() < 128 => s.push(c),
                 _ => {}
+            }
+            return false;
+        }
+        if self.reading() {
+            match k {
+                Some(Esc | Enter | Char('v')) => {
+                    self.details = false;
+                    self.offset = 0;
+                }
+                Some(PageDown) => self.offset = (self.offset + 5).min(self.limit),
+                Some(PageUp) => self.offset = self.offset.saturating_sub(5),
+                Some(Down | Char('j') | Char(']')) => {
+                    self.offset = (self.offset + 1).min(self.limit)
+                }
+                Some(Up | Char('k') | Char('[')) => self.offset = self.offset.saturating_sub(1),
+                _ => {
+                    if let Event::Mouse(mouse) = e {
+                        match mouse.kind {
+                            MouseEventKind::Down(MouseButton::Left)
+                                if Rect::new(
+                                    self.inspector.right().saturating_sub(10),
+                                    self.inspector.y,
+                                    7,
+                                    1,
+                                )
+                                .contains((mouse.column, mouse.row).into())
+                                    || Rect::new(
+                                        self.inspector.x + 3,
+                                        self.inspector.bottom().saturating_sub(2),
+                                        15,
+                                        1,
+                                    )
+                                    .contains((mouse.column, mouse.row).into()) =>
+                            {
+                                self.details = false;
+                                self.offset = 0;
+                            }
+                            MouseEventKind::ScrollUp => self.offset = self.offset.saturating_sub(3),
+                            MouseEventKind::ScrollDown => {
+                                self.offset = (self.offset + 3).min(self.limit)
+                            }
+                            _ => {}
+                        }
+                    }
+                }
             }
             return false;
         }
@@ -193,6 +238,10 @@ impl Browse {
                     self.filter.clear();
                     self.index()
                 }
+                Enter => {
+                    self.details = true;
+                    self.offset = 0;
+                }
                 Char('v') => {
                     self.details = !self.details;
                     self.offset = 0
@@ -216,168 +265,75 @@ impl Browse {
         }
         false
     }
+    pub fn reading(&self) -> bool {
+        self.details
+    }
     pub fn draw(&mut self, f: &mut Frame, r: Rect, hits: &mut Hits, loaded: bool) {
         self.hits.clear();
         self.reads.clear();
         self.inspector = Rect::default();
         self.limit = 0;
-        if r.width < 4 || r.height < 3 {
+        self.cols = 1;
+        if r.width < 6 || r.height < 4 {
             return;
         }
-        let administration = self.section == 7;
-        let [tabbar, bar, area] = Layout::vertical([
-            Constraint::Length(1),
-            Constraint::Length(u16::from(!administration)),
-            Constraint::Min(0),
-        ])
-        .areas(r);
-        self.draw_tabs(f, tabbar, hits);
-        if !administration {
-            text(
-                f,
-                bar.x + 1,
-                bar.y,
-                bar.width.saturating_sub(14),
-                &self.summary(area),
-                INK,
-                BG,
-            );
-        }
-        let bar = if administration {
-            Rect::new(area.x, area.y, admin_width(area.width), 1)
-        } else {
-            bar
-        };
-        let prompt = if let Some(s) = &self.edit {
-            format!("/ {}▏  Enter apply · Esc cancel", safe(s))
-        } else if !self.filter.is_empty() {
-            format!("/ {}", safe(&self.filter))
-        } else {
-            " / Filter ".into()
-        };
-        let title_width = if administration {
-            Line::raw(format!(" {} · {} ", self.title(), self.visible.len())).width() as u16 + 3
-        } else {
-            1
-        };
-        let width = (Line::raw(&prompt).width() as u16).min(bar.width.saturating_sub(title_width));
-        let filter = Rect::new(bar.right().saturating_sub(width + 1), bar.y, width, 1);
-        let paint_filter =
-            |f: &mut Frame| text(f, filter.x, filter.y, filter.width, &prompt, CYAN, PANEL);
-        if !administration {
-            paint_filter(f);
-        }
-        hits.push((filter, Char('/')));
-        if !loaded {
-            if self.kind().is_none()
-                && !matches!(self.page(), BrowsePage::Runtime | BrowsePage::LiveLogs)
-            {
-                self.unavailable(f, area);
-            }
-            if administration {
-                paint_filter(f);
-            }
-            return;
-        }
-        if self.page() == BrowsePage::LiveLogs {
-            self.cols = 1;
-            let rendered = live_logs::draw(
-                f,
-                area,
-                live_logs::LogView {
-                    rows: &self.rows,
-                    visible: &self.visible,
-                    cursor: self.cursor,
-                    offset: self.offset,
-                    scope: self.scope.as_deref(),
-                },
-            );
-            self.hits = rendered.hits;
-            hits.extend(rendered.actions);
-            self.inspector = rendered.inspector;
-            self.limit = rendered.limit;
-            self.offset = self.offset.min(self.limit);
-            return;
-        }
-        if self.visible.is_empty() {
-            self.empty(f, area);
-            if administration {
-                paint_filter(f);
-            }
-            return;
-        }
+        let r = Rect::new(r.x + 1, r.y, r.width - 2, r.height);
+        self.draw_tabs(f, Rect::new(r.x, r.y, r.width, 1), hits);
+        let body = Rect::new(r.x, r.y + 1, r.width, r.height - 1);
         if self.section == 4 {
-            self.cols = 1;
-            let rendered = activity::draw(
-                f,
-                area,
-                activity::ActivityView {
-                    rows: &self.rows,
-                    visible: &self.visible,
-                    cursor: self.cursor,
-                    offset: self.offset,
-                    title: self.title(),
-                },
+            let area = Rect::new(
+                body.x,
+                body.y + 1,
+                body.width,
+                body.height.saturating_sub(1),
             );
-            self.hits = rendered.hits;
-            hits.extend(rendered.actions);
-            self.inspector = rendered.inspector;
-            self.limit = rendered.limit;
-            self.offset = self.offset.min(self.limit);
-        } else if self.page().cards() {
-            self.catalog(f, area);
-        } else if self.section == 7 {
-            self.admin(f, area);
+            if loaded {
+                if self.page() == BrowsePage::LiveLogs {
+                    let rendered = live_logs::draw(
+                        f,
+                        area,
+                        live_logs::LogView {
+                            rows: &self.rows,
+                            visible: &self.visible,
+                            cursor: self.cursor,
+                            offset: self.offset,
+                            scope: self.scope.as_deref(),
+                        },
+                    );
+                    self.hits = rendered.hits;
+                    hits.extend(rendered.actions);
+                    self.inspector = rendered.inspector;
+                    self.limit = rendered.limit;
+                } else {
+                    let rendered = activity::draw(
+                        f,
+                        area,
+                        activity::ActivityView {
+                            rows: &self.rows,
+                            visible: &self.visible,
+                            cursor: self.cursor,
+                            offset: self.offset,
+                            title: self.title(),
+                        },
+                    );
+                    self.hits = rendered.hits;
+                    hits.extend(rendered.actions);
+                    self.inspector = rendered.inspector;
+                    self.limit = rendered.limit;
+                }
+            }
+            self.draw_hint(f, body, hits);
         } else {
-            self.infrastructure(f, area);
+            self.draw_page(f, body, hits, loaded);
         }
-        if administration {
-            paint_filter(f);
+        if self.reading() && loaded {
+            self.read_dialog(f, body);
         }
-    }
-    fn summary(&self, area: Rect) -> String {
-        if !self.page().cards() {
-            return format!(
-                "{} · {} / {}",
-                self.title(),
-                self.visible.len(),
-                self.rows.len()
-            );
-        }
-        let mut grid = area;
-        if self.details && area.width >= 60 {
-            grid.width -= (area.width / 3).clamp(28, 56);
-        }
-        let layout = Grid::new(grid, self.visible.len(), self.cursor);
-        let cells = layout.cells();
-        let first = cells.first().map_or(0, |(i, _)| i + 1);
-        let last = cells.last().map_or(0, |(i, _)| i + 1);
-        let mut value = format!(
-            "{} · {first}–{last} of {}",
-            self.title(),
-            self.visible.len()
-        );
-        if self.page() == BrowsePage::Catalog {
-            let available = self
-                .visible
-                .iter()
-                .filter(|i| self.rows[**i].state == "available")
-                .count();
-            let installed = self
-                .visible
-                .iter()
-                .filter(|i| self.rows[**i].state == "installed")
-                .count();
-            value.push_str(&format!(
-                "    {available} available · {installed} installed"
-            ));
-        }
-        value
     }
     fn draw_tabs(&self, f: &mut Frame, r: Rect, hits: &mut Hits) {
         let items = tabs(self.section);
         let total: usize = items.iter().map(|(s, _, _)| s.len() + 3).sum();
-        let overflow = total > r.width as usize;
+        let overflow = total > usize::from(r.width);
         let end = if overflow {
             r.right().saturating_sub(7)
         } else {
@@ -389,7 +345,7 @@ impl Browse {
                 .iter()
                 .map(|(s, _, _)| s.len() + 3)
                 .sum::<usize>()
-                > end.saturating_sub(r.x) as usize
+                > usize::from(end.saturating_sub(r.x))
         {
             first += 1;
         }
@@ -399,20 +355,23 @@ impl Browse {
             if x + width > end {
                 break;
             }
-            let bg = if i == self.tab { SELECTED } else { BG };
-            let mut spans = vec![Span::raw(" ")];
+            let bg = if i == self.tab { FOCUS } else { BG };
+            let fg = if i == self.tab { INK } else { DIM };
             let hot = name.to_ascii_lowercase().find(key.to_ascii_lowercase());
+            let mut spans = vec![Span::raw(" ")];
             for (j, c) in name.chars().enumerate() {
-                let style = if hot == Some(j) {
-                    Style::default().fg(CYAN).underlined().bold()
-                } else {
-                    Style::default().fg(if i == self.tab { INK } else { DIM })
-                };
-                spans.push(Span::styled(c.to_string(), style));
+                spans.push(Span::styled(
+                    c.to_string(),
+                    if hot == Some(j) {
+                        Style::default().fg(CYAN).underlined()
+                    } else {
+                        Style::default().fg(fg)
+                    },
+                ));
             }
             spans.push(Span::raw(" "));
             let rect = Rect::new(x, r.y, width, 1);
-            f.render_widget(Line::from(spans).bg(bg), rect);
+            f.render_widget(Line::from(spans).fg(fg).bg(bg), rect);
             hits.push((rect, Char(*key)));
             x = rect.right() + 1;
         }
@@ -424,285 +383,352 @@ impl Browse {
             }
         }
     }
-    fn unavailable(&self, f: &mut Frame, r: Rect) {
-        let inner = pane(f, r, format!(" {} · source unavailable ", self.title()));
-        let lines = vec![
-            Line::from("Not reported by Core".fg(AMBER).bold()),
-            Line::raw(""),
-            Line::from(self.page().unavailable().fg(INK)),
-            Line::raw(""),
-            Line::from("Live data is never replaced with a simulation.".fg(DIM)),
-        ];
-        f.render_widget(
-            Paragraph::new(lines).wrap(ratatui::widgets::Wrap { trim: false }),
-            inner,
-        );
-    }
-    fn empty(&self, f: &mut Frame, r: Rect) {
-        let inner = pane(f, r, format!(" {} · 0 ", self.title()));
-        f.render_widget(
-            Paragraph::new(if self.filter.is_empty() {
-                "No records reported"
-            } else {
-                "No matches · Esc clears filter"
-            })
-            .fg(DIM),
-            inner,
-        );
-    }
-    fn catalog(&mut self, f: &mut Frame, r: Rect) {
-        let (grid, inspect) = if self.details && r.width >= 60 {
-            let side = (r.width / 3).clamp(28, 56);
-            let [g, i] =
-                Layout::horizontal([Constraint::Min(1), Constraint::Length(side)]).areas(r);
-            (g, Some(i))
+    fn draw_hint(&self, f: &mut Frame, r: Rect, hits: &mut Hits) {
+        let prompt = if let Some(edit) = &self.edit {
+            format!(" / {}▏", safe(edit))
+        } else if self.filter.is_empty() {
+            " / Filter ".into()
         } else {
-            (r, None)
+            format!(" / {} × ", safe(&self.filter))
         };
-        let layout = Grid::new(grid, self.visible.len(), self.cursor);
-        self.cols = layout.cols;
-        for (pos, rect) in layout.cells() {
-            let row = &self.rows[self.visible[pos]];
-            let read = package(f, rect, row, pos == self.cursor);
-            self.hits.push((rect, pos));
-            self.reads.push((read, pos));
+        let width = (Line::raw(&prompt).width() as u16).min(r.width.saturating_sub(2));
+        let filter = Rect::new(r.right().saturating_sub(width + 1), r.y, width, 1);
+        let reported_hint = self.rows.first().and_then(|row| field(row, "pageHint"));
+        let mut hint = reported_hint.unwrap_or(self.page().hint()).to_string();
+        if reported_hint.is_none()
+            && self.page() == BrowsePage::Runtime
+            && let Some(profile) = self.rows.iter().find_map(|row| field(row, "profile"))
+        {
+            hint.push_str(" · ");
+            hint.push_str(&safe(profile));
         }
-        if let Some(rect) = inspect {
-            self.inspect(f, rect);
-        }
-    }
-    fn infrastructure(&mut self, f: &mut Frame, r: Rect) {
-        let left = (r.width * 63 / 100).max(49).min(r.width.saturating_sub(29));
-        if left < 12 || r.height < 4 {
-            return;
-        }
-        let list = Rect::new(r.x, r.y, left, r.height);
-        let inspect = Rect::new(list.right() + 1, r.y, r.width - left - 1, r.height);
-        self.cols = 1;
-        let height = (r.height.saturating_sub(1) / self.visible.len().max(1) as u16).clamp(
-            4,
-            if self.page() == BrowsePage::Network {
-                6
-            } else {
-                5
-            },
-        );
-        let cap = (r.height / height).max(1) as usize;
-        let first = page_start(self.cursor, self.visible.len(), cap);
-        let gap = u16::from((height + 1) as usize * self.visible.len() <= r.height as usize);
-        for (pos, idx) in self.visible.iter().enumerate().skip(first).take(cap) {
-            let y = r.y + (pos - first) as u16 * (height + gap);
-            if y + height > r.bottom() {
-                break;
-            }
-            let rect = Rect::new(list.x, y, list.width, height);
-            horizontal(f, rect, &self.rows[*idx], pos == self.cursor, self.page());
-            self.hits.push((rect, pos));
-        }
-        self.inspect(f, inspect);
-    }
-    fn admin(&mut self, f: &mut Frame, r: Rect) {
-        let left = admin_width(r.width);
-        if left < 12 || r.height < 5 {
-            return;
-        }
-        let list = Rect::new(r.x, r.y, left, r.height);
-        let inspect = Rect::new(list.right() + 1, r.y, r.width - left - 1, r.height);
-        let inner = pane(
+        text(
             f,
-            list,
-            format!(" {} · {} ", self.title(), self.visible.len()),
+            r.x + 1,
+            r.y,
+            r.width.saturating_sub(width + 4),
+            &clipped(&hint, r.width.saturating_sub(width + 4)),
+            DIM,
+            BG,
         );
-        self.cols = 1;
-        let cols = self.page().columns();
-        let one = (inner.width * 40 / 100).clamp(12, 32).min(inner.width);
-        let third = if inner.width >= 51 { 15 } else { 10 }.min(inner.width.saturating_sub(one));
-        let two = inner.width.saturating_sub(one + third);
-        let state_heading = if Line::raw(cols.2).width() > usize::from(third.saturating_sub(1)) {
-            "State"
-        } else {
-            cols.2
-        };
-        for (x, w, s) in [
-            (inner.x, one, cols.0),
-            (inner.x + one, two, cols.1),
-            (inner.x + one + two, third, state_heading),
-        ] {
-            text(f, x, inner.y, w.saturating_sub(1), s, DIM, PANEL);
+        text(f, filter.x, filter.y, filter.width, &prompt, CYAN, FOCUS);
+        hits.push((filter, Char('/')));
+    }
+    fn draw_page(&mut self, f: &mut Frame, r: Rect, hits: &mut Hits, loaded: bool) {
+        self.draw_hint(f, r, hits);
+        let left = ((u32::from(r.width.saturating_sub(1)) * 57) / 100) as u16;
+        if left < 8 || r.width.saturating_sub(left + 1) < 8 || r.height < 4 {
+            return;
         }
-        let stride = if self.page() == BrowsePage::Diagnostics {
-            1
-        } else if inner.height >= 23 {
-            4
-        } else {
-            3
-        };
-        let cap = (inner.height.saturating_sub(2) / stride).max(1) as usize;
-        let first = page_start(self.cursor, self.visible.len(), cap);
-        for (pos, idx) in self.visible.iter().enumerate().skip(first).take(cap) {
-            let row = &self.rows[*idx];
-            let y = inner.y + 1 + (pos - first) as u16 * stride;
-            if y + stride > inner.bottom() {
-                break;
-            }
-            let rect = Rect::new(inner.x, y, inner.width, stride);
-            let selected = pos == self.cursor;
-            let bg = if selected { SELECTED } else { PANEL };
-            f.buffer_mut().set_style(rect, Style::default().bg(bg));
-            let value = primary(row);
-            text(
-                f,
-                inner.x,
-                y,
-                one.saturating_sub(1),
-                &safe(&row.name),
-                if selected { CYAN } else { INK },
-                bg,
-            );
-            text(f, inner.x + one, y, two.saturating_sub(1), value, LAV, bg);
-            text(
-                f,
-                inner.x + one + two,
-                y,
-                third,
-                &format!("{} {}", badge(&row.state).0, safe(&row.state)),
-                badge(&row.state).1,
-                bg,
-            );
-            if stride > 1 {
-                text(f, inner.x, y + 1, inner.width, &safe(&row.summary), DIM, bg);
-            }
-            if stride >= 4 {
+        let table = Rect::new(r.x, r.y + 1, left, r.height - 1);
+        let inspector = Rect::new(table.right() + 1, table.y, r.width - left - 1, table.height);
+        self.inspector = inspector;
+        go_box(
+            f,
+            table,
+            &clipped(self.title(), left.saturating_sub(15)),
+            CYAN,
+        );
+        go_box(f, inspector, "Inspector", LINE);
+        let count = if loaded { self.visible.len() } else { 0 };
+        text(
+            f,
+            table.right().saturating_sub(11),
+            table.y,
+            9,
+            &format!(
+                " {}/{} ",
+                if count == 0 { 0 } else { self.cursor + 1 },
+                count
+            ),
+            DIM,
+            PANEL,
+        );
+        if !loaded {
+            if self.kind().is_none()
+                && !matches!(self.page(), BrowsePage::Runtime | BrowsePage::LiveLogs)
+            {
                 text(
                     f,
-                    inner.x,
-                    y + 2,
-                    inner.width,
-                    "v Read details",
-                    if selected { CYAN } else { DIM },
-                    bg,
+                    table.x + 2,
+                    table.y + 2,
+                    table.width.saturating_sub(4),
+                    "Not reported by Core",
+                    AMBER,
+                    PANEL,
                 );
-                text(
-                    f,
-                    inner.x,
-                    y + 3,
-                    inner.width,
-                    &"─".repeat(inner.width as usize),
-                    LINE,
-                    bg,
+                let width = inspector.width.saturating_sub(4);
+                let lines = go_wrap(self.page().unavailable(), width);
+                f.render_widget(
+                    Paragraph::new(lines.join("\n")).fg(INK).bg(PANEL),
+                    Rect::new(
+                        inspector.x + 2,
+                        inspector.y + 2,
+                        width,
+                        inspector.height.saturating_sub(4),
+                    ),
                 );
             }
-            if selected {
-                for rail in 0..stride {
-                    text(f, inner.x.saturating_sub(1), y + rail, 1, "▌", CYAN, bg);
-                }
-            }
-            self.hits.push((rect, pos));
-        }
-        self.inspect(f, inspect);
-    }
-    fn inspect(&mut self, f: &mut Frame, r: Rect) {
-        self.inspector = r;
-        let inner = pane(
-            f,
-            r,
-            if self.page() == BrowsePage::Access {
-                " Identity ".into()
-            } else {
-                " Inspector ".into()
-            },
-        );
-        let Some(row) = self.record().cloned() else {
-            return;
-        };
-        if inner.height < 4 {
             return;
         }
-        text(
-            f,
-            inner.x + 1,
-            inner.y,
-            inner.width.saturating_sub(2),
-            &safe(&row.name),
-            BRIGHT,
-            PANEL,
-        );
-        text(
-            f,
-            inner.x + 1,
-            inner.y + 1,
-            inner.width.saturating_sub(2),
-            primary(&row),
-            LAV,
-            PANEL,
-        );
-        text(
-            f,
-            inner.x + 1,
-            inner.y + 2,
-            inner.width.saturating_sub(2),
-            &format!("{} {}", badge(&row.state).0, safe(&row.state)),
-            badge(&row.state).1,
-            PANEL,
-        );
-        let body = Rect::new(
-            inner.x + 1,
-            inner.y + 4,
-            inner.width.saturating_sub(2),
-            inner.height.saturating_sub(5),
-        );
-        let mut lines = vec![];
-        for (label, value) in [
-            ("Summary", row.summary.as_str()),
-            ("Service", row.service.as_deref().unwrap_or("")),
-        ]
-        .into_iter()
-        .chain(
-            row.fields
-                .iter()
-                .filter(|(k, _)| k != "history")
-                .map(|(k, v)| (k.as_str(), v.as_str())),
-        ) {
-            if value.is_empty() {
-                continue;
-            }
-            lines.push(Line::from(safe(label).fg(DIM)));
-            for part in wrap(value, body.width.max(1)) {
-                lines.push(Line::from(part.fg(INK)));
-            }
-            lines.push(Line::raw(""));
-        }
-        self.limit = lines.len().saturating_sub(body.height as usize);
-        self.offset = self.offset.min(self.limit);
-        f.render_widget(
-            Paragraph::new(lines).scroll((self.offset.min(u16::MAX as usize) as u16, 0)),
-            body,
-        );
-        if inner.height > 0 {
+        if count == 0 {
             text(
                 f,
-                inner.x + 1,
-                inner.bottom() - 1,
-                inner.width.saturating_sub(2),
-                if row.service.is_some() {
-                    "d Service · [ ] Read"
+                table.x + 2,
+                table.y + 2,
+                table.width.saturating_sub(4),
+                if self.filter.is_empty() {
+                    "No records reported"
                 } else {
-                    "[ ] Read details"
+                    "No matches · clear filter"
                 },
-                CYAN,
+                AMBER,
+                PANEL,
+            );
+            return;
+        }
+        let usable = table.width.saturating_sub(6);
+        let first = usable * 40 / 100;
+        let third = (usable * 29 / 100).min(18);
+        let second = usable.saturating_sub(first + third);
+        let x = table.x + 3;
+        let y = table.y + 1;
+        for (xx, label) in [
+            (x, "Item"),
+            (x + first, "Value"),
+            (x + first + second, "State"),
+        ] {
+            text(
+                f,
+                xx,
+                y,
+                table.right().saturating_sub(xx + 1),
+                label,
+                DIM,
                 PANEL,
             );
         }
+        let capacity = usize::from(table.height.saturating_sub(3)).max(1);
+        let start = self
+            .cursor
+            .saturating_sub(capacity - 1)
+            .min(count.saturating_sub(capacity));
+        for (pos, idx) in self.visible.iter().enumerate().skip(start).take(capacity) {
+            let row = &self.rows[*idx];
+            let yy = y + 1 + (pos - start) as u16;
+            let selected = pos == self.cursor;
+            let bg = if selected { FOCUS } else { PANEL };
+            let rect = Rect::new(table.x + 1, yy, table.width - 2, 1);
+            f.buffer_mut().set_style(rect, Style::default().bg(bg));
+            if selected {
+                text(f, rect.x, yy, 1, "›", CYAN, bg);
+            }
+            text(
+                f,
+                x,
+                yy,
+                first.saturating_sub(1),
+                &clipped(&row.name, first.saturating_sub(1)),
+                if selected { CYAN } else { INK },
+                bg,
+            );
+            text(
+                f,
+                x + first,
+                yy,
+                second.saturating_sub(1),
+                &clipped(primary(row), second.saturating_sub(1)),
+                DIM,
+                bg,
+            );
+            text(
+                f,
+                x + first + second,
+                yy,
+                third,
+                &clipped(&row.state, third),
+                tone(&row.state),
+                bg,
+            );
+            self.hits.push((rect, pos));
+        }
+        self.draw_inspector(f, inspector);
+    }
+    fn detail(&self, row: &Record) -> String {
+        if let Some(detail) = field(row, "detail") {
+            return detail.lines().map(safe).collect::<Vec<_>>().join("\n");
+        }
+        let mut detail = row.summary.lines().map(safe).collect::<Vec<_>>().join("\n");
+        for (key, value) in &row.fields {
+            if !matches!(
+                key.as_str(),
+                "value" | "history" | "historyCaption" | "profile" | "purpose" | "pageHint"
+            ) && !value.is_empty()
+            {
+                detail.push('\n');
+                detail.push_str(&format!("{}  {}", safe(key), safe(value)));
+            }
+        }
+        detail
+    }
+    fn draw_inspector(&mut self, f: &mut Frame, r: Rect) {
+        let Some(row) = self.record().cloned() else {
+            return;
+        };
+        if r.width < 5 || r.height < 7 {
+            return;
+        }
+        let x = r.x + 2;
+        let y = r.y + 2;
+        let width = r.width - 4;
+        text(f, x, y, width, &clipped(&row.name, width), CYAN, PANEL);
+        text(
+            f,
+            x,
+            y + 1,
+            width,
+            &clipped(&format!("{}  ·  {}", primary(&row), row.state), width),
+            tone(&row.state),
+            PANEL,
+        );
+        text(
+            f,
+            x,
+            y + 2,
+            width,
+            &"─".repeat(usize::from(width)),
+            LINE,
+            PANEL,
+        );
+        let lines = go_wrap(&self.detail(&row), width);
+        let capacity = usize::from(r.height.saturating_sub(9));
+        self.limit = lines.len().saturating_sub(capacity);
+        self.offset = self.offset.min(self.limit);
+        f.render_widget(
+            Paragraph::new(
+                lines
+                    .iter()
+                    .skip(self.offset)
+                    .take(capacity)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+            )
+            .fg(INK)
+            .bg(PANEL),
+            Rect::new(x, y + 4, width, capacity as u16),
+        );
+        if self.limit > 0 {
+            text(
+                f,
+                x,
+                r.bottom() - 3,
+                width,
+                &format!("PgUp/Dn  {}/{}", self.offset + capacity, lines.len()),
+                DIM,
+                PANEL,
+            );
+        }
+        let label = if row.service.is_some() {
+            " ↵ Service details "
+        } else {
+            " ↵ Inspect "
+        };
+        let width = (Line::raw(label).width() as u16).min(width);
+        let hit = Rect::new(x, r.bottom() - 2, width, 1);
+        text(f, hit.x, hit.y, hit.width, label, BG, CYAN);
+        self.reads.push((hit, self.cursor));
+    }
+    fn read_dialog(&mut self, f: &mut Frame, _r: Rect) {
+        let Some(row) = self.record().cloned() else {
+            return;
+        };
+        let screen = f.area();
+        if screen.width < 12 || screen.height < 10 {
+            return;
+        }
+        let content = format!("{} · {}\n\n{}", primary(&row), row.state, self.detail(&row));
+        let estimate = go_wrap(&content, screen.width.saturating_sub(12).min(68)).len();
+        let width = screen.width.saturating_sub(6).min(74);
+        let height = (estimate as u16 + 7).clamp(10, screen.height.saturating_sub(3).min(21));
+        let rect = Rect::new(
+            (screen.width - width) / 2,
+            (screen.height - height) / 2,
+            width,
+            height,
+        );
+        self.inspector = rect;
+        go_box(f, rect, &clipped(&row.name, width.saturating_sub(15)), CYAN);
+        text(f, rect.right() - 10, rect.y, 7, " Esc × ", DIM, PANEL);
+        let lines = go_wrap(&content, width - 6);
+        let capacity = usize::from(height - 6);
+        self.limit = lines.len().saturating_sub(capacity);
+        self.offset = self.offset.min(self.limit);
+        f.render_widget(
+            Paragraph::new(
+                lines
+                    .into_iter()
+                    .skip(self.offset)
+                    .take(capacity)
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+            )
+            .fg(INK)
+            .bg(PANEL),
+            Rect::new(rect.x + 3, rect.y + 2, width - 6, capacity as u16),
+        );
+        if self.limit > 0 {
+            text(
+                f,
+                rect.x + 3,
+                rect.bottom() - 4,
+                width - 6,
+                "↑ ↓ Scroll",
+                DIM,
+                PANEL,
+            );
+        }
+        text(
+            f,
+            rect.x + 3,
+            rect.bottom() - 2,
+            15,
+            " Enter · Close ",
+            CYAN,
+            FOCUS,
+        );
     }
 }
-fn admin_width(width: u16) -> u16 {
-    ((u32::from(width) * 59 / 100) as u16)
-        .max(43)
-        .min(width.saturating_sub(29))
+const LINE: Color = Color::Rgb(54, 76, 96);
+fn text(f: &mut Frame, x: u16, y: u16, width: u16, value: &str, fg: Color, bg: Color) {
+    f.buffer_mut().set_stringn(
+        x,
+        y,
+        safe(value),
+        usize::from(width),
+        Style::default().fg(fg).bg(bg),
+    );
 }
-fn text(f: &mut Frame, x: u16, y: u16, w: u16, s: &str, fg: Color, bg: Color) {
-    f.buffer_mut()
-        .set_stringn(x, y, safe(s), w as usize, Style::default().fg(fg).bg(bg));
+fn clipped(value: &str, width: u16) -> String {
+    let value = safe(value);
+    if Line::raw(&value).width() <= usize::from(width) {
+        return value;
+    }
+    if width == 0 {
+        return String::new();
+    }
+    let mut out = String::new();
+    let mut used = 0;
+    for c in value.chars() {
+        let n = Line::raw(c.to_string()).width();
+        if used + n > usize::from(width - 1) {
+            break;
+        }
+        out.push(c);
+        used += n;
+    }
+    out.push('…');
+    out
 }
 fn primary(row: &Record) -> &str {
     field(row, "value")
@@ -711,411 +737,74 @@ fn primary(row: &Record) -> &str {
         .or_else(|| field(row, "packageId"))
         .unwrap_or(&row.summary)
 }
-fn badge(state: &str) -> (&'static str, Color) {
-    match state {
-        "available" => ("+", CYAN),
-        "installed" | "healthy" | "running" | "allocated" | "on" | "valid" | "current" => {
-            ("●", GREEN)
-        }
-        "stopped" | "off" | "unallocated" => ("○", DIM),
-        "failure" | "denied" | "offline" => ("×", AMBER),
-        "degraded" | "expiring" => ("▲", AMBER),
-        _ => ("◆", LAV),
-    }
-}
-fn package(f: &mut Frame, r: Rect, row: &Record, selected: bool) -> Rect {
-    let bg = if selected { SELECTED } else { PANEL };
-    let b = Block::bordered()
-        .border_type(BorderType::Rounded)
-        .border_style(if selected { CYAN } else { LINE })
-        .bg(bg);
-    f.render_widget(b, r);
-    if r.height < 6 || r.width < 20 {
-        return r;
-    }
-    let id = field(row, "packageId").unwrap_or(&row.id);
-    crate::icons::draw(f, r.x + 2, r.y + 1 + (r.height - 6) / 2, id, bg);
-    let x = r.x + 12;
-    let w = r.width.saturating_sub(14);
-    text(f, x, r.y + 1, w, &row.name, BRIGHT, bg);
-    f.buffer_mut()
-        .set_style(Rect::new(x, r.y + 1, w, 1), Style::default().bold());
-    text(
-        f,
-        x,
-        r.y + 2,
-        w,
-        field(row, "purpose").unwrap_or(&row.summary),
-        INK,
-        bg,
-    );
-    let version = field(row, "installedVersion")
-        .or_else(|| field(row, "declaredVersion"))
-        .or_else(|| field(row, "version"));
-    let version = version
-        .map(|v| {
-            if v.as_bytes().first().is_some_and(u8::is_ascii_digit) {
-                format!("v{v}")
-            } else {
-                v.into()
-            }
-        })
-        .unwrap_or_else(|| "Version not reported".into());
-    text(f, x, r.y + 3, w, &version, crate::icons::accent(id), bg);
-    if r.height >= 7 {
-        text(
-            f,
-            x,
-            r.y + 4,
-            w,
-            &format!("{} {}", badge(&row.state).0, row.state),
-            badge(&row.state).1,
-            bg,
-        );
-    }
-    let label = " v Details › ";
-    let rw = (Line::raw(label).width() as u16).min(r.width.saturating_sub(3));
-    let read = Rect::new(r.right() - rw - 2, r.bottom() - 2, rw, 1);
-    text(
-        f,
-        read.x,
-        read.y,
-        read.width,
-        label,
-        if selected { BG } else { CYAN },
-        if selected { CYAN } else { bg },
-    );
-    if r.height >= 8 {
-        if let Some(port) = field(row, "port").filter(|s| !s.is_empty()) {
-            text(
-                f,
-                r.x + 2,
-                r.bottom() - 2,
-                r.width.saturating_sub(rw + 5),
-                &format!(":{port}"),
-                DIM,
-                bg,
-            );
-        } else if let Some(source) = field(row, "source") {
-            text(
-                f,
-                r.x + 2,
-                r.bottom() - 2,
-                r.width.saturating_sub(rw + 5),
-                source,
-                DIM,
-                bg,
-            );
-        }
-    }
-    read
-}
-fn horizontal(f: &mut Frame, r: Rect, row: &Record, selected: bool, page: BrowsePage) {
-    let bg = if selected { SELECTED } else { PANEL };
+fn go_box(f: &mut Frame, r: Rect, title: &str, color: Color) {
     f.render_widget(
         Block::bordered()
             .border_type(BorderType::Rounded)
-            .border_style(if selected { CYAN } else { LINE })
-            .bg(bg),
+            .border_style(color)
+            .bg(PANEL),
         r,
     );
-    if r.height < 3 {
-        return;
-    }
-    let x = r.x + 2;
-    let width = r.width.saturating_sub(4);
-    let state = format!("{} {}", badge(&row.state).0, safe(&row.state));
-    let sw = (Line::raw(&state).width() as u16).min(width);
-    let namew = (width * 40 / 100).max(14).min(width.saturating_sub(sw + 2));
+    let title = format!(" {title} ");
     text(
         f,
-        x,
-        r.y + 1,
-        namew,
-        &row.name,
-        if selected { CYAN } else { BRIGHT },
-        bg,
+        r.x + 2,
+        r.y,
+        r.width
+            .saturating_sub(3)
+            .min(Line::raw(&title).width() as u16),
+        &title,
+        color,
+        PANEL,
     );
-    let valuex = x + namew + 1;
-    let valuew = r.right().saturating_sub(2 + sw + valuex);
-    text(f, valuex, r.y + 1, valuew, primary(row), LAV, bg);
-    text(
-        f,
-        r.right() - 2 - sw,
-        r.y + 1,
-        sw,
-        &state,
-        badge(&row.state).1,
-        bg,
-    );
-    text(
-        f,
-        x,
-        r.y + 2,
-        width,
-        &row.summary,
-        if selected { INK } else { DIM },
-        bg,
-    );
-    if r.height >= 5 {
-        if let Some(history) = field(row, "history") {
-            let data: Vec<u64> = history
-                .split(',')
-                .filter_map(|v| v.parse().ok())
-                .take(120)
-                .collect();
-            if !data.is_empty() {
-                let chart = Rect::new(x + 19, r.y + 3, width.saturating_sub(19), 1);
-                text(f, x, r.y + 3, 18, "Observed samples", DIM, bg);
-                f.render_widget(
-                    Sparkline::default()
-                        .data(&data)
-                        .style(Style::default().fg(CYAN).bg(bg)),
-                    chart,
-                );
-            }
-        } else if let (Some(used), Some(total)) = (
-            field(row, "used").and_then(|v| v.parse::<f64>().ok()),
-            field(row, "total").and_then(|v| v.parse::<f64>().ok()),
-        ) {
-            if used.is_finite() && total.is_finite() && total > 0. && used >= 0. {
-                let n = ((used / total).clamp(0., 1.) * width as f64) as usize;
-                text(
-                    f,
-                    x,
-                    r.y + 3,
-                    width,
-                    &"╱".repeat(n),
-                    if used < total { AMBER } else { GREEN },
-                    bg,
-                );
-            }
-        } else if matches!(page, BrowsePage::Telemetry | BrowsePage::Network) {
-            text(
-                f,
-                x,
-                r.y + 3,
-                width,
-                "Resource measurements not reported",
-                DIM,
-                bg,
-            );
+}
+fn tone(state: &str) -> Color {
+    match state.to_ascii_lowercase().as_str() {
+        "healthy" | "active" | "ok" | "ready" | "running" | "enabled" | "pass" | "info"
+        | "connected" | "installed" | "valid" | "online" | "open" | "allowed" | "available"
+        | "verified" | "complete" | "success" | "listening" => GREEN,
+        "degraded" | "pending" | "warn" | "warning" | "stale" | "review" | "preview" | "queued"
+        | "unread" | "expiring" | "drift" | "update" => AMBER,
+        "error" | "failed" | "blocked" | "denied" | "critical" | "removed" | "unhealthy" => {
+            Color::Rgb(255, 133, 136)
         }
+        "off" | "offline" | "stopped" | "disabled" | "closed" | "read" => DIM,
+        _ => LAV,
     }
 }
-fn page_start(cursor: usize, count: usize, capacity: usize) -> usize {
-    let capacity = capacity.max(1);
-    (cursor / capacity * capacity).min(count.saturating_sub(capacity))
-}
-struct Grid {
-    area: Rect,
-    cols: usize,
-    rows: usize,
-    height: u16,
-    first: usize,
-    count: usize,
-}
-impl Grid {
-    fn new(area: Rect, count: usize, cursor: usize) -> Self {
-        let cols = ((area.width as usize + 1) / 38).clamp(1, 6);
-        let rows = ((area.height as usize + 1) / if area.height >= 26 { 9 } else { 7 }).max(1);
-        let height = ((area.height as usize + 1) / rows).saturating_sub(1).min(8) as u16;
-        let max = count.div_ceil(cols).saturating_sub(rows);
-        let first = (cursor / cols).saturating_sub(rows - 1).min(max) * cols;
-        Self {
-            area,
-            cols,
-            rows,
-            height,
-            first,
-            count,
-        }
-    }
-    fn cells(&self) -> Vec<(usize, Rect)> {
-        let mut out = vec![];
-        if self.height < 2 {
-            return out;
-        }
-        for pos in self.first..self.count.min(self.first + self.cols * self.rows) {
-            let i = pos - self.first;
-            let col = i % self.cols;
-            let row = i / self.cols;
-            let left = col as u32 * (self.area.width as u32 + 1) / self.cols as u32;
-            let right = (col + 1) as u32 * (self.area.width as u32 + 1) / self.cols as u32 - 1;
-            let y = self.area.y + row as u16 * (self.height + 1);
-            if y + self.height > self.area.bottom() {
-                break;
+fn go_wrap(value: &str, width: u16) -> Vec<String> {
+    let width = usize::from(width.max(1));
+    let mut out = vec![];
+    for row in value.split('\n') {
+        let mut remaining = safe(row);
+        while Line::raw(&remaining).width() > width {
+            let mut cut = 0;
+            let mut used = 0;
+            for (i, c) in remaining.char_indices() {
+                let n = Line::raw(c.to_string()).width();
+                if used + n > width {
+                    break;
+                }
+                cut = i + c.len_utf8();
+                used += n;
             }
-            out.push((
-                pos,
-                Rect::new(
-                    self.area.x + left as u16,
-                    y,
-                    (right - left) as u16,
-                    self.height,
-                ),
-            ));
+            if cut == 0 {
+                cut = remaining.chars().next().unwrap().len_utf8();
+            }
+            let prefix = &remaining[..cut];
+            if let Some(space) = prefix.rfind(' ')
+                && space > prefix.len() / 2
+            {
+                cut = space;
+            }
+            out.push(remaining[..cut].into());
+            remaining = remaining[cut..].trim_start().into();
         }
-        out
+        out.push(remaining);
     }
+    out
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crossterm::event::{KeyEvent, KeyModifiers};
-    use ratatui::{Terminal, backend::TestBackend};
-    fn key(view: &mut Browse, key: KeyCode) -> bool {
-        view.input(
-            Some(key),
-            Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
-        )
-    }
-    fn render(view: &mut Browse, width: u16, height: u16, loaded: bool) -> String {
-        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-        terminal
-            .draw(|f| view.draw(f, f.area(), &mut vec![], loaded))
-            .unwrap();
-        terminal
-            .backend()
-            .buffer()
-            .content
-            .iter()
-            .map(|c| c.symbol())
-            .collect()
-    }
-    #[test]
-    fn every_administration_heading_fits_compact_state_column() {
-        for (_, hotkey, page) in tabs(7) {
-            let mut view = Browse::new(7);
-            key(&mut view, Char(*hotkey));
-            view.load(demo_records(*page));
-            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-            terminal
-                .draw(|f| view.draw(f, f.area(), &mut vec![], true))
-                .unwrap();
-            let heading = terminal.backend().buffer().content[160..240]
-                .iter()
-                .map(|c| c.symbol())
-                .collect::<String>();
-            let (first, second, third) = page.columns();
-            assert!(
-                heading.contains(first) && heading.contains(second),
-                "{page:?}: {heading}"
-            );
-            let expected = if matches!(
-                page,
-                BrowsePage::Runtime | BrowsePage::Instances | BrowsePage::Security
-            ) {
-                "State"
-            } else {
-                third
-            };
-            assert!(heading.contains(expected), "{page:?}: {heading}");
-            for partial in ["Runtime s", "Connectio", "Protectio"] {
-                assert!(!heading.contains(partial), "{page:?}: {heading}");
-            }
-        }
-    }
-    #[test]
-    fn administration_count_and_filter_share_pane_border_without_extra_summary_row() {
-        let mut view = Browse::new(7);
-        view.load(demo_records(view.page()));
-        let mut terminal = Terminal::new(TestBackend::new(128, 39)).unwrap();
-        let mut hits = vec![];
-        terminal
-            .draw(|f| view.draw(f, f.area(), &mut hits, true))
-            .unwrap();
-        let rows = terminal
-            .backend()
-            .buffer()
-            .content
-            .chunks(128)
-            .map(|r| r.iter().map(|c| c.symbol()).collect::<String>())
-            .collect::<Vec<_>>();
-        assert!(rows[1].contains("Runtime · 3") && rows[1].contains("/ Filter"));
-        assert!(rows[2].contains("Component") && rows[2].contains("Runtime state"));
-        assert!(!rows.join("\n").contains("Runtime · 3 / 3"));
-        let filter = hits.iter().find(|(_, key)| *key == Char('/')).unwrap().0;
-        assert_eq!(filter.y, 1);
-        assert!(filter.right() <= admin_width(128));
-        key(&mut view, Char('/'));
-        assert!(view.edit.is_some());
-    }
-    #[test]
-    fn activity_default_keeps_scoped_empty_logs_distinct_from_missing_service() {
-        let mut view = Browse::new(4);
-        assert_eq!(view.page(), BrowsePage::LiveLogs);
-        view.load_logs(Some("selected-service".into()), vec![]);
-        let screen = render(&mut view, 128, 36, true);
-        assert!(
-            screen.contains("Service: selected-service") && !screen.contains("No running service")
-        );
-        view.load_logs(None, vec![]);
-        assert!(render(&mut view, 128, 36, true).contains("No running service"));
-        assert!(key(&mut view, Char('I')));
-        assert_eq!(view.kind(), Some(Collection::Inbox));
-        assert!(view.scope.is_none());
-    }
-    #[test]
-    fn every_lab_browse_tab_resizes_and_keeps_selected_record_visible() {
-        for section in 5..=7 {
-            let mut view = Browse::new(section);
-            for (_, hotkey, page) in tabs(section) {
-                key(&mut view, Char(*hotkey));
-                assert_eq!(view.page(), *page);
-                view.load(demo_records(*page));
-                for (width, height) in [(4, 3), (28, 10), (80, 24), (120, 36), (158, 46), (240, 64)]
-                {
-                    let screen = render(&mut view, width, height, true);
-                    assert!(!screen.contains("\x1b"));
-                    key(&mut view, End);
-                    render(&mut view, width, height, true);
-                    assert!(view.cursor < view.visible.len().max(1));
-                    for (rect, index) in &view.hits {
-                        assert!(rect.right() <= width && rect.bottom() <= height);
-                        assert!(*index < view.visible.len());
-                    }
-                    key(&mut view, Home);
-                }
-            }
-        }
-    }
-    #[test]
-    fn catalog_range_counts_only_the_visible_page_and_reported_states() {
-        let mut view = Browse::new(5);
-        view.load(demo_records(view.page()));
-        let screen = render(&mut view, 128, 35, true);
-        assert!(screen.contains("1–9 of 15") && screen.contains("3 available · 12 installed"));
-        key(&mut view, End);
-        let screen = render(&mut view, 128, 35, true);
-        assert!(screen.contains("7–15 of 15"));
-    }
-    #[test]
-    fn unavailable_sources_are_explicit_and_do_not_show_demo_records() {
-        let mut view = Browse::new(6);
-        key(&mut view, Char('S'));
-        assert!(view.kind().is_none());
-        let screen = render(&mut view, 80, 24, false);
-        assert!(screen.contains("Not reported by Core"));
-        assert!(view.rows.is_empty() && view.hits.is_empty());
-    }
-    #[test]
-    fn filter_owns_hotkeys_and_refresh_preserves_record_identity() {
-        let mut view = Browse::new(5);
-        view.load(demo_records(view.page()));
-        key(&mut view, Right);
-        let id = view.record().unwrap().id.clone();
-        let mut rows = demo_records(view.page());
-        rows.reverse();
-        view.load(rows);
-        assert_eq!(view.record().unwrap().id, id);
-        key(&mut view, Char('/'));
-        assert!(!key(&mut view, Char('S')));
-        assert_eq!(view.page(), BrowsePage::Catalog);
-        key(&mut view, Enter);
-        assert_eq!(view.filter, "S");
-        key(&mut view, Esc);
-        assert!(!view.filtered());
-    }
-}
+#[path = "browse352_tests.rs"]
+mod visual_352;

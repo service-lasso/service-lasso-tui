@@ -1,366 +1,535 @@
-//! Explicit --demo examples. This module has no live transport or fallback path.
+//! Explicit --demo metadata exported from the local Go lab page contract.
+//! No live transport, filesystem authority or fallback path calls these fixtures.
 use super::BrowsePage as P;
 use lasso_core::Record;
-fn row(id: &str, name: &str, value: &str, state: &str, detail: &str) -> Record {
-    Record {
-        id: id.into(),
-        service: None,
-        name: name.into(),
-        state: state.into(),
-        summary: detail.into(),
-        fields: vec![("value".into(), value.into())],
-    }
-}
-fn fields(mut r: Record, values: &[(&str, &str)]) -> Record {
-    r.fields
-        .extend(values.iter().map(|(k, v)| (k.to_string(), v.to_string())));
-    r
-}
 pub fn records(page: P) -> Vec<Record> {
-    match page {
-        P::Catalog | P::Installed | P::Updates | P::Register => {
-            let list = [
-                ("prometheus", "Metrics storage", "3.2.1", "available", ""),
-                ("minio", "Object storage", "2025.02.28", "available", ""),
-                ("pgadmin", "Postgres console", "9.0", "available", ""),
-                ("traefik", "Reverse proxy", "3.3.4", "installed", "443"),
-                ("web", "Web dashboard", "2.8.1", "installed", "3000"),
-                ("api", "Application API", "2.8.1", "installed", "8080"),
-                ("worker", "Background jobs", "2.8.1", "installed", "8081"),
-                ("auth", "Identity & access", "26.1.2", "installed", "8443"),
-                ("scheduler", "Task scheduling", "1.9.0", "installed", "9091"),
-                ("postgres", "SQL database", "16.6", "installed", "5432"),
-                ("redis", "In-memory cache", "7.4.2", "installed", "6379"),
-                ("mongo", "Document database", "8.0.4", "installed", "27017"),
-                ("nats", "Message broker", "2.10.24", "installed", "4222"),
-                (
-                    "collector",
-                    "Telemetry pipeline",
-                    "0.117.0",
-                    "installed",
-                    "4317",
-                ),
-                (
-                    "grafana",
-                    "Monitoring dashboards",
-                    "11.4.0",
-                    "installed",
-                    "3001",
-                ),
-            ];
-            list.into_iter()
-                .filter(|(_, _, _, state, _)| match page {
-                    P::Installed => *state == "installed",
-                    P::Register => *state == "available",
-                    P::Updates => false,
-                    _ => true,
-                })
-                .map(|(id, purpose, version, state, port)| {
-                    fields(
-                        row(id, id, version, state, purpose),
-                        &[
-                            ("packageId", id),
-                            ("purpose", purpose),
-                            ("version", version),
-                            ("source", "stable"),
-                            ("port", port),
-                        ],
-                    )
-                })
-                .collect::<Vec<_>>()
-                .into_iter()
-                .chain((page == P::Updates).then(|| {
-                    fields(
-                        row(
-                            "up-to-date",
-                            "Up to date",
-                            "No changes",
-                            "current",
-                            "No pending updates in this offline example.",
-                        ),
-                        &[("purpose", "No pending updates")],
-                    )
-                }))
-                .collect()
-        }
-        P::Sources => vec![
-            row(
-                "stable",
+    let rows: &[(&str, &str, &str, &str)] = match page {
+        P::Catalog => &[
+            (
+                "prometheus",
+                "3.2.1",
+                "available",
+                "Metrics collection and time-series storage\n\nPackage   lasso/prometheus\nVersion   3.2.1\nSource    stable\nSignature Verified\n\nStage the package locally. The 12-service topology stays unchanged.",
+            ),
+            (
+                "minio",
+                "2025.02.28",
+                "available",
+                "S3-compatible object storage\n\nPackage   lasso/minio\nVersion   2025.02.28\nSource    stable\nSignature Verified\n\nStage the package locally. The 12-service topology stays unchanged.",
+            ),
+            (
+                "pgadmin",
+                "9.0",
+                "available",
+                "PostgreSQL administration console\n\nPackage   lasso/pgadmin\nVersion   9.0\nSource    stable\nSignature Verified\n\nStage the package locally. The 12-service topology stays unchanged.",
+            ),
+            (
+                "traefik",
+                "3.3.4",
+                "installed",
+                "Runtime service · localhost:443\nProcess · healthy\n\nPackage   lasso/traefik\nVersion   3.3.4\nSource    stable\nSignature Verified",
+            ),
+            (
+                "web",
+                "2.8.1",
+                "installed",
+                "Runtime service · localhost:3000\nProcess · healthy\n\nPackage   lasso/web\nVersion   2.8.1\nSource    stable\nSignature Verified",
+            ),
+            (
+                "api",
+                "2.8.1",
+                "installed",
+                "Runtime service · localhost:8080\nProcess · healthy\n\nPackage   lasso/api\nVersion   2.8.1\nSource    stable\nSignature Verified\n\nUpdate available · 2.8.2",
+            ),
+            (
+                "worker",
+                "2.8.1",
+                "installed",
+                "Runtime service · localhost:8081\nProcess · healthy\n\nPackage   lasso/worker\nVersion   2.8.1\nSource    stable\nSignature Verified\n\nUpdate available · 2.8.2",
+            ),
+            (
+                "auth",
+                "26.1.2",
+                "installed",
+                "Runtime service · localhost:8443\nProcess · healthy\n\nPackage   lasso/auth\nVersion   26.1.2\nSource    stable\nSignature Verified",
+            ),
+            (
+                "scheduler",
+                "1.9.0",
+                "installed",
+                "Runtime service · localhost:9091\nProcess · healthy\n\nPackage   lasso/scheduler\nVersion   1.9.0\nSource    stable\nSignature Verified",
+            ),
+            (
+                "postgres",
+                "16.6",
+                "installed",
+                "Runtime service · localhost:5432\nProcess · healthy\n\nPackage   lasso/postgres\nVersion   16.6\nSource    stable\nSignature Verified\n\nUpdate available · 16.7",
+            ),
+            (
+                "redis",
+                "7.4.2",
+                "installed",
+                "Runtime service · localhost:6379\nProcess · degraded\n\nPackage   lasso/redis\nVersion   7.4.2\nSource    stable\nSignature Verified\n\nUpdate available · 7.4.3",
+            ),
+            (
+                "mongo",
+                "8.0.4",
+                "installed",
+                "Runtime service · localhost:27017\nProcess · healthy\n\nPackage   lasso/mongo\nVersion   8.0.4\nSource    stable\nSignature Verified",
+            ),
+            (
+                "nats",
+                "2.10.24",
+                "installed",
+                "Runtime service · localhost:4222\nProcess · healthy\n\nPackage   lasso/nats\nVersion   2.10.24\nSource    stable\nSignature Verified",
+            ),
+            (
+                "collector",
+                "0.117.0",
+                "installed",
+                "Runtime service · localhost:4317\nProcess · healthy\n\nPackage   lasso/collector\nVersion   0.117.0\nSource    stable\nSignature Verified",
+            ),
+            (
+                "grafana",
+                "11.4.0",
+                "installed",
+                "Runtime service · localhost:3001\nProcess · stopped\n\nPackage   lasso/grafana\nVersion   11.4.0\nSource    stable\nSignature Verified\n\nUpdate available · 11.5.2",
+            ),
+        ],
+        P::Installed => &[
+            (
+                "traefik",
+                "3.3.4",
+                "installed",
+                "Runtime service · localhost:443\nProcess · healthy\n\nPackage   lasso/traefik\nVersion   3.3.4\nSource    stable\nSignature Verified",
+            ),
+            (
+                "web",
+                "2.8.1",
+                "installed",
+                "Runtime service · localhost:3000\nProcess · healthy\n\nPackage   lasso/web\nVersion   2.8.1\nSource    stable\nSignature Verified",
+            ),
+            (
+                "api",
+                "2.8.1",
+                "installed",
+                "Runtime service · localhost:8080\nProcess · healthy\n\nPackage   lasso/api\nVersion   2.8.1\nSource    stable\nSignature Verified\n\nUpdate available · 2.8.2",
+            ),
+            (
+                "worker",
+                "2.8.1",
+                "installed",
+                "Runtime service · localhost:8081\nProcess · healthy\n\nPackage   lasso/worker\nVersion   2.8.1\nSource    stable\nSignature Verified\n\nUpdate available · 2.8.2",
+            ),
+            (
+                "auth",
+                "26.1.2",
+                "installed",
+                "Runtime service · localhost:8443\nProcess · healthy\n\nPackage   lasso/auth\nVersion   26.1.2\nSource    stable\nSignature Verified",
+            ),
+            (
+                "scheduler",
+                "1.9.0",
+                "installed",
+                "Runtime service · localhost:9091\nProcess · healthy\n\nPackage   lasso/scheduler\nVersion   1.9.0\nSource    stable\nSignature Verified",
+            ),
+            (
+                "postgres",
+                "16.6",
+                "installed",
+                "Runtime service · localhost:5432\nProcess · healthy\n\nPackage   lasso/postgres\nVersion   16.6\nSource    stable\nSignature Verified\n\nUpdate available · 16.7",
+            ),
+            (
+                "redis",
+                "7.4.2",
+                "installed",
+                "Runtime service · localhost:6379\nProcess · degraded\n\nPackage   lasso/redis\nVersion   7.4.2\nSource    stable\nSignature Verified\n\nUpdate available · 7.4.3",
+            ),
+            (
+                "mongo",
+                "8.0.4",
+                "installed",
+                "Runtime service · localhost:27017\nProcess · healthy\n\nPackage   lasso/mongo\nVersion   8.0.4\nSource    stable\nSignature Verified",
+            ),
+            (
+                "nats",
+                "2.10.24",
+                "installed",
+                "Runtime service · localhost:4222\nProcess · healthy\n\nPackage   lasso/nats\nVersion   2.10.24\nSource    stable\nSignature Verified",
+            ),
+            (
+                "collector",
+                "0.117.0",
+                "installed",
+                "Runtime service · localhost:4317\nProcess · healthy\n\nPackage   lasso/collector\nVersion   0.117.0\nSource    stable\nSignature Verified",
+            ),
+            (
+                "grafana",
+                "11.4.0",
+                "installed",
+                "Runtime service · localhost:3001\nProcess · stopped\n\nPackage   lasso/grafana\nVersion   11.4.0\nSource    stable\nSignature Verified\n\nUpdate available · 11.5.2",
+            ),
+        ],
+        P::Updates => &[
+            (
+                "api",
+                "2.8.1 → 2.8.2",
+                "update",
+                "Runtime service · localhost:8080\nProcess · healthy\n\nPackage   lasso/api\nVersion   2.8.1\nSource    stable\nSignature Verified\n\nUpdate available · 2.8.2",
+            ),
+            (
+                "worker",
+                "2.8.1 → 2.8.2",
+                "update",
+                "Runtime service · localhost:8081\nProcess · healthy\n\nPackage   lasso/worker\nVersion   2.8.1\nSource    stable\nSignature Verified\n\nUpdate available · 2.8.2",
+            ),
+            (
+                "postgres",
+                "16.6 → 16.7",
+                "update",
+                "Runtime service · localhost:5432\nProcess · healthy\n\nPackage   lasso/postgres\nVersion   16.6\nSource    stable\nSignature Verified\n\nUpdate available · 16.7",
+            ),
+            (
+                "redis",
+                "7.4.2 → 7.4.3",
+                "update",
+                "Runtime service · localhost:6379\nProcess · degraded\n\nPackage   lasso/redis\nVersion   7.4.2\nSource    stable\nSignature Verified\n\nUpdate available · 7.4.3",
+            ),
+            (
+                "grafana",
+                "11.4.0 → 11.5.2",
+                "update",
+                "Runtime service · localhost:3001\nProcess · stopped\n\nPackage   lasso/grafana\nVersion   11.4.0\nSource    stable\nSignature Verified\n\nUpdate available · 11.5.2",
+            ),
+        ],
+        P::Register => &[
+            (
+                "meilisearch",
+                "1.13.0",
+                "approved",
+                "Full-text search index\n\nRepository   lab://community/meilisearch\nTag          v1.13.0\nManifest     Verified\n\nRegistration adds this release to Browse without installing it.",
+            ),
+            (
+                "loki",
+                "3.4.2",
+                "approved",
+                "Log aggregation for Grafana\n\nRepository   lab://community/loki\nTag          v3.4.2\nManifest     Verified\n\nRegistration adds this release to Browse without installing it.",
+            ),
+            (
+                "mailpit",
+                "1.23.1",
+                "approved",
+                "Local capture for development emails\n\nRepository   lab://community/mailpit\nTag          v1.23.1\nManifest     Verified\n\nRegistration adds this release to Browse without installing it.",
+            ),
+        ],
+        P::Sources => &[
+            (
                 "stable",
                 "Signed releases",
                 "enabled",
-                "Index lab://stable/index.json · Local signing key",
+                "Source   stable\nIndex    lab://stable/index.json\nTrust    Local signing key\n\nDisabling this feed blocks new installs, registrations and updates. Installed packages remain available.",
             ),
-            row(
-                "community",
+            (
                 "community",
                 "Signed releases",
                 "enabled",
-                "Index lab://community/index.json · Local signing key",
+                "Source   community\nIndex    lab://community/index.json\nTrust    Local signing key\n\nDisabling this feed blocks new installs, registrations and updates. Installed packages remain available.",
             ),
         ],
-        P::Network => vec![
-            fields(
-                row(
-                    "host",
-                    "Host traffic",
-                    "7.9 MB/s",
-                    "live",
-                    "Host local-dev · 11 services online · 395 requests/s through the gateway",
-                ),
-                &[("history", "3,4,4,3,4,5,7,6,4,3,4,3,5,6,4,3,5,6,7,5,4,5,4,6")],
+        P::Network => &[
+            (
+                "Host traffic",
+                "7.9 MB/s",
+                "live",
+                "Host  local-dev\n11 services online\n395 requests/s through the gateway\n\nSee full network history and per-service usage.",
             ),
-            fields(
-                row(
-                    "edge",
-                    "edge",
-                    "Bridge · 10.42.0.0/24",
-                    "4/4 up",
-                    "traefik, web, api, auth",
-                ),
-                &[("used", "4"), ("total", "4")],
+            (
+                "edge",
+                "10.42.0.0/24",
+                "4/4 up",
+                "Bridge  edge\nSubnet  10.42.0.0/24\n\nMembers\ntraefik      healthy\nweb          healthy\napi          healthy\nauth         healthy",
             ),
-            fields(
-                row(
-                    "backend",
-                    "backend",
-                    "Bridge · 10.43.0.0/24",
-                    "8/8 up",
-                    "api, worker, auth, scheduler, postgres, redis, mongo, nats",
-                ),
-                &[("used", "8"), ("total", "8")],
+            (
+                "backend",
+                "10.43.0.0/24",
+                "8/8 up",
+                "Bridge  backend\nSubnet  10.43.0.0/24\n\nMembers\napi          healthy\nworker       healthy\nauth         healthy\nscheduler    healthy\npostgres     healthy\nredis        degraded\nmongo        healthy\nnats         healthy",
             ),
-            fields(
-                row(
-                    "observability",
-                    "observability",
-                    "Bridge · 10.44.0.0/24",
-                    "1/2 up",
-                    "collector, grafana",
-                ),
-                &[("used", "1"), ("total", "2")],
+            (
+                "observability",
+                "10.44.0.0/24",
+                "1/2 up",
+                "Bridge  observability\nSubnet  10.44.0.0/24\n\nMembers\ncollector    healthy\ngrafana      stopped",
             ),
         ],
-        P::Routes => [
-            ("web", "3000"),
-            ("api", "8080"),
-            ("auth", "8443"),
-            ("grafana", "3001"),
-        ]
-        .into_iter()
-        .map(|(id, port)| {
-            fields(
-                row(
-                    id,
-                    &format!("{id}.lasso.test"),
-                    &format!("{id}:{port}"),
-                    "healthy",
-                    "HTTPS · traefik:443 → upstream · TLS + forwarded headers",
-                ),
-                &[("port", port), ("protocol", "https"), ("exposure", "local")],
-            )
-        })
-        .collect(),
-        P::Ports => [
-            ("traefik", "443"),
-            ("web", "3000"),
-            ("api", "8080"),
-            ("worker", "8081"),
-            ("postgres", "5432"),
-            ("redis", "6379"),
-        ]
-        .into_iter()
-        .map(|(id, port)| {
-            fields(
-                row(
-                    id,
-                    id,
-                    &format!(":{port} / tcp"),
-                    "listening",
-                    "Bound to loopback in this offline example",
-                ),
-                &[
-                    ("port", port),
-                    ("protocol", "tcp"),
-                    ("exposure", "loopback"),
-                ],
-            )
-        })
-        .collect(),
-        P::Storage => [
+        P::Routes => &[
+            (
+                "web.lasso.test",
+                "web:3000",
+                "healthy",
+                "GET https://web.lasso.test/\n\nGateway  traefik:443\nUpstream  web:3000\nHealth  healthy\nPolicy  TLS + forwarded headers",
+            ),
+            (
+                "api.lasso.test",
+                "api:8080",
+                "healthy",
+                "GET https://api.lasso.test/\n\nGateway  traefik:443\nUpstream  api:8080\nHealth  healthy\nPolicy  TLS + forwarded headers",
+            ),
+            (
+                "auth.lasso.test",
+                "auth:8443",
+                "healthy",
+                "GET https://auth.lasso.test/\n\nGateway  traefik:443\nUpstream  auth:8443\nHealth  healthy\nPolicy  TLS + forwarded headers",
+            ),
+            (
+                "grafana.lasso.test",
+                "grafana:3001",
+                "stopped",
+                "GET https://grafana.lasso.test/\n\nGateway  traefik:443\nUpstream  grafana:3001\nHealth  stopped\nPolicy  TLS + forwarded headers",
+            ),
+        ],
+        P::Ports => &[
+            (
+                "traefik",
+                ":443 / tcp",
+                "listening",
+                "Bind  127.0.0.1:443\nOwner  traefik\nVersion  3.3.4\nScope  loopback only\nStatus  healthy",
+            ),
+            (
+                "web",
+                ":3000 / tcp",
+                "listening",
+                "Bind  127.0.0.1:3000\nOwner  web\nVersion  2.8.1\nScope  loopback only\nStatus  healthy",
+            ),
+            (
+                "api",
+                ":8080 / tcp",
+                "listening",
+                "Bind  127.0.0.1:8080\nOwner  api\nVersion  2.8.1\nScope  loopback only\nStatus  healthy",
+            ),
+            (
+                "worker",
+                ":8081 / tcp",
+                "listening",
+                "Bind  127.0.0.1:8081\nOwner  worker\nVersion  2.8.1\nScope  loopback only\nStatus  healthy",
+            ),
+            (
+                "auth",
+                ":8443 / tcp",
+                "listening",
+                "Bind  127.0.0.1:8443\nOwner  auth\nVersion  26.1.2\nScope  loopback only\nStatus  healthy",
+            ),
+            (
+                "scheduler",
+                ":9091 / tcp",
+                "listening",
+                "Bind  127.0.0.1:9091\nOwner  scheduler\nVersion  1.9.0\nScope  loopback only\nStatus  healthy",
+            ),
+            (
+                "postgres",
+                ":5432 / tcp",
+                "listening",
+                "Bind  127.0.0.1:5432\nOwner  postgres\nVersion  16.6\nScope  loopback only\nStatus  healthy",
+            ),
+            (
+                "redis",
+                ":6379 / tcp",
+                "listening",
+                "Bind  127.0.0.1:6379\nOwner  redis\nVersion  7.4.2\nScope  loopback only\nStatus  degraded",
+            ),
+            (
+                "mongo",
+                ":27017 / tcp",
+                "listening",
+                "Bind  127.0.0.1:27017\nOwner  mongo\nVersion  8.0.4\nScope  loopback only\nStatus  healthy",
+            ),
+            (
+                "nats",
+                ":4222 / tcp",
+                "listening",
+                "Bind  127.0.0.1:4222\nOwner  nats\nVersion  2.10.24\nScope  loopback only\nStatus  healthy",
+            ),
+            (
+                "collector",
+                ":4317 / tcp",
+                "listening",
+                "Bind  127.0.0.1:4317\nOwner  collector\nVersion  0.117.0\nScope  loopback only\nStatus  healthy",
+            ),
+            (
+                "grafana",
+                ":3001 / tcp",
+                "stopped",
+                "Bind  127.0.0.1:3001\nOwner  grafana\nVersion  11.4.0\nScope  loopback only\nStatus  stopped",
+            ),
+        ],
+        P::Storage => &[
             (
                 "postgres-data",
                 "54.4 / 80 GiB",
-                "54.4",
-                "80",
-                "/var/lib/postgresql/data",
+                "mounted",
+                "Owner  postgres\nMount  /var/lib/postgresql/data\nUsage  54.4 / 80 GiB\n\nLast snapshot\nYesterday 02:00",
             ),
-            ("mongo-data", "23 / 50 GiB", "23", "50", "/data/db"),
-            ("redis-data", "410 / 1024 MiB", "410", "1024", "/data"),
+            (
+                "mongo-data",
+                "23 / 50 GiB",
+                "mounted",
+                "Owner  mongo\nMount  /data/db\nUsage  23 / 50 GiB\n\nLast snapshot\nYesterday 02:00",
+            ),
+            (
+                "redis-data",
+                "410 / 1024 MiB",
+                "mounted",
+                "Owner  redis\nMount  /data\nUsage  410 / 1024 MiB\n\nLast snapshot\nYesterday 02:00",
+            ),
             (
                 "grafana-data",
                 "96 / 512 MiB",
-                "96",
-                "512",
-                "/var/lib/grafana",
+                "mounted",
+                "Owner  grafana\nMount  /var/lib/grafana\nUsage  96 / 512 MiB\n\nLast snapshot\nYesterday 02:00",
             ),
-        ]
-        .into_iter()
-        .map(|(id, value, used, total, mount)| {
-            fields(
-                row(
-                    id,
-                    id,
-                    value,
-                    "mounted",
-                    "Snapshot Yesterday 02:00 · offline example",
-                ),
-                &[("used", used), ("total", total), ("mount", mount)],
-            )
-        })
-        .collect(),
-        P::Certificates => [
-            ("*.lasso.test", "8 days", "expiring"),
-            ("auth.lasso.test", "47 days", "valid"),
-            ("collector.local", "63 days", "valid"),
-        ]
-        .into_iter()
-        .map(|(id, value, state)| {
-            fields(
-                row(
-                    id,
-                    id,
-                    value,
-                    state,
-                    "Lasso Lab CA · public certificate metadata only",
-                ),
-                &[("issuer", "Lasso Lab CA"), ("algorithm", "ECDSA P-256")],
-            )
-        })
-        .collect(),
-        P::Telemetry => vec![
-            row(
-                "receiver",
+            (
+                "Disk usage",
+                "All volumes",
+                "summary",
+                "Review disk usage and remaining capacity across the stack.",
+            ),
+        ],
+        P::Certificates => &[
+            (
+                "*.lasso.test",
+                "8 days",
+                "expiring",
+                "Subject  *.lasso.test\nIssuer  Lasso Lab CA\nAlgorithm  ECDSA P-256\nValid for  8 days\n\nPrivate key remains hidden.",
+            ),
+            (
+                "auth.lasso.test",
+                "47 days",
+                "valid",
+                "Subject  auth.lasso.test\nIssuer  Lasso Lab CA\nAlgorithm  ECDSA P-256\nValid for  47 days\n\nPrivate key remains hidden.",
+            ),
+            (
+                "collector.local",
+                "63 days",
+                "valid",
+                "Subject  collector.local\nIssuer  Lasso Lab CA\nAlgorithm  ECDSA P-256\nValid for  63 days\n\nPrivate key remains hidden.",
+            ),
+        ],
+        P::Telemetry => &[
+            (
                 "OTLP receiver",
                 "gRPC :4317",
                 "healthy",
-                "collector · trace and metric receiver",
+                "Receiver  collector:4317\nCPU  0.8%\nMemory  106 MiB\n\nReceives traces from the local stack.",
             ),
-            fields(
-                row(
-                    "host",
-                    "Host metrics",
-                    "12.4% CPU",
-                    "live",
-                    "Resident memory 204 MiB · Throughput 7.9 MB/s",
-                ),
-                &[(
-                    "history",
-                    "3,4,2,5,7,9,8,6,4,5,4,7,6,8,5,3,6,7,8,6,8,10,9,12",
-                )],
+            (
+                "Host metrics",
+                "33.0% CPU",
+                "live",
+                "Resident memory  4058 MiB\nThroughput  7.9 MB/s\nSample window  15 min",
             ),
-            row(
-                "trace",
+            (
                 "Trace export",
-                "Sampled spans",
-                "configured",
-                "Collector → backend; offline example",
+                "OTLP / HTTP",
+                "on",
+                "Forward sampled spans to the simulated trace backend.\n\nCurrent setting  on",
             ),
-            row(
-                "diagnostics",
-                "Collector diagnostics",
-                "Ready",
-                "healthy",
-                "No failures in the offline sample",
+            (
+                "Debug logging",
+                "Collector",
+                "off",
+                "Include verbose collector diagnostics in the simulated pipeline.\n\nCurrent setting  off",
             ),
         ],
-        P::Runtime => vec![
-            row(
-                "core",
-                "Core runtime",
+        P::Runtime => &[
+            (
+                "Core",
                 "local-dev",
-                "running",
-                "Local development workspace · offline example",
+                "online",
+                "Local simulator\nTransport  in-memory\nPoll interval  2 s\n\nSwitch the active environment without using any real credentials.",
             ),
-            row(
-                "host",
-                "Host process",
-                "Rust",
-                "healthy",
-                "Portable terminal client and shared environment",
+            (
+                "Service manager",
+                "11 online",
+                "1 degraded",
+                "Review running processes or request a coordinated restart.",
             ),
-            row(
-                "transport",
-                "API transport",
-                "loopback",
-                "available",
-                "Read-only example connection metadata",
+            (
+                "Automatic startup",
+                "On launch",
+                "off",
+                "Review the startup policy and ordering for this runtime.",
             ),
-        ],
-        P::Instances => vec![
-            row(
+            (
+                "Event buffer",
+                "462 entries",
                 "local",
+                "Recent logs and operation receipts live in memory until you quit.",
+            ),
+        ],
+        P::Instances => &[
+            (
                 "local-dev",
-                "127.0.0.1:17883",
-                "current",
-                "Current offline profile",
-            ),
-            row(
-                "stage",
-                "staging",
                 "127.0.0.1:17884",
+                "active",
+                "Profile  local-dev\nAddress  127.0.0.1:17884\nTransport  simulated\nScope  isolated lab",
+            ),
+            (
+                "staging",
+                "stage.lasso.test",
                 "available",
-                "Example profile · no live connection",
+                "Profile  staging\nAddress  stage.lasso.test\nTransport  simulated\nScope  isolated lab",
             ),
-            row(
-                "remote",
-                "remote-lab",
-                "Not connected",
-                "offline",
-                "Connection approval required",
+            (
+                "sandbox",
+                "lab.lasso.test",
+                "available",
+                "Profile  sandbox\nAddress  lab.lasso.test\nTransport  simulated\nScope  isolated lab",
             ),
         ],
-        P::Security => vec![
-            row(
-                "policy",
-                "Runtime policy",
-                "local workspace",
-                "protected",
-                "Core owns authentication and grants",
+        P::Security => &[
+            (
+                "Operator session",
+                "lab-operator",
+                "active",
+                "Role  operator\nAuthentication  simulated\nNo credentials are read or stored.",
             ),
-            row(
-                "auth",
-                "Authentication",
-                "local token",
-                "configured",
-                "Credentials remain hidden",
+            (
+                "TLS inventory",
+                "3 certificates",
+                "expiring",
+                "Review certificate lifetime and request renewal before expiration.",
             ),
-            row(
-                "broker",
+            (
                 "Secret delivery",
-                "scoped leases",
+                "Broker",
+                "masked",
+                "Inspect leases without displaying credentials.",
+            ),
+            (
+                "Audit trail",
+                "Local events",
                 "enabled",
-                "Only reference metadata is displayed",
+                "Review simulated operator decisions and their receipts.",
             ),
         ],
-        P::Access => [
+        P::Access => &[
             (
                 "lab-observer",
                 "viewer",
                 "on",
-                "Read events and runtime state.",
+                "Principal  lab-observer\nRole  viewer\n\nRead events and runtime state.\n\nCurrent setting  on",
             ),
             (
                 "ci-runner",
                 "automation",
                 "on",
-                "Run approved lifecycle actions.",
+                "Principal  ci-runner\nRole  automation\n\nRun approved lifecycle actions.\n\nCurrent setting  on",
             ),
             (
                 "on-call",
                 "operator",
                 "on",
-                "View logs and manage service recovery.",
+                "Principal  on-call\nRole  operator\n\nView logs and manage service recovery.\n\nCurrent setting  on",
             ),
             (
                 "lab-operator",
@@ -368,90 +537,202 @@ pub fn records(page: P) -> Vec<Record> {
                 "current",
                 "The active operator cannot be disabled from this session.",
             ),
-        ]
-        .into_iter()
-        .map(|(id, role, state, detail)| {
-            fields(row(id, id, role, state, detail), &[("actorKind", role)])
-        })
-        .collect(),
-        P::Broker => vec![
-            row(
-                "binding",
-                "Service binding",
-                "TTL 15 min",
-                "active",
-                "services/api · masked reference metadata",
-            ),
-            row(
-                "vault",
-                "Vault",
-                "local",
-                "ready",
-                "Private values are never shown",
-            ),
         ],
-        P::Mcp => vec![
-            row(
-                "inventory",
-                "Read inventory",
-                "service_lasso_list_services",
-                "enabled",
-                "Read-only capability",
-            ),
-            row(
-                "lifecycle",
-                "Lifecycle review",
-                "service_lasso_start_service",
-                "guarded",
-                "Typed confirmation and durable readback required",
-            ),
-            row(
-                "logs",
-                "Read logs",
-                "service_lasso_logs_summary",
-                "enabled",
-                "Allowlisted public fields only",
-            ),
-        ],
-        P::Startup => vec![
-            row(
-                "startup",
-                "Automatic startup",
-                "workspace",
-                "on",
-                "Example policy only · no live settings changed",
-            ),
-            row(
-                "restore",
-                "Restore desired state",
-                "Core custody",
-                "enabled",
-                "Core owns recovery and process lifetime",
-            ),
-        ],
-        P::Diagnostics => vec![
-            row(
+        P::Broker => &[
+            (
                 "api",
-                "Application API",
+                "TTL 30 min",
+                "masked",
+                "Scope  services/api\nLease TTL  30 min\nDelivery  memory only\nValue  ••••••••",
+            ),
+            (
+                "auth",
+                "TTL 30 min",
+                "masked",
+                "Scope  services/auth\nLease TTL  30 min\nDelivery  memory only\nValue  ••••••••",
+            ),
+            (
+                "postgres",
+                "TTL 30 min",
+                "masked",
+                "Scope  services/postgres\nLease TTL  30 min\nDelivery  memory only\nValue  ••••••••",
+            ),
+            (
+                "redis",
+                "TTL 30 min",
+                "masked",
+                "Scope  services/redis\nLease TTL  30 min\nDelivery  memory only\nValue  ••••••••",
+            ),
+            (
+                "Service secrets",
+                "api",
+                "masked",
+                "Open secret bindings for the selected service.",
+            ),
+        ],
+        P::Mcp => &[
+            (
+                "Inventory",
+                "services.list",
+                "on",
+                "Allow read-only service discovery.\n\nCurrent setting  on",
+            ),
+            (
+                "Diagnostics",
+                "logs.read",
+                "on",
+                "Allow reading recent redacted logs.\n\nCurrent setting  on",
+            ),
+            (
+                "Operations",
+                "service.restart",
+                "off",
+                "Expose restart previews. Confirmation remains required.\n\nCurrent setting  off",
+            ),
+            (
+                "Tool activity",
+                "Audit",
+                "local",
+                "Review events recorded for the current runtime.",
+            ),
+        ],
+        P::Startup => &[
+            (
+                "Auto-start",
+                "Runtime",
+                "off",
+                "Start configured services at the next simulated launch. Running services are unchanged.\n\nCurrent setting  off",
+            ),
+            (
+                "Startup order",
+                "Dependencies",
+                "ordered",
+                "Dependencies become ready before their consumers start.",
+            ),
+            (
+                "Manual controls",
+                "Stack",
+                "available",
+                "Apply start or stop immediately to eligible services.",
+            ),
+        ],
+        P::Diagnostics => &[
+            (
+                "Run checks",
+                "local-dev",
+                "1 warnings",
+                "Last run  Not run this session\n\nChecks runtime reachability, service health and log availability.",
+            ),
+            (
+                "traefik",
+                ":443",
+                "healthy",
+                "Health probe  healthy\nCPU  4.0%\nMemory  88 MiB\n\nInspect the service for recent checks and recovery options.",
+            ),
+            (
+                "web",
+                ":3000",
+                "healthy",
+                "Health probe  healthy\nCPU  1.9%\nMemory  154 MiB\n\nInspect the service for recent checks and recovery options.",
+            ),
+            (
+                "api",
                 ":8080",
                 "healthy",
-                "Readiness check passed",
+                "Health probe  healthy\nCPU  6.3%\nMemory  429 MiB\n\nInspect the service for recent checks and recovery options.",
             ),
-            row(
+            (
                 "worker",
-                "Background jobs",
                 ":8081",
-                "degraded",
-                "A readiness observation needs attention",
+                "healthy",
+                "Health probe  healthy\nCPU  4.0%\nMemory  285 MiB\n\nInspect the service for recent checks and recovery options.",
             ),
-            row(
+            (
+                "auth",
+                ":8443",
+                "healthy",
+                "Health probe  healthy\nCPU  4.1%\nMemory  731 MiB\n\nInspect the service for recent checks and recovery options.",
+            ),
+            (
+                "scheduler",
+                ":9091",
+                "healthy",
+                "Health probe  healthy\nCPU  0.6%\nMemory  75 MiB\n\nInspect the service for recent checks and recovery options.",
+            ),
+            (
                 "postgres",
-                "SQL database",
                 ":5432",
                 "healthy",
-                "Readiness check passed",
+                "Health probe  healthy\nCPU  4.5%\nMemory  1123 MiB\n\nInspect the service for recent checks and recovery options.",
+            ),
+            (
+                "redis",
+                ":6379",
+                "degraded",
+                "Health probe  degraded\nCPU  3.8%\nMemory  352 MiB\n\nInspect the service for recent checks and recovery options.",
+            ),
+            (
+                "mongo",
+                ":27017",
+                "healthy",
+                "Health probe  healthy\nCPU  2.3%\nMemory  660 MiB\n\nInspect the service for recent checks and recovery options.",
+            ),
+            (
+                "nats",
+                ":4222",
+                "healthy",
+                "Health probe  healthy\nCPU  0.7%\nMemory  55 MiB\n\nInspect the service for recent checks and recovery options.",
+            ),
+            (
+                "collector",
+                ":4317",
+                "healthy",
+                "Health probe  healthy\nCPU  0.8%\nMemory  106 MiB\n\nInspect the service for recent checks and recovery options.",
+            ),
+            (
+                "grafana",
+                ":3001",
+                "stopped",
+                "Health probe  stopped\nCPU  0.0%\nMemory  0 MiB\n\nInspect the service for recent checks and recovery options.",
             ),
         ],
-        _ => vec![],
-    }
+        _ => &[],
+    };
+    let hint = match page {
+        P::Catalog => "Locally cached releases · review before installing",
+        P::Installed => "Package inventory · select a runtime for details",
+        P::Updates => "Version changes · confirm to apply",
+        P::Register => "Approved releases · add to Browse",
+        P::Sources => "Toggle simulated package feeds",
+        P::Network => "Virtual bridges and shared traffic",
+        P::Routes => "Traefik · TLS ingress and upstream targets",
+        P::Ports => "Local TCP bindings · select to inspect the owning service",
+        P::Storage => "Persistent volumes · snapshots stay inside the simulation",
+        P::Certificates => "Trust inventory · lifetime and renewal",
+        P::Telemetry => "OpenTelemetry collector · 2s samples",
+        P::Runtime => "Runtime summary · local-dev",
+        P::Instances => "Switch between simulated environments",
+        P::Security => "Identity, transport and administrative safeguards",
+        P::Access => "Role assignments · simulated identities",
+        P::Broker => "Service leases · values never displayed",
+        P::Mcp => "Model Context Protocol · simulated tool permissions",
+        P::Startup => "Startup policy and dependency order",
+        P::Diagnostics => "Local checks · no network requests",
+        _ => "",
+    };
+    rows.iter()
+        .enumerate()
+        .map(|(index, (name, value, state, detail))| Record {
+            id: format!("{page:?}-{index}-{name}"),
+            service: None,
+            name: (*name).into(),
+            state: (*state).into(),
+            summary: detail.lines().next().unwrap_or("").into(),
+            fields: vec![
+                ("value".into(), (*value).into()),
+                ("detail".into(), (*detail).into()),
+                ("pageHint".into(), hint.into()),
+            ],
+        })
+        .collect()
 }

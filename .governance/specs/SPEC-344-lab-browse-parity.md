@@ -60,3 +60,9 @@ Core operator/v2 admission and operation custody remain authoritative.
   cleanup precede completion. No publication, deployment or release authority.
 
 Runtime admission uses the existing authenticated services inventory and workspace stack-runtime projection for Core uptime, service count and active operations. Absent optional measurements remain explicitly unreported; host CPU/memory are not inferred.
+
+## Activity default integration (ACT-1)
+
+Tab 4 opens the lab's Live logs view. Read one bounded combined log snapshot for the already selected service, otherwise the first actually running admitted service. Label the service scope accurately, preserve an empty selected-service snapshot distinctly from no running service, and propagate denials without fallback or fan-out. Display only actual time, stream, message and truncation metadata; stderr is not inferred severity. Inbox remains available with I. The separate reviewed log renderer owns presentation only; Browse owns navigation and read admission.
+
+Proof: actual authenticated selected-service read and denied/no-running cases, no fan-out or guessed endpoints, preserved Inbox navigation, resize/filter and credential-redaction checks. This integrates existing admitted logs; it does not create a global log aggregation capability.

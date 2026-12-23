@@ -56,7 +56,7 @@ fn compact_subtabs_keep_selected_unavailable_projection_visible() {
         nodes: vec![node("api", "service", true)],
         edges: vec![],
     });
-    for _ in 0..3 {
+    for _ in 0..4 {
         graph.input(Event::Key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE)));
     }
     let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
@@ -71,4 +71,23 @@ fn compact_subtabs_keep_selected_unavailable_projection_visible() {
     assert!(text.contains("Health overlay") && text.contains("availability is not service health"));
     press(&mut graph, 'r');
     assert!(graph.take_action().is_none());
+}
+
+#[test]
+fn focused_dependency_wing_never_redirects_service_action() {
+    use lasso_ui::visual::Edge;
+    let mut graph = Graph::default();
+    graph.load(GraphData {
+        nodes: vec![node("api", "service", true), node("db", "service", true)],
+        edges: vec![Edge {
+            from_service_id: "db".into(),
+            to_service_id: "api".into(),
+            kind: "requires".into(),
+            state: "satisfied".into(),
+        }],
+    });
+    graph.input(Event::Key(KeyEvent::new(KeyCode::Left, KeyModifiers::NONE)));
+    press(&mut graph, 'x');
+    assert!(graph.take_action().is_none());
+    assert_eq!(graph.selected(), Some("api"));
 }

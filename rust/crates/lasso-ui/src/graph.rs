@@ -123,7 +123,6 @@ fn accessible(n: &Node) -> bool {
 impl Graph {
     pub fn set_topology(&mut self, enabled: bool) {
         self.map.enabled = enabled;
-        self.mode = u8::from(enabled);
         self.side = None;
         self.hits.clear();
         self.map.reset();
@@ -218,13 +217,14 @@ impl Graph {
         };
         if let Some(mode) = mode {
             self.mode = mode;
-            self.map.enabled = mode != 0;
+            self.map.enabled = true;
             self.impact = mode == 3;
             self.center(self.root);
             return None;
         }
-        if matches!(self.mode, 2 | 4) {
+        if matches!(self.mode, 1 | 2 | 4) {
             if cmd == Some(Char('g')) {
+                self.mode = 0;
                 self.set_topology(true);
             }
             return None;
@@ -233,7 +233,10 @@ impl Graph {
             Some(Hit::Command(k)) => Some(k),
             _ => None,
         }) {
-            if self.can_open() && self.data.nodes[self.root].role == "service" {
+            if self.side.is_none()
+                && self.can_open()
+                && self.data.nodes[self.root].role == "service"
+            {
                 self.action = self.selected().map(|id| (id.to_owned(), k));
             }
             return None;
@@ -364,13 +367,15 @@ impl Graph {
             x = hit.right() + 1;
         }
         let r = Rect::new(r.x, r.y + 1, r.width, r.height - 1);
-        if matches!(self.mode, 2 | 4) {
+        if matches!(self.mode, 1 | 2 | 4) {
             line(
                 f,
                 r.x + 2,
                 r.y + 3,
                 r.width - 4,
-                if self.mode == 2 {
+                if self.mode == 1 {
+                    "Network topology is unreported: these graph edges are service dependencies."
+                } else if self.mode == 2 {
                     "Startup order is not reported by the admitted Core graph projection."
                 } else {
                     "Health overlay is unavailable: graph availability is not service health."

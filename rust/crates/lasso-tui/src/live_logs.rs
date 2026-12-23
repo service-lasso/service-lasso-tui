@@ -77,7 +77,7 @@ fn distribution(rows: &[&Record]) -> ([usize; 24], usize) {
             let index = if span == 0 {
                 23
             } else {
-                ((i128::from(time) - i128::from(lo)) * 23 / span) as usize
+                ((i128::from(time) - i128::from(lo)) * 24 / span).min(23) as usize
             };
             bins[index] += 1;
         }
@@ -276,5 +276,17 @@ mod tests {
         assert_eq!(bins.iter().sum::<usize>(), 3);
         assert_eq!(bins[0], 2);
         assert_eq!(bins[23], 1);
+        let boundary_rows = [
+            row("2026-12-23T12:00:00Z"),
+            row("2026-12-23T12:00:05Z"),
+            row("2026-12-23T12:00:09.900Z"),
+            row("2026-12-23T12:00:10Z"),
+        ];
+        let (bins, undated) = distribution(&boundary_rows.iter().collect::<Vec<_>>());
+        assert_eq!(undated, 0);
+        assert_eq!(bins[0], 1);
+        assert_eq!(bins[12], 1); // Exact midpoint starts the second half.
+        assert_eq!(bins[23], 2); // Near-end values share the final interval.
+        assert_eq!(bins.iter().sum::<usize>(), 4);
     }
 }

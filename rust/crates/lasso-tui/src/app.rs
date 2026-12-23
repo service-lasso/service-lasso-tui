@@ -76,6 +76,7 @@ pub struct App {
     stack: Stack,
     stack_tab: usize,
     variable_offset: usize,
+    variable_hits: Vec<(Rect, usize)>,
     pub endpoint: String,
     pub setup: bool,
     pub ops: Operations,
@@ -122,6 +123,7 @@ impl App {
             stack: Stack::new(endpoint, demo),
             stack_tab: 0,
             variable_offset: 0,
+            variable_hits: vec![],
             dash: Dashboard::default(),
 
             logs: Logs::default(),
@@ -169,6 +171,10 @@ impl App {
         }
     }
     fn stack_page(&mut self, f: &mut Frame, r: Rect) {
+        if self.stack_tab == 4 {
+            self.variable_page(f, r);
+            return;
+        }
         let title = [
             "Services",
             "Favourites",
@@ -221,76 +227,118 @@ impl App {
                         .into(),
                 );
             }
-            4 => {
-                lines.push(
-                    format!(
-                        " Service: {} · metadata only · values remain private",
-                        if self.anchor.is_empty() {
-                            "none selected"
-                        } else {
-                            &self.anchor
-                        }
-                    )
-                    .fg(CYAN)
-                    .into(),
-                );
-                lines.push(" Global variable inventory is not admitted. Select another service in Services.".fg(DIM).into());
-                if let Some(data) = self
-                    .details
-                    .data
-                    .as_ref()
-                    .filter(|d| d.summary.service_id == self.anchor)
-                {
-                    lines.push(
-                        " Name                       Scope          Resolution"
-                            .fg(DIM)
-                            .into(),
-                    );
-                    if data.variable_metadata.is_empty() {
-                        lines.push(
-                            " Core reports no variable metadata for this service."
-                                .fg(DIM)
-                                .into(),
-                        );
-                    } else {
-                        let page = inner.height.saturating_sub(4) as usize;
-                        self.variable_offset = self
-                            .variable_offset
-                            .min(data.variable_metadata.len().saturating_sub(page));
-                        for value in data
-                            .variable_metadata
-                            .iter()
-                            .skip(self.variable_offset)
-                            .take(page)
-                        {
-                            lines.push(
-                                format!(
-                                    " {:<26} {:<14} {}",
-                                    safe(&value.name),
-                                    safe(&value.scope),
-                                    safe(&value.resolution)
-                                )
-                                .fg(INK)
-                                .into(),
-                            );
-                        }
-                        lines.push(
-                            " ↑ ↓ Scroll metadata · d Service details · S Services"
-                                .fg(CYAN)
-                                .into(),
-                        );
-                    }
-                } else {
-                    lines.push(
-                        " Select a service in Services, then open Variables (V)."
-                            .fg(DIM)
-                            .into(),
-                    );
-                }
-            }
             _ => {}
         }
         f.render_widget(Paragraph::new(lines), inner);
+    }
+
+    fn variable_page(&mut self, f: &mut Frame, r: Rect) {
+        let left_width = (r.width * 3 / 5).clamp(40, r.width - 28);
+        let table = pane(
+            f,
+            Rect::new(r.x, r.y, left_width, r.height),
+            " Variables · selected service ".into(),
+        );
+        let inspector = pane(
+            f,
+            Rect::new(
+                r.x + left_width + 1,
+                r.y,
+                r.width - left_width - 1,
+                r.height,
+            ),
+            " Resolution ".into(),
+        );
+        if !self.loaded {
+            f.render_widget("No admitted metadata snapshot".fg(DIM), table);
+            return;
+        }
+        let Some(data) = self
+            .details
+            .data
+            .as_ref()
+            .filter(|d| d.summary.service_id == self.anchor)
+        else {
+            f.render_widget(
+                "Select a service in Services, then V Variables".fg(DIM),
+                table,
+            );
+            return;
+        };
+        let rows = &data.variable_metadata;
+        f.render_widget(
+            format!("Service {} · metadata only", safe(&self.anchor)).fg(CYAN),
+            Rect::new(table.x, table.y, table.width, 1),
+        );
+        f.render_widget(
+            "Global inventory not admitted".fg(DIM),
+            Rect::new(table.x, table.y + 1, table.width, 1),
+        );
+        let name_width = (table.width / 2).max(12);
+        let scope_width = (table.width / 4).max(8);
+        f.render_widget(
+            format!(
+                "{:<name$} {:<scope$} Resolution",
+                "Variable",
+                "Scope",
+                name = name_width as usize,
+                scope = scope_width as usize
+            )
+            .fg(DIM),
+            Rect::new(table.x, table.y + 3, table.width, 1),
+        );
+        let page = table.height.saturating_sub(6).max(1) as usize;
+        self.variable_offset = self.variable_offset.min(rows.len().saturating_sub(1));
+        let first = self
+            .variable_offset
+            .saturating_sub(page / 2)
+            .min(rows.len().saturating_sub(page));
+        for (i, value) in rows.iter().enumerate().skip(first).take(page) {
+            let rect = Rect::new(table.x, table.y + 4 + (i - first) as u16, table.width, 1);
+            let active = i == self.variable_offset;
+            f.render_widget(
+                format!(
+                    "{:<name$} {:<scope$} {}",
+                    safe(&value.name),
+                    safe(&value.scope),
+                    safe(&value.resolution),
+                    name = name_width as usize,
+                    scope = scope_width as usize
+                )
+                .fg(if active { CYAN } else { INK })
+                .bg(if active { FOCUS } else { PANEL }),
+                rect,
+            );
+            self.variable_hits.push((rect, i));
+        }
+        if let Some(value) = rows.get(self.variable_offset) {
+            let lines = vec![
+                "Variable".fg(DIM).into(),
+                safe(&value.name).fg(CYAN).into(),
+                "".into(),
+                "Service".fg(DIM).into(),
+                safe(&self.anchor).fg(INK).into(),
+                "".into(),
+                "Scope".fg(DIM).into(),
+                safe(&value.scope).fg(INK).into(),
+                "".into(),
+                "Resolution".fg(DIM).into(),
+                safe(&value.resolution).fg(LAV).into(),
+                "".into(),
+                "Value remains private".fg(DIM).into(),
+            ];
+            f.render_widget(Paragraph::new(lines), inspector);
+        } else {
+            f.render_widget(
+                "Core reports no variable metadata".fg(DIM),
+                Rect::new(table.x, table.y + 4, table.width, 1),
+            );
+            f.render_widget("No variable selected".fg(DIM), inspector);
+        }
+        f.render_widget(
+            "↑ ↓ Variable · d Details · S Services".fg(CYAN),
+            Rect::new(table.x, table.bottom() - 1, table.width, 1),
+        );
     }
 
     fn selected(&self) -> Option<&str> {
@@ -468,6 +516,7 @@ impl App {
             }
             if !keep {
                 self.loaded = false;
+                self.variable_hits.clear();
                 self.details.data = None;
                 self.logs.latest();
                 self.dash = Dashboard::default();
@@ -588,6 +637,19 @@ impl App {
                     self.input(press(Char(c)));
                 }
             }
+            return false;
+        }
+        if self.view == List
+            && self.stack_tab == 4
+            && let Event::Mouse(m) = event
+            && m.kind == MouseEventKind::Down(MouseButton::Left)
+            && let Some((_, index)) = self
+                .variable_hits
+                .iter()
+                .find(|(r, _)| r.contains((m.column, m.row).into()))
+        {
+            self.variable_offset = *index;
+            self.variable_hits.clear();
             return false;
         }
         if self.view == List
@@ -714,6 +776,7 @@ impl App {
     pub fn draw(&mut self, f: &mut Frame) {
         let r = f.area();
         self.hits.clear();
+        self.variable_hits.clear();
         self.log_area = Rect::default();
         self.small = r.width < 80 || r.height < 24;
         if self.small {
@@ -1078,9 +1141,34 @@ mod tests {
         assert!(matches!(a.query(), Query::Detail(_)));
         load(&mut a);
         let screen = render(&mut a, 128, 36);
-        assert!(screen.contains("metadata only") && screen.contains("values remain private"));
+        assert!(screen.contains("metadata only") && screen.contains("Value remains private"));
         a.receive(a.epoch, Err(Error::Authentication));
         assert!(!a.loaded && a.details.data.is_none() && a.selected().is_none());
+    }
+
+    #[test]
+    fn variables_selection_updates_inspector_and_denial_clears_hits() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('V'));
+        load(&mut a);
+        let rows = &mut a.details.data.as_mut().unwrap().variable_metadata;
+        let mut second = rows[0].clone();
+        second.name = "SECOND_METADATA".into();
+        second.scope = "service".into();
+        rows.push(second);
+        render(&mut a, 128, 36);
+        let (rect, _) = a.variable_hits[1];
+        click(&mut a, rect.x, rect.y);
+        assert_eq!(a.variable_offset, 1);
+        let screen = render(&mut a, 128, 36);
+        assert!(screen.contains("Resolution") && screen.contains("SECOND_METADATA"));
+        key(&mut a, Up);
+        assert_eq!(a.variable_offset, 0);
+        a.receive(a.epoch, Err(Error::Authentication));
+        let screen = render(&mut a, 128, 36);
+        assert!(a.variable_hits.is_empty());
+        assert!(!screen.contains("SECOND_METADATA") && !screen.contains("SERVICE_TOKEN"));
     }
 
     #[test]

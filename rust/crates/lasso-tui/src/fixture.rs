@@ -167,6 +167,7 @@ pub fn load(q: Query) -> ResultSet {
         Query::Dashboard => Data::Dashboard(
             DashboardData {
                 checks: vec![],
+                resources: Some(Box::new(demo_resources())),
                 runtime: rows
                     .iter()
                     .enumerate()
@@ -291,4 +292,55 @@ pub fn load(q: Query) -> ResultSet {
             })
         }
     })
+}
+
+fn demo_resources() -> lasso_ui::visual::Resources {
+    use lasso_ui::visual::{Consumer, Reading, Resources};
+    let now = std::time::Instant::now();
+    let rows = inventory()
+        .into_iter()
+        .zip([
+            (1.5, 149, 443),
+            (7.4, 914, 8080),
+            (4.6, 277, 8081),
+            (6.5, 1120, 5432),
+            (7.8, 336, 6379),
+            (0., 0, 4317),
+        ])
+        .map(|(s, (cpu, mem, port))| {
+            (
+                s.service_id,
+                Consumer {
+                    cpu: Some(cpu),
+                    mib: Some(mem),
+                    port: Some(port),
+                },
+            )
+        })
+        .collect();
+    let history = (0..=450)
+        .map(|i| {
+            let x = i as f64;
+            let wave = (x * 0.31).sin() + 0.38 * (x * 1.67).cos();
+            Reading {
+                at: now - std::time::Duration::from_secs((450 - i) * 2),
+                values: [
+                    Some(40. + wave * 7.),
+                    Some(3.86 + 0.08 * (x * 0.06).sin()),
+                    Some(7. + wave * 1.8),
+                    Some(350. + wave * 92.),
+                ],
+            }
+        })
+        .collect();
+    Resources {
+        history,
+        rows,
+        capacity: Some(8.),
+        demo: true,
+        disks: vec![
+            ("demo-data".into(), Some((7., 3.))),
+            ("demo-logs".into(), Some((1., 5.))),
+        ],
+    }
 }

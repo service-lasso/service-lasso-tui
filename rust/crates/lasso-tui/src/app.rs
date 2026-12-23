@@ -1,5 +1,8 @@
 #[path = "chrome.rs"]
 mod chrome;
+#[cfg(test)]
+#[path = "lab_cells.rs"]
+mod lab_cells;
 use crate::{
     browse::Browse,
     logs::Logs,
@@ -144,7 +147,7 @@ impl App {
             details: Details::default(),
             view: List,
             back: vec![],
-            anchor: String::new(),
+            anchor: if demo { "api".into() } else { String::new() },
             demo,
             epoch: 0,
             pending: true,
@@ -724,13 +727,13 @@ impl App {
             event
         };
         match key {
-            Some(F(n @ (2 | 4))) => {
+            Some(F(2)) => {
                 self.input(Event::Key(crossterm::event::KeyEvent::new(
                     Char('7'),
                     KeyModifiers::NONE,
                 )));
                 self.input(Event::Key(crossterm::event::KeyEvent::new(
-                    Char(if n == 2 { 'I' } else { 'D' }),
+                    Char('I'),
                     KeyModifiers::NONE,
                 )));
             }
@@ -738,8 +741,9 @@ impl App {
                 self.palette = Default::default();
                 self.palette.open = true
             }
+            Some(F(4) | Char(',')) if self.demo => self.help = true,
             Some(F(6)) if self.demo => {}
-            Some(F(6)) => {
+            Some(F(4 | 6) | Char(',')) => {
                 if self.ops.locked() {
                     self.ops.open = true
                 } else {
@@ -774,6 +778,9 @@ impl App {
             }
             Some(Char('l')) => self.navigate(Log, true),
             Some(Enter) if self.view == List && self.stack_tab <= 1 => self.navigate(Detail, true),
+            Some(Enter) if self.view == Explore && self.browse.service().is_none() => {
+                self.browse.input(Some(Char('v')), event);
+            }
             Some(Enter) if self.view == Explore => self.navigate(Detail, true),
             Some(Esc) if self.view == Explore && self.browse.filtered() => {
                 self.browse.input(key, event);
@@ -854,7 +861,10 @@ impl App {
     fn status_row(&mut self, f: &mut Frame, r: Rect) {
         f.render_widget(Clear, r);
         f.buffer_mut().set_style(r, Style::new().fg(DIM).bg(BG));
-        let pause = format!("Ⅱ Pause · {}s", crate::REFRESH.as_secs());
+        let pause = format!(
+            "Ⅱ Pause · {}s",
+            crate::refresh_interval(self.demo).as_secs()
+        );
         let control = if self.paused {
             "Ⅱ Paused"
         } else if self.busy {
@@ -868,7 +878,7 @@ impl App {
             self.stamp.clone()
         };
         let time = time.trim_end_matches(" UTC");
-        let right = format!("{time}  {control} ");
+        let right = format!("{time}   {control} ");
         let right_width = Line::raw(&right).width() as u16;
         let available = r.width.saturating_sub(right_width + 2);
         let error = self.error.as_deref().or_else(|| {
@@ -900,6 +910,8 @@ impl App {
         } else {
             spans.push(if self.partial {
                 " Partial ".fg(AMBER)
+            } else if self.demo {
+                " ".fg(DIM)
             } else {
                 " Current ".fg(GREEN)
             });
@@ -911,6 +923,18 @@ impl App {
                     format!("○ {stopped} stopped  ").fg(DIM),
                     format!("? {unknown} unrated").fg(DIM),
                 ];
+                if self.demo && unknown == 0 {
+                    let (ok, slow, off) = if r.width < 94 {
+                        ("ok", "slow", "off")
+                    } else {
+                        ("healthy", "degraded", "stopped")
+                    };
+                    counts = vec![
+                        format!("● {healthy} {ok}  ").fg(GREEN),
+                        format!("▲ {bad} {slow}  ").fg(AMBER),
+                        format!("○ {stopped} {off}").fg(DIM),
+                    ];
+                }
                 if state_width + counts.iter().map(Span::width).sum::<usize>()
                     > available.saturating_sub(endpoint_width) as usize
                 {
@@ -946,7 +970,7 @@ impl App {
         f.render_widget(
             Line::from(vec![
                 time.fg(DIM),
-                format!("  {control} ").fg(if self.paused { AMBER } else { CYAN }),
+                format!("   {control} ").fg(if self.paused { AMBER } else { CYAN }),
             ]),
             Rect::new(r.right() - right_width, r.y, right_width, 1),
         );
@@ -971,7 +995,7 @@ impl App {
             Layout::vertical([Length(1), Length(1), Min(1), Length(2)]).areas(r);
         f.buffer_mut().set_style(r, Style::default().fg(INK).bg(BG));
         if self.view == List && self.stack_tab <= 1 {
-            let dock_height = (((r.height - 5) as u32 * 3 + 5) / 10) as u16;
+            let dock_height = (((r.height - 5) as u32 * 3) / 10) as u16;
             let [stack, dock, _] = Layout::vertical([
                 Min(14),
                 Length(dock_height.clamp(4, r.height - 17)),
@@ -987,7 +1011,7 @@ impl App {
                 let controls: &[(&str, KeyCode, Color)] = match row.running.as_str() {
                     "yes" => &[
                         ("[r] Restart", Char('r'), CYAN),
-                        ("[x] Stop", Char('x'), Color::Rgb(255, 108, 118)),
+                        ("[x] Stop", Char('x'), Color::Rgb(255, 133, 136)),
                     ],
                     "no" => &[("[s] Start", Char('s'), GREEN)],
                     _ => &[],
@@ -1009,7 +1033,7 @@ impl App {
                 let id = current_id.as_str();
                 let block = Block::bordered()
                     .border_type(ratatui::widgets::BorderType::Rounded)
-                    .border_style(Color::Rgb(45, 67, 85))
+                    .border_style(Color::Rgb(54, 76, 96))
                     .bg(PANEL);
                 let rect = block.inner(dock);
                 f.render_widget(block, dock);
@@ -1111,7 +1135,7 @@ impl App {
         let mut nav_x = 6;
         if r.width >= 134 {
             f.render_widget(
-                "Service Lasso".fg(Color::Rgb(194, 211, 224)).bg(PANEL),
+                "Service Lasso".fg(Color::Rgb(223, 235, 245)).bg(PANEL),
                 Rect::new(6, 0, 15, 1),
             );
             nav_x = 22;
@@ -1158,11 +1182,11 @@ impl App {
             u16::from(r.width >= 117),
         );
         let long = if self.demo {
-            "[ RUST · DEMO ]"
+            "[ SIMULATION ] "
         } else {
             "[ RUST · CORE ]"
         };
-        let short = if self.demo { " DEMO " } else { " CORE " };
+        let short = if self.demo { " SIM " } else { " CORE " };
         let label = if r.width.saturating_sub(end) >= long.len() as u16 {
             long
         } else {
@@ -1177,13 +1201,15 @@ impl App {
         self.hits
             .push((badge, if self.demo { Char('?') } else { F(6) }));
         if self.view == List {
-            let tabs = [
+            let mut tabs = vec![
                 (" Services ", Char('S')),
                 (" Favourites ", Char('F')),
                 (" Service groups ", Char('G')),
                 (" Bulk operations ", Char('B')),
-                (" Variables ", Char('V')),
             ];
+            if self.stack_tab >= 3 {
+                tabs.push((" Variables ", Char('V')));
+            }
             let row = Rect::new(1, 2, r.width - 2, 1);
             f.render_widget(Clear, row);
             f.buffer_mut().set_style(row, Style::new().fg(INK).bg(BG));
@@ -1207,7 +1233,7 @@ impl App {
                 {
                     f.buffer_mut()[(x + offset as u16, 2)]
                         .set_fg(CYAN)
-                        .set_style(Style::new().underlined().bold());
+                        .set_style(Style::new().underlined());
                 }
                 self.hits.push((a, code));
                 x += width + 1;
@@ -1288,7 +1314,7 @@ mod tests {
         let query = a.dock_query().unwrap();
         a.receive(a.epoch, fixture::load(query));
         assert!(a.health.is_some());
-        assert!(render(&mut a, 128, 39).contains("F5 Refresh"));
+        assert!(render(&mut a, 128, 39).contains("F4 Connection"));
         click(&mut a, 121, 1);
         assert!(a.paused && a.dock_query().is_none());
         render(&mut a, 128, 39);
@@ -1319,7 +1345,7 @@ mod tests {
             assert!(
                 line.starts_with(" ◆ fixture")
                     && line.matches(':').count() >= 2
-                    && line.ends_with("Ⅱ Pause · 5s ")
+                    && line.ends_with("Ⅱ Pause · 2s ")
             );
             assert_eq!(line.contains("healthy"), matches!(tab, '1' | '2'));
         }
@@ -1414,7 +1440,6 @@ mod tests {
             "Favourites",
             "Service groups",
             "Bulk operations",
-            "Variables",
         ] {
             assert!(screen.contains(label));
         }
@@ -1486,7 +1511,7 @@ mod tests {
         a.receive(a.epoch, Err(Error::Unavailable));
         let screen = render(&mut a, 128, 36);
         assert!(screen.contains("Core inventory unavailable") && screen.contains("Stale"));
-        assert!(screen.contains("Service groups") && screen.contains("Variables"));
+        assert!(screen.contains("Service groups") && screen.contains("Bulk operations"));
         key(&mut a, Char('?'));
         assert!(render(&mut a, 80, 24).contains("Navigation"));
         key(&mut a, Esc);
@@ -1533,6 +1558,7 @@ mod tests {
         let mut a = App::new("fixture", true);
         load(&mut a);
         render(&mut a, 80, 24);
+        key(&mut a, Up);
         key(&mut a, Down);
         key(&mut a, Char('/'));
         key(&mut a, Char('3'));
@@ -1552,7 +1578,11 @@ mod tests {
             assert_eq!(a.selected(), Some("api"));
             for (w, h) in [(80, 24), (172, 48)] {
                 let frame = render(&mut a, w, h);
-                assert!(frame.contains(text) && frame.contains("DEMO"), "{text}");
+                assert!(
+                    frame.contains(text)
+                        && frame.contains(if w == 80 { " SIM " } else { "[ SIMULATION ]" }),
+                    "{text}"
+                );
             }
             match view {
                 Dash => key(&mut a, Char('3')),
@@ -1619,7 +1649,7 @@ mod tests {
         let mut a = App::new("fixture", true);
         load(&mut a);
         render(&mut a, 80, 24);
-        for c in "/gateway".chars() {
+        for c in "/traefik".chars() {
             key(&mut a, Char(c))
         }
         key(&mut a, Enter);
@@ -1710,7 +1740,7 @@ mod tests {
         key(&mut a, Down);
         a.receive(a.epoch, fixture::load(q));
         assert!(a.dock.is_none());
-        assert!(matches!(a.dock_query(),Some(Query::Dock(id)) if id=="api"));
+        assert!(matches!(a.dock_query(),Some(Query::Dock(id)) if id=="worker"));
         key(&mut a, Char('r'));
         assert!(a.ops.open && a.ops.take().is_none());
         assert!(render(&mut a, 80, 24).contains("Offline demo"));
@@ -1730,7 +1760,7 @@ mod tests {
         a.receive(a.epoch + 1, Err(Error::Authentication));
         assert!(!a.following() && !a.loaded && a.stack.selected().is_none() && a.dock.is_none());
         let screen = render(&mut a, 122, 36);
-        assert!(screen.contains("authentication required") && !screen.contains("gateway"));
+        assert!(screen.contains("authentication required") && !screen.contains("traefik"));
     }
 }
 

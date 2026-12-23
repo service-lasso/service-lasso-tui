@@ -1,17 +1,28 @@
-//! Terminal cells shared by the seven workspaces. Coordinates follow the Rust lab.
+//! Terminal cells shared by the seven workspaces. Coordinates follow the standalone lab.
 use super::*;
 
-fn hints(f: &mut Frame, hits: &mut Hits, y: u16, end: u16, items: &[(&str, KeyCode)]) {
+fn hints(
+    f: &mut Frame,
+    hits: &mut Hits,
+    y: u16,
+    end: u16,
+    global: bool,
+    items: &[(&str, KeyCode)],
+) {
     let mut x = 1;
     for &(label, code) in items {
         let width = Line::raw(label).width() as u16;
-        if x + width >= end {
+        if x + width > end {
             break;
         }
         let (key, rest) = label.split_once(' ').unwrap_or((label, ""));
         let rect = Rect::new(x, y, width, 1);
         f.render_widget(
-            Line::from(vec![key.fg(CYAN), format!(" {rest}").fg(DIM)]).bg(PANEL),
+            if global {
+                Line::from(label.fg(DIM).bg(BG))
+            } else {
+                Line::from(vec![key.fg(CYAN), format!(" {rest}").fg(DIM)]).bg(PANEL)
+            },
             rect,
         );
         hits.push((rect, code));
@@ -32,32 +43,34 @@ impl App {
         } else if let Some(error) = self.error.as_deref() {
             f.render_widget(safe(error).fg(AMBER), Rect::new(1, y, w - 2, 1));
         } else {
-            let mut common = vec![
-                (": Find", Char(':')),
-                ("F5 Refresh", F(5)),
-                ("Tab Next", Tab),
-            ];
-            if self.view != Detail && (self.view != Explore || self.browse.service().is_some()) {
-                common.push(("d Service", Char('d')));
-            }
-            common.push(("F3 Operations", F(3)));
-            common.extend([("F4 Diagnostics", F(4)), ("F2 Instances", F(2))]);
-            if !self.demo {
-                common.push(("F6 Setup", F(6)))
-            }
-            hints(f, &mut self.hits, y, w, &common);
+            hints(
+                f,
+                &mut self.hits,
+                y,
+                w - 1,
+                true,
+                &[
+                    (": Find", Char(':')),
+                    ("Tab Next", Tab),
+                    ("d Service", Char('d')),
+                    ("F3 Operations", F(3)),
+                    (", Settings", Char(',')),
+                    ("F4 Connection", F(4)),
+                    ("F2 Instances", F(2)),
+                ],
+            );
         }
         let items: &[(&str, KeyCode)] = match self.view {
             List if stack => &[
                 ("↓ Select", Down),
                 ("/ Filter", Char('/')),
-                ("o Sort", Char('o')),
                 ("↵ Details", Enter),
                 ("* Pin", Char('*')),
                 ("r Restart", Char('r')),
                 ("s Start", Char('s')),
                 ("x Stop", Char('x')),
                 ("l Logs", Char('l')),
+                ("o Sort", Char('o')),
             ],
             List => &[
                 ("↓ Select", Down),
@@ -65,40 +78,25 @@ impl App {
                 ("V Variables", Char('V')),
             ],
             Dash => &[
-                ("t Range", Char('t')),
-                ("a Alerts", Char('a')),
-                ("o Sort", Char('o')),
-                ("← Earlier", Left),
-                ("→ Later", Right),
                 ("↓ Select", Down),
-                ("↵ Details", Enter),
-                ("Esc Back", Esc),
+                ("↵ Inspect", Enter),
+                ("t Range", Char('t')),
+                ("o Sort", Char('o')),
             ],
             Map => &[
-                ("g Layout", Char('g')),
-                ("w Warnings", Char('w')),
-                ("f Fit", Char('f')),
-                ("0 Reset", Char('0')),
-                ("i Scope", Char('i')),
+                ("→ Move", Right),
                 ("+ Zoom", Char('+')),
-                ("− Out", Char('-')),
-                ("↵ Details", Enter),
-                ("Esc Back", Esc),
-            ],
-            Explore if self.browse.section == 5 => &[
-                ("← Left", Left),
-                ("→ Right", Right),
-                ("↓ Row", Down),
-                ("/ Filter", Char('/')),
-                ("v Details", Char('v')),
-                ("PgDn Page", PageDown),
-                ("Esc Back", Esc),
+                ("- Out", Char('-')),
+                ("f Fit", Char('f')),
+                ("i Impact", Char('i')),
+                ("↵ Inspect", Enter),
+                ("r Restart", Char('r')),
             ],
             Explore => &[
                 ("↓ Select", Down),
+                ("↵ Open", Enter),
                 ("/ Filter", Char('/')),
-                ("v Read", Char('v')),
-                ("PgDn Page", PageDown),
+                ("v Inspect", Char('v')),
                 ("Esc Back", Esc),
             ],
             Detail => &[
@@ -116,10 +114,12 @@ impl App {
                 ("Esc Back", Esc),
             ],
         };
-        hints(f, &mut self.hits, y + 1, w - 16, items);
+        f.buffer_mut()
+            .set_style(Rect::new(0, y + 1, w, 1), Style::new().fg(DIM).bg(PANEL));
+        hints(f, &mut self.hits, y + 1, w - 16, false, items);
         for (x, label, code, color) in [
             (w - 15, "? Help", Char('?'), CYAN),
-            (w - 7, "q Quit", Char('q'), INK),
+            (w - 7, "q Quit", Char('q'), DIM),
         ] {
             let rect = Rect::new(x, y + 1, 6, 1);
             f.render_widget(label.fg(color).bg(PANEL), rect);

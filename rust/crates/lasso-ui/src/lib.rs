@@ -205,6 +205,14 @@ impl Stack {
         for (id, reading) in &self.consumers {
             if let Some(cpu) = reading.cpu {
                 let samples = self.samples.entry(id.clone()).or_default();
+                // Explicit offline sessions start with the lab's sparkline history.
+                // A live session only accumulates individually observed samples.
+                if self.demo && samples.is_empty() {
+                    samples.extend((1..80).map(|i| {
+                        let phase = i as f64 * 0.43 + cpu;
+                        cpu * (0.75 + 0.23 * phase.sin() + 0.15 * (phase * 3.1).cos())
+                    }));
+                }
                 if samples.len() == 80 {
                     samples.remove(0);
                 }

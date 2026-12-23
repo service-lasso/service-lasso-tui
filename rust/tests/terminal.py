@@ -258,7 +258,7 @@ def session(args, token, test, rows=30, cols=120):
             assert (code in output) == ("--no-mouse" not in args)
         assert b"\x1b[?1049h" in output and b"\x1b[?1049l" in output
         assert TOKEN.encode() not in output and CANARY.encode() not in output
-        assert (b"DEMO" in output) == ("--demo" in args)
+        assert (b"SIMULATION" in output) == ("--demo" in args)
     finally:
         if proc.poll() is None:
             proc.kill()
@@ -268,7 +268,7 @@ def session(args, token, test, rows=30, cols=120):
 
 
 def wide_dashboard(send, expect):
-    expect("DEMO")
+    expect("SIMULATION")
     send(b"2")
     expect("Top consumers", "Network", "Requests")
     send(b"t")
@@ -298,7 +298,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
 
     def views(send, expect):
         expect("Current", "fixture-api", "needle")
-        send(b"\x1b[<0;34;30M\x1b[<0;34;30m")  # click Details
+        send(b"\x1b[<0;24;30M\x1b[<0;24;30m")  # click Details
         expect("Definition", "Provider")
         send(b"l")
         expect("needle", "older available")
@@ -446,7 +446,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         assert server.pending.wait(2)  # quit must not wait on the network
 
     try:
-        session(["--demo", "--no-mouse"], None, lambda _, expect: expect("DEMO", "postgres"))
+        session(["--demo", "--no-mouse"], None, lambda _, expect: expect("SIMULATION", "postgres"))
         session(args, TOKEN, live)
         assert all(auth for _, _, auth in server.calls)
         assert [path.rsplit("/", 1)[1] for path, _, _ in server.calls[:2]] == ["discovery", "reconciliation-context"]

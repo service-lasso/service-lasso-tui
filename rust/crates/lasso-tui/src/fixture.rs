@@ -5,37 +5,53 @@ use lasso_core::{
 };
 use lasso_ui::visual::{DashboardData, Edge, GraphData, Incident, Node, RuntimeRow};
 
+// The standalone lab's inventory is available only to the explicit offline reader.
+const SERVICES: [(&str, &str, u16, f64, u64); 12] = [
+    ("traefik", "Ingress proxy", 443, 2.7, 83),
+    ("web", "Web frontend", 3000, 1.5, 149),
+    ("api", "lasso/api:2.8.1", 8080, 7.4, 429),
+    ("worker", "Background worker", 8081, 4.6, 277),
+    ("auth", "Authentication", 8443, 3.9, 688),
+    ("scheduler", "Scheduler", 9091, 0.5, 74),
+    ("postgres", "Application database", 5432, 6.5, 1120),
+    ("redis", "Shared cache", 6379, 7.8, 336),
+    ("mongo", "Document store", 27017, 2.0, 627),
+    ("nats", "Messaging", 4222, 0.6, 55),
+    ("collector", "Telemetry collector", 4317, 1.2, 105),
+    ("grafana", "Dashboards", 3001, 0., 0),
+];
+
 fn inventory() -> Vec<Service> {
-    [
-        ("gateway", "Ingress proxy", "yes", "healthy"),
-        ("api", "Application API", "yes", "healthy"),
-        ("worker", "Background worker", "yes", "unhealthy"),
-        ("postgres", "Application database", "yes", "healthy"),
-        ("redis", "Shared cache", "yes", "unknown"),
-        ("collector", "Telemetry collector", "no", "not_configured"),
-    ]
-    .into_iter()
-    .map(|(id, name, running, health)| Service {
-        service_id: id.into(),
-        display_name: name.into(),
-        description: format!("Example {name} in the offline Stack fixture."),
-        installed: "yes".into(),
-        configured: if running == "no" { "no" } else { "yes" }.into(),
-        running: running.into(),
-        health_status: health.into(),
-        update_status: "not_checked".into(),
-        inbox_unread: Some(u32::from(health == "unhealthy")),
-        queue_pending: None,
-        capability_ids: vec![
-            "read_overview".into(),
-            "read_detail".into(),
-            "read_logs".into(),
-        ],
-        definition_revision: "demo-r1".into(),
-        generation: "demo-g1".into(),
-        model_epoch: "demo-e1".into(),
-    })
-    .collect()
+    SERVICES
+        .into_iter()
+        .map(|(id, name, ..)| {
+            let (running, health) = match id {
+                "redis" => ("yes", "unhealthy"),
+                "grafana" => ("no", "not_configured"),
+                _ => ("yes", "healthy"),
+            };
+            Service {
+                service_id: id.into(),
+                display_name: name.into(),
+                description: format!("Example {name} in the offline Stack fixture."),
+                installed: "yes".into(),
+                configured: if running == "no" { "no" } else { "yes" }.into(),
+                running: running.into(),
+                health_status: health.into(),
+                update_status: "not_checked".into(),
+                inbox_unread: Some(u32::from(health == "unhealthy")),
+                queue_pending: None,
+                capability_ids: vec![
+                    "read_overview".into(),
+                    "read_detail".into(),
+                    "read_logs".into(),
+                ],
+                definition_revision: "demo-r1".into(),
+                generation: "demo-g1".into(),
+                model_epoch: "demo-e1".into(),
+            }
+        })
+        .collect()
 }
 fn available() -> Availability {
     Availability {
@@ -46,7 +62,13 @@ fn available() -> Availability {
 }
 fn edges() -> Vec<Edge> {
     [
-        ("api", "gateway"),
+        ("api", "traefik"),
+        ("web", "traefik"),
+        ("auth", "api"),
+        ("mongo", "auth"),
+        ("nats", "worker"),
+        ("nats", "scheduler"),
+        ("collector", "grafana"),
         ("redis", "api"),
         ("postgres", "api"),
         ("redis", "worker"),
@@ -111,16 +133,10 @@ pub fn load(q: Query) -> ResultSet {
             Data::Stack(
                 data,
                 partial,
-                [
-                    ("gateway", 443),
-                    ("api", 8080),
-                    ("worker", 8081),
-                    ("postgres", 5432),
-                    ("redis", 6379),
-                ]
-                .into_iter()
-                .map(|(id, port)| (id.into(), port))
-                .collect(),
+                SERVICES
+                    .into_iter()
+                    .map(|(id, _, port, ..)| (id.into(), port))
+                    .collect(),
             )
         }
         Query::Op(_) => return Err(Error::Unsupported),
@@ -174,8 +190,13 @@ pub fn load(q: Query) -> ResultSet {
                     .enumerate()
                     .map(|(i, s)| RuntimeRow {
                         service_id: s.service_id.clone(),
-                        uptime_ms: (i != 5).then_some(12000000 + i as u64 * 8800000),
-                        restart_count: Some([0, 1, 7, 0, 2, 0][i]),
+                        uptime_ms: (s.running == "yes").then_some(12000000 + i as u64 * 8800000),
+                        restart_count: Some(match s.service_id.as_str() {
+                            "api" => 1,
+                            "worker" => 7,
+                            "redis" => 2,
+                            _ => 0,
+                        }),
                     })
                     .collect(),
                 rows: rows.into_iter().map(project).collect(),
@@ -207,13 +228,11 @@ pub fn load(q: Query) -> ResultSet {
                 .into_iter()
                 .find(|s| s.service_id == id)
                 .ok_or(Error::Unsupported)?;
-            let port = match id.as_str() {
-                "api" => 8080,
-                "postgres" => 5432,
-                "redis" => 6379,
-                "gateway" => 443,
-                _ => 0,
-            };
+            let port = SERVICES
+                .iter()
+                .find(|s| s.0 == id)
+                .ok_or(Error::Unsupported)?
+                .2;
             Data::Detail(Box::new(Detail {
                 summary,
                 provider: Provider {
@@ -298,19 +317,11 @@ pub fn load(q: Query) -> ResultSet {
 fn demo_resources() -> lasso_ui::visual::Resources {
     use lasso_ui::visual::{Consumer, Reading, Resources};
     let now = std::time::Instant::now();
-    let rows = inventory()
+    let rows = SERVICES
         .into_iter()
-        .zip([
-            (1.5, 149, 443),
-            (7.4, 914, 8080),
-            (4.6, 277, 8081),
-            (6.5, 1120, 5432),
-            (7.8, 336, 6379),
-            (0., 0, 4317),
-        ])
-        .map(|(s, (cpu, mem, port))| {
+        .map(|(id, _, port, cpu, mem)| {
             (
-                s.service_id,
+                id.to_string(),
                 Consumer {
                     cpu: Some(cpu),
                     mib: Some(mem),

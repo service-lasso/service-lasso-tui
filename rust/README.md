@@ -41,8 +41,8 @@ text selection.
 
 | Key | Action |
 | --- | --- |
-| 1 Stack | Select a service, use o to sort or * to pin. The log dock follows selection at 26 rows or taller |
-| 2 Dashboard | Inspect runtime history with [ and ], switch uptime and restart bars with left/right, Tab to focus incidents |
+| 1 Stack | Select a service, use o to sort or * to pin. The log dock follows selection. Press V for variable metadata |
+| 2 Dashboard | Press t for the time range, o to change the consumer ranking and left/right to inspect history. Press h for service health |
 | 3 Graph | Drag to pan or use H J K L. Wheel or +/- zooms. f fits, g toggles focused relationships, i shows impact and w finds warnings |
 | 4 Activity | I Inbox, Q Queue, A Audit |
 | 5 Catalog | B Browse, I Installed |
@@ -55,11 +55,14 @@ text selection.
 | Details | Tab or left/right switches between overview, dependencies, endpoints, variables, setup and actions |
 | Logs | Tab or left/right changes stream, / edits literal search on Core, Enter applies, Esc cancels |
 | Log history | n older, p newer, [ and ] scroll the message, t or F5 returns to latest |
-| Stack Tab or Enter | Switch between the service list and inspector |
+| Stack Tab | Switch between the service list and inspector |
+| Stack Enter | Open the selected service details |
 | Stack / | Filter locally, then Enter to accept or Esc to cancel |
 | Stack Esc | Return focus or clear the accepted filter |
 | F5 or Ctrl+R | Request one refresh, including while paused |
-| Space | Pause or resume automatic polling |
+| Space or the pause control | Pause or resume automatic polling |
+| F2 | Open Administration → Instances |
+| F4, comma or F6 | Open live connection setup |
 | ? or F1 | Open help |
 | q or Ctrl+C | Quit outside editors and help, or interrupt from any view |
 

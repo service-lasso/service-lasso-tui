@@ -7,17 +7,17 @@ use ratatui::{
     widgets::{Block, BorderType, Clear, Paragraph},
 };
 
-const BG: Color = Color::Rgb(9, 16, 23);
-const PANEL: Color = Color::Rgb(14, 24, 34);
+const BG: Color = Color::Rgb(9, 15, 23);
+const PANEL: Color = Color::Rgb(14, 23, 34);
 const FOCUS: Color = Color::Rgb(21, 56, 63);
-const LINE: Color = Color::Rgb(45, 67, 85);
-const INK: Color = Color::Rgb(194, 211, 224);
-const DIM: Color = Color::Rgb(132, 156, 178);
-const CYAN: Color = Color::Rgb(77, 225, 210);
-const GREEN: Color = Color::Rgb(99, 222, 159);
-const AMBER: Color = Color::Rgb(255, 189, 86);
-const RED: Color = Color::Rgb(255, 108, 118);
-const LAV: Color = Color::Rgb(184, 156, 255);
+const LINE: Color = Color::Rgb(54, 76, 96);
+const INK: Color = Color::Rgb(223, 235, 245);
+const DIM: Color = Color::Rgb(145, 167, 189);
+const CYAN: Color = Color::Rgb(85, 228, 214);
+const GREEN: Color = Color::Rgb(108, 222, 163);
+const AMBER: Color = Color::Rgb(255, 197, 107);
+const RED: Color = Color::Rgb(255, 133, 136);
+const LAV: Color = Color::Rgb(179, 161, 255);
 
 fn state(value: &str) -> Color {
     match value {
@@ -55,7 +55,7 @@ fn pane(f: &mut Frame<'_>, r: Rect, title: &str, active: bool) {
         .border_type(BorderType::Rounded)
         .border_style(if active { CYAN } else { LINE })
         .bg(PANEL)
-        .title(format!(" {title} ").fg(c));
+        .title(format!("─ {title} ").fg(c));
     f.render_widget(block, r)
 }
 fn count(n: Option<u32>) -> String {
@@ -359,6 +359,7 @@ impl Stack {
             let (status, color) = match (row.running.as_str(), row.health_status.as_str()) {
                 ("no", _) => ("○ stopped", DIM),
                 ("yes", "healthy") => ("● healthy", GREEN),
+                ("yes", "unhealthy") if self.demo => ("▲ degraded", AMBER),
                 ("yes", "unhealthy") => ("▲ unhealthy", AMBER),
                 ("yes", _) => ("● running", CYAN),
                 _ => ("◆ unknown", DIM),
@@ -505,6 +506,7 @@ impl Stack {
         let (label, c) = match (row.running.as_str(), row.health_status.as_str()) {
             ("no", _) => ("○ stopped", DIM),
             (_, "healthy") => ("● healthy", GREEN),
+            (_, "unhealthy") if self.demo => ("▲ degraded", AMBER),
             (_, "unhealthy") => ("▲ unhealthy", AMBER),
             ("yes", _) => ("● running", CYAN),
             _ => ("○ unknown", DIM),

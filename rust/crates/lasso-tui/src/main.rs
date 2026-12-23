@@ -31,7 +31,9 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-const REFRESH: Duration = Duration::from_secs(5);
+fn refresh_interval(demo: bool) -> Duration {
+    Duration::from_secs(if demo { 2 } else { 5 })
+}
 const POLL: Duration = Duration::from_millis(80);
 
 // Own only the modes enabled here. A failed setup or unwind also runs Drop.
@@ -94,7 +96,7 @@ fn run(o: Options) -> Result<(), &'static str> {
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return Err("An interactive terminal is required.");
     }
-    let mut app = App::new(if o.demo { "Offline fixture" } else { &o.api }, o.demo);
+    let mut app = App::new(if o.demo { "local-dev" } else { &o.api }, o.demo);
     let _guard = Screen::enter(o.mouse).map_err(|_| "Cannot initialize terminal.")?;
     let mut term = Terminal::new(CrosstermBackend::new(io::stdout()))
         .map_err(|_| "Cannot access terminal.")?;
@@ -108,7 +110,7 @@ fn run(o: Options) -> Result<(), &'static str> {
                     result,
                     Ok(source::Data::Dock(..) | source::Data::Op(_) | source::Data::HealthStrip(_))
                 ) {
-                    next = Some(Instant::now() + REFRESH);
+                    next = Some(Instant::now() + refresh_interval(o.demo));
                 }
                 app.receive(epoch, result);
                 redraw = true;

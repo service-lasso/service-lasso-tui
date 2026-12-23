@@ -190,8 +190,18 @@ class TerminalFrameCache:
             self.renderer = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(self.renderer)
         self.renderer.COLS, self.renderer.ROWS = viewport
-        screen = self.renderer.blank()
-        self.renderer.apply_chunk(screen, 0, 0, decoded.encode('utf-8'))
+        # Recompose on resize or replacement. Resume at the last complete
+        # instruction on append, even when the previous read ended mid-CSI.
+        if self.key is None or self.key[1] != viewport or not decoded.startswith(self.source):
+            self.screen = self.renderer.blank()
+            self.cursor = (0, 0, None, None)
+            self.consumed = 0
+        screen = self.screen
+        row, col, fg, bg = self.cursor
+        row, col, fg, bg, count = self.renderer.apply_chunk(
+            screen, row, col, decoded[self.consumed:].encode('utf-8'), fg, bg, report_consumed=True)
+        self.cursor = (row, col, fg, bg)
+        self.consumed += count
         frame = '\n'.join(''.join(cell[0] for cell in row) for row in screen)
         self.key, self.source, self.frame = key, decoded, frame
         return frame
@@ -344,6 +354,14 @@ def type_queue_confirmation(phrase, key, redraw_with):
         key(b'q')
         key(part.encode('utf-8'))
     redraw_with(phrase + '▏')
+
+
+def lifecycle_phrase(frame, action):
+    """A PTY read can end between the preview label and its generated phrase."""
+    prefix = 'confirm ' + action.replace('_', '-') + ' '
+    pattern = r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(' + re.escape(prefix) + r'[a-f0-9]{32})(?![a-f0-9])'
+    match = re.search(pattern, frame)
+    return match.group(1) if match else None
 
 
 def main():
@@ -525,8 +543,9 @@ def main():
         until = time.monotonic() + seconds
         while time.monotonic() < until and poll() is None:
             pump()
-            if predicate():
-                return
+            result = predicate()
+            if result:
+                return result
         raise RuntimeError('form terminal expectation not observed at ' + stage)
 
     def capability_index(action):
@@ -577,8 +596,11 @@ def main():
             raise RuntimeError(action + ' executed a declined preview')
         stage = 'lifecycle ' + action + ': second preview'
         key(action_key)
-        wait(lambda: frame_contains(*l3_task, 'Confirmation phrase:'), 20)
-        phrase = re.findall(r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(confirm [a-z-]+ [a-f0-9]{32})', terminal_frame())[-1].strip()
+        def ready_phrase():
+            if frame_contains(*l3_task):
+                return lifecycle_phrase(terminal_frame(), action)
+
+        phrase = wait(ready_phrase, 20)
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')

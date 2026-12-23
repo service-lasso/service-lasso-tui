@@ -78,3 +78,5 @@ SPEC-318 adds four live operator views to the opt-in Rust client without
 changing Go delivery or giving Rust any mutation capability.
 
 SPEC-324 extends Rust into a live local operator with reviewed lifecycle actions and seven workspaces. Go packaging remains unchanged.
+
+TUI #342 matches sibling Rust lab Stack and shared navigation chrome under SPEC-342 STACK-1..2, CHROME-1 and PROOF-1, preserving live Core truth and guarded actions.

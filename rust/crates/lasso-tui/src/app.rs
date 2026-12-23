@@ -22,6 +22,60 @@ use ratatui::{
     widgets::{Block, Clear, Paragraph},
 };
 
+// Shared lab chrome: dim inactive controls, a single bounded selected tab.
+fn chrome_buttons(
+    f: &mut Frame,
+    hits: &mut Hits,
+    r: Rect,
+    items: &[(&str, KeyCode)],
+    active: Option<usize>,
+    gap: u16,
+) -> u16 {
+    let mut x = r.x;
+    for (i, &(label, key)) in items.iter().enumerate() {
+        let width = Line::raw(label).width() as u16;
+        if x + width > r.right() {
+            break;
+        }
+        let rect = Rect::new(x, r.y, width, 1);
+        f.render_widget(
+            if active == Some(i) {
+                Line::from(label.bg(CYAN).fg(BG).bold())
+            } else if active.is_none() {
+                let (key, rest) = label.trim().split_once(' ').unwrap_or((label.trim(), ""));
+                Line::from(vec![
+                    format!(" {key} ").fg(CYAN),
+                    format!("{rest} ").fg(DIM),
+                ])
+                .bg(PANEL)
+            } else {
+                Line::from(label.bg(PANEL).fg(DIM))
+            },
+            rect,
+        );
+        hits.push((rect, key));
+        x += width + gap;
+    }
+    x
+}
+
+fn health_counts(rows: &[lasso_ui::Row]) -> [usize; 4] {
+    let mut counts = [0; 4];
+    for row in rows {
+        let index = if row.running == "no" {
+            2
+        } else if row.health_status == "healthy" {
+            0
+        } else if row.health_status == "unhealthy" {
+            1
+        } else {
+            3
+        };
+        counts[index] += 1;
+    }
+    counts
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum View {
     Stack,
@@ -37,6 +91,9 @@ use View::{
 
 pub struct App {
     stack: Stack,
+    stack_tab: usize,
+    variable_offset: usize,
+    variable_hits: Vec<(Rect, usize)>,
     pub endpoint: String,
     pub setup: bool,
     pub ops: Operations,
@@ -61,6 +118,7 @@ pub struct App {
     partial: bool,
     error: Option<String>,
     stamp: String,
+    health: Option<[usize; 4]>,
     hits: Hits,
     log_area: Rect,
     help: bool,
@@ -81,6 +139,9 @@ impl App {
             dock_rect: Rect::default(),
             dock_requested: None,
             stack: Stack::new(endpoint, demo),
+            stack_tab: 0,
+            variable_offset: 0,
+            variable_hits: vec![],
             dash: Dashboard::default(),
 
             logs: Logs::default(),
@@ -97,12 +158,208 @@ impl App {
             partial: false,
             error: None,
             stamp: String::new(),
+            health: None,
             hits: vec![],
             log_area: Rect::default(),
             help: false,
             small: false,
         }
     }
+    fn select_stack_tab(&mut self, tab: usize) {
+        if self.ops.locked() {
+            self.ops.open = true;
+            return;
+        }
+        let id = self
+            .stack
+            .selected()
+            .map(|row| row.service_id.clone())
+            .unwrap_or_default();
+        let previous = self.stack_tab;
+        self.stack_tab = tab;
+        self.stack.favourites(tab == 1);
+        self.variable_offset = 0;
+        self.dock = None;
+        self.dock_requested = None;
+        if tab == 4 {
+            self.anchor = id;
+            self.details = Default::default();
+        }
+        if tab > 1 || previous > 1 {
+            self.reset();
+        }
+    }
+    fn stack_page(&mut self, f: &mut Frame, r: Rect) {
+        if self.stack_tab == 4 {
+            self.variable_page(f, r);
+            return;
+        }
+        let title = [
+            "Services",
+            "Favourites",
+            "Service groups",
+            "Bulk operations",
+            "Variables",
+        ][self.stack_tab];
+        let inner = pane(f, r, format!(" {title} "));
+        let mut lines = vec![];
+        match self.stack_tab {
+            2 => {
+                lines.push(
+                    " Service group inventory is not admitted by this Rust client."
+                        .fg(AMBER)
+                        .into(),
+                );
+                lines.push(
+                    format!(
+                        " {} services observed; no group membership is inferred.",
+                        self.stack.inventory_len()
+                    )
+                    .fg(DIM)
+                    .into(),
+                );
+                lines.push(
+                    " S Services · 3 Graph shows admitted dependencies"
+                        .fg(CYAN)
+                        .into(),
+                );
+            }
+            3 => {
+                lines.push(
+                    " Bulk/fleet dispatch is not admitted by this Rust client."
+                        .fg(AMBER)
+                        .into(),
+                );
+                lines.push(
+                    " No batch is staged and no service action is sent from this page."
+                        .fg(DIM)
+                        .into(),
+                );
+                lines.push(
+                    " S Services · use existing guarded per-service start/stop/restart"
+                        .fg(CYAN)
+                        .into(),
+                );
+                lines.push(
+                    " F3 Operations retains durable in-flight operation access"
+                        .fg(CYAN)
+                        .into(),
+                );
+            }
+            _ => {}
+        }
+        f.render_widget(Paragraph::new(lines), inner);
+    }
+
+    fn variable_page(&mut self, f: &mut Frame, r: Rect) {
+        let left_width = (r.width * 3 / 5).clamp(40, r.width - 28);
+        let table = pane(
+            f,
+            Rect::new(r.x, r.y, left_width, r.height),
+            " Variables · selected service ".into(),
+        );
+        let inspector = pane(
+            f,
+            Rect::new(
+                r.x + left_width + 1,
+                r.y,
+                r.width - left_width - 1,
+                r.height,
+            ),
+            " Resolution ".into(),
+        );
+        if !self.loaded {
+            f.render_widget("No admitted metadata snapshot".fg(DIM), table);
+            return;
+        }
+        let Some(data) = self
+            .details
+            .data
+            .as_ref()
+            .filter(|d| d.summary.service_id == self.anchor)
+        else {
+            f.render_widget(
+                "Select a service in Services, then V Variables".fg(DIM),
+                table,
+            );
+            return;
+        };
+        let rows = &data.variable_metadata;
+        f.render_widget(
+            format!("Service {} · metadata only", safe(&self.anchor)).fg(CYAN),
+            Rect::new(table.x, table.y, table.width, 1),
+        );
+        f.render_widget(
+            "Global inventory not admitted".fg(DIM),
+            Rect::new(table.x, table.y + 1, table.width, 1),
+        );
+        let name_width = (table.width / 2).max(12);
+        let scope_width = (table.width / 4).max(8);
+        f.render_widget(
+            format!(
+                "{:<name$} {:<scope$} Resolution",
+                "Variable",
+                "Scope",
+                name = name_width as usize,
+                scope = scope_width as usize
+            )
+            .fg(DIM),
+            Rect::new(table.x, table.y + 3, table.width, 1),
+        );
+        let page = table.height.saturating_sub(6).max(1) as usize;
+        self.variable_offset = self.variable_offset.min(rows.len().saturating_sub(1));
+        let first = self
+            .variable_offset
+            .saturating_sub(page / 2)
+            .min(rows.len().saturating_sub(page));
+        for (i, value) in rows.iter().enumerate().skip(first).take(page) {
+            let rect = Rect::new(table.x, table.y + 4 + (i - first) as u16, table.width, 1);
+            let active = i == self.variable_offset;
+            f.render_widget(
+                format!(
+                    "{:<name$} {:<scope$} {}",
+                    safe(&value.name),
+                    safe(&value.scope),
+                    safe(&value.resolution),
+                    name = name_width as usize,
+                    scope = scope_width as usize
+                )
+                .fg(if active { CYAN } else { INK })
+                .bg(if active { FOCUS } else { PANEL }),
+                rect,
+            );
+            self.variable_hits.push((rect, i));
+        }
+        if let Some(value) = rows.get(self.variable_offset) {
+            let lines = vec![
+                "Variable".fg(DIM).into(),
+                safe(&value.name).fg(CYAN).into(),
+                "".into(),
+                "Service".fg(DIM).into(),
+                safe(&self.anchor).fg(INK).into(),
+                "".into(),
+                "Scope".fg(DIM).into(),
+                safe(&value.scope).fg(INK).into(),
+                "".into(),
+                "Resolution".fg(DIM).into(),
+                safe(&value.resolution).fg(LAV).into(),
+                "".into(),
+                "Value remains private".fg(DIM).into(),
+            ];
+            f.render_widget(Paragraph::new(lines), inspector);
+        } else {
+            f.render_widget(
+                "Core reports no variable metadata".fg(DIM),
+                Rect::new(table.x, table.y + 4, table.width, 1),
+            );
+            f.render_widget("No variable selected".fg(DIM), inspector);
+        }
+        f.render_widget(
+            "↑ ↓ Variable · d Details · S Services".fg(CYAN),
+            Rect::new(table.x, table.bottom() - 1, table.width, 1),
+        );
+    }
+
     fn selected(&self) -> Option<&str> {
         match self.view {
             Explore => self.browse.service(),
@@ -154,10 +411,15 @@ impl App {
         self.loaded = false;
         self.error = None;
         self.partial = false;
+        self.health = None;
+        self.stamp.clear();
     }
     pub fn query(&self) -> Query {
         match self.view {
             Explore => Query::Records(self.browse.kind()),
+            List if self.stack_tab == 4 && !self.anchor.is_empty() => {
+                Query::Detail(self.anchor.clone())
+            }
             List => Query::Stack,
             Dash => Query::Dashboard,
             Map => Query::Graph,
@@ -173,12 +435,13 @@ impl App {
     pub fn started(&mut self) {
         self.pending = false;
         self.busy = true;
-        if self.view == List {
+        if self.view == List && self.stack_tab <= 1 {
             self.stack.loading()
         }
     }
     pub fn dock_query(&mut self) -> Option<Query> {
         if self.view != List
+            || self.stack_tab > 1
             || self.dock_rect.is_empty()
             || self.ops.open
             || self.stack.modal()
@@ -232,22 +495,27 @@ impl App {
         let continuation = self.view == Log && self.logs.historical;
         self.busy = false;
         let time = utc_now();
+        self.health = None;
         let res = result.and_then(|data| {
             match data {
                 Data::Op(_) | Data::Dock(..) => unreachable!(),
                 Data::Records(rows) => self.browse.load(rows),
-                Data::Stack(data, partial) => {
+                Data::Stack(data, partial, ports) => {
                     self.dock_requested = None;
                     self.partial = partial;
+                    self.health = Some(health_counts(&data.rows));
                     self.dash.observe(&data);
                     self.stack.loaded(data.rows, &time);
                     self.stack.set_runtime(data.runtime);
+                    self.stack.set_ports(ports);
+                    self.stack.set_partial(partial);
                     if !self.loaded {
                         self.stack.select_service(&self.anchor)
                     }
                 }
                 Data::Dashboard(data, partial) => {
                     self.partial = partial;
+                    self.health = Some(health_counts(&data.rows));
                     self.dash.load(data);
                     if !self.loaded {
                         self.dash.select(&self.anchor)
@@ -272,6 +540,7 @@ impl App {
             }
             if !keep {
                 self.loaded = false;
+                self.variable_hits.clear();
                 self.details.data = None;
                 self.logs.latest();
                 self.dash = Dashboard::default();
@@ -394,6 +663,38 @@ impl App {
             }
             return false;
         }
+        if self.view == List
+            && self.stack_tab == 4
+            && let Event::Mouse(m) = event
+            && m.kind == MouseEventKind::Down(MouseButton::Left)
+            && let Some((_, index)) = self
+                .variable_hits
+                .iter()
+                .find(|(r, _)| r.contains((m.column, m.row).into()))
+        {
+            self.variable_offset = *index;
+            self.variable_hits.clear();
+            return false;
+        }
+        if self.view == List
+            && let Some(Char(c)) = key
+            && let Some(tab) = "SFGBV".find(c)
+        {
+            self.select_stack_tab(tab);
+            return false;
+        }
+        if self.view == List && self.stack_tab > 1 {
+            if self.stack_tab == 4
+                && let Some(code) = key
+                && let Some(next) = scroll(code, self.variable_offset)
+            {
+                self.variable_offset = next;
+                return false;
+            }
+            if matches!(key, Some(Char('s' | 'x' | 'r'))) {
+                return false;
+            }
+        }
         match key {
             Some(Char(':')) => {
                 self.palette = Default::default();
@@ -446,17 +747,19 @@ impl App {
             }
             Some(Char(' ')) => self.pause(),
             Some(F(5)) => self.refresh(),
-            Some(Char('?') | F(1)) if self.view != List => self.help = true,
+            Some(Char('?') | F(1)) => self.help = true,
             _ => match self.view {
                 Explore => {
                     if self.browse.input(key, event) {
                         self.reset()
                     }
                 }
-                List => match self.stack.input(event) {
+                List if self.stack_tab <= 1 => match self.stack.input(event) {
                     Some(Action::Quit) => return true,
                     Some(Action::Refresh) => self.refresh(),
                     Some(Action::Pause) => self.pause(),
+                    Some(Action::Graph) => self.navigate(Map, true),
+                    Some(Action::Details) => self.navigate(Detail, true),
                     None => {}
                 },
                 Dash | Map if self.loaded => {
@@ -494,9 +797,109 @@ impl App {
         }
         false
     }
+    fn status_row(&self, f: &mut Frame, r: Rect) {
+        f.render_widget(Clear, r);
+        f.buffer_mut().set_style(r, Style::new().fg(DIM).bg(BG));
+        let control = if self.paused {
+            "Ⅱ Paused"
+        } else if self.busy {
+            "↻ Refreshing"
+        } else {
+            "F5 Refresh"
+        };
+        let time = if self.stamp.is_empty() {
+            utc_now()
+        } else {
+            self.stamp.clone()
+        };
+        let right = format!("{time}  {control} ");
+        let right_width = Line::raw(&right).width() as u16;
+        let available = r.width.saturating_sub(right_width + 2);
+        let error = self.error.as_deref().or_else(|| {
+            (self.view == List && !self.loaded)
+                .then(|| self.stack.failure_label())
+                .flatten()
+        });
+        let endpoint = format!("◆ {} ", safe(&self.endpoint));
+        let mut endpoint_width = (Line::raw(&endpoint).width() as u16)
+            .min(available)
+            .min(if error.is_some() { 14 } else { 28 });
+        let mut spans = vec![];
+        if let Some(error) = error {
+            let error = if self.view == List {
+                self.stack.failure_label().unwrap_or(error)
+            } else {
+                error
+            };
+            spans.push(
+                format!(
+                    " {} · {}",
+                    if self.loaded { "Stale" } else { "Unavailable" },
+                    safe(error)
+                )
+                .fg(AMBER),
+            );
+        } else if !self.loaded {
+            spans.push(" Loading…".fg(DIM));
+        } else {
+            spans.push(if self.partial {
+                " Partial ".fg(AMBER)
+            } else {
+                " Current ".fg(GREEN)
+            });
+            if let Some([healthy, bad, stopped, unknown]) = self.health {
+                let state_width = spans.iter().map(Span::width).sum::<usize>();
+                let mut counts = vec![
+                    format!("● {healthy} healthy  ").fg(GREEN),
+                    format!("▲ {bad} unhealthy  ").fg(AMBER),
+                    format!("○ {stopped} stopped  ").fg(DIM),
+                    format!("? {unknown} unrated").fg(DIM),
+                ];
+                if state_width + counts.iter().map(Span::width).sum::<usize>()
+                    > available.saturating_sub(endpoint_width) as usize
+                {
+                    counts = vec![
+                        format!("●{healthy} ").fg(GREEN),
+                        format!("▲{bad} ").fg(AMBER),
+                        format!("○{stopped} ").fg(DIM),
+                        format!("?{unknown}").fg(DIM),
+                    ];
+                    let width = state_width + counts.iter().map(Span::width).sum::<usize>();
+                    endpoint_width = endpoint_width.min(
+                        available
+                            .saturating_sub(width.min(u16::MAX as usize) as u16)
+                            .max(6),
+                    );
+                    if width > available.saturating_sub(endpoint_width) as usize {
+                        counts = vec!["Counts …".fg(DIM)];
+                    }
+                }
+                spans.extend(counts);
+            }
+        }
+        f.render_widget(
+            endpoint.fg(CYAN),
+            Rect::new(r.x + 1, r.y, endpoint_width, 1),
+        );
+        f.render_widget(
+            Line::from(spans),
+            Rect::new(
+                r.x + 1 + endpoint_width,
+                r.y,
+                available.saturating_sub(endpoint_width),
+                1,
+            ),
+        );
+        f.render_widget(
+            right.fg(if self.paused { AMBER } else { DIM }),
+            Rect::new(r.right() - right_width, r.y, right_width, 1),
+        );
+    }
+
     pub fn draw(&mut self, f: &mut Frame) {
         let r = f.area();
         self.hits.clear();
+        self.variable_hits.clear();
         self.log_area = Rect::default();
         self.small = r.width < 80 || r.height < 24;
         if self.small {
@@ -505,14 +908,10 @@ impl App {
         }
         let [top, status, body, foot] =
             Layout::vertical([Length(1), Length(1), Min(1), Length(1)]).areas(r);
-        if self.view == List {
-            let dock_height = if r.height >= 26 {
-                (r.height / 4).min(13)
-            } else {
-                0
-            };
+        if self.view == List && self.stack_tab <= 1 {
+            let dock_height = ((r.height - 5) * 3 / 10).clamp(4, 13);
             let [stack, dock, _] =
-                Layout::vertical([Min(14), Length(dock_height), Length(1)]).areas(r);
+                Layout::vertical([Min(14), Length(dock_height), Length(2)]).areas(r);
             self.stack.draw_in(f, stack);
             self.dock_rect = dock;
             if !dock.is_empty() {
@@ -567,50 +966,13 @@ impl App {
                 f.render_widget(Paragraph::new(lines), rect);
                 self.hits.push((dock, Char('l')))
             }
-            if self.partial && self.loaded && self.error.is_none() {
-                f.render_widget(
-                    " Partial runtime ".fg(AMBER).bg(PANEL),
-                    Rect::new(r.width - 18, 2, 18, 1),
-                )
-            }
         } else {
             f.buffer_mut().set_style(r, Style::new().fg(INK).bg(BG));
-            let state = if let Some(e) = &self.error {
-                format!(
-                    "{} · {e}",
-                    if self.loaded { "Stale" } else { "Unavailable" }
-                )
-            } else if !self.loaded {
-                "Loading…".into()
-            } else if self.partial {
-                "Partial runtime coverage".into()
-            } else {
-                format!("Current · {}", self.stamp)
-            };
-            let label = if matches!(self.view, Detail | Log) {
-                format!("{}  ·  {}", self.anchor, self.endpoint)
-            } else {
-                self.endpoint.clone()
-            };
-            f.render_widget(
-                Line::from(vec![
-                    format!(" {state} ").fg(if self.error.is_some() || self.partial {
-                        AMBER
-                    } else {
-                        GREEN
-                    }),
-                    if self.paused { " Paused " } else { "" }.fg(AMBER),
-                    if self.busy && self.loaded {
-                        " ↻ "
-                    } else {
-                        ""
-                    }
-                    .fg(DIM),
-                    label.fg(CYAN),
-                ]),
-                status,
-            );
             match self.view {
+                List => self.stack_page(
+                    f,
+                    Rect::new(body.x, body.y + 1, body.width, body.height - 1),
+                ),
                 Explore => self.browse.draw(f, body, &mut self.hits, self.loaded),
                 Dash if self.loaded => self.dash.draw(f, body),
                 Map if self.loaded => self.graph.draw(f, body),
@@ -632,11 +994,19 @@ impl App {
                 )
             }
         }
+        self.status_row(f, status);
         f.render_widget(Clear, top);
         f.buffer_mut().set_style(top, Style::new().bg(PANEL));
-        f.render_widget(" SL ".fg(BG).bg(CYAN).bold(), top);
-        let wide = r.width >= 112;
-        let labels = if wide {
+        f.render_widget(" SL ".fg(BG).bg(CYAN).bold(), Rect::new(1, 0, 4, 1));
+        let mut nav_x = 6;
+        if r.width >= 134 {
+            f.render_widget(
+                "Service Lasso".fg(Color::Rgb(194, 211, 224)).bg(PANEL),
+                Rect::new(6, 0, 15, 1),
+            );
+            nav_x = 22;
+        }
+        let labels = if r.width >= 111 {
             [
                 " 1 Stack ",
                 " 2 Dashboard ",
@@ -651,8 +1021,8 @@ impl App {
                 " 1 Stack ",
                 " 2 Dash ",
                 " 3 Graph ",
-                " 4 Feed ",
-                " 5 Apps ",
+                " 4 Activity ",
+                " 5 Catalog ",
                 " 6 Infra ",
                 " 7 Admin ",
             ]
@@ -669,34 +1039,51 @@ impl App {
             Log => 3,
             Explore => self.browse.section as usize - 1,
         };
-        buttons(
+        let end = chrome_buttons(
             f,
             &mut self.hits,
-            Rect::new(5, 0, r.width - 16, 1),
+            Rect::new(nav_x, 0, r.width - nav_x - 6, 1),
             &nav,
             Some(active),
+            u16::from(r.width >= 117),
         );
-        let find = Rect::new(r.width - 18, 0, 7, 1);
-        if nav.iter().map(|x| x.0.len()).sum::<usize>() + 5 <= find.x as usize {
-            f.render_widget(" : Find".fg(LAV), find);
-            self.hits.push((find, Char(':')))
-        }
-        let badge = Rect::new(r.width - 11, 0, 11, 1);
+        let long = if self.demo {
+            "[ RUST · DEMO ]"
+        } else {
+            "[ RUST · CORE ]"
+        };
+        let short = if self.demo { " DEMO " } else { " CORE " };
+        let label = if r.width.saturating_sub(end) >= long.len() as u16 {
+            long
+        } else {
+            short
+        };
+        let width = Line::raw(label).width() as u16;
+        let badge = Rect::new(r.width - width, 0, width, 1);
         f.render_widget(
-            if self.demo {
-                " DEMO · ? ".fg(LAV)
-            } else {
-                " F6 Core ".fg(CYAN)
-            },
+            label.fg(if self.demo { LAV } else { CYAN }).bg(PANEL),
             badge,
         );
         self.hits
             .push((badge, if self.demo { Char('?') } else { F(6) }));
+        if self.view == List {
+            let tabs = [
+                (" Services ", Char('S')),
+                (" Favourites ", Char('F')),
+                (" Service groups ", Char('G')),
+                (" Bulk operations ", Char('B')),
+                (" Variables ", Char('V')),
+            ];
+            let row = Rect::new(1, 2, r.width - 2, 1);
+            f.render_widget(Clear, row);
+            f.buffer_mut().set_style(row, Style::new().bg(BG));
+            chrome_buttons(f, &mut self.hits, row, &tabs, Some(self.stack_tab), 1);
+        }
         let mut controls = vec![];
         if self.view != List {
             controls.push((" Esc Back ", Esc))
         }
-        if matches!(self.view, List | Detail) {
+        if self.view == Detail || self.view == List && self.stack_tab <= 1 {
             controls.extend([
                 (" s Start ", Char('s')),
                 (" x Stop ", Char('x')),
@@ -726,7 +1113,27 @@ impl App {
                 Char(' '),
             ),
         ]);
-        buttons(f, &mut self.hits, foot, &controls, None);
+        f.buffer_mut().set_style(foot, Style::new().bg(PANEL));
+        chrome_buttons(f, &mut self.hits, foot, &controls, None, 1);
+        if self.view == List && self.stack_tab <= 1 {
+            let context = Rect::new(1, r.height - 2, r.width - 2, 1);
+            f.buffer_mut().set_style(context, Style::new().bg(PANEL));
+            if let Some(prompt) = self.stack.filter_label() {
+                f.render_widget(safe(&prompt).fg(CYAN), context);
+            } else if let Some(error) = self.stack.failure_label() {
+                f.render_widget(safe(error).fg(AMBER), context);
+            } else {
+                let items = [
+                    (" ↓ Select ", Down),
+                    (" / Filter ", Char('/')),
+                    (" ↵ Details ", Enter),
+                    (" Tab Inspector ", Tab),
+                    (" o Sort ", Char('o')),
+                    (" * Pin ", Char('*')),
+                ];
+                chrome_buttons(f, &mut self.hits, context, &items, None, 1);
+            }
+        }
         if self.palette.open {
             self.hits.clear();
             self.palette.draw(f);
@@ -740,7 +1147,7 @@ impl App {
             self.hits.clear();
             let area = Rect::new((r.width - 72) / 2, (r.height - 14) / 2, 72, 14);
             f.render_widget(Clear, area);
-            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   Tab incidents · ← → uptime/restarts · Enter details\n  Graph       g layout · +/- zoom · f fit · i impact · w warning\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
+            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   t range · ← → inspect · o sort · Tab sections · Enter details\n  Graph       g layout · +/- zoom · f fit · i impact · w warning\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
             buttons(
                 f,
                 &mut self.hits,
@@ -785,6 +1192,218 @@ mod tests {
         })));
     }
     #[test]
+    fn shared_status_keeps_active_snapshot_counts_and_error_pause_cues() {
+        fn status(a: &mut App, width: u16) -> String {
+            let mut terminal = Terminal::new(TestBackend::new(width, 36)).unwrap();
+            terminal.draw(|f| a.draw(f)).unwrap();
+            (0..width)
+                .map(|x| terminal.backend().buffer()[(x, 1)].symbol())
+                .collect()
+        }
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        assert!(status(&mut a, 240).contains("healthy"));
+        for tab in '1'..='7' {
+            key(&mut a, Char(tab));
+            if !a.loaded {
+                assert!(a.health.is_none());
+            }
+            load(&mut a);
+            let line = status(&mut a, 240);
+            assert!(
+                line.starts_with(" ◆ fixture")
+                    && line.contains("UTC")
+                    && line.contains("F5 Refresh")
+            );
+            assert_eq!(line.contains("healthy"), matches!(tab, '1' | '2'));
+        }
+        key(&mut a, Char('1'));
+        load(&mut a);
+        a.partial = true;
+        assert!(status(&mut a, 240).contains("Partial"));
+        key(&mut a, Char(' '));
+        assert!(status(&mut a, 80).contains("Paused"));
+        a.receive(a.epoch, Err(Error::Unavailable));
+        let line = status(&mut a, 128);
+        assert!(line.contains("Stale") && line.contains("Core inventory unavailable"));
+        assert!(!line.contains("healthy") && a.health.is_none());
+        a.receive(a.epoch, Err(Error::Authentication));
+        assert!(status(&mut a, 128).contains("Unavailable"));
+        assert!(a.health.is_none());
+        let old_epoch = a.epoch;
+        a.reset();
+        a.receive(old_epoch, Err(Error::Authentication));
+        assert!(a.pending && a.error.is_none());
+        let line = status(&mut a, 128);
+        assert!(line.contains("Unavailable") && line.contains("authentication required"));
+    }
+
+    #[test]
+    fn compact_status_keeps_complete_counts_at_eighty_and_one_hundred_columns() {
+        let mut a = App::new("http://127.0.0.1:12345", false);
+        let mut result = fixture::load(a.query());
+        let Ok(Data::Stack(data, ..)) = &mut result else {
+            panic!("Stack fixture")
+        };
+        data.rows = (0..17)
+            .map(|i| lasso_ui::Row {
+                service_id: format!("service-{i}"),
+                running: if i < 12 { "no" } else { "unknown" }.into(),
+                health_status: "unknown".into(),
+                ..Default::default()
+            })
+            .collect();
+        a.receive(a.epoch, result);
+        for width in [80, 100] {
+            let mut terminal = Terminal::new(TestBackend::new(width, 24)).unwrap();
+            terminal.draw(|f| a.draw(f)).unwrap();
+            let line: String = (0..width)
+                .map(|x| terminal.backend().buffer()[(x, 1)].symbol())
+                .collect();
+            assert!(line.contains("●0 ▲0 ○12 ?5"), "{width}: {line}");
+            assert!(line.contains("UTC") && line.contains("F5 Refresh"));
+            assert!(!line.contains("healthy") && !line.contains("unrated"));
+        }
+        a.busy = true;
+        for width in [80, 100] {
+            let mut terminal = Terminal::new(TestBackend::new(width, 24)).unwrap();
+            terminal.draw(|f| a.draw(f)).unwrap();
+            let line: String = (0..width)
+                .map(|x| terminal.backend().buffer()[(x, 1)].symbol())
+                .collect();
+            assert!(line.contains("●0 ▲0 ○12 ?5") && line.contains("Refreshing"));
+        }
+        a.busy = false;
+        let screen = render(&mut a, 240, 36);
+        assert!(
+            screen.contains("● 0 healthy")
+                && screen.contains("○ 12 stopped")
+                && screen.contains("? 5 unrated")
+        );
+    }
+
+    #[test]
+    fn health_categories_preserve_unknown_and_stopped_observations() {
+        let rows = [
+            ("yes", "healthy"),
+            ("yes", "unhealthy"),
+            ("no", "unknown"),
+            ("unknown", "unknown"),
+        ]
+        .map(|(running, health_status)| lasso_ui::Row {
+            running: running.into(),
+            health_status: health_status.into(),
+            ..Default::default()
+        });
+        assert_eq!(health_counts(&rows), [1, 1, 1, 1]);
+    }
+
+    #[test]
+    fn stack_subtabs_use_session_pins_and_admitted_metadata_only() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        let screen = render(&mut a, 128, 36);
+        for label in [
+            "Services",
+            "Favourites",
+            "Service groups",
+            "Bulk operations",
+            "Variables",
+        ] {
+            assert!(screen.contains(label));
+        }
+        key(&mut a, Char('*'));
+        let pinned = a.selected().unwrap().to_owned();
+        key(&mut a, Char('F'));
+        assert_eq!(a.selected(), Some(pinned.as_str()));
+        key(&mut a, Char('*'));
+        assert_eq!(a.selected(), None);
+        assert!(render(&mut a, 128, 36).contains("No session favourites"));
+        key(&mut a, Char('S'));
+        key(&mut a, Char('G'));
+        load(&mut a);
+        let selected = a.selected().map(str::to_owned);
+        assert!(render(&mut a, 80, 24).contains("not admitted"));
+        key(&mut a, Char('s'));
+        key(&mut a, Down);
+        assert!(!a.ops.open);
+        assert_eq!(a.selected(), selected.as_deref());
+        click(&mut a, 47, 2);
+        assert_eq!(a.stack_tab, 3);
+        load(&mut a);
+        assert!(render(&mut a, 128, 36).contains("No batch is staged"));
+        click(&mut a, 65, 2);
+        assert_eq!(a.stack_tab, 4);
+        assert!(matches!(a.query(), Query::Detail(_)));
+        load(&mut a);
+        let screen = render(&mut a, 128, 36);
+        assert!(screen.contains("metadata only") && screen.contains("Value remains private"));
+        a.receive(a.epoch, Err(Error::Authentication));
+        assert!(!a.loaded && a.details.data.is_none() && a.selected().is_none());
+    }
+
+    #[test]
+    fn variables_selection_updates_inspector_and_denial_clears_hits() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('V'));
+        load(&mut a);
+        let rows = &mut a.details.data.as_mut().unwrap().variable_metadata;
+        let mut second = rows[0].clone();
+        second.name = "SECOND_METADATA".into();
+        second.scope = "service".into();
+        rows.push(second);
+        render(&mut a, 128, 36);
+        let (rect, _) = a.variable_hits[1];
+        click(&mut a, rect.x, rect.y);
+        assert_eq!(a.variable_offset, 1);
+        let screen = render(&mut a, 128, 36);
+        assert!(screen.contains("Resolution") && screen.contains("SECOND_METADATA"));
+        key(&mut a, Up);
+        assert_eq!(a.variable_offset, 0);
+        a.receive(a.epoch, Err(Error::Authentication));
+        let screen = render(&mut a, 128, 36);
+        assert!(a.variable_hits.is_empty());
+        assert!(!screen.contains("SECOND_METADATA") && !screen.contains("SERVICE_TOKEN"));
+    }
+
+    #[test]
+    fn stack_chrome_retains_filter_and_specific_failure_under_subtabs() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        render(&mut a, 128, 36);
+        for c in "/api".chars() {
+            key(&mut a, Char(c));
+        }
+        assert!(render(&mut a, 128, 36).contains("/ api▏"));
+        key(&mut a, Esc);
+        a.receive(a.epoch, Err(Error::Unavailable));
+        let screen = render(&mut a, 128, 36);
+        assert!(screen.contains("Core inventory unavailable") && screen.contains("Stale"));
+        assert!(screen.contains("Service groups") && screen.contains("Variables"));
+        key(&mut a, Char('?'));
+        assert!(render(&mut a, 80, 24).contains("Navigation"));
+        key(&mut a, Esc);
+        assert!(render(&mut a, 80, 24).contains("Core inventory unavailable"));
+    }
+
+    #[test]
+    fn inspector_links_use_existing_graph_and_detail_navigation() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        render(&mut a, 120, 36);
+        click(&mut a, 110, 3);
+        assert_eq!(a.view, Map);
+        load(&mut a);
+        key(&mut a, Char('1'));
+        load(&mut a);
+        render(&mut a, 120, 36);
+        click(&mut a, 84, 4);
+        assert_eq!(a.view, Detail);
+        assert!(matches!(a.query(), Query::Detail(_)));
+    }
+
+    #[test]
     fn dashboard_header_covers_the_terminal_between_tabs_and_controls() {
         let mut app = App::new("fixture", true);
         load(&mut app);
@@ -797,7 +1416,10 @@ mod tests {
             assert!(matches!(cells[(x, 0)].bg, PANEL | CYAN), "header cell {x}");
         }
         assert_eq!(cells[(140, 0)].bg, PANEL);
-        assert_eq!(cells[(17, 0)].bg, CYAN);
+        let header: String = (0..240).map(|x| cells[(x, 0)].symbol()).collect();
+        let dashboard = header.find("2 Dashboard").expect("selected tab label");
+        assert_eq!(cells[(dashboard as u16, 0)].bg, CYAN);
+        assert_eq!(cells[(6, 0)].bg, PANEL);
     }
 
     #[test]

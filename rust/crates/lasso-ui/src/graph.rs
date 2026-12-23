@@ -92,6 +92,7 @@ fn traverse(adj: &Adjacency, root: usize, impact: bool) -> Vec<Link> {
 }
 #[derive(Clone, Copy)]
 enum Hit {
+    Mode(u8),
     Command(KeyCode),
     Center(usize),
     Open,
@@ -100,7 +101,9 @@ enum Hit {
 }
 #[derive(Default)]
 pub struct Graph {
+    mode: u8,
     map: topology::Map,
+    action: Option<(String, KeyCode)>,
     data: GraphData,
     incoming: Adjacency,
     out: Adjacency,
@@ -124,7 +127,11 @@ impl Graph {
         self.hits.clear();
         self.map.reset();
     }
+    pub fn take_action(&mut self) -> Option<(String, KeyCode)> {
+        self.action.take()
+    }
     pub fn load(&mut self, data: GraphData) {
+        self.action = None;
         self.map.refresh(&self.data, &data);
         let index: HashMap<_, _> = data
             .nodes
@@ -200,7 +207,40 @@ impl Graph {
             self.wings = [Rect::default(); 2];
             return None;
         }
+        self.action = None;
         let mut cmd = key(&event);
+        let mode = match pointer(&event, &self.hits) {
+            Some(Hit::Mode(mode)) => Some(mode),
+            _ if cmd == Some(Tab) => Some((self.mode + 1) % 5),
+            _ if cmd == Some(BackTab) => Some((self.mode + 4) % 5),
+            _ => None,
+        };
+        if let Some(mode) = mode {
+            self.mode = mode;
+            self.map.enabled = true;
+            self.impact = mode == 3;
+            self.center(self.root);
+            return None;
+        }
+        if matches!(self.mode, 1 | 2 | 4) {
+            if cmd == Some(Char('g')) {
+                self.mode = 0;
+                self.set_topology(true);
+            }
+            return None;
+        }
+        if let Some(k @ Char('r' | 'x')) = cmd.or_else(|| match pointer(&event, &self.hits) {
+            Some(Hit::Command(k)) => Some(k),
+            _ => None,
+        }) {
+            if self.side.is_none()
+                && self.can_open()
+                && self.data.nodes[self.root].role == "service"
+            {
+                self.action = self.selected().map(|id| (id.to_owned(), k));
+            }
+            return None;
+        }
         if cmd == Some(Char('g'))
             || matches!(pointer(&event, &self.hits), Some(Hit::Command(Char('g'))))
         {
@@ -240,6 +280,7 @@ impl Graph {
                     }
                     Hit::Impact => cmd = Some(Char('i')),
                     Hit::Warning => cmd = Some(Char('w')),
+                    Hit::Mode(_) => return None,
                 },
             }
         }
@@ -296,6 +337,51 @@ impl Graph {
         self.hits.clear();
         self.wings = [Rect::default(); 2];
         if !ready(f, r) {
+            return;
+        }
+        let mut x = r.x;
+        let modes = [
+            "Dependencies",
+            "Network topology",
+            "Startup order",
+            "Impact analysis",
+            "Health overlay",
+        ];
+        let mut start = 0;
+        while start < usize::from(self.mode)
+            && modes[start..=usize::from(self.mode)]
+                .iter()
+                .map(|s| s.len() + 3)
+                .sum::<usize>()
+                > usize::from(r.width)
+        {
+            start += 1;
+        }
+        for (mode, title) in modes.iter().enumerate().skip(start) {
+            let width = title.len() as u16 + 2;
+            if x + width > r.right() {
+                break;
+            }
+            let hit = button(f, x, r.y, &format!(" {title} "), self.mode == mode as u8);
+            self.hits.push((hit, Hit::Mode(mode as u8)));
+            x = hit.right() + 1;
+        }
+        let r = Rect::new(r.x, r.y + 1, r.width, r.height - 1);
+        if matches!(self.mode, 1 | 2 | 4) {
+            line(
+                f,
+                r.x + 2,
+                r.y + 3,
+                r.width - 4,
+                if self.mode == 1 {
+                    "Network topology is unreported: these graph edges are service dependencies."
+                } else if self.mode == 2 {
+                    "Startup order is not reported by the admitted Core graph projection."
+                } else {
+                    "Health overlay is unavailable: graph availability is not service health."
+                },
+                DIM,
+            );
             return;
         }
         let d = &self.data;
@@ -365,11 +451,11 @@ impl Graph {
             mid - 1,
             width,
             if ok {
-                "● available"
+                "◇ available"
             } else {
                 "▲ unavailable"
             },
-            if ok { GREEN } else { AMBER },
+            if ok { DIM } else { AMBER },
         );
         line(
             f,
@@ -486,7 +572,7 @@ impl Graph {
             } else if self.cycles[l.id] {
                 ("↻", AMBER)
             } else {
-                ("●", GREEN)
+                ("◇", DIM)
             };
             line(f, card.x + 1, y, 1, icon, color);
             line(

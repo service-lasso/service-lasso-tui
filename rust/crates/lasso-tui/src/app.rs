@@ -771,6 +771,20 @@ impl App {
                     } else {
                         self.graph.input(event)
                     };
+                    if self.view == Map
+                        && let Some((id, action)) = self.graph.take_action()
+                        && self.error.is_none()
+                    {
+                        self.ops.start(
+                            &id,
+                            if action == KeyCode::Char('x') {
+                                LifecycleAction::Stop
+                            } else {
+                                LifecycleAction::Restart
+                            },
+                            self.demo,
+                        );
+                    }
                     if let Some(id) = open {
                         self.navigate(Detail, true);
                         self.anchor = id
@@ -1628,3 +1642,7 @@ mod tests {
         assert!(screen.contains("authentication required") && !screen.contains("gateway"));
     }
 }
+
+#[cfg(test)]
+#[path = "graph_action_tests.rs"]
+mod graph_action_tests;

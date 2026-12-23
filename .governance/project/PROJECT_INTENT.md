@@ -83,4 +83,10 @@ changing Go delivery or giving Rust any mutation capability.
 
 SPEC-324 extends Rust into a live local operator with reviewed lifecycle actions and seven workspaces. Go packaging remains unchanged.
 
+SPEC-343 matches Rust Graph and Activity presentation to the sibling lab while
+preserving authoritative records, explicit missing telemetry and existing guarded
+service actions. Offline visual fixtures never become live source data.
+SPEC-343 LOGS-1 adds a pure bounded selected-service Activity log presentation;
+Core remains the source of timestamps, streams, messages and access authority.
+
 TUI #342 matches sibling Rust lab Stack and shared navigation chrome under SPEC-342 STACK-1..2, CHROME-1 and PROOF-1, preserving live Core truth and guarded actions.

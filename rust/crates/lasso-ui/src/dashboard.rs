@@ -1,8 +1,17 @@
 use super::*;
+#[path = "overview.rs"]
+mod overview;
+pub use overview::{Consumer, Reading, Resources};
+
 use std::collections::{HashMap, VecDeque};
 
 #[derive(Clone, Copy)]
 enum Hit {
+    Section(usize),
+    Range(usize),
+    Sort(bool),
+    Chart(usize),
+    Device(usize),
     Sample(usize),
     Row(usize),
     Incident(usize),
@@ -12,6 +21,7 @@ enum Hit {
 }
 #[derive(Default)]
 pub struct Dashboard {
+    overview: overview::Overview,
     history: VecDeque<Sample>,
     inspection: Option<usize>,
     data: DashboardData,
@@ -308,6 +318,11 @@ impl Dashboard {
 
     pub fn load(&mut self, mut data: DashboardData) {
         self.observe(&data);
+        if let Some(resources) = data.resources.as_mut() {
+            self.overview.append(resources);
+        } else {
+            self.overview = Default::default();
+        }
         let id = self
             .data
             .rows
@@ -335,7 +350,7 @@ impl Dashboard {
                     .is_some_and(|(s, t, k)| e.service_id == *s && e.at == *t && e.kind == *k)
             })
             .unwrap_or(0);
-        self.incidents = focused && !self.events().is_empty();
+        self.incidents = (focused || self.overview.section == 7) && !self.events().is_empty();
         self.hits.clear();
     }
     fn events(&self) -> &[Incident] {
@@ -347,12 +362,15 @@ impl Dashboard {
     pub fn select(&mut self, id: &str) {
         if let Some(i) = self.data.rows.iter().position(|s| s.service_id == id) {
             self.cursor = i;
-            self.incidents = false;
+            self.incidents = self.overview.section == 7 && !self.events().is_empty();
             self.hits.clear();
         }
     }
     pub fn selected(&self) -> Option<&str> {
-        if self.incidents {
+        if self.overview.section == 3 {
+            return None;
+        }
+        if self.incidents || self.overview.section == 7 {
             return self.incident_row().map(|e| e.service_id.as_str());
         }
         self.data
@@ -371,9 +389,13 @@ impl Dashboard {
     }
     pub fn input(&mut self, event: Event) -> Option<String> {
         if matches!(event, Event::Resize(..)) {
+            self.overview.plots.clear();
             self.hits.clear();
             self.list = Rect::default();
             self.feed = Rect::default();
+            return None;
+        }
+        if self.data.resources.is_some() && self.overview_input(&event) {
             return None;
         }
         let mut cmd = key(&event);
@@ -394,6 +416,11 @@ impl Dashboard {
                     });
                 }
                 _ => match pointer(&event, &self.hits)? {
+                    Hit::Device(_)
+                    | Hit::Section(_)
+                    | Hit::Range(_)
+                    | Hit::Sort(_)
+                    | Hit::Chart(_) => return None,
                     Hit::Sample(i) => {
                         self.inspection = if self.inspection == Some(i) {
                             None
@@ -455,6 +482,22 @@ impl Dashboard {
         if !ready(f, r) {
             return;
         }
+        if self.data.resources.is_some() {
+            let body = self.sections(f, r);
+            if self.overview.section == 7 {
+                self.draw_alerts(f, body);
+                return;
+            }
+            if self.overview.section != 5 {
+                self.draw_overview(f, body);
+                return;
+            }
+            self.draw_health(f, body);
+            return;
+        }
+        self.draw_health(f, r);
+    }
+    fn draw_health(&mut self, f: &mut Frame<'_>, r: Rect) {
         let d = &self.data;
         let n = d.rows.len();
         let up = d.rows.iter().filter(|s| s.running == "yes").count();
@@ -910,8 +953,20 @@ impl Dashboard {
             .push((button(f, r.x + 1, y, " ↵ Open ", true), Hit::Open));
         self.hits
             .push((button(f, r.x + 11, y, " t Metric ", false), Hit::Metric));
-        self.hits
-            .push((button(f, r.x + 23, y, " Tab Incidents ", false), Hit::Focus));
+        self.hits.push((
+            button(
+                f,
+                r.x + 23,
+                y,
+                if self.data.resources.is_some() {
+                    " i Incidents "
+                } else {
+                    " Tab Incidents "
+                },
+                false,
+            ),
+            Hit::Focus,
+        ));
         line(
             f,
             r.x + 40,

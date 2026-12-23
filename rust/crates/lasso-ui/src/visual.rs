@@ -13,12 +13,14 @@ mod dashboard;
 mod graph;
 pub use dashboard::Dashboard;
 pub(crate) use dashboard::uptime;
+pub use dashboard::{Consumer, Reading, Resources};
 pub use graph::Graph;
 
 /// The runtime rows may be a subset of inventory. Workspace observations are
 /// supplied once, even when the caller assembled multiple runtime batches.
 #[derive(Clone, Default, Debug)]
 pub struct DashboardData {
+    pub resources: Option<Box<Resources>>,
     pub checks: Vec<CheckHistory>,
     pub rows: Vec<Row>,
     pub runtime: Vec<RuntimeRow>,

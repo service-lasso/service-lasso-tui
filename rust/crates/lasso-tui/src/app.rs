@@ -1450,7 +1450,7 @@ mod tests {
         click(&mut a, 17, 0);
         assert_eq!(a.view, Dash);
         for (view, text) in [
-            (Dash, "Core uptime"),
+            (Dash, "System overview"),
             (Map, "Impact"),
             (Detail, "Provider"),
             (Log, "Request processed"),
@@ -1534,6 +1534,7 @@ mod tests {
         key(&mut a, Char('2'));
         load(&mut a);
         render(&mut a, 80, 24);
+        key(&mut a, Home);
         key(&mut a, Down);
         assert_eq!(a.selected(), Some("api"));
         key(&mut a, Char('1'));

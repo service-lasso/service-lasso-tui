@@ -5,7 +5,7 @@ import {mkdtemp,mkdir,writeFile,chmod,readFile,rm,realpath,symlink,utimes} from 
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
-import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command,recordAdminFixtureFailure,blockedJourneyStages} from './run-local-e2e.mjs';
+import {restartForAdmin,parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command,recordAdminFixtureFailure,blockedJourneyStages} from './run-local-e2e.mjs';
 import {seedAdminService,startAdminRelay} from './local-e2e-admin.mjs';
 
 test('all requires v2, forms, cancellation, live parity, fleet, Admin and managed terminal journeys',()=>{
@@ -303,4 +303,18 @@ test('Admin relay admits repeated read-only observation responses without weaken
   assert.equal((await fetch(relay.url+'/api/operator/v2/security',{method:'POST',headers:{'x-service-lasso-admin-token':'fixture-read-token'}})).status,405);
   assert.equal(seen.length,before);assert.throws(()=>relay.verify(),/expected read-only/);
  } finally {await relay?.stop();await new Promise(resolve=>backend.close(resolve));await rm(root,{recursive:true,force:true})}
+});
+
+test('full suite closes the old fixture before an identity-bound standalone admin lease', async () => {
+  const first = {coreRevision:'revision',coreTree:'tree',sourceInputSHA256:'inputs',coreArtifactSHA256:'artifact'};
+  const order = [];
+  const stop = async () => { order.push('closed'); };
+  const start = async (suite, name) => { order.push([suite,name,backendFixtureTimeout(suite)]); return {...first}; };
+  await restartForAdmin(stop, start, first);
+  assert.deepEqual(order, ['closed',['admin','admin-backend',360_000]]);
+  await assert.rejects(restartForAdmin(async () => {throw Error('teardown');},start,first), /teardown/);
+  assert.equal(order.length,2);
+  for (const key of Object.keys(first)) {
+    await assert.rejects(restartForAdmin(stop,async () => ({...first,[key]:'changed'}),first), /identity mismatch/);
+  }
 });

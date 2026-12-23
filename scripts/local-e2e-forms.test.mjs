@@ -249,3 +249,35 @@ assert pattern.search('│ x │ '+revision+' │')
   const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
   assert.equal(result.status, 0, result.stderr);
 });
+
+test('incremental terminal reads match full replay at every split, resize and replacement', () => {
+  const forms = fileURLToPath(new URL('./local-e2e-forms.py', import.meta.url));
+  const program = String.raw`import importlib.util,pathlib,sys
+p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
+spec=importlib.util.spec_from_file_location('ordinary_forms',p)
+f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
+c=f.TerminalFrameCache(p.with_name('render-terminal-video.py'))
+seq='abc\x1b[31;42mλ●\x1b[2;4Hhello\x1b[K\r\nscroll'*3+'\x1b[2Jreset\x1b[?25l☆\x1b7!'
+for i in range(len(seq)+1):
+ part=seq[:i]
+ actual=c.read(part,(12,3))
+ r=c.renderer
+ screen=r.blank()
+ cursor=r.apply_chunk(screen,0,0,part.encode())
+ assert c.cursor==cursor and c.screen==screen
+ assert actual=='\n'.join(''.join(cell[0] for cell in row) for row in screen)
+assert c.consumed==len(seq)
+original=r.apply_chunk
+lengths=[]
+def counted(*args,**kwargs):
+ lengths.append(len(args[3]));return original(*args,**kwargs)
+r.apply_chunk=counted
+c.read(seq+'z',(12,3))
+c.read(seq+'z',(13,3))
+c.read('q',(13,3))
+assert lengths==[1,len((seq+'z').encode()),1], lengths
+`;
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});

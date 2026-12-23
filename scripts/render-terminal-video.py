@@ -56,13 +56,15 @@ def apply_sgr(params, fg, bg):
 def blank():
     return [[(" ", None, None) for _ in range(COLS)] for _ in range(ROWS)]
 
-def apply_chunk(screen, row, col, raw, fg=None, bg=None):
+def apply_chunk(screen, row, col, raw, fg=None, bg=None, *, report_consumed=False):
     text = raw.decode("utf-8", "replace")
     i = 0
     while i < len(text):
         ch = text[i]
         if ch == "\x1b":
-            if i + 1 < len(text) and text[i + 1] == "[":
+            if i + 1 == len(text):
+                break
+            if text[i + 1] == "[":
                 j = i + 2
                 while j < len(text) and not ("@" <= text[j] <= "~"):
                     j += 1
@@ -117,6 +119,8 @@ def apply_chunk(screen, row, col, raw, fg=None, bg=None):
             screen[row][col] = (ch, fg, bg)
             col += 1
         i += 1
+    if report_consumed:
+        return row, col, fg, bg, i
     return row, col, fg, bg
 
 def render(screen, font, path):

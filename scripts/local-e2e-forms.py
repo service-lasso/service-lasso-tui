@@ -190,8 +190,18 @@ class TerminalFrameCache:
             self.renderer = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(self.renderer)
         self.renderer.COLS, self.renderer.ROWS = viewport
-        screen = self.renderer.blank()
-        self.renderer.apply_chunk(screen, 0, 0, decoded.encode('utf-8'))
+        # Recompose on resize or replacement. Resume at the last complete
+        # instruction on append, even when the previous read ended mid-CSI.
+        if self.key is None or self.key[1] != viewport or not decoded.startswith(self.source):
+            self.screen = self.renderer.blank()
+            self.cursor = (0, 0, None, None)
+            self.consumed = 0
+        screen = self.screen
+        row, col, fg, bg = self.cursor
+        row, col, fg, bg, count = self.renderer.apply_chunk(
+            screen, row, col, decoded[self.consumed:].encode('utf-8'), fg, bg, report_consumed=True)
+        self.cursor = (row, col, fg, bg)
+        self.consumed += count
         frame = '\n'.join(''.join(cell[0] for cell in row) for row in screen)
         self.key, self.source, self.frame = key, decoded, frame
         return frame

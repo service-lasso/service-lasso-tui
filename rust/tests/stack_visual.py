@@ -62,6 +62,9 @@ def capture(binary, mode, width, height):
                 assert time.monotonic() < deadline, "demo log read deadline"
                 drain(.05)
         drain(.1)
+        if mode == "product" and width in (80, 100):
+            assert "●3 ▲1 ○1 ?1" in screen.display[1], screen.display[1]
+            assert "healthy" not in screen.display[1] and "F5 Refresh" in screen.display[1]
         text = "\n".join(screen.display)
         for label in ("Services", "Favourites", "Service groups", "Bulk operations", "Variables"):
             assert label in text, (mode, width, label)
@@ -98,7 +101,7 @@ def capture(binary, mode, width, height):
         os.close(slave)
 
 
-for width, height in [(80, 24), (120, 36), (128, 39), (240, 52)]:
+for width, height in [(80, 24), (100, 30), (120, 36), (128, 39), (240, 52)]:
     for binary, mode in [(reference, "lab"), (product, "product")]:
         proof["frames"].append(capture(binary, mode, width, height))
     images = [Image.open(output / f"{mode}-{width}x{height}.png") for mode in ("lab", "product")]

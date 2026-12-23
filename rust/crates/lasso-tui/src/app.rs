@@ -821,13 +821,9 @@ impl App {
                 .flatten()
         });
         let endpoint = format!("◆ {} ", safe(&self.endpoint));
-        let endpoint_width = (Line::raw(&endpoint).width() as u16)
+        let mut endpoint_width = (Line::raw(&endpoint).width() as u16)
             .min(available)
             .min(if error.is_some() { 14 } else { 28 });
-        f.render_widget(
-            endpoint.fg(CYAN),
-            Rect::new(r.x + 1, r.y, endpoint_width, 1),
-        );
         let mut spans = vec![];
         if let Some(error) = error {
             let error = if self.view == List {
@@ -852,14 +848,39 @@ impl App {
                 " Current ".fg(GREEN)
             });
             if let Some([healthy, bad, stopped, unknown]) = self.health {
-                spans.extend([
+                let state_width = spans.iter().map(Span::width).sum::<usize>();
+                let mut counts = vec![
                     format!("● {healthy} healthy  ").fg(GREEN),
                     format!("▲ {bad} unhealthy  ").fg(AMBER),
                     format!("○ {stopped} stopped  ").fg(DIM),
                     format!("? {unknown} unrated").fg(DIM),
-                ]);
+                ];
+                if state_width + counts.iter().map(Span::width).sum::<usize>()
+                    > available.saturating_sub(endpoint_width) as usize
+                {
+                    counts = vec![
+                        format!("●{healthy} ").fg(GREEN),
+                        format!("▲{bad} ").fg(AMBER),
+                        format!("○{stopped} ").fg(DIM),
+                        format!("?{unknown}").fg(DIM),
+                    ];
+                    let width = state_width + counts.iter().map(Span::width).sum::<usize>();
+                    endpoint_width = endpoint_width.min(
+                        available
+                            .saturating_sub(width.min(u16::MAX as usize) as u16)
+                            .max(6),
+                    );
+                    if width > available.saturating_sub(endpoint_width) as usize {
+                        counts = vec!["Counts …".fg(DIM)];
+                    }
+                }
+                spans.extend(counts);
             }
         }
+        f.render_widget(
+            endpoint.fg(CYAN),
+            Rect::new(r.x + 1, r.y, endpoint_width, 1),
+        );
         f.render_widget(
             Line::from(spans),
             Rect::new(
@@ -1215,6 +1236,50 @@ mod tests {
         assert!(a.pending && a.error.is_none());
         let line = status(&mut a, 128);
         assert!(line.contains("Unavailable") && line.contains("authentication required"));
+    }
+
+    #[test]
+    fn compact_status_keeps_complete_counts_at_eighty_and_one_hundred_columns() {
+        let mut a = App::new("http://127.0.0.1:12345", false);
+        let mut result = fixture::load(a.query());
+        let Ok(Data::Stack(data, ..)) = &mut result else {
+            panic!("Stack fixture")
+        };
+        data.rows = (0..17)
+            .map(|i| lasso_ui::Row {
+                service_id: format!("service-{i}"),
+                running: if i < 12 { "no" } else { "unknown" }.into(),
+                health_status: "unknown".into(),
+                ..Default::default()
+            })
+            .collect();
+        a.receive(a.epoch, result);
+        for width in [80, 100] {
+            let mut terminal = Terminal::new(TestBackend::new(width, 24)).unwrap();
+            terminal.draw(|f| a.draw(f)).unwrap();
+            let line: String = (0..width)
+                .map(|x| terminal.backend().buffer()[(x, 1)].symbol())
+                .collect();
+            assert!(line.contains("●0 ▲0 ○12 ?5"), "{width}: {line}");
+            assert!(line.contains("UTC") && line.contains("F5 Refresh"));
+            assert!(!line.contains("healthy") && !line.contains("unrated"));
+        }
+        a.busy = true;
+        for width in [80, 100] {
+            let mut terminal = Terminal::new(TestBackend::new(width, 24)).unwrap();
+            terminal.draw(|f| a.draw(f)).unwrap();
+            let line: String = (0..width)
+                .map(|x| terminal.backend().buffer()[(x, 1)].symbol())
+                .collect();
+            assert!(line.contains("●0 ▲0 ○12 ?5") && line.contains("Refreshing"));
+        }
+        a.busy = false;
+        let screen = render(&mut a, 240, 36);
+        assert!(
+            screen.contains("● 0 healthy")
+                && screen.contains("○ 12 stopped")
+                && screen.contains("? 5 unrated")
+        );
     }
 
     #[test]

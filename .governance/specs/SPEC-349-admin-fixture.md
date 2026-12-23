@@ -16,3 +16,10 @@ The pinned Core builder requires absent dist. After verified closure,
 recompute the entire first build inventory, reject links or changed files,
 and retain the verified directory under private evidence before rebuilding.
 Never delete or replace an unverified build. Fail closed if retention fails.
+
+4. Windows job 158585907114 exhausted the 180 s Forms budget before the
+   Administration handover. Bound repeated composition work by applying only
+   new decoded text on append. Preserve split escape sequences, cursor state,
+   colors and the full-replay result at every observation. Invalidate on
+   replacement or resize. Compare against full replay across chunk boundaries
+   and retain every mode, readiness predicate, input and timeout.

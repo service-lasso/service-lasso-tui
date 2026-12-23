@@ -5,7 +5,7 @@ import {seedOperatorFleet, stopOwnedFleet} from './local-e2e-fleet.mjs';
 import {spawn,spawnSync} from 'node:child_process';
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
 import {statSync} from 'node:fs';
-import {mkdtemp, mkdir, readFile, writeFile, stat, lstat, realpath, rm} from 'node:fs/promises';
+import {readdir, rename, mkdtemp, mkdir, readFile, writeFile, stat, lstat, realpath, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
@@ -217,6 +217,46 @@ async function startGenerationalTerminalCore(repo, coreDir, output, artifactSHA2
   } finally { lines.close(); }
 }
 
+// Core refuses a source build over an existing dist. Retain only the
+// verified output of this suite, using the pinned builder’s inventory order.
+export async function retainFirstBuild(coreDir, output, expected, privacy) {
+  const dist = path.join(coreDir, 'dist');
+  if (!(await lstat(dist)).isDirectory()) throw new Error('invalid Core build directory');
+  const rows = [];
+  async function walk(dir) {
+    const entries = await readdir(dir, {withFileTypes:true});
+    for (const entry of entries.sort((a,b) => a.name.localeCompare(b.name))) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) await walk(file);
+      else if (entry.isFile()) rows.push({
+        path:path.relative(coreDir,file).split(path.sep).join('/'),
+        sha256:digest(await readFile(file)),
+      });
+      else throw new Error('unexpected Core build entry');
+    }
+  }
+  await walk(dist);
+  if (!rows.length || digest(JSON.stringify(rows)) !== expected) throw new Error('Core build inventory changed');
+  // A hosted Windows checkout and its private temporary root can be on
+  // different volumes. Keep the rename atomic and record the private path.
+  const local = (await stat(output, {bigint:true})).dev === (await stat(dist, {bigint:true})).dev;
+  const parent = local ? output : path.dirname(coreDir);
+  const evidence = path.join(parent, 'first-build-' + randomUUID());
+  if (!(await privacy.createPrivateDirectory(evidence))?.verified) throw new Error('unverified build archive');
+  await privacy.writePrivateFile(path.join(output, 'first-build.private.txt'), evidence);
+  await rename(dist, path.join(evidence, 'dist'));
+}
+
+// A single ordinary fixture has a hard 600 s lease. Never borrow the
+// remaining fleet budget for the full Administration keyboard journey.
+export async function restartForAdmin(stop, start, first) {
+  await stop();
+  const next = await start('admin', 'admin-backend');
+  for (const key of ['coreRevision', 'coreTree', 'sourceInputSHA256', 'coreArtifactSHA256']) {
+    if (!first[key] || first[key] !== next[key]) throw new Error('Administration Core identity mismatch');
+  }
+}
+
 export async function run(options){
   const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
   const coreDir=await realpath(path.resolve(options['core-dir']));
@@ -234,14 +274,17 @@ export async function run(options){
   const go=options.go??'go';const stages=[];let backend,connectionFile,connection,stopPromise,coreReceipt,readyReceipt,toolIdentity,npmCLI,terminalHelper;let stderr=[];
   const summary={schemaVersion:1,suite:options.suite,scope:'ordinary-source-real-backend',status:'failed',stages,platform:process.platform,nativeQualified:false,platformApplicability:'ordinary-required',privacy:publicPrivacy};
   let ordinaryBackendStopStarted = false;
+  let backendOutput, backendName;
+  const tokens = [];
+  const credentials = [];
   async function stopOrdinaryBackend() {
     if (!backend || ordinaryBackendStopStarted) return;
     ordinaryBackendStopStarted = true;
     backend.stdin.end('stop\n');
     try {
       const outcome = await stopBound(backend, stopPromise);
-      await privacyModule.writePrivateFile(path.join(output,'backend-stderr.private.log'),Buffer.concat(stderr));
-      const closed = JSON.parse(await readFile(coreReceipt ?? path.join(output,'backend','receipt.json'),'utf8'));
+      await privacyModule.writePrivateFile(path.join(output, backendName + '-stderr.private.log'),Buffer.concat(stderr));
+      const closed = JSON.parse(await readFile(coreReceipt ?? path.join(backendOutput,'receipt.json'),'utf8'));
       assertSourceReceipt(closed, options['expected-core-revision']);
       assertSelectedTools(closed,toolIdentity);
       assertSelectedTools(closed,await selectedTools(npmCLI));
@@ -256,7 +299,11 @@ export async function run(options){
         cleanup.credentialRemoved === true && cleanup.parentCredentialRemoved === true && cleanup.forcedTermination === false &&
         (!connection || await portClosed(connection.url));
       if (!verified) throw new Error(closed.timedOut === true ? 'fixture-deadline' : 'fixture-cleanup');
-      stages.push({stage:'backend-stop',status:'passed',reason:null});
+      if (connectionFile) {
+        try { await lstat(connectionFile); throw new Error('ordinary credential retained'); }
+        catch (error) { if (error.code !== 'ENOENT') throw error; }
+      }
+      stages.push({stage:'backend-stop',status:'passed',reason:null,fixture:backendName});
     } catch (error) {
       stages.push({stage:'backend-stop',status:'failed',reason:error.message === 'fixture-deadline' ? 'fixture-deadline' : null});
       throw error;
@@ -289,30 +336,41 @@ export async function run(options){
       stages.push({stage:'terminal-helper',status:'passed',assetSHA256:terminalHelper.sha256});
     }
     const helper=path.resolve(options['core-fixture-helper']??path.join(options['core-dir'],'scripts/operator-e2e-fixture.mjs'));
-    const backendOutput=path.join(output,'backend');
-    backend=spawn(process.execPath,[helper,'--core-dir',path.resolve(options['core-dir']),'--expected-core-revision',options['expected-core-revision'],'--output-dir',backendOutput,'--build-core','--npm-cli',npmCLI,'--timeout-ms',String(backendFixtureTimeout(options.suite))],{env,stdio:['pipe','pipe','pipe']});
-    stderr=[];let stderrSize=0,stderrOverflow=false;backend.stderr.on('data',x=>{stderrSize+=x.length;if(stderrSize<=8*1024*1024)stderr.push(x);else stderrOverflow=true;});let backendError;
-    backend.on('error',e=>{backendError=e;});backend.stdin.on('error',e=>{backendError=e;});
-    stopPromise=new Promise(resolve=>backend.on('close',(code,signal)=>resolve({code,signal,error:Boolean(backendError)||stderrOverflow})));
-    let stdoutSize=0;backend.stdout.on('data',chunk=>{stdoutSize+=chunk.length;if(stdoutSize>16384){backendError=new Error('backend protocol ceiling');backend.stdin.end('stop\n');backend.stdout.destroy();}});
-    const lines=createInterface({input:backend.stdout});
-    const ready=await new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>reject(new Error('backend readiness deadline')),180000);
-      lines.on('line',line=>{try{const row=JSON.parse(line);if(row.ready===true){clearTimeout(timer);resolve(row);}}catch{}});
-      backend.on('close',()=>{clearTimeout(timer);reject(new Error('backend closed before ready'));});
-      backend.on('error',()=>{clearTimeout(timer);reject(new Error('backend spawn failed'));});
-    });
-    lines.close();
-    await assertReadyPaths(ready,backendOutput);coreReceipt=ready.receiptFile;
-    const receipt=JSON.parse(await readFile(coreReceipt,'utf8'));readyReceipt=receipt;assertSourceReceipt(receipt,options['expected-core-revision']);assertSelectedTools(receipt,toolIdentity);assertSelectedTools(receipt,await selectedTools(npmCLI));
-    for(const [file,field] of [['source-inputs.json','sourceInputSHA256'],['artifact-inventory.json','artifactInventorySHA256']]){const bytes=await readFile(path.join(backendOutput,file),'utf8');const rows=JSON.parse(bytes);if(digest(JSON.stringify(rows))!==receipt[field]||!Array.isArray(rows)||!rows.length)throw new Error('backend inventory correspondence failed');if(file==='artifact-inventory.json'&&!rows.some(row=>row.path==='dist/server/index.js'&&row.sha256===receipt.coreArtifactSHA256))throw new Error('actual Core artifact not in inventory');}
-    await privacyModule.verifyPrivateFile(path.join(backendOutput,'privacy-proof.private.json'));if(digest(await readFile(path.join(backendOutput,'privacy-proof.private.json')))!==receipt.privacy.proofSHA256)throw new Error('Core privacy proof correspondence failed');
-    connectionFile=ready.connectionFile;connection=await validateConnection(connectionFile,privacyModule.verifyPrivateFile);if(receipt.url!==connection.url)throw new Error('backend connection mismatch');
+    async function startOrdinaryBackend(suite, name) {
+      backendName = name;
+      backendOutput = path.join(output, name);
+      ordinaryBackendStopStarted = false;
+      backend = connectionFile = connection = coreReceipt = readyReceipt = undefined;
+      backend=spawn(process.execPath,[helper,'--core-dir',path.resolve(options['core-dir']),'--expected-core-revision',options['expected-core-revision'],'--output-dir',backendOutput,'--build-core','--npm-cli',npmCLI,'--timeout-ms',String(backendFixtureTimeout(suite))],{env,stdio:['pipe','pipe','pipe']});
+      stderr=[];let stderrSize=0,stderrOverflow=false;backend.stderr.on('data',x=>{stderrSize+=x.length;if(stderrSize<=8*1024*1024)stderr.push(x);else stderrOverflow=true;});let backendError;
+      backend.on('error',e=>{backendError=e;});backend.stdin.on('error',e=>{backendError=e;});
+      stopPromise=new Promise(resolve=>backend.on('close',(code,signal)=>resolve({code,signal,error:Boolean(backendError)||stderrOverflow})));
+      let stdoutSize=0;backend.stdout.on('data',chunk=>{stdoutSize+=chunk.length;if(stdoutSize>16384){backendError=new Error('backend protocol ceiling');backend.stdin.end('stop\n');backend.stdout.destroy();}});
+      const lines=createInterface({input:backend.stdout});
+      const ready=await new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(new Error('backend readiness deadline')),180000);
+        lines.on('line',line=>{try{const row=JSON.parse(line);if(row.ready===true){clearTimeout(timer);resolve(row);}}catch{}});
+        backend.on('close',()=>{clearTimeout(timer);reject(new Error('backend closed before ready'));});
+        backend.on('error',()=>{clearTimeout(timer);reject(new Error('backend spawn failed'));});
+      });
+      lines.close();
+      await assertReadyPaths(ready,backendOutput);coreReceipt=ready.receiptFile;
+      const receipt=JSON.parse(await readFile(coreReceipt,'utf8'));readyReceipt=receipt;assertSourceReceipt(receipt,options['expected-core-revision']);assertSelectedTools(receipt,toolIdentity);assertSelectedTools(receipt,await selectedTools(npmCLI));
+      for(const [file,field] of [['source-inputs.json','sourceInputSHA256'],['artifact-inventory.json','artifactInventorySHA256']]){const bytes=await readFile(path.join(backendOutput,file),'utf8');const rows=JSON.parse(bytes);if(digest(JSON.stringify(rows))!==receipt[field]||!Array.isArray(rows)||!rows.length)throw new Error('backend inventory correspondence failed');if(file==='artifact-inventory.json'&&!rows.some(row=>row.path==='dist/server/index.js'&&row.sha256===receipt.coreArtifactSHA256))throw new Error('actual Core artifact not in inventory');}
+      await privacyModule.verifyPrivateFile(path.join(backendOutput,'privacy-proof.private.json'));if(digest(await readFile(path.join(backendOutput,'privacy-proof.private.json')))!==receipt.privacy.proofSHA256)throw new Error('Core privacy proof correspondence failed');
+      connectionFile=ready.connectionFile;
+      credentials.push(connectionFile);
+      connection=await validateConnection(connectionFile,privacyModule.verifyPrivateFile);
+      tokens.push(connection.token);
+      if(receipt.url!==connection.url)throw new Error('backend connection mismatch');
+      const identities=[];
+      for(const token of [connection.token,randomBytes(32).toString('hex')]){const response=await fetch(new URL('/api/runtime/security',connection.url),{headers:{'x-service-lasso-admin-token':token},signal:AbortSignal.timeout(5000)});const value=await response.json();identities.push({status:response.status,kind:value.auth?.actor?.kind,authenticated:value.auth?.actor?.authenticated,configured:value.auth?.policy?.localTokenConfigured});}
+      if(identities[0].status!==200||identities[0].kind!=='local-token'||identities[0].authenticated!==true||identities[0].configured!==true||identities[1].kind==='local-token')throw new Error('token identity expectation failed');
+      stages.push({stage:'token-identity',status:'passed',validKind:identities[0].kind,invalidKind:identities[1].kind??'denied'});
+      return receipt;
+    }
+    const receipt = await startOrdinaryBackend(options.suite, 'backend');
     summary.coreRevision=receipt.coreRevision;summary.coreArtifactSHA256=receipt.coreArtifactSHA256;
-    const identities=[];
-    for(const token of [connection.token,randomBytes(32).toString('hex')]){const response=await fetch(new URL('/api/runtime/security',connection.url),{headers:{'x-service-lasso-admin-token':token},signal:AbortSignal.timeout(5000)});const value=await response.json();identities.push({status:response.status,kind:value.auth?.actor?.kind,authenticated:value.auth?.actor?.authenticated,configured:value.auth?.policy?.localTokenConfigured});}
-    if(identities[0].status!==200||identities[0].kind!=='local-token'||identities[0].authenticated!==true||identities[0].configured!==true||identities[1].kind==='local-token')throw new Error('token identity expectation failed');
-    stages.push({stage:'token-identity',status:'passed',validKind:identities[0].kind,invalidKind:identities[1].kind??'denied'});
     if (options.suite !== 'admin') stages.push(await runPermissionDenial({repo,python,binary,backendRoot:backendOutput,output,connection,privacy:privacyModule,env,run:runCommand,timeout:denialModeTimeoutMs}));
     const modes=suiteModes[options.suite];
     if(options.suite==='all'||options.suite==='shipped') {
@@ -325,6 +383,12 @@ export async function run(options){
       stages.push(await verifyOperatorForms(connection));
     }
     for(const mode of modes){
+      if (mode === 'admin' && options.suite === 'all') {
+        await restartForAdmin(async () => {
+          await stopOrdinaryBackend();
+          await retainFirstBuild(coreDir, output, receipt.artifactInventorySHA256, privacyModule);
+        }, startOrdinaryBackend, receipt);
+      }
       if (mode === 'parity') await seedOperatorParity(coreDir, backendOutput, connection, privacyModule);
       let cancelFixture, fleetFixture, adminRelay, adminIdentity, generational, modeConnection = connectionFile;
       const terminalFixtures = [];
@@ -456,9 +520,16 @@ export async function run(options){
       try { await terminalHelper.cleanup(); stages.push({stage:'terminal-helper-cleanup',status:'passed'}); }
       catch { stages.push({stage:'terminal-helper-cleanup',status:'failed'}); summary.status='failed'; }
     }
-    if(connectionFile){try{await stat(connectionFile);summary.credentialRemoved=false;summary.status='failed';}catch(e){summary.credentialRemoved=e.code==='ENOENT';if(!summary.credentialRemoved)summary.status='failed';}}
-    // Defend against accidental token inclusion in any public projection.
-    if(connection&&JSON.stringify(summary).includes(connection.token))throw new Error('private token entered summary');
+    if (credentials.length) {
+      summary.credentialRemoved = true;
+      for (const file of credentials) {
+        try { await lstat(file); summary.credentialRemoved = false; }
+        catch (error) { if (error.code !== 'ENOENT') summary.credentialRemoved = false; }
+      }
+      if (!summary.credentialRemoved) summary.status = 'failed';
+    }
+    const projection = JSON.stringify(summary);
+    if (tokens.some(token => projection.includes(token))) throw new Error('private token entered summary');
     await privacyModule.writePrivateJsonFile(path.join(output,'summary.json'),summary);
   }
   return summary;

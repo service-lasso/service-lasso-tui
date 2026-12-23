@@ -41,3 +41,11 @@ records remain isolated. Inbox/Queue/Audit retain the separate timeline renderer
 Verify genuine record-field rendering, scope, missing timestamps/levels,
 stream-to-severity non-inference, bounded distribution, filtering, resize and
 selection/context scrolling.
+
+GRAPH-1 clarification: `/graph` availability does not report running/health.
+Available nodes therefore use a neutral marker and explicit availability text;
+only actual missing/cycle/blocked facts receive warning styling. Never render a
+healthy/running green node from availability alone. Frame the dependency canvas
+with its Topology title and keep borders, controls and pointer transforms bounded
+at compact sizes. Direct consumer lists remain labeled as direct unless the full
+impact traversal is selected.

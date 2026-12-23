@@ -99,6 +99,8 @@ def view_response(url):
     elif url.path.endswith("/reconciliation-context"):
         return dict(contractVersion="service-lasso-durable-reconciliation-context.v1",
                     context={k+"Binding": "slrc_"+"a"*64 for k in ("instance", "workspace", "actor", "client")})
+    elif url.path.endswith("/security"):
+        page["rows"] = [dict(rowId="fixture-policy",label="fixture-policy",kind="permission",permissionId="service.read")]
     elif url.path.endswith("/inbox"):
         page["rows"] = [dict(rowId="inbox-1",serviceId="fixture-api",kind="health_observation",
                              status="unread",summary="Admitted Inbox observation",createdAt=frame["generatedAt"])]
@@ -316,7 +318,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         send(b"7")
         expect("60000", "Active", "operations", "Services")
         send(b"S")
-        expect("Security")
+        expect("fixture-policy", "service.read")
         send(b"R")
         expect("60000", "Active", "operations")
 

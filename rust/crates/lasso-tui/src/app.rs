@@ -1298,6 +1298,19 @@ mod tests {
         })));
     }
     #[test]
+    fn dashboard_health_shortcuts_follow_the_visible_metric() {
+        let mut a = App::new("fixture", true);
+        key(&mut a, Char('2'));
+        load(&mut a);
+        assert!(render(&mut a, 128, 39).contains("t Range"));
+        key(&mut a, Char('h'));
+        assert!(render(&mut a, 128, 39).contains("t Metric  i Incidents"));
+        click(&mut a, 24, 38);
+        assert!(render(&mut a, 128, 39).contains("Restarts"));
+        key(&mut a, Char('v'));
+        assert!(render(&mut a, 128, 39).contains("t Range"));
+    }
+    #[test]
     fn status_inventory_is_scoped_and_pause_is_clickable() {
         let mut a = App::new("fixture", true);
         load(&mut a);

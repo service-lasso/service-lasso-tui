@@ -77,12 +77,7 @@ impl App {
                 ("S Services", Char('S')),
                 ("V Variables", Char('V')),
             ],
-            Dash => &[
-                ("↓ Select", Down),
-                ("↵ Inspect", Enter),
-                ("t Range", Char('t')),
-                ("o Sort", Char('o')),
-            ],
+            Dash => self.dash.controls(),
             Map => &[
                 ("→ Move", Right),
                 ("+ Zoom", Char('+')),

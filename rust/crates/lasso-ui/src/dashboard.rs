@@ -387,6 +387,39 @@ impl Dashboard {
             }
         })
     }
+    /// Return shortcuts for the same mode that will handle the next key.
+    pub fn controls(&self) -> &'static [(&'static str, KeyCode)] {
+        use KeyCode::*;
+        if self.data.resources.is_none() {
+            return &[
+                ("↓ Select", Down),
+                ("↵ Inspect", Enter),
+                ("t Metric", Char('t')),
+                ("Tab Incidents", Tab),
+            ];
+        }
+        match self.overview.section {
+            3 => &[("↓ Device", Down), ("v Overview", Char('v'))],
+            5 => &[
+                ("↓ Select", Down),
+                ("↵ Inspect", Enter),
+                ("t Metric", Char('t')),
+                ("i Incidents", Char('i')),
+            ],
+            7 => &[
+                ("↓ Select", Down),
+                ("↵ Inspect", Enter),
+                ("v Overview", Char('v')),
+            ],
+            _ => &[
+                ("↓ Select", Down),
+                ("↵ Inspect", Enter),
+                ("t Range", Char('t')),
+                ("o Sort", Char('o')),
+            ],
+        }
+    }
+
     pub fn input(&mut self, event: Event) -> Option<String> {
         if matches!(event, Event::Resize(..)) {
             self.overview.plots.clear();

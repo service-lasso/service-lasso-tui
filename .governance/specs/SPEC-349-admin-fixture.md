@@ -11,3 +11,8 @@ Extend SPEC-005 E2E003/004 and SPEC-006 PLATFORM001–003.
 3. Exercise failed teardown, identity mismatch and normal handover. Verify
    real Linux PTY, Windows ConPTY and macOS through ordinary CI. Preserve the
    separate managed-terminal fixture and standalone suite behavior.
+
+The pinned Core builder requires absent dist. After verified closure,
+recompute the entire first build inventory, reject links or changed files,
+and retain the verified directory under private evidence before rebuilding.
+Never delete or replace an unverified build. Fail closed if retention fails.

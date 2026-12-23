@@ -165,9 +165,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(view_response(url) if status == 200 else {"message": CANARY}).encode())
 
 
-def session(args, token, test):
+def session(args, token, test, rows=30, cols=120):
     master, slave = pty.openpty()
-    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 120, 0, 0))
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
     original = termios.tcgetattr(slave)
     env = dict(TERM="xterm-256color", LANG="C.UTF-8", PATH=os.environ["PATH"])
     if token:
@@ -206,6 +206,19 @@ def session(args, token, test):
             proc.wait()
         os.close(master)
         os.close(slave)
+
+
+def wide_dashboard(send, expect):
+    expect("DEMO")
+    send(b"2")
+    expect("Service coverage", "Recent incidents", "Core uptime")
+    send(b"t")
+    expect("Restarts")
+    send(b"t")
+    expect("Uptime")
+
+
+session(["--demo"], None, wide_dashboard, rows=54, cols=240)
 
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:

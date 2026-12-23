@@ -177,6 +177,8 @@ impl Stack {
             }
         } else if self.rows.is_empty() {
             ("Empty", DIM)
+        } else if self.partial {
+            ("Partial", AMBER)
         } else if self.demo {
             ("Fixture", LAV)
         } else if self.paused {

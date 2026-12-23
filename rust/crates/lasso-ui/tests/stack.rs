@@ -246,3 +246,23 @@ fn docked_runtime_sort_and_pins_follow_service_ids() {
     s.loaded(vec![row("api"), row("db")], "13:05");
     assert!(!frame(&mut s, 142, 30).contains("1m 1s"));
 }
+
+#[test]
+fn allocated_ports_clear_on_refresh_and_favourites_never_invent_rows() {
+    let mut s = Stack::new("fixture", false);
+    s.loaded(vec![row("api"), row("db")], "10:00");
+    s.set_ports(std::collections::HashMap::from([("api".into(), 8080)]));
+    assert!(frame(&mut s, 120, 36).contains("8080"));
+    s.loaded(vec![row("api"), row("db")], "10:01");
+    assert!(!frame(&mut s, 120, 36).contains("8080"));
+    press(&mut s, KeyCode::Char('*'));
+    s.favourites(true);
+    assert_eq!(s.selected().unwrap().service_id, "api");
+    assert!(!frame(&mut s, 120, 36).contains("db backend"));
+    s.set_partial(true);
+    assert!(frame(&mut s, 120, 36).contains("Partial"));
+    s.failed("Authentication required", false);
+    assert!(s.selected().is_none());
+    let screen = frame(&mut s, 120, 36);
+    assert!(!screen.contains("8080") && !screen.contains("api backend"));
+}

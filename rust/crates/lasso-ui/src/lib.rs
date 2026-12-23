@@ -65,6 +65,7 @@ pub struct Stack {
     runtime: HashMap<String, visual::RuntimeRow>,
     ports: HashMap<String, u16>,
     favorites_only: bool,
+    partial: bool,
     stars: HashSet<String>,
     sort: Sort,
     endpoint: String,
@@ -92,6 +93,7 @@ impl Stack {
             runtime: HashMap::new(),
             ports: HashMap::new(),
             favorites_only: false,
+            partial: false,
             stars: HashSet::new(),
             sort: Sort::Core,
             endpoint: endpoint.to_owned(),
@@ -155,6 +157,12 @@ impl Stack {
         let anchor = self.selected().map(|row| row.service_id.clone());
         self.favorites_only = enabled;
         self.reindex(anchor.as_deref());
+    }
+    pub fn set_partial(&mut self, partial: bool) {
+        self.partial = partial;
+    }
+    pub fn inventory_len(&self) -> usize {
+        self.rows.len()
     }
     pub fn set_ports(&mut self, ports: HashMap<String, u16>) {
         self.ports = ports;

@@ -67,6 +67,8 @@ use View::{
 
 pub struct App {
     stack: Stack,
+    stack_tab: usize,
+    variable_offset: usize,
     pub endpoint: String,
     pub setup: bool,
     pub ops: Operations,
@@ -111,6 +113,8 @@ impl App {
             dock_rect: Rect::default(),
             dock_requested: None,
             stack: Stack::new(endpoint, demo),
+            stack_tab: 0,
+            variable_offset: 0,
             dash: Dashboard::default(),
 
             logs: Logs::default(),
@@ -133,6 +137,155 @@ impl App {
             small: false,
         }
     }
+    fn select_stack_tab(&mut self, tab: usize) {
+        if self.ops.locked() {
+            self.ops.open = true;
+            return;
+        }
+        let id = self
+            .stack
+            .selected()
+            .map(|row| row.service_id.clone())
+            .unwrap_or_default();
+        let previous = self.stack_tab;
+        self.stack_tab = tab;
+        self.stack.favourites(tab == 1);
+        self.variable_offset = 0;
+        self.dock = None;
+        self.dock_requested = None;
+        if tab == 4 {
+            self.anchor = id;
+            self.details = Default::default();
+        }
+        if tab > 1 || previous > 1 {
+            self.reset();
+        }
+    }
+    fn stack_page(&mut self, f: &mut Frame, r: Rect) {
+        let title = [
+            "Services",
+            "Favourites",
+            "Service groups",
+            "Bulk operations",
+            "Variables",
+        ][self.stack_tab];
+        let inner = pane(f, r, format!(" {title} "));
+        let mut lines = vec![];
+        match self.stack_tab {
+            2 => {
+                lines.push(
+                    " Service group inventory is not admitted by this Rust client."
+                        .fg(AMBER)
+                        .into(),
+                );
+                lines.push(
+                    format!(
+                        " {} services observed; no group membership is inferred.",
+                        self.stack.inventory_len()
+                    )
+                    .fg(DIM)
+                    .into(),
+                );
+                lines.push(
+                    " S Services · 3 Graph shows admitted dependencies"
+                        .fg(CYAN)
+                        .into(),
+                );
+            }
+            3 => {
+                lines.push(
+                    " Bulk/fleet dispatch is not admitted by this Rust client."
+                        .fg(AMBER)
+                        .into(),
+                );
+                lines.push(
+                    " No batch is staged and no service action is sent from this page."
+                        .fg(DIM)
+                        .into(),
+                );
+                lines.push(
+                    " S Services · use existing guarded per-service start/stop/restart"
+                        .fg(CYAN)
+                        .into(),
+                );
+                lines.push(
+                    " F3 Operations retains durable in-flight operation access"
+                        .fg(CYAN)
+                        .into(),
+                );
+            }
+            4 => {
+                lines.push(
+                    format!(
+                        " Service: {} · metadata only · values remain private",
+                        if self.anchor.is_empty() {
+                            "none selected"
+                        } else {
+                            &self.anchor
+                        }
+                    )
+                    .fg(CYAN)
+                    .into(),
+                );
+                lines.push(" Global variable inventory is not admitted. Select another service in Services.".fg(DIM).into());
+                if let Some(data) = self
+                    .details
+                    .data
+                    .as_ref()
+                    .filter(|d| d.summary.service_id == self.anchor)
+                {
+                    lines.push(
+                        " Name                       Scope          Resolution"
+                            .fg(DIM)
+                            .into(),
+                    );
+                    if data.variable_metadata.is_empty() {
+                        lines.push(
+                            " Core reports no variable metadata for this service."
+                                .fg(DIM)
+                                .into(),
+                        );
+                    } else {
+                        let page = inner.height.saturating_sub(4) as usize;
+                        self.variable_offset = self
+                            .variable_offset
+                            .min(data.variable_metadata.len().saturating_sub(page));
+                        for value in data
+                            .variable_metadata
+                            .iter()
+                            .skip(self.variable_offset)
+                            .take(page)
+                        {
+                            lines.push(
+                                format!(
+                                    " {:<26} {:<14} {}",
+                                    safe(&value.name),
+                                    safe(&value.scope),
+                                    safe(&value.resolution)
+                                )
+                                .fg(INK)
+                                .into(),
+                            );
+                        }
+                        lines.push(
+                            " ↑ ↓ Scroll metadata · d Service details · S Services"
+                                .fg(CYAN)
+                                .into(),
+                        );
+                    }
+                } else {
+                    lines.push(
+                        " Select a service in Services, then open Variables (V)."
+                            .fg(DIM)
+                            .into(),
+                    );
+                }
+            }
+            _ => {}
+        }
+        f.render_widget(Paragraph::new(lines), inner);
+    }
+
     fn selected(&self) -> Option<&str> {
         match self.view {
             Explore => self.browse.service(),
@@ -188,6 +341,9 @@ impl App {
     pub fn query(&self) -> Query {
         match self.view {
             Explore => Query::Records(self.browse.kind()),
+            List if self.stack_tab == 4 && !self.anchor.is_empty() => {
+                Query::Detail(self.anchor.clone())
+            }
             List => Query::Stack,
             Dash => Query::Dashboard,
             Map => Query::Graph,
@@ -203,12 +359,13 @@ impl App {
     pub fn started(&mut self) {
         self.pending = false;
         self.busy = true;
-        if self.view == List {
+        if self.view == List && self.stack_tab <= 1 {
             self.stack.loading()
         }
     }
     pub fn dock_query(&mut self) -> Option<Query> {
         if self.view != List
+            || self.stack_tab > 1
             || self.dock_rect.is_empty()
             || self.ops.open
             || self.stack.modal()
@@ -273,6 +430,7 @@ impl App {
                     self.stack.loaded(data.rows, &time);
                     self.stack.set_runtime(data.runtime);
                     self.stack.set_ports(ports);
+                    self.stack.set_partial(partial);
                     if !self.loaded {
                         self.stack.select_service(&self.anchor)
                     }
@@ -425,6 +583,25 @@ impl App {
             }
             return false;
         }
+        if self.view == List
+            && let Some(Char(c)) = key
+            && let Some(tab) = "SFGBV".find(c)
+        {
+            self.select_stack_tab(tab);
+            return false;
+        }
+        if self.view == List && self.stack_tab > 1 {
+            if self.stack_tab == 4
+                && let Some(code) = key
+                && let Some(next) = scroll(code, self.variable_offset)
+            {
+                self.variable_offset = next;
+                return false;
+            }
+            if matches!(key, Some(Char('s' | 'x' | 'r'))) {
+                return false;
+            }
+        }
         match key {
             Some(Char(':')) => {
                 self.palette = Default::default();
@@ -484,7 +661,7 @@ impl App {
                         self.reset()
                     }
                 }
-                List => match self.stack.input(event) {
+                List if self.stack_tab <= 1 => match self.stack.input(event) {
                     Some(Action::Quit) => return true,
                     Some(Action::Refresh) => self.refresh(),
                     Some(Action::Pause) => self.pause(),
@@ -536,7 +713,7 @@ impl App {
         }
         let [top, status, body, foot] =
             Layout::vertical([Length(1), Length(1), Min(1), Length(1)]).areas(r);
-        if self.view == List {
+        if self.view == List && self.stack_tab <= 1 {
             let dock_height = ((r.height - 5) * 3 / 10).clamp(4, 13);
             let [stack, dock, _] =
                 Layout::vertical([Min(14), Length(dock_height), Length(2)]).areas(r);
@@ -594,12 +771,6 @@ impl App {
                 f.render_widget(Paragraph::new(lines), rect);
                 self.hits.push((dock, Char('l')))
             }
-            if self.partial && self.loaded && self.error.is_none() {
-                f.render_widget(
-                    " Partial runtime ".fg(AMBER).bg(PANEL),
-                    Rect::new(r.width - 18, 2, 18, 1),
-                )
-            }
         } else {
             f.buffer_mut().set_style(r, Style::new().fg(INK).bg(BG));
             let state = if let Some(e) = &self.error {
@@ -638,6 +809,10 @@ impl App {
                 status,
             );
             match self.view {
+                List => self.stack_page(
+                    f,
+                    Rect::new(body.x, body.y + 1, body.width, body.height - 1),
+                ),
                 Explore => self.browse.draw(f, body, &mut self.hits, self.loaded),
                 Dash if self.loaded => self.dash.draw(f, body),
                 Map if self.loaded => self.graph.draw(f, body),
@@ -730,11 +905,24 @@ impl App {
         );
         self.hits
             .push((badge, if self.demo { Char('?') } else { F(6) }));
+        if self.view == List {
+            let tabs = [
+                (" Services ", Char('S')),
+                (" Favourites ", Char('F')),
+                (" Service groups ", Char('G')),
+                (" Bulk operations ", Char('B')),
+                (" Variables ", Char('V')),
+            ];
+            let row = Rect::new(1, 2, r.width - 2, 1);
+            f.render_widget(Clear, row);
+            f.buffer_mut().set_style(row, Style::new().bg(BG));
+            chrome_buttons(f, &mut self.hits, row, &tabs, Some(self.stack_tab), 1);
+        }
         let mut controls = vec![];
         if self.view != List {
             controls.push((" Esc Back ", Esc))
         }
-        if matches!(self.view, List | Detail) {
+        if self.view == Detail || self.view == List && self.stack_tab <= 1 {
             controls.extend([
                 (" s Start ", Char('s')),
                 (" x Stop ", Char('x')),
@@ -766,18 +954,25 @@ impl App {
         ]);
         f.buffer_mut().set_style(foot, Style::new().bg(PANEL));
         chrome_buttons(f, &mut self.hits, foot, &controls, None, 1);
-        if self.view == List {
+        if self.view == List && self.stack_tab <= 1 {
             let context = Rect::new(1, r.height - 2, r.width - 2, 1);
             f.buffer_mut().set_style(context, Style::new().bg(PANEL));
-            let items = [
-                (" ↓ Select ", Down),
-                (" / Filter ", Char('/')),
-                (" ↵ Details ", Enter),
-                (" Tab Inspector ", Tab),
-                (" o Sort ", Char('o')),
-                (" * Pin ", Char('*')),
-            ];
-            chrome_buttons(f, &mut self.hits, context, &items, None, 1);
+            if let Some(error) = &self.error {
+                f.render_widget(
+                    format!(" {error} · F5 Retry · F6 Connection").fg(AMBER),
+                    context,
+                );
+            } else {
+                let items = [
+                    (" ↓ Select ", Down),
+                    (" / Filter ", Char('/')),
+                    (" ↵ Details ", Enter),
+                    (" Tab Inspector ", Tab),
+                    (" o Sort ", Char('o')),
+                    (" * Pin ", Char('*')),
+                ];
+                chrome_buttons(f, &mut self.hits, context, &items, None, 1);
+            }
         }
         if self.palette.open {
             self.hits.clear();
@@ -836,6 +1031,50 @@ mod tests {
             modifiers: KeyModifiers::NONE
         })));
     }
+    #[test]
+    fn stack_subtabs_use_session_pins_and_admitted_metadata_only() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        let screen = render(&mut a, 128, 36);
+        for label in [
+            "Services",
+            "Favourites",
+            "Service groups",
+            "Bulk operations",
+            "Variables",
+        ] {
+            assert!(screen.contains(label));
+        }
+        key(&mut a, Char('*'));
+        let pinned = a.selected().unwrap().to_owned();
+        key(&mut a, Char('F'));
+        assert_eq!(a.selected(), Some(pinned.as_str()));
+        key(&mut a, Char('*'));
+        assert_eq!(a.selected(), None);
+        assert!(render(&mut a, 128, 36).contains("No session favourites"));
+        key(&mut a, Char('S'));
+        key(&mut a, Char('G'));
+        load(&mut a);
+        let selected = a.selected().map(str::to_owned);
+        assert!(render(&mut a, 80, 24).contains("not admitted"));
+        key(&mut a, Char('s'));
+        key(&mut a, Down);
+        assert!(!a.ops.open);
+        assert_eq!(a.selected(), selected.as_deref());
+        click(&mut a, 47, 2);
+        assert_eq!(a.stack_tab, 3);
+        load(&mut a);
+        assert!(render(&mut a, 128, 36).contains("No batch is staged"));
+        click(&mut a, 65, 2);
+        assert_eq!(a.stack_tab, 4);
+        assert!(matches!(a.query(), Query::Detail(_)));
+        load(&mut a);
+        let screen = render(&mut a, 128, 36);
+        assert!(screen.contains("metadata only") && screen.contains("values remain private"));
+        a.receive(a.epoch, Err(Error::Authentication));
+        assert!(!a.loaded && a.details.data.is_none() && a.selected().is_none());
+    }
+
     #[test]
     fn dashboard_header_covers_the_terminal_between_tabs_and_controls() {
         let mut app = App::new("fixture", true);

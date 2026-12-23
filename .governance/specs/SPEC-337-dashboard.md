@@ -16,3 +16,10 @@ Preserve keyboard, mouse, paging, resize and historical inspection. Exercise
 the 17-service, three-observation report around 240×54 cells and minimum
 80×21 bodies. Inspect rendered cells, run locked tests, format, lint and
 build. No change to acquisition, API, observations, launch or release.
+
+## D3 · Shell background
+
+The reported wide dashboard also exposes the default terminal background
+between navigation tabs and connection controls. Paint the cleared header
+on all views, keeping active tabs, connection badge and hit areas intact.
+Check a wide frame in the executable and verify terminal restoration.

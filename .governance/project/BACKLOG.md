@@ -101,3 +101,5 @@ Parent tracker: #159.
 
 - #343 — active: SPEC-343 GRAPH-1, ACTION-1, ACTIVITY-1 and PROOF-1; lab Graph/Activity parity with truthful live projections and guarded previews.
 - #343 — SPEC-343 LOGS-1 adds the lab-default scoped Activity Live logs table; #344 owns bounded selected-service admission and default tab.
+
+- #349 — active ordinary E2E fixture isolation, SPEC-349 requirements 1–3.

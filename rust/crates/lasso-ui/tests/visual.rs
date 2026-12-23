@@ -302,12 +302,12 @@ fn topology_uses_absolute_hits_zoom_drag_and_fit() {
     g.load(network());
     let original = view(128, 36, |f, r| g.draw(f, r));
     for label in [
-        "Page overview",
+        "Viewport",
         "100%",
         "api",
         "db",
         "jobs",
-        "▶",
+        "◀",
         "1 blocked",
         "2 in cycles",
     ] {
@@ -324,7 +324,7 @@ fn topology_uses_absolute_hits_zoom_drag_and_fit() {
     g.input(click(x, y));
     assert_eq!(g.selected(), Some("jobs"));
     let before = view(128, 36, |f, r| g.draw(f, r));
-    g.input(click(1, 4));
+    g.input(click(1, 5));
     view(128, 36, |f, r| g.draw(f, r));
     g.input(mouse(9, 6, MouseEventKind::Drag(MouseButton::Left)));
     let after = view(128, 36, |f, r| g.draw(f, r));

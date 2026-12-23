@@ -830,6 +830,7 @@ dependencies = [
 name = "service-lasso-tui-rs"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "crossterm",
  "lasso-core",
  "lasso-ui",

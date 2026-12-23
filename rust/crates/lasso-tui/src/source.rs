@@ -16,6 +16,7 @@ use std::{
 };
 
 pub enum Query {
+    ActivityLogs(Option<String>),
     Browse(crate::browse::BrowsePage),
     Records(Collection),
     Dock(String),
@@ -32,6 +33,7 @@ pub enum Query {
     },
 }
 pub enum Data {
+    ActivityLogs(Option<String>, Vec<Record>),
     Stack(DashboardData, bool),
     Records(Vec<Record>),
     Dock(String, Result<LogPage, Error>),
@@ -139,6 +141,41 @@ fn dashboard(c: &Client, stack: bool) -> ResultSet {
     })
 }
 
+pub fn log_records(page: LogPage) -> Vec<Record> {
+    page.rows
+        .into_iter()
+        .map(|row| Record {
+            id: row.row_id,
+            service: Some(row.service_id.clone()),
+            name: row.service_id,
+            state: row.stream.clone(),
+            summary: row.text.clone(),
+            fields: vec![
+                ("time".into(), row.time),
+                ("stream".into(), row.stream),
+                ("text".into(), row.text),
+                ("truncated".into(), row.truncated.to_string()),
+                ("runId".into(), row.run_id),
+            ],
+        })
+        .collect()
+}
+fn activity_logs(c: &Client, anchor: Option<String>) -> ResultSet {
+    let scope = match anchor {
+        Some(id) => Some(id),
+        None => c
+            .services()?
+            .into_iter()
+            .find(|s| s.running == "yes")
+            .map(|s| s.service_id),
+    };
+    let rows = match scope.as_deref() {
+        Some(id) => log_records(c.logs(id, "combined", "", None)?),
+        None => vec![],
+    };
+    Ok(Data::ActivityLogs(scope, rows))
+}
+
 fn runtime_records(c: &Client) -> ResultSet {
     let services = c.services()?;
     let frame = c.stack_runtime(&[])?;
@@ -183,6 +220,7 @@ fn runtime_records(c: &Client) -> ResultSet {
 
 fn fetch(c: &Client, q: Query) -> ResultSet {
     match q {
+        Query::ActivityLogs(anchor) => activity_logs(c, anchor),
         Query::Stack => dashboard(c, true),
         Query::Dashboard => dashboard(c, false),
         Query::Records(kind) => Ok(Data::Records(c.records(kind)?)),
@@ -333,6 +371,144 @@ pub fn retain(e: Error) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn scoped_activity_reads_one_combined_page_without_fanout_or_fallback() {
+        use std::{
+            io::{Read, Write},
+            net::TcpListener,
+        };
+        let row = |id: &str, running: &str| {
+            format!(
+                r#"{{"serviceId":"{id}","displayName":"Fixture","description":"Fixture","definitionRevision":"rev","generation":"gen","modelEpoch":"epoch","installed":"yes","configured":"yes","running":"{running}","healthStatus":"unknown","updateStatus":"not_checked","inboxUnread":null,"queuePending":null,"capabilityIds":[]}}"#
+            )
+        };
+        for (anchor, inventory, selected, denied) in [
+            (
+                None,
+                format!(
+                    "{},{},{}",
+                    row("stopped", "no"),
+                    row("running-a", "yes"),
+                    row("running-b", "yes")
+                ),
+                Some("running-a"),
+                false,
+            ),
+            (
+                Some("selected".to_string()),
+                String::new(),
+                Some("selected"),
+                false,
+            ),
+            (None, row("stopped", "no"), None, false),
+            (
+                Some("selected".to_string()),
+                String::new(),
+                Some("selected"),
+                true,
+            ),
+        ] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = listener.local_addr().unwrap();
+            listener.set_nonblocking(true).unwrap();
+            let inventory_needed = anchor.is_none();
+            let expected = usize::from(inventory_needed) + usize::from(selected.is_some());
+            let worker = thread::spawn(move || {
+                for request in 0..expected {
+                    let deadline = Instant::now() + Duration::from_secs(3);
+                    let mut socket = loop {
+                        match listener.accept() {
+                            Ok((s, _)) => break s,
+                            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                                assert!(
+                                    Instant::now() < deadline,
+                                    "missing bounded fixture request"
+                                );
+                                thread::sleep(Duration::from_millis(2));
+                            }
+                            Err(e) => panic!("{e}"),
+                        }
+                    };
+                    socket
+                        .set_read_timeout(Some(Duration::from_secs(1)))
+                        .unwrap();
+                    socket
+                        .set_write_timeout(Some(Duration::from_secs(1)))
+                        .unwrap();
+                    let mut input = Vec::new();
+                    let mut buf = [0; 1024];
+                    while !input.ends_with(b"\r\n\r\n") {
+                        let n = socket.read(&mut buf).unwrap();
+                        assert!(n > 0);
+                        input.extend_from_slice(&buf[..n]);
+                        assert!(input.len() < 8192);
+                    }
+                    let input = String::from_utf8(input).unwrap();
+                    assert!(
+                        input
+                            .to_ascii_lowercase()
+                            .contains("x-service-lasso-admin-token: fixture-token")
+                    );
+                    let inventory_request = inventory_needed && request == 0;
+                    let (status, data) = if inventory_request {
+                        assert!(
+                            input.starts_with("GET /api/operator/v2/services?")
+                                && input.lines().next().unwrap().contains(" HTTP/1.1")
+                        );
+                        (
+                            200,
+                            format!(
+                                r#"{{"snapshotId":"snap","sourceRevision":"rev","expiresAt":"2099-01-01T00:00:00.000Z","nextCursor":null,"truncated":false,"rows":[{inventory}]}}"#
+                            ),
+                        )
+                    } else {
+                        let id = selected.unwrap();
+                        assert!(input.starts_with(&format!(
+                            "GET /api/operator/v2/services/{id}/logs?limit=25&stream=combined HTTP/1.1"
+                        )));
+                        if denied {
+                            (401, "{}".into())
+                        } else {
+                            (
+                                200,
+                                format!(
+                                    r#"{{"snapshotId":"snap","sourceRevision":"rev","expiresAt":"2099-01-01T00:00:00.000Z","nextCursor":"older","truncated":false,"rows":[{{"rowId":"line-1","serviceId":"{id}","stream":"stderr","runId":"run","time":"2026-01-01T00:00:00.000Z","text":"actual diagnostic","truncated":true}}]}}"#
+                                ),
+                            )
+                        }
+                    };
+                    let body = format!(
+                        r#"{{"contractVersion":"service-lasso-operator.v2","requestId":"request","generatedAt":"2026-12-23T00:00:00.000Z","data":{data}}}"#
+                    );
+                    write!(socket,"HTTP/1.1 {status} Fixture\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+                }
+            });
+            let client = Client::new(&format!("http://{address}"), "fixture-token").unwrap();
+            let result = activity_logs(&client, anchor);
+            worker.join().unwrap();
+            if denied {
+                assert!(matches!(result, Err(Error::Authentication)));
+                continue;
+            }
+            let Data::ActivityLogs(scope, rows) = result.unwrap() else {
+                panic!("wrong data")
+            };
+            assert_eq!(scope.as_deref(), selected);
+            if selected.is_some() {
+                assert_eq!(rows.len(), 1);
+                assert_eq!(rows[0].state, "stderr");
+                assert_eq!(rows[0].summary, "actual diagnostic");
+                assert!(
+                    rows[0]
+                        .fields
+                        .contains(&("truncated".into(), "true".into()))
+                );
+            } else {
+                assert!(rows.is_empty());
+            }
+        }
+    }
+
     #[test]
     fn coalesces_while_busy_without_changing_owner() {
         let mut reader = Reader::spawn(|_| Err(Error::PermissionDenied)).unwrap();

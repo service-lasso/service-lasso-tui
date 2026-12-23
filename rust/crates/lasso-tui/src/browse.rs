@@ -13,6 +13,8 @@ use ratatui::{
 mod activity;
 #[path = "browse_fixture.rs"]
 mod examples;
+#[path = "live_logs.rs"]
+mod live_logs;
 #[path = "browse_page.rs"]
 mod page;
 pub use page::BrowsePage;
@@ -26,6 +28,7 @@ pub fn demo_records(page: BrowsePage) -> Vec<Record> {
 
 pub struct Browse {
     pub section: u8,
+    scope: Option<String>,
     tab: usize,
     rows: Vec<Record>,
     visible: Vec<usize>,
@@ -49,7 +52,8 @@ impl Browse {
     pub fn new(section: u8) -> Self {
         Self {
             section,
-            tab: if section == 4 { 3 } else { 0 },
+            scope: None,
+            tab: 0,
             rows: vec![],
             visible: vec![],
             cursor: 0,
@@ -70,8 +74,16 @@ impl Browse {
     pub fn kind(&self) -> Option<Collection> {
         self.page().collection()
     }
-    pub fn query(&self) -> Query {
-        Query::Browse(self.page())
+    pub fn query(&self, anchor: Option<String>) -> Query {
+        if self.page() == BrowsePage::LiveLogs {
+            Query::ActivityLogs(anchor)
+        } else {
+            Query::Browse(self.page())
+        }
+    }
+    pub fn load_logs(&mut self, scope: Option<String>, rows: Vec<Record>) {
+        self.load(rows);
+        self.scope = scope;
     }
     fn title(&self) -> &'static str {
         tabs(self.section)[self.tab].0
@@ -85,6 +97,7 @@ impl Browse {
         self.record()?.service.as_deref()
     }
     pub fn load(&mut self, rows: Vec<Record>) {
+        self.scope = None;
         let old = self.record().map(|r| r.id.clone());
         self.rows = rows;
         self.index();
@@ -239,9 +252,31 @@ impl Browse {
         text(f, filter.x, filter.y, filter.width, &prompt, CYAN, PANEL);
         hits.push((filter, Char('/')));
         if !loaded {
-            if self.kind().is_none() && self.page() != BrowsePage::Runtime {
+            if self.kind().is_none()
+                && !matches!(self.page(), BrowsePage::Runtime | BrowsePage::LiveLogs)
+            {
                 self.unavailable(f, area);
             }
+            return;
+        }
+        if self.page() == BrowsePage::LiveLogs {
+            self.cols = 1;
+            let rendered = live_logs::draw(
+                f,
+                area,
+                live_logs::LogView {
+                    rows: &self.rows,
+                    visible: &self.visible,
+                    cursor: self.cursor,
+                    offset: self.offset,
+                    scope: self.scope.as_deref(),
+                },
+            );
+            self.hits = rendered.hits;
+            hits.extend(rendered.actions);
+            self.inspector = rendered.inspector;
+            self.limit = rendered.limit;
+            self.offset = self.offset.min(self.limit);
             return;
         }
         if self.visible.is_empty() {
@@ -912,6 +947,21 @@ mod tests {
             .iter()
             .map(|c| c.symbol())
             .collect()
+    }
+    #[test]
+    fn activity_default_keeps_scoped_empty_logs_distinct_from_missing_service() {
+        let mut view = Browse::new(4);
+        assert_eq!(view.page(), BrowsePage::LiveLogs);
+        view.load_logs(Some("selected-service".into()), vec![]);
+        let screen = render(&mut view, 128, 36, true);
+        assert!(
+            screen.contains("Service: selected-service") && !screen.contains("No running service")
+        );
+        view.load_logs(None, vec![]);
+        assert!(render(&mut view, 128, 36, true).contains("No running service"));
+        assert!(key(&mut view, Char('I')));
+        assert_eq!(view.kind(), Some(Collection::Inbox));
+        assert!(view.scope.is_none());
     }
     #[test]
     fn every_lab_browse_tab_resizes_and_keeps_selected_record_visible() {

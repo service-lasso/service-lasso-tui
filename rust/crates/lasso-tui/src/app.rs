@@ -157,7 +157,9 @@ impl App {
     }
     pub fn query(&self) -> Query {
         match self.view {
-            Explore => self.browse.query(),
+            Explore => self
+                .browse
+                .query((!self.anchor.is_empty()).then(|| self.anchor.clone())),
             List => Query::Stack,
             Dash => Query::Dashboard,
             Map => Query::Graph,
@@ -236,6 +238,7 @@ impl App {
             match data {
                 Data::Op(_) | Data::Dock(..) => unreachable!(),
                 Data::Records(rows) => self.browse.load(rows),
+                Data::ActivityLogs(scope, rows) => self.browse.load_logs(scope, rows),
                 Data::Stack(data, partial) => {
                     self.dock_requested = None;
                     self.partial = partial;
@@ -964,7 +967,7 @@ mod tests {
             assert!(screen.contains(if n == '5' {
                 "Details"
             } else if n == '4' {
-                "Inbox"
+                "Live logs"
             } else {
                 "Inspector"
             }));

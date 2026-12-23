@@ -47,3 +47,8 @@ with #344; parent can reuse ports helper for Dashboard integration.
   them on navigation, source failure and non-inventory responses. Preserve
   current loading, stale, partial and authentication/error cues without carrying
   health counts from another view or labeling unavailable health as healthy.
+
+- CHROME-3: Measure status count text against available columns. If complete
+  labeled counts do not fit, use complete compact glyph+number counts, reducing
+  endpoint space as needed. Never cut through a count or its label. Prove this
+  at 80 and100 columns, including multi-digit stopped/unrated observations.

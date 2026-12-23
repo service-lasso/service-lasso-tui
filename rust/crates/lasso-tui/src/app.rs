@@ -654,7 +654,7 @@ impl App {
             }
             Some(Char(' ')) => self.pause(),
             Some(F(5)) => self.refresh(),
-            Some(Char('?') | F(1)) if self.view != List => self.help = true,
+            Some(Char('?') | F(1)) => self.help = true,
             _ => match self.view {
                 Explore => {
                     if self.browse.input(key, event) {
@@ -957,11 +957,10 @@ impl App {
         if self.view == List && self.stack_tab <= 1 {
             let context = Rect::new(1, r.height - 2, r.width - 2, 1);
             f.buffer_mut().set_style(context, Style::new().bg(PANEL));
-            if let Some(error) = &self.error {
-                f.render_widget(
-                    format!(" {error} · F5 Retry · F6 Connection").fg(AMBER),
-                    context,
-                );
+            if let Some(prompt) = self.stack.filter_label() {
+                f.render_widget(safe(&prompt).fg(CYAN), context);
+            } else if let Some(error) = self.stack.failure_label() {
+                f.render_widget(safe(error).fg(AMBER), context);
             } else {
                 let items = [
                     (" ↓ Select ", Down),
@@ -1073,6 +1072,26 @@ mod tests {
         assert!(screen.contains("metadata only") && screen.contains("values remain private"));
         a.receive(a.epoch, Err(Error::Authentication));
         assert!(!a.loaded && a.details.data.is_none() && a.selected().is_none());
+    }
+
+    #[test]
+    fn stack_chrome_retains_filter_and_specific_failure_under_subtabs() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        render(&mut a, 128, 36);
+        for c in "/api".chars() {
+            key(&mut a, Char(c));
+        }
+        assert!(render(&mut a, 128, 36).contains("/ api▏"));
+        key(&mut a, Esc);
+        a.receive(a.epoch, Err(Error::Unavailable));
+        let screen = render(&mut a, 128, 36);
+        assert!(screen.contains("Core inventory unavailable") && screen.contains("Stale"));
+        assert!(screen.contains("Service groups") && screen.contains("Variables"));
+        key(&mut a, Char('?'));
+        assert!(render(&mut a, 80, 24).contains("Navigation"));
+        key(&mut a, Esc);
+        assert!(render(&mut a, 80, 24).contains("Core inventory unavailable"));
     }
 
     #[test]

@@ -158,6 +158,18 @@ impl Stack {
         self.favorites_only = enabled;
         self.reindex(anchor.as_deref());
     }
+    pub fn failure_label(&self) -> Option<&str> {
+        self.failure.as_deref()
+    }
+    pub fn filter_label(&self) -> Option<String> {
+        if self.editing.is_some() {
+            Some(format!("/ {}▏ · Enter apply · Esc cancel", self.query))
+        } else if !self.query.is_empty() {
+            Some(format!("Filter {} · Esc clear", self.query))
+        } else {
+            None
+        }
+    }
     pub fn set_partial(&mut self, partial: bool) {
         self.partial = partial;
     }

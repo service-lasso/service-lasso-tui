@@ -75,13 +75,27 @@ fn field(lines: &mut Vec<(String, Color)>, width: u16, s: &str, color: Color) {
     }
     lines.push((line, color));
 }
-fn inspector(row: &Row, width: u16, runtime: Option<&RuntimeRow>) -> Vec<(String, Color)> {
+fn inspector(
+    row: &Row,
+    width: u16,
+    runtime: Option<&RuntimeRow>,
+    port: Option<u16>,
+) -> Vec<(String, Color)> {
     let mut lines = Vec::new();
     field(&mut lines, width, &row.service_id, CYAN);
     if !row.display_name.is_empty() && row.display_name != row.service_id {
         field(&mut lines, width, &row.display_name, INK)
     }
     lines.push((String::new(), DIM));
+    field(
+        &mut lines,
+        width,
+        &format!(
+            "Port alloc {}",
+            port.map_or("—".into(), |port| port.to_string())
+        ),
+        DIM,
+    );
     for label in ["Host", "CPU", "Memory"] {
         field(&mut lines, width, &format!("{label:<11}—"), DIM);
     }
@@ -417,7 +431,12 @@ impl Stack {
             );
             return;
         };
-        let lines = inspector(row, width, self.runtime.get(&row.service_id));
+        let lines = inspector(
+            row,
+            width,
+            self.runtime.get(&row.service_id),
+            self.ports.get(&row.service_id).copied(),
+        );
         let page = (r.height - 3) as usize;
         self.viewport.detail_limit = lines.len().saturating_sub(page);
         self.detail_offset = self.detail_offset.min(self.viewport.detail_limit);

@@ -69,6 +69,40 @@ fn edges() -> Vec<Edge> {
 pub fn load(q: Query) -> ResultSet {
     let rows = inventory();
     Ok(match q {
+        Query::Browse(page) => {
+            if matches!(
+                page,
+                crate::browse::BrowsePage::Inbox
+                    | crate::browse::BrowsePage::Queue
+                    | crate::browse::BrowsePage::Audit
+            ) {
+                return load(Query::Records(page.collection().unwrap()));
+            }
+            Data::Records(crate::browse::demo_records(page))
+        }
+        Query::ActivityLogs(anchor) => {
+            let scope = anchor.or_else(|| {
+                inventory()
+                    .into_iter()
+                    .find(|s| s.running == "yes")
+                    .map(|s| s.service_id)
+            });
+            let logs = if let Some(id) = scope.as_ref() {
+                let Data::Logs(page) = load(Query::Logs {
+                    id: id.clone(),
+                    stream: "combined",
+                    search: String::new(),
+                    cursor: None,
+                })?
+                else {
+                    unreachable!()
+                };
+                crate::source::log_records(page)
+            } else {
+                vec![]
+            };
+            Data::ActivityLogs(scope, logs)
+        }
         Query::Stack => {
             let Data::Dashboard(data, partial) = load(Query::Dashboard)? else {
                 unreachable!()

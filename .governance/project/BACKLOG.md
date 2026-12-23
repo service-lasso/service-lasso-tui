@@ -86,6 +86,8 @@ Parent tracker: #159.
 
 ## Parallel Rust port
 
+- #344 — active: SPEC-344 CAT-1, INF-1, ADM-1, NAV-1, LIVE-1, DEMO-1 and PROOF-1..2; Rust lab browse parity with truthful source boundaries.
+
 - #312 — SPEC-312 RST-1..4, opt-in Cargo workspace, read-only Stack integration,
   operational safeguards and automated proof. Dependencies are #313 (Core
   inventory) and #314 (Stack presentation). Their issue-specific backlog

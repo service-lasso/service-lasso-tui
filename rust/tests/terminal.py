@@ -81,6 +81,9 @@ def view_response(url):
         return lifecycle(url.path)
     frame = inventory()
     page = frame["data"]
+    if getattr(server,"empty_inventory",False) and url.path.endswith("/services"):
+        page["rows"] = []
+        return frame
     row = page["rows"][0]
     available = dict(supported=True, available=True, reasonCode=None)
     query = urllib.parse.parse_qs(url.query)
@@ -97,6 +100,11 @@ def view_response(url):
     elif url.path.endswith("/reconciliation-context"):
         return dict(contractVersion="service-lasso-durable-reconciliation-context.v1",
                     context={k+"Binding": "slrc_"+"a"*64 for k in ("instance", "workspace", "actor", "client")})
+    elif url.path.endswith("/security"):
+        page["rows"] = [dict(rowId="fixture-policy",label="fixture-policy",kind="permission",permissionId="service.read")]
+    elif url.path.endswith("/inbox"):
+        page["rows"] = [dict(rowId="inbox-1",serviceId="fixture-api",kind="health_observation",
+                             status="unread",summary="Admitted Inbox observation",createdAt=frame["generatedAt"])]
     elif url.path.endswith("/catalog"):
         page["rows"] = [dict(rowId="pkg", packageId="fixture", displayName="Fixture package",
                              category="Storage", approved=True, installed=False,
@@ -120,7 +128,7 @@ def view_response(url):
         frame["data"] = dict(observedAt=frame["generatedAt"], coreUptimeMs=60000,
                              activeOperations=dict(scope="workspace", count=3),
                              rows=[dict(serviceId=s, uptimeMs=1000, restartCount=None)
-                                   for s in query["serviceId"]], incidents=[])
+                                   for s in query.get("serviceId", [])], incidents=[])
     elif url.path.endswith("/graph"):
         node = dict(serviceId="fixture-api", role="service", presence="present", availability=available)
         page["rows"] = [dict(node=node, edges=[], edgeOffset=0, edgeTotal=0, complete=True)]
@@ -319,6 +327,57 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
     assert [q["serviceId"] for path, q, _ in server.calls if path.endswith("/health-check-samples")] == batches[2:]
     assert server.calls[-1][0] == "/api/operator/v2/catalog"
     server.batch = False
+    server.calls.clear()
+
+    def activity_logs(send, expect):
+        expect("Current", "fixture-api", "needle")
+        send(b"4")
+        expect("needle", "stderr")
+        send(b"I")
+        expect("Admitted Inbox observation")
+        send(b"L")
+        expect("needle", "stderr")
+
+    session(args,TOKEN,activity_logs)
+    scoped_logs=[(path,q) for path,q,_ in server.calls if path.endswith("/logs")]
+    assert len(scoped_logs)==3 and all(path.endswith("/fixture-api/logs") and query["stream"]==["combined"] for path,query in scoped_logs)
+    assert any(path.endswith("/inbox") for path,_,_ in server.calls)
+    server.calls.clear()
+
+    def no_running_activity(send, expect):
+        expect("Stack")
+        send(b"4")
+        expect("No running service")
+
+    server.empty_inventory=True
+    session(args,TOKEN,no_running_activity)
+    assert not any(path.endswith("/logs") for path,_,_ in server.calls)
+    server.empty_inventory=False
+    server.calls.clear()
+
+    def denied_activity(send, expect):
+        expect("Current", "fixture-api", "needle")
+        server.status=401
+        send(b"4")
+        expect("authentication required")
+
+    session(args,TOKEN,denied_activity)
+    server.status=200
+    server.calls.clear()
+
+    def administration_runtime(send, expect):
+        expect("Current", "fixture-api", "needle")
+        send(b"7")
+        expect("60000", "Active", "operations", "Services")
+        send(b"S")
+        expect("fixture-policy", "service.read")
+        send(b"R")
+        expect("60000", "Active", "operations")
+
+    session(args, TOKEN, administration_runtime)
+    assert all(auth for _, _, auth in server.calls)
+    runtime_reads = [q for path, q, _ in server.calls if path.endswith("/stack-runtime")]
+    assert any("serviceId" not in query for query in runtime_reads)
     server.calls.clear()
 
     def setup(send, expect):

@@ -223,12 +223,7 @@ impl Browse {
             bar.x + 1,
             bar.y,
             bar.width.saturating_sub(14),
-            &format!(
-                "{} · {} / {}",
-                self.title(),
-                self.visible.len(),
-                self.rows.len()
-            ),
+            &self.summary(area),
             INK,
             BG,
         );
@@ -278,6 +273,45 @@ impl Browse {
         } else {
             self.infrastructure(f, area);
         }
+    }
+    fn summary(&self, area: Rect) -> String {
+        if !self.page().cards() {
+            return format!(
+                "{} · {} / {}",
+                self.title(),
+                self.visible.len(),
+                self.rows.len()
+            );
+        }
+        let mut grid = area;
+        if self.details && area.width >= 60 {
+            grid.width -= (area.width / 3).clamp(28, 56);
+        }
+        let layout = Grid::new(grid, self.visible.len(), self.cursor);
+        let cells = layout.cells();
+        let first = cells.first().map_or(0, |(i, _)| i + 1);
+        let last = cells.last().map_or(0, |(i, _)| i + 1);
+        let mut value = format!(
+            "{} · {first}–{last} of {}",
+            self.title(),
+            self.visible.len()
+        );
+        if self.page() == BrowsePage::Catalog {
+            let available = self
+                .visible
+                .iter()
+                .filter(|i| self.rows[**i].state == "available")
+                .count();
+            let installed = self
+                .visible
+                .iter()
+                .filter(|i| self.rows[**i].state == "installed")
+                .count();
+            value.push_str(&format!(
+                "    {available} available · {installed} installed"
+            ));
+        }
+        value
     }
     fn draw_tabs(&self, f: &mut Frame, r: Rect, hits: &mut Hits) {
         let items = tabs(self.section);
@@ -491,6 +525,11 @@ impl Browse {
                     LINE,
                     bg,
                 );
+            }
+            if selected {
+                for rail in 0..stride {
+                    text(f, inner.x.saturating_sub(1), y + rail, 1, "▌", CYAN, bg);
+                }
             }
             self.hits.push((rect, pos));
         }
@@ -897,6 +936,16 @@ mod tests {
                 }
             }
         }
+    }
+    #[test]
+    fn catalog_range_counts_only_the_visible_page_and_reported_states() {
+        let mut view = Browse::new(5);
+        view.load(demo_records(view.page()));
+        let screen = render(&mut view, 128, 35, true);
+        assert!(screen.contains("1–9 of 15") && screen.contains("3 available · 12 installed"));
+        key(&mut view, End);
+        let screen = render(&mut view, 128, 35, true);
+        assert!(screen.contains("7–15 of 15"));
     }
     #[test]
     fn unavailable_sources_are_explicit_and_do_not_show_demo_records() {

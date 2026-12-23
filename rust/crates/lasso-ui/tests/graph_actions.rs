@@ -46,3 +46,29 @@ fn action_intents_bind_exact_available_service_and_are_consumed_once() {
     graph.load(GraphData::default());
     assert!(graph.take_action().is_none());
 }
+
+#[test]
+fn compact_subtabs_keep_selected_unavailable_projection_visible() {
+    use ratatui::{Terminal, backend::TestBackend};
+    let mut graph = Graph::default();
+    graph.set_topology(true);
+    graph.load(GraphData {
+        nodes: vec![node("api", "service", true)],
+        edges: vec![],
+    });
+    for _ in 0..3 {
+        graph.input(Event::Key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE)));
+    }
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal.draw(|f| graph.draw(f, f.area())).unwrap();
+    let text = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(text.contains("Health overlay") && text.contains("availability is not service health"));
+    press(&mut graph, 'r');
+    assert!(graph.take_action().is_none());
+}

@@ -337,16 +337,24 @@ impl Graph {
             return;
         }
         let mut x = r.x;
-        for (mode, title) in [
+        let modes = [
             "Dependencies",
             "Network topology",
             "Startup order",
             "Impact analysis",
             "Health overlay",
-        ]
-        .iter()
-        .enumerate()
+        ];
+        let mut start = 0;
+        while start < usize::from(self.mode)
+            && modes[start..=usize::from(self.mode)]
+                .iter()
+                .map(|s| s.len() + 3)
+                .sum::<usize>()
+                > usize::from(r.width)
         {
+            start += 1;
+        }
+        for (mode, title) in modes.iter().enumerate().skip(start) {
             let width = title.len() as u16 + 2;
             if x + width > r.right() {
                 break;

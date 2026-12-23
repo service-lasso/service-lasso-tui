@@ -161,6 +161,7 @@ impl Graph {
             Enter if self.can_open() => return self.selected().map(str::to_owned),
             Char('i') => {
                 self.impact = !self.impact;
+                self.mode = if self.impact { 3 } else { 1 };
                 self.center(self.root)
             }
             Char('w') => {

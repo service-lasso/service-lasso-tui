@@ -815,16 +815,21 @@ impl App {
         let right = format!("{time}  {control} ");
         let right_width = Line::raw(&right).width() as u16;
         let available = r.width.saturating_sub(right_width + 2);
+        let error = self.error.as_deref().or_else(|| {
+            (self.view == List && !self.loaded)
+                .then(|| self.stack.failure_label())
+                .flatten()
+        });
         let endpoint = format!("◆ {} ", safe(&self.endpoint));
         let endpoint_width = (Line::raw(&endpoint).width() as u16)
             .min(available)
-            .min(if self.error.is_some() { 14 } else { 28 });
+            .min(if error.is_some() { 14 } else { 28 });
         f.render_widget(
             endpoint.fg(CYAN),
             Rect::new(r.x + 1, r.y, endpoint_width, 1),
         );
         let mut spans = vec![];
-        if let Some(error) = &self.error {
+        if let Some(error) = error {
             let error = if self.view == List {
                 self.stack.failure_label().unwrap_or(error)
             } else {
@@ -1204,6 +1209,12 @@ mod tests {
         a.receive(a.epoch, Err(Error::Authentication));
         assert!(status(&mut a, 128).contains("Unavailable"));
         assert!(a.health.is_none());
+        let old_epoch = a.epoch;
+        a.reset();
+        a.receive(old_epoch, Err(Error::Authentication));
+        assert!(a.pending && a.error.is_none());
+        let line = status(&mut a, 128);
+        assert!(line.contains("Unavailable") && line.contains("authentication required"));
     }
 
     #[test]

@@ -108,6 +108,11 @@ impl Dashboard {
                 return true;
             }
             match pointer(event, &self.hits) {
+                Some(Hit::Device(n)) => {
+                    self.overview.device = n;
+                    self.hits.clear();
+                    return true;
+                }
                 Some(Hit::Section(n)) => {
                     self.change_page(n);
                     return true;
@@ -266,7 +271,10 @@ impl Dashboard {
             let start = window(self.overview.device, res.disks.len(), self.capacity);
             for (j, (name, rates)) in res.disks.iter().enumerate().skip(start).take(self.capacity) {
                 let y = area.y + 2 + (j - start) as u16;
+                self.hits
+                    .push((Rect::new(x - 1, y, area.width - 2, 1), Hit::Device(j)));
                 if j == self.overview.device {
+                    line(f, x - 1, y, 1, "›", CYAN);
                     f.buffer_mut().set_style(
                         Rect::new(x - 1, y, area.width - 2, 1),
                         Style::new().bg(FOCUS),

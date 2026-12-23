@@ -564,7 +564,7 @@ fn lab_section_shortcuts_bind_devices_and_incidents_to_the_right_selection() {
     let mut d = Dashboard::default();
     let mut data = sample();
     data.resources = Some(Box::new(Resources {
-        disks: vec![("sda".into(), Some((3., 1.)))],
+        disks: vec![("sda".into(), Some((3., 1.))), ("sdb".into(), None)],
         ..Default::default()
     }));
     data.incidents = Some(vec![Incident {
@@ -575,6 +575,9 @@ fn lab_section_shortcuts_bind_devices_and_incidents_to_the_right_selection() {
     d.load(data.clone());
     d.input(key(KeyCode::Char('D')));
     assert!(view(80, 21, |f, r| d.draw(f, r)).contains("3.00 MiB/s"));
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("›sda"));
+    d.input(click(10, 7));
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("›sdb"));
     assert_eq!(d.selected(), None);
     assert_eq!(d.input(key(KeyCode::Enter)), None);
     d.input(key(KeyCode::Char('A')));

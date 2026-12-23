@@ -11,6 +11,7 @@ enum Hit {
     Range(usize),
     Sort(bool),
     Chart(usize),
+    Device(usize),
     Sample(usize),
     Row(usize),
     Incident(usize),
@@ -415,7 +416,11 @@ impl Dashboard {
                     });
                 }
                 _ => match pointer(&event, &self.hits)? {
-                    Hit::Section(_) | Hit::Range(_) | Hit::Sort(_) | Hit::Chart(_) => return None,
+                    Hit::Device(_)
+                    | Hit::Section(_)
+                    | Hit::Range(_)
+                    | Hit::Sort(_)
+                    | Hit::Chart(_) => return None,
                     Hit::Sample(i) => {
                         self.inspection = if self.inspection == Some(i) {
                             None

@@ -1,11 +1,11 @@
 # Active · #352 Rust lab visual contract
 
-The local lasso-lab-rust implementation and rendered lab terminal frames define
+The supplied screenshot and matching local Go lasso-lab terminal frames define
 the reference. A frame count or a successful render alone cannot prove parity.
 
 1. Shell and Stack. Use lab navigation spacing, backgrounds, active labels,
    state strip, segmented shortcuts, pane edges and footer height on all routes.
-2. Dashboard. Restore chart legends, time axes, focus and range treatments and
+2. Dashboard. Restore CPU columns, dotted traces, chart legends, time axes, focus and range treatments and
    compact ranked consumer rows. Retain timestamps and missing measurements.
 3. Graph and Activity. Match panel bounds, graph and log styling, scales,
    headers and detail density at the reference sizes.

@@ -4,6 +4,7 @@ import fcntl
 import json
 import os
 import pty
+import re
 import select
 import struct
 import subprocess
@@ -170,6 +171,50 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(view_response(url) if status == 200 else {"message": CANARY}).encode())
 
 
+def rendered_status(output, cols):
+    """Decode the controlled PTY's status row, including reused ANSI cells."""
+    text = bytes(output).decode("utf-8", "replace")
+    line = [" "] * cols
+    x = y = i = 0
+    while i < len(text):
+        if text[i] == "\x1b":
+            match = re.match(r"\x1b\[([0-?]*)([ -/]*)([@-~])", text[i:])
+            if not match:
+                break  # An incomplete escape will be decoded on the next read.
+            raw, _, command = match.groups()
+            values = [int(n or 0) for n in raw.split(";")] if not raw.startswith("?") else []
+            n = (values[0] if values else 0) or 1
+            if command in "Hf":
+                y = n - 1
+                x = ((values[1] if len(values) > 1 else 0) or 1) - 1
+            elif command == "G": x = n - 1
+            elif command == "A": y = max(0, y - n)
+            elif command == "B": y += n
+            elif command == "C": x += n
+            elif command == "D": x = max(0, x - n)
+            elif command == "K" and y == 1:
+                mode = values[0] if values else 0
+                start, end = (0, cols) if mode == 2 else ((0, min(cols, x + 1)) if mode == 1 else (min(x, cols), cols))
+                line[start:end] = [" "] * (end - start)
+            elif command == "J" and values and values[0] == 2:
+                line = [" "] * cols
+            i += len(match.group())
+            continue
+        char = text[i]
+        if char == "\r": x = 0
+        elif char == "\n": y += 1
+        elif char == "\b": x = max(0, x - 1)
+        elif char >= " ":
+            if y == 1 and x < cols: line[x] = char
+            x += 1
+        i += 1
+    return "".join(line)
+
+
+# The reused 'a' is absent from the new byte stream but present on screen.
+assert rendered_status(b"\x1b[2;1HStale\x1b[2;1HUn\x1b[2;4Hvailable", 80).startswith("Unavailable")
+
+
 def session(args, token, test, rows=30, cols=120):
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
@@ -183,13 +228,14 @@ def session(args, token, test, rows=30, cols=120):
     def send(data):
         os.write(master, data)
 
-    def expect(*words):
+    def expect(*words, rendered=False):
         deadline = time.monotonic() + 4
         begin = len(output)
         while time.monotonic() < deadline:
             if select.select([master], [], [], 0.1)[0]:
                 output.extend(os.read(master, 65536))
-                if all(word.encode() in output[begin:] for word in words):
+                observed = rendered_status(output, cols) if rendered else output[begin:]
+                if all((word in observed if rendered else word.encode() in observed) for word in words):
                     return
         raise AssertionError(f"Missing terminal markers {words}")
 
@@ -321,8 +367,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         expect("Stale", "Core inventory unavailable")
         server.status = 403
         send(b"\x12")
-        # Ratatui emits only changed cells, reusing the previous "Core " prefix.
-        expect("Unavailable", "denied")
+        # Ratatui reuses individual status cells; assert the actual rendered row.
+        expect("Unavailable", "denied", rendered=True)
         server.status = 200
         send(b"\x12")
         expect("fixture-api", "needle")

@@ -59,6 +59,23 @@ fn chrome_buttons(
     x
 }
 
+fn health_counts(rows: &[lasso_ui::Row]) -> [usize; 4] {
+    let mut counts = [0; 4];
+    for row in rows {
+        let index = if row.running == "no" {
+            2
+        } else if row.health_status == "healthy" {
+            0
+        } else if row.health_status == "unhealthy" {
+            1
+        } else {
+            3
+        };
+        counts[index] += 1;
+    }
+    counts
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum View {
     Stack,
@@ -101,6 +118,7 @@ pub struct App {
     partial: bool,
     error: Option<String>,
     stamp: String,
+    health: Option<[usize; 4]>,
     hits: Hits,
     log_area: Rect,
     help: bool,
@@ -140,6 +158,7 @@ impl App {
             partial: false,
             error: None,
             stamp: String::new(),
+            health: None,
             hits: vec![],
             log_area: Rect::default(),
             help: false,
@@ -392,6 +411,8 @@ impl App {
         self.loaded = false;
         self.error = None;
         self.partial = false;
+        self.health = None;
+        self.stamp.clear();
     }
     pub fn query(&self) -> Query {
         match self.view {
@@ -474,6 +495,7 @@ impl App {
         let continuation = self.view == Log && self.logs.historical;
         self.busy = false;
         let time = utc_now();
+        self.health = None;
         let res = result.and_then(|data| {
             match data {
                 Data::Op(_) | Data::Dock(..) => unreachable!(),
@@ -481,6 +503,7 @@ impl App {
                 Data::Stack(data, partial, ports) => {
                     self.dock_requested = None;
                     self.partial = partial;
+                    self.health = Some(health_counts(&data.rows));
                     self.dash.observe(&data);
                     self.stack.loaded(data.rows, &time);
                     self.stack.set_runtime(data.runtime);
@@ -492,6 +515,7 @@ impl App {
                 }
                 Data::Dashboard(data, partial) => {
                     self.partial = partial;
+                    self.health = Some(health_counts(&data.rows));
                     self.dash.load(data);
                     if !self.loaded {
                         self.dash.select(&self.anchor)
@@ -773,6 +797,79 @@ impl App {
         }
         false
     }
+    fn status_row(&self, f: &mut Frame, r: Rect) {
+        f.render_widget(Clear, r);
+        f.buffer_mut().set_style(r, Style::new().fg(DIM).bg(BG));
+        let control = if self.paused {
+            "Ⅱ Paused"
+        } else if self.busy {
+            "↻ Refreshing"
+        } else {
+            "F5 Refresh"
+        };
+        let time = if self.stamp.is_empty() {
+            utc_now()
+        } else {
+            self.stamp.clone()
+        };
+        let right = format!("{time}  {control} ");
+        let right_width = Line::raw(&right).width() as u16;
+        let available = r.width.saturating_sub(right_width + 2);
+        let endpoint = format!("◆ {} ", safe(&self.endpoint));
+        let endpoint_width = (Line::raw(&endpoint).width() as u16)
+            .min(available)
+            .min(if self.error.is_some() { 14 } else { 28 });
+        f.render_widget(
+            endpoint.fg(CYAN),
+            Rect::new(r.x + 1, r.y, endpoint_width, 1),
+        );
+        let mut spans = vec![];
+        if let Some(error) = &self.error {
+            let error = if self.view == List {
+                self.stack.failure_label().unwrap_or(error)
+            } else {
+                error
+            };
+            spans.push(
+                format!(
+                    " {} · {}",
+                    if self.loaded { "Stale" } else { "Unavailable" },
+                    safe(error)
+                )
+                .fg(AMBER),
+            );
+        } else if !self.loaded {
+            spans.push(" Loading…".fg(DIM));
+        } else {
+            spans.push(if self.partial {
+                " Partial ".fg(AMBER)
+            } else {
+                " Current ".fg(GREEN)
+            });
+            if let Some([healthy, bad, stopped, unknown]) = self.health {
+                spans.extend([
+                    format!("● {healthy} healthy  ").fg(GREEN),
+                    format!("▲ {bad} unhealthy  ").fg(AMBER),
+                    format!("○ {stopped} stopped  ").fg(DIM),
+                    format!("? {unknown} unrated").fg(DIM),
+                ]);
+            }
+        }
+        f.render_widget(
+            Line::from(spans),
+            Rect::new(
+                r.x + 1 + endpoint_width,
+                r.y,
+                available.saturating_sub(endpoint_width),
+                1,
+            ),
+        );
+        f.render_widget(
+            right.fg(if self.paused { AMBER } else { DIM }),
+            Rect::new(r.right() - right_width, r.y, right_width, 1),
+        );
+    }
+
     pub fn draw(&mut self, f: &mut Frame) {
         let r = f.area();
         self.hits.clear();
@@ -845,41 +942,6 @@ impl App {
             }
         } else {
             f.buffer_mut().set_style(r, Style::new().fg(INK).bg(BG));
-            let state = if let Some(e) = &self.error {
-                format!(
-                    "{} · {e}",
-                    if self.loaded { "Stale" } else { "Unavailable" }
-                )
-            } else if !self.loaded {
-                "Loading…".into()
-            } else if self.partial {
-                "Partial runtime coverage".into()
-            } else {
-                format!("Current · {}", self.stamp)
-            };
-            let label = if matches!(self.view, Detail | Log) {
-                format!("{}  ·  {}", self.anchor, self.endpoint)
-            } else {
-                self.endpoint.clone()
-            };
-            f.render_widget(
-                Line::from(vec![
-                    format!(" {state} ").fg(if self.error.is_some() || self.partial {
-                        AMBER
-                    } else {
-                        GREEN
-                    }),
-                    if self.paused { " Paused " } else { "" }.fg(AMBER),
-                    if self.busy && self.loaded {
-                        " ↻ "
-                    } else {
-                        ""
-                    }
-                    .fg(DIM),
-                    label.fg(CYAN),
-                ]),
-                status,
-            );
             match self.view {
                 List => self.stack_page(
                     f,
@@ -906,6 +968,7 @@ impl App {
                 )
             }
         }
+        self.status_row(f, status);
         f.render_widget(Clear, top);
         f.buffer_mut().set_style(top, Style::new().bg(PANEL));
         f.render_widget(" SL ".fg(BG).bg(CYAN).bold(), Rect::new(1, 0, 4, 1));
@@ -1102,6 +1165,63 @@ mod tests {
             modifiers: KeyModifiers::NONE
         })));
     }
+    #[test]
+    fn shared_status_keeps_active_snapshot_counts_and_error_pause_cues() {
+        fn status(a: &mut App, width: u16) -> String {
+            let mut terminal = Terminal::new(TestBackend::new(width, 36)).unwrap();
+            terminal.draw(|f| a.draw(f)).unwrap();
+            (0..width)
+                .map(|x| terminal.backend().buffer()[(x, 1)].symbol())
+                .collect()
+        }
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        assert!(status(&mut a, 240).contains("healthy"));
+        for tab in '1'..='7' {
+            key(&mut a, Char(tab));
+            if !a.loaded {
+                assert!(a.health.is_none());
+            }
+            load(&mut a);
+            let line = status(&mut a, 240);
+            assert!(
+                line.starts_with(" ◆ fixture")
+                    && line.contains("UTC")
+                    && line.contains("F5 Refresh")
+            );
+            assert_eq!(line.contains("healthy"), matches!(tab, '1' | '2'));
+        }
+        key(&mut a, Char('1'));
+        load(&mut a);
+        a.partial = true;
+        assert!(status(&mut a, 240).contains("Partial"));
+        key(&mut a, Char(' '));
+        assert!(status(&mut a, 80).contains("Paused"));
+        a.receive(a.epoch, Err(Error::Unavailable));
+        let line = status(&mut a, 128);
+        assert!(line.contains("Stale") && line.contains("Core inventory unavailable"));
+        assert!(!line.contains("healthy") && a.health.is_none());
+        a.receive(a.epoch, Err(Error::Authentication));
+        assert!(status(&mut a, 128).contains("Unavailable"));
+        assert!(a.health.is_none());
+    }
+
+    #[test]
+    fn health_categories_preserve_unknown_and_stopped_observations() {
+        let rows = [
+            ("yes", "healthy"),
+            ("yes", "unhealthy"),
+            ("no", "unknown"),
+            ("unknown", "unknown"),
+        ]
+        .map(|(running, health_status)| lasso_ui::Row {
+            running: running.into(),
+            health_status: health_status.into(),
+            ..Default::default()
+        });
+        assert_eq!(health_counts(&rows), [1, 1, 1, 1]);
+    }
+
     #[test]
     fn stack_subtabs_use_session_pins_and_admitted_metadata_only() {
         let mut a = App::new("fixture", true);

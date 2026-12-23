@@ -119,7 +119,7 @@ def view_response(url):
         frame["data"] = dict(observedAt=frame["generatedAt"], coreUptimeMs=60000,
                              activeOperations=dict(scope="workspace", count=3),
                              rows=[dict(serviceId=s, uptimeMs=1000, restartCount=None)
-                                   for s in query["serviceId"]], incidents=[])
+                                   for s in query.get("serviceId", [])], incidents=[])
     elif url.path.endswith("/graph"):
         node = dict(serviceId="fixture-api", role="service", presence="present", availability=available)
         page["rows"] = [dict(node=node, edges=[], edgeOffset=0, edgeTotal=0, complete=True)]
@@ -267,6 +267,21 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
     assert [q["serviceId"] for path, q, _ in server.calls if path.endswith("/health-check-samples")] == batches[2:]
     assert server.calls[-1][0] == "/api/operator/v2/catalog"
     server.batch = False
+    server.calls.clear()
+
+    def administration_runtime(send, expect):
+        expect("Current", "fixture-api", "needle")
+        send(b"7")
+        expect("60000", "Active", "operations", "Services")
+        send(b"S")
+        expect("Security")
+        send(b"R")
+        expect("60000", "Active", "operations")
+
+    session(args, TOKEN, administration_runtime)
+    assert all(auth for _, _, auth in server.calls)
+    runtime_reads = [q for path, q, _ in server.calls if path.endswith("/stack-runtime")]
+    assert any("serviceId" not in query for query in runtime_reads)
     server.calls.clear()
 
     def setup(send, expect):

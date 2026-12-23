@@ -22,7 +22,7 @@ Core operator/v2 admission and operation custody remain authoritative.
   Secrets Broker, MCP, Automatic startup and Diagnostics (R/I/S/A/B/M/U/D).
   Use the reference's purpose-specific aligned summaries and selected-record
   inspector, with complete wrapped admitted metadata and stable selection.
-- NAV-1: All subtabs remain reachable at80×24,120×36,158×46 and240×64. Overflow
+- NAV-1: All subtabs remain reachable at 80×24, 120×36, 158×46 and 240×64. Overflow
   navigation keeps the selected tab visible. Keyboard, wheel and pointer hits
   select the same actual row; filter focus precedes navigation. Resize and empty
   data must not divide by zero, underflow, panic or retain stale hit rectangles.
@@ -58,3 +58,5 @@ Core operator/v2 admission and operation custody remain authoritative.
 - DELIVERY-1: Signed immediate pushes, distinct review, normal eligible develop PR
   integration, exact postmerge verification, issue/board closure and owned worktree
   cleanup precede completion. No publication, deployment or release authority.
+
+Runtime admission uses the existing authenticated services inventory and workspace stack-runtime projection for Core uptime, service count and active operations. Absent optional measurements remain explicitly unreported; host CPU/memory are not inferred.

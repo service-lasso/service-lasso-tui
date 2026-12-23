@@ -69,6 +69,17 @@ fn edges() -> Vec<Edge> {
 pub fn load(q: Query) -> ResultSet {
     let rows = inventory();
     Ok(match q {
+        Query::Browse(page) => {
+            if matches!(
+                page,
+                crate::browse::BrowsePage::Inbox
+                    | crate::browse::BrowsePage::Queue
+                    | crate::browse::BrowsePage::Audit
+            ) {
+                return load(Query::Records(page.collection().unwrap()));
+            }
+            Data::Records(crate::browse::demo_records(page))
+        }
         Query::Stack => {
             let Data::Dashboard(data, partial) = load(Query::Dashboard)? else {
                 unreachable!()

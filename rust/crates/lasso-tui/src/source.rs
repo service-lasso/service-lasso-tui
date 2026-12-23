@@ -16,6 +16,7 @@ use std::{
 };
 
 pub enum Query {
+    Browse(crate::browse::BrowsePage),
     Records(Collection),
     Dock(String),
     Op(Command),
@@ -138,11 +139,63 @@ fn dashboard(c: &Client, stack: bool) -> ResultSet {
     })
 }
 
+fn runtime_records(c: &Client) -> ResultSet {
+    let services = c.services()?;
+    let frame = c.stack_runtime(&[])?;
+    let record = |id: &str, name: &str, value: String, summary: &str| Record {
+        id: id.into(),
+        name: name.into(),
+        state: "observed".into(),
+        summary: summary.into(),
+        service: None,
+        fields: vec![
+            ("value".into(), value),
+            ("observedAt".into(), frame.observed_at.clone()),
+        ],
+    };
+    Ok(Data::Records(vec![
+        record(
+            "core-uptime",
+            "Core uptime",
+            frame
+                .core_uptime_ms
+                .map(|n| format!("{n} ms"))
+                .unwrap_or_else(|| "Not reported".into()),
+            "Measured by the connected Core runtime",
+        ),
+        record(
+            "service-count",
+            "Services",
+            services.len().to_string(),
+            "Current admitted service inventory",
+        ),
+        record(
+            "active-operations",
+            "Active operations",
+            frame
+                .active_operations
+                .map(|n| n.to_string())
+                .unwrap_or_else(|| "Not reported".into()),
+            "Current Core runtime operation count",
+        ),
+    ]))
+}
+
 fn fetch(c: &Client, q: Query) -> ResultSet {
     match q {
         Query::Stack => dashboard(c, true),
         Query::Dashboard => dashboard(c, false),
         Query::Records(kind) => Ok(Data::Records(c.records(kind)?)),
+        Query::Browse(crate::browse::BrowsePage::Runtime) => runtime_records(c),
+        Query::Browse(page) => {
+            let kind = page.collection().ok_or(Error::Unsupported)?;
+            Ok(Data::Records(
+                c.records(kind)?
+                    .into_iter()
+                    .filter(|row| page.includes(row))
+                    .collect(),
+            ))
+        }
         Query::Dock(id) => {
             let result = c.logs(&id, "combined", "", None);
             // A 401 revokes the whole session. A 403 may be specific to logs.

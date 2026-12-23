@@ -98,3 +98,5 @@ Parent tracker: #159.
 - #324 — SPEC-324 SHELL-1..4, live Rust operator integration, supported by #325, #326 and #327.
 
 - #332 · SPEC-332 sections 1–3 · Native Rust release packaging and Go compatibility.
+
+- #343 — active: SPEC-343 GRAPH-1, ACTION-1, ACTIVITY-1 and PROOF-1; lab Graph/Activity parity with truthful live projections and guarded previews.

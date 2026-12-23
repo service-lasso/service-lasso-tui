@@ -4,7 +4,7 @@ use std::time::Instant;
 #[derive(Default)]
 pub(super) struct Counters {
     cpu: Option<(u64, u64)>,
-    net: Option<u64>,
+    net: Option<Interfaces>,
     requests: Option<u64>,
     at: Option<Instant>,
 }
@@ -24,8 +24,9 @@ fn cpu(s: &str) -> Option<(u64, u64)> {
         total.checked_sub(v.get(3)?.checked_add(*v.get(4)?)?)?,
     ))
 }
-fn network(s: &str) -> Option<u64> {
-    let mut total = None;
+type Interfaces = std::collections::BTreeMap<String, (u64, u64)>;
+fn network(s: &str) -> Option<Interfaces> {
+    let mut devices = Interfaces::new();
     for line in s.lines().skip(2) {
         let (dev, row) = line.split_once(':')?;
         if dev.trim() == "lo" {
@@ -34,9 +35,21 @@ fn network(s: &str) -> Option<u64> {
         let mut v = row.split_whitespace();
         let rx = v.next()?.parse::<u64>().ok()?;
         let tx = v.nth(7)?.parse::<u64>().ok()?;
-        total = Some(total.unwrap_or(0u64).checked_add(rx)?.checked_add(tx)?);
+        if devices.insert(dev.trim().to_owned(), (rx, tx)).is_some() {
+            return None;
+        }
     }
-    total
+    (!devices.is_empty()).then_some(devices)
+}
+fn bytes(new: &Interfaces, old: &Interfaces) -> Option<u64> {
+    if new.len() != old.len() {
+        return None;
+    }
+    new.iter().try_fold(0u64, |sum, (name, (rx, tx))| {
+        let (a, b) = old.get(name)?;
+        sum.checked_add(rx.checked_sub(*a)?)?
+            .checked_add(tx.checked_sub(*b)?)
+    })
 }
 fn memory(s: &str) -> Option<(f64, f64)> {
     let read = |key: &str| {
@@ -83,7 +96,11 @@ impl Counters {
         let values = [
             usage,
             mem.map(|m| m.1),
-            rate(current.net, self.net).map(|x| x / 1e6),
+            current
+                .net
+                .as_ref()
+                .zip(self.net.as_ref())
+                .and_then(|(new, old)| Some(bytes(new, old)? as f64 / elapsed? / 1e6)),
             rate(requests, self.requests),
         ];
         *self = current;
@@ -98,9 +115,28 @@ impl Counters {
 mod tests {
     use super::*;
     #[test]
+    fn interface_changes_and_independent_resets_break_the_trace() {
+        let original = Interfaces::from([("eth0".into(), (30, 100))]);
+        for new in [
+            Interfaces::from([("eth1".into(), (60, 200))]),
+            Interfaces::from([("eth0".into(), (3, 500))]),
+            Interfaces::from([("eth0".into(), (500, 1))]),
+            Interfaces::from([("eth0".into(), (31, 110)), ("tun0".into(), (100, 200))]),
+        ] {
+            assert_eq!(bytes(&new, &original), None);
+        }
+        assert_eq!(
+            bytes(&Interfaces::from([("eth0".into(), (40, 120))]), &original),
+            Some(30)
+        );
+    }
+    #[test]
     fn parses_host_without_guests_or_loopback() {
         assert_eq!(cpu("cpu  5 2 3 10 1 0 0 1 500 300"), Some((22, 11)));
-        assert_eq!(network("h\nh\nlo: 98\n eth0: 7 0 0 0 0 0 0 0 9"), Some(16));
+        assert_eq!(
+            network("h\nh\nlo: 98\n eth0: 7 0 0 0 0 0 0 0 9").unwrap(),
+            Interfaces::from([("eth0".to_owned(), (7, 9))])
+        );
         assert_eq!(
             memory("MemTotal: 8388608 kB\nMemAvailable: 3145728 kB"),
             Some((8., 5.))

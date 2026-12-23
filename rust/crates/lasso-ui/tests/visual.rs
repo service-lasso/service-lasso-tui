@@ -529,3 +529,32 @@ fn lab_overview_handles_ranges_zoom_and_real_missing_values() {
     d.input(key(KeyCode::Char('h')));
     assert!(view(128, 36, |f, r| d.draw(f, r)).contains("Core uptime"));
 }
+
+#[test]
+fn overview_connected_trace_preserves_missing_reads_and_gaps() {
+    let now = std::time::Instant::now();
+    for (gap, missing, connected) in [(5, false, true), (5, true, false), (20, false, false)] {
+        let mut d = Dashboard::default();
+        let mut data = sample();
+        let point = |sec, v| Reading {
+            at: now - std::time::Duration::from_secs(sec),
+            values: [v, None, None, None],
+        };
+        let mut history = vec![point(gap, Some(100.))];
+        if missing {
+            history.push(point(2, None));
+        }
+        history.push(point(0, Some(100.)));
+        data.resources = Some(Box::new(Resources {
+            history,
+            ..Default::default()
+        }));
+        d.load(data);
+        d.input(key(KeyCode::Char('t')));
+        d.input(key(KeyCode::Char('t')));
+        let frame = view(240, 51, |f, r| d.draw(f, r));
+        assert_eq!(frame.contains("████"), connected);
+        d.input(mouse(12, 6, MouseEventKind::Moved));
+        assert_eq!(view(240, 51, |f, r| d.draw(f, r)).matches("◆ -").count(), 4);
+    }
+}

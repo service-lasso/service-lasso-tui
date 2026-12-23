@@ -221,7 +221,14 @@ impl Dashboard {
             r.x + 22,
             r.y,
             r.width - 52,
-            &format!("· {scope}{cap} · Core API requests"),
+            &format!(
+                "· {scope}{cap}{}",
+                if r.width >= 103 {
+                    " · Core API requests"
+                } else {
+                    ""
+                }
+            ),
             DIM,
         );
         let mut x = r.right() - 28;
@@ -327,6 +334,9 @@ impl Overview {
         let mut closest = f64::INFINITY;
         let mut current = None;
         if let Some(last) = self.samples.back() {
+            // Connect adjacent observations only. A missed read or a pause
+            // breaks the trace. Inspection always uses the original observations.
+            let mut newer: Option<(usize, f64, f64)> = None;
             for p in self.samples.iter().rev() {
                 let seconds = last.at.duration_since(p.at).as_secs_f64();
                 if seconds > span as f64 {
@@ -340,11 +350,22 @@ impl Overview {
                 if let Some(v) = p.values[i] {
                     let index =
                         ((1. - seconds / span as f64) * f64::from(plot.width - 1)).round() as usize;
+                    if let Some((end, to, at)) = newer
+                        && seconds - at <= 7.5
+                        && end > index + 1
+                    {
+                        for (j, bin) in bins.iter_mut().enumerate().take(end).skip(index + 1) {
+                            *bin = (v + (to - v) * (j - index) as f64 / (end - index) as f64, 1);
+                        }
+                    }
+                    newer = Some((index, v, seconds));
                     bins[index].0 += v;
                     bins[index].1 += 1;
                     if i >= 2 {
                         high = high.max((v * 1.12).ceil())
                     }
+                } else {
+                    newer = None;
                 }
             }
         }
@@ -372,7 +393,7 @@ impl Overview {
                 LINE,
             );
         }
-        for n in 0..=4 {
+        for n in (0..=4).step_by(if plot.width < 38 { 2 } else { 1 }) {
             let label = age(span * (4 - n) / 4);
             let x = plot.x + (u64::from(plot.width - 1) * n / 4) as u16;
             line(
@@ -385,10 +406,6 @@ impl Overview {
             );
         }
         if let Some(s) = self.inspect {
-            let x = plot.right() - 1 - (s * u64::from(plot.width - 1) / span) as u16;
-            for y in plot.y..plot.bottom() {
-                line(f, x, y, 1, "┊", DIM)
-            }
             line(f, r.right() - 11, r.y, 10, &format!("◆ {}", age(s)), DIM);
         }
         let mut prev = None;
@@ -410,11 +427,7 @@ impl Overview {
                     line(f, x, plot.bottom() - 1 - dy, 1, ch, col);
                 }
             } else {
-                let start = prev
-                    .filter(|(px, _)| {
-                        u64::from(x - *px) * span <= 12 * u64::from(plot.width) + span
-                    })
-                    .map_or(y, |(_, py)| py);
+                let start = prev.unwrap_or(y);
                 for dy in start.min(y) / 4..=start.max(y) / 4 {
                     let mut mask = 0;
                     for dot in 0..4 {
@@ -428,7 +441,23 @@ impl Overview {
                         .set_fg(col);
                 }
             }
-            prev = Some((x, y));
+            prev = Some(y);
+        }
+        if let Some(s) = self.inspect {
+            let x = plot.right() - 1 - (s * u64::from(plot.width - 1) / span) as u16;
+            let marker = current.map(|v| {
+                plot.bottom()
+                    - 1
+                    - ((v / high).clamp(0., 1.) * f64::from(plot.height - 1)).round() as u16
+            });
+            for y in plot.y..plot.bottom() {
+                let cell = &mut f.buffer_mut()[(x, y)];
+                if marker == Some(y) {
+                    cell.set_symbol("◆").set_fg(col);
+                } else {
+                    cell.set_symbol("┊").set_fg(DIM);
+                }
+            }
         }
         if !drawn {
             line(
@@ -450,7 +479,11 @@ impl Dashboard {
         self.capacity = (r.height - 3) as usize;
         let ids = self.ranked();
         let index = ids.iter().position(|i| *i == self.cursor).unwrap_or(0);
-        let first = window(index, ids.len(), self.capacity);
+        let first = if index < self.capacity {
+            0
+        } else {
+            window(index, ids.len(), self.capacity)
+        };
         let title = if !res
             .rows
             .values()

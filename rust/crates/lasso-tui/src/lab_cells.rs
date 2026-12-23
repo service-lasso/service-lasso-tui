@@ -69,3 +69,41 @@ fn lab_shell_cells_on_all_seven_tabs() {
     assert!(rows.next().is_none());
     assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
 }
+
+// Every exterior panel corner in the reference, including its literal RGB
+// value. Graph nodes inside its canvas move with the dependency inventory.
+#[test]
+fn lab_panel_bounds_and_focus() {
+    let mut mismatches = Vec::new();
+    let mut reference = include_str!("lab_panes.txt").lines();
+    for w in [80, 128, 240] {
+        for tab in '1'..='7' {
+            let buf = frame(w, tab);
+            let mut fields = reference.next().unwrap().split_whitespace();
+            assert_eq!(fields.next().unwrap(), w.to_string());
+            assert_eq!(fields.next().unwrap(), tab.to_string());
+            for mark in fields {
+                let mut parts = mark.split(',');
+                let x: u16 = parts.next().unwrap().parse().unwrap();
+                let y: u16 = parts.next().unwrap().parse().unwrap();
+                let symbol = parts.next().unwrap();
+                let color = u32::from_str_radix(parts.next().unwrap(), 16).unwrap();
+                let c = &buf[(x, y)];
+                if c.symbol() != symbol
+                    || c.fg != Color::from_u32(color)
+                    || c.bg != Color::Rgb(14, 23, 34)
+                {
+                    mismatches.push(format!(
+                        "{w} tab {tab} expected {mark}, got {:?} {:?} {:?}",
+                        c.symbol(),
+                        c.fg,
+                        c.bg
+                    ));
+                    break;
+                }
+            }
+        }
+    }
+    assert!(reference.next().is_none());
+    assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
+}

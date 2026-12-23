@@ -530,8 +530,14 @@ impl Stack {
             let runtime = self.runtime.get(&row.service_id);
             let fields = [
                 (
-                    "Port",
-                    self.ports.get(&row.service_id).map(ToString::to_string),
+                    if self.demo { "Host" } else { "Port" },
+                    self.ports.get(&row.service_id).map(|p| {
+                        if self.demo {
+                            format!("localhost:{p}")
+                        } else {
+                            p.to_string()
+                        }
+                    }),
                     INK,
                 ),
                 ("Uptime", runtime.and_then(|s| s.uptime_ms).map(uptime), INK),
@@ -539,11 +545,6 @@ impl Stack {
                     "Memory",
                     consumer.and_then(|s| s.mib).map(|m| format!("{m} MiB")),
                     LAV,
-                ),
-                (
-                    "CPU",
-                    consumer.and_then(|s| s.cpu).map(|v| format!("{v:.1}%")),
-                    CYAN,
                 ),
             ];
             for (label, value, color) in fields {
@@ -559,22 +560,44 @@ impl Stack {
             if let Some(series) = self.samples.get(&row.service_id).filter(|s| s.len() > 1) {
                 y += u16::from(bottom >= y + 6);
                 if bottom >= y + 3 {
-                    let h = bottom - y - 1;
-                    let points = &series[series.len().saturating_sub(width as usize)..];
-                    let max = points.iter().copied().fold(0.01, f64::max);
-                    for (i, v) in points.iter().enumerate() {
-                        let bars = (v / max * f64::from(h) * 8.).round() as u16;
+                    let value = format!("{:.1}%", series[series.len() - 1]);
+                    let n = value.len() as u16;
+                    text(
+                        f,
+                        Rect::new(x, y, width - n, 1),
+                        if self.demo { "CPU · 2 min" } else { "CPU" },
+                        DIM,
+                    );
+                    text(f, Rect::new(end - n, y, n, 1), &value, CYAN);
+                    y += 1;
+                    let h = (bottom - y - 1).min(10);
+                    let max = series.iter().copied().fold(0.01, f64::max);
+                    for i in 0..width {
+                        let sample =
+                            series[usize::from(i) * (series.len() - 1) / usize::from(width - 1)];
+                        let bars = (sample / max * f64::from(h) * 8.) as u16;
                         for j in 0..h {
-                            let ch = [' ', '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█']
-                                [bars.saturating_sub(j * 8).min(8) as usize];
-                            f.buffer_mut()[(x + i as u16, y + h - j - 1)]
-                                .set_char(ch)
-                                .set_fg(CYAN);
+                            let level = bars.saturating_sub(j * 8).min(8) as usize;
+                            let ch = [' ', '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'][level];
+                            let cell = &mut f.buffer_mut()[(x + i, y + h - j - 1)];
+                            if level > 0 {
+                                cell.set_char(ch).set_fg(CYAN);
+                            } else if j % 2 == 0 {
+                                cell.set_char('·').set_fg(LINE);
+                            }
                         }
                     }
                 }
-            } else if y + 2 < bottom {
-                text(f, Rect::new(x, y + 1, width, 1), "Tab · More details", DIM);
+            } else if y < bottom {
+                let value = consumer
+                    .and_then(|s| s.cpu)
+                    .map_or_else(|| "—".to_owned(), |v| format!("{v:.1}%"));
+                let n = (value.len() as u16).min(width - 4);
+                text(f, Rect::new(x, y, 4, 1), "CPU", DIM);
+                text(f, Rect::new(end - n, y, n, 1), &value, CYAN);
+                if y + 2 < bottom {
+                    text(f, Rect::new(x, y + 2, width, 1), "Tab · More details", DIM);
+                }
             }
             return;
         }

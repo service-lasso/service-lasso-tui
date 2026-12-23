@@ -219,7 +219,7 @@ async function startGenerationalTerminalCore(repo, coreDir, output, artifactSHA2
 
 // Core refuses a source build over an existing dist. Retain only the
 // verified output of this suite, using the pinned builder’s inventory order.
-export async function retainFirstBuild(coreDir, output, expected) {
+export async function retainFirstBuild(coreDir, output, expected, privacy) {
   const dist = path.join(coreDir, 'dist');
   if (!(await lstat(dist)).isDirectory()) throw new Error('invalid Core build directory');
   const rows = [];
@@ -237,7 +237,13 @@ export async function retainFirstBuild(coreDir, output, expected) {
   }
   await walk(dist);
   if (!rows.length || digest(JSON.stringify(rows)) !== expected) throw new Error('Core build inventory changed');
-  const evidence = await mkdtemp(path.join(output, 'first-build-'));
+  // A hosted Windows checkout and its private temporary root can be on
+  // different volumes. Keep the rename atomic and record the private path.
+  const local = (await stat(output, {bigint:true})).dev === (await stat(dist, {bigint:true})).dev;
+  const parent = local ? output : path.dirname(coreDir);
+  const evidence = path.join(parent, 'first-build-' + randomUUID());
+  if (!(await privacy.createPrivateDirectory(evidence))?.verified) throw new Error('unverified build archive');
+  await privacy.writePrivateFile(path.join(output, 'first-build.private.txt'), evidence);
   await rename(dist, path.join(evidence, 'dist'));
 }
 
@@ -380,7 +386,7 @@ export async function run(options){
       if (mode === 'admin' && options.suite === 'all') {
         await restartForAdmin(async () => {
           await stopOrdinaryBackend();
-          await retainFirstBuild(coreDir, output, receipt.artifactInventorySHA256);
+          await retainFirstBuild(coreDir, output, receipt.artifactInventorySHA256, privacyModule);
         }, startOrdinaryBackend, receipt);
       }
       if (mode === 'parity') await seedOperatorParity(coreDir, backendOutput, connection, privacyModule);

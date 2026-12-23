@@ -321,25 +321,51 @@ test('full suite closes the old fixture before an identity-bound standalone admi
 
 test('retain only the bound first build and refuse unrelated files', async t => {
   const {createHash} = await import('node:crypto');
-  const {readdir} = await import('node:fs/promises');
   const hash = data => createHash('sha256').update(data).digest('hex');
   const root = await mkdtemp(path.join(tmpdir(),'first-build-'));
   t.after(() => rm(root,{recursive:true,force:true}));
+  const privacy = {
+    async createPrivateDirectory(file) { await mkdir(file,{mode:0o700}); return {verified:true}; },
+    writePrivateFile: (file,value) => writeFile(file,value,{mode:0o600,flag:'wx'}),
+  };
   const dir = path.join(root,'dist');
   await mkdir(dir);
   await writeFile(path.join(dir,'index.js'),'original');
   const expected = hash(JSON.stringify([{path:'dist/index.js',sha256:hash('original')}]));
   await writeFile(path.join(dir,'unrelated'),'keep');
-  await assert.rejects(retainFirstBuild(root,root,expected), /inventory changed/);
+  await assert.rejects(retainFirstBuild(root,root,expected,privacy), /inventory changed/);
   assert.equal(await readFile(path.join(dir,'unrelated'),'utf8'),'keep');
   await rm(path.join(dir,'unrelated'));
   if (process.platform !== 'win32') {
     await symlink('index.js',path.join(dir,'link'));
-    await assert.rejects(retainFirstBuild(root,root,expected), /unexpected Core build entry/);
+    await assert.rejects(retainFirstBuild(root,root,expected,privacy), /unexpected Core build entry/);
     await rm(path.join(dir,'link'));
   }
-  await retainFirstBuild(root,root,expected);
-  const [archive] = await readdir(root);
+  await retainFirstBuild(root,root,expected,privacy);
+  const archive = path.basename(await readFile(path.join(root,'first-build.private.txt'),'utf8'));
   assert.match(archive,/^first-build-/);
   assert.equal(await readFile(path.join(root,archive,'dist','index.js'),'utf8'),'original');
+});
+
+test('cross-volume evidence keeps the verified build beside the Core checkout', async t => {
+  const {stat} = await import('node:fs/promises');
+  const {createHash} = await import('node:crypto');
+  const shm = await stat('/dev/shm').catch(() => null);
+  if (!shm || shm.dev === (await stat(tmpdir())).dev) return t.skip('requires a second temporary volume');
+  const base = await mkdtemp(path.join(tmpdir(),'ordinary-core-'));
+  t.after(() => rm(base,{recursive:true,force:true}));
+  const output = await mkdtemp('/dev/shm/ordinary-output-');
+  t.after(() => rm(output,{recursive:true,force:true}));
+  const root = path.join(base,'checkout');
+  await mkdir(path.join(root,'dist'),{recursive:true});
+  await writeFile(path.join(root,'dist','index.js'),'original');
+  const hash = data => createHash('sha256').update(data).digest('hex');
+  await retainFirstBuild(root,output,hash(JSON.stringify([{path:'dist/index.js',sha256:hash('original')}])),{
+    async createPrivateDirectory(file) { await mkdir(file,{mode:0o700}); return {verified:true}; },
+    writePrivateFile: (file,value) => writeFile(file,value,{mode:0o600,flag:'wx'}),
+  });
+  const archive = await readFile(path.join(output,'first-build.private.txt'),'utf8');
+  assert.equal(path.dirname(archive),base);
+  assert.equal(await readFile(path.join(archive,'dist','index.js'),'utf8'),'original');
+  await assert.rejects(stat(path.join(root,'dist')),{code:'ENOENT'});
 });

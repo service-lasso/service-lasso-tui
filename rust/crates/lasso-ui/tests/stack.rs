@@ -56,7 +56,7 @@ fn inventory_and_inspector_show_independent_observations() {
             "Last success  12:05",
             "2 running",
             "2 unhealthy",
-            "▌api",
+            "› api",
             "api backend",
             "Configured unknown",
             "Running    yes",
@@ -67,7 +67,13 @@ fn inventory_and_inspector_show_independent_observations() {
         ] {
             assert!(screen.contains(label), "missing {label}\n{screen}")
         }
-        assert!(!screen.contains("CPU"));
+        for unavailable in ["CPU", "MiB", "Host       —", "Memory     —"] {
+            assert!(
+                screen.contains(unavailable),
+                "missing {unavailable}\n{screen}"
+            );
+        }
+        assert!(!screen.contains("0.0%"));
     }
 }
 
@@ -186,7 +192,7 @@ fn long_text_and_large_inventories_remain_navigable() {
     assert_eq!(s.selected().unwrap().service_id, "api-15");
     press(&mut s, KeyCode::End);
     let screen = frame(&mut s, 80, 24);
-    assert!(screen.contains("▌api-999") && !screen.contains('\x1b'));
+    assert!(screen.contains("› api-999") && !screen.contains('\x1b'));
     press(&mut s, KeyCode::Tab);
     press(&mut s, KeyCode::End);
     assert!(frame(&mut s, 80, 24).contains("read_graph"));
@@ -221,7 +227,7 @@ fn docked_runtime_sort_and_pins_follow_service_ids() {
         .map(|r| r.iter().map(|c| c.symbol()).collect::<String>())
         .collect::<Vec<_>>();
     assert!(
-        screen[9].contains("1m 1s") && screen[9].contains('0') && screen[9].contains('█'),
+        screen[9].contains("1m 1s") && screen[9].contains("—"),
         "{}",
         screen.join("\n")
     );
@@ -230,7 +236,7 @@ fn docked_runtime_sort_and_pins_follow_service_ids() {
     assert_eq!(s.selected().unwrap().service_id, "api");
     press(&mut s, KeyCode::Char('*'));
     press(&mut s, KeyCode::Home);
-    assert!(frame(&mut s, 142, 30).contains("▌★ api"));
+    assert!(frame(&mut s, 142, 30).contains("›★ api"));
     press(&mut s, KeyCode::Char('*'));
     for _ in 0..3 {
         press(&mut s, KeyCode::Char('o'));

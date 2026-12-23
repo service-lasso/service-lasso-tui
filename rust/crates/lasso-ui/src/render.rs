@@ -11,8 +11,8 @@ const BG: Color = Color::Rgb(9, 16, 23);
 const PANEL: Color = Color::Rgb(14, 24, 34);
 const FOCUS: Color = Color::Rgb(21, 56, 63);
 const LINE: Color = Color::Rgb(45, 67, 85);
-const INK: Color = Color::Rgb(203, 219, 233);
-const DIM: Color = Color::Rgb(144, 167, 188);
+const INK: Color = Color::Rgb(194, 211, 224);
+const DIM: Color = Color::Rgb(132, 156, 178);
 const CYAN: Color = Color::Rgb(77, 225, 210);
 const GREEN: Color = Color::Rgb(99, 222, 159);
 const AMBER: Color = Color::Rgb(255, 189, 86);
@@ -82,6 +82,9 @@ fn inspector(row: &Row, width: u16, runtime: Option<&RuntimeRow>) -> Vec<(String
         field(&mut lines, width, &row.display_name, INK)
     }
     lines.push((String::new(), DIM));
+    for label in ["Host", "CPU", "Memory"] {
+        field(&mut lines, width, &format!("{label:<11}—"), DIM);
+    }
     if let Some(rt) = runtime {
         field(
             &mut lines,
@@ -262,12 +265,36 @@ impl Stack {
             text(f, Rect::new(x, r.y + r.height / 2, w, 1), msg, DIM);
             return;
         }
-        let mut columns = vec![("Health", 17), ("Running", 9)];
-        if w >= 54 {
-            columns.push(("Uptime", 12))
+        // Match the lab's dense columns. The operator DTO does not report
+        // process CPU, memory or a service listener: absence is never zero.
+        let mut columns = vec![("Service", 12u16), ("Status", 12)];
+        if r.width >= 57 {
+            columns.push(("Port", 7));
         }
-        if w >= 65 {
-            columns.push(("Restarts", 11))
+        columns.extend([("CPU", 7), ("MiB", 6)]);
+        if r.width >= 49 {
+            columns.push(("Uptime", 8));
+        }
+        let mut extra = w.saturating_sub(columns.iter().map(|c| c.1).sum::<u16>());
+        for (name, width) in &mut columns {
+            let add = match *name {
+                "CPU" if extra >= 6 => extra.min(13),
+                "MiB" if extra >= 5 => extra.min(10),
+                _ => 0,
+            };
+            *width += add;
+            extra -= add;
+        }
+        let count = columns.len();
+        for (i, (_, width)) in columns.iter_mut().enumerate() {
+            let add = extra / (count - i) as u16;
+            *width += add;
+            extra -= add;
+        }
+        let mut dx = x;
+        for &(label, width) in &columns {
+            text(f, Rect::new(dx, y, width, 1), label, DIM);
+            dx += width;
         }
         let peak = self
             .runtime
@@ -275,23 +302,6 @@ impl Stack {
             .filter_map(|r| r.uptime_ms)
             .max()
             .unwrap_or(0);
-        if w >= 80 {
-            columns.push(("vs peak", (w - 68).clamp(11, 23)))
-        }
-        if w >= 110 {
-            columns.push(("Update", 18))
-        }
-        if w >= 132 {
-            columns.push(("Inbox", 10));
-            columns.push(("Queue", 10))
-        }
-        let id_width = w - columns.iter().map(|c| c.1).sum::<u16>();
-        text(f, Rect::new(x, y, id_width, 1), "Service", DIM);
-        let mut dx = x + id_width;
-        for &(label, width) in &columns {
-            text(f, Rect::new(dx, y, width, 1), label, DIM);
-            dx += width;
-        }
         let page = self.viewport.page;
         self.first = self
             .first
@@ -306,50 +316,44 @@ impl Stack {
             let active = i == self.cursor;
             if active {
                 f.buffer_mut().set_style(hit, Style::new().bg(FOCUS));
-                text(f, Rect::new(x - 1, dy, 1, 1), "▌", CYAN);
             }
-            let star = u16::from(self.stars.contains(&row.service_id)) * 2;
-            if star > 0 {
-                text(f, Rect::new(x, dy, 1, 1), "★", AMBER)
-            }
-            text(
-                f,
-                Rect::new(x + star, dy, id_width - 1 - star, 1),
-                &row.service_id,
-                if active { CYAN } else { INK },
+            let marker = if active { "›" } else { " " };
+            let name = format!(
+                "{marker}{} {}",
+                if self.stars.contains(&row.service_id) {
+                    "★"
+                } else {
+                    ""
+                },
+                row.service_id
             );
-            let badge = match row.health_status.as_str() {
-                "healthy" => "●",
-                "unhealthy" => "▲",
-                _ => "○",
+            let (status, color) = match (row.running.as_str(), row.health_status.as_str()) {
+                ("no", _) => ("○ stopped", DIM),
+                ("yes", "healthy") => ("● healthy", GREEN),
+                ("yes", "unhealthy") => ("▲ unhealthy", AMBER),
+                ("yes", _) => ("● running", CYAN),
+                _ => ("◆ unknown", DIM),
             };
-            let health = format!("{badge} {}", row.health_status);
-            let unread = count(row.inbox_unread);
-            let pending = count(row.queue_pending);
-            let rt = self.runtime.get(&row.service_id);
-            let up = rt.and_then(|r| r.uptime_ms);
-            let restarts = rt.and_then(|r| r.restart_count);
-            let duration = up.map_or("—".into(), uptime);
-            let tally = restarts.map_or("—".into(), |n| n.to_string());
-            let mut dx = x + id_width;
+            let duration = self
+                .runtime
+                .get(&row.service_id)
+                .and_then(|r| r.uptime_ms)
+                .map_or("—".into(), uptime);
+            let mut dx = x;
             for &(label, width) in &columns {
                 let (value, c) = match label {
-                    "Health" => (&health, state(&row.health_status)),
-                    "Running" => (&row.running, state(&row.running)),
-                    "Uptime" => (&duration, CYAN),
-                    "Restarts" => (&tally, LAV),
-                    "Update" => (&row.update_status, state(&row.update_status)),
-                    "Inbox" => (&unread, LAV),
-                    "Queue" => (&pending, LAV),
-                    _ => {
-                        if let Some(ms) = up {
-                            bar(f, dx, dy, width - 2, ms, peak, CYAN)
-                        }
-                        dx += width;
-                        continue;
-                    }
+                    "Service" => (name.as_str(), if active { CYAN } else { INK }),
+                    "Status" => (status, color),
+                    "Uptime" => (duration.as_str(), DIM),
+                    _ => ("—", DIM),
                 };
-                text(f, Rect::new(dx, dy, width - 1, 1), value, c);
+                text(f, Rect::new(dx, dy, width.saturating_sub(1), 1), value, c);
+                if label == "Uptime"
+                    && width >= 16
+                    && let Some(ms) = self.runtime.get(&row.service_id).and_then(|r| r.uptime_ms)
+                {
+                    bar(f, dx + 9, dy, width - 10, ms, peak, CYAN);
+                }
                 dx += width;
             }
         }
@@ -490,7 +494,7 @@ impl Stack {
             return;
         }
         self.header(f, r);
-        let side = (r.width / 3).clamp(31, 54);
+        let side = (r.width * 32 / 100).clamp(27, r.width - 51);
         let embedded = r != f.area();
         let reserve = if embedded { 4 } else { 5 };
         let left = Rect::new(r.x + 1, r.y + 3, r.width - side - 3, r.height - reserve);
@@ -501,28 +505,18 @@ impl Stack {
         self.table(f, left);
         self.inspect(f, right);
         if embedded {
-            let y = r.bottom() - 1;
-            if self.editing.is_some() || !self.query.is_empty() {
-                text(
-                    f,
-                    Rect::new(r.x + 1, y, r.width - 2, 1),
-                    &format!(
-                        "/ {}{}    ·    Esc clear",
-                        self.query,
-                        if self.editing.is_some() { "▏" } else { "" }
-                    ),
-                    CYAN,
-                );
-            } else {
-                self.button(f, r.x + 1, y, " / Filter ", Hit::Filter);
-                self.button(f, r.x + 13, y, " Tab Inspector ", Hit::Toggle);
-                text(
-                    f,
-                    Rect::new(r.x + 30, y, r.width - 31, 1),
-                    "↑ ↓ Select    o Sort    * Pin    : Find",
-                    DIM,
-                );
-            }
+            text(
+                f,
+                Rect::new(left.right(), left.y + left.height / 2, 1, 1),
+                "┊",
+                DIM,
+            );
+            text(
+                f,
+                Rect::new(r.x + r.width / 2 - 1, r.bottom() - 1, 3, 1),
+                "┄┄┄",
+                DIM,
+            );
         } else {
             self.footer(f, r)
         }

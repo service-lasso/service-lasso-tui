@@ -22,6 +22,36 @@ use ratatui::{
     widgets::{Block, Clear, Paragraph},
 };
 
+// Shared lab chrome: dim inactive controls, a single bounded selected tab.
+fn chrome_buttons(
+    f: &mut Frame,
+    hits: &mut Hits,
+    r: Rect,
+    items: &[(&str, KeyCode)],
+    active: Option<usize>,
+    gap: u16,
+) -> u16 {
+    let mut x = r.x;
+    for (i, &(label, key)) in items.iter().enumerate() {
+        let width = Line::raw(label).width() as u16;
+        if x + width > r.right() {
+            break;
+        }
+        let rect = Rect::new(x, r.y, width, 1);
+        f.render_widget(
+            if active == Some(i) {
+                label.bg(CYAN).fg(BG).bold()
+            } else {
+                label.bg(PANEL).fg(DIM)
+            },
+            rect,
+        );
+        hits.push((rect, key));
+        x += width + gap;
+    }
+    x
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum View {
     Stack,
@@ -506,13 +536,9 @@ impl App {
         let [top, status, body, foot] =
             Layout::vertical([Length(1), Length(1), Min(1), Length(1)]).areas(r);
         if self.view == List {
-            let dock_height = if r.height >= 26 {
-                (r.height / 4).min(13)
-            } else {
-                0
-            };
+            let dock_height = ((r.height - 5) * 3 / 10).clamp(4, 13);
             let [stack, dock, _] =
-                Layout::vertical([Min(14), Length(dock_height), Length(1)]).areas(r);
+                Layout::vertical([Min(14), Length(dock_height), Length(2)]).areas(r);
             self.stack.draw_in(f, stack);
             self.dock_rect = dock;
             if !dock.is_empty() {
@@ -634,9 +660,16 @@ impl App {
         }
         f.render_widget(Clear, top);
         f.buffer_mut().set_style(top, Style::new().bg(PANEL));
-        f.render_widget(" SL ".fg(BG).bg(CYAN).bold(), top);
-        let wide = r.width >= 112;
-        let labels = if wide {
+        f.render_widget(" SL ".fg(BG).bg(CYAN).bold(), Rect::new(1, 0, 4, 1));
+        let mut nav_x = 6;
+        if r.width >= 134 {
+            f.render_widget(
+                "Service Lasso".fg(Color::Rgb(194, 211, 224)).bg(PANEL),
+                Rect::new(6, 0, 15, 1),
+            );
+            nav_x = 22;
+        }
+        let labels = if r.width >= 111 {
             [
                 " 1 Stack ",
                 " 2 Dashboard ",
@@ -651,8 +684,8 @@ impl App {
                 " 1 Stack ",
                 " 2 Dash ",
                 " 3 Graph ",
-                " 4 Feed ",
-                " 5 Apps ",
+                " 4 Activity ",
+                " 5 Catalog ",
                 " 6 Infra ",
                 " 7 Admin ",
             ]
@@ -669,25 +702,29 @@ impl App {
             Log => 3,
             Explore => self.browse.section as usize - 1,
         };
-        buttons(
+        let end = chrome_buttons(
             f,
             &mut self.hits,
-            Rect::new(5, 0, r.width - 16, 1),
+            Rect::new(nav_x, 0, r.width - nav_x - 6, 1),
             &nav,
             Some(active),
+            u16::from(r.width >= 117),
         );
-        let find = Rect::new(r.width - 18, 0, 7, 1);
-        if nav.iter().map(|x| x.0.len()).sum::<usize>() + 5 <= find.x as usize {
-            f.render_widget(" : Find".fg(LAV), find);
-            self.hits.push((find, Char(':')))
-        }
-        let badge = Rect::new(r.width - 11, 0, 11, 1);
+        let long = if self.demo {
+            "[ RUST · DEMO ]"
+        } else {
+            "[ RUST · CORE ]"
+        };
+        let short = if self.demo { " DEMO " } else { " CORE " };
+        let label = if r.width.saturating_sub(end) >= long.len() as u16 {
+            long
+        } else {
+            short
+        };
+        let width = Line::raw(label).width() as u16;
+        let badge = Rect::new(r.width - width, 0, width, 1);
         f.render_widget(
-            if self.demo {
-                " DEMO · ? ".fg(LAV)
-            } else {
-                " F6 Core ".fg(CYAN)
-            },
+            label.fg(if self.demo { LAV } else { CYAN }).bg(PANEL),
             badge,
         );
         self.hits
@@ -726,7 +763,21 @@ impl App {
                 Char(' '),
             ),
         ]);
-        buttons(f, &mut self.hits, foot, &controls, None);
+        f.buffer_mut().set_style(foot, Style::new().bg(PANEL));
+        chrome_buttons(f, &mut self.hits, foot, &controls, None, 1);
+        if self.view == List {
+            let context = Rect::new(1, r.height - 2, r.width - 2, 1);
+            f.buffer_mut().set_style(context, Style::new().bg(PANEL));
+            let items = [
+                (" ↓ Select ", Down),
+                (" / Filter ", Char('/')),
+                (" ↵ Details ", Enter),
+                (" Tab Inspector ", Tab),
+                (" o Sort ", Char('o')),
+                (" * Pin ", Char('*')),
+            ];
+            chrome_buttons(f, &mut self.hits, context, &items, None, 1);
+        }
         if self.palette.open {
             self.hits.clear();
             self.palette.draw(f);
@@ -740,7 +791,7 @@ impl App {
             self.hits.clear();
             let area = Rect::new((r.width - 72) / 2, (r.height - 14) / 2, 72, 14);
             f.render_widget(Clear, area);
-            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   Tab incidents · ← → uptime/restarts · Enter details\n  Graph       g layout · +/- zoom · f fit · i impact · w warning\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
+            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   t range · ← → inspect · o sort · Tab sections · Enter details\n  Graph       g layout · +/- zoom · f fit · i impact · w warning\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
             buttons(
                 f,
                 &mut self.hits,
@@ -797,7 +848,10 @@ mod tests {
             assert!(matches!(cells[(x, 0)].bg, PANEL | CYAN), "header cell {x}");
         }
         assert_eq!(cells[(140, 0)].bg, PANEL);
-        assert_eq!(cells[(17, 0)].bg, CYAN);
+        let header: String = (0..240).map(|x| cells[(x, 0)].symbol()).collect();
+        let dashboard = header.find("2 Dashboard").expect("selected tab label");
+        assert_eq!(cells[(dashboard as u16, 0)].bg, CYAN);
+        assert_eq!(cells[(6, 0)].bg, PANEL);
     }
 
     #[test]

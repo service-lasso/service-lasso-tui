@@ -40,3 +40,10 @@ guarded action contracts remain authoritative.
 Additional approved files: lasso-ui/src/lib.rs Stack state, new ports.rs and
 its narrow source/main/fixture/Stack-receive wiring. Coordinate Browse arms
 with #344; parent can reuse ports helper for Dashboard integration.
+
+- CHROME-2: One shared lab-style status row across all seven top-level tabs.
+  Show the actual endpoint, right-aligned UTC time and refresh/pause state.
+  Health counts come only from the active admitted inventory snapshot; clear
+  them on navigation, source failure and non-inventory responses. Preserve
+  current loading, stale, partial and authentication/error cues without carrying
+  health counts from another view or labeling unavailable health as healthy.

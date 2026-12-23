@@ -181,6 +181,7 @@ impl Client {
 pub struct HttpHistory {
     pub service_id: String,
     pub buckets: [Option<bool>; 30],
+    pub last_passed: bool,
     pub last_ms: u64,
     pub age_seconds: u64,
 }
@@ -252,6 +253,7 @@ impl Client {
                     series.push(HttpHistory {
                         service_id: row.service_id,
                         buckets,
+                        last_passed: last.passed,
                         last_ms: last.duration_ms,
                         age_seconds: previous as u64 / 1000,
                     });

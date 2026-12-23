@@ -100,6 +100,10 @@ fn coverage_panel(f: &mut Frame<'_>, area: Rect, rows: &[Row]) {
     {
         let y = area.y + 1 + i as u16;
         line(f, x, y, 11, label, INK);
+        if yes[i] + no[i] == 0 {
+            line(f, x + 12, y, area.width - 16, "No data", DIM);
+            continue;
+        }
         let end_yes = yes[i] * usize::from(width) / n;
         let end_no = (yes[i] + no[i]) * usize::from(width) / n;
         for j in 0..width {
@@ -126,6 +130,67 @@ fn coverage_panel(f: &mut Frame<'_>, area: Rect, rows: &[Row]) {
     line(f, x + 8, y, 6, "▪ No", AMBER);
     line(f, x + 15, y, 12, "▪ Unhealthy", RED);
     line(f, x + 29, y, 10, "· Unknown", DIM);
+}
+
+fn check_panel(f: &mut Frame<'_>, area: Rect, checks: &[CheckHistory]) {
+    let count = usize::from(area.height - 4);
+    let title = format!(
+        "HTTP checks · 15 min · {}/{}",
+        count.min(checks.len()),
+        checks.len()
+    );
+    panel(f, area, &title, CYAN, false);
+    let x = area.x + 2;
+    let wide = area.width >= 63;
+    let suffix = if wide { 18 } else { 9 };
+    let bars = (area.width - 4 - suffix - 16).min(30);
+    let start = area.right() - 2 - suffix - bars;
+    line(f, x, area.y + 1, start - x - 1, "Service", DIM);
+    line(f, start, area.y + 1, bars, "15m ago", DIM);
+    line(f, start + bars - 3, area.y + 1, 3, "Now", DIM);
+    line(
+        f,
+        start + bars + 1,
+        area.y + 1,
+        suffix - 1,
+        if wide { "Last ms   Age" } else { "Last ms" },
+        DIM,
+    );
+    for (i, row) in checks.iter().take(count).enumerate() {
+        let y = area.y + 2 + i as u16;
+        line(f, x, y, start - x - 1, &row.service_id, INK);
+        for j in 0..bars {
+            let bucket = &row.buckets[usize::from(j * 30 / bars)..usize::from((j + 1) * 30 / bars)];
+            let (glyph, c) = if bucket.contains(&Some(false)) {
+                ("×", RED)
+            } else if bucket.contains(&Some(true)) {
+                ("▪", GREEN)
+            } else {
+                ("·", DIM)
+            };
+            line(f, start + j, y, 1, glyph, c);
+        }
+        let ms = if row.last_ms > 9999999 {
+            ">9999999".into()
+        } else {
+            format!("{:>7}", row.last_ms)
+        };
+        line(f, start + bars + 1, y, 8, &ms, INK);
+        if wide {
+            line(
+                f,
+                start + bars + 11,
+                y,
+                7,
+                &format!("{}s", row.age_seconds),
+                DIM,
+            );
+        }
+    }
+    let y = area.bottom() - 2;
+    line(f, x, y, 8, "▪ Pass", GREEN);
+    line(f, x + 9, y, 8, "× Fail", RED);
+    line(f, x + 18, y, 14, "· No sample", DIM);
 }
 
 fn tile(f: &mut Frame<'_>, r: Rect, title: &str, value: String, caption: &str, c: Color) {
@@ -162,12 +227,15 @@ impl Dashboard {
             services: data.rows.len() as u64,
             values: [
                 Some(data.rows.iter().filter(|s| s.running == "yes").count() as u64),
-                Some(
-                    data.rows
-                        .iter()
-                        .filter(|s| s.health_status == "healthy")
-                        .count() as u64,
-                ),
+                data.rows
+                    .iter()
+                    .any(|r| matches!(r.health_status.as_str(), "healthy" | "unhealthy"))
+                    .then(|| {
+                        data.rows
+                            .iter()
+                            .filter(|s| s.health_status == "healthy")
+                            .count() as u64
+                    }),
                 data.core_uptime_ms,
                 data.active_operations,
             ],
@@ -207,7 +275,7 @@ impl Dashboard {
                     peak
                 };
                 let (glyph, fg) = match sample.values[col] {
-                    None => ("?", DIM),
+                    None => ("·", LINE),
                     Some(0) => ("─", c),
                     Some(v) => {
                         let level = (u128::from(v) * 8).div_ceil(u128::from(scale)) as usize;
@@ -455,8 +523,14 @@ impl Dashboard {
             f,
             areas[1],
             "Healthy",
-            format!("{ok} / {n}"),
-            &if n > ok + bad && areas[1].width >= 32 {
+            if ok + bad == 0 {
+                "No data".into()
+            } else {
+                format!("{ok} / {n}")
+            },
+            &if ok + bad == 0 {
+                format!("{n} unknown")
+            } else if n > ok + bad && areas[1].width >= 32 {
                 format!("{bad} unhealthy · {} unknown", n - ok - bad)
             } else if n > ok + bad && bad == 0 {
                 format!("{} unknown", n - ok - bad)
@@ -490,6 +564,9 @@ impl Dashboard {
         );
         if height == 5 {
             for (i, count, c) in [(0, up, CYAN), (1, ok, GREEN)] {
+                if i == 1 && ok + bad == 0 {
+                    continue;
+                }
                 let a = areas[i];
                 meter(
                     f,
@@ -514,12 +591,25 @@ impl Dashboard {
         } else {
             6
         };
-        let summary = if h >= 26 && side.width >= 46 && n > 0 {
+        let chart = if side.width >= 44 && h >= sh + 9 && !d.checks.is_empty() {
+            (d.checks.len().min(25) as u16 + 4).min(h - sh - 4)
+        } else {
+            0
+        };
+        let summary = if h - chart >= 26 && side.width >= 46 && n > 0 {
             8
         } else {
             0
         };
-        self.feed = Rect::new(side.x, y + sh + summary, side.width, h - sh - summary);
+        let feed_y = y + sh + summary + chart;
+        self.feed = Rect::new(side.x, feed_y, side.width, side.bottom() - feed_y);
+        if chart > 0 {
+            check_panel(
+                f,
+                Rect::new(side.x, y + sh + summary, side.width, chart),
+                &d.checks,
+            );
+        }
         if summary != 0 {
             let overview = Rect::new(side.x, y + sh, side.width, summary);
             coverage_panel(f, overview, &d.rows);
@@ -563,6 +653,7 @@ impl Dashboard {
         self.capacity = cap;
         let start = window(self.cursor, n, cap);
         let state_col = left >= 58;
+        let show_http = ok + bad == 0 && !d.checks.is_empty();
         let health_col = left >= 76;
         let update_col = left >= 106;
         let columns =
@@ -577,7 +668,14 @@ impl Dashboard {
             line(f, state_x, y + 1, 11, "State", DIM);
         }
         if health_col {
-            line(f, health_x, y + 1, 13, "Health", DIM);
+            line(
+                f,
+                health_x,
+                y + 1,
+                13,
+                if show_http { "Last HTTP" } else { "Health" },
+                DIM,
+            );
         }
         if update_col {
             line(f, update_x, y + 1, 17, "Update", DIM);
@@ -616,7 +714,25 @@ impl Dashboard {
             if state_col {
                 line(f, state_x, yy, 11, status, color);
             }
-            if health_col {
+            if health_col && show_http {
+                if let Some(check) = d.checks.iter().find(|row| row.service_id == s.service_id) {
+                    let (label, color) = if check.last_passed {
+                        ("Pass", GREEN)
+                    } else {
+                        ("Fail", RED)
+                    };
+                    line(
+                        f,
+                        health_x,
+                        yy,
+                        13,
+                        &format!("{label} {}ms", check.last_ms),
+                        color,
+                    );
+                } else {
+                    line(f, health_x, yy, 13, "—", DIM);
+                }
+            } else if health_col {
                 let label = match s.health_status.as_str() {
                     "healthy" => "Healthy",
                     "unhealthy" => "Unhealthy",
@@ -652,7 +768,7 @@ impl Dashboard {
                 };
                 line(f, meter_x + bars + 1, yy, 11, &format!("{label:>11}"), INK)
             } else {
-                line(f, meter_x + bars + 1, yy, 11, "    Unknown", DIM)
+                line(f, meter_x + bars + 1, yy, 11, "          —", DIM)
             }
         }
         let scale = if self.restarts { "Restarts" } else { "Uptime" };

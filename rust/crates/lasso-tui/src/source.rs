@@ -104,6 +104,29 @@ fn dashboard(c: &Client, stack: bool) -> ResultSet {
             None => have_incidents = false,
         }
     }
+    // Optional, passive evidence. Never replace inventory health with a probe.
+    // Runtime and incidents take priority over this extra read on older hosts.
+    if !stack {
+        for batch in ids.chunks(25) {
+            if start.elapsed() >= Duration::from_secs(8) {
+                break;
+            }
+            match c.http_history(batch) {
+                Ok(rows) => {
+                    data.checks
+                        .extend(rows.into_iter().map(|row| lasso_ui::visual::CheckHistory {
+                            service_id: row.service_id,
+                            buckets: row.buckets,
+                            last_passed: row.last_passed,
+                            last_ms: row.last_ms,
+                            age_seconds: row.age_seconds,
+                        }))
+                }
+                Err(Error::Authentication) => return Err(Error::Authentication),
+                Err(_) => break,
+            }
+        }
+    }
     if have_incidents && !partial {
         incidents.sort_by(|a, b| b.at.cmp(&a.at));
         data.incidents = Some(incidents)

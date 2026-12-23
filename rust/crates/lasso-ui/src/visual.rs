@@ -19,12 +19,21 @@ pub use graph::Graph;
 /// supplied once, even when the caller assembled multiple runtime batches.
 #[derive(Clone, Default, Debug)]
 pub struct DashboardData {
+    pub checks: Vec<CheckHistory>,
     pub rows: Vec<Row>,
     pub runtime: Vec<RuntimeRow>,
     pub incidents: Option<Vec<Incident>>,
     pub core_uptime_ms: Option<u64>,
     pub active_operations: Option<u64>,
     pub observed_at: String,
+}
+#[derive(Clone, Default, Debug)]
+pub struct CheckHistory {
+    pub service_id: String,
+    pub buckets: [Option<bool>; 30],
+    pub last_passed: bool,
+    pub last_ms: u64,
+    pub age_seconds: u64,
 }
 #[derive(Clone, Default, Debug)]
 pub struct RuntimeRow {

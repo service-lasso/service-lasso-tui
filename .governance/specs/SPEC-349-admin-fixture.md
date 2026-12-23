@@ -23,3 +23,9 @@ Never delete or replace an unverified build. Fail closed if retention fails.
    colors and the full-replay result at every observation. Invalidate on
    replacement or resize. Compare against full replay across chunk boundaries
    and retain every mode, readiness predicate, input and timeout.
+
+5. macOS job 158806905669 delivered the lifecycle confirmation label
+   before the phrase. Require a complete phrase for the requested action
+   in the current service task frame within the existing 20 seconds.
+   Test every partial nonce, wrapped lines and a different action. Preserve
+   the decline and exactly-once execution checks.

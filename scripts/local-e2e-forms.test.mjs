@@ -281,3 +281,24 @@ assert lengths==[1,len((seq+'z').encode()),1], lengths
   const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
   assert.equal(result.status, 0, result.stderr);
 });
+
+test('lifecycle confirmation waits for the complete current action across split frames', () => {
+  const forms = fileURLToPath(new URL('./local-e2e-forms.py', import.meta.url));
+  const program = String.raw`import importlib.util,pathlib,sys
+p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
+spec=importlib.util.spec_from_file_location('ordinary_forms',p)
+f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
+for action in ('service_start','service_stop','service_restart','service_reload'):
+ phrase='confirm '+action.replace('_','-')+' '+'ab12'*8
+ for sep in (' ', '   │\n│   '):
+  frame='Confirmation phrase:'+sep+phrase
+  for end in range(len(frame)):
+   assert not f.lifecycle_phrase(frame[:end],action),end
+  assert f.lifecycle_phrase(frame,action)==phrase
+  assert not f.lifecycle_phrase(frame,'other')
+  assert not f.lifecycle_phrase(frame+'9',action)
+`;
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});

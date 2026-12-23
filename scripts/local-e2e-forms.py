@@ -356,6 +356,14 @@ def type_queue_confirmation(phrase, key, redraw_with):
     redraw_with(phrase + '▏')
 
 
+def lifecycle_phrase(frame, action):
+    """A PTY read can end between the preview label and its generated phrase."""
+    prefix = 'confirm ' + action.replace('_', '-') + ' '
+    pattern = r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(' + re.escape(prefix) + r'[a-f0-9]{32})(?![a-f0-9])'
+    match = re.search(pattern, frame)
+    return match.group(1) if match else None
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--binary', required=True, type=pathlib.Path)
@@ -535,8 +543,9 @@ def main():
         until = time.monotonic() + seconds
         while time.monotonic() < until and poll() is None:
             pump()
-            if predicate():
-                return
+            result = predicate()
+            if result:
+                return result
         raise RuntimeError('form terminal expectation not observed at ' + stage)
 
     def capability_index(action):
@@ -587,8 +596,11 @@ def main():
             raise RuntimeError(action + ' executed a declined preview')
         stage = 'lifecycle ' + action + ': second preview'
         key(action_key)
-        wait(lambda: frame_contains(*l3_task, 'Confirmation phrase:'), 20)
-        phrase = re.findall(r'Confirmation phrase:(?:[\s│|]+|[^\n]*\n[^\n]*?)(confirm [a-z-]+ [a-f0-9]{32})', terminal_frame())[-1].strip()
+        def ready_phrase():
+            if frame_contains(*l3_task):
+                return lifecycle_phrase(terminal_frame(), action)
+
+        phrase = wait(ready_phrase, 20)
         key(b'\x15')
         key(phrase.encode('utf-8'))
         key(b'\r')

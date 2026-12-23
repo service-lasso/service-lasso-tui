@@ -451,11 +451,11 @@ impl Graph {
             mid - 1,
             width,
             if ok {
-                "● available"
+                "◇ available"
             } else {
                 "▲ unavailable"
             },
-            if ok { GREEN } else { AMBER },
+            if ok { DIM } else { AMBER },
         );
         line(
             f,
@@ -572,7 +572,7 @@ impl Graph {
             } else if self.cycles[l.id] {
                 ("↻", AMBER)
             } else {
-                ("●", GREEN)
+                ("◇", DIM)
             };
             line(f, card.x + 1, y, 1, icon, color);
             line(

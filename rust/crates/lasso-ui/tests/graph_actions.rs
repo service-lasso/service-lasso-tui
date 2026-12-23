@@ -91,3 +91,41 @@ fn focused_dependency_wing_never_redirects_service_action() {
     assert!(graph.take_action().is_none());
     assert_eq!(graph.selected(), Some("api"));
 }
+
+#[test]
+fn graph_availability_never_paints_unreported_runtime_healthy() {
+    use ratatui::{Terminal, backend::TestBackend};
+    let mut graph = Graph::default();
+    graph.set_topology(true);
+    // /graph availability can be true while /services reports this service stopped.
+    graph.load(GraphData {
+        nodes: vec![node("@archive", "service", true)],
+        edges: vec![],
+    });
+    for (w, h) in [(80, 24), (128, 39), (240, 54)] {
+        let mut terminal = Terminal::new(TestBackend::new(w, h)).unwrap();
+        terminal.draw(|f| graph.draw(f, f.area())).unwrap();
+        let buffer = terminal.backend().buffer();
+        let text = buffer
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(text.contains("Topology") && text.contains("@archive") && text.contains("◇"));
+        assert!(!buffer.content.iter().any(|c| c.symbol() == "●"));
+        if w >= 116 {
+            assert!(text.contains("Health: unreported"));
+        }
+    }
+    graph.set_topology(false);
+    let mut terminal = Terminal::new(TestBackend::new(128, 39)).unwrap();
+    terminal.draw(|f| graph.draw(f, f.area())).unwrap();
+    assert!(
+        !terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .any(|c| c.symbol() == "●")
+    );
+}

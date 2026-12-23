@@ -194,7 +194,10 @@ impl Graph {
     pub(super) fn draw_map(&mut self, f: &mut Frame<'_>, r: Rect) {
         let n = self.data.nodes.len();
         let rail = if r.width >= 116 { 30 } else { 0 };
-        let body = Rect::new(r.x, r.y + 2, r.width - rail, r.height - 5);
+        let frame = Rect::new(r.x, r.y + 1, r.width - rail, r.height - 1);
+        map_panel(f, frame, &format!("Topology · {n} nodes"), CYAN, false);
+        let body = Rect::new(frame.x + 1, frame.y + 2, frame.width - 2, frame.height - 5);
+        f.buffer_mut().set_style(body, Style::new().bg(BG));
         let page = self.root / PAGE;
         let start = page * PAGE;
         let range = start..(start + PAGE).min(n);
@@ -233,7 +236,7 @@ impl Graph {
             scale * 25,
             self.data.nodes[self.root].service_id
         );
-        line(f, r.x + 1, r.y + 1, r.width - 2, &status, CYAN);
+        line(f, frame.x + 1, frame.y + 1, frame.width - 2, &status, CYAN);
         for y in (body.y..body.bottom()).step_by(2) {
             for x in (body.x..body.right()).step_by(5) {
                 f.buffer_mut()[(x, y)].set_symbol("·").set_fg(LINE);
@@ -295,7 +298,7 @@ impl Graph {
             } else if !accessible(node) {
                 ("▲", AMBER)
             } else {
-                ("●", GREEN)
+                ("◇", DIM)
             };
             f.render_widget(Clear, card);
             if card_h > 1 {
@@ -342,12 +345,12 @@ impl Graph {
             self.hits.push((card, Hit::Center(i)));
             map.visible.push(i);
         }
-        let y = r.bottom() - 2;
+        let y = frame.bottom() - 3;
         let hint = format!(
             "{external} off-page links · ← inputs  → outputs · ↑ ↓ select · drag pan · PgUp/Dn"
         );
-        line(f, r.x + 1, y, r.width - 2, &hint, DIM);
-        let mut x = r.x + 1;
+        line(f, frame.x + 1, y, frame.width - 2, &hint, DIM);
+        let mut x = frame.x + 1;
         for (label, k) in [
             (" g Focus ", KeyCode::Char('g')),
             (" i Impact ", KeyCode::Char('i')),
@@ -367,7 +370,7 @@ impl Graph {
             x = b.right() + 1;
         }
         if rail > 0 {
-            let info = Rect::new(body.right(), body.y, rail, body.height);
+            let info = Rect::new(frame.right(), frame.y, rail, frame.height);
             self.map_rail(f, info, &points);
         }
     }
@@ -392,7 +395,7 @@ impl Graph {
         } else if self.cycles[self.root] {
             ("↻ In cycle", AMBER)
         } else {
-            ("● Available", GREEN)
+            ("◇ Available", DIM)
         };
         line(f, x, r.y + 3, width, status, color);
         line(f, x, r.y + 4, width, "CPU —    RAM — (unreported)", DIM);
@@ -411,8 +414,10 @@ impl Graph {
                     links.len(),
                     if arrow == "←" {
                         "requires"
-                    } else {
+                    } else if self.impact {
                         "stop impact"
+                    } else {
+                        "direct consumers"
                     }
                 ),
                 color,
@@ -567,12 +572,12 @@ fn wire(f: &mut Frame<'_>, bounds: Rect, a: Point, b: Point, w: i32, h: i32, col
 }
 
 fn map_panel(f: &mut Frame<'_>, r: Rect, title: &str, accent: Color, active: bool) {
-    f.render_widget(
-        Block::bordered()
-            .border_type(BorderType::Rounded)
-            .title(format!(" {title} "))
-            .border_style(Style::new().fg(if active { accent } else { LINE }))
-            .bg(if active { FOCUS } else { PANEL }),
-        r,
-    );
+    let mut block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .border_style(Style::new().fg(if active { accent } else { LINE }))
+        .bg(if active { FOCUS } else { PANEL });
+    if !title.is_empty() {
+        block = block.title(format!(" {title} ").fg(accent));
+    }
+    f.render_widget(block, r);
 }

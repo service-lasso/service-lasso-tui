@@ -210,3 +210,43 @@ fn invalid_queries_are_rejected_before_io_and_errors_are_closed() {
     assert_eq!(err, Error::Incomplete);
     assert!(!err.to_string().contains("fixture-only"));
 }
+
+#[test]
+fn check_history_preserves_gaps_failures_and_window() {
+    let body = envelope(json!({"observedAt":NOW,"windowSeconds":900,"rows":[
+        {"serviceId":"api","state":"configured","samples":[
+        {"at":"2025-12-31T23:45:00.000Z","passed":true,"durationMs":0},
+        {"at":"2025-12-31T23:59:59.000Z","passed":false,"durationMs":80},
+        {"at":NOW,"passed":true,"durationMs":2}]},
+        {"serviceId":"db","state":"not_configured","samples":[]}]}));
+    let history = |body| {
+        read(
+            "/health-check-samples?serviceId=api&serviceId=db",
+            body,
+            |c| c.http_history(&["api".into(), "db".into()]),
+        )
+    };
+    let rows = history(body.clone()).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].last_ms, 2);
+    assert_eq!(rows[0].buckets[0], Some(true));
+    assert_eq!(rows[0].buckets[1], None);
+    assert_eq!(rows[0].buckets[29], Some(false));
+    for (path, value) in [
+        ("/windowSeconds", json!(901)),
+        ("/rows/1/serviceId", json!("api")),
+        ("/rows/0/state", json!("not_configured")),
+        ("/rows/0/samples/1/at", json!("2026-01-01T00:01:00.000Z")),
+        ("/rows/0/samples/0/at", json!("2025-12-31T23:44:59.999Z")),
+        ("/rows/0/samples/0/at", json!(NOW)),
+        ("/rows/0/samples/2/durationMs", json!(-1)),
+        (
+            "/rows/0/samples",
+            json!(vec![body["data"]["rows"][0]["samples"][2].clone(); 61]),
+        ),
+    ] {
+        let mut bad = body.clone();
+        *bad["data"].pointer_mut(path).unwrap() = value;
+        assert_eq!(history(bad).unwrap_err(), Error::InvalidResponse);
+    }
+}

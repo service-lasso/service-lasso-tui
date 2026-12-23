@@ -175,3 +175,91 @@ impl Client {
         })
     }
 }
+
+/// Thirty half-minute buckets, oldest first. Failure wins within a bucket.
+#[derive(Debug)]
+pub struct HttpHistory {
+    pub service_id: String,
+    pub buckets: [Option<bool>; 30],
+    pub last_passed: bool,
+    pub last_ms: u64,
+    pub age_seconds: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Checks {
+    observed_at: String,
+    window_seconds: u64,
+    #[serde(deserialize_with = "rows")]
+    rows: Vec<CheckRow>,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CheckRow {
+    service_id: String,
+    state: String,
+    #[serde(deserialize_with = "rows")]
+    samples: Vec<Check>,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Check {
+    at: String,
+    passed: bool,
+    duration_ms: u64,
+}
+
+impl Client {
+    pub fn http_history(&self, ids: &[String]) -> Result<Vec<HttpHistory>, Error> {
+        let mut requested = HashSet::new();
+        if ids.is_empty()
+            || ids.len() > 25
+            || !ids.iter().all(|id| service_id(id) && requested.insert(id))
+        {
+            return Err(Error::InvalidResponse);
+        }
+        let mut request = self.get("/health-check-samples");
+        for id in ids {
+            request = request.query(&[("serviceId", id)]);
+        }
+        self.bounded(async {
+            let (frame, _) = wire::envelope::<Checks>(&self.fetch(request).await?)?;
+            let observed = timestamp(&frame.observed_at)?;
+            if frame.window_seconds != 900 || frame.rows.len() != ids.len() {
+                return Err(Error::InvalidResponse);
+            }
+            let mut series = Vec::new();
+            for row in frame.rows {
+                if !requested.remove(&row.service_id)
+                    || row.samples.len() > 60
+                    || !(row.state == "configured"
+                        || (row.state == "not_configured" && row.samples.is_empty()))
+                {
+                    return Err(Error::InvalidResponse);
+                }
+                let mut buckets = [None; 30];
+                let mut previous = 900000;
+                for sample in &row.samples {
+                    let age = (observed - timestamp(&sample.at)?).num_milliseconds();
+                    if !(0..=previous).contains(&age) {
+                        return Err(Error::InvalidResponse);
+                    }
+                    previous = age;
+                    let slot = &mut buckets[29 - (age / 30000).min(29) as usize];
+                    *slot = Some(slot.unwrap_or(true) && sample.passed);
+                }
+                if let Some(last) = row.samples.last() {
+                    series.push(HttpHistory {
+                        service_id: row.service_id,
+                        buckets,
+                        last_passed: last.passed,
+                        last_ms: last.duration_ms,
+                        age_seconds: previous as u64 / 1000,
+                    });
+                }
+            }
+            Ok(series)
+        })
+    }
+}

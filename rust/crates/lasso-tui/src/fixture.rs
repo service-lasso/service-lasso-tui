@@ -119,6 +119,7 @@ pub fn load(q: Query) -> ResultSet {
         }
         Query::Dashboard => Data::Dashboard(
             DashboardData {
+                checks: vec![],
                 runtime: rows
                     .iter()
                     .enumerate()

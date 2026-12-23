@@ -39,6 +39,7 @@ fn view(w: u16, h: u16, draw: impl FnOnce(&mut Frame<'_>, Rect)) -> String {
 }
 fn sample() -> DashboardData {
     DashboardData {
+        checks: vec![],
         rows: ["db", "worker", "api"]
             .map(|id| Row {
                 service_id: id.into(),
@@ -434,4 +435,52 @@ fn wide_dashboard_bounds_selection_and_keeps_adjacent_metrics_separate() {
     for w in 80..=250 {
         view(w, 29, |f, r| d.draw(f, r));
     }
+}
+
+#[test]
+fn dashboard_passive_checks_do_not_invent_health() {
+    let mut data = sample();
+    for row in &mut data.rows {
+        row.health_status = "unknown".into();
+    }
+    let mut buckets = [None; 30];
+    buckets[0] = Some(false);
+    buckets[28] = Some(true);
+    data.checks.push(CheckHistory {
+        service_id: "worker".into(),
+        buckets,
+        last_passed: true,
+        last_ms: 231,
+        age_seconds: 39,
+    });
+    let mut d = Dashboard::default();
+    d.load(data.clone());
+    for (w, h) in [(80, 21), (112, 30), (128, 36), (240, 52)] {
+        let text = view(w, h, |f, r| d.draw(f, r));
+        assert!(text.contains("No data"));
+        assert!(text.contains("Recent incidents"));
+        if w >= 112 {
+            for part in [
+                "HTTP checks",
+                "15 min",
+                "Last ms",
+                "231",
+                "×",
+                "▪",
+                "No sample",
+            ] {
+                assert!(text.contains(part), "{part} {text}");
+            }
+        }
+        if w == 240 {
+            assert!(
+                text.contains("39s") && text.contains("Last HTTP") && text.contains("Pass 231ms")
+            );
+        }
+    }
+    data.checks.clear();
+    d.load(data);
+    let text = view(240, 52, |f, r| d.draw(f, r));
+    assert!(!text.contains("HTTP checks"));
+    assert!(!text.contains("0 / 3"));
 }

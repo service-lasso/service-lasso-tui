@@ -110,6 +110,11 @@ def view_response(url):
                     rows=[dict(serviceId="fixture-api", rowId="old" if older else "new",
                                stream="stderr", runId="run", truncated=False,
                                time=frame["generatedAt"], text="archived" if older else "needle")])
+    elif url.path.endswith("/health-check-samples"):
+        frame["data"] = dict(observedAt=frame["generatedAt"], windowSeconds=900,
+                             rows=[dict(serviceId=s, state="configured",
+                                        samples=[dict(at=frame["generatedAt"], passed=True, durationMs=12)])
+                                   for s in query["serviceId"]])
     elif url.path.endswith("/stack-runtime"):
         frame["data"] = dict(observedAt=frame["generatedAt"], coreUptimeMs=60000,
                              activeOperations=dict(scope="workspace", count=3),
@@ -259,6 +264,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
     batches = [q["serviceId"] for path, q, _ in server.calls if path.endswith("/stack-runtime")]
     assert [len(ids) for ids in batches] == [25, 1, 25, 1]
     assert len(set(batches[0] + batches[1])) == 26
+    assert [q["serviceId"] for path, q, _ in server.calls if path.endswith("/health-check-samples")] == batches[2:]
     assert server.calls[-1][0] == "/api/operator/v2/catalog"
     server.batch = False
     server.calls.clear()

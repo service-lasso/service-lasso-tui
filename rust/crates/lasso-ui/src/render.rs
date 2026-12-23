@@ -431,6 +431,9 @@ impl Stack {
             }
         }
         if embedded {
+            if len + 5 > usize::from(r.height) {
+                return;
+            }
             let total = self.rows.iter().filter(|s| s.running == "yes").try_fold(
                 (0., 0u64),
                 |(cpu, mem), row| {
@@ -707,7 +710,7 @@ impl Stack {
         let right = Rect::new(left.right() + 1, left.y, side, left.height);
         self.viewport.services = left;
         self.viewport.inspector = right;
-        self.viewport.page = (left.height - 4) as usize;
+        self.viewport.page = (left.height - if embedded { 3 } else { 4 }) as usize;
         self.table(f, left, embedded);
         self.inspect(f, right, embedded);
         if embedded {

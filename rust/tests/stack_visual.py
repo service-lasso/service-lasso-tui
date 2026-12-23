@@ -36,7 +36,7 @@ def capture(binary, mode, width, height):
     screen = pyte.Screen(width, height)
     stream = pyte.ByteStream(screen)
     env = dict(TERM="xterm-256color", LANG="C.UTF-8", PATH="", HOME=str(output / "home"))
-    child = subprocess.Popen([str(binary), "--demo" if mode == "product" else "--still"],
+    child = subprocess.Popen([str(binary)] + (["--demo"] if mode == "product" else []),
                              stdin=slave, stdout=slave, stderr=slave, env=env)
     clean = False
 
@@ -62,11 +62,10 @@ def capture(binary, mode, width, height):
                 assert time.monotonic() < deadline, "demo log read deadline"
                 drain(.05)
         drain(.1)
-        if mode == "product" and width in (80, 100):
-            assert "●3 ▲1 ○1 ?1" in screen.display[1], screen.display[1]
-            assert "healthy" not in screen.display[1] and "F5 Refresh" in screen.display[1]
+        status = "● 10 ok  ▲ 1 slow  ○ 1 off" if width < 94 else "● 10 healthy  ▲ 1 degraded  ○ 1 stopped"
+        assert status in screen.display[1] and "Ⅱ Pause · 2s" in screen.display[1], screen.display[1]
         text = "\n".join(screen.display)
-        for label in ("Services", "Favourites", "Service groups", "Bulk operations", "Variables"):
+        for label in ("Services", "Favourites", "Service groups", "Bulk operations", "› api", "Graph ↗"):
             assert label in text, (mode, width, label)
         name = f"{mode}-{width}x{height}"
         (output / (name + ".txt")).write_text(text)
@@ -101,9 +100,12 @@ def capture(binary, mode, width, height):
         os.close(slave)
 
 
-for width, height in [(80, 24), (100, 30), (120, 36), (128, 39), (240, 52)]:
+for width, height in [(80, 24), (100, 30), (120, 36), (128, 39), (240, 54)]:
     for binary, mode in [(reference, "lab"), (product, "product")]:
         proof["frames"].append(capture(binary, mode, width, height))
+    frames = [(output / f"{mode}-{width}x{height}.txt").read_text().splitlines() for mode in ("lab", "product")]
+    for row in (0, 2, height - 2, height - 1):
+        assert frames[0][row] == frames[1][row], (width, row, frames[0][row], frames[1][row])
     images = [Image.open(output / f"{mode}-{width}x{height}.png") for mode in ("lab", "product")]
     combined = Image.new("RGB", (images[0].width, images[0].height * 2 + 44), "#091017")
     painter = ImageDraw.Draw(combined)

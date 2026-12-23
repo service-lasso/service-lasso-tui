@@ -224,22 +224,30 @@ impl Browse {
         if r.width < 4 || r.height < 3 {
             return;
         }
+        let administration = self.section == 7;
         let [tabbar, bar, area] = Layout::vertical([
             Constraint::Length(1),
-            Constraint::Length(1),
+            Constraint::Length(u16::from(!administration)),
             Constraint::Min(0),
         ])
         .areas(r);
         self.draw_tabs(f, tabbar, hits);
-        text(
-            f,
-            bar.x + 1,
-            bar.y,
-            bar.width.saturating_sub(14),
-            &self.summary(area),
-            INK,
-            BG,
-        );
+        if !administration {
+            text(
+                f,
+                bar.x + 1,
+                bar.y,
+                bar.width.saturating_sub(14),
+                &self.summary(area),
+                INK,
+                BG,
+            );
+        }
+        let bar = if administration {
+            Rect::new(area.x, area.y, admin_width(area.width), 1)
+        } else {
+            bar
+        };
         let prompt = if let Some(s) = &self.edit {
             format!("/ {}▏  Enter apply · Esc cancel", safe(s))
         } else if !self.filter.is_empty() {
@@ -247,15 +255,27 @@ impl Browse {
         } else {
             " / Filter ".into()
         };
-        let width = (Line::raw(&prompt).width() as u16).min(bar.width.saturating_sub(1));
+        let title_width = if administration {
+            Line::raw(format!(" {} · {} ", self.title(), self.visible.len())).width() as u16 + 3
+        } else {
+            1
+        };
+        let width = (Line::raw(&prompt).width() as u16).min(bar.width.saturating_sub(title_width));
         let filter = Rect::new(bar.right().saturating_sub(width + 1), bar.y, width, 1);
-        text(f, filter.x, filter.y, filter.width, &prompt, CYAN, PANEL);
+        let paint_filter =
+            |f: &mut Frame| text(f, filter.x, filter.y, filter.width, &prompt, CYAN, PANEL);
+        if !administration {
+            paint_filter(f);
+        }
         hits.push((filter, Char('/')));
         if !loaded {
             if self.kind().is_none()
                 && !matches!(self.page(), BrowsePage::Runtime | BrowsePage::LiveLogs)
             {
                 self.unavailable(f, area);
+            }
+            if administration {
+                paint_filter(f);
             }
             return;
         }
@@ -281,6 +301,9 @@ impl Browse {
         }
         if self.visible.is_empty() {
             self.empty(f, area);
+            if administration {
+                paint_filter(f);
+            }
             return;
         }
         if self.section == 4 {
@@ -307,6 +330,9 @@ impl Browse {
             self.admin(f, area);
         } else {
             self.infrastructure(f, area);
+        }
+        if administration {
+            paint_filter(f);
         }
     }
     fn summary(&self, area: Rect) -> String {
@@ -476,7 +502,7 @@ impl Browse {
         self.inspect(f, inspect);
     }
     fn admin(&mut self, f: &mut Frame, r: Rect) {
-        let left = (r.width * 59 / 100).max(43).min(r.width.saturating_sub(29));
+        let left = admin_width(r.width);
         if left < 12 || r.height < 5 {
             return;
         }
@@ -663,6 +689,11 @@ impl Browse {
             );
         }
     }
+}
+fn admin_width(width: u16) -> u16 {
+    ((u32::from(width) * 59 / 100) as u16)
+        .max(43)
+        .min(width.saturating_sub(29))
 }
 fn text(f: &mut Frame, x: u16, y: u16, w: u16, s: &str, fg: Color, bg: Color) {
     f.buffer_mut()
@@ -947,6 +978,31 @@ mod tests {
             .iter()
             .map(|c| c.symbol())
             .collect()
+    }
+    #[test]
+    fn administration_count_and_filter_share_pane_border_without_extra_summary_row() {
+        let mut view = Browse::new(7);
+        view.load(demo_records(view.page()));
+        let mut terminal = Terminal::new(TestBackend::new(128, 39)).unwrap();
+        let mut hits = vec![];
+        terminal
+            .draw(|f| view.draw(f, f.area(), &mut hits, true))
+            .unwrap();
+        let rows = terminal
+            .backend()
+            .buffer()
+            .content
+            .chunks(128)
+            .map(|r| r.iter().map(|c| c.symbol()).collect::<String>())
+            .collect::<Vec<_>>();
+        assert!(rows[1].contains("Runtime · 3") && rows[1].contains("/ Filter"));
+        assert!(rows[2].contains("Component") && rows[2].contains("Runtime state"));
+        assert!(!rows.join("\n").contains("Runtime · 3 / 3"));
+        let filter = hits.iter().find(|(_, key)| *key == Char('/')).unwrap().0;
+        assert_eq!(filter.y, 1);
+        assert!(filter.right() <= admin_width(128));
+        key(&mut view, Char('/'));
+        assert!(view.edit.is_some());
     }
     #[test]
     fn activity_default_keeps_scoped_empty_logs_distinct_from_missing_service() {

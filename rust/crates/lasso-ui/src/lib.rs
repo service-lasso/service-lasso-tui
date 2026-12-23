@@ -29,6 +29,8 @@ pub enum Action {
     Refresh,
     Pause,
     Quit,
+    Graph,
+    Details,
 }
 
 #[derive(Clone, Copy)]

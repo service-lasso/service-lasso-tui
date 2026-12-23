@@ -82,7 +82,6 @@ fn inspector(
     port: Option<u16>,
 ) -> Vec<(String, Color)> {
     let mut lines = Vec::new();
-    field(&mut lines, width, &row.service_id, CYAN);
     if !row.display_name.is_empty() && row.display_name != row.service_id {
         field(&mut lines, width, &row.display_name, INK)
     }
@@ -421,8 +420,11 @@ impl Stack {
     fn inspect(&mut self, f: &mut Frame<'_>, r: Rect) {
         pane(f, r, "Inspector", self.details);
         self.viewport.hits.push((r, Hit::Details));
+        let graph = Rect::new(r.right() - 10, r.y, 9, 1);
+        text(f, graph, " Graph ↗", CYAN);
+        self.viewport.hits.push((graph, Hit::Action(Action::Graph)));
         let width = r.width - 4;
-        let Some(row) = self.selected() else {
+        let Some(row) = self.selected().cloned() else {
             text(
                 f,
                 Rect::new(r.x + 2, r.y + 2, width, 1),
@@ -431,19 +433,33 @@ impl Stack {
             );
             return;
         };
+        let (label, c) = match (row.running.as_str(), row.health_status.as_str()) {
+            ("no", _) => ("○ stopped", DIM),
+            (_, "healthy") => ("● healthy", GREEN),
+            (_, "unhealthy") => ("▲ unhealthy", AMBER),
+            ("yes", _) => ("● running", CYAN),
+            _ => ("○ unknown", DIM),
+        };
+        let n = Line::raw(label).width() as u16;
+        let identity = Rect::new(r.x + 2, r.y + 1, width.saturating_sub(n + 1), 1);
+        text(f, identity, &format!("{} ↗", row.service_id), CYAN);
+        self.viewport
+            .hits
+            .push((identity, Hit::Action(Action::Details)));
+        text(f, Rect::new(r.right() - 2 - n, r.y + 1, n, 1), label, c);
         let lines = inspector(
-            row,
+            &row,
             width,
             self.runtime.get(&row.service_id),
             self.ports.get(&row.service_id).copied(),
         );
-        let page = (r.height - 3) as usize;
+        let page = (r.height - 4) as usize;
         self.viewport.detail_limit = lines.len().saturating_sub(page);
         self.detail_offset = self.detail_offset.min(self.viewport.detail_limit);
         for (i, (value, color)) in lines.iter().skip(self.detail_offset).take(page).enumerate() {
             text(
                 f,
-                Rect::new(r.x + 2, r.y + 1 + i as u16, width, 1),
+                Rect::new(r.x + 2, r.y + 2 + i as u16, width, 1),
                 value,
                 *color,
             );

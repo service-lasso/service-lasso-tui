@@ -40,9 +40,16 @@ fn chrome_buttons(
         let rect = Rect::new(x, r.y, width, 1);
         f.render_widget(
             if active == Some(i) {
-                label.bg(CYAN).fg(BG).bold()
+                Line::from(label.bg(CYAN).fg(BG).bold())
+            } else if active.is_none() {
+                let (key, rest) = label.trim().split_once(' ').unwrap_or((label.trim(), ""));
+                Line::from(vec![
+                    format!(" {key} ").fg(CYAN),
+                    format!("{rest} ").fg(DIM),
+                ])
+                .bg(PANEL)
             } else {
-                label.bg(PANEL).fg(DIM)
+                Line::from(label.bg(PANEL).fg(DIM))
             },
             rect,
         );
@@ -665,6 +672,8 @@ impl App {
                     Some(Action::Quit) => return true,
                     Some(Action::Refresh) => self.refresh(),
                     Some(Action::Pause) => self.pause(),
+                    Some(Action::Graph) => self.navigate(Map, true),
+                    Some(Action::Details) => self.navigate(Detail, true),
                     None => {}
                 },
                 Dash | Map if self.loaded => {
@@ -1092,6 +1101,22 @@ mod tests {
         assert!(render(&mut a, 80, 24).contains("Navigation"));
         key(&mut a, Esc);
         assert!(render(&mut a, 80, 24).contains("Core inventory unavailable"));
+    }
+
+    #[test]
+    fn inspector_links_use_existing_graph_and_detail_navigation() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        render(&mut a, 120, 36);
+        click(&mut a, 110, 3);
+        assert_eq!(a.view, Map);
+        load(&mut a);
+        key(&mut a, Char('1'));
+        load(&mut a);
+        render(&mut a, 120, 36);
+        click(&mut a, 84, 4);
+        assert_eq!(a.view, Detail);
+        assert!(matches!(a.query(), Query::Detail(_)));
     }
 
     #[test]

@@ -416,7 +416,9 @@ impl App {
     }
     pub fn query(&self) -> Query {
         match self.view {
-            Explore => Query::Records(self.browse.kind()),
+            Explore => self
+                .browse
+                .query((!self.anchor.is_empty()).then(|| self.anchor.clone())),
             List if self.stack_tab == 4 && !self.anchor.is_empty() => {
                 Query::Detail(self.anchor.clone())
             }
@@ -500,6 +502,7 @@ impl App {
             match data {
                 Data::Op(_) | Data::Dock(..) => unreachable!(),
                 Data::Records(rows) => self.browse.load(rows),
+                Data::ActivityLogs(scope, rows) => self.browse.load_logs(scope, rows),
                 Data::Stack(data, partial, ports) => {
                     self.dock_requested = None;
                     self.partial = partial;
@@ -1571,7 +1574,7 @@ mod tests {
         }
         assert!(render(&mut a, 80, 24).contains("Infrastructure · Routes"));
         key(&mut a, Enter);
-        assert_eq!(a.browse.kind(), lasso_core::Collection::Routes);
+        assert_eq!(a.browse.kind(), Some(lasso_core::Collection::Routes));
         load(&mut a);
         for c in "/q7".chars() {
             key(&mut a, Char(c))
@@ -1583,7 +1586,14 @@ mod tests {
         for n in '4'..='7' {
             key(&mut a, Char(n));
             load(&mut a);
-            assert!(render(&mut a, 80, 24).contains("Inspector"))
+            let screen = render(&mut a, 80, 24);
+            assert!(screen.contains(if n == '5' {
+                "Details"
+            } else if n == '4' {
+                "Live logs"
+            } else {
+                "Inspector"
+            }));
         }
     }
     #[test]

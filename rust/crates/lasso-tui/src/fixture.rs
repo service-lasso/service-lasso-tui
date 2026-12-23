@@ -69,6 +69,7 @@ fn edges() -> Vec<Edge> {
 pub fn load(q: Query) -> ResultSet {
     let rows = inventory();
     Ok(match q {
+        Query::HealthStrip => Data::HealthStrip(Some(rows.into_iter().map(project).collect())),
         Query::Browse(page) => {
             if matches!(
                 page,

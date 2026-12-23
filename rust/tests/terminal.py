@@ -325,7 +325,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
     assert [len(ids) for ids in batches] == [25, 1, 25, 1]
     assert len(set(batches[0] + batches[1])) == 26
     assert [q["serviceId"] for path, q, _ in server.calls if path.endswith("/health-check-samples")] == batches[2:]
-    assert server.calls[-1][0] == "/api/operator/v2/catalog"
+    # The optional status strip may finish after the catalog frame.
+    paths = [path for path, _, _ in server.calls]
+    catalog = "/api/operator/v2/catalog"
+    assert paths.count(catalog) == 1
+    assert paths[paths.index(catalog)+1:] in ([], ["/api/operator/v2/services"])
     server.batch = False
     server.calls.clear()
 

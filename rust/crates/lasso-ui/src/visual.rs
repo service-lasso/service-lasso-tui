@@ -73,8 +73,8 @@ const BG: Color = Color::Rgb(9, 16, 23);
 const PANEL: Color = Color::Rgb(14, 24, 34);
 const FOCUS: Color = Color::Rgb(21, 56, 63);
 const LINE: Color = Color::Rgb(45, 67, 85);
-const INK: Color = Color::Rgb(203, 219, 233);
-const DIM: Color = Color::Rgb(144, 167, 188);
+const INK: Color = Color::Rgb(194, 211, 224);
+const DIM: Color = Color::Rgb(132, 156, 178);
 const CYAN: Color = Color::Rgb(77, 225, 210);
 const GREEN: Color = Color::Rgb(99, 222, 159);
 const AMBER: Color = Color::Rgb(255, 189, 86);
@@ -82,7 +82,7 @@ const RED: Color = Color::Rgb(255, 108, 118);
 const LAV: Color = Color::Rgb(184, 156, 255);
 
 fn ready(f: &mut Frame<'_>, r: Rect) -> bool {
-    if r.width < 80 || r.height < 21 || !f.area().contains((r.right() - 1, r.bottom() - 1).into()) {
+    if r.width < 80 || r.height < 20 || !f.area().contains((r.right() - 1, r.bottom() - 1).into()) {
         return false;
     }
     f.render_widget(Clear, r);
@@ -118,18 +118,6 @@ fn panel(f: &mut Frame<'_>, r: Rect, title: &str, accent: Color, active: bool) {
         block = block.title(format!(" {title} ").fg(accent));
     }
     f.render_widget(block, r);
-}
-pub(crate) fn bar(f: &mut Frame<'_>, x: u16, y: u16, w: u16, num: u64, total: u64, c: Color) {
-    line(f, x, y, w, &"┈".repeat(w as usize), LINE);
-    if total == 0 || num == 0 {
-        return;
-    }
-    let ticks = (num as u128 * w as u128 * 8 / total as u128).clamp(1, w as u128 * 8) as usize;
-    let mut s = "█".repeat(ticks / 8);
-    if !ticks.is_multiple_of(8) {
-        s.push([' ', '▏', '▎', '▍', '▌', '▋', '▊', '▉'][ticks % 8]);
-    }
-    line(f, x, y, w, &s, c);
 }
 fn button(f: &mut Frame<'_>, x: u16, y: u16, label: &str, active: bool) -> Rect {
     let w = Line::raw(label).width() as u16;

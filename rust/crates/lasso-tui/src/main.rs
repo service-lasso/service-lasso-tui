@@ -104,7 +104,10 @@ fn run(o: Options) -> Result<(), &'static str> {
         if let Some(reader) = &mut reader {
             if let Some((epoch, result)) = reader.poll()? {
                 // Background dock and receipt reads must not postpone inventory refresh.
-                if !matches!(result, Ok(source::Data::Dock(..) | source::Data::Op(_))) {
+                if !matches!(
+                    result,
+                    Ok(source::Data::Dock(..) | source::Data::Op(_) | source::Data::HealthStrip(_))
+                ) {
                     next = Some(Instant::now() + REFRESH);
                 }
                 app.receive(epoch, result);

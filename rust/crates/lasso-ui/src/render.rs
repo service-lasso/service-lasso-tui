@@ -1,6 +1,6 @@
 use super::{
     Action, Hit, Row, Sort, Stack, Viewport,
-    visual::{RuntimeRow, bar, uptime},
+    visual::{RuntimeRow, uptime},
 };
 use ratatui::{
     prelude::*,
@@ -255,12 +255,29 @@ impl Stack {
         }
     }
 
-    fn table(&mut self, f: &mut Frame<'_>, r: Rect) {
+    fn table(&mut self, f: &mut Frame<'_>, r: Rect, embedded: bool) {
         let x = r.x + 2;
         let y = r.y + 1;
         let w = r.width - 4;
         let len = self.visible.len();
-        let title = if self.query.is_empty() {
+        let page = self.viewport.page;
+        self.first = self
+            .first
+            .min(self.cursor)
+            .min(len.saturating_sub(page))
+            .max((self.cursor + 1).saturating_sub(page));
+        let title = if embedded && len > page {
+            format!(
+                "{} {}–{}/{len}",
+                if self.favorites_only {
+                    "Favourites"
+                } else {
+                    "Services"
+                },
+                self.first + 1,
+                self.first + page
+            )
+        } else if self.query.is_empty() {
             format!(
                 "{} · {len}",
                 if self.favorites_only {
@@ -320,18 +337,6 @@ impl Stack {
             text(f, Rect::new(dx, y, width, 1), label, DIM);
             dx += width;
         }
-        let peak = self
-            .runtime
-            .values()
-            .filter_map(|r| r.uptime_ms)
-            .max()
-            .unwrap_or(0);
-        let page = self.viewport.page;
-        self.first = self
-            .first
-            .min(self.cursor)
-            .min(len.saturating_sub(page))
-            .max((self.cursor + 1).saturating_sub(page));
         for (i, &idx) in self.visible.iter().enumerate().skip(self.first).take(page) {
             let row = &self.rows[idx];
             let dy = y + 1 + (i - self.first) as u16;
@@ -367,24 +372,88 @@ impl Stack {
                 .get(&row.service_id)
                 .and_then(|r| r.uptime_ms)
                 .map_or("—".into(), uptime);
+            let consumer = self.consumers.get(&row.service_id);
+            let cpu = consumer.and_then(|r| r.cpu).map(|v| format!("{v:.1}%"));
+            let memory = consumer.and_then(|r| r.mib);
+            let mib = memory.map(|v| v.to_string());
+            let fg = if active { CYAN } else { INK };
             let mut dx = x;
             for &(label, width) in &columns {
                 let (value, c) = match label {
                     "Service" => (name.as_str(), if active { CYAN } else { INK }),
+                    "CPU" => (
+                        cpu.as_deref().unwrap_or("—"),
+                        if cpu.is_some() { fg } else { DIM },
+                    ),
+                    "MiB" => (
+                        mib.as_deref().unwrap_or("—"),
+                        if mib.is_some() { fg } else { DIM },
+                    ),
                     "Status" => (status, color),
                     "Port" => (port.as_str(), DIM),
                     "Uptime" => (duration.as_str(), DIM),
                     _ => ("—", DIM),
                 };
                 text(f, Rect::new(dx, dy, width.saturating_sub(1), 1), value, c);
-                if label == "Uptime"
-                    && width >= 16
-                    && let Some(ms) = self.runtime.get(&row.service_id).and_then(|r| r.uptime_ms)
+                if label == "CPU"
+                    && width >= 12
+                    && let Some(points) = self.samples.get(&row.service_id)
                 {
-                    bar(f, dx + 9, dy, width - 10, ms, peak, CYAN);
+                    let n = (width - 8).min(20) as usize;
+                    let values = &points[points.len().saturating_sub(n)..];
+                    let lo = values.iter().copied().fold(f64::INFINITY, f64::min) * 0.94;
+                    let scale = (values.iter().copied().fold(0., f64::max) - lo).max(0.01);
+                    let spark: String = values
+                        .iter()
+                        .map(|v| {
+                            ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█']
+                                [(((v - lo) / scale * 7.).round() as usize).min(7)]
+                        })
+                        .collect();
+                    text(f, Rect::new(dx + 7, dy, n as u16, 1), &spark, CYAN);
+                }
+                if label == "MiB"
+                    && width >= 11
+                    && let Some(m) = memory
+                {
+                    let n = (width - 6).min(14);
+                    let r = Rect::new(dx + 5, dy, n, 1);
+                    text(f, r, &"▏".repeat(n as usize), DIM);
+                    text(
+                        f,
+                        r,
+                        &"▌".repeat((m.min(1280) * u64::from(n)).div_ceil(1280) as usize),
+                        LAV,
+                    );
                 }
                 dx += width;
             }
+        }
+        if embedded {
+            let total = self.rows.iter().filter(|s| s.running == "yes").try_fold(
+                (0., 0u64),
+                |(cpu, mem), row| {
+                    let c = self.consumers.get(&row.service_id)?;
+                    Some((cpu + c.cpu?, mem.checked_add(c.mib?)?))
+                },
+            );
+            let label = if let Some((cpu, memory)) =
+                total.filter(|_| !self.consumers.is_empty() && !self.partial)
+            {
+                format!("Total · {cpu:.1}% CPU · {:.2} GiB", memory as f64 / 1024.)
+            } else {
+                format!("Total · {len} services · CPU / memory —")
+            };
+            let y = r.bottom() - 2;
+            text(f, Rect::new(x, y, r.width - 18, 1), &label, DIM);
+            self.button(
+                f,
+                r.right() - 15,
+                y,
+                "Dashboard ↗",
+                Hit::Action(Action::Dashboard),
+            );
+            return;
         }
         let y = r.bottom() - 2;
         text(
@@ -417,7 +486,7 @@ impl Stack {
         );
     }
 
-    fn inspect(&mut self, f: &mut Frame<'_>, r: Rect) {
+    fn inspect(&mut self, f: &mut Frame<'_>, r: Rect, embedded: bool) {
         pane(f, r, "Inspector", self.details);
         self.viewport.hits.push((r, Hit::Details));
         let graph = Rect::new(r.right() - 10, r.y, 9, 1);
@@ -447,6 +516,66 @@ impl Stack {
             .hits
             .push((identity, Hit::Action(Action::Details)));
         text(f, Rect::new(r.right() - 2 - n, r.y + 1, n, 1), label, c);
+        if embedded && !self.details && self.detail_offset == 0 {
+            // Preserve the scrollable Core fields behind Tab. The summary uses
+            // the same sparse field grid as the lab without inferring host names.
+            let x = r.x + 2;
+            let end = r.right() - 2;
+            let mut y = r.y + 3 + u16::from(r.height >= 17);
+            let bottom = r.bottom() - 2;
+            text(f, Rect::new(x, r.y + 2, width, 1), &row.display_name, DIM);
+            let consumer = self.consumers.get(&row.service_id);
+            let runtime = self.runtime.get(&row.service_id);
+            let fields = [
+                (
+                    "Port",
+                    self.ports.get(&row.service_id).map(ToString::to_string),
+                    INK,
+                ),
+                ("Uptime", runtime.and_then(|s| s.uptime_ms).map(uptime), INK),
+                (
+                    "Memory",
+                    consumer.and_then(|s| s.mib).map(|m| format!("{m} MiB")),
+                    LAV,
+                ),
+                (
+                    "CPU",
+                    consumer.and_then(|s| s.cpu).map(|v| format!("{v:.1}%")),
+                    CYAN,
+                ),
+            ];
+            for (label, value, color) in fields {
+                if y >= bottom {
+                    break;
+                }
+                let value = value.as_deref().unwrap_or("—");
+                let n = (Line::raw(value).width() as u16).min(width - 8);
+                text(f, Rect::new(x, y, 8, 1), label, DIM);
+                text(f, Rect::new(end - n, y, n, 1), value, color);
+                y += 1;
+            }
+            if let Some(series) = self.samples.get(&row.service_id).filter(|s| s.len() > 1) {
+                y += u16::from(bottom >= y + 6);
+                if bottom >= y + 3 {
+                    let h = bottom - y - 1;
+                    let points = &series[series.len().saturating_sub(width as usize)..];
+                    let max = points.iter().copied().fold(0.01, f64::max);
+                    for (i, v) in points.iter().enumerate() {
+                        let bars = (v / max * f64::from(h) * 8.).round() as u16;
+                        for j in 0..h {
+                            let ch = [' ', '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█']
+                                [bars.saturating_sub(j * 8).min(8) as usize];
+                            f.buffer_mut()[(x + i as u16, y + h - j - 1)]
+                                .set_char(ch)
+                                .set_fg(CYAN);
+                        }
+                    }
+                }
+            } else if y + 2 < bottom {
+                text(f, Rect::new(x, y + 1, width, 1), "Tab · More details", DIM);
+            }
+            return;
+        }
         let lines = inspector(
             &row,
             width,
@@ -545,7 +674,8 @@ impl Stack {
             return;
         }
         self.header(f, r);
-        let side = (r.width * 32 / 100).clamp(27, r.width - 51);
+        let side = (((u32::from(r.width) - 2) * 32 + 50) / 100) as u16;
+        let side = side.clamp(27, r.width - 50);
         let embedded = r != f.area();
         let reserve = if embedded { 4 } else { 5 };
         let left = Rect::new(r.x + 1, r.y + 3, r.width - side - 3, r.height - reserve);
@@ -553,8 +683,8 @@ impl Stack {
         self.viewport.services = left;
         self.viewport.inspector = right;
         self.viewport.page = (left.height - 4) as usize;
-        self.table(f, left);
-        self.inspect(f, right);
+        self.table(f, left, embedded);
+        self.inspect(f, right, embedded);
         if embedded {
             text(
                 f,

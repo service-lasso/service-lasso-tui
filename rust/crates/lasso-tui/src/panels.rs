@@ -10,8 +10,8 @@ use ratatui::{
 pub const BG: Color = Color::Rgb(9, 16, 23);
 pub const PANEL: Color = Color::Rgb(14, 24, 34);
 pub const FOCUS: Color = Color::Rgb(21, 56, 63);
-pub const INK: Color = Color::Rgb(203, 219, 233);
-pub const DIM: Color = Color::Rgb(144, 167, 188);
+pub const INK: Color = Color::Rgb(194, 211, 224);
+pub const DIM: Color = Color::Rgb(132, 156, 178);
 pub const CYAN: Color = Color::Rgb(77, 225, 210);
 pub const AMBER: Color = Color::Rgb(255, 189, 86);
 pub const GREEN: Color = Color::Rgb(99, 222, 159);

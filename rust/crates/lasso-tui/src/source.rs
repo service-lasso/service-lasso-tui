@@ -16,6 +16,7 @@ use std::{
 };
 
 pub enum Query {
+    HealthStrip,
     ActivityLogs(Option<String>),
     Browse(crate::browse::BrowsePage),
     Records(Collection),
@@ -33,6 +34,7 @@ pub enum Query {
     },
 }
 pub enum Data {
+    HealthStrip(Option<Vec<Row>>),
     ActivityLogs(Option<String>, Vec<Record>),
     Stack(DashboardData, bool, std::collections::HashMap<String, u16>),
     Records(Vec<Record>),
@@ -221,6 +223,13 @@ fn runtime_records(c: &Client) -> ResultSet {
 fn fetch(c: &Client, q: Query) -> ResultSet {
     match q {
         Query::ActivityLogs(anchor) => activity_logs(c, anchor),
+        Query::HealthStrip => match c.services() {
+            Ok(rows) => Ok(Data::HealthStrip(Some(
+                rows.into_iter().map(project).collect(),
+            ))),
+            Err(e @ (Error::Authentication | Error::PermissionDenied)) => Err(e),
+            Err(_) => Ok(Data::HealthStrip(None)),
+        },
         Query::Stack => dashboard(c, true),
         Query::Dashboard => dashboard(c, false),
         Query::Records(kind) => Ok(Data::Records(c.records(kind)?)),

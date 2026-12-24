@@ -179,10 +179,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(view_response(url) if status == 200 else {"message": CANARY}).encode())
 
 
-def rendered_status(output, cols):
-    """Decode the controlled PTY's status row, including reused ANSI cells."""
+def rendered_screen(output, cols, rows):
+    """Decode the controlled PTY's screen, including reused ANSI cells."""
     text = bytes(output).decode("utf-8", "replace")
-    line = [" "] * cols
+    lines = [[" "] * cols for _ in range(rows)]
     x = y = i = 0
     while i < len(text):
         if text[i] == "\x1b":
@@ -200,12 +200,12 @@ def rendered_status(output, cols):
             elif command == "B": y += n
             elif command == "C": x += n
             elif command == "D": x = max(0, x - n)
-            elif command == "K" and y == 1:
+            elif command == "K" and 0 <= y < rows:
                 mode = values[0] if values else 0
                 start, end = (0, cols) if mode == 2 else ((0, min(cols, x + 1)) if mode == 1 else (min(x, cols), cols))
-                line[start:end] = [" "] * (end - start)
+                lines[y][start:end] = [" "] * (end - start)
             elif command == "J" and values and values[0] == 2:
-                line = [" "] * cols
+                lines = [[" "] * cols for _ in range(rows)]
             i += len(match.group())
             continue
         char = text[i]
@@ -213,10 +213,14 @@ def rendered_status(output, cols):
         elif char == "\n": y += 1
         elif char == "\b": x = max(0, x - 1)
         elif char >= " ":
-            if y == 1 and x < cols: line[x] = char
+            if 0 <= y < rows and x < cols: lines[y][x] = char
             x += 1
         i += 1
-    return "".join(line)
+    return ["".join(line) for line in lines]
+
+
+def rendered_status(output, cols):
+    return rendered_screen(output, cols, 2)[1]
 
 
 # The reused 'a' is absent from the new byte stream but present on screen.
@@ -236,12 +240,17 @@ def session(args, token, test, rows=30, cols=120):
     def send(data):
         os.write(master, data)
 
-    def expect(*words, rendered=False):
+    def expect(*words, rendered=False, screen=False):
         deadline = time.monotonic() + 4
         begin = len(output)
         while time.monotonic() < deadline:
             if select.select([master], [], [], 0.1)[0]:
                 output.extend(os.read(master, 65536))
+                if screen:
+                    observed = "\n".join(rendered_screen(output, cols, rows))
+                    if all(word in observed for word in words):
+                        return
+                    continue
                 observed = rendered_status(output, cols) if rendered else output[begin:]
                 if all((word in observed if rendered else word.encode() in observed) for word in words):
                     return
@@ -258,7 +267,7 @@ def session(args, token, test, rows=30, cols=120):
             assert (code in output) == ("--no-mouse" not in args)
         assert b"\x1b[?1049h" in output and b"\x1b[?1049l" in output
         assert TOKEN.encode() not in output and CANARY.encode() not in output
-        assert (b"DEMO" in output) == ("--demo" in args)
+        assert (b"SIMULATION" in output) == ("--demo" in args)
     finally:
         if proc.poll() is None:
             proc.kill()
@@ -268,13 +277,13 @@ def session(args, token, test, rows=30, cols=120):
 
 
 def wide_dashboard(send, expect):
-    expect("DEMO")
+    expect("SIMULATION")
     send(b"2")
     expect("Top consumers", "Network", "Requests")
     send(b"t")
     expect("15m")
     send(b"h")
-    expect("Service coverage", "Recent incidents", "Core uptime")
+    expect("Service coverage", "Recent incidents", "Core uptime", screen=True)
     send(b"t")
     expect("Restarts")
     send(b"t")
@@ -298,7 +307,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
 
     def views(send, expect):
         expect("Current", "fixture-api", "needle")
-        send(b"\x1b[<0;34;30M\x1b[<0;34;30m")  # click Details
+        send(b"\x1b[<0;24;30M\x1b[<0;24;30m")  # click Details
         expect("Definition", "Provider")
         send(b"l")
         expect("needle", "older available")
@@ -309,11 +318,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         send(b"2")
         expect("Top consumers")
         send(b"h")
-        expect("Core uptime", "Healthy")
+        expect("Core uptime", "Healthy", screen=True)
         send(b"3")
-        expect("Impact", "Node ")
+        expect("Impact", "Topology", "fixture-api", screen=True)
         send(b"5")
-        expect("Fixture package", "Storage")
+        expect("Fixture package", "Storage", screen=True)
 
     server.batch = True
     session(args, TOKEN, views)
@@ -325,7 +334,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
     assert [len(ids) for ids in batches] == [25, 1, 25, 1]
     assert len(set(batches[0] + batches[1])) == 26
     assert [q["serviceId"] for path, q, _ in server.calls if path.endswith("/health-check-samples")] == batches[2:]
-    assert server.calls[-1][0] == "/api/operator/v2/catalog"
+    # The optional status strip may finish after the catalog frame.
+    paths = [path for path, _, _ in server.calls]
+    catalog = "/api/operator/v2/catalog"
+    assert paths.count(catalog) == 1
+    assert paths[paths.index(catalog)+1:] in ([], ["/api/operator/v2/services"])
     server.batch = False
     server.calls.clear()
 
@@ -442,7 +455,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         assert server.pending.wait(2)  # quit must not wait on the network
 
     try:
-        session(["--demo", "--no-mouse"], None, lambda _, expect: expect("DEMO", "postgres"))
+        session(["--demo", "--no-mouse"], None, lambda _, expect: expect("SIMULATION", "postgres"))
         session(args, TOKEN, live)
         assert all(auth for _, _, auth in server.calls)
         assert [path.rsplit("/", 1)[1] for path, _, _ in server.calls[:2]] == ["discovery", "reconciliation-context"]

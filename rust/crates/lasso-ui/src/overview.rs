@@ -26,6 +26,7 @@ pub(super) struct Overview {
     range: usize,
     device: usize,
     memory: bool,
+    offset: usize,
     samples: VecDeque<Reading>,
     inspect: Option<u64>,
     pub(super) plots: Vec<Rect>,
@@ -85,9 +86,15 @@ impl Dashboard {
             } else {
                 usage.and_then(|u| u.cpu).map(|x| (x * 1000.) as u64)
             };
-            std::cmp::Reverse((value, row.running == "yes"))
+            std::cmp::Reverse(value)
         };
-        ids.sort_by_key(|i| score(*i));
+        ids.sort_by(|a, b| {
+            score(*a).cmp(&score(*b)).then_with(|| {
+                self.data.rows[*a]
+                    .service_id
+                    .cmp(&self.data.rows[*b].service_id)
+            })
+        });
         ids
     }
     pub(super) fn overview_input(&mut self, event: &Event) -> bool {
@@ -164,7 +171,7 @@ impl Dashboard {
             }
             Some(Enter) if page == 7 && self.events().is_empty() => return true,
             Some(Char('i')) if page == 5 => {
-                self.incidents = !self.incidents && !self.events().is_empty()
+                self.incidents = !self.incidents && !self.events().is_empty();
             }
             _ if matches!(page, 5 | 7) => return false,
             Some(Char('t')) => {
@@ -199,26 +206,62 @@ impl Dashboard {
     }
     pub(super) fn sections(&mut self, f: &mut Frame, r: Rect) -> Rect {
         let mut x = r.x + 1;
-        for (n, label) in TABS.iter().enumerate() {
-            let label = if r.width < 100 {
-                [
-                    "Overview",
-                    "CPU",
-                    "Mem",
-                    "Disk",
-                    "Net",
-                    "Health",
-                    "Consumers",
-                    "Alerts",
-                ][n]
-            } else {
-                label
-            };
-            let b = button(f, x, r.y, &format!(" {label} "), self.overview.section == n);
-            self.hits.push((b, Hit::Section(n)));
-            x = b.right() + 1;
+        let mut end = r.right() - 1;
+        let mut first = 0;
+        if TABS.iter().map(|s| s.len() + 3).sum::<usize>() > usize::from(end - x) {
+            end -= 7;
+            for (at, label, page) in [
+                (end + 1, " ‹ ", (self.overview.section + 7) % 8),
+                (end + 4, " › ", (self.overview.section + 1) % 8),
+            ] {
+                f.buffer_mut()
+                    .set_style(Rect::new(at, r.y, 3, 1), Style::new().bg(PANEL));
+                let hit = choice(f, at, r.y, label, false, CYAN);
+                self.hits.push((hit, Hit::Section(page)));
+            }
+            while first < self.overview.section
+                && TABS[first..=self.overview.section]
+                    .iter()
+                    .map(|s| s.len() + 3)
+                    .sum::<usize>()
+                    > usize::from(end - x)
+            {
+                first += 1;
+            }
         }
-        Rect::new(r.x, r.y + 1, r.width, r.height - 1)
+        for (n, label) in TABS.iter().enumerate().skip(first) {
+            if x + label.len() as u16 + 2 > end {
+                break;
+            }
+            let text = format!(" {label} ");
+            let hit = Rect::new(x, r.y, text.len() as u16, 1);
+            f.buffer_mut().set_style(
+                hit,
+                Style::new()
+                    .fg(if n == self.overview.section { INK } else { DIM })
+                    .bg(if n == self.overview.section {
+                        FOCUS
+                    } else {
+                        BG
+                    }),
+            );
+            line(
+                f,
+                x,
+                r.y,
+                hit.width,
+                &text,
+                if n == self.overview.section { INK } else { DIM },
+            );
+            let key = "OCMDNHRA".as_bytes()[n] as char;
+            if let Some(j) = label.to_ascii_lowercase().find(key.to_ascii_lowercase()) {
+                f.buffer_mut()[(x + 1 + j as u16, r.y)]
+                    .set_style(Style::new().fg(CYAN).underlined());
+            }
+            self.hits.push((hit, Hit::Section(n)));
+            x = hit.right() + 1;
+        }
+        Rect::new(r.x + 1, r.y + 1, r.width - 2, r.height - 1)
     }
     pub(super) fn draw_overview(&mut self, f: &mut Frame, r: Rect) {
         let res = self.data.resources.as_ref().unwrap();
@@ -228,33 +271,27 @@ impl Dashboard {
         } else {
             TABS[page]
         };
-        let scope = if res.demo {
-            "simulated host"
-        } else {
-            "terminal host"
-        };
-        let cap = res
-            .capacity
-            .map(|x| format!(" · {x:.1} GiB"))
-            .unwrap_or_default();
-        line(f, r.x + 2, r.y, 18, title, INK);
-        line(
-            f,
-            r.x + 22,
-            r.y,
-            r.width - 52,
-            &format!(
-                "· {scope}{cap}{}",
-                if r.width >= 103 {
-                    " · Core API requests"
-                } else {
-                    ""
-                }
-            ),
-            DIM,
-        );
+        line(f, r.x + 1, r.y, 22, title, INK);
+        if r.width >= 92 {
+            let cap = res
+                .capacity
+                .map(|x| {
+                    if x.fract() == 0. {
+                        format!("{x:.0}")
+                    } else {
+                        format!("{x:.1}")
+                    }
+                })
+                .unwrap_or_else(|| "—".into());
+            let text = if res.demo {
+                format!("· simulated host · {cap} GiB · 2s samples")
+            } else {
+                format!("· terminal host · {cap} GiB · Core API requests")
+            };
+            line(f, r.x + 22, r.y, r.width.saturating_sub(50), &text, DIM);
+        }
         if page == 3 {
-            let area = Rect::new(r.x + 1, r.y + 1, r.width - 2, r.height - 2);
+            let area = Rect::new(r.x, r.y + 1, r.width, r.height - 1);
             self.list = area;
             self.capacity = (area.height - 3) as usize;
             panel(f, area, "Disk · device throughput", CYAN, false);
@@ -298,33 +335,35 @@ impl Dashboard {
                     DIM,
                 )
             }
-            line(
-                f,
-                r.x + 1,
-                r.bottom() - 1,
-                r.width - 2,
-                "Tab Next   ↑ ↓ Device   v Overview   Rates include partitions",
-                DIM,
-            );
             return;
         }
-        let mut x = r.right() - 28;
+        if page == 6 {
+            self.consumers(f, Rect::new(r.x, r.y + 1, r.width, r.height - 1));
+            return;
+        }
+        let mut x = r.right() - 26;
         line(f, x, r.y, 9, "[t] Range", DIM);
         x += 10;
-        for i in [2, 0, 1] {
-            let b = button(
+        for (i, label) in [(2, " 1m "), (0, " 5m "), (1, " 15m ")] {
+            let hit = choice(
                 f,
                 x,
                 r.y,
-                &format!(" {}m ", RANGES[i] / 60),
+                label,
                 self.overview.range == i,
+                if self.overview.range == i { CYAN } else { DIM },
             );
-            self.hits.push((b, Hit::Range(i)));
-            x = b.right() + 1;
+            self.hits.push((hit, Hit::Range(i)));
+            x = hit.right() + 1;
         }
-        let h = if page == 6 { 0 } else { (r.height - 2) * 2 / 3 };
-        let grid = Rect::new(r.x + 1, r.y + 1, r.width - 2, h);
-        self.overview.plots.clear();
+        let h = r.height - 1;
+        let rows = if page == 0 {
+            (self.data.rows.len() as u16 + 3).min((h * 36 / 100).max(5))
+        } else {
+            h - h / 2
+        };
+        let top = h - rows;
+        let width = (r.width - 1) / 2;
         let charts: &[usize] = match page {
             0 => &[0, 1, 2, 3],
             1 => &[0],
@@ -332,35 +371,27 @@ impl Dashboard {
             4 => &[2, 3],
             _ => &[],
         };
+        self.overview.plots.clear();
         for &i in charts {
-            let mut box_ = grid;
+            let mut area = Rect::new(r.x, r.y + 1, r.width, top);
             if charts.len() > 1 {
-                box_.width = (grid.width - 1) / 2;
-                box_.x += (i as u16 % 2) * (box_.width + 1)
+                area.width = if i % 2 == 0 {
+                    width
+                } else {
+                    r.width - width - 1
+                };
+                area.x += if i % 2 == 0 { 0 } else { width + 1 };
             }
             if charts.len() == 4 {
-                box_.height = h / 2;
-                box_.y += i as u16 / 2 * box_.height;
-                if i >= 2 {
-                    box_.height += h % 2
-                }
+                let split = top / 2;
+                area.y += if i < 2 { 0 } else { split };
+                area.height = if i < 2 { split } else { top - split };
             }
-            let plot = self.overview.chart(f, box_, i, res.capacity);
+            let plot = self.overview.chart(f, area, i, res.capacity);
             self.overview.plots.push(plot);
-            self.hits.push((box_, Hit::Chart(i)));
+            self.hits.push((area, Hit::Chart(i)));
         }
-        self.consumers(
-            f,
-            Rect::new(grid.x, grid.bottom(), grid.width, r.height - h - 2),
-        );
-        line(
-            f,
-            r.x + 1,
-            r.bottom() - 1,
-            r.width - 2,
-            "Tab Next   t Range   ← → Inspect   o Sort   h Health   a Alerts   v Overview   ↵ Details",
-            DIM,
-        );
+        self.consumers(f, Rect::new(r.x, r.bottom() - rows, r.width, rows));
     }
 }
 
@@ -376,8 +407,8 @@ fn value(i: usize, v: f64) -> String {
     match i {
         0 => format!("{v:.1}%"),
         1 => format!("{v:.2} GiB"),
-        2 => format!("{v:.2} MB/s"),
-        _ => format!("{v:.1} req/s"),
+        2 => format!("{v:.1} MB/s"),
+        _ => format!("{v:.0} req/s"),
     }
 }
 impl Overview {
@@ -385,35 +416,30 @@ impl Overview {
         let span = RANGES[self.range];
         let plot = Rect::new(r.x + 7, r.y + 1, r.width - 9, r.height - 3);
         let col = COLORS[i];
-        let mut bins = vec![(0., 0usize); plot.width as usize];
-        let mut high: f64 = match i {
-            0 => 100.,
-            1 => capacity.unwrap_or(1.),
-            _ => 1.,
-        };
+        let mut bins = vec![(0., 0usize); usize::from(plot.width) * 2];
+        let mut peaks = vec![None; usize::from(plot.width)];
         let mut stats = (0., 0usize, 0f64);
         let mut closest = f64::INFINITY;
         let mut current = None;
         if let Some(last) = self.samples.back() {
-            // Connect adjacent observations only. A missed read or a pause
-            // breaks the trace. Inspection always uses the original observations.
             let mut newer: Option<(usize, f64, f64)> = None;
             for p in self.samples.iter().rev() {
                 let seconds = last.at.duration_since(p.at).as_secs_f64();
                 if seconds > span as f64 {
                     break;
                 }
+                let reading = p.values[i].filter(|v| v.is_finite() && *v >= 0.);
                 let delta = (seconds - self.inspect.unwrap_or(0) as f64).abs();
                 if delta < closest {
                     closest = delta;
-                    current = p.values[i]
+                    current = reading;
                 }
-                if let Some(v) = p.values[i] {
+                if let Some(v) = reading {
                     stats.0 += v;
                     stats.1 += 1;
                     stats.2 = stats.2.max(v);
                     let index =
-                        ((1. - seconds / span as f64) * f64::from(plot.width - 1)).round() as usize;
+                        ((1. - seconds / span as f64) * (bins.len() - 1) as f64).round() as usize;
                     if let Some((end, to, at)) = newer
                         && seconds - at <= 7.5
                         && end > index + 1
@@ -425,116 +451,177 @@ impl Overview {
                     newer = Some((index, v, seconds));
                     bins[index].0 += v;
                     bins[index].1 += 1;
-                    if i >= 2 {
-                        high = high.max((v * 1.12).ceil())
-                    }
+                    let column =
+                        ((1. - seconds / span as f64) * f64::from(plot.width - 1)).round() as usize;
+                    peaks[column] = Some(peaks[column].unwrap_or(0f64).max(v));
                 } else {
                     newer = None;
                 }
             }
         }
         if closest > 6. {
-            current = None
+            current = None;
         }
-        let label = current.map(|v| value(i, v)).unwrap_or_else(|| "—".into());
-        panel(f, r, &format!("{}  {label}", TITLES[i]), col, false);
-        if self.inspect.is_none() && stats.1 > 0 && r.width >= 58 {
-            let text = format!(
-                " avg {}  max {} ",
+        let samples: Vec<_> = bins
+            .into_iter()
+            .map(|(sum, n)| (n > 0).then(|| sum / n as f64))
+            .collect();
+        let scale = match i {
+            0 => 100.,
+            1 => capacity.filter(|v| v.is_finite() && *v > 0.).unwrap_or(8.),
+            2 => (stats.2 * 1.08 / 2.).ceil().max(1.) * 2.,
+            _ => (stats.2 * 1.08 / 100.).ceil().max(1.) * 100.,
+        };
+        let label = format!(
+            "{}  {}",
+            TITLES[i],
+            current.map(|v| value(i, v)).unwrap_or_else(|| "—".into())
+        );
+        f.render_widget(
+            Block::bordered()
+                .border_type(BorderType::Rounded)
+                .border_style(LINE)
+                .bg(PANEL),
+            r,
+        );
+        line(f, r.x + 2, r.y, r.width - 3, &format!(" {label} "), LINE);
+        line(f, r.x + 3, r.y, r.width - 4, &label, col);
+        let meta = if let Some(s) = self.inspect {
+            format!("◆ {}", age(s))
+        } else if stats.1 > 0 {
+            format!(
+                "avg {}  max {}",
                 value(i, stats.0 / stats.1 as f64),
                 value(i, stats.2)
+            )
+        } else {
+            String::new()
+        };
+        if !meta.is_empty()
+            && meta.chars().count() + label.chars().count() + 7 <= usize::from(r.width)
+        {
+            let x = r.right() - 3 - meta.chars().count() as u16;
+            let text = format!(" {meta} ");
+            f.buffer_mut().set_style(
+                Rect::new(x, r.y, text.chars().count() as u16, 1),
+                Style::new().bg(PANEL),
             );
-            let width = text.len() as u16;
-            if width + label.len() as u16 + 18 < r.width {
-                line(f, r.right() - width - 2, r.y, width, &text, DIM);
-            }
+            line(f, x, r.y, text.chars().count() as u16, &text, DIM);
         }
-        for n in 0..3 {
-            let y = plot.y + (plot.height - 1) * n / 2;
-            let v = high * f64::from(2 - n) / 2.;
+        for y in [0, plot.height / 2, plot.height - 1] {
+            if plot.height < 3 && y != 0 {
+                continue;
+            }
+            let v = if y == plot.height - 1 {
+                0.
+            } else if y == 0 {
+                scale
+            } else {
+                scale / 2.
+            };
             let tag = match i {
                 0 => format!("{v:.0}%"),
                 1 => format!("{v:.0}G"),
-                _ if high < 10. => format!("{v:.1}"),
                 _ => format!("{v:.0}"),
             };
-            line(f, r.x + 1, y, 5, &format!("{tag:>4}"), DIM);
+            line(
+                f,
+                plot.x - 1 - tag.len() as u16,
+                plot.y + y,
+                tag.len() as u16,
+                &tag,
+                DIM,
+            );
             line(
                 f,
                 plot.x,
-                y,
+                plot.y + y,
                 plot.width,
-                &"·".repeat(plot.width as usize),
+                &"·".repeat(usize::from(plot.width)),
                 LINE,
             );
         }
-        for n in (0..=4).step_by(if plot.width < 38 { 2 } else { 1 }) {
-            let label = age(span * (4 - n) / 4);
-            let x = plot.x + (u64::from(plot.width - 1) * n / 4) as u16;
+        let ticks = if plot.width >= 44 { 4 } else { 2 };
+        for j in 0..=ticks {
+            let text = age(span * (ticks - j) / ticks);
+            let x = ((u64::from(plot.width) - 1) * j / ticks)
+                .saturating_sub(text.len() as u64 / 2)
+                .min(u64::from(plot.width) - text.len() as u64);
             line(
                 f,
-                x.min(plot.right() - label.len() as u16),
+                plot.x + x as u16,
                 plot.bottom(),
-                7,
-                &label,
+                text.len() as u16,
+                &text,
                 DIM,
             );
         }
-        if let Some(s) = self.inspect {
-            line(f, r.right() - 11, r.y, 10, &format!("◆ {}", age(s)), DIM);
-        }
-        let mut prev = None;
-        let mut drawn = false;
-        for (j, (sum, n)) in bins.into_iter().enumerate() {
-            if n == 0 {
-                if i != 0 {
-                    prev = None;
-                }
-                continue;
-            }
-            drawn = true;
-            let t = (sum / n as f64 / high).clamp(0., 1.);
-            let x = plot.x + j as u16;
-            let y = (t * f64::from(plot.height * 4 - 1)).round() as u16;
-            if i == 0 {
-                for dy in 0..y.div_ceil(4) {
-                    let ch = ["", "▂", "▄", "▆", "█"][(y - dy * 4).min(4) as usize];
-                    line(f, x, plot.bottom() - 1 - dy, 1, ch, col);
-                }
-            } else {
-                let start = prev.unwrap_or(y);
-                for dy in start.min(y) / 4..=start.max(y) / 4 {
-                    let mut mask = 0;
-                    for dot in 0..4 {
-                        if (start.min(y)..=start.max(y)).contains(&(dy * 4 + dot)) {
-                            mask |= [192, 36, 18, 9][dot as usize]
-                        }
-                    }
-                    let glyph = char::from_u32(0x2800 + mask).unwrap();
-                    f.buffer_mut()[(x, plot.bottom() - 1 - dy)]
+        if i == 0 {
+            for x in 0..plot.width {
+                let values = &samples[usize::from(x) * 2..usize::from(x) * 2 + 2];
+                let v = values
+                    .iter()
+                    .flatten()
+                    .copied()
+                    .chain(peaks[usize::from(x)])
+                    .reduce(f64::max);
+                let Some(v) = v else { continue };
+                let units = (v * f64::from(plot.height * 8) / scale)
+                    .round()
+                    .clamp(0., f64::from(plot.height * 8)) as u16;
+                for k in 0..units.div_ceil(8) {
+                    let glyph =
+                        char::from_u32('▁' as u32 + u32::from((units - 8 * k).min(8) - 1)).unwrap();
+                    f.buffer_mut()[(plot.x + x, plot.bottom() - 1 - k)]
                         .set_char(glyph)
                         .set_fg(col);
                 }
             }
-            prev = Some(y);
-        }
-        if let Some(s) = self.inspect {
-            let x = plot.right() - 1 - (s * u64::from(plot.width - 1) / span) as u16;
-            let marker = current.map(|v| {
-                plot.bottom()
-                    - 1
-                    - ((v / high).clamp(0., 1.) * f64::from(plot.height - 1)).round() as u16
-            });
-            for y in plot.y..plot.bottom() {
-                let cell = &mut f.buffer_mut()[(x, y)];
-                if marker == Some(y) {
-                    cell.set_symbol("◆").set_fg(col);
-                } else {
-                    cell.set_symbol("┊").set_fg(DIM);
+        } else {
+            let dots = [[1u8, 2, 4, 64], [8, 16, 32, 128]];
+            let mut masks = vec![0u8; usize::from(plot.width * plot.height)];
+            let mut previous = None;
+            for (x, v) in samples.iter().enumerate() {
+                let Some(v) = v else {
+                    previous = None;
+                    continue;
+                };
+                let y = ((1. - v / scale) * f64::from(plot.height * 4 - 1))
+                    .round()
+                    .clamp(0., f64::from(plot.height * 4 - 1)) as usize;
+                let old = previous.unwrap_or(y);
+                for k in old.min(y)..=old.max(y) {
+                    masks[k / 4 * usize::from(plot.width) + x / 2] |= dots[x % 2][k % 4];
+                }
+                previous = Some(y);
+            }
+            for (k, mask) in masks.into_iter().enumerate() {
+                if mask != 0 {
+                    f.buffer_mut()[(
+                        plot.x + (k % usize::from(plot.width)) as u16,
+                        plot.y + (k / usize::from(plot.width)) as u16,
+                    )]
+                        .set_char(char::from_u32(0x2800 + u32::from(mask)).unwrap())
+                        .set_fg(col);
                 }
             }
         }
-        if !drawn {
+        if let Some(s) = self.inspect {
+            let x = plot.right() - 1 - (s * u64::from(plot.width - 1) / span) as u16;
+            for y in plot.y..plot.bottom() {
+                f.buffer_mut()[(x, y)].set_symbol("┊").set_fg(INK);
+            }
+            if let Some(v) = current {
+                let y = ((1. - v / scale) * f64::from(plot.height - 1))
+                    .round()
+                    .clamp(0., f64::from(plot.height - 1)) as u16;
+                f.buffer_mut()[(x, plot.y + y)]
+                    .set_symbol("◆")
+                    .set_fg(BG)
+                    .set_bg(col);
+            }
+        }
+        if stats.1 == 0 {
             line(
                 f,
                 plot.x + 1,
@@ -542,126 +629,194 @@ impl Overview {
                 plot.width - 2,
                 "No samples",
                 DIM,
-            )
+            );
         }
         plot
+    }
+}
+fn choice(f: &mut Frame, x: u16, y: u16, label: &str, active: bool, color: Color) -> Rect {
+    let r = Rect::new(x, y, label.chars().count() as u16, 1);
+    if active {
+        f.buffer_mut().set_style(r, Style::new().bg(color));
+    }
+    line(f, x, y, r.width, label, if active { BG } else { color });
+    r
+}
+fn gauge(f: &mut Frame, x: u16, y: u16, width: u16, share: f64, color: Color) {
+    let n = (share * f64::from(width))
+        .round()
+        .clamp(0., f64::from(width)) as u16;
+    for dx in 0..width {
+        f.buffer_mut()[(x + dx, y)]
+            .set_char('━')
+            .set_fg(if dx < n { color } else { LINE });
     }
 }
 impl Dashboard {
     fn consumers(&mut self, f: &mut Frame, r: Rect) {
         let res = self.data.resources.as_ref().unwrap();
         self.list = r;
-        self.capacity = (r.height - 3) as usize;
+        self.capacity = usize::from(r.height - 3);
         let ids = self.ranked();
-        let index = ids.iter().position(|i| *i == self.cursor).unwrap_or(0);
-        let first = if index < self.capacity {
-            0
-        } else {
-            window(index, ids.len(), self.capacity)
-        };
-        let title = if !res
+        let n = ids.len();
+        let pos = ids.iter().position(|i| *i == self.cursor).unwrap_or(0);
+        self.overview.offset = self
+            .overview
+            .offset
+            .clamp((pos + 1).saturating_sub(self.capacity), pos)
+            .min(n.saturating_sub(self.capacity));
+        let first = self.overview.offset;
+        f.render_widget(
+            Block::bordered()
+                .border_type(BorderType::Rounded)
+                .border_style(LINE)
+                .bg(PANEL),
+            r,
+        );
+        let unavailable = !res
             .rows
             .values()
-            .any(|u| u.cpu.is_some() || u.mib.is_some())
-        {
+            .any(|u| u.cpu.is_some() || u.mib.is_some());
+        let title = if unavailable {
             "Top consumers · usage unavailable"
         } else {
             "Top consumers"
         };
-        panel(f, r, title, INK, false);
-        let right = r.right();
-        line(f, right - 26, r.y, 9, "[o] Sort", DIM);
-        for (x, label, mem) in [
-            (right - 17, " CPU ↓ ", false),
-            (right - 10, " Memory ", true),
-        ] {
-            let b = button(f, x, r.y, label, mem == self.overview.memory);
-            self.hits.push((b, Hit::Sort(mem)));
+        line(f, r.x + 2, r.y, r.width - 3, &format!(" {title} "), LINE);
+        line(f, r.x + 3, r.y, r.width - 4, title, INK);
+        if n > self.capacity && !unavailable {
+            let text = format!(" {}–{} of {n} ", first + 1, first + self.capacity);
+            line(f, r.x + 17, r.y, text.chars().count() as u16, &text, DIM);
         }
-        let x = r.x + 2;
-        let state_x = x + (r.width / 5).max(19);
-        let port = state_x + (r.width / 7).max(11);
+        let mut at = r.right() - 26;
+        line(f, at, r.y, 10, " [o] Sort ", DIM);
+        at += 10;
+        for (key, memory) in [("CPU", false), ("Memory", true)] {
+            let active = memory == self.overview.memory;
+            let label = format!(" {key} {}", if active { "↓ " } else { "" });
+            let hit = Rect::new(at, r.y, label.chars().count() as u16, 1);
+            f.buffer_mut()
+                .set_style(hit, Style::new().bg(if active { CYAN } else { PANEL }));
+            line(f, at, r.y, hit.width, &label, if active { BG } else { DIM });
+            self.hits.push((hit, Hit::Sort(memory)));
+            at = hit.right();
+        }
+        let base = r.x + 2;
+        let name = base + 4;
+        let state = name + (r.width / 6).max(12);
+        let port = state + (r.width / 7).max(12);
         let cpu = port + 7;
-        let memory = cpu + (right - 2 - cpu) / 2;
+        let bars = r.right().saturating_sub(2 + cpu + 20) / 2;
+        let mem = cpu + 8 + bars;
         let y = r.y + 1;
-        for (col, title) in [
-            (x, "#   Service"),
-            (state_x, "State"),
+        for (x, text) in [
+            (base, "#"),
+            (name, "Service"),
+            (state, "State"),
             (port, "Port"),
-            (cpu, "CPU relative"),
-            (memory, "Memory relative"),
+            (cpu, "   CPU"),
+            (mem, "    Memory"),
         ] {
-            line(f, col, y, 15, title, DIM);
+            line(f, x, y, r.right() - x - 1, text, DIM);
         }
-        let peak_cpu = res.rows.values().filter_map(|v| v.cpu).fold(0., f64::max);
-        let peak_mem = res.rows.values().filter_map(|v| v.mib).max().unwrap_or(0);
+        if bars >= 10 {
+            line(f, cpu + 7, y, bars, "relative", DIM);
+            line(f, mem + 11, y, bars, "relative", DIM);
+        }
+        self.hits
+            .push((Rect::new(cpu, y, mem - cpu, 1), Hit::Sort(false)));
+        self.hits
+            .push((Rect::new(mem, y, r.right() - mem - 1, 1), Hit::Sort(true)));
+        let peak_cpu = res
+            .rows
+            .values()
+            .filter_map(|u| u.cpu)
+            .filter(|v| v.is_finite() && *v >= 0.)
+            .fold(1., f64::max);
+        let peak_mem = res
+            .rows
+            .values()
+            .filter_map(|u| u.mib)
+            .max()
+            .unwrap_or(1)
+            .max(1);
         for (j, &id) in ids.iter().enumerate().skip(first).take(self.capacity) {
             let row = &self.data.rows[id];
-            let y = y + 1 + (j - first) as u16;
-            let hit = Rect::new(x - 1, y, r.width - 2, 1);
-            self.hits.push((hit, Hit::Row(id)));
+            let yy = y + 1 + (j - first) as u16;
             let selected = id == self.cursor;
+            let hit = Rect::new(r.x + 1, yy, r.width - 2, 1);
+            self.hits.push((hit, Hit::Row(id)));
             if selected {
                 f.buffer_mut().set_style(hit, Style::new().bg(FOCUS));
             }
-            let rank = if selected {
-                "›".into()
-            } else {
-                format!("{:02}", j + 1)
-            };
-            line(f, x, y, 3, &rank, DIM);
             line(
                 f,
-                x + 4,
-                y,
-                state_x - x - 5,
+                base,
+                yy,
+                3,
+                &if selected {
+                    "›".into()
+                } else {
+                    format!("{:02}", j + 1)
+                },
+                if selected { CYAN } else { DIM },
+            );
+            line(
+                f,
+                name,
+                yy,
+                state - name - 1,
                 &row.service_id,
                 if selected { CYAN } else { INK },
             );
-            let (status, c) = match (row.running.as_str(), row.health_status.as_str()) {
-                ("no", _) => ("○ stopped", DIM),
-                (_, "healthy") => ("● healthy", GREEN),
-                (_, "unhealthy") => ("▲ unhealthy", AMBER),
-                ("yes", _) => ("● running", CYAN),
-                _ => ("○ unknown", DIM),
-            };
-            line(f, state_x, y, port - state_x - 1, status, c);
+            let (text, color) = consumer_state(row, res.demo);
+            line(f, state, yy, port - state - 1, text, color);
             let usage = res.rows.get(&row.service_id);
-            let number = usage
-                .and_then(|v| v.port)
-                .map(|n| n.to_string())
-                .unwrap_or("—".into());
-            line(f, port, y, 6, &number, DIM);
-            if let Some(v) = usage.and_then(|v| v.cpu) {
-                line(f, cpu, y, 7, &format!("{v:4.1}%"), INK);
-                meter(
-                    f,
-                    cpu + 7,
-                    y,
-                    memory - cpu - 9,
-                    (v * 100.) as u64,
-                    (peak_cpu * 100.) as u64,
-                    CYAN,
-                );
+            line(
+                f,
+                port,
+                yy,
+                6,
+                &usage
+                    .and_then(|u| u.port)
+                    .map_or("—".into(), |p| p.to_string()),
+                DIM,
+            );
+            if let Some(v) = usage
+                .and_then(|u| u.cpu)
+                .filter(|v| v.is_finite() && *v >= 0.)
+            {
+                line(f, cpu, yy, 7, &format!("{v:5.1}%"), INK);
+                gauge(f, cpu + 7, yy, bars, v / peak_cpu, CYAN);
             } else {
-                line(f, cpu, y, 1, "—", DIM)
+                line(f, cpu, yy, 1, "—", DIM);
             }
-            if let Some(v) = usage.and_then(|v| v.mib) {
-                line(f, memory, y, 9, &format!("{v:4} MiB"), INK);
-                meter(f, memory + 10, y, right - memory - 12, v, peak_mem, LAV);
+            if let Some(v) = usage.and_then(|u| u.mib) {
+                line(f, mem, yy, 10, &format!("{v:6} MiB"), INK);
+                gauge(f, mem + 11, yy, bars, v as f64 / peak_mem as f64, LAV);
             } else {
-                line(f, memory, y, 1, "—", DIM)
+                line(f, mem, yy, 1, "—", DIM);
             }
         }
         if ids.is_empty() {
-            line(f, x, y + 1, r.width - 4, "No services returned", DIM)
+            line(f, base, y + 1, r.width - 4, "No services returned", DIM);
         }
+    }
+}
+fn consumer_state(row: &Row, demo: bool) -> (&'static str, Color) {
+    match (row.running.as_str(), row.health_status.as_str()) {
+        ("no", _) => ("○ stopped", DIM),
+        (_, "healthy") => ("● healthy", GREEN),
+        (_, "unhealthy") if demo => ("▲ degraded", AMBER),
+        (_, "unhealthy") => ("▲ unhealthy", AMBER),
+        ("yes", _) => ("● running", CYAN),
+        _ => ("○ unknown", DIM),
     }
 }
 
 impl Dashboard {
     pub(super) fn draw_alerts(&mut self, f: &mut Frame, r: Rect) {
-        let area = Rect::new(r.x + 1, r.y, r.width - 2, r.height - 1);
+        let area = Rect::new(r.x, r.y, r.width, r.height);
         self.feed = area;
         self.feed_capacity = (area.height - 3) as usize;
         panel(f, area, "Alerts · Recent incidents", AMBER, false);
@@ -714,13 +869,5 @@ impl Dashboard {
             );
             self.hits.push((row, Hit::Incident(j)));
         }
-        line(
-            f,
-            r.x + 1,
-            r.bottom() - 1,
-            r.width - 2,
-            "Tab Next   ↑ ↓ Select   ↵ Service   h Service health   v Overview",
-            DIM,
-        );
     }
 }

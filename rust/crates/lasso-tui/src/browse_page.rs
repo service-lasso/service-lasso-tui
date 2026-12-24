@@ -98,9 +98,6 @@ impl BrowsePage {
             _ => true,
         }
     }
-    pub fn cards(self) -> bool {
-        matches!(self, P::Catalog | P::Installed | P::Updates | P::Register)
-    }
     pub fn unavailable(self) -> &'static str {
         match self {
             P::Storage => {
@@ -134,16 +131,34 @@ impl BrowsePage {
             _ => "Core has not supplied an admitted snapshot for this view.",
         }
     }
-    pub fn columns(self) -> (&'static str, &'static str, &'static str) {
+    pub fn hint(self) -> &'static str {
         match self {
-            P::Runtime => ("Component", "Context", "Runtime state"),
-            P::Instances => ("Instance", "Address", "Connection"),
-            P::Security => ("Control", "Scope", "Protection"),
-            P::Access => ("Principal", "Role", "Access"),
-            P::Broker => ("Binding", "Lease", "Delivery"),
-            P::Mcp => ("Capability", "Tool", "Policy"),
-            P::Startup => ("Setting", "Scope", "Policy"),
-            _ => ("Service", "Context", "Status"),
+            P::Catalog => "Locally cached releases · review before installing",
+            P::Installed => "Package inventory · select a runtime for details",
+            P::Updates => "Version changes · confirm to apply",
+            P::Register => "Approved releases · add to Browse",
+            P::Sources => "Package feed metadata",
+            P::Network => "Virtual bridges and shared traffic",
+            P::Routes => "Local gateway routes and upstream targets",
+            P::Ports => "Listening ports and service bindings",
+            P::Storage => "Storage capacity and retained snapshots",
+            P::Certificates => "Certificate inventory and expiry",
+            P::Telemetry => "Telemetry collection and export",
+            P::Runtime => "Runtime summary",
+            P::Instances => "Instance connection metadata",
+            P::Security => "Identity, transport and administrative safeguards",
+            P::Access => "Actor roles and effective access",
+            P::Broker => "Secret delivery metadata · values stay hidden",
+            P::Mcp => "Model Context Protocol capabilities",
+            P::Startup => "Automatic startup policy",
+            P::Diagnostics => "Service readiness and diagnostics",
+            P::LiveLogs => "Bounded selected-service snapshot · Space pauses refresh",
+            P::Events => "Runtime and service events",
+            P::Operations => "Current lifecycle status · open a service to manage it",
+            P::Inbox => "Notifications reported by Core",
+            P::Queue => "Review suggested actions before execution",
+            P::History => "Recent activity and operation history",
+            P::Audit => "Operator decisions and receipts",
         }
     }
 }

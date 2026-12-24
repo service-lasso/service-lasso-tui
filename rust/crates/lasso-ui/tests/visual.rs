@@ -303,7 +303,8 @@ fn topology_uses_absolute_hits_zoom_drag_and_fit() {
     g.load(network());
     let original = view(128, 36, |f, r| g.draw(f, r));
     for label in [
-        "Viewport",
+        "Topology",
+        "Inspector",
         "100%",
         "api",
         "db",
@@ -336,6 +337,8 @@ fn topology_uses_absolute_hits_zoom_drag_and_fit() {
     g.input(key(KeyCode::Char('f')));
     assert_eq!(before, view(128, 36, |f, r| g.draw(f, r)));
     g.input(key(KeyCode::Char('g')));
+    assert!(view(80, 21, |f, r| g.draw(f, r)).contains("Declared impact"));
+    g.input(key(KeyCode::Char('i')));
     assert!(view(80, 21, |f, r| g.draw(f, r)).contains("Declared dependencies"));
     g.input(key(KeyCode::Char('g')));
     g.select("absent");
@@ -575,9 +578,34 @@ fn lab_section_shortcuts_bind_devices_and_incidents_to_the_right_selection() {
     d.load(data.clone());
     d.input(key(KeyCode::Char('D')));
     assert!(view(80, 21, |f, r| d.draw(f, r)).contains("3.00 MiB/s"));
-    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("›sda"));
-    d.input(click(10, 7));
-    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("›sdb"));
+    // The lab uses a row background for device focus. Locate both rows by
+    // their rendered names to exercise hit testing independently of spacing.
+    let selected_device = |d: &mut Dashboard, selected: &str| {
+        let mut terminal = Terminal::new(TestBackend::new(82, 24)).unwrap();
+        terminal
+            .draw(|f| d.draw(f, Rect::new(1, 2, 80, 21)))
+            .unwrap();
+        let buf = terminal.backend().buffer();
+        let mut next = None;
+        for name in ["sda", "sdb"] {
+            let offset = buf
+                .content
+                .windows(3)
+                .position(|cells| cells.iter().map(|c| c.symbol()).collect::<String>() == name)
+                .unwrap();
+            assert_eq!(
+                buf.content[offset].bg == ratatui::style::Color::Rgb(21, 56, 63),
+                name == selected
+            );
+            if name == "sdb" {
+                next = Some(click((offset % 82) as u16, (offset / 82) as u16));
+            }
+        }
+        next.unwrap()
+    };
+    let second = selected_device(&mut d, "sda");
+    d.input(second);
+    selected_device(&mut d, "sdb");
     assert_eq!(d.selected(), None);
     assert_eq!(d.input(key(KeyCode::Enter)), None);
     d.input(key(KeyCode::Char('A')));

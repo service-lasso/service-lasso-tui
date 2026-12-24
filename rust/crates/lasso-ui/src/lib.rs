@@ -30,6 +30,7 @@ pub enum Action {
     Pause,
     Quit,
     Graph,
+    Dashboard,
     Details,
 }
 
@@ -64,6 +65,8 @@ enum Sort {
     Restarts,
 }
 pub struct Stack {
+    consumers: HashMap<String, visual::Consumer>,
+    samples: HashMap<String, Vec<f64>>,
     runtime: HashMap<String, visual::RuntimeRow>,
     ports: HashMap<String, u16>,
     favorites_only: bool,
@@ -92,6 +95,8 @@ impl Stack {
     /// Use a display-safe endpoint label without credentials.
     pub fn new(endpoint: &str, demo: bool) -> Self {
         Self {
+            consumers: HashMap::new(),
+            samples: HashMap::new(),
             runtime: HashMap::new(),
             ports: HashMap::new(),
             favorites_only: false,
@@ -131,6 +136,7 @@ impl Stack {
         let anchor = self.selected().map(|s| s.service_id.clone());
         self.runtime.clear();
         self.ports.clear();
+        self.consumers.clear();
         self.rows = rows;
         self.fetching = false;
         self.failure = None;
@@ -147,6 +153,8 @@ impl Stack {
             self.rows.clear();
             self.stars.clear();
             self.runtime.clear();
+            self.consumers.clear();
+            self.samples.clear();
             self.ports.clear();
             self.query.clear();
             self.editing = None;
@@ -178,10 +186,50 @@ impl Stack {
     pub fn inventory_len(&self) -> usize {
         self.rows.len()
     }
+    /// Only consume per-service readings from the same admitted snapshot.
+    pub fn observe_resources(&mut self, resources: Option<&visual::Resources>) {
+        self.consumers.clear();
+        if let Some(r) = resources.filter(|r| self.demo == r.demo) {
+            for row in &self.rows {
+                if row.running != "yes" {
+                    continue;
+                }
+                let id = &row.service_id;
+                if let Some(current) = r.rows.get(id) {
+                    self.consumers.insert(id.clone(), current.clone());
+                }
+            }
+        }
+        self.samples
+            .retain(|id, _| self.consumers.get(id).and_then(|c| c.cpu).is_some());
+        for (id, reading) in &self.consumers {
+            if let Some(cpu) = reading.cpu {
+                let samples = self.samples.entry(id.clone()).or_default();
+                // Explicit offline sessions start with the lab's sparkline history.
+                // A live session only accumulates individually observed samples.
+                if self.demo {
+                    samples.clear();
+                    samples.extend((1..60).map(|i| {
+                        let phase = i as f64 * 0.43 + cpu;
+                        cpu * (0.75 + 0.23 * phase.sin() + 0.15 * (phase * 3.1).cos())
+                    }));
+                }
+                if samples.len() == 80 {
+                    samples.remove(0);
+                }
+                samples.push(cpu);
+            }
+        }
+    }
+
     pub fn set_ports(&mut self, ports: HashMap<String, u16>) {
         self.ports = ports;
     }
 
+    pub fn summary_area(&self) -> Option<Rect> {
+        (!self.details && self.detail_offset == 0 && self.selected().is_some())
+            .then_some(self.viewport.inspector)
+    }
     pub fn selected(&self) -> Option<&Row> {
         self.visible
             .get(self.cursor)

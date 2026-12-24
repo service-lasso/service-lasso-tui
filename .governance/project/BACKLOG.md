@@ -107,3 +107,4 @@ Parent tracker: #159.
 - #349 — active ordinary E2E fixture isolation, SPEC-349 requirements 1–3.
 
 - #352 · In progress · SPEC-352 §1–5 · Compare the seven Rust workspaces with the terminal lab and correct visual differences.
+- #354 · In progress · SPEC-354 §1–3 · Standalone lab Graph topology, simulated measurements and live isolation.

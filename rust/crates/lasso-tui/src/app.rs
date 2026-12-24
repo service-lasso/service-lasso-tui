@@ -824,10 +824,11 @@ impl App {
                     {
                         self.ops.start(
                             &id,
-                            if action == KeyCode::Char('x') {
-                                LifecycleAction::Stop
-                            } else {
-                                LifecycleAction::Restart
+                            match action {
+                                Char('s') if self.demo => LifecycleAction::Start,
+                                Char('x') => LifecycleAction::Stop,
+                                Char('r') => LifecycleAction::Restart,
+                                _ => return false,
                             },
                             self.demo,
                         );

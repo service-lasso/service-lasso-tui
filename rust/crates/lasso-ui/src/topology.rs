@@ -485,10 +485,14 @@ impl Graph {
             .iter()
             .map(|&(id, edge)| Link { id, edge, hops: 1 })
             .collect::<Vec<_>>();
+        // The lab lists affected consumers in service order, independently
+        // of which dependency path first reached them.
+        let mut affected = self.links[1].clone();
+        affected.sort_unstable_by_key(|link| link.id);
         for (links, title, color) in [
             (&requires, "REQUIRES", CYAN),
             (
-                &self.links[1],
+                &affected,
                 if self.impact {
                     "AFFECTED BY STOP"
                 } else {
@@ -529,6 +533,19 @@ impl Graph {
         }
         if self.can_open() && node.role == "service" {
             let y = r.bottom() - 2;
+            match self.simulated(self.root) {
+                Some(("starting", _)) => {
+                    line(f, x, y, 9, "Starting…", LAV);
+                    return;
+                }
+                Some(("stopped", _)) => {
+                    line(f, x, y, 9, "[s] Start", GREEN);
+                    self.hits
+                        .push((Rect::new(x, y, 9, 1), Hit::Command(KeyCode::Char('s'))));
+                    return;
+                }
+                _ => {}
+            }
             line(f, x, y, 8, "Restart", CYAN);
             line(f, x + 10, y, 5, "Stop", RED);
             self.hits

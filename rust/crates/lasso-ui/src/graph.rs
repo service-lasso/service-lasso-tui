@@ -291,13 +291,18 @@ impl Graph {
             }
             return None;
         }
-        if let Some(k @ Char('r' | 'x')) = cmd.or_else(|| match pointer(&event, &self.hits) {
+        if let Some(k @ Char('r' | 'x' | 's')) = cmd.or_else(|| match pointer(&event, &self.hits) {
             Some(Hit::Command(k)) => Some(k),
             _ => None,
         }) {
             if self.side.is_none()
                 && self.can_open()
                 && self.data.nodes[self.root].role == "service"
+                && match self.simulated(self.root) {
+                    Some(("starting", _)) => false,
+                    Some(("stopped", _)) => k == Char('s'),
+                    _ => k != Char('s'),
+                }
             {
                 self.action = self.selected().map(|id| (id.to_owned(), k));
             }

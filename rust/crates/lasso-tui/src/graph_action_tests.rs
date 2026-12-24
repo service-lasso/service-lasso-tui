@@ -77,10 +77,30 @@ fn api_inspector_matches_lab_without_leaking_simulation_into_live_nodes() {
                 rows[y]
             );
         }
+        demo.graph.select("postgres");
+        let postgres = inspector(&mut demo, w, h, x);
+        let affected = postgres
+            .iter()
+            .position(|line| line == "AFFECTED BY STOP · 4")
+            .unwrap();
+        for (line, name) in postgres[affected + 1..]
+            .iter()
+            .zip(["traefik", "web", "api", "auth"])
+        {
+            assert!(line.starts_with(&format!("● {name} ")), "{line}");
+        }
+        demo.graph.select("grafana");
+        let stopped = inspector(&mut demo, w, h, x);
+        assert_eq!(stopped[h as usize - 4], "[s] Start");
+        key(&mut demo, 's');
+        assert!(demo.ops.open && demo.ops.take().is_none());
+        demo.input(Event::Key(KeyEvent::new(Esc, KeyModifiers::NONE)));
         // Use the same identities on an ordinary connection. Neither a name
         // match nor a previous demo load may supply health or readings.
         let mut live = graph(false);
         live.graph.select("api");
+        key(&mut live, 's');
+        assert!(!live.ops.open && live.ops.take().is_none());
         let text = inspector(&mut live, w, h, x).join("\n");
         assert!(text.contains("Health: unreported") && text.contains("CPU — · RAM —"));
         assert!(!text.contains(":8080") && !text.contains("429 MiB"));

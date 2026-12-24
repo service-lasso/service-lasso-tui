@@ -37,3 +37,78 @@ fn graph_error_loading_and_demo_never_queue_mutation() {
     assert!(demo.ops.take().is_none());
     assert!(demo.ops.open);
 }
+
+#[test]
+fn api_inspector_matches_lab_without_leaking_simulation_into_live_nodes() {
+    use ratatui::{Terminal, backend::TestBackend};
+    fn inspector(app: &mut App, width: u16, height: u16, start: u16) -> Vec<String> {
+        let mut t = Terminal::new(TestBackend::new(width, height)).unwrap();
+        t.draw(|f| app.draw(f)).unwrap();
+        let b = t.backend().buffer();
+        (0..height)
+            .map(|y| {
+                (start..width - 2)
+                    .map(|x| b[(x, y)].symbol())
+                    .collect::<String>()
+                    .trim()
+                    .to_owned()
+            })
+            .collect()
+    }
+    for (w, h, x) in [(128, 39, 104), (240, 54, 207)] {
+        let mut demo = graph(true);
+        assert_eq!(demo.graph.selected(), Some("api"));
+        let rows = inspector(&mut demo, w, h, x);
+        for (y, label) in [
+            (5, "api ↗"),
+            (6, "healthy :8080"),
+            (8, "7.4% · 429 MiB"),
+            (10, "REQUIRES · 3"),
+            (11, "● postgres"),
+            (12, "▲ redis"),
+            (13, "● nats"),
+            (15, "AFFECTED BY STOP · 2"),
+            (16, "● traefik"),
+            (17, "● web"),
+        ] {
+            assert!(
+                rows[y].starts_with(label),
+                "{w} row {y}, expected {label}, got {:?}",
+                rows[y]
+            );
+        }
+        demo.graph.select("postgres");
+        let postgres = inspector(&mut demo, w, h, x);
+        let affected = postgres
+            .iter()
+            .position(|line| line == "AFFECTED BY STOP · 4")
+            .unwrap();
+        for (line, name) in postgres[affected + 1..]
+            .iter()
+            .zip(["traefik", "web", "api", "auth"])
+        {
+            assert!(line.starts_with(&format!("● {name} ")), "{line}");
+        }
+        demo.graph.select("grafana");
+        let stopped = inspector(&mut demo, w, h, x);
+        assert_eq!(stopped[h as usize - 4], "[s] Start");
+        key(&mut demo, 's');
+        assert!(demo.ops.open && demo.ops.take().is_none());
+        demo.input(Event::Key(KeyEvent::new(Esc, KeyModifiers::NONE)));
+        // Use the same identities on an ordinary connection. Neither a name
+        // match nor a previous demo load may supply health or readings.
+        let mut live = graph(false);
+        live.graph.select("api");
+        key(&mut live, 's');
+        assert!(!live.ops.open && live.ops.take().is_none());
+        let text = inspector(&mut live, w, h, x).join("\n");
+        assert!(text.contains("Health: unreported") && text.contains("CPU — · RAM —"));
+        assert!(!text.contains(":8080") && !text.contains("429 MiB"));
+        let Ok(Data::Graph(data)) = fixture::load(Query::Graph) else {
+            panic!()
+        };
+        demo.graph.load(data);
+        let cleared = inspector(&mut demo, w, h, x).join("\n");
+        assert!(cleared.contains("Health: unreported") && !cleared.contains("429 MiB"));
+    }
+}

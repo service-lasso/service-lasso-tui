@@ -106,6 +106,7 @@ pub struct Graph {
     map: topology::Map,
     action: Option<(String, KeyCode)>,
     data: GraphData,
+    simulation: HashMap<String, (String, super::Consumer)>,
     incoming: Adjacency,
     out: Adjacency,
     cycles: Vec<bool>,
@@ -131,11 +132,59 @@ impl Graph {
         self.hits.clear();
         self.map.reset();
     }
+    /// Explicit offline readings supplied by the simulation owner. Every load
+    /// revokes them, even when the new Core snapshot has identical service IDs.
+    pub fn set_simulation(&mut self, readings: HashMap<String, (String, super::Consumer)>) {
+        self.simulation = readings
+            .into_iter()
+            .filter_map(|(id, (status, mut reading))| {
+                if !self
+                    .data
+                    .nodes
+                    .iter()
+                    .any(|n| n.service_id == id && accessible(n))
+                {
+                    return None;
+                }
+                reading.cpu = reading.cpu.filter(|v| v.is_finite() && *v >= 0.);
+                Some((id, (status, reading)))
+            })
+            .collect();
+        self.hits.clear();
+    }
+    fn simulated(&self, index: usize) -> Option<(&str, &super::Consumer)> {
+        let node = self.data.nodes.get(index)?;
+        self.simulation
+            .get(&node.service_id)
+            .map(|(status, reading)| (status.as_str(), reading))
+    }
+    fn node_mark(&self, index: usize) -> (&'static str, Color) {
+        if let Some((status, _)) = self.simulated(index) {
+            return match status {
+                "healthy" => ("●", GREEN),
+                "degraded" | "unhealthy" => ("▲", AMBER),
+                "starting" => ("◌", LAV),
+                "stopped" => ("○", DIM),
+                _ => ("◇", DIM),
+            };
+        }
+        let node = &self.data.nodes[index];
+        if node.presence == "missing" {
+            ("?", RED)
+        } else if self.cycles[index] {
+            ("↻", AMBER)
+        } else if !accessible(node) {
+            ("▲", AMBER)
+        } else {
+            ("◇", DIM)
+        }
+    }
     pub fn take_action(&mut self) -> Option<(String, KeyCode)> {
         self.action.take()
     }
     pub fn load(&mut self, data: GraphData) {
         self.action = None;
+        self.simulation.clear();
         self.map.refresh(&self.data, &data);
         let index: HashMap<_, _> = data
             .nodes
@@ -242,13 +291,18 @@ impl Graph {
             }
             return None;
         }
-        if let Some(k @ Char('r' | 'x')) = cmd.or_else(|| match pointer(&event, &self.hits) {
+        if let Some(k @ Char('r' | 'x' | 's')) = cmd.or_else(|| match pointer(&event, &self.hits) {
             Some(Hit::Command(k)) => Some(k),
             _ => None,
         }) {
             if self.side.is_none()
                 && self.can_open()
                 && self.data.nodes[self.root].role == "service"
+                && match self.simulated(self.root) {
+                    Some(("starting", _)) => false,
+                    Some(("stopped", _)) => k == Char('s'),
+                    _ => k != Char('s'),
+                }
             {
                 self.action = self.selected().map(|id| (id.to_owned(), k));
             }
@@ -662,5 +716,134 @@ impl Graph {
     /// Use the same availability boundary for shell shortcuts as for Enter.
     pub fn can_open(&self) -> bool {
         self.data.nodes.get(self.root).is_some_and(accessible)
+    }
+}
+
+#[cfg(test)]
+mod simulation_tests {
+    use super::*;
+    use crossterm::event::KeyEvent;
+    use ratatui::{Terminal, backend::TestBackend};
+    fn data(available: bool) -> GraphData {
+        GraphData {
+            nodes: ["api", "postgres", "redis", "nats", "auth", "web", "traefik"]
+                .into_iter()
+                .map(|id| Node {
+                    service_id: id.into(),
+                    role: "service".into(),
+                    presence: "present".into(),
+                    available: id != "api" || available,
+                })
+                .collect(),
+            edges: [
+                ("postgres", "api"),
+                ("redis", "api"),
+                ("nats", "api"),
+                ("postgres", "auth"),
+                ("api", "web"),
+                ("web", "traefik"),
+            ]
+            .into_iter()
+            .map(|(from, to)| Edge {
+                from_service_id: from.into(),
+                to_service_id: to.into(),
+                kind: "provider".into(),
+                state: "satisfied".into(),
+            })
+            .collect(),
+        }
+    }
+    fn readings() -> HashMap<String, (String, super::super::Consumer)> {
+        HashMap::from([
+            (
+                "api".into(),
+                (
+                    "healthy".into(),
+                    super::super::Consumer {
+                        cpu: Some(6.3),
+                        mib: Some(429),
+                        port: Some(8080),
+                    },
+                ),
+            ),
+            (
+                "foreign".into(),
+                (
+                    "healthy".into(),
+                    super::super::Consumer {
+                        cpu: Some(99.),
+                        mib: Some(9999),
+                        port: Some(9999),
+                    },
+                ),
+            ),
+        ])
+    }
+    fn render(graph: &mut Graph) -> String {
+        let mut terminal = Terminal::new(TestBackend::new(128, 39)).unwrap();
+        terminal.draw(|f| graph.draw(f, f.area())).unwrap();
+        terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect()
+    }
+    #[test]
+    fn explicit_offline_readings_never_survive_an_identically_named_live_load() {
+        let mut graph = Graph::default();
+        graph.set_topology(true);
+        graph.load(data(true));
+        assert!(render(&mut graph).contains("Health: unreported"));
+        graph.set_simulation(readings());
+        assert_eq!(graph.simulation.len(), 1);
+        let screen = render(&mut graph);
+        assert!(
+            screen.contains("healthy")
+                && screen.contains(":8080")
+                && screen.contains("6.3% CPU")
+                && screen.contains("429 MiB")
+        );
+        assert!(!screen.contains("9999"));
+        graph.load(data(true));
+        let screen = render(&mut graph);
+        assert!(screen.contains("Health: unreported") && screen.contains("CPU —"));
+        assert!(!screen.contains("6.3%") && !screen.contains("429 MiB"));
+    }
+    #[test]
+    fn requires_are_direct_while_stop_impact_includes_transitive_consumers() {
+        let mut graph = Graph::default();
+        graph.set_topology(true);
+        graph.load(data(true));
+        graph.set_simulation(readings());
+        let screen = render(&mut graph);
+        assert!(screen.contains("REQUIRES · 3") && screen.contains("AFFECTED BY STOP · 2"));
+        graph.input(Event::Key(KeyEvent::new(
+            KeyCode::Char('i'),
+            KeyModifiers::NONE,
+        )));
+        let screen = render(&mut graph);
+        assert!(screen.contains("REQUIRES · 3") && screen.contains("USED BY · 1"));
+    }
+    #[test]
+    fn readings_cannot_make_unavailable_nodes_actionable_or_enable_unreported_modes() {
+        let mut graph = Graph::default();
+        graph.set_topology(true);
+        graph.load(data(false));
+        graph.set_simulation(readings());
+        assert!(graph.simulation.is_empty());
+        graph.input(Event::Key(KeyEvent::new(
+            KeyCode::Char('r'),
+            KeyModifiers::NONE,
+        )));
+        assert!(graph.take_action().is_none());
+        graph.load(data(true));
+        graph.set_simulation(readings());
+        graph.input(Event::Key(KeyEvent::new(
+            KeyCode::Char('H'),
+            KeyModifiers::NONE,
+        )));
+        assert!(render(&mut graph).contains("Health overlay is unavailable"));
     }
 }

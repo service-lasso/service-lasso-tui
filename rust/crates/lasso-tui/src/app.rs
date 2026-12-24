@@ -545,6 +545,9 @@ impl App {
                 }
                 Data::Graph(data) => {
                     self.graph.load(data);
+                    if self.demo {
+                        self.graph.set_simulation(crate::fixture::graph_readings());
+                    }
                     if !self.loaded {
                         self.graph.select(&self.anchor)
                     }
@@ -821,10 +824,11 @@ impl App {
                     {
                         self.ops.start(
                             &id,
-                            if action == KeyCode::Char('x') {
-                                LifecycleAction::Stop
-                            } else {
-                                LifecycleAction::Restart
+                            match action {
+                                Char('s') if self.demo => LifecycleAction::Start,
+                                Char('x') => LifecycleAction::Stop,
+                                Char('r') => LifecycleAction::Restart,
+                                _ => return false,
                             },
                             self.demo,
                         );

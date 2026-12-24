@@ -62,17 +62,18 @@ fn available() -> Availability {
 }
 fn edges() -> Vec<Edge> {
     [
-        ("api", "traefik"),
         ("web", "traefik"),
-        ("auth", "api"),
-        ("mongo", "auth"),
+        ("api", "traefik"),
+        ("auth", "traefik"),
+        ("api", "web"),
+        ("postgres", "api"),
+        ("redis", "api"),
+        ("nats", "api"),
         ("nats", "worker"),
+        ("mongo", "worker"),
+        ("postgres", "auth"),
         ("nats", "scheduler"),
         ("collector", "grafana"),
-        ("redis", "api"),
-        ("postgres", "api"),
-        ("redis", "worker"),
-        ("postgres", "worker"),
     ]
     .into_iter()
     .map(|(src, dst)| Edge {
@@ -88,6 +89,25 @@ fn edges() -> Vec<Edge> {
     })
     .collect()
 }
+/// Shared explicit offline measurements. Live readers must never call this as
+/// a fallback or infer measurements from an identically named graph node.
+pub fn graph_readings() -> std::collections::HashMap<String, (String, lasso_ui::visual::Consumer)> {
+    let mut rows = demo_consumers();
+    inventory()
+        .into_iter()
+        .filter_map(|service| {
+            let status = match (service.running.as_str(), service.health_status.as_str()) {
+                ("no", _) => "stopped",
+                (_, "healthy") => "healthy",
+                (_, "unhealthy") => "degraded",
+                _ => "unknown",
+            };
+            rows.remove(&service.service_id)
+                .map(|reading| (service.service_id, (status.into(), reading)))
+        })
+        .collect()
+}
+
 pub fn load(q: Query) -> ResultSet {
     let rows = inventory();
     Ok(match q {
@@ -314,10 +334,9 @@ pub fn load(q: Query) -> ResultSet {
     })
 }
 
-fn demo_resources() -> lasso_ui::visual::Resources {
-    use lasso_ui::visual::{Consumer, Reading, Resources};
-    let now = std::time::Instant::now();
-    let rows = SERVICES
+fn demo_consumers() -> std::collections::HashMap<String, lasso_ui::visual::Consumer> {
+    use lasso_ui::visual::Consumer;
+    SERVICES
         .into_iter()
         .map(|(id, _, port, cpu, mem)| {
             (
@@ -329,7 +348,13 @@ fn demo_resources() -> lasso_ui::visual::Resources {
                 },
             )
         })
-        .collect();
+        .collect()
+}
+
+fn demo_resources() -> lasso_ui::visual::Resources {
+    use lasso_ui::visual::{Reading, Resources};
+    let now = std::time::Instant::now();
+    let rows = demo_consumers();
     let history = (0..=450)
         .map(|i| {
             let x = i as f64;
@@ -354,5 +379,100 @@ fn demo_resources() -> lasso_ui::visual::Resources {
             ("demo-data".into(), Some((7., 3.))),
             ("demo-logs".into(), Some((1., 5.))),
         ],
+    }
+}
+
+#[cfg(test)]
+mod graph_fixture_tests {
+    use super::*;
+    #[test]
+    fn go_lab_dependency_order_and_selected_api_relationships() {
+        let expected = [
+            ("web", "traefik"),
+            ("api", "traefik"),
+            ("auth", "traefik"),
+            ("api", "web"),
+            ("postgres", "api"),
+            ("redis", "api"),
+            ("nats", "api"),
+            ("nats", "worker"),
+            ("mongo", "worker"),
+            ("postgres", "auth"),
+            ("nats", "scheduler"),
+            ("collector", "grafana"),
+        ];
+        let actual = edges();
+        assert_eq!(
+            actual
+                .iter()
+                .map(|edge| (edge.from_service_id.as_str(), edge.to_service_id.as_str()))
+                .collect::<Vec<_>>(),
+            expected
+        );
+        assert_eq!(
+            actual
+                .iter()
+                .filter(|edge| edge.to_service_id == "api")
+                .map(|edge| edge.from_service_id.as_str())
+                .collect::<Vec<_>>(),
+            ["postgres", "redis", "nats"]
+        );
+        assert_eq!(
+            actual
+                .iter()
+                .filter(|edge| edge.from_service_id == "api")
+                .map(|edge| edge.to_service_id.as_str())
+                .collect::<Vec<_>>(),
+            ["traefik", "web"]
+        );
+        let Ok(Data::Graph(graph)) = load(Query::Graph) else {
+            panic!("graph fixture required")
+        };
+        assert_eq!(
+            graph
+                .nodes
+                .iter()
+                .map(|node| node.service_id.as_str())
+                .collect::<Vec<_>>(),
+            [
+                "traefik",
+                "web",
+                "api",
+                "worker",
+                "auth",
+                "scheduler",
+                "postgres",
+                "redis",
+                "mongo",
+                "nats",
+                "collector",
+                "grafana"
+            ]
+        );
+    }
+    #[test]
+    fn graph_reuses_the_existing_screenshot_measurements_and_explicit_health() {
+        let readings = graph_readings();
+        let resources = demo_resources();
+        assert_eq!(readings.len(), SERVICES.len());
+        assert!(
+            readings
+                .values()
+                .all(|(status, _)| matches!(status.as_str(), "healthy" | "degraded" | "stopped"))
+        );
+        for (id, source) in &resources.rows {
+            let actual = &readings[id].1;
+            assert_eq!(actual.cpu, source.cpu);
+            assert_eq!(actual.mib, source.mib);
+            assert_eq!(actual.port, source.port);
+        }
+        assert_eq!(readings["api"].0, "healthy");
+        assert_eq!(readings["api"].1.cpu, Some(7.4));
+        assert_eq!(readings["api"].1.mib, Some(429));
+        assert_eq!(readings["api"].1.port, Some(8080));
+        assert_eq!(readings["redis"].0, "degraded");
+        assert_eq!(readings["redis"].1.cpu, Some(7.8));
+        assert_eq!(readings["grafana"].0, "stopped");
+        assert_eq!(readings["grafana"].1.cpu, Some(0.));
     }
 }

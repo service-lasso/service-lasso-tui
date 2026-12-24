@@ -227,11 +227,11 @@ impl Graph {
         let page = self.root / PAGE;
         let range = page * PAGE..((page + 1) * PAGE).min(n);
         let points = slots(self, range.clone());
-        let map = &mut self.map;
-        map.visible.clear();
-        map.canvas = body;
+        self.map.visible.clear();
+        self.map.canvas = body;
+        let pan = self.map.pan;
         let mid = center(body);
-        let scale = 4 + map.level;
+        let scale = 4 + self.map.level;
         let card_w = (i32::from(body.width) / 4 - 5).clamp(14, 26);
         let card_h = ((i32::from(body.height) - 3) / 4).clamp(3, 6);
         let fit = |p: Point| {
@@ -240,10 +240,7 @@ impl Graph {
                     - i32::from(body.width) / 2;
             let y = card_h / 2 + (((p.1 + 3) / 2) * (i32::from(body.height) - card_h) + 1) / 3
                 - i32::from(body.height) / 2;
-            (
-                mid.0 + x * scale / 4 + map.pan.0,
-                mid.1 + y * scale / 4 + map.pan.1,
-            )
+            (mid.0 + x * scale / 4 + pan.0, mid.1 + y * scale / 4 + pan.1)
         };
         let positions: Vec<_> = points.iter().map(|&(i, p)| (i, fit(p))).collect();
         let mut cx = frame.right().saturating_sub(37).max(frame.x + 1);
@@ -292,11 +289,13 @@ impl Graph {
         }
         paths.sort_by_key(|&(i, j, _, _, _)| i == self.root || j == self.root);
         for (i, j, e, a, b) in paths {
+            let requires = |id| self.links[0].iter().any(|l| l.id == id);
+            let affected = |id| self.links[1].iter().any(|l| l.id == id);
             let color = match self.data.edges[e].state.as_str() {
                 "blocked" => RED,
                 "unknown" => AMBER,
-                _ if j == self.root => CYAN,
-                _ if i == self.root => AMBER,
+                _ if requires(i) && (j == self.root || self.impact && requires(j)) => CYAN,
+                _ if affected(j) && (i == self.root || self.impact && affected(i)) => AMBER,
                 _ => DIM,
             };
             // This view follows consumer → requirement, as the Go lab legend
@@ -325,15 +324,7 @@ impl Graph {
             };
             f.render_widget(Clear, card);
             map_panel(f, card, "", accent, focused);
-            let (mark, color) = if node.presence == "missing" {
-                ("?", RED)
-            } else if self.cycles[i] {
-                ("↻", AMBER)
-            } else if !accessible(node) {
-                ("▲", AMBER)
-            } else {
-                ("◇", DIM)
-            };
+            let (mark, color) = self.node_mark(i);
             if focused {
                 line(f, card.x, card.y + 1, 1, "▌", CYAN);
             }
@@ -346,30 +337,45 @@ impl Graph {
                 &node.service_id,
                 if focused { CYAN } else { INK },
             );
+            let simulation = self.simulated(i);
             if card_h >= 4 {
-                line(
-                    f,
-                    card.x + 1,
-                    card.y + 2,
-                    card.width - 2,
+                let label = simulation.map(|(status, _)| status).unwrap_or_else(|| {
                     if node.presence == "missing" {
                         "missing"
                     } else if accessible(node) {
                         "available"
                     } else {
                         "unavailable"
-                    },
-                    DIM,
-                );
+                    }
+                });
+                let port = simulation
+                    .and_then(|(_, r)| r.port)
+                    .map(|p| format!(":{p}"));
+                if label.len() + port.as_ref().map_or(0, String::len) + 3 <= usize::from(card.width)
+                {
+                    line(f, card.x + 1, card.y + 2, card.width - 2, label, color);
+                }
+                if let Some(port) = port {
+                    let w = port.len() as u16;
+                    line(f, card.right() - 1 - w, card.y + 2, w, &port, DIM);
+                }
             }
             if card_h >= 5 {
-                line(f, card.x + 1, card.y + 3, card.width - 2, "CPU —", DIM);
+                let cpu = simulation
+                    .and_then(|(_, r)| r.cpu)
+                    .map(|v| format!("{v:.1}% CPU"))
+                    .unwrap_or_else(|| "CPU —".into());
+                line(f, card.x + 1, card.y + 3, card.width - 2, &cpu, DIM);
             }
             if card_h >= 6 {
-                line(f, card.x + 1, card.y + 4, card.width - 2, "RAM —", DIM);
+                let memory = simulation
+                    .and_then(|(_, r)| r.mib)
+                    .map(|v| format!("{v} MiB"))
+                    .unwrap_or_else(|| "RAM —".into());
+                line(f, card.x + 1, card.y + 4, card.width - 2, &memory, DIM);
             }
             self.hits.push((card, Hit::Center(i)));
-            map.visible.push(i);
+            self.map.visible.push(i);
         }
         let y = frame.bottom() - 2;
         let blocked = self
@@ -450,14 +456,37 @@ impl Graph {
             &format!("{} ↗", node.service_id),
             CYAN,
         );
-        line(f, x, r.y + 3, width, "Health: unreported", DIM);
+        let simulation = self.simulated(self.root);
+        let (status, color) = simulation
+            .map(|(status, r)| {
+                (
+                    r.port
+                        .map(|p| format!("{status} :{p}"))
+                        .unwrap_or_else(|| status.into()),
+                    self.node_mark(self.root).1,
+                )
+            })
+            .unwrap_or_else(|| ("Health: unreported".into(), DIM));
+        line(f, x, r.y + 3, width, &status, color);
         let mut y = r.y + 5;
         if r.height >= 26 {
-            line(f, x, y, width, "CPU — · RAM —", INK);
+            let cpu = simulation
+                .and_then(|(_, r)| r.cpu)
+                .map(|v| format!("{v:.1}%"))
+                .unwrap_or_else(|| "CPU —".into());
+            let memory = simulation
+                .and_then(|(_, r)| r.mib)
+                .map(|v| format!("{v} MiB"))
+                .unwrap_or_else(|| "RAM —".into());
+            line(f, x, y, width, &format!("{cpu} · {memory}"), INK);
             y += 2;
         }
+        let requires = self.incoming[self.root]
+            .iter()
+            .map(|&(id, edge)| Link { id, edge, hops: 1 })
+            .collect::<Vec<_>>();
         for (links, title, color) in [
-            (&self.links[0], "REQUIRES", CYAN),
+            (&requires, "REQUIRES", CYAN),
             (
                 &self.links[1],
                 if self.impact {
@@ -478,14 +507,8 @@ impl Graph {
                     break;
                 }
                 let target = &self.data.nodes[l.id];
-                line(
-                    f,
-                    x,
-                    y,
-                    1,
-                    if accessible(target) { "◇" } else { "▲" },
-                    if accessible(target) { DIM } else { AMBER },
-                );
+                let (mark, color) = self.node_mark(l.id);
+                line(f, x, y, 1, mark, color);
                 line(
                     f,
                     x + 2,

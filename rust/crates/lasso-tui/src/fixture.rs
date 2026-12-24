@@ -92,7 +92,7 @@ fn edges() -> Vec<Edge> {
 /// Shared explicit offline measurements. Live readers must never call this as
 /// a fallback or infer measurements from an identically named graph node.
 pub fn graph_readings() -> std::collections::HashMap<String, (String, lasso_ui::visual::Consumer)> {
-    let resources = demo_resources();
+    let mut rows = demo_consumers();
     inventory()
         .into_iter()
         .filter_map(|service| {
@@ -102,10 +102,7 @@ pub fn graph_readings() -> std::collections::HashMap<String, (String, lasso_ui::
                 (_, "unhealthy") => "degraded",
                 _ => "unknown",
             };
-            resources
-                .rows
-                .get(&service.service_id)
-                .cloned()
+            rows.remove(&service.service_id)
                 .map(|reading| (service.service_id, (status.into(), reading)))
         })
         .collect()
@@ -337,10 +334,9 @@ pub fn load(q: Query) -> ResultSet {
     })
 }
 
-fn demo_resources() -> lasso_ui::visual::Resources {
-    use lasso_ui::visual::{Consumer, Reading, Resources};
-    let now = std::time::Instant::now();
-    let rows = SERVICES
+fn demo_consumers() -> std::collections::HashMap<String, lasso_ui::visual::Consumer> {
+    use lasso_ui::visual::Consumer;
+    SERVICES
         .into_iter()
         .map(|(id, _, port, cpu, mem)| {
             (
@@ -352,7 +348,13 @@ fn demo_resources() -> lasso_ui::visual::Resources {
                 },
             )
         })
-        .collect();
+        .collect()
+}
+
+fn demo_resources() -> lasso_ui::visual::Resources {
+    use lasso_ui::visual::{Reading, Resources};
+    let now = std::time::Instant::now();
+    let rows = demo_consumers();
     let history = (0..=450)
         .map(|i| {
             let x = i as f64;

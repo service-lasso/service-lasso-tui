@@ -339,6 +339,12 @@ fn topology_uses_absolute_hits_zoom_drag_and_fit() {
     let zoom = view(128, 36, |f, r| g.draw(f, r));
     assert!(zoom.contains("125%"), "{zoom}");
     g.input(key(KeyCode::Char('f')));
+    let fitted = view(128, 36, |f, r| g.draw(f, r));
+    for id in ["api", "db", "worker", "jobs", "absent"] {
+        assert!(fitted.contains(id));
+    }
+    // Fit centers the current placement. Reset restores the default slots.
+    g.input(key(KeyCode::Char('0')));
     assert_eq!(before, view(128, 36, |f, r| g.draw(f, r)));
     g.input(key(KeyCode::Char('g')));
     assert!(view(80, 21, |f, r| g.draw(f, r)).contains("Declared impact"));
@@ -534,7 +540,7 @@ fn lab_overview_handles_ranges_zoom_and_real_missing_values() {
     assert_eq!(text.matches("◆ -2s").count(), 4);
     assert!(text.contains("-15m"));
     d.input(key(KeyCode::Char('h')));
-    assert!(view(128, 36, |f, r| d.draw(f, r)).contains("Core uptime"));
+    assert!(view(128, 36, |f, r| d.draw(f, r)).contains("Core health observation"));
 }
 
 #[test]
@@ -620,6 +626,7 @@ fn lab_section_shortcuts_bind_devices_and_incidents_to_the_right_selection() {
     assert_eq!(d.selected(), None);
     assert_eq!(d.input(key(KeyCode::Enter)), None);
     d.input(key(KeyCode::Char('A')));
+    d.input(key(KeyCode::Char('i')));
     d.load(data);
     assert!(view(80, 21, |f, r| d.draw(f, r)).contains("health failed"));
     assert_eq!(d.input(key(KeyCode::Enter)).as_deref(), Some("worker"));

@@ -1,8 +1,12 @@
 #[path = "chrome.rs"]
 mod chrome;
+#[path = "group_cards.rs"]
+mod group_cards;
 #[cfg(test)]
 #[path = "lab_cells.rs"]
 mod lab_cells;
+#[path = "stack_forms.rs"]
+mod stack_forms;
 use crate::{
     browse::Browse,
     logs::Logs,
@@ -90,8 +94,12 @@ use View::{
 pub struct App {
     stack: Stack,
     stack_tab: usize,
+    form: stack_forms::Form,
     variable_offset: usize,
     variable_hits: Vec<(Rect, usize)>,
+    group_member_hits: Vec<(Rect, lasso_ui::Group, String)>,
+    group_filter: String,
+    group_edit: Option<String>,
     pub endpoint: String,
     pub setup: bool,
     pub ops: Operations,
@@ -99,6 +107,12 @@ pub struct App {
     palette: crate::palette::Palette,
     dock: Option<(String, Result<lasso_core::LogPage, Error>)>,
     dock_rect: Rect,
+    channel: usize,
+    dock_tabs: Vec<Rect>,
+    log_ids: Vec<String>,
+    incidents: Option<Vec<lasso_ui::visual::Incident>>,
+    tail: Option<Result<Vec<lasso_core::LogRow>, Error>>,
+    dock_offset: usize,
     dock_requested: Option<String>,
     dash: Dashboard,
     graph: Graph,
@@ -122,6 +136,16 @@ pub struct App {
     log_area: Rect,
     help: bool,
     small: bool,
+    dock_rows: Option<u16>,
+    drag_dock: bool,
+    menu: Option<String>,
+    focus: bool,
+    still: bool,
+    settings: bool,
+    setting: usize,
+    interval: usize,
+    hide_guides: bool,
+    marked: std::collections::BTreeSet<String>,
 }
 impl App {
     pub fn new(endpoint: &str, demo: bool) -> Self {
@@ -135,12 +159,28 @@ impl App {
             browse: Browse::default(),
             palette: Default::default(),
             dock: None,
+            channel: usize::from(!demo),
+            dock_tabs: vec![],
+            log_ids: vec![],
+            incidents: None,
+            tail: None,
+            dock_offset: 0,
             dock_rect: Rect::default(),
             dock_requested: None,
-            stack: Stack::new(endpoint, demo),
+            stack: {
+                let mut stack = Stack::new(endpoint, demo);
+                if demo {
+                    stack.seed_demo_favourites()
+                }
+                stack
+            },
             stack_tab: 0,
+            form: Default::default(),
             variable_offset: 0,
             variable_hits: vec![],
+            group_member_hits: vec![],
+            group_filter: String::new(),
+            group_edit: None,
             dash: Dashboard::default(),
 
             logs: Logs::default(),
@@ -163,6 +203,16 @@ impl App {
             log_area: Rect::default(),
             help: false,
             small: false,
+            dock_rows: None,
+            drag_dock: false,
+            menu: None,
+            focus: false,
+            still: false,
+            settings: false,
+            setting: 0,
+            interval: 0,
+            hide_guides: false,
+            marked: Default::default(),
         }
     }
     fn select_stack_tab(&mut self, tab: usize) {
@@ -176,7 +226,11 @@ impl App {
             .map(|row| row.service_id.clone())
             .unwrap_or_default();
         let previous = self.stack_tab;
+        self.group_filter.clear();
+        self.group_edit = None;
+        self.form = Default::default();
         self.stack_tab = tab;
+        self.stack.group(None);
         self.stack.favourites(tab == 1);
         self.variable_offset = 0;
         self.dock = None;
@@ -190,176 +244,12 @@ impl App {
         }
     }
     fn stack_page(&mut self, f: &mut Frame, r: Rect) {
-        if self.stack_tab == 4 {
-            self.variable_page(f, r);
-            return;
-        }
-        let title = [
-            "Services",
-            "Favourites",
-            "Service groups",
-            "Bulk operations",
-            "Variables",
-        ][self.stack_tab];
-        let inner = pane(f, r, format!(" {title} "));
-        let mut lines = vec![];
-        match self.stack_tab {
-            2 => {
-                lines.push(
-                    " Service group inventory is not admitted by this Rust client."
-                        .fg(AMBER)
-                        .into(),
-                );
-                lines.push(
-                    format!(
-                        " {} services observed; no group membership is inferred.",
-                        self.stack.inventory_len()
-                    )
-                    .fg(DIM)
-                    .into(),
-                );
-                lines.push(
-                    " S Services · 3 Graph shows admitted dependencies"
-                        .fg(CYAN)
-                        .into(),
-                );
-            }
-            3 => {
-                lines.push(
-                    " Bulk/fleet dispatch is not admitted by this Rust client."
-                        .fg(AMBER)
-                        .into(),
-                );
-                lines.push(
-                    " No batch is staged and no service action is sent from this page."
-                        .fg(DIM)
-                        .into(),
-                );
-                lines.push(
-                    " S Services · use existing guarded per-service start/stop/restart"
-                        .fg(CYAN)
-                        .into(),
-                );
-                lines.push(
-                    " F3 Operations retains durable in-flight operation access"
-                        .fg(CYAN)
-                        .into(),
-                );
-            }
-            _ => {}
-        }
-        f.render_widget(Paragraph::new(lines), inner);
-    }
-
-    fn variable_page(&mut self, f: &mut Frame, r: Rect) {
-        let left_width = (r.width * 3 / 5).clamp(40, r.width - 28);
-        let table = pane(
-            f,
-            Rect::new(r.x, r.y, left_width, r.height),
-            " Variables · selected service ".into(),
-        );
-        let inspector = pane(
-            f,
-            Rect::new(
-                r.x + left_width + 1,
-                r.y,
-                r.width - left_width - 1,
-                r.height,
-            ),
-            " Resolution ".into(),
-        );
-        if !self.loaded {
-            f.render_widget("No admitted metadata snapshot".fg(DIM), table);
-            return;
-        }
-        let Some(data) = self
-            .details
-            .data
-            .as_ref()
-            .filter(|d| d.summary.service_id == self.anchor)
-        else {
-            f.render_widget(
-                "Select a service in Services, then V Variables".fg(DIM),
-                table,
-            );
-            return;
-        };
-        let rows = &data.variable_metadata;
-        f.render_widget(
-            format!("Service {} · metadata only", safe(&self.anchor)).fg(CYAN),
-            Rect::new(table.x, table.y, table.width, 1),
-        );
-        f.render_widget(
-            "Global inventory not admitted".fg(DIM),
-            Rect::new(table.x, table.y + 1, table.width, 1),
-        );
-        let name_width = (table.width / 2).max(12);
-        let scope_width = (table.width / 4).max(8);
-        f.render_widget(
-            format!(
-                "{:<name$} {:<scope$} Resolution",
-                "Variable",
-                "Scope",
-                name = name_width as usize,
-                scope = scope_width as usize
-            )
-            .fg(DIM),
-            Rect::new(table.x, table.y + 3, table.width, 1),
-        );
-        let page = table.height.saturating_sub(6).max(1) as usize;
-        self.variable_offset = self.variable_offset.min(rows.len().saturating_sub(1));
-        let first = self
-            .variable_offset
-            .saturating_sub(page / 2)
-            .min(rows.len().saturating_sub(page));
-        for (i, value) in rows.iter().enumerate().skip(first).take(page) {
-            let rect = Rect::new(table.x, table.y + 4 + (i - first) as u16, table.width, 1);
-            let active = i == self.variable_offset;
-            f.render_widget(
-                format!(
-                    "{:<name$} {:<scope$} {}",
-                    safe(&value.name),
-                    safe(&value.scope),
-                    safe(&value.resolution),
-                    name = name_width as usize,
-                    scope = scope_width as usize
-                )
-                .fg(if active { CYAN } else { INK })
-                .bg(if active { FOCUS } else { PANEL }),
-                rect,
-            );
-            self.variable_hits.push((rect, i));
-        }
-        if let Some(value) = rows.get(self.variable_offset) {
-            let lines = vec![
-                "Variable".fg(DIM).into(),
-                safe(&value.name).fg(CYAN).into(),
-                "".into(),
-                "Service".fg(DIM).into(),
-                safe(&self.anchor).fg(INK).into(),
-                "".into(),
-                "Scope".fg(DIM).into(),
-                safe(&value.scope).fg(INK).into(),
-                "".into(),
-                "Resolution".fg(DIM).into(),
-                safe(&value.resolution).fg(LAV).into(),
-                "".into(),
-                "Value remains private".fg(DIM).into(),
-            ];
-            f.render_widget(Paragraph::new(lines), inspector);
+        if self.stack_tab == 2 {
+            self.group_cards(f, r)
         } else {
-            f.render_widget(
-                "Core reports no variable metadata".fg(DIM),
-                Rect::new(table.x, table.y + 4, table.width, 1),
-            );
-            f.render_widget("No variable selected".fg(DIM), inspector);
+            self.draw_form(f, r)
         }
-        f.render_widget(
-            "↑ ↓ Variable · d Details · S Services".fg(CYAN),
-            Rect::new(table.x, table.bottom() - 1, table.width, 1),
-        );
     }
-
     fn selected(&self) -> Option<&str> {
         match self.view {
             Explore => self.browse.service(),
@@ -375,7 +265,10 @@ impl App {
         if v == self.view {
             return;
         }
-        let id = self.selected().unwrap_or_default().to_owned();
+        let id = self
+            .selected()
+            .unwrap_or(if self.demo && !self.loaded { "api" } else { "" })
+            .to_owned();
         if matches!(v, Detail | Log)
             && (id.is_empty() || self.view == Map && (!self.loaded || !self.graph.can_open()))
         {
@@ -394,6 +287,15 @@ impl App {
         }
         self.anchor = id;
         self.view = v;
+        self.drag_dock = false;
+        self.menu = None;
+        if v == List && self.stack_tab > 1 {
+            self.stack_tab = 0;
+            self.stack.favourites(false)
+        }
+        if !matches!(v, Dash | Map) {
+            self.focus = false;
+        }
         self.dock = None;
         self.dock_requested = None;
         self.details = Details::default();
@@ -476,6 +378,12 @@ impl App {
             return None;
         }
         self.dock_requested = Some(id.clone());
+        if self.channel == 2 {
+            return None;
+        }
+        if self.channel == 0 && !self.demo {
+            return Some(Query::AllLogs(id, self.log_ids.clone()));
+        }
         Some(Query::Dock(id))
     }
     pub fn receive(&mut self, epoch: u64, result: ResultSet) {
@@ -499,6 +407,18 @@ impl App {
                     return;
                 }
                 Err(Error::Authentication)
+            }
+            Ok(Data::AllLogs(id, rows)) => {
+                if epoch == self.epoch
+                    && self.view == List
+                    && self.channel == 0
+                    && self.selected() == Some(&id)
+                {
+                    self.tail = Some(rows);
+                } else {
+                    self.dock_requested = None
+                }
+                return;
             }
             Ok(Data::Dock(id, page)) => {
                 if epoch == self.epoch && self.view == List && self.selected() == Some(&id) {
@@ -526,17 +446,38 @@ impl App {
         self.need_health = false;
         let res = result.and_then(|data| {
             match data {
-                Data::Op(_) | Data::Dock(..) | Data::HealthStrip(_) => unreachable!(),
+                Data::Op(_) | Data::AllLogs(..) | Data::Dock(..) | Data::HealthStrip(_) => {
+                    unreachable!()
+                }
                 Data::Records(rows) => self.browse.load(rows),
                 Data::ActivityLogs(scope, rows) => self.browse.load_logs(scope, rows),
-                Data::Stack(data, partial, ports) => {
+                Data::Stack(data, partial, ports, edges) => {
                     self.dock_requested = None;
                     self.partial = partial;
                     self.health = Some(health_counts(&data.rows));
                     self.dash.observe(&data);
+                    self.incidents = data.incidents;
+                    let ids: Vec<_> = data.rows.iter().map(|r| r.service_id.clone()).collect();
+                    if ids != self.log_ids {
+                        self.tail = None;
+                        self.log_ids = ids;
+                    }
+                    if self.demo
+                        && self.channel == 0
+                        && let Ok(Data::AllLogs(_, rows)) =
+                            crate::fixture::load(Query::AllLogs(String::new(), vec![]))
+                    {
+                        self.tail = Some(rows);
+                    }
+                    self.marked
+                        .retain(|id| data.rows.iter().any(|row| row.service_id == *id));
                     self.stack.loaded(data.rows, &time);
                     self.stack.observe_resources(data.resources.as_deref());
                     self.stack.set_runtime(data.runtime);
+                    self.stack.set_dependencies(edges);
+                    if self.demo {
+                        self.stack.seed_history(crate::fixture::demo_cpu_history());
+                    }
                     self.stack.set_ports(ports);
                     self.stack.set_partial(partial);
                     if !self.loaded {
@@ -547,14 +488,42 @@ impl App {
                     self.partial = partial;
                     self.health = Some(health_counts(&data.rows));
                     self.dash.load(data);
+                    if self.demo {
+                        self.dash
+                            .seed_demo_cpu_history(crate::fixture::demo_cpu_history());
+                    }
                     if !self.loaded {
                         self.dash.select(&self.anchor)
+                    }
+                }
+                Data::LiveGraph(data, rows, mut resources, metadata) => {
+                    self.health = Some(health_counts(&rows));
+                    self.graph.load(data);
+                    let readings = rows
+                        .into_iter()
+                        .map(|row| {
+                            let status = if row.running == "no" {
+                                "stopped".to_string()
+                            } else {
+                                row.health_status
+                            };
+                            let consumer =
+                                resources.rows.remove(&row.service_id).unwrap_or_default();
+                            (row.service_id, (status, consumer))
+                        })
+                        .collect();
+                    self.graph.set_observations(readings);
+                    self.graph.set_metadata(metadata);
+                    if !self.loaded {
+                        self.graph.select(&self.anchor)
                     }
                 }
                 Data::Graph(data) => {
                     self.graph.load(data);
                     if self.demo {
                         self.graph.set_simulation(crate::fixture::graph_readings());
+                        self.graph.set_history(crate::fixture::demo_cpu_history());
+                        self.graph.set_metadata(crate::fixture::graph_metadata());
                     }
                     if !self.loaded {
                         self.graph.select(&self.anchor)
@@ -580,6 +549,16 @@ impl App {
                 self.variable_hits.clear();
                 self.details = Details::default();
                 self.logs.latest();
+                self.group_member_hits.clear();
+                self.marked.clear();
+                self.menu = None;
+                self.group_filter.clear();
+                self.group_edit = None;
+                self.form = Default::default();
+                self.tail = None;
+                self.log_ids.clear();
+                self.incidents = None;
+                self.ops.cancel_batch();
                 self.dash = Dashboard::default();
                 self.graph = Graph::default();
                 self.graph.set_topology(true);
@@ -612,6 +591,9 @@ impl App {
     }
     fn pause(&mut self) {
         self.paused = !self.paused;
+        if self.demo {
+            crate::fixture::pause_clock(self.paused);
+        }
         self.stack.set_paused(self.paused);
         if !self.paused && self.following() {
             self.pending = true
@@ -638,6 +620,35 @@ impl App {
     }
     pub fn input(&mut self, event: Event) -> bool {
         if self.small || matches!(event,Event::Key(k) if k.kind==KeyEventKind::Release) {
+            return false;
+        }
+        if self.view == List
+            && self.stack_tab == 2
+            && (self.group_editing()
+                || self.group_filtered() && matches!(event,Event::Key(k) if k.code==Esc))
+        {
+            let key = if let Event::Key(k) = event {
+                Some(k.code)
+            } else {
+                None
+            };
+            self.group_input(&event, key);
+            return false;
+        }
+        if self.view == List && self.stack_tab >= 3 && self.form.editing {
+            let key = if let Event::Key(k) = event {
+                Some(k.code)
+            } else {
+                None
+            };
+            self.form_key(&event, key);
+            return false;
+        }
+        if self.view == Dash
+            && (self.dash.editing()
+                || self.dash.filtered() && matches!(event,Event::Key(k) if k.code==Esc))
+        {
+            self.dash.input(event);
             return false;
         }
         if self.view == List && self.stack.modal() {
@@ -683,6 +694,29 @@ impl App {
             self.browse.input(key, event);
             return false;
         }
+        if let Some(id) = self.menu.clone() {
+            if matches!(key, Some(Esc | Char('q'))) {
+                self.menu = None;
+            }
+            if let Some(code @ (Char('d' | 'l' | 's' | 'r' | 'x' | 'm') | Enter)) = key {
+                self.menu = None;
+                if self.loaded
+                    && self.error.is_none()
+                    && self.view == List
+                    && self.selected() == Some(&id)
+                {
+                    return self.input(Event::Key(crossterm::event::KeyEvent::new(
+                        code,
+                        KeyModifiers::NONE,
+                    )));
+                }
+            }
+            return false;
+        }
+        if self.settings {
+            self.settings_key(key);
+            return false;
+        }
         if self.help {
             if matches!(key, Some(Esc | Char('?') | F(1) | Enter)) {
                 self.help = false
@@ -705,6 +739,103 @@ impl App {
             }
             return false;
         }
+        if self.view == List {
+            if let Some(Tab | BackTab) = key {
+                self.select_stack_tab((self.stack_tab + if key == Some(Tab) { 1 } else { 4 }) % 5);
+                return false;
+            }
+            if self.stack_tab <= 1
+                && let Event::Mouse(m) = event
+            {
+                if m.kind == MouseEventKind::Down(MouseButton::Left)
+                    && self.dock_offset > 0
+                    && m.row == self.dock_rect.y
+                    && m.column + 15 >= self.dock_rect.right()
+                {
+                    self.dock_offset = 0;
+                    return false;
+                }
+                if m.kind == MouseEventKind::Down(MouseButton::Left)
+                    && let Some(i) = self
+                        .dock_tabs
+                        .iter()
+                        .position(|r| r.contains((m.column, m.row).into()))
+                {
+                    self.channel = i;
+                    self.dock_requested = None;
+                    self.tail = None;
+                    self.dock_offset = 0;
+                    if self.demo
+                        && i == 0
+                        && let Ok(Data::AllLogs(_, rows)) =
+                            crate::fixture::load(Query::AllLogs(String::new(), vec![]))
+                    {
+                        self.tail = Some(rows);
+                    }
+                    return false;
+                }
+                if self.dock_rect.contains((m.column, m.row).into()) {
+                    match m.kind {
+                        MouseEventKind::ScrollUp => {
+                            self.dock_offset = self.dock_offset.saturating_add(3);
+                            return false;
+                        }
+                        MouseEventKind::ScrollDown => {
+                            self.dock_offset = self.dock_offset.saturating_sub(3);
+                            return false;
+                        }
+                        _ => {}
+                    }
+                }
+                match m.kind {
+                    MouseEventKind::Down(MouseButton::Left)
+                        if m.row == self.dock_rect.y
+                            && m.column > 15
+                            && m.column + 18 < self.dock_rect.right() =>
+                    {
+                        self.drag_dock = true;
+                        return false;
+                    }
+                    MouseEventKind::Drag(MouseButton::Left) if self.drag_dock => {
+                        self.dock_rows = Some(self.dock_rect.bottom().saturating_sub(m.row));
+                        return false;
+                    }
+                    MouseEventKind::Up(_) => self.drag_dock = false,
+                    _ => {}
+                }
+            }
+            if self.stack_tab == 2 && self.group_input(&event, key) {
+                return false;
+            }
+            if self.stack_tab >= 3 && self.form_key(&event, key) {
+                return false;
+            }
+            if self.stack_tab == 3 {
+                if key == Some(Char('c')) {
+                    self.marked.clear();
+                    self.variable_offset = 0;
+                    return false;
+                }
+                if let Some(Char(verb @ ('s' | 'x' | 'r'))) = key
+                    && self.loaded
+                    && self.error.is_none()
+                    && !self.paused
+                    && !self.marked.is_empty()
+                {
+                    let action = match verb {
+                        's' => LifecycleAction::Start,
+                        'x' => LifecycleAction::Stop,
+                        _ => LifecycleAction::Restart,
+                    };
+                    self.review_marked(action);
+                    return false;
+                }
+            }
+            if self.stack_tab != 0 && key == Some(Esc) {
+                self.select_stack_tab(0);
+                return false;
+            }
+        }
         if self.view == List
             && self.stack_tab == 4
             && let Event::Mouse(m) = event
@@ -716,6 +847,7 @@ impl App {
         {
             self.variable_offset = *index;
             self.variable_hits.clear();
+            self.group_member_hits.clear();
             return false;
         }
         if self.view == List
@@ -764,6 +896,26 @@ impl App {
             event
         };
         match key {
+            Some(Char('z')) if matches!(self.view, Dash | Map) => self.focus = !self.focus,
+            Some(Char('m')) if matches!(self.view, Dash | Map) => self.still = !self.still,
+            Some(Esc) if self.view == Dash && self.dash.clear_inspection() => {}
+            Some(Esc) if self.view == Map && self.graph.close_overlay() => {}
+            Some(Esc) if self.focus => self.focus = false,
+            Some(Char('m'))
+                if self.view == List
+                    && self.stack_tab <= 1
+                    && self.loaded
+                    && self.error.is_none() =>
+            {
+                if let Some(id) = self.selected().map(str::to_owned)
+                    && !self.marked.remove(&id)
+                {
+                    self.marked.insert(id);
+                }
+            }
+            Some(Char('b')) if self.view == List => self.select_stack_tab(3),
+            Some(Char(',')) => self.settings = true,
+            Some(F(4)) => self.admin('D'),
             Some(F(2)) => {
                 self.input(Event::Key(crossterm::event::KeyEvent::new(
                     Char('7'),
@@ -778,9 +930,9 @@ impl App {
                 self.palette = Default::default();
                 self.palette.open = true
             }
-            Some(F(4) | Char(',')) if self.demo => self.help = true,
-            Some(F(6)) if self.demo => {}
-            Some(F(4 | 6) | Char(',')) => {
+
+            Some(F(6)) if self.demo => self.settings = true,
+            Some(F(6)) => {
                 if self.ops.locked() {
                     self.ops.open = true
                 } else {
@@ -815,6 +967,16 @@ impl App {
             }
             Some(Char('l')) => self.navigate(Log, true),
             Some(Enter) if self.view == List && self.stack_tab <= 1 => self.navigate(Detail, true),
+            Some(Enter)
+                if self.view == Explore
+                    && self.browse.page() == crate::browse::BrowsePage::LiveLogs
+                    && self.browse.service().is_some() =>
+            {
+                self.navigate(Log, true)
+            }
+            Some(Enter) if self.view == Explore && self.browse.idle_operations() => {
+                self.navigate(List, true)
+            }
             Some(Enter) if self.view == Explore && self.browse.service().is_none() => {
                 self.browse.input(Some(Enter), event);
             }
@@ -829,6 +991,12 @@ impl App {
                 self.navigate(v, false)
             }
             Some(Char(' ')) => self.pause(),
+            Some(F(5))
+                if self.demo
+                    && !matches!(event, Event::Key(k) if k.modifiers == KeyModifiers::CONTROL) =>
+            {
+                self.settings = true
+            }
             Some(F(5)) => self.refresh(),
             Some(Char('?') | F(1)) => self.help = true,
             _ => match self.view {
@@ -837,21 +1005,70 @@ impl App {
                         self.reset()
                     }
                 }
-                List if self.stack_tab <= 1 => match self.stack.input(event) {
-                    Some(Action::Quit) => return true,
-                    Some(Action::Refresh) => self.refresh(),
-                    Some(Action::Pause) => self.pause(),
-                    Some(Action::Dashboard) => self.navigate(Dash, true),
-                    Some(Action::Graph) => self.navigate(Map, true),
-                    Some(Action::Details) => self.navigate(Detail, true),
-                    None => {}
-                },
+                List if self.stack_tab <= 1 => {
+                    let action = self.stack.input(event);
+                    if self.loaded && self.error.is_none() {
+                        if let Some(id) = self.stack.take_mark()
+                            && !self.marked.remove(&id)
+                        {
+                            self.marked.insert(id);
+                        }
+                        if let Some(id) = self.stack.take_menu()
+                            && self.selected() == Some(&id)
+                        {
+                            self.menu = Some(id);
+                        }
+                    } else {
+                        self.stack.take_mark();
+                        self.stack.take_menu();
+                    }
+                    match action {
+                        Some(Action::Quit) => return true,
+                        Some(Action::Refresh) => self.refresh(),
+                        Some(Action::Pause) => self.pause(),
+                        Some(Action::Dashboard) => self.navigate(Dash, true),
+                        Some(Action::Graph) => self.navigate(Map, true),
+                        Some(Action::Details) => self.navigate(Detail, true),
+                        None => {}
+                    }
+                }
                 Dash | Map if self.loaded => {
                     let open = if self.view == Dash {
                         self.dash.input(event)
                     } else {
                         self.graph.input(event)
                     };
+                    if self.view == Dash
+                        && let Some((action, target)) = self.dash.take_navigation()
+                    {
+                        match (action, target) {
+                            ("storage", _) => {
+                                self.navigate(Explore, true);
+                                self.browse = Browse::new(6);
+                                let key = Char('S');
+                                self.browse.input(
+                                    Some(key),
+                                    Event::Key(crossterm::event::KeyEvent::new(
+                                        key,
+                                        KeyModifiers::NONE,
+                                    )),
+                                );
+                            }
+                            ("health", Some(id)) if self.selected() == Some(id.as_str()) => {
+                                self.navigate(Detail, true);
+                                self.details.key(Char('B'));
+                                self.details.key(Char('h'));
+                            }
+                            ("checks", _) => {
+                                self.dash.input(Event::Key(crossterm::event::KeyEvent::new(
+                                    Char('H'),
+                                    KeyModifiers::NONE,
+                                )));
+                            }
+                            _ => {}
+                        }
+                        return false;
+                    }
                     if self.view == Map
                         && let Some((id, action)) = self.graph.take_action()
                         && self.error.is_none()
@@ -859,7 +1076,7 @@ impl App {
                         self.ops.start(
                             &id,
                             match action {
-                                Char('s') if self.demo => LifecycleAction::Start,
+                                Char('s') => LifecycleAction::Start,
                                 Char('x') => LifecycleAction::Stop,
                                 Char('r') => LifecycleAction::Restart,
                                 _ => return false,
@@ -868,8 +1085,9 @@ impl App {
                         );
                     }
                     if let Some(id) = open {
-                        self.navigate(Detail, true);
-                        self.anchor = id
+                        self.navigate(List, true);
+                        self.anchor = id;
+                        self.stack.select_service(&self.anchor)
                     }
                 }
                 Detail => {
@@ -899,24 +1117,25 @@ impl App {
     fn status_row(&mut self, f: &mut Frame, r: Rect) {
         f.render_widget(Clear, r);
         f.buffer_mut().set_style(r, Style::new().fg(DIM).bg(BG));
-        let pause = format!(
-            "Ⅱ Pause · {}s",
-            crate::refresh_interval(self.demo).as_secs()
-        );
+        let pause = format!("Ⅱ Pause · {}s", self.refresh_interval().as_secs());
+        let resume = format!("▶ Resume · {}s", self.refresh_interval().as_secs());
         let control = if self.paused {
-            "Ⅱ Paused"
+            &resume
         } else if self.busy {
             "↻ Refreshing"
         } else {
             &pause
         };
-        let time = if self.stamp.is_empty() {
+        let time = if self.demo {
+            crate::fixture::clock()
+        } else if self.stamp.is_empty() {
             utc_now()
         } else {
             self.stamp.clone()
         };
         let time = time.trim_end_matches(" UTC");
-        let right = format!("{time}   {control} ");
+        let pad = if self.paused { " " } else { "  " };
+        let right = format!("{time}  {control}{pad}");
         let right_width = Line::raw(&right).width() as u16;
         let available = r.width.saturating_sub(right_width + 2);
         let error = self.error.as_deref().or_else(|| {
@@ -973,6 +1192,13 @@ impl App {
                         format!("○ {stopped} {off}").fg(DIM),
                     ];
                 }
+                if self.demo && unknown == 0 && r.width < 94 {
+                    counts = vec![
+                        format!("● {healthy}  ").fg(GREEN),
+                        format!("▲ {bad}  ").fg(AMBER),
+                        format!("○ {stopped}").fg(DIM),
+                    ];
+                }
                 if state_width + counts.iter().map(Span::width).sum::<usize>()
                     > available.saturating_sub(endpoint_width) as usize
                 {
@@ -995,6 +1221,8 @@ impl App {
                 spans.extend(counts);
             }
         }
+        self.hits
+            .push((Rect::new(r.x + 1, r.y, endpoint_width, 1), F(2)));
         f.render_widget(endpoint.fg(INK), Rect::new(r.x + 1, r.y, endpoint_width, 1));
         f.render_widget(
             Line::from(spans),
@@ -1006,16 +1234,15 @@ impl App {
             ),
         );
         f.render_widget(
-            Line::from(vec![
-                time.fg(DIM),
-                format!("   {control} ").fg(if self.paused { AMBER } else { CYAN }),
-            ]),
+            Line::from(vec![time.fg(DIM), format!("  {control}{pad}").fg(CYAN)]),
             Rect::new(r.right() - right_width, r.y, right_width, 1),
         );
         if self.paused || !self.busy {
             let width = Line::raw(control).width() as u16;
-            self.hits
-                .push((Rect::new(r.right() - width - 1, r.y, width, 1), Char(' ')));
+            self.hits.push((
+                Rect::new(r.right() - width - pad.len() as u16, r.y, width, 1),
+                Char(' '),
+            ));
         }
     }
 
@@ -1023,261 +1250,383 @@ impl App {
         let r = f.area();
         self.hits.clear();
         self.variable_hits.clear();
+        self.group_member_hits.clear();
         self.log_area = Rect::default();
         self.small = r.width < 80 || r.height < 24;
         if self.small {
-            f.render_widget("Resize to 80 × 24 · Ctrl+C exits".fg(AMBER), r);
+            f.render_widget(
+                Paragraph::new("Resize to 80 × 24 or larger · input suspended · Ctrl+C exits")
+                    .fg(AMBER)
+                    .centered()
+                    .wrap(ratatui::widgets::Wrap { trim: true }),
+                Rect::new(0, r.height / 2, r.width, r.height - r.height / 2),
+            );
             return;
         }
         let [top, status, body, foot] =
             Layout::vertical([Length(1), Length(1), Min(1), Length(2)]).areas(r);
         f.buffer_mut().set_style(r, Style::default().fg(INK).bg(BG));
-        if self.view == List && self.stack_tab <= 1 {
-            let dock_height = (((r.height - 5) as u32 * 3) / 10) as u16;
-            let [stack, dock, _] = Layout::vertical([
-                Min(14),
-                Length(dock_height.clamp(4, r.height - 17)),
-                Length(2),
-            ])
-            .areas(r);
-            self.stack.draw_in(f, stack);
-            if self.loaded
-                && self.error.is_none()
-                && !self.stack.modal()
-                && let (Some(rect), Some(row)) = (self.stack.summary_area(), self.stack.selected())
-            {
-                let controls: &[(&str, KeyCode, Color)] = match row.running.as_str() {
-                    "yes" => &[
-                        ("[r] Restart", Char('r'), CYAN),
-                        ("[x] Stop", Char('x'), Color::Rgb(255, 133, 136)),
-                    ],
-                    "no" => &[("[s] Start", Char('s'), GREEN)],
-                    _ => &[],
-                };
-                let mut x = rect.x + 2;
-                for &(label, code, fg) in controls {
-                    let len = label.len() as u16;
-                    let area = Rect::new(x, rect.bottom() - 2, len, 1);
-                    f.render_widget(label.fg(fg).bg(PANEL), area);
-                    self.hits.push((area, code));
-                    x += len + 1;
+        self.browse.set_playback(self.paused, self.error.is_some());
+        self.graph.set_still(self.still || self.paused);
+        self.dash.set_still(self.still || self.paused);
+        let immersive = self.focus && self.loaded && matches!(self.view, Dash | Map);
+        self.dash.show_guides(!self.hide_guides);
+        if immersive {
+            self.focus_bar(f, top);
+            let full = Rect::new(0, 1, r.width, r.height - 1);
+            if self.view == Dash {
+                self.dash.draw_focused(f, full)
+            } else {
+                self.graph.draw_focused(f, full)
+            }
+        } else {
+            if self.view == List && self.stack_tab <= 1 {
+                let dock_height = self
+                    .dock_rows
+                    .unwrap_or((((r.height - 5) as u32 * 3 + 5) / 10) as u16);
+                self.stack.set_marked(&self.marked);
+                let [stack, dock, _] = Layout::vertical([
+                    Min(14),
+                    Length(dock_height.clamp(4, r.height - 17)),
+                    Length(2),
+                ])
+                .areas(r);
+                self.stack.draw_in(f, stack);
+                if self.loaded
+                    && self.error.is_none()
+                    && !self.stack.modal()
+                    && let (Some(rect), Some(row)) =
+                        (self.stack.summary_area(), self.stack.selected())
+                {
+                    let controls: &[(&str, KeyCode, Color)] = match row.running.as_str() {
+                        "yes" => &[
+                            ("[r] Restart", Char('r'), CYAN),
+                            ("[x] Stop", Char('x'), Color::Rgb(255, 108, 118)),
+                        ],
+                        "no" => &[("[s] Start", Char('s'), GREEN)],
+                        _ => &[],
+                    };
+                    let mut x = rect.x + 2;
+                    for &(label, code, fg) in controls {
+                        let len = label.len() as u16;
+                        let area = Rect::new(x, rect.bottom() - 2, len, 1);
+                        f.render_widget(label.fg(fg).bg(PANEL), area);
+                        self.hits.push((area, code));
+                        x += len + 1;
+                    }
+                }
+                f.buffer_mut().set_style(dock, Style::default().bg(BG));
+                let dock = dock.inner(Margin::new(1, 0));
+                self.dock_rect = dock;
+                if !dock.is_empty() {
+                    let current_id = self.selected().unwrap_or("").to_owned();
+                    let id = current_id.as_str();
+                    let block = Block::bordered()
+                        .border_type(ratatui::widgets::BorderType::Rounded)
+                        .border_style(Color::Rgb(45, 67, 85))
+                        .bg(PANEL);
+                    let rect = block.inner(dock);
+                    f.render_widget(block, dock);
+                    let label = if self.dock_offset > 0 {
+                        " ▶ Follow "
+                    } else if self.error.is_some() {
+                        " Stale "
+                    } else {
+                        " ● Following "
+                    };
+                    let x = dock.right() - 2 - Line::raw(label).width() as u16;
+                    f.render_widget(
+                        label
+                            .fg(if self.dock_offset > 0 || self.error.is_some() {
+                                AMBER
+                            } else {
+                                GREEN
+                            })
+                            .bg(PANEL),
+                        Rect::new(x, dock.y, 15.min(dock.right() - x), 1),
+                    );
+                    self.dock_tabs.clear();
+                    let mut pos = dock.x + 2;
+                    for (i, name) in ["All logs", id, "Events"].into_iter().enumerate() {
+                        let name = if i == 1 {
+                            safe(name)
+                                .chars()
+                                .take((x - pos).saturating_sub(13) as usize)
+                                .collect()
+                        } else {
+                            name.to_owned()
+                        };
+                        let label = format!(" {name} ");
+                        let tab = Rect::new(pos, dock.y, Line::raw(&label).width() as u16, 1);
+                        self.dock_tabs.push(tab);
+                        f.render_widget(
+                            label
+                                .fg(if self.channel == i { CYAN } else { DIM })
+                                .bg(PANEL),
+                            tab,
+                        );
+                        pos += tab.width + 1;
+                    }
+                    self.hits
+                        .push((Rect::new(x, dock.y, dock.right() - x, 1), Char(' ')));
+                    let rows = match self.channel {
+                        0 => self.tail.as_ref().map(|v| v.as_deref().map_err(|e| *e)),
+                        1 => self
+                            .dock
+                            .as_ref()
+                            .filter(|(owner, _)| owner == id)
+                            .map(|(_, v)| v.as_ref().map(|p| p.rows.as_slice()).map_err(|e| *e)),
+                        _ => None,
+                    };
+                    let mut lines: Vec<Line> = if self.channel == 2 {
+                        match &self.incidents {
+                            Some(v) if v.is_empty() => vec![" No recent events".fg(DIM).into()],
+                            Some(v) => v
+                                .iter()
+                                .rev()
+                                .map(|e| {
+                                    Line::from(vec![
+                                        format!(" {}  ", e.at.get(11..19).unwrap_or("—")).fg(DIM),
+                                        "EVENT  ".fg(LAV),
+                                        format!(
+                                            "{:<12}",
+                                            safe(&e.service_id)
+                                                .chars()
+                                                .take(11)
+                                                .collect::<String>()
+                                        )
+                                        .fg(CYAN),
+                                        safe(&e.kind).fg(INK),
+                                    ])
+                                })
+                                .collect(),
+                            None => vec![" Event history unavailable".fg(DIM).into()],
+                        }
+                    } else {
+                        match rows {
+                            Some(Ok([])) => vec![" No log records".fg(DIM).into()],
+                            Some(Ok(rows)) => rows
+                                .iter()
+                                .map(|row| {
+                                    Line::from(vec![
+                                        format!(" {}  ", row.time.get(11..19).unwrap_or("—"))
+                                            .fg(DIM),
+                                        format!("{:<7}", row.stream).fg(
+                                            if matches!(row.stream.as_str(), "stderr" | "WARN") {
+                                                AMBER
+                                            } else {
+                                                GREEN
+                                            },
+                                        ),
+                                        format!(
+                                            "{:<12}",
+                                            safe(&row.service_id)
+                                                .chars()
+                                                .take(11)
+                                                .collect::<String>()
+                                        )
+                                        .fg(CYAN),
+                                        safe(&row.text).fg(INK),
+                                    ])
+                                })
+                                .collect(),
+                            Some(Err(e)) => vec![
+                                format!(" {}", e.to_string().replace("inventory", "logs"))
+                                    .fg(AMBER)
+                                    .into(),
+                            ],
+                            None => vec![
+                                if id.is_empty() {
+                                    " Select a service"
+                                } else {
+                                    " Reading logs…"
+                                }
+                                .fg(DIM)
+                                .into(),
+                            ],
+                        }
+                    };
+                    self.dock_offset = self
+                        .dock_offset
+                        .min(lines.len().saturating_sub(rect.height as usize));
+                    lines.truncate(lines.len() - self.dock_offset);
+                    let lines = lines.split_off(lines.len().saturating_sub(rect.height as usize));
+                    f.render_widget(Paragraph::new(lines), rect);
+                    self.hits.push((dock, Char('l')))
+                }
+            } else {
+                f.buffer_mut().set_style(r, Style::new().fg(INK).bg(BG));
+                match self.view {
+                    List => self.stack_page(
+                        f,
+                        Rect::new(body.x, body.y + 1, body.width, body.height - 1),
+                    ),
+                    Explore => self.browse.draw(f, body, &mut self.hits, self.loaded),
+                    Dash if self.loaded => self.dash.draw(f, body),
+                    Map if self.loaded => self.graph.draw(f, body),
+                    Detail if self.loaded => self.details.draw(f, body, &mut self.hits),
+                    Log => self.log_area = self.logs.draw(f, body, &mut self.hits),
+                    _ => {}
+                }
+                if !self.loaded {
+                    let rect = Rect::new(body.x, body.y + body.height / 2, body.width, 1);
+                    f.render_widget(
+                        Paragraph::new(if self.error.is_some() {
+                            "F5 retry · Esc back"
+                        } else {
+                            "Reading snapshot…"
+                        })
+                        .centered()
+                        .fg(DIM),
+                        rect,
+                    )
                 }
             }
-            f.buffer_mut().set_style(dock, Style::default().bg(BG));
-            let dock = dock.inner(Margin::new(1, 0));
-            self.dock_rect = dock;
-            if !dock.is_empty() {
-                let current_id = self.selected().unwrap_or("").to_owned();
-                let id = current_id.as_str();
-                let block = Block::bordered()
-                    .border_type(ratatui::widgets::BorderType::Rounded)
-                    .border_style(Color::Rgb(54, 76, 96))
-                    .bg(PANEL);
-                let rect = block.inner(dock);
-                f.render_widget(block, dock);
-                let label = if self.paused {
-                    " ▶ Paused "
-                } else if self.error.is_some() {
-                    " Stale "
-                } else {
-                    " ● Following "
-                };
-                let x = dock.right() - 2 - Line::raw(label).width() as u16;
+            self.status_row(f, status);
+            f.render_widget(Clear, top);
+            f.buffer_mut()
+                .set_style(top, Style::new().fg(INK).bg(PANEL));
+            f.render_widget(" SL ".fg(BG).bg(CYAN), Rect::new(1, 0, 4, 1));
+            let mut nav_x = 6;
+            if r.width >= 134 {
                 f.render_widget(
-                    label
-                        .fg(if self.paused || self.error.is_some() {
-                            AMBER
-                        } else {
-                            GREEN
-                        })
-                        .bg(PANEL),
-                    Rect::new(x, dock.y, 15.min(dock.right() - x), 1),
+                    "Service Lasso".fg(Color::Rgb(194, 211, 224)).bg(PANEL),
+                    Rect::new(6, 0, 15, 1),
                 );
-                f.render_widget(
-                    format!(" Logs ─ {} ", safe(id)).fg(CYAN).bg(PANEL),
-                    Rect::new(dock.x + 2, dock.y, x - dock.x - 3, 1),
-                );
-                self.hits
-                    .push((Rect::new(x, dock.y, dock.right() - x, 1), Char(' ')));
-                let lines = match &self.dock {
-                    Some((owner, Ok(page))) if id == owner && !page.rows.is_empty() => page
-                        .rows
-                        .iter()
-                        .skip(page.rows.len().saturating_sub(rect.height as usize))
-                        .map(|row| {
-                            Line::from(vec![
-                                format!(" {}  ", row.time.get(11..19).unwrap_or("—")).fg(DIM),
-                                format!("{:<7}", row.stream).fg(if row.stream == "stderr" {
-                                    AMBER
-                                } else {
-                                    GREEN
-                                }),
-                                format!("{:<12}", safe(id).chars().take(11).collect::<String>())
-                                    .fg(CYAN),
-                                safe(&row.text).fg(INK),
-                            ])
-                        })
-                        .collect(),
-                    Some((owner, Ok(_))) if id == owner => vec![" No log records".fg(DIM).into()],
-                    Some((owner, Err(e))) if id == owner => vec![
-                        format!(" {}", e.to_string().replace("inventory", "logs"))
-                            .fg(AMBER)
-                            .into(),
-                    ],
-                    _ => vec![
-                        if id.is_empty() {
-                            " Select a service"
-                        } else {
-                            " Reading logs…"
-                        }
-                        .fg(DIM)
-                        .into(),
-                    ],
-                };
-                f.render_widget(Paragraph::new(lines), rect);
-                self.hits.push((dock, Char('l')))
+                nav_x = 22;
             }
-        } else {
-            f.buffer_mut().set_style(r, Style::new().fg(INK).bg(BG));
-            match self.view {
-                List => self.stack_page(
-                    f,
-                    Rect::new(body.x, body.y + 1, body.width, body.height - 1),
-                ),
-                Explore => self.browse.draw(f, body, &mut self.hits, self.loaded),
-                Dash if self.loaded => self.dash.draw(f, body),
-                Map if self.loaded => self.graph.draw(f, body),
-                Detail if self.loaded => self.details.draw(f, body, &mut self.hits),
-                Log => self.log_area = self.logs.draw(f, body, &mut self.hits),
-                _ => {}
-            }
-            if !self.loaded {
-                let rect = Rect::new(body.x, body.y + body.height / 2, body.width, 1);
-                f.render_widget(
-                    Paragraph::new(if self.error.is_some() {
-                        "F5 retry · Esc back"
-                    } else {
-                        "Reading snapshot…"
-                    })
-                    .centered()
-                    .fg(DIM),
-                    rect,
-                )
-            }
-        }
-        self.status_row(f, status);
-        f.render_widget(Clear, top);
-        f.buffer_mut()
-            .set_style(top, Style::new().fg(INK).bg(PANEL));
-        f.render_widget(" SL ".fg(BG).bg(CYAN), Rect::new(1, 0, 4, 1));
-        let mut nav_x = 6;
-        if r.width >= 134 {
-            f.render_widget(
-                "Service Lasso".fg(Color::Rgb(223, 235, 245)).bg(PANEL),
-                Rect::new(6, 0, 15, 1),
+            let labels = if r.width >= 111 {
+                [
+                    " 1 Stack ",
+                    " 2 Dashboard ",
+                    " 3 Graph ",
+                    " 4 Activity ",
+                    " 5 Catalog ",
+                    " 6 Infrastructure ",
+                    " 7 Administration ",
+                ]
+            } else {
+                [
+                    " 1 Stack ",
+                    " 2 Dash ",
+                    " 3 Graph ",
+                    " 4 Activity ",
+                    " 5 Catalog ",
+                    " 6 Infra ",
+                    " 7 Admin ",
+                ]
+            };
+            let nav = labels
+                .iter()
+                .enumerate()
+                .map(|(i, l)| (*l, Char((b'1' + i as u8) as char)))
+                .collect::<Vec<_>>();
+            let active = match self.view {
+                List | Detail => 0,
+                Dash => 1,
+                Map => 2,
+                Log => 3,
+                Explore => self.browse.section as usize - 1,
+            };
+            let end = chrome_buttons(
+                f,
+                &mut self.hits,
+                Rect::new(nav_x, 0, r.width - nav_x - 6, 1),
+                &nav,
+                active,
+                u16::from(r.width >= 117),
             );
-            nav_x = 22;
+            let long = if self.demo {
+                "[ RUST · SIMULATION ]"
+            } else {
+                "[ RUST · CORE ]"
+            };
+            let short = if self.demo { " SIM " } else { " CORE " };
+            let label = if r.width.saturating_sub(end) >= Line::raw(long).width() as u16 {
+                long
+            } else {
+                short
+            };
+            let width = Line::raw(label).width() as u16;
+            let badge = Rect::new(r.width - width, 0, width, 1);
+            f.render_widget(
+                label.fg(if self.demo { LAV } else { CYAN }).bg(PANEL),
+                badge,
+            );
+            self.hits
+                .push((badge, if self.demo { Char('?') } else { F(6) }));
+            if self.view == List {
+                let mut tabs = vec![
+                    (" Services ", Char('S')),
+                    (" Favourites ", Char('F')),
+                    (" Service groups ", Char('G')),
+                    (" Bulk operations ", Char('B')),
+                ];
+                if r.width >= 80 {
+                    tabs.push((" Variables ", Char('V')));
+                }
+                let row = Rect::new(1, 2, r.width - 2, 1);
+                f.render_widget(Clear, row);
+                f.buffer_mut().set_style(row, Style::new().fg(INK).bg(BG));
+                let mut x = row.x;
+                for (index, (label, code)) in tabs.into_iter().enumerate() {
+                    let width = Line::raw(label).width() as u16;
+                    if x + width > row.right() {
+                        break;
+                    }
+                    let a = Rect::new(x, 2, width, 1);
+                    f.render_widget(
+                        if index == self.stack_tab {
+                            label.fg(INK).bg(FOCUS)
+                        } else {
+                            label.fg(DIM).bg(BG)
+                        },
+                        a,
+                    );
+                    if let Char(c) = code
+                        && let Some(offset) = label.to_ascii_uppercase().find(c)
+                    {
+                        f.buffer_mut()[(x + offset as u16, 2)]
+                            .set_fg(CYAN)
+                            .set_style(Style::new().underlined().bold());
+                    }
+                    self.hits.push((a, code));
+                    x += width + 1;
+                }
+            }
+            self.footer(f, foot);
         }
-        let labels = if r.width >= 111 {
-            [
-                " 1 Stack ",
-                " 2 Dashboard ",
-                " 3 Graph ",
-                " 4 Activity ",
-                " 5 Catalog ",
-                " 6 Infrastructure ",
-                " 7 Administration ",
+        if let Some(id) = self.menu.as_deref() {
+            self.hits.clear();
+            let area = Rect::new((r.width - 54) / 2, (r.height - 10) / 2, 54, 10);
+            f.render_widget(Clear, area);
+            let a = pane(f, area, format!(" {} · Actions ", safe(id)));
+            for (index, (label, code)) in [
+                ("d  Service details", Char('d')),
+                ("l  Logs", Char('l')),
+                ("m  Toggle mark", Char('m')),
+                ("s  Start…", Char('s')),
+                ("r  Restart…", Char('r')),
+                ("x  Stop…", Char('x')),
+                ("Esc  Close", Esc),
             ]
-        } else {
-            [
-                " 1 Stack ",
-                " 2 Dash ",
-                " 3 Graph ",
-                " 4 Activity ",
-                " 5 Catalog ",
-                " 6 Infra ",
-                " 7 Admin ",
-            ]
-        };
-        let nav = labels
             .iter()
             .enumerate()
-            .map(|(i, l)| (*l, Char((b'1' + i as u8) as char)))
-            .collect::<Vec<_>>();
-        let active = match self.view {
-            List | Detail => 0,
-            Dash => 1,
-            Map => 2,
-            Log => 3,
-            Explore => self.browse.section as usize - 1,
-        };
-        let end = chrome_buttons(
-            f,
-            &mut self.hits,
-            Rect::new(nav_x, 0, r.width - nav_x - 6, 1),
-            &nav,
-            active,
-            u16::from(r.width >= 117),
-        );
-        let long = if self.demo {
-            "[ SIMULATION ] "
-        } else {
-            "[ RUST · CORE ]"
-        };
-        let short = if self.demo { " SIM " } else { " CORE " };
-        let label = if r.width.saturating_sub(end) >= long.len() as u16 {
-            long
-        } else {
-            short
-        };
-        let width = Line::raw(label).width() as u16;
-        let badge = Rect::new(r.width - width, 0, width, 1);
-        f.render_widget(
-            label.fg(if self.demo { LAV } else { CYAN }).bg(PANEL),
-            badge,
-        );
-        self.hits
-            .push((badge, if self.demo { Char('?') } else { F(6) }));
-        if self.view == List {
-            let mut tabs = vec![
-                (" Services ", Char('S')),
-                (" Favourites ", Char('F')),
-                (" Service groups ", Char('G')),
-                (" Bulk operations ", Char('B')),
-            ];
-            if self.stack_tab >= 3 {
-                tabs.push((" Variables ", Char('V')));
-            }
-            let row = Rect::new(1, 2, r.width - 2, 1);
-            f.render_widget(Clear, row);
-            f.buffer_mut().set_style(row, Style::new().fg(INK).bg(BG));
-            let mut x = row.x;
-            for (index, (label, code)) in tabs.into_iter().enumerate() {
-                let width = Line::raw(label).width() as u16;
-                if x + width > row.right() {
-                    break;
-                }
-                let a = Rect::new(x, 2, width, 1);
-                f.render_widget(
-                    if index == self.stack_tab {
-                        label.fg(INK).bg(FOCUS)
-                    } else {
-                        label.fg(DIM).bg(BG)
-                    },
-                    a,
+            {
+                buttons(
+                    f,
+                    &mut self.hits,
+                    Rect::new(a.x + 2, a.y + index as u16, a.width - 4, 1),
+                    &[(label, *code)],
+                    None,
                 );
-                if let Char(c) = code
-                    && let Some(offset) = label.to_ascii_uppercase().find(c)
-                {
-                    f.buffer_mut()[(x + offset as u16, 2)]
-                        .set_fg(CYAN)
-                        .set_style(Style::new().underlined());
-                }
-                self.hits.push((a, code));
-                x += width + 1;
             }
+            return;
         }
-        self.footer(f, foot);
+        if self.settings {
+            self.settings_panel(f);
+            return;
+        }
         if self.palette.open {
             self.hits.clear();
             self.palette.draw(f);
@@ -1291,7 +1640,7 @@ impl App {
             self.hits.clear();
             let area = Rect::new((r.width - 72) / 2, (r.height - 14) / 2, 72, 14);
             f.render_widget(Clear, area);
-            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   t range · ← → inspect · o sort · Tab sections · Enter details\n  Graph       g layout · +/- zoom · f fit · i impact · w warning\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
+            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   t range · c compare · a alert · ← → inspect · o sort\n  Graph       e edges · +/- zoom · i scope · w warnings · z focus · m motion\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
             buttons(
                 f,
                 &mut self.hits,
@@ -1336,15 +1685,41 @@ mod tests {
         })));
     }
     #[test]
+    fn settings_drive_guides_interval_and_pointer_without_leaking_keys() {
+        let mut a = App::new("local-dev", true);
+        key(&mut a, Char('2'));
+        load(&mut a);
+        let before = render(&mut a, 128, 39).matches('·').count();
+        key(&mut a, Char(','));
+        assert!(render(&mut a, 128, 39).contains("Chart guides       shown"));
+        key(&mut a, Enter);
+        assert!(
+            !a.settings && a.hide_guides && render(&mut a, 128, 39).matches('·').count() < before
+        );
+        key(&mut a, Char(','));
+        render(&mut a, 128, 39);
+        click(&mut a, 28, 12);
+        assert_eq!(a.refresh_interval().as_secs(), 1);
+        assert!(a.view == Dash && !a.settings);
+        key(&mut a, Char('D'));
+        let disk = render(&mut a, 128, 39);
+        assert!(disk.contains("/data/postgres") && !disk.contains("━…"));
+        key(&mut a, Char('H'));
+        key(&mut a, Char('/'));
+        key(&mut a, Char('q'));
+        key(&mut a, Esc);
+        assert!(a.view == Dash && !a.dash.editing());
+    }
+    #[test]
     fn dashboard_health_shortcuts_follow_the_visible_metric() {
         let mut a = App::new("fixture", true);
         key(&mut a, Char('2'));
         load(&mut a);
         assert!(render(&mut a, 128, 39).contains("t Range"));
         key(&mut a, Char('h'));
-        assert!(render(&mut a, 128, 39).contains("t Metric  i Incidents"));
-        click(&mut a, 24, 38);
-        assert!(render(&mut a, 128, 39).contains("Restarts"));
+        assert!(render(&mut a, 128, 39).contains("↵ Open"));
+        key(&mut a, Char('A'));
+        assert!(render(&mut a, 128, 39).contains("redis"));
         key(&mut a, Char('v'));
         assert!(render(&mut a, 128, 39).contains("t Range"));
     }
@@ -1365,7 +1740,7 @@ mod tests {
         let query = a.dock_query().unwrap();
         a.receive(a.epoch, fixture::load(query));
         assert!(a.health.is_some());
-        assert!(render(&mut a, 128, 39).contains("F4 Connection"));
+        assert!(render(&mut a, 128, 39).contains("F4 Diagnostics"));
         click(&mut a, 121, 1);
         assert!(a.paused && a.dock_query().is_none());
         render(&mut a, 128, 39);
@@ -1396,7 +1771,7 @@ mod tests {
             assert!(
                 line.starts_with(" ◆ fixture")
                     && line.matches(':').count() >= 2
-                    && line.ends_with("Ⅱ Pause · 2s ")
+                    && line.ends_with("Ⅱ Pause · 2s  ")
             );
             assert_eq!(line.contains("healthy"), matches!(tab, '1' | '2'));
         }
@@ -1405,7 +1780,7 @@ mod tests {
         a.partial = true;
         assert!(status(&mut a, 240).contains("Partial"));
         key(&mut a, Char(' '));
-        assert!(status(&mut a, 80).contains("Paused"));
+        assert!(status(&mut a, 80).contains("Resume"));
         a.receive(a.epoch, Err(Error::Unavailable));
         let line = status(&mut a, 128);
         assert!(line.contains("Stale") && line.contains("Core inventory unavailable"));
@@ -1444,7 +1819,7 @@ mod tests {
                 .map(|x| terminal.backend().buffer()[(x, 1)].symbol())
                 .collect();
             assert!(line.contains("●0 ▲0 ○12 ?5"), "{width}: {line}");
-            assert!(line.matches(':').count() >= 2 && line.ends_with("Ⅱ Pause · 5s "));
+            assert!(line.matches(':').count() >= 2 && line.ends_with("Ⅱ Pause · 2s  "));
             assert!(!line.contains("healthy") && !line.contains("unrated"));
         }
         a.busy = true;
@@ -1482,6 +1857,58 @@ mod tests {
     }
 
     #[test]
+    fn monitor_links_route_to_admitted_reads() {
+        let mut a = App::new("local-dev", true);
+        load(&mut a);
+        key(&mut a, Char('2'));
+        load(&mut a);
+        render(&mut a, 128, 39);
+        key(&mut a, Char('H'));
+        render(&mut a, 128, 39);
+        let id = a.selected().unwrap().to_owned();
+        key(&mut a, Enter);
+        assert!(matches!(a.query(),Query::DetailPage(service,"Health history") if service==id));
+        key(&mut a, Esc);
+        load(&mut a);
+        key(&mut a, Char('D'));
+        render(&mut a, 128, 39);
+        key(&mut a, Enter);
+        assert!(matches!(
+            a.query(),
+            Query::Browse(crate::browse::BrowsePage::Storage)
+        ));
+    }
+    #[test]
+    fn group_drilldown_and_bulk_are_scoped_to_the_selected_rows() {
+        let mut a = App::new("local-dev", true);
+        load(&mut a);
+        key(&mut a, Char('G'));
+        load(&mut a);
+        assert!(render(&mut a, 128, 39).contains("Observability"));
+        key(&mut a, Right);
+        key(&mut a, Enter);
+        load(&mut a);
+        assert!(a.stack.filter_label().unwrap().contains("Application"));
+        assert!(matches!(
+            a.selected(),
+            Some("api" | "worker" | "auth" | "scheduler")
+        ));
+        render(&mut a, 128, 39);
+        key(&mut a, Esc);
+        assert!(a.stack.filter_label().is_none());
+        key(&mut a, Char('m'));
+        key(&mut a, Down);
+        key(&mut a, Char('m'));
+        key(&mut a, Char('B'));
+        load(&mut a);
+        assert_eq!(a.marked.len(), 2);
+        key(&mut a, Char('r'));
+        assert!(a.ops.open && a.ops.take().is_none());
+        key(&mut a, Esc);
+        key(&mut a, Char('c'));
+        assert!(a.marked.is_empty());
+    }
+    #[test]
     fn stack_subtabs_use_session_pins_and_admitted_metadata_only() {
         let mut a = App::new("fixture", true);
         load(&mut a);
@@ -1494,6 +1921,13 @@ mod tests {
         ] {
             assert!(screen.contains(label));
         }
+        key(&mut a, Char('F'));
+        assert!(render(&mut a, 128, 39).contains("Favourites · 3"));
+        for _ in 0..3 {
+            key(&mut a, Char('*'));
+        }
+        assert_eq!(a.selected(), None);
+        key(&mut a, Char('S'));
         key(&mut a, Char('*'));
         let pinned = a.selected().unwrap().to_owned();
         key(&mut a, Char('F'));
@@ -1505,7 +1939,7 @@ mod tests {
         key(&mut a, Char('G'));
         load(&mut a);
         let selected = a.selected().map(str::to_owned);
-        assert!(render(&mut a, 80, 24).contains("not admitted"));
+        assert!(render(&mut a, 80, 24).contains("Edge"));
         key(&mut a, Char('s'));
         key(&mut a, Down);
         assert!(!a.ops.open);
@@ -1513,13 +1947,13 @@ mod tests {
         click(&mut a, 47, 2);
         assert_eq!(a.stack_tab, 3);
         load(&mut a);
-        assert!(render(&mut a, 128, 36).contains("No batch is staged"));
+        assert!(render(&mut a, 128, 36).contains("Start all"));
         click(&mut a, 65, 2);
         assert_eq!(a.stack_tab, 4);
         assert!(matches!(a.query(), Query::Detail(_)));
         load(&mut a);
         let screen = render(&mut a, 128, 36);
-        assert!(screen.contains("metadata only") && screen.contains("Value remains private"));
+        assert!(screen.contains("Variables · 48") && screen.contains("Resolved value"));
         a.receive(a.epoch, Err(Error::Authentication));
         assert!(!a.loaded && a.details.data.is_none() && a.selected().is_none());
     }
@@ -1530,6 +1964,7 @@ mod tests {
         load(&mut a);
         key(&mut a, Char('V'));
         load(&mut a);
+        a.demo = false;
         let rows = &mut a.details.data.as_mut().unwrap().variable_metadata;
         let mut second = rows[0].clone();
         second.name = "SECOND_METADATA".into();
@@ -1631,13 +2066,22 @@ mod tests {
                 let frame = render(&mut a, w, h);
                 assert!(
                     frame.contains(text)
-                        && frame.contains(if w == 80 { " SIM " } else { "[ SIMULATION ]" }),
+                        && frame.contains(if w == 80 {
+                            " SIM "
+                        } else {
+                            "[ RUST · SIMULATION ]"
+                        }),
                     "{text}"
                 );
             }
             match view {
                 Dash => key(&mut a, Char('3')),
-                Map => key(&mut a, Enter),
+                Map => {
+                    key(&mut a, Enter);
+                    assert_eq!(a.view, List);
+                    load(&mut a);
+                    key(&mut a, Char('d'));
+                }
                 Detail => {
                     key(&mut a, Char('e'));
                     load(&mut a);
@@ -1663,7 +2107,7 @@ mod tests {
         key(&mut a, Esc);
         assert_eq!(a.view, Detail);
         key(&mut a, Esc);
-        assert_eq!(a.view, Map);
+        assert_eq!(a.view, List);
     }
     #[test]
     fn stale_scope_and_denial_never_restore_sensitive_rows() {
@@ -1709,7 +2153,6 @@ mod tests {
         load(&mut a);
         render(&mut a, 80, 24);
         key(&mut a, Home);
-        key(&mut a, Down);
         assert_eq!(a.selected(), Some("api"));
         key(&mut a, Char('1'));
         load(&mut a);
@@ -1773,11 +2216,11 @@ mod tests {
             load(&mut a);
             let screen = render(&mut a, 80, 24);
             assert!(screen.contains(if n == '5' {
-                "Read details"
+                "prometheus"
             } else if n == '7' {
                 "Runtime"
             } else if n == '4' {
-                "Log detail"
+                "Live logs"
             } else {
                 "Inspector"
             }));
@@ -1840,6 +2283,21 @@ mod tests {
         a.receive(a.epoch, Err(Error::PermissionDenied));
         assert!(a.details.data.is_none());
         assert!(!a.loaded);
+    }
+    #[test]
+    fn empty_demo_operation_centre_opens_stack_without_an_operation() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('4'));
+        load(&mut a);
+        key(&mut a, Char('O'));
+        load(&mut a);
+        assert!(a.browse.idle_operations());
+        let text = render(&mut a, 128, 39);
+        assert!(text.contains("No requests this session") && text.contains("01   Preview"));
+        key(&mut a, Enter);
+        assert!(a.view == List);
+        assert!(!a.ops.open);
     }
 }
 

@@ -1,5 +1,14 @@
 use super::*;
 use std::time::Instant;
+// Rust Lab true-colour Dashboard palette; scoped here so other workspaces retain custody.
+const BG: Color = Color::Rgb(9, 16, 23);
+const PANEL: Color = Color::Rgb(14, 24, 34);
+const INK: Color = Color::Rgb(194, 211, 224);
+const DIM: Color = Color::Rgb(132, 156, 178);
+const LINE: Color = Color::Rgb(45, 67, 85);
+const CYAN: Color = Color::Rgb(77, 225, 210);
+const LAV: Color = Color::Rgb(184, 156, 255);
+const AMBER: Color = Color::Rgb(255, 189, 86);
 
 #[derive(Default, Clone, Debug)]
 pub struct Resources {
@@ -27,15 +36,17 @@ pub(super) struct Overview {
     compare: bool,
     threshold: usize,
     pub(super) still: bool,
-    epoch: Option<Instant>,
+    phase: u64,
+    hide_guides: bool,
     demo: Option<bool>,
     consumers: VecDeque<(Instant, HashMap<String, Option<f64>>)>,
-    device: usize,
+    pub(super) device: usize,
     memory: bool,
     offset: usize,
     samples: VecDeque<Reading>,
-    inspect: Option<u64>,
+    pub(super) inspect: Option<u64>,
     pub(super) plots: Vec<Rect>,
+    hovered: Option<usize>,
 }
 const RANGES: [u64; 3] = [300, 900, 60];
 const TITLES: [&str; 4] = ["CPU", "Memory", "Network", "Requests"];
@@ -80,7 +91,7 @@ impl Overview {
             self.inspect = None;
         }
         self.demo = Some(resources.demo);
-        self.epoch.get_or_insert_with(Instant::now);
+
         if resources.demo {
             self.samples.clear()
         }
@@ -121,8 +132,21 @@ impl Overview {
     }
 }
 impl Dashboard {
+    pub fn set_phase(&mut self, phase: u64) {
+        self.overview.phase = phase;
+    }
+    pub fn show_guides(&mut self, show: bool) {
+        self.overview.hide_guides = !show;
+    }
     fn change_page(&mut self, n: usize) {
         self.overview.section = n;
+        if matches!(n, 1 | 2) {
+            self.overview.memory = n == 2;
+        }
+        self.incident_history = false;
+        self.monitor_filter.clear();
+        self.monitor_edit = None;
+        self.overview.hovered = None;
         self.overview.plots.clear();
         self.incidents = n == 7 && !self.events().is_empty();
         self.hits.clear();
@@ -158,6 +182,17 @@ impl Dashboard {
         let mut k = key(event);
         if let Event::Mouse(m) = event {
             if m.kind == MouseEventKind::Moved {
+                self.overview.hovered = self
+                    .overview
+                    .plots
+                    .iter()
+                    .position(|r| r.contains((m.column, m.row).into()))
+                    .map(|n| match page {
+                        1 => 0,
+                        2 => 1,
+                        4 => n + 2,
+                        _ => n,
+                    });
                 self.overview.inspect = self
                     .overview
                     .plots
@@ -315,7 +350,7 @@ impl Dashboard {
             let key = "OCMDNHRA".as_bytes()[n] as char;
             if let Some(j) = label.to_ascii_lowercase().find(key.to_ascii_lowercase()) {
                 f.buffer_mut()[(x + 1 + j as u16, r.y)]
-                    .set_style(Style::new().fg(CYAN).underlined());
+                    .set_style(Style::new().fg(CYAN).underlined().bold().bold());
             }
             self.hits.push((hit, Hit::Section(n)));
             x = hit.right() + 1;
@@ -342,12 +377,56 @@ impl Dashboard {
                     }
                 })
                 .unwrap_or_else(|| "—".into());
-            let text = if res.demo {
-                format!("· simulated host · {cap} GiB · 2s samples")
+            let capacity_label = if res.capacity.is_some() {
+                format!("{cap} GiB")
             } else {
-                format!("· terminal host · {cap} GiB · Core API requests")
+                "capacity unavailable".into()
             };
-            line(f, r.x + 22, r.y, r.width.saturating_sub(50), &text, DIM);
+            let text = if res.demo {
+                format!(
+                    "· {} services · {cap} GiB · 2s samples",
+                    self.data.rows.len()
+                )
+            } else {
+                format!("· Core host · {capacity_label} · Core API requests")
+            };
+            if self.overview.compare {
+                line(
+                    f,
+                    r.x + 21,
+                    r.y,
+                    r.width.saturating_sub(65),
+                    "· Previous window  Δ mean",
+                    INK,
+                );
+            } else if r.width >= 128 {
+                line(
+                    f,
+                    r.x + 23,
+                    r.y,
+                    23,
+                    &if res.demo {
+                        format!("· {capacity_label} · 2s samples")
+                    } else {
+                        format!("· {capacity_label} · Core host")
+                    },
+                    DIM,
+                );
+                line(
+                    f,
+                    r.x + 46,
+                    r.y,
+                    r.width.saturating_sub(90),
+                    if page == 0 {
+                        "↗ Click plot to zoom"
+                    } else {
+                        "↙ Click plot for overview"
+                    },
+                    CYAN,
+                );
+            } else {
+                line(f, r.x + 23, r.y, r.width.saturating_sub(50), &text, DIM);
+            }
         }
         if page == 3 {
             let area = Rect::new(r.x, r.y + 1, r.width, r.height - 1);
@@ -404,7 +483,7 @@ impl Dashboard {
             let threshold = [45, 35, 25][self.overview.threshold];
             let hit = choice(
                 f,
-                r.right() - 43,
+                r.right() - 40,
                 r.y,
                 &format!(" CPU ≥ {threshold}% "),
                 false,
@@ -416,14 +495,7 @@ impl Dashboard {
         line(f, x, r.y, 9, "[t] Range", DIM);
         x += 10;
         for (i, label) in [(2, " 1m "), (0, " 5m "), (1, " 15m ")] {
-            let hit = choice(
-                f,
-                x,
-                r.y,
-                label,
-                self.overview.range == i,
-                if self.overview.range == i { CYAN } else { DIM },
-            );
+            let hit = choice(f, x, r.y, label, self.overview.range == i, CYAN);
             self.hits.push((hit, Hit::Range(i)));
             x = hit.right() + 1;
         }
@@ -533,11 +605,59 @@ impl Overview {
         if closest > 6. {
             current = None;
         }
-        let samples: Vec<_> = bins
+        let mut samples: Vec<_> = bins
             .into_iter()
             .map(|(sum, n)| if n == 0 { None } else { Some(sum / n as f64) })
             .collect();
-        let valid: Vec<_> = samples.iter().flatten().copied().collect();
+        // The lab's uniform two-second stream uses its original bucket means and
+        // endpoint interpolation. Irregular or partial live snapshots retain the
+        // timestamp-based gap-aware path above.
+        let points: Vec<_> = self
+            .samples
+            .iter()
+            .rev()
+            .take((span / 2) as usize)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
+        let uniform = points.len() == (span / 2) as usize
+            && points
+                .iter()
+                .all(|p| p.values[i].is_some_and(|v| v.is_finite() && v >= 0.))
+            && points
+                .windows(2)
+                .all(|p| (p[1].at.duration_since(p[0].at).as_secs_f64() - 2.).abs() < 0.001);
+        let raw: Vec<_> = if uniform {
+            points.iter().map(|p| p.values[i].unwrap()).collect()
+        } else {
+            vec![]
+        };
+        if uniform {
+            stats = (
+                raw.iter().sum(),
+                raw.len(),
+                raw.iter().copied().fold(0., f64::max),
+            );
+            let index = ((1. - self.inspect.unwrap_or(0).min(span) as f64 / span as f64)
+                * (raw.len() - 1) as f64)
+                .round() as usize;
+            current = Some(raw[index]);
+            samples = if i == 3 {
+                (0..usize::from(plot.width))
+                    .flat_map(|x| [Some(sample(&raw, x, usize::from(plot.width))); 2])
+                    .collect()
+            } else {
+                (0..usize::from(plot.width) * 2)
+                    .map(|x| Some(sample(&raw, x, usize::from(plot.width) * 2)))
+                    .collect()
+            };
+        }
+        let valid: Vec<_> = if uniform {
+            raw
+        } else {
+            samples.iter().flatten().copied().collect()
+        };
         let low = valid.iter().copied().reduce(f64::min).unwrap_or(0.);
         let high = valid.iter().copied().reduce(f64::max).unwrap_or(0.);
         let previous: Vec<_> = if self.compare {
@@ -562,15 +682,38 @@ impl Overview {
             TITLES[i],
             current.map(|v| value(i, v)).unwrap_or_else(|| "—".into())
         );
+        f.buffer_mut().set_style(r, Style::new().fg(INK).bg(PANEL));
         f.render_widget(
             Block::bordered()
                 .border_type(BorderType::Rounded)
-                .border_style(LINE)
+                .border_style(tint(
+                    LINE,
+                    col,
+                    if self.hovered == Some(i) { 0.88 } else { 0.32 },
+                ))
                 .bg(PANEL),
             r,
         );
-        line(f, r.x + 2, r.y, r.width - 3, &format!(" {label} "), LINE);
-        line(f, r.x + 3, r.y, r.width - 4, &label, col);
+        let metric = TITLES[i];
+        line(f, r.x + 1, r.y, r.width - 2, &format!(" {metric} "), col);
+        let badge = current.map(|v| value(i, v)).unwrap_or_else(|| "—".into());
+        let badge = format!(" {badge} ");
+        let badge_x = r.x + 3 + metric.len() as u16;
+        f.buffer_mut().set_string(
+            badge_x,
+            r.y,
+            &badge,
+            Style::new()
+                .bg(tint(PANEL, col, 0.2))
+                .fg(
+                    if i == 0 && current.is_some_and(|v| v >= [45., 35., 25.][self.threshold]) {
+                        AMBER
+                    } else {
+                        Color::Rgb(239, 249, 255)
+                    },
+                )
+                .bold(),
+        );
         let meta = if self.compare && !previous.is_empty() && stats.1 > 0 {
             let old = previous.iter().sum::<f64>() / previous.len() as f64;
             if old == 0. {
@@ -581,18 +724,23 @@ impl Overview {
         } else if let Some(s) = self.inspect {
             format!("◆ {}", age(s))
         } else if stats.1 > 0 {
-            format!(
+            let full = format!(
                 "avg {}  max {}",
                 value(i, stats.0 / stats.1 as f64),
                 value(i, stats.2)
-            )
+            );
+            if label.len() + full.len() + 10 <= r.width as usize {
+                full
+            } else {
+                format!("max {}", value(i, stats.2))
+            }
         } else {
             String::new()
         };
         if !meta.is_empty()
-            && meta.chars().count() + label.chars().count() + 7 <= usize::from(r.width)
+            && meta.chars().count() + label.chars().count() + 9 <= usize::from(r.width)
         {
-            let x = r.right() - 3 - meta.chars().count() as u16;
+            let x = r.right() - 4 - meta.chars().count() as u16;
             let text = format!(" {meta} ");
             f.buffer_mut().set_style(
                 Rect::new(x, r.y, text.chars().count() as u16, 1),
@@ -608,24 +756,33 @@ impl Overview {
             let tag = match i {
                 0 => format!("{v:.0}%"),
                 1 => format!("{v:.2}"),
+                2 => format!("{v:.1}"),
                 _ => format!("{v:.0}"),
             };
-            line(
-                f,
-                plot.x - 1 - tag.len() as u16,
-                plot.y + y,
-                tag.len() as u16,
-                &tag,
-                DIM,
-            );
-            line(
-                f,
-                plot.x,
-                plot.y + y,
-                plot.width,
-                &"·".repeat(usize::from(plot.width)),
-                LINE,
-            );
+            if y == 0 || y == plot.height - 1 || plot.height >= 5 {
+                line(
+                    f,
+                    plot.x - 1 - tag.len() as u16,
+                    plot.y + y,
+                    tag.len() as u16,
+                    &tag,
+                    DIM,
+                );
+            }
+
+            if self.hide_guides {
+                continue;
+            }
+            for dx in (0..plot.width).step_by(2) {
+                line(
+                    f,
+                    plot.x + dx,
+                    plot.y + y,
+                    1,
+                    "·",
+                    tint(tint(BG, PANEL, 0.55), col, 0.24),
+                );
+            }
         }
         let ticks = if plot.width >= 44 { 4 } else { 2 };
         for j in 0..=ticks {
@@ -642,25 +799,12 @@ impl Overview {
                 DIM,
             );
         }
-        shaded(f, plot, &samples, (floor, scale), col, i == 3);
-        if !self.still
-            && let Some(v) = current
-        {
-            let pulse = 0.5
-                + 0.45
-                    * self
-                        .epoch
-                        .map_or(0., |t| t.elapsed().as_secs_f64() * 1.4)
-                        .sin();
-            let y = plot.y
-                + (((scale - v) / (scale - floor)).clamp(0., 1.) * f64::from(plot.height - 1))
-                    .round() as u16;
-            f.buffer_mut()[(plot.right() - 1, y)].set_fg(tint(
-                col,
-                Color::Rgb(239, 249, 255),
-                pulse,
-            ));
-        }
+        let pulse = if self.still {
+            0.2
+        } else {
+            0.5 + 0.45 * (self.phase as f64 * 0.35).sin()
+        };
+        shaded(f, plot, &samples, (floor, scale), col, i == 3, pulse);
         let ordinate = |v: f64| {
             plot.y
                 + (((scale - v) / (scale - floor)).clamp(0., 1.) * f64::from(plot.height - 1))
@@ -783,17 +927,17 @@ impl Dashboard {
             .values()
             .any(|u| u.cpu.is_some() || u.mib.is_some());
         let title = if unavailable {
-            "Top consumers · usage unavailable"
+            "Top consumers · usage unavailable".to_owned()
         } else {
-            "Top consumers"
+            format!(
+                "Top consumers  ·  {}–{} of {n}",
+                (first + 1).min(n),
+                (first + self.capacity).min(n)
+            )
         };
-        line(f, r.x + 2, r.y, r.width - 3, &format!(" {title} "), LINE);
-        line(f, r.x + 3, r.y, r.width - 4, title, INK);
-        if n > self.capacity && !unavailable {
-            let text = format!(" {}–{} of {n} ", first + 1, first + self.capacity);
-            line(f, r.x + 17, r.y, text.chars().count() as u16, &text, DIM);
-        }
-        let mut at = r.right() - 26;
+        line(f, r.x + 1, r.y, r.width - 3, &format!(" {title} "), LINE);
+        line(f, r.x + 2, r.y, r.width - 4, &title, INK);
+        let mut at = r.right() - 28;
         line(f, at, r.y, 10, " [o] Sort ", DIM);
         at += 10;
         for (key, memory) in [("CPU", false), ("Memory", true)] {
@@ -802,7 +946,14 @@ impl Dashboard {
             let hit = Rect::new(at, r.y, label.chars().count() as u16, 1);
             f.buffer_mut()
                 .set_style(hit, Style::new().bg(if active { CYAN } else { PANEL }));
-            line(f, at, r.y, hit.width, &label, if active { BG } else { DIM });
+            line(
+                f,
+                at,
+                r.y,
+                hit.width,
+                &label,
+                if active { BG } else { CYAN },
+            );
             self.hits.push((hit, Hit::Sort(memory)));
             at = hit.right();
         }
@@ -817,7 +968,7 @@ impl Dashboard {
         };
         let hx = port + 7;
         let cpu = hx + if heat_width > 0 { heat_width + 2 } else { 0 };
-        let bars = r.right().saturating_sub(2 + cpu + 20) / 2;
+        let bars = r.right().saturating_sub(cpu + 22) / 2;
         let mem = cpu + 8 + bars;
         let y = r.y + 1;
         for (x, text) in [
@@ -829,10 +980,6 @@ impl Dashboard {
             (mem, "    Memory"),
         ] {
             line(f, x, y, r.right() - x - 1, text, DIM);
-        }
-        if bars >= 10 {
-            line(f, cpu + 7, y, bars, "relative", DIM);
-            line(f, mem + 11, y, bars, "relative", DIM);
         }
         self.hits
             .push((Rect::new(cpu, y, mem - cpu, 1), Hit::Sort(false)));
@@ -935,6 +1082,25 @@ impl Dashboard {
                         }
                     }
                 }
+                if res.demo {
+                    let points: Vec<_> = self
+                        .overview
+                        .consumers
+                        .iter()
+                        .filter_map(|(_, readings)| {
+                            readings.get(&row.service_id).copied().flatten()
+                        })
+                        .collect();
+                    if !points.is_empty() {
+                        let n = points.len();
+                        let w = usize::from(heat_width);
+                        for (j, bin) in bins.iter_mut().enumerate() {
+                            let lo = j * n / w;
+                            let hi = ((j + 1) * n / w).max(lo + 1);
+                            *bin = points[lo..hi].iter().copied().reduce(f64::max);
+                        }
+                    }
+                }
                 for (dx, v) in bins.iter().enumerate() {
                     if let Some(v) = v {
                         let color = heat(v / heat_max);
@@ -977,6 +1143,149 @@ fn consumer_state(row: &Row, demo: bool) -> (&'static str, Color) {
         ("yes", _) => ("● running", CYAN),
         _ => ("○ unknown", DIM),
     }
+}
+
+fn tint(from: Color, to: Color, t: f64) -> Color {
+    let (Color::Rgb(r, g, b), Color::Rgb(u, v, w)) = (from, to) else {
+        return to;
+    };
+    let channel = |a: u8, b: u8| {
+        (f64::from(a) + (f64::from(b) - f64::from(a)) * t.clamp(0., 1.)).round() as u8
+    };
+    Color::Rgb(channel(r, u), channel(g, v), channel(b, w))
+}
+fn axis(i: usize, low: f64, high: f64) -> (f64, f64) {
+    let unit = [5., 0.05, 1., 50.][i];
+    let pad = ((high - low) * 0.1).max(unit * 0.5);
+    let lo = (((low - pad) / unit).floor() * unit).max(0.);
+    (lo, (((high + pad) / unit).ceil() * unit).max(lo + unit))
+}
+// Preserve absent cells and break line segments at missing telemetry.
+fn shaded(
+    f: &mut Frame,
+    r: Rect,
+    samples: &[Option<f64>],
+    bounds: (f64, f64),
+    col: Color,
+    bars: bool,
+    pulse: f64,
+) {
+    let (lo, hi) = bounds;
+    let dots = [[1u8, 2, 4, 64], [8, 16, 32, 128]];
+    let mut masks = vec![0u8; usize::from(r.width * r.height)];
+    let mut previous = None;
+    let mut trace = vec![None; samples.len()];
+    for (x, v) in samples.iter().enumerate() {
+        let Some(v) = v else {
+            previous = None;
+            continue;
+        };
+        let y =
+            (((hi - v) / (hi - lo)).clamp(0., 1.) * f64::from(r.height * 4 - 1)).round() as usize;
+        trace[x] = Some(y);
+        let old = previous.unwrap_or(y);
+        for k in old.min(y)..=old.max(y) {
+            let u = if x > 0 && k.abs_diff(old) < k.abs_diff(y) {
+                x - 1
+            } else {
+                x
+            };
+            masks[k / 4 * usize::from(r.width) + u / 2] |= dots[u % 2][k % 4];
+        }
+        previous = Some(y);
+    }
+    for x in 0..r.width {
+        let values = &samples[usize::from(x) * 2..usize::from(x) * 2 + 2];
+        let count = values.iter().flatten().count();
+        if count == 0 {
+            continue;
+        }
+        let v = values.iter().flatten().sum::<f64>() / count as f64;
+        let pair = &trace[usize::from(x) * 2..usize::from(x) * 2 + 2];
+        let edge = pair.iter().flatten().map(|y| *y as f64).sum::<f64>() / (count as f64 * 4.);
+        let units = (v / hi * f64::from(r.height * 8))
+            .round()
+            .clamp(0., f64::from(r.height * 8)) as u16;
+        for y in 0..r.height {
+            let mid = f64::from(y) + 0.5;
+            let depth = (mid - edge).max(0.) / (f64::from(r.height) - edge).max(1.);
+            let fill = tint(tint(PANEL, col, 0.035), col, 0.31 * (1. - depth).powi(2));
+            let bg = tint(
+                tint(BG, PANEL, 0.55),
+                fill,
+                ((mid - edge) + 0.5).clamp(0., 1.),
+            );
+            let cell = &mut f.buffer_mut()[(r.x + x, r.y + y)];
+            cell.set_bg(if bars { tint(BG, PANEL, 0.55) } else { bg });
+            if bars {
+                let n = units.saturating_sub((r.height - 1 - y) * 8).min(8);
+                if n > 0 {
+                    let dy = r.height - 1 - y;
+                    let peak = dy * 8 + n == units;
+                    let mut color = tint(
+                        Color::Rgb(111, 48, 68),
+                        AMBER,
+                        (f64::from(dy) + 0.5) / (f64::from(r.height) * 0.82),
+                    );
+                    if peak {
+                        color = tint(color, AMBER, 0.82);
+                    }
+                    if x == r.width - 1 {
+                        color = tint(color, Color::Rgb(239, 249, 255), pulse * 0.75);
+                    }
+                    cell.set_char(char::from_u32('▁' as u32 + u32::from(n - 1)).unwrap())
+                        .set_fg(color);
+                }
+            } else {
+                let mask = masks[usize::from(y * r.width + x)];
+                if mask != 0 {
+                    cell.set_char(char::from_u32(0x2800 + u32::from(mask)).unwrap())
+                        .set_fg(tint(
+                            col,
+                            Color::Rgb(239, 249, 255),
+                            if x == r.width - 1 {
+                                pulse
+                            } else {
+                                0.28 * (1. - mid / f64::from(r.height))
+                            },
+                        ));
+                } else if (y == 0 || y == r.height / 2 || y == r.height - 1) && x % 2 == 0 {
+                    cell.set_char('·').set_fg(tint(bg, col, 0.24));
+                }
+            }
+        }
+    }
+}
+fn heat(t: f64) -> Color {
+    let stops = [
+        PANEL,
+        Color::Rgb(31, 67, 107),
+        Color::Rgb(36, 129, 162),
+        CYAN,
+        Color::Rgb(244, 230, 142),
+        AMBER,
+    ];
+    let index = t.clamp(0., 1.).sqrt() * 5.;
+    let i = (index as usize).min(4);
+    tint(stops[i], stops[i + 1], index - i as f64)
+}
+
+// Exact Rust Lab dense bucket mean / sparse endpoint-preserving interpolation.
+fn sample(values: &[f64], x: usize, width: usize) -> f64 {
+    let n = values.len();
+    if x == 0 {
+        return values[0];
+    }
+    if x == width - 1 {
+        return values[n - 1];
+    }
+    if n >= width {
+        let span = &values[x * n / width..(x + 1) * n / width];
+        return span.iter().sum::<f64>() / span.len() as f64;
+    }
+    let t = x as f64 * (n - 1) as f64 / (width - 1) as f64;
+    let j = t as usize;
+    values[j] + (values[j + 1] - values[j]) * t.fract()
 }
 
 impl Dashboard {
@@ -1035,103 +1344,4 @@ impl Dashboard {
             self.hits.push((row, Hit::Incident(j)));
         }
     }
-}
-
-fn tint(from: Color, to: Color, t: f64) -> Color {
-    let (Color::Rgb(r, g, b), Color::Rgb(u, v, w)) = (from, to) else {
-        return to;
-    };
-    let channel = |a: u8, b: u8| {
-        (f64::from(a) + (f64::from(b) - f64::from(a)) * t.clamp(0., 1.)).round() as u8
-    };
-    Color::Rgb(channel(r, u), channel(g, v), channel(b, w))
-}
-fn axis(i: usize, low: f64, high: f64) -> (f64, f64) {
-    let unit = [5., 0.05, 1., 50.][i];
-    let pad = ((high - low) * 0.1).max(unit * 0.5);
-    let lo = (((low - pad) / unit).floor() * unit).max(0.);
-    (lo, (((high + pad) / unit).ceil() * unit).max(lo + unit))
-}
-// Preserve absent cells and break line segments at missing telemetry.
-fn shaded(
-    f: &mut Frame,
-    r: Rect,
-    samples: &[Option<f64>],
-    bounds: (f64, f64),
-    col: Color,
-    bars: bool,
-) {
-    let (lo, hi) = bounds;
-    let dots = [[1u8, 2, 4, 64], [8, 16, 32, 128]];
-    let mut masks = vec![0u8; usize::from(r.width * r.height)];
-    let mut previous = None;
-    for (x, v) in samples.iter().enumerate() {
-        let Some(v) = v else {
-            previous = None;
-            continue;
-        };
-        let y =
-            (((hi - v) / (hi - lo)).clamp(0., 1.) * f64::from(r.height * 4 - 1)).round() as usize;
-        let old = previous.unwrap_or(y);
-        for k in old.min(y)..=old.max(y) {
-            masks[k / 4 * usize::from(r.width) + x / 2] |= dots[x % 2][k % 4];
-        }
-        previous = Some(y);
-    }
-    for x in 0..r.width {
-        let values = &samples[usize::from(x) * 2..usize::from(x) * 2 + 2];
-        let Some(v) = values.iter().flatten().copied().reduce(f64::max) else {
-            continue;
-        };
-        let edge = ((hi - v) / (hi - lo)).clamp(0., 1.) * f64::from(r.height);
-        let units = (v / hi * f64::from(r.height * 8))
-            .round()
-            .clamp(0., f64::from(r.height * 8)) as u16;
-        for y in 0..r.height {
-            let mid = f64::from(y) + 0.5;
-            let depth = (mid - edge).max(0.) / (f64::from(r.height) - edge).max(1.);
-            let fill = tint(tint(PANEL, col, 0.035), col, 0.31 * (1. - depth).powi(2));
-            let bg = tint(
-                tint(BG, PANEL, 0.55),
-                fill,
-                ((mid - edge) + 0.5).clamp(0., 1.),
-            );
-            let cell = &mut f.buffer_mut()[(r.x + x, r.y + y)];
-            cell.set_bg(if bars { tint(BG, PANEL, 0.55) } else { bg });
-            if bars {
-                let n = units.saturating_sub((r.height - 1 - y) * 8).min(8);
-                if n > 0 {
-                    cell.set_char(char::from_u32('▁' as u32 + u32::from(n - 1)).unwrap())
-                        .set_fg(tint(
-                            Color::Rgb(111, 48, 68),
-                            AMBER,
-                            f64::from(r.height - y) / f64::from(r.height) * 1.2,
-                        ));
-                }
-            } else {
-                let mask = masks[usize::from(y * r.width + x)];
-                if mask != 0 {
-                    cell.set_char(char::from_u32(0x2800 + u32::from(mask)).unwrap())
-                        .set_fg(tint(
-                            col,
-                            Color::Rgb(239, 249, 255),
-                            0.28 * (1. - mid / f64::from(r.height)),
-                        ));
-                }
-            }
-        }
-    }
-}
-fn heat(t: f64) -> Color {
-    let stops = [
-        PANEL,
-        Color::Rgb(31, 67, 107),
-        Color::Rgb(36, 129, 162),
-        CYAN,
-        Color::Rgb(244, 230, 142),
-        AMBER,
-    ];
-    let index = t.clamp(0., 1.).sqrt() * 5.;
-    let i = (index as usize).min(4);
-    tint(stops[i], stops[i + 1], index - i as f64)
 }

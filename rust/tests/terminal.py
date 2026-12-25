@@ -124,6 +124,11 @@ def view_response(url):
                              rows=[dict(serviceId=s, state="configured",
                                         samples=[dict(at=frame["generatedAt"], passed=True, durationMs=12)])
                                    for s in query["serviceId"]])
+    elif url.path.endswith("/resource-samples"):
+        frame["data"] = dict(epoch="1"*32, observedAt=frame["generatedAt"], monotonicMs=1000,
+                             totalBytes=8589934592, freeBytes=4294967296, cpu=None, network=None, disks=None,
+                             rows=[dict(serviceId=s,root=dict(epoch="2"*32,cpuMs=100,rssKiB=440320))
+                                   for s in query.get("serviceId", [])])
     elif url.path.endswith("/stack-runtime"):
         frame["data"] = dict(observedAt=frame["generatedAt"], coreUptimeMs=60000,
                              activeOperations=dict(scope="workspace", count=3),
@@ -283,11 +288,11 @@ def wide_dashboard(send, expect):
     send(b"t")
     expect("15m")
     send(b"h")
-    expect("Service coverage", "Recent incidents", "Core uptime", screen=True)
-    send(b"t")
-    expect("Restarts")
-    send(b"t")
-    expect("Uptime")
+    expect("Readiness check passed", "healthy", "redis", screen=True)
+    send(b"A")
+    expect("exceeds 50 ms threshold", "grafana", screen=True)
+    send(b"D")
+    expect("Mount", "Capacity", "Disk utilisation", screen=True)
 
 
 session(["--demo"], None, wide_dashboard, rows=54, cols=240)
@@ -307,7 +312,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
 
     def views(send, expect):
         expect("Current", "fixture-api", "needle")
-        send(b"\x1b[<0;24;30M\x1b[<0;24;30m")  # click Details
+        send(b"\x1b[<0;40;30M\x1b[<0;40;30m")  # click Details
         expect("Definition", "Provider")
         send(b"l")
         expect("needle", "older available")
@@ -318,7 +323,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         send(b"2")
         expect("Top consumers")
         send(b"h")
-        expect("Core uptime", "Healthy", screen=True)
+        expect("Service health", "fixture-api", "unhealthy", screen=True)
         send(b"3")
         expect("Impact", "Topology", "fixture-api", screen=True)
         send(b"5")
@@ -331,9 +336,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
     assert len(logs) in (3, 4) and logs[-2]["cursor"] == ["older"]
     assert logs[-1]["search"] == ["needle"] and "cursor" not in logs[-1]
     batches = [q["serviceId"] for path, q, _ in server.calls if path.endswith("/stack-runtime")]
-    assert [len(ids) for ids in batches] == [25, 1, 25, 1]
+    assert [len(ids) for ids in batches] == [25, 1, 25, 1, 25, 1], batches
     assert len(set(batches[0] + batches[1])) == 26
-    assert [q["serviceId"] for path, q, _ in server.calls if path.endswith("/health-check-samples")] == batches[2:]
+    assert [q["serviceId"] for path, q, _ in server.calls if path.endswith("/health-check-samples")] == batches[2:4]
+    assert batches[:2] == batches[2:4] == batches[4:]
     # The optional status strip may finish after the catalog frame.
     paths = [path for path, _, _ in server.calls]
     catalog = "/api/operator/v2/catalog"
@@ -424,7 +430,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         expect("Current", "fixture-api")
         assert server.log_pending.wait(3)
         send(b" ")
-        expect("Paused")
+        expect("Resume", rendered=True)
         server.log_release.set()
         expect("Unavailable", "authentication required")
         server.revoke = False
@@ -439,7 +445,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
     def live(send, expect):
         expect("Current", "fixture-api", "needle")
         send(b" ")
-        expect("Paused")
+        expect("Resume", rendered=True)
         server.status = 503
         send(b"\x12")  # Ctrl+R requests one refresh while paused.
         expect("Stale", "Core inventory unavailable")
@@ -455,7 +461,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         assert server.pending.wait(2)  # quit must not wait on the network
 
     try:
-        session(["--demo", "--no-mouse"], None, lambda _, expect: expect("SIMULATION", "postgres"))
+        session(["--demo", "--no-mouse"], None, lambda _, expect: expect("SIMULATION", "postgres"),cols=128)
         session(args, TOKEN, live)
         assert all(auth for _, _, auth in server.calls)
         assert [path.rsplit("/", 1)[1] for path, _, _ in server.calls[:2]] == ["discovery", "reconciliation-context"]

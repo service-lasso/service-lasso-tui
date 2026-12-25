@@ -1,4 +1,7 @@
 //! Local Core operator projections and guarded lifecycle requests.
+mod policy_reads;
+mod resources;
+pub use resources::*;
 mod connection;
 pub use connection::{Connection, connection_hint};
 mod detail;

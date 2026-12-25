@@ -69,7 +69,7 @@ fn graph_lab_panel_bounds_use_the_shared_two_row_shell() {
                 .modifier
                 .contains(ratatui::style::Modifier::UNDERLINED)
         );
-        assert!(!b[(2, 2)].modifier.contains(ratatui::style::Modifier::BOLD));
+        assert!(b[(2, 2)].modifier.contains(ratatui::style::Modifier::BOLD));
         if w == 80 {
             assert_eq!(b[(74, 2)].symbol(), "‹");
             assert_eq!(b[(77, 2)].symbol(), "›");

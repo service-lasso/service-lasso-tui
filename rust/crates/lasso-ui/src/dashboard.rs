@@ -1,4 +1,6 @@
 use super::*;
+#[path = "dashboard_monitor.rs"]
+mod monitor;
 #[path = "overview.rs"]
 mod overview;
 pub use overview::{Consumer, Reading, Resources};
@@ -19,10 +21,16 @@ enum Hit {
     Open,
     Focus,
     Threshold,
+    IncidentHistory,
+    MonitorFilter,
 }
 #[derive(Default)]
 pub struct Dashboard {
     overview: overview::Overview,
+    navigation: Option<(&'static str, Option<String>)>,
+    incident_history: bool,
+    monitor_filter: String,
+    monitor_edit: Option<String>,
     history: VecDeque<Sample>,
     inspection: Option<usize>,
     data: DashboardData,
@@ -224,6 +232,20 @@ struct Sample {
 }
 
 impl Dashboard {
+    pub fn editing(&self) -> bool {
+        self.monitor_edit.is_some()
+    }
+    pub fn filtered(&self) -> bool {
+        !self.monitor_filter.is_empty()
+    }
+    /// Consumed once by the host: storage workspace or selected-service health history.
+    pub fn take_navigation(&mut self) -> Option<(&'static str, Option<String>)> {
+        self.navigation.take()
+    }
+
+    pub fn clear_inspection(&mut self) -> bool {
+        self.overview.inspect.take().is_some() || self.inspection.take().is_some()
+    }
     /// Seed only an explicitly offline fixture; live snapshots never accept this data.
     pub fn seed_demo_cpu_history(&mut self, histories: HashMap<String, Vec<f64>>) {
         if self.data.resources.as_ref().is_none_or(|r| !r.demo) {
@@ -244,10 +266,12 @@ impl Dashboard {
         if !ready(f, r) {
             return;
         }
-        if self.data.resources.is_none() || self.overview.section == 5 {
+        if self.data.resources.is_none() {
             self.draw_health(f, r);
-        } else if self.overview.section == 7 {
+        } else if self.incident_history {
             self.draw_alerts(f, r);
+        } else if matches!(self.overview.section, 3 | 5 | 7) {
+            self.draw_monitor(f, r);
         } else {
             self.draw_overview(f, r);
         }
@@ -397,6 +421,12 @@ impl Dashboard {
         }
     }
     pub fn selected(&self) -> Option<&str> {
+        if self.data.resources.is_some()
+            && !self.incident_history
+            && matches!(self.overview.section, 5 | 7)
+        {
+            return self.monitor_selected();
+        }
         if self.overview.section == 3 {
             return None;
         }
@@ -429,12 +459,15 @@ impl Dashboard {
             ];
         }
         match self.overview.section {
-            3 => &[("↓ Device", Down), ("v Overview", Char('v'))],
+            3 => &[
+                ("↓ Device", Down),
+                ("↵ Storage", Enter),
+                ("v Overview", Char('v')),
+            ],
             5 => &[
                 ("↓ Select", Down),
                 ("↵ Inspect", Enter),
-                ("t Metric", Char('t')),
-                ("i Incidents", Char('i')),
+                ("v Overview", Char('v')),
             ],
             7 => &[
                 ("↓ Select", Down),
@@ -458,6 +491,9 @@ impl Dashboard {
             self.feed = Rect::default();
             return None;
         }
+        if self.data.resources.is_some() && self.monitor_input(&event) {
+            return None;
+        }
         if self.data.resources.is_some() && self.overview_input(&event) {
             return None;
         }
@@ -479,7 +515,9 @@ impl Dashboard {
                     });
                 }
                 _ => match pointer(&event, &self.hits)? {
-                    Hit::Threshold
+                    Hit::MonitorFilter
+                    | Hit::IncidentHistory
+                    | Hit::Threshold
                     | Hit::Device(_)
                     | Hit::Section(_)
                     | Hit::Range(_)
@@ -548,15 +586,13 @@ impl Dashboard {
         }
         if self.data.resources.is_some() {
             let body = self.sections(f, r);
-            if self.overview.section == 7 {
+            if self.incident_history {
                 self.draw_alerts(f, body);
-                return;
-            }
-            if self.overview.section != 5 {
+            } else if matches!(self.overview.section, 3 | 5 | 7) {
+                self.draw_monitor(f, body);
+            } else {
                 self.draw_overview(f, body);
-                return;
             }
-            self.draw_health(f, body);
             return;
         }
         self.draw_health(f, r);

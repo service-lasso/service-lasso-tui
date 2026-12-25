@@ -69,17 +69,17 @@ pub struct Edge {
     pub state: String,
 }
 
-const BG: Color = Color::Rgb(9, 15, 23);
-const PANEL: Color = Color::Rgb(14, 23, 34);
+const BG: Color = Color::Rgb(9, 16, 23);
+const PANEL: Color = Color::Rgb(14, 24, 34);
 const FOCUS: Color = Color::Rgb(21, 56, 63);
-const LINE: Color = Color::Rgb(54, 76, 96);
-const INK: Color = Color::Rgb(223, 235, 245);
-const DIM: Color = Color::Rgb(145, 167, 189);
-const CYAN: Color = Color::Rgb(85, 228, 214);
-const GREEN: Color = Color::Rgb(108, 222, 163);
-const AMBER: Color = Color::Rgb(255, 197, 107);
-const RED: Color = Color::Rgb(255, 133, 136);
-const LAV: Color = Color::Rgb(179, 161, 255);
+const LINE: Color = Color::Rgb(45, 67, 85);
+const INK: Color = Color::Rgb(194, 211, 224);
+const DIM: Color = Color::Rgb(132, 156, 178);
+const CYAN: Color = Color::Rgb(77, 225, 210);
+const GREEN: Color = Color::Rgb(99, 222, 159);
+const AMBER: Color = Color::Rgb(255, 189, 86);
+const RED: Color = Color::Rgb(255, 108, 118);
+const LAV: Color = Color::Rgb(184, 156, 255);
 
 fn ready(f: &mut Frame<'_>, r: Rect) -> bool {
     if r.width < 80 || r.height < 20 || !f.area().contains((r.right() - 1, r.bottom() - 1).into()) {

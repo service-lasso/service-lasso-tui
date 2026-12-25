@@ -108,8 +108,10 @@ Parent tracker: #159.
 
 - #352 · In progress · SPEC-352 §1–5 · Compare the seven Rust workspaces with the terminal lab and correct visual differences.
 - #354 · In progress · SPEC-354 §1–3 · Standalone lab Graph topology, simulated measurements and live isolation.
-- #357 · In progress · SPEC-357 SERVICE-1, STACK-1, GRAPH-1, PROOF-1 · Rust lab service workspace panels and admitted live Stack/Graph readings.
+- #357 · Merged 3b0afbc · SPEC-357 SERVICE-1, STACK-1, GRAPH-1, PROOF-1 · Rust lab service workspace panels and admitted live Stack/Graph readings.
 
-- #358 — active: SPEC-358 CAT-1, INF-1, ADM-1, LIVE-1, PROOF-1; Rust Lab Catalog/Infrastructure/Administration cards and metadata interactions.
+- #358 — Merged b063a37 · SPEC-358 CAT-1, INF-1, ADM-1, LIVE-1, PROOF-1; Rust Lab Catalog/Infrastructure/Administration cards and metadata interactions.
 
-#356 maps to SPEC-356 CHART-1, INTERACT-1, HEAT-1, LIVE-1 and PROOF-1.
+#356 merged 80461c9 · SPEC-356 CHART-1, INTERACT-1, HEAT-1, LIVE-1 and PROOF-1.
+
+- #359 · SPEC-359 RL1–RL4 · Integrate all seven Rust Lab workspaces with real Core observations and verify the terminal.

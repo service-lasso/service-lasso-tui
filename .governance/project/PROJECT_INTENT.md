@@ -97,3 +97,8 @@ TUI #358 adopts the Rust Lab Catalog card grid, Infrastructure cards and Adminis
 
 TUI #356 restores the Rust Lab Dashboard charts, observed heatmaps and scoped
 comparison/visual thresholds under SPEC-356 while retaining Core truth.
+
+TUI #359 integrates the standalone Rust Lab across all seven production workspaces.
+Live measurements and operator state come from the selected Core. Service actions
+retain the server preview, confirmation and receipt checks. Offline examples
+remain separate and are never used to fill missing live data.

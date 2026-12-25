@@ -62,7 +62,7 @@ def capture(binary, mode, width, height):
                 assert time.monotonic() < deadline, "demo log read deadline"
                 drain(.05)
         drain(.1)
-        status = "● 10 ok  ▲ 1 slow  ○ 1 off" if width < 94 else "● 10 healthy  ▲ 1 degraded  ○ 1 stopped"
+        status = "● 10  ▲ 1  ○ 1" if width < 94 else "● 10 healthy  ▲ 1 degraded  ○ 1 stopped"
         assert status in screen.display[1] and "Ⅱ Pause · 2s" in screen.display[1], screen.display[1]
         text = "\n".join(screen.display)
         for label in ("Services", "Favourites", "Service groups", "Bulk operations", "› api", "Graph ↗"):

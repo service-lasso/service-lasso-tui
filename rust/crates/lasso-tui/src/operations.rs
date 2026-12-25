@@ -49,13 +49,43 @@ pub struct Operations {
     offset: usize,
     limit: usize,
     uncertain: bool,
+    remaining: std::collections::VecDeque<String>,
 }
 impl Operations {
+    pub fn cancel_batch(&mut self) {
+        self.remaining.clear();
+    }
+    pub fn batch(&mut self, ids: &std::collections::BTreeSet<String>, action: Action, demo: bool) {
+        if self.locked() {
+            self.open = true;
+            return;
+        }
+        let mut ids = ids.iter();
+        if let Some(first) = ids.next() {
+            self.start(first, action, demo);
+            if !demo {
+                self.remaining = ids.cloned().collect();
+            }
+        }
+    }
+    fn advance(&self) -> Option<Action> {
+        self.last
+            .as_ref()
+            .filter(|r| {
+                r.terminal()
+                    && r.status() == "succeeded"
+                    && !self.remaining.is_empty()
+                    && !self.locked()
+                    && self.error.is_none()
+            })
+            .map(|r| r.action())
+    }
     pub fn start(&mut self, id: &str, action: Action, demo: bool) {
         self.open = true;
         if self.locked() {
             return;
         }
+        self.cancel_batch();
         self.offset = 0;
         self.error = None;
         self.last = None;
@@ -96,6 +126,7 @@ impl Operations {
                 self.last = Some(r)
             }
             Err(e) => {
+                self.cancel_batch();
                 self.uncertain = e == Failure::Uncertain;
                 self.error = Some(e.to_string())
             }
@@ -106,7 +137,14 @@ impl Operations {
             return false;
         }
         match key {
+            Some(Enter) if self.advance().is_some() => {
+                let action = self.advance().unwrap();
+                let id = self.remaining.pop_front().unwrap();
+                self.last = None;
+                self.queued = Some(Command::Preview(id, action));
+            }
             Some(Esc) => {
+                self.cancel_batch();
                 self.plan = None;
                 self.input.clear();
                 self.open = false;
@@ -192,6 +230,16 @@ impl Operations {
                 lines.push(Line::from(format!(" {l}").fg(c)))
             }
         };
+        if let Some(id) = self.remaining.front() {
+            add(
+                format!(
+                    "{} remaining · next {} · Esc cancels queue",
+                    self.remaining.len(),
+                    safe(id)
+                ),
+                LAV,
+            )
+        }
         if let Some(p) = &self.plan {
             add(
                 format!("Review {}  /  {}", p.action().verb(), p.service_id()),
@@ -277,6 +325,8 @@ impl Operations {
                     (" PgDn ", PageDown),
                     if self.plan.is_some() {
                         (" Enter Confirm ", Enter)
+                    } else if self.advance().is_some() {
+                        (" Enter Next preview ", Enter)
                     } else {
                         (" F5 Status ", F(5))
                     },
@@ -285,4 +335,19 @@ impl Operations {
             )
         }
     }
+}
+
+#[test]
+fn marked_actions_only_queue_one_preview_and_stop_on_denial() {
+    let mut ops = Operations::default();
+    ops.batch(
+        &["api".to_owned(), "worker".to_owned()].into(),
+        Action::Stop,
+        false,
+    );
+    assert!(matches!(ops.take(),Some(Command::Preview(id,Action::Stop)) if id=="api"));
+    assert!(ops.take().is_none());
+    ops.receive(Err(Failure::Core(lasso_core::Error::PermissionDenied)));
+    assert!(ops.remaining.is_empty() && ops.take().is_none());
+    assert!(ops.advance().is_none());
 }

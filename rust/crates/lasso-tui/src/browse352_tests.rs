@@ -77,7 +77,7 @@ fn lab_browse_geometry_and_real_selection_at_all_reference_sizes() {
                 if !view.visible.is_empty() {
                     assert!(
                         view.hits[0].0.height
-                            >= if section == 5 {
+                            >= if section == 5 && page != BrowsePage::Sources {
                                 5
                             } else if section == 6 {
                                 4

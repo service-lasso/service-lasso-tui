@@ -84,7 +84,7 @@ fn lab_dashboard_geometry_and_shared_footer_are_exact_at_reference_sizes() {
         assert!(row(&b, 3).contains("[t] Range"));
         if w == 80 {
             for x in 73..79 {
-                assert_eq!(b[(x, 2)].bg, Color::Rgb(14, 23, 34));
+                assert_eq!(b[(x, 2)].bg, Color::Rgb(14, 24, 34));
             }
         }
     }
@@ -117,6 +117,18 @@ fn lab_shaded_dynamic_charts_keep_missing_distinct() {
     assert!(text.contains("CPU  —"));
     d.input(Event::Key(KeyEvent::new(
         KeyCode::Char('A'),
+        KeyModifiers::NONE,
+    )));
+    let b = render(&mut d, 80, 24);
+    assert!(
+        b.content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>()
+            .contains("No reported alerts")
+    );
+    d.input(Event::Key(KeyEvent::new(
+        KeyCode::Char('i'),
         KeyModifiers::NONE,
     )));
     let b = render(&mut d, 80, 24);
@@ -190,4 +202,116 @@ fn offline_heatmap_seed_is_ignored_for_live_data() {
     demo.load(data);
     let b = render(&mut demo, 128, 39);
     assert_eq!(b.content.iter().filter(|c| c.symbol() == "▄").count(), 0);
+}
+
+#[test]
+fn monitors_bind_navigation_and_keep_real_incident_history() {
+    use lasso_ui::visual::{CheckHistory, Incident};
+    let key = |c| Event::Key(KeyEvent::new(c, KeyModifiers::NONE));
+    let mut d = Dashboard::default();
+    d.load(DashboardData {
+        rows: vec![
+            Row {
+                service_id: "api".into(),
+                running: "yes".into(),
+                health_status: "healthy".into(),
+                ..Default::default()
+            },
+            Row {
+                service_id: "worker".into(),
+                running: "yes".into(),
+                health_status: "unhealthy".into(),
+                ..Default::default()
+            },
+        ],
+        resources: Some(Box::new(Resources {
+            disks: vec![("sda".into(), Some((3., 1.)))],
+            ..Default::default()
+        })),
+        checks: vec![CheckHistory {
+            service_id: "api".into(),
+            last_passed: true,
+            last_ms: 12,
+            age_seconds: 4,
+            ..Default::default()
+        }],
+        incidents: Some(vec![Incident {
+            service_id: "worker".into(),
+            at: "2026-12-25T12:00:00Z".into(),
+            kind: "health_failed".into(),
+        }]),
+        ..Default::default()
+    });
+    d.input(key(KeyCode::Char('H')));
+    let b = render(&mut d, 128, 39);
+    let text: String = b.content.iter().map(|c| c.symbol()).collect();
+    assert!(text.contains("HTTP passed · 12 ms · 4s ago"));
+    assert!(!text.contains("Readiness check passed"));
+    assert!(!text.contains("86 ms"));
+    d.input(key(KeyCode::Enter));
+    assert_eq!(d.take_navigation(), Some(("health", Some("api".into()))));
+    assert_eq!(d.take_navigation(), None);
+    d.input(key(KeyCode::Char('/')));
+    assert!(d.editing());
+    for c in "worker".chars() {
+        d.input(key(KeyCode::Char(c)));
+    }
+    d.input(key(KeyCode::Enter));
+    assert!(!d.editing());
+    assert!(d.filtered());
+    let b = render(&mut d, 80, 24);
+    let text: String = b.content.iter().map(|c| c.symbol()).collect();
+    assert!(text.contains("worker"));
+    assert!(!text.contains("HTTP passed"));
+    d.input(key(KeyCode::Enter));
+    assert_eq!(d.take_navigation(), Some(("health", Some("worker".into()))));
+    d.input(key(KeyCode::Esc));
+    assert!(!d.filtered());
+    d.input(key(KeyCode::Char('A')));
+    render(&mut d, 80, 24);
+    assert_eq!(d.selected(), Some("worker"));
+    d.input(key(KeyCode::Char('i')));
+    let b = render(&mut d, 80, 24);
+    assert!(
+        b.content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>()
+            .contains("health failed")
+    );
+    assert_eq!(d.input(key(KeyCode::Enter)).as_deref(), Some("worker"));
+    d.input(key(KeyCode::Char('D')));
+    let b = render(&mut d, 80, 24);
+    let text: String = b.content.iter().map(|c| c.symbol()).collect();
+    assert!(text.contains("Capacity / utilisation unreported"));
+    assert!(text.contains("3.00 MiB/s"));
+    assert!(!text.contains("80 GiB"));
+    d.input(key(KeyCode::Enter));
+    assert_eq!(d.take_navigation(), Some(("storage", None)));
+}
+
+#[test]
+fn memory_and_cpu_shortcuts_select_the_corresponding_ranking() {
+    let mut d = fixture(false);
+    for (shortcut, label) in [('M', "Memory ↓"), ('N', "Memory ↓"), ('C', "CPU ↓")] {
+        d.input(Event::Key(KeyEvent::new(
+            KeyCode::Char(shortcut),
+            KeyModifiers::NONE,
+        )));
+        let buffer = render(&mut d, 128, 39);
+        let text: String = buffer.content.iter().map(|c| c.symbol()).collect();
+        assert!(text.contains(label), "{shortcut} must select {label}");
+    }
+}
+
+#[test]
+fn health_header_uses_only_the_live_source_label() {
+    let mut d = fixture(false);
+    d.input(Event::Key(KeyEvent::new(
+        KeyCode::Char('H'),
+        KeyModifiers::NONE,
+    )));
+    let buffer = render(&mut d, 128, 39);
+    let text: String = buffer.content.iter().map(|c| c.symbol()).collect();
+    assert!(text.contains("Core health observation ") && !text.contains("interval"));
 }

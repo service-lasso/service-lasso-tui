@@ -72,6 +72,8 @@ enum Sort {
     Uptime,
 }
 pub struct Stack {
+    group: Option<Group>,
+    dependencies: HashMap<String, Vec<String>>,
     consumers: HashMap<String, visual::Consumer>,
     samples: HashMap<String, Vec<f64>>,
     runtime: HashMap<String, visual::RuntimeRow>,
@@ -113,6 +115,8 @@ impl Stack {
             runtime: HashMap::new(),
             ports: HashMap::new(),
             favorites_only: false,
+            group: None,
+            dependencies: HashMap::new(),
             partial: false,
             stars: HashSet::new(),
             sort: Sort::Core,
@@ -170,7 +174,9 @@ impl Stack {
         self.failure = Some(safe_message.into());
         if !retain {
             self.rows.clear();
+            self.dependencies.clear();
             self.stars.clear();
+            self.group = None;
             self.runtime.clear();
             self.consumers.clear();
             self.samples.clear();
@@ -181,6 +187,12 @@ impl Stack {
         }
     }
 
+    pub fn seed_demo_favourites(&mut self) {
+        if self.demo {
+            self.stars
+                .extend(["api", "postgres", "redis"].map(String::from));
+        }
+    }
     /// Session-only pins; this does not write Core metadata.
     pub fn favourites(&mut self, enabled: bool) {
         let anchor = self.selected().map(|row| row.service_id.clone());
@@ -196,11 +208,29 @@ impl Stack {
         } else if !self.query.is_empty() {
             Some(format!("Filter {} · Esc clear", self.query))
         } else {
-            None
+            self.group.map(|g| format!("{} · Esc clear", g.name()))
         }
     }
     pub fn set_partial(&mut self, partial: bool) {
         self.partial = partial;
+    }
+    pub fn set_dependencies(&mut self, edges: Vec<visual::Edge>) {
+        self.dependencies.clear();
+        for edge in edges {
+            self.dependencies
+                .entry(edge.to_service_id)
+                .or_default()
+                .push(edge.from_service_id);
+        }
+    }
+    pub fn seed_history(&mut self, points: HashMap<String, Vec<f64>>) {
+        if self.demo {
+            self.samples = points;
+            self.samples.retain(|id, _| self.consumers.contains_key(id));
+        }
+    }
+    pub fn inventory(&self) -> &[Row] {
+        &self.rows
     }
     pub fn inventory_len(&self) -> usize {
         self.rows.len()
@@ -316,7 +346,8 @@ impl Stack {
             .iter()
             .enumerate()
             .filter(|(_, row)| {
-                (!self.favorites_only || self.stars.contains(&row.service_id))
+                self.group.is_none_or(|g| g.contains(row))
+                    && (!self.favorites_only || self.stars.contains(&row.service_id))
                     && (q.is_empty()
                         || [
                             &row.service_id,
@@ -490,6 +521,7 @@ impl Stack {
             Esc => {
                 let id = self.selected().map(|r| r.service_id.clone());
                 self.query.clear();
+                self.group = None;
                 self.reindex(id.as_deref())
             }
             Tab | BackTab | Enter => self.details = !self.details && self.selected().is_some(),
@@ -624,3 +656,6 @@ impl Stack {
         }
     }
 }
+
+mod groups;
+pub use groups::Group;

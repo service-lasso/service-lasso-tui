@@ -3,6 +3,7 @@ use std::ffi::OsString;
 pub const USAGE: &str =
     "service-lasso-tui-rs [--connect] [--api http://127.0.0.1:17883] [--token-env NAME] [--no-mouse]
 service-lasso-tui-rs --demo [--no-mouse]
+Both modes accept --view NAME, --focus and --still.
 
 Live targets use --api, then SERVICE_LASSO_API_URL, then http://127.0.0.1:17883.
 Use --token-env or SERVICE_LASSO_API_TOKEN_ENV to require a token variable.
@@ -20,6 +21,9 @@ pub struct Options {
     pub connect: bool,
     pub require_token: bool,
     pub mouse: bool,
+    pub view: char,
+    pub focus: bool,
+    pub still: bool,
 }
 
 impl Options {
@@ -36,6 +40,7 @@ impl Options {
         let mut token_env = None;
         let mut demo = false;
         let mut mouse = true;
+        let (mut view, mut focus, mut still) = (None, false, false);
         let mut args = args.map(|arg| arg.into_string().map_err(|_| "Arguments must be Unicode."));
         while let Some(arg) = args.next() {
             match arg?.as_str() {
@@ -43,6 +48,27 @@ impl Options {
                 "--connect" | "--setup" if !connect => connect = true,
                 "--demo" if !demo => demo = true,
                 "--no-mouse" if mouse => mouse = false,
+                "--focus" if !focus => focus = true,
+                "--still" if !still => still = true,
+                "--view" if view.is_none() => {
+                    let label = args
+                        .next()
+                        .ok_or("Missing view name.")??
+                        .to_ascii_lowercase();
+                    let index = [
+                        "stack",
+                        "dashboard",
+                        "graph",
+                        "activity",
+                        "catalog",
+                        "infrastructure",
+                        "administration",
+                    ]
+                    .iter()
+                    .position(|v| *v == label)
+                    .ok_or("Unknown workspace.")?;
+                    view = Some((b'1' + index as u8) as char);
+                }
                 "--api" if api.is_none() => {
                     api = Some(args.next().ok_or("Missing API endpoint.")??)
                 }
@@ -77,6 +103,9 @@ impl Options {
             connect,
             demo,
             mouse,
+            view: view.unwrap_or('1'),
+            focus,
+            still,
         };
         if demo && (explicit_api || options.require_token || options.connect) {
             return Err("Choose --demo or a live connection.");

@@ -105,16 +105,21 @@ enum Hit {
 pub struct Graph {
     mode: u8,
     still: bool,
+    demo_history: bool,
     phase: u64,
+    hosted_phase: bool,
     overlay: Option<bool>,
     link_cursor: usize,
     map: topology::Map,
     action: Option<(String, KeyCode)>,
     data: GraphData,
     simulation: HashMap<String, (String, super::Consumer)>,
+    history: HashMap<String, Vec<f64>>,
+    metadata: HashMap<String, (Option<u64>, Option<String>)>,
     incoming: Adjacency,
     out: Adjacency,
     cycles: Vec<bool>,
+    derived_stages: Vec<usize>,
     links: [Vec<Link>; 2],
     wings: [Rect; 2],
     root: usize,
@@ -137,6 +142,11 @@ impl Graph {
     }
     pub fn modal(&self) -> bool {
         self.overlay.is_some()
+    }
+    /// Host-driven frames must not advance on keyboard or mouse redraws.
+    pub fn set_phase(&mut self, phase: u64) {
+        self.hosted_phase = true;
+        self.phase = phase;
     }
     pub fn set_still(&mut self, still: bool) {
         self.still = still;
@@ -162,6 +172,7 @@ impl Graph {
     /// Explicit offline readings supplied by the simulation owner. Every load
     /// revokes them, even when the new Core snapshot has identical service IDs.
     pub fn set_simulation(&mut self, readings: HashMap<String, (String, super::Consumer)>) {
+        self.demo_history = true;
         self.simulation = readings
             .into_iter()
             .filter_map(|(id, (status, mut reading))| {
@@ -182,7 +193,55 @@ impl Graph {
     /// Attach independently admitted observations to this graph snapshot. Load
     /// revokes these readings; node presence never supplies health or resources.
     pub fn set_observations(&mut self, readings: HashMap<String, (String, super::Consumer)>) {
+        if self.demo_history {
+            self.history.clear();
+        }
         self.set_simulation(readings);
+        self.demo_history = false;
+        self.history
+            .retain(|id, _| self.simulation.get(id).and_then(|(_, r)| r.cpu).is_some());
+        for (id, (_, r)) in &self.simulation {
+            if let Some(cpu) = r.cpu {
+                let points = self.history.entry(id.clone()).or_default();
+                if points.len() >= 60 {
+                    points.remove(0);
+                }
+                points.push(cpu);
+            }
+        }
+    }
+    /// Explicit source-owned history; demo fixtures and live observations stay separate.
+    pub fn set_history(&mut self, rows: HashMap<String, Vec<f64>>) {
+        self.history = rows
+            .into_iter()
+            .filter_map(|(id, values)| {
+                self.simulation.get(&id).and_then(|(_, r)| r.cpu)?;
+                Some((
+                    id,
+                    values
+                        .into_iter()
+                        .filter(|v| v.is_finite() && *v >= 0.)
+                        .rev()
+                        .take(60)
+                        .collect::<Vec<_>>()
+                        .into_iter()
+                        .rev()
+                        .collect(),
+                ))
+            })
+            .collect();
+    }
+    /// Version is an independently admitted installed package version.
+    pub fn set_metadata(&mut self, rows: HashMap<String, (Option<u64>, Option<String>)>) {
+        self.metadata = rows
+            .into_iter()
+            .filter(|(id, _)| {
+                self.data
+                    .nodes
+                    .iter()
+                    .any(|n| n.service_id == *id && accessible(n))
+            })
+            .collect();
     }
     fn simulated(&self, index: usize) -> Option<(&str, &super::Consumer)> {
         let node = self.data.nodes.get(index)?;
@@ -218,6 +277,12 @@ impl Graph {
         self.action = None;
         self.overlay = None;
         self.simulation.clear();
+        self.history.retain(|id, _| {
+            data.nodes
+                .iter()
+                .any(|n| n.service_id == *id && accessible(n))
+        });
+        self.metadata.clear();
         self.map.refresh(&self.data, &data);
         let index: HashMap<_, _> = data
             .nodes
@@ -245,6 +310,7 @@ impl Graph {
         }
         self.cycles = cyclic(&self.out, &self.incoming);
         self.data = data;
+        self.derived_stages = self.derive_stages();
         self.center(root.unwrap_or(0));
         if root.is_some()
             && let Some((side, id, kind)) = target
@@ -278,8 +344,44 @@ impl Graph {
             traverse(&self.out, i, self.impact),
         ];
     }
+    /// Derived presentation stages of the admitted provider→consumer graph.
+    /// These are not a Core execution plan and grant no lifecycle authority.
+    fn stages(&self) -> &[usize] {
+        &self.derived_stages
+    }
+    fn derive_stages(&self) -> Vec<usize> {
+        let n = self.data.nodes.len();
+        let mut pending = self.incoming.iter().map(Vec::len).collect::<Vec<_>>();
+        let mut stages = vec![0; n];
+        let mut ready = (0..n)
+            .filter(|&i| pending[i] == 0 && accessible(&self.data.nodes[i]))
+            .collect::<Vec<_>>();
+        while let Some(i) = ready.pop() {
+            if self.incoming[i]
+                .iter()
+                .any(|&(p, e)| stages[p] == 0 || self.data.edges[e].state != "satisfied")
+            {
+                continue;
+            }
+            stages[i] = 1 + self.incoming[i]
+                .iter()
+                .map(|&(p, _)| stages[p])
+                .max()
+                .unwrap_or(0);
+            for &(consumer, _) in &self.out[i] {
+                pending[consumer] = pending[consumer].saturating_sub(1);
+                if pending[consumer] == 0 && accessible(&self.data.nodes[consumer]) {
+                    ready.push(consumer);
+                }
+            }
+        }
+        stages
+    }
     fn warning(&self, i: usize) -> bool {
         self.cycles[i]
+            || self
+                .simulated(i)
+                .is_some_and(|(state, _)| matches!(state, "unhealthy" | "degraded"))
             || !accessible(&self.data.nodes[i])
             || self.incoming[i]
                 .iter()
@@ -298,8 +400,12 @@ impl Graph {
             self.overlay_input(&event);
             return None;
         }
-        if matches!(key(&event), Some(Char('e' | 'w'))) {
-            self.overlay = Some(key(&event) == Some(Char('w')));
+        let overlay_key = key(&event).or_else(|| match pointer(&event, &self.hits) {
+            Some(Hit::Command(k)) => Some(k),
+            _ => None,
+        });
+        if matches!(overlay_key, Some(Char('e' | 'w'))) {
+            self.overlay = Some(overlay_key == Some(Char('w')));
             self.link_cursor = 0;
             self.hits.clear();
             return None;
@@ -327,7 +433,7 @@ impl Graph {
             self.center(self.root);
             return None;
         }
-        if matches!(self.mode, 1 | 2) || self.mode == 4 && self.simulation.is_empty() {
+        if self.mode == 4 && self.simulation.is_empty() {
             if cmd == Some(Char('g')) {
                 self.mode = 0;
                 self.set_topology(true);
@@ -493,8 +599,11 @@ impl Graph {
             );
             let key = b"dnsih"[mode] as char;
             if let Some(i) = title.to_ascii_lowercase().find(key) {
-                f.buffer_mut()[(x + 1 + i as u16, r.y)]
-                    .set_style(Style::new().fg(CYAN).add_modifier(Modifier::UNDERLINED));
+                f.buffer_mut()[(x + 1 + i as u16, r.y)].set_style(
+                    Style::new()
+                        .fg(CYAN)
+                        .add_modifier(Modifier::UNDERLINED | Modifier::BOLD),
+                );
             }
             self.hits.push((hit, Hit::Mode(mode as u8)));
             x = hit.right() + 1;
@@ -506,7 +615,7 @@ impl Graph {
             r.width.saturating_sub(inset * 2),
             r.height - 1,
         );
-        if !self.still {
+        if !self.still && !self.hosted_phase {
             self.phase = self.phase.wrapping_add(1);
         }
         self.draw_body(f, r);
@@ -517,7 +626,7 @@ impl Graph {
     /// Draw the workspace body when the host owns the subtab strip.
     pub fn draw_focused(&mut self, f: &mut Frame<'_>, r: Rect) {
         self.hits.clear();
-        if !self.still {
+        if !self.still && !self.hosted_phase {
             self.phase = self.phase.wrapping_add(1);
         }
         self.draw_body(f, r);
@@ -529,7 +638,7 @@ impl Graph {
         if r.width < 8 || r.height < 4 {
             return;
         }
-        if matches!(self.mode, 1 | 2) || self.mode == 4 && self.simulation.is_empty() {
+        if self.mode == 4 && self.simulation.is_empty() {
             line(
                 f,
                 r.x + 2,
@@ -695,6 +804,11 @@ impl Graph {
                             n.service_id,
                             if self.cycles[i] {
                                 "dependency cycle"
+                            } else if self
+                                .simulated(i)
+                                .is_some_and(|(state, _)| matches!(state, "degraded" | "unhealthy"))
+                            {
+                                "service health warning"
                             } else {
                                 "missing or unavailable dependency"
                             }
@@ -1027,7 +1141,7 @@ mod simulation_tests {
         assert!(
             screen.contains("healthy")
                 && screen.contains(":8080")
-                && screen.contains("6.3% CPU")
+                && screen.contains("CPU  6.3%")
                 && screen.contains("429 MiB")
         );
         assert!(!screen.contains("9999"));
@@ -1043,7 +1157,7 @@ mod simulation_tests {
         graph.load(data(true));
         graph.set_simulation(readings());
         let screen = render(&mut graph);
-        assert!(screen.contains("REQUIRES · 3") && screen.contains("AFFECTED BY STOP · 2"));
+        assert!(screen.contains("REQUIRES · 3") && screen.contains("STOP IMPACT · 2"));
         graph.input(Event::Key(KeyEvent::new(
             KeyCode::Char('i'),
             KeyModifiers::NONE,
@@ -1105,6 +1219,19 @@ mod simulation_tests {
         let mut graph = Graph::default();
         graph.set_topology(true);
         graph.load(data(true));
+        graph.set_observations(
+            graph
+                .data
+                .nodes
+                .iter()
+                .map(|n| {
+                    (
+                        n.service_id.clone(),
+                        ("healthy".into(), super::super::Consumer::default()),
+                    )
+                })
+                .collect(),
+        );
         let mut terminal =
             ratatui::Terminal::new(ratatui::backend::TestBackend::new(128, 40)).unwrap();
         let mut snapshot = |g: &mut Graph| {
@@ -1116,5 +1243,55 @@ mod simulation_tests {
         graph.set_still(true);
         let frozen = snapshot(&mut graph);
         assert_eq!(frozen, snapshot(&mut graph));
+    }
+    #[test]
+    fn observed_history_is_bounded_and_never_reuses_demo_history() {
+        let mut graph = Graph::default();
+        graph.load(data(true));
+        graph.set_observations(readings());
+        assert_eq!(graph.history["api"].len(), 1);
+        graph.load(data(true));
+        graph.set_observations(readings());
+        assert_eq!(graph.history["api"].len(), 2);
+        graph.set_simulation(readings());
+        graph.set_history(HashMap::from([("api".into(), vec![1., 2., 3.])]));
+        graph.load(data(true));
+        graph.set_observations(readings());
+        assert_eq!(graph.history["api"].len(), 1);
+        let mut missing = readings();
+        missing.get_mut("api").unwrap().1.cpu = None;
+        graph.set_observations(missing);
+        assert!(!graph.history.contains_key("api"));
+        graph.load(GraphData::default());
+        assert!(graph.history.is_empty());
+    }
+    #[test]
+    fn declared_ports_and_derived_stages_are_not_live_network_or_execution_claims() {
+        let mut graph = Graph::default();
+        graph.set_topology(true);
+        graph.load(data(true));
+        graph.select("api");
+        graph.input(Event::Key(KeyEvent::new(
+            KeyCode::Char('N'),
+            KeyModifiers::NONE,
+        )));
+        let network = render(&mut graph);
+        assert!(network.contains("Declared ports · static"));
+        assert!(!network.contains("Network topology is unreported"));
+        graph.input(Event::Key(KeyEvent::new(
+            KeyCode::Char('S'),
+            KeyModifiers::NONE,
+        )));
+        let stages = render(&mut graph);
+        assert!(stages.contains("Derived dependency stage"));
+        assert!(!stages.contains("Core execution plan"));
+        let mut broken = data(true);
+        broken.edges[0].state = "blocked".into();
+        graph.load(broken);
+        assert_eq!(graph.stages()[graph.root], 0);
+        assert!(render(&mut graph).contains("! Blocked · w"));
+        graph.load(data(true));
+        graph.set_simulation(readings());
+        assert!(render(&mut graph).contains("Stage "));
     }
 }

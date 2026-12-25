@@ -1,194 +1,229 @@
-//! Local Linux host counters. These are never attributed to a Core service.
-use lasso_ui::visual::{Reading, Resources};
-use std::time::Instant;
+//! All rates come from matching snapshots on the Core host, never the terminal.
+use lasso_core::{Client, Device, Error, ResourceFrame};
+use lasso_ui::visual::{Consumer, Reading, Resources};
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
+
 #[derive(Default)]
 pub(super) struct Counters {
-    cpu: Option<(u64, u64)>,
-    net: Option<Interfaces>,
-    disks: Interfaces,
-    requests: Option<u64>,
-    at: Option<Instant>,
+    previous: Option<ResourceFrame>,
+    requests: Option<(Instant, u64)>,
 }
-fn cpu(s: &str) -> Option<(u64, u64)> {
-    let mut fields = s.lines().next()?.split_whitespace();
-    if fields.next()? != "cpu" {
-        return None;
-    }
-    let v = fields
-        .take(8)
-        .map(str::parse::<u64>)
-        .collect::<Result<Vec<_>, _>>()
-        .ok()?;
-    let total = v.iter().try_fold(0u64, |x, y| x.checked_add(*y))?;
-    Some((
-        total,
-        total.checked_sub(v.get(3)?.checked_add(*v.get(4)?)?)?,
-    ))
+fn elapsed(now: u64, then: u64) -> Option<f64> {
+    let ms = now.checked_sub(then)?;
+    (100..=15_000).contains(&ms).then_some(ms as f64 / 1000.)
 }
-type Interfaces = std::collections::BTreeMap<String, (u64, u64)>;
-fn network(s: &str) -> Option<Interfaces> {
-    let mut devices = Interfaces::new();
-    for line in s.lines().skip(2) {
-        let (dev, row) = line.split_once(':')?;
-        if dev.trim() == "lo" {
-            continue;
-        }
-        let mut v = row.split_whitespace();
-        let rx = v.next()?.parse::<u64>().ok()?;
-        let tx = v.nth(7)?.parse::<u64>().ok()?;
-        if devices.insert(dev.trim().to_owned(), (rx, tx)).is_some() {
-            return None;
-        }
-    }
-    (!devices.is_empty()).then_some(devices)
-}
-fn bytes(new: &Interfaces, old: &Interfaces) -> Option<u64> {
+fn bytes(new: &[Device], old: &[Device]) -> Option<u64> {
     if new.len() != old.len() {
         return None;
     }
-    new.iter().try_fold(0u64, |sum, (name, (rx, tx))| {
-        let (a, b) = old.get(name)?;
-        sum.checked_add(rx.checked_sub(*a)?)?
-            .checked_add(tx.checked_sub(*b)?)
+    new.iter().try_fold(0u64, |sum, n| {
+        let o = old.iter().find(|o| o.name == n.name)?;
+        sum.checked_add(n.read.checked_sub(o.read)?)?
+            .checked_add(n.write.checked_sub(o.write)?)
     })
 }
-// Linux diskstats reports sectors in units of 512 bytes, including NVMe.
-fn disks(s: &str) -> Interfaces {
-    s.lines()
-        .filter_map(|row| {
-            let mut fields = row.split_whitespace();
-            let name = fields.nth(2)?;
-            if name.starts_with("loop") || name.starts_with("ram") {
-                return None;
-            }
-            Some((
-                name.to_owned(),
-                (fields.nth(2)?.parse().ok()?, fields.nth(3)?.parse().ok()?),
-            ))
-        })
-        .take(128)
-        .collect()
-}
-fn memory(s: &str) -> Option<(f64, f64)> {
-    let read = |key: &str| {
-        s.lines()
-            .find_map(|l| l.strip_prefix(key))?
-            .split_whitespace()
-            .next()?
-            .parse::<u64>()
-            .ok()
-    };
-    let total = read("MemTotal:")?;
-    let used = total.checked_sub(read("MemAvailable:")?)?;
-    (total > 0).then_some((total as f64 / 1048576., used as f64 / 1048576.))
-}
 impl Counters {
-    pub(super) fn sample(&mut self, requests: Option<u64>) -> Resources {
-        let read = |path: &str| {
-            if cfg!(target_os = "linux") {
-                std::fs::read_to_string(path).unwrap_or_default()
-            } else {
-                String::new()
+    pub(super) fn read(
+        &mut self,
+        client: &Client,
+        ids: &[String],
+        requests: Option<u64>,
+    ) -> Result<Resources, Error> {
+        let mut snapshot: Option<ResourceFrame> = None;
+        let start = Instant::now();
+        for offset in (0..ids.len().max(1)).step_by(25) {
+            if start.elapsed() > Duration::from_secs(4) {
+                break;
             }
-        };
-        let mem = memory(&read("/proc/meminfo"));
-        let current = Self {
-            cpu: cpu(&read("/proc/stat")),
-            net: network(&read("/proc/net/dev")),
-            disks: disks(&read("/proc/diskstats")),
-            requests,
-            at: Some(Instant::now()),
-        };
-        let at = current.at.unwrap();
-        let elapsed = self
-            .at
-            .map(|old| at.duration_since(old).as_secs_f64())
-            .filter(|s| (0.1..=15.).contains(s));
-        let rate =
-            |new: Option<u64>, old: Option<u64>| Some(new?.checked_sub(old?)? as f64 / elapsed?);
-        let usage = current.cpu.zip(self.cpu).and_then(|((t, b), (t0, b0))| {
-            elapsed?;
-            let dt = t.checked_sub(t0)?;
-            let busy = b.checked_sub(b0)?;
-            if dt > 0 && busy <= dt {
-                Some(100. * busy as f64 / dt as f64)
-            } else {
-                None
+            match client.resource_samples(&ids[offset..(offset + 25).min(ids.len())]) {
+                Ok(next) => {
+                    if let Some(s) = snapshot.as_mut() {
+                        if s.epoch != next.epoch {
+                            *self = Self::default();
+                            return Err(Error::Incomplete);
+                        }
+                        s.rows.extend(next.rows);
+                    } else {
+                        snapshot = Some(next)
+                    }
+                }
+                Err(
+                    e @ (Error::Authentication | Error::PermissionDenied | Error::InvalidResponse),
+                ) => {
+                    *self = Self::default();
+                    return Err(e);
+                }
+                Err(_) => break,
             }
-        });
-        let values = [
-            usage,
-            mem.map(|m| m.1),
-            current
-                .net
-                .as_ref()
-                .zip(self.net.as_ref())
-                .and_then(|(new, old)| Some(bytes(new, old)? as f64 / elapsed? / 1e6)),
-            rate(requests, self.requests),
-        ];
-        let disks = current
-            .disks
-            .iter()
-            .map(|(name, (r, w))| {
-                let rates = self.disks.get(name).and_then(|(a, b)| {
-                    Some((
-                        rate(Some(*r), Some(*a))? / 2048.,
-                        rate(Some(*w), Some(*b))? / 2048.,
-                    ))
-                });
-                (name.clone(), rates)
-            })
-            .collect();
-        *self = current;
-        Resources {
-            history: vec![Reading { at, values }],
-            disks,
-            capacity: mem.map(|m| m.0),
-            ..Default::default()
         }
+        Ok(self.sample(snapshot, requests))
+    }
+    fn sample(&mut self, frame: Option<ResourceFrame>, requests: Option<u64>) -> Resources {
+        let at = Instant::now();
+        let mut out = Resources::default();
+        let mut values = [None; 4];
+        if let Some(n) = frame.as_ref() {
+            let old = self.previous.as_ref().filter(|o| o.epoch == n.epoch);
+            if old.is_none() {
+                self.requests = None
+            }
+            let dt = old.and_then(|o| elapsed(n.monotonic_ms, o.monotonic_ms));
+            out.capacity = Some(n.total_bytes as f64 / 1073741824.);
+            values[1] = Some((n.total_bytes - n.free_bytes) as f64 / 1073741824.);
+            values[0] = n
+                .cpu
+                .as_ref()
+                .zip(old.and_then(|o| o.cpu.as_ref()))
+                .and_then(|(a, b)| {
+                    dt?;
+                    let total = a.total_ms.checked_sub(b.total_ms)?;
+                    let busy = a.busy_ms.checked_sub(b.busy_ms)?;
+                    if a.cores == b.cores && total > 0 && busy <= total {
+                        Some(100. * busy as f64 / total as f64)
+                    } else {
+                        None
+                    }
+                });
+            values[2] = n
+                .network
+                .as_ref()
+                .zip(old.and_then(|o| o.network.as_ref()))
+                .and_then(|(a, b)| Some(bytes(a, b)? as f64 / dt? / 1e6));
+            for disk in n.disks.iter().flatten() {
+                let rates = old
+                    .and_then(|o| o.disks.as_ref())
+                    .and_then(|ds| ds.iter().find(|d| d.name == disk.name))
+                    .and_then(|prev| {
+                        Some((
+                            disk.read.checked_sub(prev.read)? as f64 / dt? / 1048576.,
+                            disk.write.checked_sub(prev.write)? as f64 / dt? / 1048576.,
+                        ))
+                    });
+                out.disks.push((disk.name.clone(), rates));
+            }
+            let before: HashMap<_, _> = old
+                .into_iter()
+                .flat_map(|s| &s.rows)
+                .filter_map(|r| Some((&r.service_id, (r.sampled_ms, r.root.as_ref()?))))
+                .collect();
+            for row in &n.rows {
+                if let Some(root) = &row.root {
+                    let cpu = before
+                        .get(&row.service_id)
+                        .filter(|(_, last)| last.epoch == root.epoch)
+                        .and_then(|(then, prev)| {
+                            let seconds = elapsed(row.sampled_ms, *then)?;
+                            Some(root.cpu_ms.checked_sub(prev.cpu_ms)? as f64 / (10. * seconds))
+                        });
+                    out.rows.insert(
+                        row.service_id.clone(),
+                        Consumer {
+                            cpu,
+                            mib: Some(root.rss_kib / 1024),
+                            port: None,
+                        },
+                    );
+                }
+            }
+        }
+        values[3] = self.requests.and_then(|(t, count)| {
+            let seconds = at.duration_since(t).as_secs_f64();
+            let delta = requests?.checked_sub(count)?;
+            (0.1..=15.)
+                .contains(&seconds)
+                .then_some(delta as f64 / seconds)
+        });
+        self.requests = requests.map(|v| (at, v));
+        self.previous = frame;
+        out.history.push(Reading { at, values });
+        out
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn only_complete_device_sector_pairs_are_retained() {
-        let rows =
-            disks("7 1 loop0 2 1 39 0 0 0 22 5\n8 0 sda 7 10 2048 12 98 12 4096 1\n8 3 bad 2");
-        assert_eq!(rows, Interfaces::from([("sda".to_owned(), (2048, 4096))]));
-    }
-    #[test]
-    fn interface_changes_and_independent_resets_break_the_trace() {
-        let original = Interfaces::from([("eth0".into(), (30, 100))]);
-        for new in [
-            Interfaces::from([("eth1".into(), (60, 200))]),
-            Interfaces::from([("eth0".into(), (3, 500))]),
-            Interfaces::from([("eth0".into(), (500, 1))]),
-            Interfaces::from([("eth0".into(), (31, 110)), ("tun0".into(), (100, 200))]),
-        ] {
-            assert_eq!(bytes(&new, &original), None);
+    use lasso_core::{CpuTimes, RootCounters, RootRow};
+    fn frame(t: u64, root: &str) -> ResourceFrame {
+        ResourceFrame {
+            epoch: "core".into(),
+            observed_at: String::new(),
+            monotonic_ms: t,
+            cpu: Some(CpuTimes {
+                busy_ms: t,
+                total_ms: 4 * t,
+                cores: 4,
+            }),
+            total_bytes: 1 << 30,
+            free_bytes: 1 << 29,
+            network: Some(vec![Device {
+                name: "eth".into(),
+                read: t * 1000,
+                write: 0,
+            }]),
+            disks: None,
+            rows: vec![RootRow {
+                sampled_ms: t,
+                service_id: "api".into(),
+                root: Some(RootCounters {
+                    epoch: root.into(),
+                    cpu_ms: t / 2,
+                    rss_kib: 4096,
+                }),
+            }],
         }
-        assert_eq!(
-            bytes(&Interfaces::from([("eth0".into(), (40, 120))]), &original),
-            Some(30)
-        );
     }
     #[test]
-    fn parses_host_without_guests_or_loopback() {
-        assert_eq!(cpu("cpu  5 2 3 10 1 0 0 1 500 300"), Some((22, 11)));
-        assert_eq!(
-            network("h\nh\nlo: 98\n eth0: 7 0 0 0 0 0 0 0 9").unwrap(),
-            Interfaces::from([("eth0".to_owned(), (7, 9))])
-        );
-        assert_eq!(
-            memory("MemTotal: 8388608 kB\nMemAvailable: 3145728 kB"),
-            Some((8., 5.))
-        );
-        assert_eq!(cpu("cpu 1"), None);
-        assert_eq!(memory("MemTotal: 1\nMemAvailable: 2"), None);
+    fn joined_pages_retain_independent_service_sample_times() {
         let mut c = Counters::default();
-        assert_eq!(c.sample(Some(5)).history[0].values[3], None);
-        c.at = Some(Instant::now() - std::time::Duration::from_secs(2));
-        assert_eq!(c.sample(Some(1)).history[0].values[3], None);
+        for (first, later, expected) in [
+            (1000, 2000, None),
+            (3000, 6000, Some(50.)),
+            (5000, 6000, None),
+        ] {
+            let mut f = frame(first, "a");
+            let mut row = frame(later, "b").rows.pop().unwrap();
+            row.service_id = "late".into();
+            f.rows.push(row);
+            let out = c.sample(Some(f), None);
+            assert_eq!(out.rows["late"].cpu, expected);
+            if first > 1000 {
+                assert_eq!(out.rows["api"].cpu, Some(50.));
+            }
+        }
+    }
+    #[test]
+    fn rates_require_matching_core_and_root_epochs() {
+        let mut c = Counters::default();
+        let first = c.sample(Some(frame(1000, "a")), None);
+        assert_eq!(first.rows["api"].cpu, None);
+        assert_eq!(first.rows["api"].mib, Some(4));
+        let second = c.sample(Some(frame(3000, "a")), None);
+        assert_eq!(
+            second.history[0].values,
+            [Some(25.), Some(0.5), Some(1.), None]
+        );
+        assert_eq!(second.rows["api"].cpu, Some(50.));
+        assert_eq!(c.sample(Some(frame(5000, "b")), None).rows["api"].cpu, None);
+        let mut replaced = frame(7000, "b");
+        replaced.epoch = "other".into();
+        let reset = c.sample(Some(replaced), None);
+        assert_eq!(reset.history[0].values[0], None);
+        assert_eq!(reset.rows["api"].cpu, None);
+        assert_eq!(c.sample(None, None).history[0].values, [None; 4]);
+    }
+    #[test]
+    fn resets_and_device_changes_break_the_rate() {
+        let dev = |s: &str, n| Device {
+            name: s.into(),
+            read: n,
+            write: 0,
+        };
+        assert_eq!(bytes(&[dev("a", 3)], &[dev("a", 4)]), None);
+        assert_eq!(bytes(&[dev("b", 4)], &[dev("a", 3)]), None);
+        assert_eq!(elapsed(20000, 10), None);
     }
 }

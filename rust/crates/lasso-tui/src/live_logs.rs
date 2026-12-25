@@ -23,7 +23,7 @@ const PANEL: Color = Color::Rgb(14, 24, 34);
 const INK: Color = Color::Rgb(194, 211, 224);
 const DIM: Color = Color::Rgb(132, 156, 178);
 const CYAN: Color = Color::Rgb(77, 225, 210);
-const LAV: Color = Color::Rgb(179, 161, 255);
+const LAV: Color = Color::Rgb(184, 156, 255);
 const LINE: Color = Color::Rgb(45, 67, 85);
 const FOCUS: Color = Color::Rgb(21, 56, 63);
 fn safe(s: &str) -> String {

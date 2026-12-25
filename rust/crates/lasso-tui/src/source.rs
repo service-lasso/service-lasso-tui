@@ -1,4 +1,6 @@
 //! One blocking transport worker. The UI holds the newest intent while a read drains.
+#[path = "browse_projection.rs"]
+mod browse_projection;
 use crate::{
     fixture,
     operations::{Command, Reply},
@@ -19,8 +21,8 @@ pub enum Query {
     HealthStrip,
     ActivityLogs(Option<String>),
     Browse(crate::browse::BrowsePage),
-    Records(Collection),
     Dock(String),
+    AllLogs(String, Vec<String>),
     Op(Command),
     Stack,
     Dashboard,
@@ -34,15 +36,29 @@ pub enum Query {
         cursor: Option<String>,
     },
 }
+#[path = "observed.rs"]
+mod observed;
 pub enum Data {
     HealthStrip(Option<Vec<Row>>),
     ActivityLogs(Option<String>, Vec<Record>),
-    Stack(DashboardData, bool, std::collections::HashMap<String, u16>),
+    Stack(
+        DashboardData,
+        bool,
+        std::collections::HashMap<String, u16>,
+        Vec<Edge>,
+    ),
     Records(Vec<Record>),
     Dock(String, Result<LogPage, Error>),
+    AllLogs(String, Result<Vec<lasso_core::LogRow>, Error>),
     Op(Reply),
     Dashboard(DashboardData, bool),
     Graph(GraphData),
+    LiveGraph(
+        GraphData,
+        Vec<Row>,
+        Box<lasso_ui::visual::Resources>,
+        observed::Metadata,
+    ),
     Detail(Box<Detail>),
     DetailPage(Box<Detail>, &'static str, Vec<(String, String)>),
     Logs(LogPage),
@@ -139,7 +155,23 @@ fn dashboard(c: &Client, stack: bool) -> ResultSet {
         data.incidents = Some(incidents)
     }
     Ok(if stack {
-        Data::Stack(data, partial, crate::ports::allocated(c)?)
+        {
+            let edges = match c.graph() {
+                Ok(g) => g
+                    .edges
+                    .into_iter()
+                    .map(|e| Edge {
+                        from_service_id: e.from_service_id,
+                        to_service_id: e.to_service_id,
+                        kind: e.kind,
+                        state: e.state,
+                    })
+                    .collect(),
+                Err(Error::Authentication) => return Err(Error::Authentication),
+                Err(_) => vec![],
+            };
+            Data::Stack(data, partial, crate::ports::allocated(c)?, edges)
+        }
     } else {
         Data::Dashboard(data, partial)
     })
@@ -317,8 +349,16 @@ fn fetch(c: &Client, q: Query) -> ResultSet {
         },
         Query::Stack => dashboard(c, true),
         Query::Dashboard => dashboard(c, false),
-        Query::Records(kind) => Ok(Data::Records(c.records(kind)?)),
         Query::Browse(crate::browse::BrowsePage::Runtime) => runtime_records(c),
+        Query::Browse(crate::browse::BrowsePage::Updates) => {
+            Ok(Data::Records(browse_projection::updates(c)?))
+        }
+        Query::Browse(crate::browse::BrowsePage::Storage) => {
+            Ok(Data::Records(browse_projection::storage(c)?))
+        }
+        Query::Browse(crate::browse::BrowsePage::Diagnostics) => {
+            Ok(Data::Records(browse_projection::diagnostics(c)?))
+        }
         Query::Browse(page) => {
             let kind = page.collection().ok_or(Error::Unsupported)?;
             Ok(Data::Records(
@@ -327,6 +367,25 @@ fn fetch(c: &Client, q: Query) -> ResultSet {
                     .filter(|row| page.includes(row))
                     .collect(),
             ))
+        }
+        Query::AllLogs(anchor, ids) => {
+            let start = Instant::now();
+            let mut rows = Vec::new();
+            if ids.len() > 25 {
+                return Ok(Data::AllLogs(anchor, Err(Error::Incomplete)));
+            }
+            for id in ids {
+                if start.elapsed() > Duration::from_secs(4) {
+                    return Ok(Data::AllLogs(anchor, Err(Error::Timeout)));
+                }
+                match c.logs(&id, "combined", "", None) {
+                    Ok(page) => rows.extend(page.rows),
+                    Err(Error::Authentication) => return Err(Error::Authentication),
+                    Err(e) => return Ok(Data::AllLogs(anchor, Err(e))),
+                }
+            }
+            rows.sort_by(|a, b| a.time.cmp(&b.time));
+            Ok(Data::AllLogs(anchor, Ok(rows)))
         }
         Query::Dock(id) => {
             let result = c.logs(&id, "combined", "", None);
@@ -389,6 +448,7 @@ impl Reader {
     pub fn live(client: Client) -> Result<Self, &'static str> {
         let mut session: Option<Connection> = None;
         let mut host = crate::host::Counters::default();
+        let mut traffic = observed::Traffic::default();
         Self::spawn(move |q| {
             if let Query::Op(command) = q {
                 let result = client
@@ -408,51 +468,59 @@ impl Reader {
             if session.is_none() {
                 session = Some(client.connect()?)
             }
-            let result = fetch(&client, q).and_then(|mut result| {
-                if let Data::Dashboard(data, _) = &mut result {
-                    let count = match client.records(Collection::Telemetry) {
-                        Ok(rows) => rows
-                            .iter()
-                            .find(|r| r.name == "api_summary" && r.summary == "runtime")
-                            .and_then(|r| r.fields.iter().find(|(k, _)| k == "totalObservedCount"))
-                            .and_then(|(_, v)| v.parse::<u64>().ok()),
-                        Err(Error::Authentication) => return Err(Error::Authentication),
-                        Err(_) => None,
-                    };
-                    let mut resources = host.sample(count);
-                    match client.records(Collection::Network) {
-                        Ok(rows) => {
-                            for row in rows {
-                                if row.state != "allocated" {
-                                    continue;
-                                }
-                                if let Some(id) = row.service
-                                    && let Some(port) = row
-                                        .fields
-                                        .iter()
-                                        .find(|(k, _)| k == "port")
-                                        .and_then(|(_, v)| v.parse::<u16>().ok())
-                                        .filter(|p| *p != 0)
-                                {
-                                    resources
-                                        .rows
-                                        .entry(id)
-                                        .or_default()
-                                        .port
-                                        .get_or_insert(port);
-                                }
+            let result = observed::browse(&client, q, &mut traffic).and_then(|mut result| {
+                match &mut result {
+                    Data::Dashboard(data, _) | Data::Stack(data, ..) => {
+                        let ids: Vec<_> = data.rows.iter().map(|r| r.service_id.clone()).collect();
+                        let count = match client.records(Collection::Telemetry) {
+                            Ok(rows) => rows
+                                .iter()
+                                .find(|r| r.name == "api_summary" && r.summary == "runtime")
+                                .and_then(|r| {
+                                    r.fields.iter().find(|(k, _)| k == "totalObservedCount")
+                                })
+                                .and_then(|(_, v)| v.parse::<u64>().ok()),
+                            Err(Error::Authentication) => return Err(Error::Authentication),
+                            Err(_) => None,
+                        };
+                        let mut resources = host.read(&client, &ids, count)?;
+                        let ports = match &result {
+                            Data::Stack(_, _, ports, _) => ports.clone(),
+                            _ => crate::ports::allocated(&client)?,
+                        };
+                        for id in ids {
+                            if let Some(port) = ports.get(&id) {
+                                resources.rows.entry(id).or_default().port = Some(*port);
                             }
                         }
-                        Err(Error::Authentication) => return Err(Error::Authentication),
-                        Err(_) => {}
+                        if let Data::Stack(data, ..) | Data::Dashboard(data, ..) = &mut result {
+                            data.resources = Some(Box::new(resources));
+                        }
                     }
-                    data.resources = Some(Box::new(resources));
+                    Data::Graph(_) => {
+                        let Data::Graph(graph) = result else {
+                            unreachable!()
+                        };
+                        let rows: Vec<_> = client.services()?.into_iter().map(project).collect();
+                        let ids: Vec<_> = rows.iter().map(|r| r.service_id.clone()).collect();
+                        let metadata = observed::metadata(&client, &ids)?;
+                        let mut resources = host.read(&client, &ids, None)?;
+                        let ports = crate::ports::allocated(&client)?;
+                        for id in ids {
+                            if let Some(port) = ports.get(&id) {
+                                resources.rows.entry(id).or_default().port = Some(*port);
+                            }
+                        }
+                        return Ok(Data::LiveGraph(graph, rows, Box::new(resources), metadata));
+                    }
+                    _ => {}
                 }
                 Ok(result)
             });
             if matches!(result, Err(Error::Authentication | Error::PermissionDenied)) {
                 session = None;
                 host = Default::default();
+                traffic = Default::default();
             }
             result
         })

@@ -59,17 +59,19 @@ fn api_inspector_matches_lab_without_leaking_simulation_into_live_nodes() {
         let mut demo = graph(true);
         assert_eq!(demo.graph.selected(), Some("api"));
         let rows = inspector(&mut demo, w, h, x);
+        let ram = if w == 128 { 12 } else { 15 };
         for (y, label) in [
-            (5, "api ↗"),
-            (6, "healthy :8080"),
-            (8, "7.4% · 429 MiB"),
-            (10, "REQUIRES · 3"),
-            (11, "● postgres"),
-            (12, "▲ redis"),
-            (13, "● nats"),
-            (15, "AFFECTED BY STOP · 2"),
-            (16, "● traefik"),
-            (17, "● web"),
+            (4, "api ↗"),
+            (5, "healthy :8080"),
+            (7, "CPU  6.3%"),
+            (ram, "RAM  429 MiB"),
+            (ram + 2, "REQUIRES · 3"),
+            (ram + 3, "● postgres"),
+            (ram + 4, "▲ redis"),
+            (ram + 5, "● nats"),
+            (ram + 7, "STOP IMPACT · 2"),
+            (ram + 8, "● traefik"),
+            (ram + 9, "● web"),
         ] {
             assert!(
                 rows[y].starts_with(label),
@@ -81,7 +83,7 @@ fn api_inspector_matches_lab_without_leaking_simulation_into_live_nodes() {
         let postgres = inspector(&mut demo, w, h, x);
         let affected = postgres
             .iter()
-            .position(|line| line == "AFFECTED BY STOP · 4")
+            .position(|line| line == "STOP IMPACT · 4")
             .unwrap();
         for (line, name) in postgres[affected + 1..]
             .iter()
@@ -102,7 +104,11 @@ fn api_inspector_matches_lab_without_leaking_simulation_into_live_nodes() {
         key(&mut live, 's');
         assert!(!live.ops.open && live.ops.take().is_none());
         let text = inspector(&mut live, w, h, x).join("\n");
-        assert!(text.contains("Health: unreported") && text.contains("CPU — · RAM —"));
+        assert!(
+            text.contains("Health: unreported")
+                && text.contains("CPU —")
+                && text.contains("RAM  —")
+        );
         assert!(!text.contains(":8080") && !text.contains("429 MiB"));
         let Ok(Data::Graph(data)) = fixture::load(Query::Graph) else {
             panic!()

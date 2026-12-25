@@ -7,17 +7,17 @@ use ratatui::{
     widgets::{Block, BorderType, Clear, Paragraph},
 };
 
-const BG: Color = Color::Rgb(9, 15, 23);
-const PANEL: Color = Color::Rgb(14, 23, 34);
+const BG: Color = Color::Rgb(9, 16, 23);
+const PANEL: Color = Color::Rgb(14, 24, 34);
 const FOCUS: Color = Color::Rgb(21, 56, 63);
-const LINE: Color = Color::Rgb(54, 76, 96);
-const INK: Color = Color::Rgb(223, 235, 245);
-const DIM: Color = Color::Rgb(145, 167, 189);
-const CYAN: Color = Color::Rgb(85, 228, 214);
-const GREEN: Color = Color::Rgb(108, 222, 163);
-const AMBER: Color = Color::Rgb(255, 197, 107);
-const RED: Color = Color::Rgb(255, 133, 136);
-const LAV: Color = Color::Rgb(179, 161, 255);
+const LINE: Color = Color::Rgb(45, 67, 85);
+const INK: Color = Color::Rgb(194, 211, 224);
+const DIM: Color = Color::Rgb(132, 156, 178);
+const CYAN: Color = Color::Rgb(77, 225, 210);
+const GREEN: Color = Color::Rgb(99, 222, 159);
+const AMBER: Color = Color::Rgb(255, 189, 86);
+const RED: Color = Color::Rgb(255, 108, 118);
+const LAV: Color = Color::Rgb(184, 156, 255);
 
 fn state(value: &str) -> Color {
     match value {
@@ -50,12 +50,12 @@ fn text(f: &mut Frame<'_>, r: Rect, s: &str, color: Color) {
     }
 }
 fn pane(f: &mut Frame<'_>, r: Rect, title: &str, active: bool) {
-    let c = if active { CYAN } else { DIM };
+    let c = if active { CYAN } else { LINE };
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(if active { CYAN } else { LINE })
         .bg(PANEL)
-        .title(format!("─ {title} ").fg(c));
+        .title(format!(" {title} ").fg(c));
     f.render_widget(block, r)
 }
 fn count(n: Option<u32>) -> String {
@@ -397,7 +397,7 @@ impl Stack {
             };
             let name = format!(
                 "{marker}{} {}",
-                if self.stars.contains(&row.service_id) {
+                if !embedded && self.stars.contains(&row.service_id) {
                     "★"
                 } else {
                     ""
@@ -614,6 +614,38 @@ impl Stack {
                 text(f, Rect::new(x, y, 8, 1), label, DIM);
                 text(f, Rect::new(end - n, y, n, 1), value, color);
                 y += 1;
+            }
+            if let Some(deps) = self
+                .dependencies
+                .get(&row.service_id)
+                .filter(|d| !d.is_empty())
+            {
+                y += u16::from(r.height >= 17);
+                if y < bottom {
+                    text(f, Rect::new(x, y, 4, 1), "Deps", DIM);
+                    let mut p = x + 5;
+                    for dep in deps {
+                        let n = Line::raw(dep.as_str()).width().min(width as usize) as u16;
+                        if p + n > end {
+                            p = x;
+                            y += 1;
+                        }
+                        if y >= bottom {
+                            break;
+                        }
+                        let rect = Rect::new(p, y, n, 1);
+                        text(f, rect, dep, CYAN);
+                        if let Some(i) = self
+                            .visible
+                            .iter()
+                            .position(|&i| self.rows[i].service_id == *dep)
+                        {
+                            self.viewport.hits.push((rect, Hit::Select(i)));
+                        }
+                        p += n + 1;
+                    }
+                    y += 1;
+                }
             }
             if let Some(series) = self.samples.get(&row.service_id).filter(|s| s.len() > 1) {
                 y += u16::from(bottom >= y + 6);

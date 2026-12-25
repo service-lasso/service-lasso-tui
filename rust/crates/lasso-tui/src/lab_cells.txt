@@ -1,168 +1,168 @@
-80|1|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin
-PAAAAPAAAAAAAAAPDPDDDDPPDPDDDDDPPDPDDDDDDDDPPDPDDDDDDDPPDPDDDDDPPDPDDDDDP
-80|1|2|  Services   Favourites   Service groups   Bulk operations
-.SKSSSSSSSS..kddddddddd...ddddddd.kddddd...kddd.dddddddddd......................
-80|1|22| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..........
-80|1|23| ↓ Select  / Filter  ↵ Details  * Pin  r Restart  s Start        ? Help  q Quit
-PHPDDDDDDPPHPDDDDDDPPHPDDDDDDDPPHPDDDPPHPDDDDDDDPPHPDDDDDPPPPPPPPHPHHHHPPDPDDDDP
-80|2|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin
-PAAAAPPDPDDDDDPAAAAAAAAPDPDDDDDPPDPDDDDDDDDPPDPDDDDDDDPPDPDDDDDPPDPDDDDDP
+80|1|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+PAAAAPAAAAAAAAAPDPDDDDPPDPDDDDDPPDPDDDDDDDDPPDPDDDDDDDPPDPDDDDDPPDPDDDDDPPPPLLLP
+80|1|2|  Services   Favourites   Service groups   Bulk operations   Variables
+.SKSSSSSSSS..kddddddddd...ddddddd.kddddd...kddd.dddddddddd...kdddddddd..........
+80|1|22| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD.
+80|1|23| ↓ Select  / Filter  m Mark  b Bulk  ↵ Details  * Pin            ? Help  q Quit
+.HPDDDDDD..HPDDDDDD..HPDDDD..HPDDDD..HPDDDDDDD..HPDDD............HPHHHH..PPPPPP.
+80|2|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+PAAAAPPDPDDDDDPAAAAAAAAPDPDDDDDPPDPDDDDDDDDPPDPDDDDDDDPPDPDDDDDPPDPDDDDDPPPPLLLP
 80|2|2|  Overview   CPU   Memory   Disk   Network   Service health               ‹  ›
 .SKSSSSSSSS..kdd...kddddd...kddd...kdddddd...ddddddd.kddddd..............PHPPHP.
-80|2|22| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..........
-80|2|23| ↓ Select  ↵ Inspect  t Range  o Sort                            ? Help  q Quit
-PHPDDDDDDPPHPDDDDDDDPPHPDDDDDPPHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-80|3|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin
-PAAAAPPDPDDDDDPPDPDDDDPAAAAAAAAAPDPDDDDDDDDPPDPDDDDDDDPPDPDDDDDPPDPDDDDDP
+80|2|22| : Find  F5 Lab  Tab Next  d Service  F3 Operations   z Focus   m Motion off
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..SZSZZZZZS.PDPDDDDDDPDDDP...
+80|2|23| t Range  c Compare  a Alert  o Sort  ← → History  ↓ Select      ? Help  q Quit
+.HPDDDDD..HPDDDDDDD..HPDDDDD..HPDDDD..H.HPDDDDDDD..HPDDDDDD......HPHHHH..PPPPPP.
+80|3|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+PAAAAPPDPDDDDDPPDPDDDDPAAAAAAAAAPDPDDDDDDDDPPDPDDDDDDDPPDPDDDDDPPDPDDDDDPPPPLLLP
 80|3|2|  Dependencies   Network topology   Startup order   Impact analysis       ‹  ›
 .SKSSSSSSSSSSSS..kdddddd.dddddddd...kdddddd.ddddd...kddddd.dddddddd......PHPPHP.
-80|3|22| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..........
-80|3|23| → Move  + Zoom  - Out  f Fit  i Impact  ↵ Inspect  r Restart    ? Help  q Quit
-PHPDDDDPPHPDDDDPPHPDDDPPHPDDDPPHPDDDDDDPPHPDDDDDDDPPHPDDDDDDDPPPPHPHHHHPPDPDDDDP
-80|4|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin
-PAAAAPPDPDDDDDPPDPDDDDPPDPDDDDDPAAAAAAAAAAAAPDPDDDDDDDPPDPDDDDDPPDPDDDDDP
+80|3|22| : Find  F5 Lab  Tab Next  d Service  F3 Operations   z Focus   m Motion off
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..SZSZZZZZS.PDPDDDDDDPDDDP...
+80|3|23| e Edges  w Warnings  f Fit  0 Reset  i Scope  + Zoom  − Out     ? Help  q Quit
+.HPDDDDD..HPDDDDDDDD..HPDDD..HPDDDDD..HPDDDDD..HPDDDD..HPDDD.....HPHHHH..PPPPPP.
+80|4|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+PAAAAPPDPDDDDDPPDPDDDDPPDPDDDDDPAAAAAAAAAAAAPDPDDDDDDDPPDPDDDDDPPDPDDDDDPPPPLLLP
 80|4|2|  Live logs   Events   Operations   Inbox   Queue   History   Audit
 .SKSSSSSSSSS..kddddd...kddddddddd...kdddd...kdddd...kdddddd...kdddd.............
-80|4|22| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..........
-80|4|23| ↓ Select  ↵ Open  / Filter  v Inspect  Esc Back                 ? Help  q Quit
-PHPDDDDDDPPHPDDDDPPHPDDDDDDPPHPDDDDDDDPPHHHPDDDDPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-80|5|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin
-PAAAAPPDPDDDDDPPDPDDDDPPDPDDDDDPPDPDDDDDDDDPAAAAAAAAAAAPDPDDDDDPPDPDDDDDP
+80|4|22| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD.
+80|4|23| ↓ Select  / Filter  ↵ Action  v Read  PgDn Page  Esc Back       ? Help  q Quit
+.HPDDDDDD..HPDDDDDD..HPDDDDDD..HPDDDD..HHHHPDDDD..HHHPDDDD.......HPHHHH..PPPPPP.
+80|5|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+PAAAAPPDPDDDDDPPDPDDDDPPDPDDDDDPPDPDDDDDDDDPAAAAAAAAAAAPDPDDDDDPPDPDDDDDPPPPLLLP
 80|5|2|  Browse   Installed   Available updates   Register   Sources
 .SKSSSSSS..kdddddddd...ddddddddd.kdddddd...kddddddd...kdddddd...................
-80|5|22| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..........
-80|5|23| ↓ Select  ↵ Open  / Filter  v Inspect  Esc Back                 ? Help  q Quit
-PHPDDDDDDPPHPDDDDPPHPDDDDDDPPHPDDDDDDDPPHHHPDDDDPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-80|6|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin
-PAAAAPPDPDDDDDPPDPDDDDPPDPDDDDDPPDPDDDDDDDDPPDPDDDDDDDPAAAAAAAAAPDPDDDDDP
+80|5|22| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD.
+80|5|23| ← Left  → Right  ↓ Row  / Filter  ↵ Action  v Details           ? Help  q Quit
+.HPDDDD..HPDDDDD..HPDDD..HPDDDDDD..HPDDDDDD..HPDDDDDDD...........HPHHHH..PPPPPP.
+80|6|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+PAAAAPPDPDDDDDPPDPDDDDPPDPDDDDDPPDPDDDDDDDDPPDPDDDDDDDPAAAAAAAAAPDPDDDDDPPPPLLLP
 80|6|2|  Network   Routes   Ports   Storage   Certificates   Telemetry
 .SKSSSSSSS..kddddd...kdddd...kdddddd...kddddddddddd...kdddddddd.................
-80|6|22| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..........
-80|6|23| ↓ Select  ↵ Open  / Filter  v Inspect  Esc Back                 ? Help  q Quit
-PHPDDDDDDPPHPDDDDPPHPDDDDDDPPHPDDDDDDDPPHHHPDDDDPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-80|7|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin
-PAAAAPPDPDDDDDPPDPDDDDPPDPDDDDDPPDPDDDDDDDDPPDPDDDDDDDPPDPDDDDDPAAAAAAAAA
+80|6|22| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD.
+80|6|23| ↓ Select  / Filter  ↵ Action  v Details  PgDn Page  Esc Back    ? Help  q Quit
+.HPDDDDDD..HPDDDDDD..HPDDDDDD..HPDDDDDDD..HHHHPDDDD..HHHPDDDD....HPHHHH..PPPPPP.
+80|7|0|  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+PAAAAPPDPDDDDDPPDPDDDDPPDPDDDDDPPDPDDDDDDDDPPDPDDDDDDDPPDPDDDDDPAAAAAAAAAPPPLLLP
 80|7|2|  Runtime   Instances   Security   Access control   Secrets Broker        ‹  ›
 .SKSSSSSSS..kdddddddd...kddddddd...kddddd.ddddddd...ddddddd.kddddd.......PHPPHP.
-80|7|22| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..........
-80|7|23| ↓ Select  ↵ Open  / Filter  v Inspect  Esc Back                 ? Help  q Quit
-PHPDDDDDDPPHPDDDDPPHPDDDDDDPPHPDDDDDDDPPHHHPDDDDPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-128|1|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPAAAAAAAAAPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDP
-128|1|2|  Services   Favourites   Service groups   Bulk operations
-.SKSSSSSSSS..kddddddddd...ddddddd.kddddd...kddd.dddddddddd......................................................................
-128|1|37| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................
-128|1|38| ↓ Select  / Filter  ↵ Details  * Pin  r Restart  s Start  x Stop  l Logs  o Sort                                ? Help  q Quit
-PHPDDDDDDPPHPDDDDDDPPHPDDDDDDDPPHPDDDPPHPDDDDDDDPPHPDDDDDPPHPDDDDPPHPDDDDPPHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-128|2|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPDPDDDDDPPAAAAAAAAAAAAAPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDP
+80|7|22| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD.
+80|7|23| ↓ Select  / Filter  ↵ Action  v Read  PgDn Page  Esc Back       ? Help  q Quit
+.HPDDDDDD..HPDDDDDD..HPDDDDDD..HPDDDD..HHHHPDDDD..HHHPDDDD.......HPHHHH..PPPPPP.
+128|1|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+PAAAAPAAAAAAAAAPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDPPPPPPLPLLLLPLPLLLLLLLLLLPL
+128|1|2|  Services   Favourites   Service groups   Bulk operations   Variables
+.SKSSSSSSSS..kddddddddd...ddddddd.kddddd...kddd.dddddddddd...kdddddddd..........................................................
+128|1|37| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD..HHPDDDDD.........................
+128|1|38| ↓ Select  / Filter  m Mark  b Bulk  ↵ Details  * Pin  r Restart  s Start  x Stop  l Logs  o Sort                ? Help  q Quit
+.HPDDDDDD..HPDDDDDD..HPDDDD..HPDDDD..HPDDDDDDD..HPDDD..HPDDDDDDD..HPDDDDD..HPDDDD..HPDDDD..HPDDDD................HPHHHH..PPPPPP.
+128|2|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+PAAAAPPDPDDDDDPPAAAAAAAAAAAAAPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDPPPPPPLPLLLLPLPLLLLLLLLLLPL
 128|2|2|  Overview   CPU   Memory   Disk   Network   Service health   Resource consumers   Alerts
 .SKSSSSSSSS..kdd...kddddd...kddd...kdddddd...ddddddd.kddddd...kddddddd.ddddddddd...kddddd.......................................
-128|2|37| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................
-128|2|38| ↓ Select  ↵ Inspect  t Range  o Sort                                                                            ? Help  q Quit
-PHPDDDDDDPPHPDDDDDDDPPHPDDDDDPPHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-128|3|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPDPDDDDDPPPDPDDDDDDDDDPPAAAAAAAAAPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDP
+128|2|37| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances         z Focus   m Motion off
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD........SZSZZZZZS.PDPDDDDDDPDDDP...
+128|2|38| t Range  c Compare  a Alert  o Sort  ← → History  ↓ Select  ↵ Stack  Esc Back                                   ? Help  q Quit
+.HPDDDDD..HPDDDDDDD..HPDDDDD..HPDDDD..H.HPDDDDDDD..HPDDDDDD..HPDDDDD..HHHPDDDD...................................HPHHHH..PPPPPP.
+128|3|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+PAAAAPPDPDDDDDPPPDPDDDDDDDDDPPAAAAAAAAAPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDPPPPPPLPLLLLPLPLLLLLLLLLLPL
 128|3|2|  Dependencies   Network topology   Startup order   Impact analysis   Health overlay
 .SKSSSSSSSSSSSS..kdddddd.dddddddd...kdddddd.ddddd...kddddd.dddddddd...kddddd.ddddddd............................................
-128|3|37| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................
-128|3|38| → Move  + Zoom  - Out  f Fit  i Impact  ↵ Inspect  r Restart                                                    ? Help  q Quit
-PHPDDDDPPHPDDDDPPHPDDDPPHPDDDPPHPDDDDDDPPHPDDDDDDDPPHPDDDDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-128|4|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPAAAAAAAAAAAAPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDP
+128|3|37| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances         z Focus   m Motion off
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD........SZSZZZZZS.PDPDDDDDDPDDDP...
+128|3|38| e Edges  w Warnings  f Fit  0 Reset  i Scope  + Zoom  − Out  ↵ Stack  Esc Back                                  ? Help  q Quit
+.HPDDDDD..HPDDDDDDDD..HPDDD..HPDDDDD..HPDDDDD..HPDDDD..HPDDD..HPDDDDD..HHHPDDDD..................................HPHHHH..PPPPPP.
+128|4|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+PAAAAPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPAAAAAAAAAAAAPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDPPPPPPLPLLLLPLPLLLLLLLLLLPL
 128|4|2|  Live logs   Events   Operations   Inbox   Queue   History   Audit
 .SKSSSSSSSSS..kddddd...kddddddddd...kdddd...kdddd...kdddddd...kdddd.............................................................
-128|4|37| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................
-128|4|38| ↓ Select  ↵ Open  / Filter  v Inspect  Esc Back                                                                 ? Help  q Quit
-PHPDDDDDDPPHPDDDDPPHPDDDDDDPPHPDDDDDDDPPHHHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-128|5|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPAAAAAAAAAAAPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDP
+128|4|37| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD..HHPDDDDD.........................
+128|4|38| ↓ Select  / Filter  ↵ Action  v Read  PgDn Page  Esc Back                                                       ? Help  q Quit
+.HPDDDDDD..HPDDDDDD..HPDDDDDD..HPDDDD..HHHHPDDDD..HHHPDDDD.......................................................HPHHHH..PPPPPP.
+128|5|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+PAAAAPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPAAAAAAAAAAAPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDPPPPPPLPLLLLPLPLLLLLLLLLLPL
 128|5|2|  Browse   Installed   Available updates   Register   Sources
 .SKSSSSSS..kdddddddd...ddddddddd.kdddddd...kddddddd...kdddddd...................................................................
-128|5|37| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................
-128|5|38| ↓ Select  ↵ Open  / Filter  v Inspect  Esc Back                                                                 ? Help  q Quit
-PHPDDDDDDPPHPDDDDPPHPDDDDDDPPHPDDDDDDDPPHHHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-128|6|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPAAAAAAAAAAAAAAAAAAPPDPDDDDDDDDDDDDDDP
+128|5|37| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD..HHPDDDDD.........................
+128|5|38| ← Left  → Right  ↓ Row  / Filter  ↵ Action  v Details  PgDn Page  Esc Back                                      ? Help  q Quit
+.HPDDDD..HPDDDDD..HPDDD..HPDDDDDD..HPDDDDDD..HPDDDDDDD..HHHHPDDDD..HHHPDDDD......................................HPHHHH..PPPPPP.
+128|6|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+PAAAAPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPAAAAAAAAAAAAAAAAAAPPDPDDDDDDDDDDDDDDPPPPPPLPLLLLPLPLLLLLLLLLLPL
 128|6|2|  Network   Routes   Ports   Storage   Certificates   Telemetry
 .SKSSSSSSS..kddddd...kdddd...kdddddd...kddddddddddd...kdddddddd.................................................................
-128|6|37| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................
-128|6|38| ↓ Select  ↵ Open  / Filter  v Inspect  Esc Back                                                                 ? Help  q Quit
-PHPDDDDDDPPHPDDDDPPHPDDDDDDPPHPDDDDDDDPPHHHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-128|7|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPAAAAAAAAAAAAAAAAAA
+128|6|37| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD..HHPDDDDD.........................
+128|6|38| ↓ Select  / Filter  ↵ Action  v Details  PgDn Page  Esc Back                                                    ? Help  q Quit
+.HPDDDDDD..HPDDDDDD..HPDDDDDD..HPDDDDDDD..HHHHPDDDD..HHHPDDDD....................................................HPHHHH..PPPPPP.
+128|7|0|  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+PAAAAPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPAAAAAAAAAAAAAAAAAAPPPPPLPLLLLPLPLLLLLLLLLLPL
 128|7|2|  Runtime   Instances   Security   Access control   Secrets Broker   MCP   Automatic startup   Diagnostics
 .SKSSSSSSS..kdddddddd...kddddddd...kddddd.ddddddd...ddddddd.kddddd...kdd...dkddddddd.ddddddd...kdddddddddd......................
-128|7|37| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................
-128|7|38| ↓ Select  ↵ Open  / Filter  v Inspect  Esc Back                                                                 ? Help  q Quit
-PHPDDDDDDPPHPDDDDPPHPDDDDDDPPHPDDDDDDDPPHHHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-240|1|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPPPPPPPPPPPPPPPPAAAAAAAAAPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDP
-240|1|2|  Services   Favourites   Service groups   Bulk operations
-.SKSSSSSSSS..kddddddddd...ddddddd.kddddd...kddd.dddddddddd......................................................................................................................................................................................
-240|1|52| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................................................................................................................................
-240|1|53| ↓ Select  / Filter  ↵ Details  * Pin  r Restart  s Start  x Stop  l Logs  o Sort                                                                                                                                                ? Help  q Quit
-PHPDDDDDDPPHPDDDDDDPPHPDDDDDDDPPHPDDDPPHPDDDDDDDPPHPDDDDDPPHPDDDDPPHPDDDDPPHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-240|2|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPPPPPPPPPPPPPPPPPDPDDDDDPPAAAAAAAAAAAAAPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDP
+128|7|37| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD..HHPDDDDD.........................
+128|7|38| ↓ Select  / Filter  ↵ Action  v Read  PgDn Page  Esc Back                                                       ? Help  q Quit
+.HPDDDDDD..HPDDDDDD..HPDDDDDD..HPDDDD..HHHHPDDDD..HHHPDDDD.......................................................HPHHHH..PPPPPP.
+240|1|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+PAAAAPPPPPPPPPPPPPPPPPAAAAAAAAAPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPLPLLLLPLPLLLLLLLLLLPL
+240|1|2|  Services   Favourites   Service groups   Bulk operations   Variables
+.SKSSSSSSSS..kddddddddd...ddddddd.kddddd...kddd.dddddddddd...kdddddddd..........................................................................................................................................................................
+240|1|52| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD..HHPDDDDD.........................................................................................................................................
+240|1|53| ↓ Select  / Filter  m Mark  b Bulk  ↵ Details  * Pin  r Restart  s Start  x Stop  l Logs  o Sort                                                                                                                                ? Help  q Quit
+.HPDDDDDD..HPDDDDDD..HPDDDD..HPDDDD..HPDDDDDDD..HPDDD..HPDDDDDDD..HPDDDDD..HPDDDD..HPDDDD..HPDDDD................................................................................................................................HPHHHH..PPPPPP.
+240|2|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+PAAAAPPPPPPPPPPPPPPPPPPDPDDDDDPPAAAAAAAAAAAAAPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPLPLLLLPLPLLLLLLLLLLPL
 240|2|2|  Overview   CPU   Memory   Disk   Network   Service health   Resource consumers   Alerts
 .SKSSSSSSSS..kdd...kddddd...kddd...kdddddd...ddddddd.kddddd...kddddddd.ddddddddd...kddddd.......................................................................................................................................................
-240|2|52| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................................................................................................................................
-240|2|53| ↓ Select  ↵ Inspect  t Range  o Sort                                                                                                                                                                                            ? Help  q Quit
-PHPDDDDDDPPHPDDDDDDDPPHPDDDDDPPHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-240|3|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPPPPPPPPPPPPPPPPPDPDDDDDPPPDPDDDDDDDDDPPAAAAAAAAAPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDP
+240|2|52| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup                                                                                                               z Focus   m Motion off
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD..HHPDDDDD..............................................................................................................SZSZZZZZS.PDPDDDDDDPDDDP...
+240|2|53| t Range  c Compare  a Alert  o Sort  ← → History  ↓ Select  ↵ Stack  Esc Back                                                                                                                                                   ? Help  q Quit
+.HPDDDDD..HPDDDDDDD..HPDDDDD..HPDDDD..H.HPDDDDDDD..HPDDDDDD..HPDDDDD..HHHPDDDD...................................................................................................................................................HPHHHH..PPPPPP.
+240|3|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+PAAAAPPPPPPPPPPPPPPPPPPDPDDDDDPPPDPDDDDDDDDDPPAAAAAAAAAPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPLPLLLLPLPLLLLLLLLLLPL
 240|3|2|  Dependencies   Network topology   Startup order   Impact analysis   Health overlay
 .SKSSSSSSSSSSSS..kdddddd.dddddddd...kdddddd.ddddd...kddddd.dddddddd...kddddd.ddddddd............................................................................................................................................................
-240|3|52| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................................................................................................................................
-240|3|53| → Move  + Zoom  - Out  f Fit  i Impact  ↵ Inspect  r Restart                                                                                                                                                                    ? Help  q Quit
-PHPDDDDPPHPDDDDPPHPDDDPPHPDDDPPHPDDDDDDPPHPDDDDDDDPPHPDDDDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-240|4|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPPPPPPPPPPPPPPPPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPAAAAAAAAAAAAPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDP
+240|3|52| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup                                                                                                               z Focus   m Motion off
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD..HHPDDDDD..............................................................................................................SZSZZZZZS.PDPDDDDDDPDDDP...
+240|3|53| e Edges  w Warnings  f Fit  0 Reset  i Scope  + Zoom  − Out  ↵ Stack  Esc Back                                                                                                                                                  ? Help  q Quit
+.HPDDDDD..HPDDDDDDDD..HPDDD..HPDDDDD..HPDDDDD..HPDDDD..HPDDD..HPDDDDD..HHHPDDDD..................................................................................................................................................HPHHHH..PPPPPP.
+240|4|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+PAAAAPPPPPPPPPPPPPPPPPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPAAAAAAAAAAAAPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPLPLLLLPLPLLLLLLLLLLPL
 240|4|2|  Live logs   Events   Operations   Inbox   Queue   History   Audit
 .SKSSSSSSSSS..kddddd...kddddddddd...kdddd...kdddd...kdddddd...kdddd.............................................................................................................................................................................
-240|4|52| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................................................................................................................................
-240|4|53| ↓ Select  ↵ Open  / Filter  v Inspect  Esc Back                                                                                                                                                                                 ? Help  q Quit
-PHPDDDDDDPPHPDDDDPPHPDDDDDDPPHPDDDDDDDPPHHHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-240|5|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPPPPPPPPPPPPPPPPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPAAAAAAAAAAAPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDP
+240|4|52| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD..HHPDDDDD.........................................................................................................................................
+240|4|53| ↓ Select  / Filter  ↵ Action  v Read  PgDn Page  Esc Back                                                                                                                                                                       ? Help  q Quit
+.HPDDDDDD..HPDDDDDD..HPDDDDDD..HPDDDD..HHHHPDDDD..HHHPDDDD.......................................................................................................................................................................HPHHHH..PPPPPP.
+240|5|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+PAAAAPPPPPPPPPPPPPPPPPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPAAAAAAAAAAAPPDPDDDDDDDDDDDDDDPPPDPDDDDDDDDDDDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPLPLLLLPLPLLLLLLLLLLPL
 240|5|2|  Browse   Installed   Available updates   Register   Sources
 .SKSSSSSS..kdddddddd...ddddddddd.kdddddd...kddddddd...kdddddd...................................................................................................................................................................................
-240|5|52| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................................................................................................................................
-240|5|53| ↓ Select  ↵ Open  / Filter  v Inspect  Esc Back                                                                                                                                                                                 ? Help  q Quit
-PHPDDDDDDPPHPDDDDPPHPDDDDDDPPHPDDDDDDDPPHHHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-240|6|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPPPPPPPPPPPPPPPPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPAAAAAAAAAAAAAAAAAAPPDPDDDDDDDDDDDDDDP
+240|5|52| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD..HHPDDDDD.........................................................................................................................................
+240|5|53| ← Left  → Right  ↓ Row  / Filter  ↵ Action  v Details  PgDn Page  Esc Back                                                                                                                                                      ? Help  q Quit
+.HPDDDD..HPDDDDD..HPDDD..HPDDDDDD..HPDDDDDD..HPDDDDDDD..HHHHPDDDD..HHHPDDDD......................................................................................................................................................HPHHHH..PPPPPP.
+240|6|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+PAAAAPPPPPPPPPPPPPPPPPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPAAAAAAAAAAAAAAAAAAPPDPDDDDDDDDDDDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPLPLLLLPLPLLLLLLLLLLPL
 240|6|2|  Network   Routes   Ports   Storage   Certificates   Telemetry
 .SKSSSSSSS..kddddd...kdddd...kdddddd...kddddddddddd...kdddddddd.................................................................................................................................................................................
-240|6|52| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................................................................................................................................
-240|6|53| ↓ Select  ↵ Open  / Filter  v Inspect  Esc Back                                                                                                                                                                                 ? Help  q Quit
-PHPDDDDDDPPHPDDDDPPHPDDDDDDPPHPDDDDDDDPPHHHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
-240|7|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration
-PAAAAPPPPPPPPPPPPPPPPPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPAAAAAAAAAAAAAAAAAA
+240|6|52| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD..HHPDDDDD.........................................................................................................................................
+240|6|53| ↓ Select  / Filter  ↵ Action  v Details  PgDn Page  Esc Back                                                                                                                                                                    ? Help  q Quit
+.HPDDDDDD..HPDDDDDD..HPDDDDDD..HPDDDDDDD..HHHHPDDDD..HHHPDDDD....................................................................................................................................................................HPHHHH..PPPPPP.
+240|7|0|  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+PAAAAPPPPPPPPPPPPPPPPPPDPDDDDDPPPDPDDDDDDDDDPPPDPDDDDDPPPDPDDDDDDDDPPPDPDDDDDDDPPPDPDDDDDDDDDDDDDDPPAAAAAAAAAAAAAAAAAAPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPLPLLLLPLPLLLLLLLLLLPL
 240|7|2|  Runtime   Instances   Security   Access control   Secrets Broker   MCP   Automatic startup   Diagnostics
 .SKSSSSSSS..kdddddddd...kddddddd...kddddd.ddddddd...ddddddd.kddddd...kdd...dkddddddd.ddddddd...kdddddddddd......................................................................................................................................
-240|7|52| : Find  Tab Next  d Service  F3 Operations  , Settings  F4 Connection  F2 Instances
-.d.dddd..ddd.dddd..d.ddddddd..dd.dddddddddd..d.dddddddd..dd.dddddddddd..dd.ddddddddd............................................................................................................................................................
-240|7|53| ↓ Select  ↵ Open  / Filter  v Inspect  Esc Back                                                                                                                                                                                 ? Help  q Quit
-PHPDDDDDDPPHPDDDDPPHPDDDDDDPPHPDDDDDDDPPHHHPDDDDPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPHPHHHHPPDPDDDDP
+240|7|52| : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+.HPDDDD..HHPDDD..HHHPDDDD..HPDDDDDDD..HHPDDDDDDDDDD..HPDDDDDDDD..HHPDDDDDDDDDDD..HHPDDDDDDDDD..HHPDDDDD.........................................................................................................................................
+240|7|53| ↓ Select  / Filter  ↵ Action  v Read  PgDn Page  Esc Back                                                                                                                                                                       ? Help  q Quit
+.HPDDDDDD..HPDDDDDD..HPDDDDDD..HPDDDD..HHHHPDDDD..HHHPDDDD.......................................................................................................................................................................HPHHHH..PPPPPP.

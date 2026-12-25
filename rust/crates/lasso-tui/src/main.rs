@@ -30,9 +30,6 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-fn refresh_interval(demo: bool) -> Duration {
-    Duration::from_secs(if demo { 2 } else { 5 })
-}
 const POLL: Duration = Duration::from_millis(80);
 
 // Own only the modes enabled here. A failed setup or unwind also runs Drop.
@@ -96,20 +93,26 @@ fn run(o: Options) -> Result<(), &'static str> {
         return Err("An interactive terminal is required.");
     }
     let mut app = App::new(if o.demo { "local-dev" } else { &o.api }, o.demo);
+    app.start_view(o.view, o.focus, o.still);
     let _guard = Screen::enter(o.mouse).map_err(|_| "Cannot initialize terminal.")?;
     let mut term = Terminal::new(CrosstermBackend::new(io::stdout()))
         .map_err(|_| "Cannot access terminal.")?;
     let mut next = None;
     let mut redraw = true;
+    let mut animation = Instant::now();
+    let mut phase = 0_u64;
     loop {
         if let Some(reader) = &mut reader {
             if let Some((epoch, result)) = reader.poll()? {
                 // Background dock and receipt reads must not postpone inventory refresh.
                 if !matches!(
                     result,
-                    Ok(source::Data::Dock(..) | source::Data::Op(_) | source::Data::HealthStrip(_))
+                    Ok(source::Data::AllLogs(..)
+                        | source::Data::Dock(..)
+                        | source::Data::Op(_)
+                        | source::Data::HealthStrip(_))
                 ) {
-                    next = Some(Instant::now() + refresh_interval(o.demo));
+                    next = Some(Instant::now() + app.refresh_interval());
                 }
                 app.receive(epoch, result);
                 redraw = true;
@@ -140,6 +143,12 @@ fn run(o: Options) -> Result<(), &'static str> {
                 reader.request(app.epoch, query)?;
             }
         }
+        if !connecting && app.animated() && Instant::now() >= animation {
+            redraw = true;
+            phase = phase.wrapping_add(1);
+            app.set_phase(phase);
+            animation = Instant::now() + Duration::from_micros(1_000_000 / 12);
+        }
         if redraw {
             term.draw(|frame| {
                 if connecting {
@@ -154,7 +163,14 @@ fn run(o: Options) -> Result<(), &'static str> {
             .map_err(|_| "Cannot draw terminal.")?;
             redraw = false;
         }
-        if event::poll(POLL).map_err(|_| "Terminal input unavailable.")? {
+        let wait = if !connecting && app.animated() {
+            animation
+                .saturating_duration_since(Instant::now())
+                .min(POLL)
+        } else {
+            POLL
+        };
+        if event::poll(wait).map_err(|_| "Terminal input unavailable.")? {
             let input = event::read().map_err(|_| "Cannot read terminal input.")?;
             if interrupt(&input) {
                 break;
@@ -175,6 +191,7 @@ fn run(o: Options) -> Result<(), &'static str> {
                             Ok(r) => {
                                 reader = Some(r);
                                 app = App::new(&setup.endpoint, false);
+                                app.start_view(o.view, o.focus, o.still);
                                 next = None;
                                 connecting = false;
                                 setup = setup::Setup::new(&o)

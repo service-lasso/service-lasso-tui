@@ -1,0 +1,819 @@
+  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+ ◆ local-dev ▾  ● 10  ▲ 1  ○ 1                          12:00:00  Ⅱ Pause · 2s
+  Services   Favourites   Service groups   Bulk operations   Variables
+ ╭ Services 1–9/12 ──────────────────── / Filter ─╮ ╭ Inspector ───── Graph ↗─╮
+ │ Service     Status      CPU    MiB   Uptime    │ │ api ↗         ● healthy │
+ │   traefik   ● healthy   4.0%   88    3d 9h     │ │ lasso/api:2.8.1         │
+ │   web       ● healthy   1.9%   154   3d 14h    │ │ Host     localhost:8080 │
+ │ › api       ● healthy   6.3%   429   3d 20h    │ │ Uptime           3d 20h │
+ │   worker    ● healthy   4.0%   285   4d 1h     │ │ Memory          429 MiB │
+ │   auth      ● healthy   4.1%   731   4d 7h     │┊│ Deps postgres redis     │
+ │   scheduler ● healthy   0.6%   75    4d 12h    │ │ nats                    │
+ │   postgres  ● healthy   4.5%   1123  4d 17h    │ │                         │
+ │   redis     ▲ degraded  3.8%   352   4d 23h    │ │                         │
+ │   mongo     ● healthy   2.3%   660   5d 4h     │ │ [r] Restart [x] Stop …  │
+ ╰────────────────────────────────────────────────╯ ╰─────────────────────────╯
+                                       ┄┄┄
+ ╭─ All logs ─ api ─ Events ──────────────────────────────────── ● Following ─╮
+ │ 11:59:54  INFO   auth        Session validated · realm local               │
+ │ 11:59:56  INFO   scheduler   Next run scheduled in 60 s                    │
+ │ 11:59:58  INFO   postgres    Checkpoint complete · 148 buffers written     │
+ │ 12:00:00  WARN   redis       Slow command · GET session:* took 86 ms       │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics
+ ↓ Select  / Filter  m Mark  b Bulk  ↵ Details  * Pin            ? Help  q Quit
+  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+ ◆ local-dev ▾  ● 10  ▲ 1  ○ 1                          12:00:00  Ⅱ Pause · 2s
+  Overview   CPU   Memory   Disk   Network   Service health               ‹  ›
+  System overview                                    [t] Range  1m   5m   15m
+ ╭ CPU  33.0% ──────────── max 47.8% ─╮ ╭ Memory  3.96 GiB ──── max 3.99 GiB ─╮
+ │  55% ⡀ · ⢀ · · · · · · · · · · · · │ │ 4.05 · ⣀⣀· · · · · · · · ⡠⣀· · · ·  │
+ │      ┄⠢⡀⣀┄⠖⡄⢀┄⠱⢄⢀┄⠑⠤⣀┄⠒⢢ ┄⠖⠲⡀┄⠎⠖⡄┄ │ │      ⡠⠊· ⠑⢄· ·⢀⠔⠉⠉⠒⢄ · ⡠⠋· ⠑⢄· ·⢀⠔⠉ │
+ │  20% · ⠈ · ⠈⠁· ⠈⠁· ·⠁· ·⠉· ·⠉· ·⠘⠁ │ │ 3.80 · · · ⠑⠤⠔⠁· · ·⠑⠒⠉· · · ⠑⠒⠒⠁·  │
+ │      -5m        -2m30s         now │ │      -5m        -2m30s          now │
+ ╰────────────────────────────────────╯ ╰─────────────────────────────────────╯
+ ╭ Network  7.9 MB/s ── max 9.4 MB/s ─╮ ╭ Requests  395 req/s ────────────────╮
+ │ 10.0 ·⢀⡄ ⢀⡀⡀ ·⣤· ·⢠⡀ ·⡀⣀ ·⣀· ·⢠⡀ ⢀ │ │  550 ·▁· ·▁▁ ·▁· · ▂ · ▁ · ▂ · ▁ ·▁ │
+ │      ⠊⠁⢱⠤⡜⠈⠘⡤⠲⠁⠋⢆⠜⠃⢱⢦⡰⠉⠘⣤⢤⠃⠉⢣⡜⠎⠘⠢⡜ │ │      ▆█▇▆▅██▄▅██▆▅▇█▆▄██▆▅▆██▃▆█▇▅█ │
+ │  3.0 · · · · · · · · · ·⠁· ·⠈· · · │ │    0 ██████████████████████████████ │
+ │      -5m        -2m30s         now │ │      -5m        -2m30s          now │
+ ╰────────────────────────────────────╯ ╰─────────────────────────────────────╯
+ ╭ Top consumers  ·  1–3 of 12 ──────────────────── [o] Sort  CPU ↓  Memory ──╮
+ │ #   Service     State       Port      CPU               Memory             │
+ │ ›   api         ● healthy   8080     6.3% ▌▌▌▌▌▌▌▌▌    429 MiB ▌▌▌──────   │
+ │ 02  postgres    ● healthy   5432     4.5% ▌▌▌▌▌▌───   1123 MiB ▌▌▌▌▌▌▌▌▌   │
+ │ 03  auth        ● healthy   8443     4.1% ▌▌▌▌▌▌───    731 MiB ▌▌▌▌▌▌───   │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations   z Focus   m Motion off
+ t Range  c Compare  a Alert  o Sort  ← → History  ↓ Select      ? Help  q Quit
+  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+ ◆ local-dev ▾  ● 10  ▲ 1  ○ 1                          12:00:00  Ⅱ Pause · 2s
+  Dependencies   Network topology   Startup order   Impact analysis       ‹  ›
+ ╭ Topology  ·  12 nodes ──────────────── Impact ─ −  100%  + ─ Fit ─ Reset ──╮
+ │                     ╭────────────╮                          ╭────────────╮ │
+ │  ·     ·     ·  ╭───│● auth      │◀─────────────────────┬───│● postgres  │ │
+ │                 │   ╰────────────╯                      │   ╰────────────╯ │
+ │                 │                              ▼────────╯                  │
+ │ ╭────────────╮  │  ·╭────────────╮   ·  ╭─ ◆ ────────╮ ·    ╭────────────╮ │
+ │ │● traefik   │◀─┴───│● web       │◀─────▌● api       │◀─────│▲ redis     │ │
+ │ ╰────────────╯      ╰────────────╯      ╰────────────╯      ╰────────────╯ │
+ │  ·     ▲────────────────────────────────────── ▲────────╮    ·     ·     · │
+ │                                                         │                  │
+ │ ╭────────────╮                                          │   ╭────────────╮ │
+ │ │● scheduler │◀─────────────────────────────────────────┼───│● nats      │ │
+ │ ╰────────────╯                                          │   ╰────────────╯ │
+ │                                                ▼────────╯                  │
+ │ ╭────────────╮     ·╭────────────╮   ·  ╭────────────╮ ·    ╭────────────╮ │
+ │ │○ grafana   │◀─────│● collector │      │● worker    │◀─────│● mongo     │ │
+ │ ╰────────────╯      ╰────────────╯      ╰────────────╯      ╰────────────╯ │
+ │ Provider ─▶ Consumer         api              e Edges   w Warnings · 0     │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations   z Focus   m Motion off
+ e Edges  w Warnings  f Fit  0 Reset  i Scope  + Zoom  − Out     ? Help  q Quit
+  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+ ◆ local-dev ▾  ● 10  ▲ 1  ○ 1                          12:00:00  Ⅱ Pause · 2s
+  Live logs   Events   Operations   Inbox   Queue   History   Audit
+ ╭ Live logs · 120 ──────────────────────────────────────────────── / Filter ─╮
+ │ ● Latest      9 warn     0 error       ▃▃▃█▃▃█▃▃▃█▃▃█▃▃▃█▃▃▃█▃▃▃▃▃█▃▃▃█▃▃█ │
+ │ TIME      LEVEL   SERVICE      MESSAGE                                     │
+ │▌12:00:00  WARN    redis        Slow command · GET session:* took 86 ms     │
+ │ 11:59:58  INFO    postgres     Checkpoint complete · 148 buffers written   │
+ │ 11:59:56  INFO    scheduler    Next run scheduled in 60 s                  │
+ │ 11:59:54  INFO    auth         Session validated · realm local             │
+ │ 11:59:52  INFO    worker       Job sync_catalog completed in 241 ms        │
+ │ 11:59:50  INFO    api          GET /v1/services  200 OK  14 ms             │
+ │ 11:59:48  INFO    web          GET /dashboard  200 OK  18 ms               │
+ │ 11:59:46  INFO    traefik      GET /health  200 OK  4 ms                   │
+ │ 11:59:44  INFO    traefik      GET /health  200 OK  4 ms                   │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+ ╭ redis · 12:00:00 ───────────────────────────────────────────────── v Read ─╮
+ │ Slow command · GET session:* took 86 ms           CPU  3.8% · 352 MiB      │
+ │                                                       ▁              █     │
+ │                                                    ▃▃▅██▃▂▅▄▄██▂ ▁▂▁▄█▂ ▁▄ │
+ │  ↵ Open Logs                                      ██████████████▇██████▇██ │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics
+ ↓ Select  / Filter  ↵ Action  v Read  PgDn Page  Esc Back       ? Help  q Quit
+  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+ ◆ local-dev ▾  ● 10  ▲ 1  ○ 1                          12:00:00  Ⅱ Pause · 2s
+  Browse   Installed   Available updates   Register   Sources
+  Browse · 1–4 of 15                                                / Filter
+ ╭────────────────────────────────────╮ ╭─────────────────────────────────────╮
+ │           prometheus               │ │           minio                     │
+ │   ▄ █▄    Metrics storage          │ │  ▄▄██▄▄   Object storage            │
+ │  █▀▀▀▀█   v3.2.1                   │ │ ██▀▀▀▀█▀  v2025.02.28               │
+ │ ▄▀▀▀▀▀▀▄  + available              │ │ ██▀█████  + available               │
+ │   ▀██▀                             │ │  ▀▀█▀▀▀                             │
+ │ stable                  Install ›  │ │ stable                   Install ›  │
+ ╰────────────────────────────────────╯ ╰─────────────────────────────────────╯
+
+ ╭────────────────────────────────────╮ ╭─────────────────────────────────────╮
+ │           pgadmin                  │ │           traefik                   │
+ │ ▀▀▀▀▀▀▀▀  Postgres console         │ │    ▀▀     Reverse proxy             │
+ │ █  ▄ █ █  v9.0                     │ │  ▄▄▀▀▄▄   v3.3.4                    │
+ │ █▀▄█▄▀▄█  + available              │ │  █ ██ █   ✓ installed               │
+ │   ▄▀▀▄                             │ │ ▀▀ ▀▀ ▀▀                            │
+ │ stable                  Install ›  │ │ :443                     Inspect ›  │
+ ╰────────────────────────────────────╯ ╰─────────────────────────────────────╯
+
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics
+ ← Left  → Right  ↓ Row  / Filter  ↵ Action  v Details           ? Help  q Quit
+  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+ ◆ local-dev ▾  ● 10  ▲ 1  ○ 1                          12:00:00  Ⅱ Pause · 2s
+  Network   Routes   Ports   Storage   Certificates   Telemetry
+  Network · 4                          / Filter    ╭ Inspector ───── v Read ──╮
+ ╭───────────────────────────────────────────────╮ │ Host traffic             │
+ ▌ Host traffic  7.9 MB/s                ● live  │ │ 7.9 MB/s                 │
+ ▌ 395 req/s  ·  local-dev                       │ │ ● live                   │
+ ╰───────────────────────────────────────────────╯ │                          │
+ ╭───────────────────────────────────────────────╮ │ Host  local-dev          │
+ │ edge  Bridge  ·  10.42.0.0/24       ● 4/4 up  │ │ 11 services online       │
+ │ traefik, web, api, auth                       │ │ 395 requests/s through   │
+ ╰───────────────────────────────────────────────╯ │ the gateway              │
+ ╭───────────────────────────────────────────────╮ │                          │
+ │ backend  Bridge  ·  10.43.0.0/24    ● 8/8 up  │ │ Throughput · 2 min       │
+ │ api, worker, auth, scheduler, postgres, redi… │ │  ▂▄    ▅█▁ ▃     ▇▁    ▁ │
+ ╰───────────────────────────────────────────────╯ │ ███▃▃▃▃███▇█ ▁▅████▆█▄ █ │
+ ╭───────────────────────────────────────────────╮ │ ████████████▇███████████ │
+ │ observability  10.44.0.0/24         ◐ 1/2 up  │ │ ████████████████████████ │
+ │ collector, grafana                            │ │ ████████████████████████ │
+ ╰───────────────────────────────────────────────╯ │                          │
+                                                   │  ↵ Network chart         │
+   1 / 4     1–4 visible                           ╰──────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics
+ ↓ Select  / Filter  ↵ Action  v Details  PgDn Page  Esc Back    ? Help  q Quit
+  SL   1 Stack  2 Dash  3 Graph  4 Activity  5 Catalog  6 Infra  7 Admin    SIM
+ ◆ local-dev ▾  ● 10  ▲ 1  ○ 1                          12:00:00  Ⅱ Pause · 2s
+  Runtime   Instances   Security   Access control   Secrets Broker        ‹  ›
+ ╭ Runtime · 4 ──────────────────── / Filter ─╮ ╭ Runtime ─────────── v Read ─╮
+ │ Component         Context      Runtime sta │ │ ◈ Core                      │
+ │▌Core              local-dev    ● online    │ │ local-dev                   │
+ │▌Local simulator                            │ │ ● online                    │
+ │ Service manager   11 online    ● 1 degrad… │ │                             │
+ │ Review running processes or request a coo… │ │ Local simulator             │
+ │ Automatic startup On launch    ○ OFF       │ │ Transport  in-memory        │
+ │ Review the startup policy and ordering fo… │ │ Refresh  2 s                │
+ │ Event buffer      600 entries  ● local     │ │                             │
+ │ Logs and operation receipts live in memor… │ │                             │
+ │                                            │ │                             │
+ │                                            │ │                             │
+ │                                            │ │                             │
+ │                                            │ │                             │
+ │                                            │ │                             │
+ │                                            │ │                             │
+ │                                            │ │                             │
+ │ ◆ local-dev  ·  1 of 4                     │ │  ↵ Instances                │
+ ╰────────────────────────────────────────────╯ ╰─────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics
+ ↓ Select  / Filter  ↵ Action  v Read  PgDn Page  Esc Back       ? Help  q Quit
+  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                 12:00:00  Ⅱ Pause · 2s
+  Services   Favourites   Service groups   Bulk operations   Variables
+ ╭ Services · 12 ───────────────────────────────────────────────────────── / Filter ─╮ ╭ Inspector ────────────────── Graph ↗─╮
+ │ Service      Status       Port    CPU                  MiB              Uptime    │ │ api ↗                      ● healthy │
+ │   traefik    ● healthy    443     4.0%   ▅▅▃▁▃▄▃▃▄▃▁▂█ 88   ▌▏▏▏▏▏▏▏▏▏▏ 3d 9h     │ │ lasso/api:2.8.1                      │
+ │   web        ● healthy    3000    1.9%   ▃▃▆▆▅▇▇▂▁▄▆▆█ 154  ▌▌▏▏▏▏▏▏▏▏▏ 3d 14h    │ │                                      │
+ │ › api        ● healthy    8080    6.3%   ▄█▅▆▄▁▂▃▂▄▆▅▂ 429  ▌▌▌▌▏▏▏▏▏▏▏ 3d 20h    │ │ Host                  localhost:8080 │
+ │   worker     ● healthy    8081    4.0%   ▆▅▃▂▂▁▁█▅▃▂▃▂ 285  ▌▌▌▏▏▏▏▏▏▏▏ 4d 1h     │ │ Uptime                        3d 20h │
+ │   auth       ● healthy    8443    4.1%   ▆▆▄▁▄▇▆▄▄▄▁▃█ 731  ▌▌▌▌▌▌▌▏▏▏▏ 4d 7h     │ │ Memory                       429 MiB │
+ │   scheduler  ● healthy    9091    0.6%   ▄▃▇█▆▆▆▃▁▅█▇▇ 75   ▌▏▏▏▏▏▏▏▏▏▏ 4d 12h    │ │                                      │
+ │   postgres   ● healthy    5432    4.5%   ▅▄█▅▄▁▂▃▃▄▅▄▂ 1123 ▌▌▌▌▌▌▌▌▌▌▏ 4d 17h    │ │ Deps postgres redis nats             │
+ │   redis      ▲ degraded   6379    3.8%   ▅▅▂▁▂▂▂▃█▃▁▂▃ 352  ▌▌▌▌▏▏▏▏▏▏▏ 4d 23h    │ │                                      │
+ │   mongo      ● healthy    27017   2.3%   ▃▄▄▁▃▇▆▂▁▃▂▃█ 660  ▌▌▌▌▌▌▏▏▏▏▏ 5d 4h     │ │ CPU · 2 min                     6.3% │
+ │   nats       ● healthy    4222    0.7%   ▄▃▆█▅▄▄▃▁▅█▇▅ 55   ▌▏▏▏▏▏▏▏▏▏▏ 5d 10h    │┊│ ·············▁·█·············▂······ │
+ │   collector  ● healthy    4317    0.8%   ▅▅▄█▃▁▂▄▄▄▄▄▂ 106  ▌▏▏▏▏▏▏▏▏▏▏ 5d 15h    │ │              █ █         ▂█  █       │
+ │   grafana    ○ stopped    3001    —                    —                —         │ │ █···▆·······▆█·█·▇···▄···██··█▇···▆· │
+ │                                                                                   │ │ █ ▂ █   █  ▁██ █ █   █  ▁██ ▁██   █  │
+ │                                                                                   │ │ █▇█▇█···█▇·███▄█▃█·▁·█▃·███▂███···█· │
+ │                                                                                   │ │ █████▇█▅██▇███████▃█▅██████████ ▄▆█▇ │
+ │                                                                                   │ │ ████████████████████████████████████ │
+ │                                                                                   │ │ ████████████████████████████████████ │
+ │                                                                                   │ │ ████████████████████████████████████ │
+ │                                                                                   │ │                                      │
+ │ Total · 33.0% CPU · 3.96 GiB                                        Dashboard ↗   │ │ [r] Restart [x] Stop              …  │
+ ╰───────────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────╯
+                                                               ┄┄┄
+ ╭─ All logs ─ api ─ Events ──────────────────────────────────────────────────────────────────────────────────── ● Following ─╮
+ │ 11:59:46  INFO   traefik     GET /health  200 OK  4 ms                                                                     │
+ │ 11:59:48  INFO   web         GET /dashboard  200 OK  18 ms                                                                 │
+ │ 11:59:50  INFO   api         GET /v1/services  200 OK  14 ms                                                               │
+ │ 11:59:52  INFO   worker      Job sync_catalog completed in 241 ms                                                          │
+ │ 11:59:54  INFO   auth        Session validated · realm local                                                               │
+ │ 11:59:56  INFO   scheduler   Next run scheduled in 60 s                                                                    │
+ │ 11:59:58  INFO   postgres    Checkpoint complete · 148 buffers written                                                     │
+ │ 12:00:00  WARN   redis       Slow command · GET session:* took 86 ms                                                       │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+ ↓ Select  / Filter  m Mark  b Bulk  ↵ Details  * Pin  r Restart  s Start  x Stop  l Logs  o Sort                ? Help  q Quit
+  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                 12:00:00  Ⅱ Pause · 2s
+  Overview   CPU   Memory   Disk   Network   Service health   Resource consumers   Alerts
+  System overview       · 12 services · 8 GiB · 2s samples                              CPU ≥ 45%    [t] Range  1m   5m   15m
+ ╭ CPU  33.0% ───────────────────────── avg 35.3%  max 47.8% ─╮ ╭ Memory  3.96 GiB ────────────── avg 3.91 GiB  max 3.99 GiB ─╮
+ │  55% · · · · · · · · · · · · · · · · · · · · · · · · · · · │ │ 4.05 · · · · · · · · · · · · · · · · · · · · · · · · · · ·  │
+ │              ⢀                                             │ │                                           ⣀⡀                │
+ │      ┄⡀  ┄   ┄⡄  ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄ │ │         ⡔⠉⠉⠑⢄            ⢀⡠⣀            ⡰⠉ ⠈⠱⡀            ⣀ │
+ │       ⢇⣠    ⢠⠃⢇⣀    ⢠⠋⡆⢀    ⡦⠋⣆    ⢠⠊⢢⢇    ⢰⢲⢠⢇    ⡖⢱⢀⡆    │ │       ⢠⠊     ⢣          ⡔⠁  ⠑⢄         ⡜     ⠈⢆         ⡠⠊  │
+ │  35% ·⠘⠁⢧· ⡀⡜·⠘⠉⢆· ⡀⡇·⠓⠉⡆·⢀⢸ ·⠈⠞⡄·⣄⡜ ·⠘⡄ ⢀⡄⡇ ⠏⠸⡀ ⢀⠼· ⠏⢸·⡀· │ │ 3.91 ⡠⠃· · · ·⠣⡀ · · ·⢀⠎ · · ·⠱⡀ · · ⢀⠎· · · ·⠈⢆ · · · ⡔⠁·  │
+ │          ⢇⠴⠉⠁   ⠘⡴⠊⠘    ⢣⡜⠊⠃    ⢇⡎ ⠃   ⠘⣄⠎⠘    ⢇⡖⠎    ⠈⣆⠏⠉ │ │                ⠱⡀    ⢠⠊        ⠑⢄   ⡠⠊         ⠈⢢    ⢀⠎     │
+ │                  ⠁      ⠘⠁      ⠘       ⠁      ⠘       ⠘   │ │                 ⠘⢄ ⢀⠔⠁           ⠑⠒⠊             ⠱⢄⡠⠔⠁      │
+ │  20% · · · · · · · · · · · · · · · · · · · · · · · · · · · │ │ 3.80 · · · · · · ·⠉⠁ · · · · · · · · · · · · · · · · · · ·  │
+ │      -5m       -3m45s       -2m30s       -1m15s        now │ │      -5m       -3m45s       -2m30s       -1m15s         now │
+ ╰────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────────╯
+ ╭ Network  7.9 MB/s ──────────── avg 7.0 MB/s  max 9.4 MB/s ─╮ ╭ Requests  395 req/s ───────── avg 340 req/s  max 472 req/s ─╮
+ │ 10.0 · · · · · · · · · · · · · · · · · · · ·⡀· · · ·⡀· · · │ │  550 · · · · · · · · · · · · · · · · · · · · · · · · · · ·  │
+ │         ⡸⡀   ⢠⡀ ⢰    ⢠⣀      ⢀⡰⡀    ⡄ ⢀    ⢀⢧      ⢠⢳      │ │         ▃             ▂       ▁     ▁  ▁             ▂      │
+ │      ⢸⡄⣀⠇⡇   ⡸⠘⢆⡇⡇   ⢸ ⢇⢰  ⢀⡄⡸ ⡇   ⢸⢱⡰⠊⡇   ⢸⠘⣄⢀⡆  ⡀⢸ ⢇ ⡄ ⢰ │ │       ▁▃█     ▆▅▅▁    ██ ▃  ▄ ██    █▃▅█    █▇▃▄    ▃█▂   ▆ │
+ │      ⠇⠱⠁ ⢇ ⢀ ⡇ ⠈ ⢇ ⢰⡆⡇ ⠸⡎⡇ ⢸⢱⠇ ⢣⢠⡄ ⡸⠈⠁ ⢣   ⢸  ⠋⢣ ⢠⢳⡎ ⠸⣸⢣ ⡜ │ │      ▅████▂▄ █████ ▁▆▅██▆█  █▅██ █  ████ ▄▄ ████▁ ▅████▃▆ █ │
+ │  6.0 · · ⢸⠎⠊⡆⡇ · ⢸⢀⠇⢸⠃ · ⢣ ⡇ · ⠸⡜⢱⡀⡇ · ⢸⢠⠓⢣⡇ · ⢸⢀⠎ ⠃ ·⠃⢸ ⡇ │ │  236 ███████▆█████▆███████▅▅████▇██▆████▆████████▇███████▅█ │
+ │             ⢹    ⠈⠁      ⠘⠒⠁    ⠁ ⠘⠁   ⠈⡎ ⠈⠁   ⠘⡜      ⠈⡞  │ │      ██████████████████████████████████████████████████████ │
+ │                                                 ⠁          │ │      ██████████████████████████████████████████████████████ │
+ │  3.0 · · · · · · · · · · · · · · · · · · · · · · · · · · · │ │    0 ██████████████████████████████████████████████████████ │
+ │      -5m       -3m45s       -2m30s       -1m15s        now │ │      -5m       -3m45s       -2m30s       -1m15s         now │
+ ╰────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────────╯
+ ╭ Top consumers  ·  1–8 of 12 ──────────────────────────────────────────────────────────────────── [o] Sort  CPU ↓  Memory ──╮
+ │ #   Service        State         Port   CPU · 2m          ▪▪▪▪▪▪  14.1%     CPU                    Memory                  │
+ │ ›   api            ● healthy     8080   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    6.3% ▌▌▌▌▌▌▌▌▌▌▌▌▌▌    429 MiB ▌▌▌▌▌─────────   │
+ │ 02  postgres       ● healthy     5432   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    4.5% ▌▌▌▌▌▌▌▌▌▌────   1123 MiB ▌▌▌▌▌▌▌▌▌▌▌▌▌▌   │
+ │ 03  auth           ● healthy     8443   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    4.1% ▌▌▌▌▌▌▌▌▌─────    731 MiB ▌▌▌▌▌▌▌▌▌─────   │
+ │ 04  traefik        ● healthy     443    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    4.0% ▌▌▌▌▌▌▌▌▌─────     88 MiB ▌─────────────   │
+ │ 05  worker         ● healthy     8081   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    4.0% ▌▌▌▌▌▌▌▌▌─────    285 MiB ▌▌▌▌──────────   │
+ │ 06  redis          ▲ degraded    6379   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    3.8% ▌▌▌▌▌▌▌▌──────    352 MiB ▌▌▌▌──────────   │
+ │ 07  mongo          ● healthy     27017  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    2.3% ▌▌▌▌▌─────────    660 MiB ▌▌▌▌▌▌▌▌──────   │
+ │ 08  web            ● healthy     3000   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    1.9% ▌▌▌▌──────────    154 MiB ▌▌────────────   │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances         z Focus   m Motion off
+ t Range  c Compare  a Alert  o Sort  ← → History  ↓ Select  ↵ Stack  Esc Back                                   ? Help  q Quit
+  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                 12:00:00  Ⅱ Pause · 2s
+  Dependencies   Network topology   Startup order   Impact analysis   Health overlay
+ ╭ Topology  ·  12 nodes ────────────────────────────────────── Impact ─ −  100%  + ─ Fit ─ Reset ──╮ ╭ Inspector ────────────╮
+ │                           ╭────────────────╮                                  ╭────────────────╮ │ │ api ↗                 │
+ │  ·     ·     ·     ·     ·│● auth          │     ·     ·     ·     ·     ·    │● postgres      │ │ │ healthy :8080         │
+ │                           │healthy    :8443│                                  │healthy    :5432│ │ │                       │
+ │                      ╭────│▏▏▏▏▏▏▏  731 MiB│◀────────────────────────────┬────│▏▏▏▏▏▏  1123 MiB│ │ │ CPU  6.3%     2 min   │
+ │  ·     ·     ·     · │   ·│ ▃▄▅▅▄▄▄▃▄▆ 4.1%│     ·     ·     ·     ·     │    │ ▆▅▃▃▅▅▅▆▅▄ 4.5%│ │ │        ▃       ▁ ▁    │
+ │                      │    ╰────────────────╯                             │    ╰────────────────╯ │ │ ▅▆▅  ▃▂█▃▆▃ ▅ ▃█▁█  ▄ │
+ │                      │                                                   │                       │ │ ███▅███████▅██████▆▇█ │
+ │  ·     ·     ·     · │   ·     ·     ·     ·     ·     ·     ▼───────────╯     ·     ·     ·     │ │ █████████████████████ │
+ │ ╭────────────────╮   │    ╭────────────────╮        ╭─ ◆ ────────────╮        ╭────────────────╮ │ │ RAM  429 MiB          │
+ │ │● traefik       │   │    │● web           │        ▌● api           │        │▲ redis         │ │ │                       │
+ │ │healthy     :443│ · │   ·│healthy    :3000│     ·  ▌healthy    :8080│   ·    │degraded   :6379│ │ │ REQUIRES · 3          │
+ │ │▏▏▏▏▏▏▏▏  88 MiB│◀──┴────│▏▏▏▏▏▏▏  154 MiB│◀───────▌▏▏▏▏▏▏▏  429 MiB│◀───────│▏▏▏▏▏▏▏  352 MiB│ │ │ ● postgres ›          │
+ │ │ ▃▄▅▅▄▅▄▃▄█ 4.0%│        │ ▄▄▅▅▃▃▄▅▅▅ 1.9%│        ▌ ▆▅▃▄▄▄▅▆▆▄ 6.3%│        │ ▃▄▄▄▅█▄▃▄▅ 3.8%│ │ │ ▲ redis ›             │
+ │ ╰────────────────╯ ·     ·╰────────────────╯     ·  ╰────────────────╯   ·    ╰────────────────╯ │ │ ● nats ›              │
+ │          ▲────────────────────────────────────────────────── ▲───────────╮                       │ │                       │
+ │                                                                          │                       │ │ STOP IMPACT · 2       │
+ │  ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     │     ·     ·     ·     │ │ ● traefik ›           │
+ │ ╭────────────────╮                                                       │    ╭────────────────╮ │ │ ● web ›               │
+ │ │● scheduler     │                                                       │    │● nats          │ │ │                       │
+ │ │healthy    :9091│ ·     ·     ·     ·     ·     ·     ·     ·     ·     │    │healthy    :4222│ │ │ VIEWPORT              │
+ │ │▏▏▏▏▏▏▏▏  75 MiB│◀──────────────────────────────────────────────────────┼────│▏▏▏▏▏▏▏▏  55 MiB│ │ │                       │
+ │ │ ▅▄▄▄▃▃▄▅▅▅ 0.6%│                                                       │    │ ▅▄▄▄▃▃▄▅▅▄ 0.7%│ │ │        ▪▪        ▪▪   │
+ │ ╰────────────────╯ ·     ·     ·     ·     ·     ·     ·     ·     ·     │    ╰────────────────╯ │ │                       │
+ │                                                                          │                       │ │   ▪▪   ▪▪   ◆    ▪▪   │
+ │                                                              ▼───────────╯                       │ │                       │
+ │ ╭────────────────╮ ·     ·╭────────────────╮     ·  ╭────────────────╮   ·    ╭────────────────╮ │ │   ▪▪             ▪▪   │
+ │ │○ grafana       │        │● collector     │        │● worker        │        │● mongo         │ │ │                       │
+ │ │stopped    :3001│        │healthy    :4317│        │healthy    :8081│        │healthy   :27017│ │ │   ▪▪   ▪▪   ▪▪   ▪▪   │
+ │ │▏▏▏▏▏▏▏▏▏  0 MiB│◀───────│▏▏▏▏▏▏▏  106 MiB│     ·  │▏▏▏▏▏▏▏  285 MiB│◀───────│▏▏▏▏▏▏▏  660 MiB│ │ │                       │
+ │ │┄ Offline       │        │ ▇▄▃▃▅▅▄▅▅▄ 0.8%│        │ ▄▄▄▄█▆▅▄▄▄ 4.0%│        │ ▃▄▅▅▃▃▄▃▄▅ 2.3%│ │ │                       │
+ │ ╰────────────────╯        ╰────────────────╯        ╰────────────────╯        ╰────────────────╯ │ │                       │
+ │ Provider ─▶ Consumer           Drag to move · Wheel to zoom         e Edges   w Warnings · 0     │ │ Restart   Stop        │
+ ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯ ╰───────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances         z Focus   m Motion off
+ e Edges  w Warnings  f Fit  0 Reset  i Scope  + Zoom  − Out  ↵ Stack  Esc Back                                  ? Help  q Quit
+  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                 12:00:00  Ⅱ Pause · 2s
+  Live logs   Events   Operations   Inbox   Queue   History   Audit
+ ╭ Live logs · 120 ──────────────────────────────────────────────────────────────────────────────────────────────── / Filter ─╮
+ │ ● Latest      9 warn     0 error       ▃▃▃▃▃▃▃█▃▃▃▃▃▃▃█▃▃▃▃▃▃▃▃█▃▃▃▃▃▃▃█▃▃▃▃▃▃▃█▃▃▃▃▃▃▃▃▃▃█▃▃▃▃▃▃▃▃▃▃▃▃▃█▃▃▃▃▃▃▃▃█▃▃▃▃▃▃▃█ │
+ │ TIME      LEVEL   SERVICE             MESSAGE                                                                              │
+ │▌12:00:00  WARN    redis               Slow command · GET session:* took 86 ms                                              │
+ │ 11:59:58  INFO    postgres            Checkpoint complete · 148 buffers written                                            │
+ │ 11:59:56  INFO    scheduler           Next run scheduled in 60 s                                                           │
+ │ 11:59:54  INFO    auth                Session validated · realm local                                                      │
+ │ 11:59:52  INFO    worker              Job sync_catalog completed in 241 ms                                                 │
+ │ 11:59:50  INFO    api                 GET /v1/services  200 OK  14 ms                                                      │
+ │ 11:59:48  INFO    web                 GET /dashboard  200 OK  18 ms                                                        │
+ │ 11:59:46  INFO    traefik             GET /health  200 OK  4 ms                                                            │
+ │ 11:59:44  INFO    traefik             GET /health  200 OK  4 ms                                                            │
+ │ 11:59:42  INFO    collector           Exported 128 spans to local sink                                                     │
+ │ 11:59:40  INFO    nats                Delivered 64 messages · queue drained                                                │
+ │ 11:59:38  INFO    mongo               WiredTiger checkpoint completed                                                      │
+ │ 11:59:36  WARN    redis               Slow command · GET session:* took 86 ms                                              │
+ │ 11:59:34  INFO    postgres            Checkpoint complete · 148 buffers written                                            │
+ │ 11:59:32  INFO    scheduler           Next run scheduled in 60 s                                                           │
+ │ 11:59:30  INFO    auth                Session validated · realm local                                                      │
+ │ 11:59:28  INFO    worker              Job sync_catalog completed in 241 ms                                                 │
+ │ 11:59:26  INFO    api                 GET /v1/services  200 OK  14 ms                                                      │
+ │ 11:59:24  INFO    web                 GET /dashboard  200 OK  18 ms                                                        │
+ │ 11:59:22  INFO    traefik             GET /health  200 OK  4 ms                                                            │
+ │ 11:59:20  INFO    traefik             GET /health  200 OK  4 ms                                                            │
+ │ 11:59:18  INFO    collector           Exported 128 spans to local sink                                                     │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ╭ redis · 12:00:00 ───────────────────────────────────────────────────────────────────────────────────────────────── v Read ─╮
+ │ Slow command · GET session:* took 86 ms                                                   CPU  3.8% · 352 MiB              │
+ │                                                                                               ▂                      █     │
+ │                                                                                               █▁      ▅▄     ▃▃      █     │
+ │                                                                                             ▁ ██▄  ▃▂▆██▂▁▆▅▅██▁    ▅█▁  ▄ │
+ │                                                                                           ▄▇█▆███▄▆█████████████▄██▇███▃██ │
+ │  ↵ Open Logs              Ⅱ Pause                                                         ████████████████████████████████ │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+ ↓ Select  / Filter  ↵ Action  v Read  PgDn Page  Esc Back                                                       ? Help  q Quit
+  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                 12:00:00  Ⅱ Pause · 2s
+  Browse   Installed   Available updates   Register   Sources
+  Browse · 1–9 of 15           3 available   ·   12 installed                                                       / Filter
+ ╭───────────────────────────────────────╮ ╭───────────────────────────────────────╮ ╭────────────────────────────────────────╮
+ │           prometheus                  │ │           minio                       │ │           pgadmin                      │
+ │   ▄ █▄    Metrics storage             │ │  ▄▄██▄▄   Object storage              │ │ ▀▀▀▀▀▀▀▀  Postgres console             │
+ │  █▀▀▀▀█   v3.2.1                      │ │ ██▀▀▀▀█▀  v2025.02.28                 │ │ █  ▄ █ █  v9.0                         │
+ │ ▄▀▀▀▀▀▀▄  + available                 │ │ ██▀█████  + available                 │ │ █▀▄█▄▀▄█  + available                  │
+ │   ▀██▀                                │ │  ▀▀█▀▀▀                               │ │   ▄▀▀▄                                 │
+ │ stable                     Install ›  │ │ stable                     Install ›  │ │ stable                      Install ›  │
+ ╰───────────────────────────────────────╯ ╰───────────────────────────────────────╯ ╰────────────────────────────────────────╯
+
+ ╭───────────────────────────────────────╮ ╭───────────────────────────────────────╮ ╭────────────────────────────────────────╮
+ │           traefik                     │ │           web                         │ │           api                          │
+ │    ▀▀     Reverse proxy               │ │ ▄▄▄▄▄▄▄▄  Web dashboard               │ │     ▄▀    Application API              │
+ │  ▄▄▀▀▄▄   v3.3.4                      │ │ ▀▀▀▀▀▀▀▀  v2.8.1                      │ │  ▄▀ █▀▄   v2.8.1                       │
+ │  █ ██ █   ✓ installed                 │ │ █ ▀▀▀  █  ✓ installed                 │ │ ▀▄ █  ▄▀  ✓ installed                  │
+ │ ▀▀ ▀▀ ▀▀                              │ │ ▀▀▀▀▀▀▀▀                              │ │   ▀▀ ▀                                 │
+ │ :443                       Inspect ›  │ │ :3000                      Inspect ›  │ │ :8080                       Inspect ›  │
+ ╰───────────────────────────────────────╯ ╰───────────────────────────────────────╯ ╰────────────────────────────────────────╯
+
+ ╭───────────────────────────────────────╮ ╭───────────────────────────────────────╮ ╭────────────────────────────────────────╮
+ │           worker                      │ │           auth                        │ │           scheduler                    │
+ │  ▄ ▀▀ ▄   Background jobs             │ │   ▄▀▀▄    Identity & access           │ │  ▄▀▀▀▀▄   Task scheduling              │
+ │ ▄▀█▀▀██▄  v2.8.1                      │ │  ▄▀▄▄▀▄   v26.1.2                     │ │ ▀  █   █  v1.9.0                       │
+ │ ▀██▄▄▀▀▀  ✓ installed                 │ │  ███ ██   ✓ installed                 │ │ █  ▀▀▀ ▀  ✓ installed                  │
+ │  ▀ ▀█ ▀                               │ │  ▀▀▀▀▀▀                               │ │  ▀▄▄▄▄▀                                │
+ │ :8081                      Inspect ›  │ │ :8443                      Inspect ›  │ │ :9091                       Inspect ›  │
+ ╰───────────────────────────────────────╯ ╰───────────────────────────────────────╯ ╰────────────────────────────────────────╯
+
+
+
+
+
+
+
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+ ← Left  → Right  ↓ Row  / Filter  ↵ Action  v Details  PgDn Page  Esc Back                                      ? Help  q Quit
+  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                 12:00:00  Ⅱ Pause · 2s
+  Network   Routes   Ports   Storage   Certificates   Telemetry
+  Network · 4                                                        / Filter    ╭ Inspector ─────────────────────── v Read ──╮
+ ╭─────────────────────────────────────────────────────────────────────────────╮ │ Host traffic                               │
+ ▌ Host traffic          7.9 MB/s                                      ● live  │ │ 7.9 MB/s                                   │
+ ▌ 395 req/s  ·  local-dev                                                     │ │ ● live                                     │
+ ▌ Throughput · 2 min ▄▅▅▅▅▆▆▃  ▂▃▂▃▂▁▁▃▆█▆▅▄▄▄▃▄▆▁  ▁▂▂▃▄▄▂▂▄▇▇▅▅▄▂▂▃▅▃   ▁▂▅ │ │                                            │
+ ▌                    █████████████████████████████▇██████████████████████████ │ │ Host  local-dev                            │
+ ╰─────────────────────────────────────────────────────────────────────────────╯ │ 11 services online                         │
+                                                                                 │ 395 requests/s through the gateway         │
+ ╭─────────────────────────────────────────────────────────────────────────────╮ │                                            │
+ │ edge                  Bridge  ·  10.42.0.0/24                     ● 4/4 up  │ │ Throughput · 2 min                7.9 MB/s │
+ │ traefik, web, api, auth                                                     │ │     ▂        ▃█▂              ▇▁           │
+ │ Availability       ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰ │ │  ▃▅▆█        ███▃▂ ▁▇     ▁  ▂██▄   ▂    ▄ │
+ │                                                                             │ │ ▆████▁  ▂ ▂▁ ████████    ▅█▆ ████▆ ▅█▃   █ │
+ ╰─────────────────────────────────────────────────────────────────────────────╯ │ ██████ ▅█▇██▁████████▂ ▃▆███▇█████▇███ ▃▅█ │
+                                                                                 │ ██████▅███████████████▂███████████████▄███ │
+ ╭─────────────────────────────────────────────────────────────────────────────╮ │ ██████████████████████████████████████████ │
+ │ backend               Bridge  ·  10.43.0.0/24                     ● 8/8 up  │ │ ██████████████████████████████████████████ │
+ │ api, worker, auth, scheduler, postgres, redis, mongo, nats                  │ │ ██████████████████████████████████████████ │
+ │ Availability       ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰ │ │ ██████████████████████████████████████████ │
+ │                                                                             │ │                                            │
+ ╰─────────────────────────────────────────────────────────────────────────────╯ │                                            │
+                                                                                 │                                            │
+ ╭─────────────────────────────────────────────────────────────────────────────╮ │                                            │
+ │ observability         Bridge  ·  10.44.0.0/24                     ◐ 1/2 up  │ │                                            │
+ │ collector, grafana                                                          │ │                                            │
+ │ Availability       ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰──────────────────────────── │ │                                            │
+ │                                                                             │ │                                            │
+ ╰─────────────────────────────────────────────────────────────────────────────╯ │                                            │
+                                                                                 │                                            │
+                                                                                 │                                            │
+                                                                                 │                                            │
+                                                                                 │                                            │
+                                                                                 │  ↵ Network chart                           │
+   1 / 4     1–4 visible                                                         ╰────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+ ↓ Select  / Filter  ↵ Action  v Details  PgDn Page  Esc Back                                                    ? Help  q Quit
+  SL   1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                 12:00:00  Ⅱ Pause · 2s
+  Runtime   Instances   Security   Access control   Secrets Broker   MCP   Automatic startup   Diagnostics
+ ╭ Runtime · 4 ──────────────────────────────────────────────── / Filter ─╮ ╭ Runtime ─────────────────────────────── v Read ─╮
+ │ Component                   Context                    Runtime state   │ │ ◈ Core                                          │
+ │▌Core                        local-dev                  ● online        │ │ local-dev                                       │
+ │▌Local simulator                                                        │ │ ● online                                        │
+ │▌↵ Instances                                                            │ │                                                 │
+ │▌────────────────────────────────────────────────────────────────────── │ │ Local simulator                                 │
+ │ Service manager             11 online                  ● 1 degraded    │ │ Transport  in-memory                            │
+ │ Review running processes or request a coordinated restart.             │ │ Refresh  2 s                                    │
+ │ ↵ Bulk operations                                                      │ │                                                 │
+ │ ────────────────────────────────────────────────────────────────────── │ │                                                 │
+ │ Automatic startup           On launch                  ○ OFF           │ │                                                 │
+ │ Review the startup policy and ordering for this runtime.               │ │                                                 │
+ │ ↵ Startup policy                                                       │ │                                                 │
+ │ ────────────────────────────────────────────────────────────────────── │ │                                                 │
+ │ Event buffer                600 entries                ● local         │ │                                                 │
+ │ Logs and operation receipts live in memory until you quit.             │ │                                                 │
+ │ ↵ Live logs                                                            │ │                                                 │
+ │ ────────────────────────────────────────────────────────────────────── │ │                                                 │
+ │                                                                        │ │                                                 │
+ │                                                                        │ │                                                 │
+ │                                                                        │ │                                                 │
+ │                                                                        │ │                                                 │
+ │                                                                        │ │                                                 │
+ │                                                                        │ │ Host CPU  33.0%                                 │
+ │                                                                        │ │      ▃▅▄▅▃  █▅             ▄▃▅▅▂  ▁▆▁           │
+ │                                                                        │ │ ▄▇▅▁▅█████▆▆██▆▅▃  ▃▂▁▃▆▅▃▇█████▅▇███▅▁  ▅▅▁▃▅▄ │
+ │                                                                        │ │ █████████████████▅█████████████████████▄▅██████ │
+ │                                                                        │ │ ███████████████████████████████████████████████ │
+ │                                                                        │ │ ███████████████████████████████████████████████ │
+ │                                                                        │ │ ███████████████████████████████████████████████ │
+ │                                                                        │ │                                                 │
+ │                                                                        │ │                                                 │
+ │ ◆ local-dev  ·  1 of 4                                                 │ │  ↵ Instances                                    │
+ ╰────────────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+ ↓ Select  / Filter  ↵ Action  v Read  PgDn Page  Esc Back                                                       ? Help  q Quit
+  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                                                                                                                                 12:00:00  Ⅱ Pause · 2s
+  Services   Favourites   Service groups   Bulk operations   Variables
+ ╭ Services · 12 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── / Filter ─╮ ╭ Inspector ────────────────────────────────────────────────────── Graph ↗─╮
+ │ Service                  Status                   Port                 CPU                               MiB                           Uptime                 │ │ api ↗                                                          ● healthy │
+ │   traefik                ● healthy                443                  4.0%   ▅▅▃▂▄▅▄▅▅▃▁▃▄▃▃▄▃▁▂█       88   ▌▏▏▏▏▏▏▏▏▏▏▏▏▏           3d 9h                  │ │ lasso/api:2.8.1                                                          │
+ │   web                    ● healthy                3000                 1.9%   ▂▃█▄▅▆▅▂▂▃▃▃▄▄▂▁▃▃▃▅       154  ▌▌▏▏▏▏▏▏▏▏▏▏▏▏           3d 14h                 │ │                                                                          │
+ │ › api                    ● healthy                8080                 6.3%   ▄▄▇█▅▃▄▄█▅▆▄▁▂▃▂▄▆▅▂       429  ▌▌▌▌▌▏▏▏▏▏▏▏▏▏           3d 20h                 │ │ Host                                                      localhost:8080 │
+ │   worker                 ● healthy                8081                 4.0%   ▆▅▃▄▄▂▃▆▅▃▂▂▁▁█▅▃▂▃▂       285  ▌▌▌▌▏▏▏▏▏▏▏▏▏▏           4d 1h                  │ │ Uptime                                                            3d 20h │
+ │   auth                   ● healthy                8443                 4.1%   ▅▆▄▃▆█▆▅▅▃▁▃▆▅▃▄▃▁▃▇       731  ▌▌▌▌▌▌▌▌▏▏▏▏▏▏           4d 7h                  │ │ Memory                                                           429 MiB │
+ │   scheduler              ● healthy                9091                 0.6%   ▂▃▅█▄▅▄▂▂▄▄▃▃▃▂▁▃▄▄▄       75   ▌▏▏▏▏▏▏▏▏▏▏▏▏▏           4d 12h                 │ │                                                                          │
+ │   postgres               ● healthy                5432                 4.5%   ▅▅▆▆▄▂▃▅▄█▅▄▁▂▃▃▄▅▄▂       1123 ▌▌▌▌▌▌▌▌▌▌▌▌▌▏           4d 17h                 │ │ Deps postgres redis nats                                                 │
+ │   redis                  ▲ degraded               6379                 3.8%   ▆▅▃▃▄▃▃▅▅▂▁▂▂▂▃█▃▁▂▃       352  ▌▌▌▌▏▏▏▏▏▏▏▏▏▏           4d 23h                 │ │                                                                          │
+ │   mongo                  ● healthy                27017                2.3%   ▃▄▄▃▅█▆▃▃▃▁▃▆▅▂▁▂▂▂▆       660  ▌▌▌▌▌▌▌▌▏▏▏▏▏▏           5d 4h                  │ │ CPU · 2 min                                                         6.3% │
+ │   nats                   ● healthy                4222                 0.7%   ▂▃▆▆█▄▄▃▂▄▅▃▃▃▂▁▃▅▄▃       55   ▌▏▏▏▏▏▏▏▏▏▏▏▏▏           5d 10h                 │ │    ▄                           █                          ▁              │
+ │   collector              ● healthy                4317                 0.8%   ▆▅▅▅▄▂▃▅▅▄█▃▁▂▄▄▄▄▄▂       106  ▌▌▏▏▏▏▏▏▏▏▏▏▏▏           5d 15h                 │ │ ···█······················█····█····················▇·····█············· │
+ │   grafana                ○ stopped                3001                 —                                 —                             —                      │ │ ▇▇ █    ▄        ▅▅      ▄█▁   █  ▆        ▁▂      ██     █  ▅       ▄   │
+ │                                                                                                                                                               │ │ ██·█····██······▅██······███···█··█▃▃······██······██▃▃···█▃▃█·······█▆· │
+ │                                                                                                                                                               │ │ ██▃█▇  ▃██      ███▃ ▄▆▄▄███ ▄▄█ ▇███      ██  ▆▆▆▇████ ▅▅████▅     ▃██  │
+ │                                                                                                                                                               │┊│ █████▇▇███▃··▄▁▂████▃███████████▇████··▅▁▆▆██▇▃████████▆███████··▅▅▁███▃ │
+ │                                                                                                                                                               │ │ ███████████▅▅████████████████████████▆▆████████████████████████▃▇███████ │
+ │                                                                                                                                                               │ │ ████████████████████████████████████████████████████████████████████████ │
+ │                                                                                                                                                               │ │ ████████████████████████████████████████████████████████████████████████ │
+ │                                                                                                                                                               │ │ ████████████████████████████████████████████████████████████████████████ │
+ │                                                                                                                                                               │ │                                                                          │
+ │                                                                                                                                                               │ │                                                                          │
+ │                                                                                                                                                               │ │                                                                          │
+ │                                                                                                                                                               │ │                                                                          │
+ │                                                                                                                                                               │ │                                                                          │
+ │                                                                                                                                                               │ │                                                                          │
+ │                                                                                                                                                               │ │                                                                          │
+ │                                                                                                                                                               │ │                                                                          │
+ │                                                                                                                                                               │ │                                                                          │
+ │                                                                                                                                                               │ │                                                                          │
+ │ Total · 33.0% CPU · 3.96 GiB                                                                                                                    Dashboard ↗   │ │ [r] Restart [x] Stop                                                  …  │
+ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────────────────────────────────────────╯
+                                                                                                                       ┄┄┄
+ ╭─ All logs ─ api ─ Events ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── ● Following ─╮
+ │ 11:59:36  WARN   redis       Slow command · GET session:* took 86 ms                                                                                                                                                                       │
+ │ 11:59:38  INFO   mongo       WiredTiger checkpoint completed                                                                                                                                                                               │
+ │ 11:59:40  INFO   nats        Delivered 64 messages · queue drained                                                                                                                                                                         │
+ │ 11:59:42  INFO   collector   Exported 128 spans to local sink                                                                                                                                                                              │
+ │ 11:59:44  INFO   traefik     GET /health  200 OK  4 ms                                                                                                                                                                                     │
+ │ 11:59:46  INFO   traefik     GET /health  200 OK  4 ms                                                                                                                                                                                     │
+ │ 11:59:48  INFO   web         GET /dashboard  200 OK  18 ms                                                                                                                                                                                 │
+ │ 11:59:50  INFO   api         GET /v1/services  200 OK  14 ms                                                                                                                                                                               │
+ │ 11:59:52  INFO   worker      Job sync_catalog completed in 241 ms                                                                                                                                                                          │
+ │ 11:59:54  INFO   auth        Session validated · realm local                                                                                                                                                                               │
+ │ 11:59:56  INFO   scheduler   Next run scheduled in 60 s                                                                                                                                                                                    │
+ │ 11:59:58  INFO   postgres    Checkpoint complete · 148 buffers written                                                                                                                                                                     │
+ │ 12:00:00  WARN   redis       Slow command · GET session:* took 86 ms                                                                                                                                                                       │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+ ↓ Select  / Filter  m Mark  b Bulk  ↵ Details  * Pin  r Restart  s Start  x Stop  l Logs  o Sort                                                                                                                                ? Help  q Quit
+  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                                                                                                                                 12:00:00  Ⅱ Pause · 2s
+  Overview   CPU   Memory   Disk   Network   Service health   Resource consumers   Alerts
+  System overview       · 8 GiB · 2s samples   ↗ Click plot to zoom                                                                                                                                     CPU ≥ 45%    [t] Range  1m   5m   15m
+ ╭ CPU  33.0% ───────────────────────────────────────────────────────────────────────────────── avg 35.3%  max 47.8% ─╮ ╭ Memory  3.96 GiB ────────────────────────────────────────────────────────────────────── avg 3.91 GiB  max 3.99 GiB ─╮
+ │  55% · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · │ │ 4.05 · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·  │
+ │                                                                                                                    │ │                                                                                                                     │
+ │                                       ⢠                                                                            │ │                                                                                 ⢀⡀                                  │
+ │      ┄   ┄   ┄   ┄   ┄⡾⡀ ┄   ┄   ┄   ┄⡸⡆ ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄   ┄ │ │             ⡠⠔⠊⠒⠒⠢⢄                                                          ⢀⡠⠊⠁⠈⠉⠑⠢⡀                              │
+ │      ⠉⠢⡀             ⢸ ⡇              ⡇⢇               ⣄                                 ⣄               ⢀         │ │           ⡠⠊       ⠑⡄                         ⣀⠤⠒⠒⠢⢄                        ⡔⠁       ⠈⠢⡀                        ⣀⠤⠤ │
+ │        ⢣ ⢰⡄          ⡎ ⢱  ⡀          ⡰⠁⢸            ⢠⡰⠉⠈⡆           ⡤⠔⠱⡀⡎⢆          ⡔⠊⢱ ⢸⢸         ⢀⠤⠊⢣  ⡜⡆        │ │         ⢀⠎          ⠈⠢⡀                     ⡠⠊      ⠉⠢⡀                   ⢠⠊           ⠘⢄                    ⢀⡠⠊    │
+ │  38% · ⠘⡄⡇⢸· · · · ·⡜⠁ ⠸⡀⡰⠙⡄ · · · ⢀⠎· ⠈⡆⡠⣀⢦ · · · ⢠⠃· ·⠘⠢⡀⢠ · · · ⢸ · ⠻ ⠸⡀· · · · ⡸ ·⠈⡆⡜·⡇· · · · ⡜ ·⠈⡆⢰⠁⢱· · · · │ │ 3.92 · ⡔⠁· · · · · · ·⠑⡄ · · · · · · · · ·⢠⠊ · · · · ·⠈⢢ · · · · · · · · ⡰⠁· · · · · · · ⠣⡀· · · · · · · · ·⡠⠊ · ·  │
+ │         ⠙  ⠓⢄    ⡰⡀⢠⠃   ⠓⠁ ⠘⡄    ⢀ ⡸    ⠉ ⠁⠈⡆    ⡀ ⡜      ⠱⠎⡇   ⡠⢄ ⡇      ⠱⡀    ⡰⢢ ⡇   ⠘⠃ ⠱⡀    ⢠⠢⣠⠃   ⠱⠃ ⠈⡆  ⣤  ⡀ │ │      ⢀⠎                ⠈⢢                ⡔⠁             ⠑⢄             ⢀⠎                 ⠑⡄              ⢀⠎        │
+ │             ⠘⡄  ⢰⠁⠱⠎        ⢱ ⢠⢄⡰⠁⠱⠃        ⢣ ⢠⠒⠜⠈⠶⠁        ⢸  ⡔⠁⠘⡴⠁       ⠈⢢ ⢀⡠⠃⠈⠞        ⠸⡀⢀⠦⣀⠇ ⠁        ⢱ ⢠⠃⢣⠎⠈ │ │      ⠁                   ⠣⡀            ⢠⠊                 ⠑⡄         ⢀⠔⠁                   ⠈⢆            ⡠⠃         │
+ │              ⠱⠔⠉⠁           ⠘⡄⡎ ⠁           ⠸⡀⡎             ⠸⡀⡜             ⠈⢆⠎             ⢇⡎              ⡇⢸     │ │                           ⠑⢄         ⢀⠔⠁                   ⠈⠢⣀      ⡠⠊                       ⠱⡀        ⡠⠊           │
+ │                              ⠉               ⠳⠁              ⠗⠁                             ⠈               ⠸⠇     │ │                             ⠣⣀     ⢀⠔⠁                        ⠑⠒⠤⠔⠒⠉                          ⠈⠢⢄   ⣀⠤⠊             │
+ │                                                                                                                    │ │                               ⠑⠒⠤⠔⠊⠁                                                             ⠉⠉⠉                │
+ │  20% · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · │ │ 3.80 · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·  │
+ │      -5m                     -3m45s                     -2m30s                     -1m15s                      now │ │      -5m                     -3m45s                     -2m30s                     -1m15s                       now │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ╭ Network  7.9 MB/s ──────────────────────────────────────────────────────────────────── avg 7.0 MB/s  max 9.4 MB/s ─╮ ╭ Requests  395 req/s ───────────────────────────────────────────────────────────────── avg 340 req/s  max 472 req/s ─╮
+ │ 10.0 · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · │ │  550 · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·  │
+ │             ⡄                                                                        ⣆               ⢠⡄            │ │                                                                                                                     │
+ │            ⢸⢸         ⢠⡀    ⢠⡀         ⡤⡀⣀               ⡰⡄         ⡰⡀    ⡀         ⢸⠘⡄              ⡇⢱            │ │             ▅                ▂                            ▂          ▃     ▁          █               ▅▂            │
+ │       ⡀    ⡇⠈⡆        ⡜⢣    ⡇⡇        ⢰⠁⠉⠈⡆            ⡜⠉ ⢱         ⡇⡇  ⡀⡰⠙⡄        ⡜ ⢇    ⡄        ⢰⠁⠈⡆           │ │       ▁    ▁██         ▆▁    █         ▁▇▆▇   ▁     ▂   ▄▆█▁         █    ▂█         ██▂    ▁         ██            │
+ │      ⢰⠹⡀ ⡠⡸  ⡇        ⡇ ⠓⠙⡄⢰⠁⢸        ⡸   ⢣ ⢀⢷     ⢸⢣ ⢀⠇  ⠸⡀       ⢸ ⢸ ⡰⠉  ⡇        ⡇ ⠘⢄⡀ ⡸⢸     ⢀  ⢸  ⠘⢆        ⢸ │ │       █▂ ▂▃███        ▂███▅ ▅█         ████▁  █     █▅  ████         █▅ ▆▇██▃        ███▅▅ ▄█         ███▆   ▂    █ │
+ │      ⡜ ⢣⡰⠁   ⢣       ⢰⠁   ⠱⡜ ⢸     ⣄  ⡇   ⢸ ⢸ ⡇    ⡇⠸⡀⢸    ⡇  ⡀    ⢸  ⠷⠁   ⢸       ⢀⠇   ⠈⢦⠃⠸⡀    ⡎⡆ ⡜   ⠸⡀ ⡜⡆    ⡇ │ │      ▁██▄█████  ▁     █████▅██▇    ▄▆  █████ ██     ██ █████  ▆▅    ▅██▆█████        █████▆██     ██ ▃████  ▆█    █ │
+ │      ⠃  ⠁    ⢸    ⡀  ⢸        ⡇   ⢰⠙⡄ ⡇    ⡇⡇ ⢣   ⢀⠇ ⢇⡎    ⢇ ⢰⢹    ⡎       ⢸  ⢀    ⢸        ⡇   ⢰⠁⢸ ⡇    ⡇⢠⠃⢱   ⢠⠃ │ │      █████████▄▁█▆▇█  █████████    ██ ▆█████▅██▇   ▅██▆█████  ██▂   █████████  ▇▆▆▇ ▄████████   ▄▅██▄██████▂██   ▃█ │
+ │  6.2 · · · · ⠘⡄⡰⠑⠒⠉⡆ ⡜ · · · ·⡇· ·⡎·⢇⢸ · · ⠘ ·⢸· ·⢸· ⠈ · · ⢸ ⡇ ⡇ · ⡇ · · · ⠘⡄·⡜⠣⠜⠱⡀⡸ · · · ·⡇· ⢀⠎· ⠿ · · ⠸⡜·⢸· ·⡸· │ │  254 ███████████████▄·█████████▆▅▇▇██▅██████████▄▄▁██████████▅███▇▄·█████████· ████▇██████████ ▃██████████████▄·▅██ │
+ │               ⢣⠃   ⢱ ⡇        ⢸ ⡠⠴⠁ ⠸⡜         ⡇  ⡜        ⠈⠾  ⠘⠔⡄⢰⠁        ⡇⢠⠃   ⢣⠇        ⢸ ⢠⠃             ⡇ ⡰⠁  │ │      ████████████████████████████████████████████████████████████████████████▇▇███████████████▃████████████████▅███ │
+ │                    ⠈⣦⠃         ⠋     ⠁         ⠘⠒⠢⠃              ⠘⡜         ⢱⡸              ⠸⡀⡎              ⢣⡰⠁   │ │      ██████████████████████████████████████████████████████████████████████████████████████████████████████████████ │
+ │                     ⠈                                                       ⠈⠁               ⠷⠁               ⠁    │ │      ██████████████████████████████████████████████████████████████████████████████████████████████████████████████ │
+ │                                                                                                                    │ │      ██████████████████████████████████████████████████████████████████████████████████████████████████████████████ │
+ │                                                                                                                    │ │      ██████████████████████████████████████████████████████████████████████████████████████████████████████████████ │
+ │  3.0 · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · │ │    0 ██████████████████████████████████████████████████████████████████████████████████████████████████████████████ │
+ │      -5m                     -3m45s                     -2m30s                     -1m15s                      now │ │      -5m                     -3m45s                     -2m30s                     -1m15s                       now │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ╭ Top consumers  ·  1–12 of 12 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── [o] Sort  CPU ↓  Memory ──╮
+ │ #   Service            State            Port   CPU · 2m                                      ▪▪▪▪▪▪  14.1%     CPU                                                           Memory                                                        │
+ │ ›   api                ● healthy        8080   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    6.3% ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌    429 MiB ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌─────────────────────────────────  │
+ │ 02  postgres           ● healthy        5432   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    4.5% ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌───────────────   1123 MiB ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌  │
+ │ 03  auth               ● healthy        8443   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    4.1% ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌───────────────────    731 MiB ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌───────────────────  │
+ │ 04  traefik            ● healthy        443    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    4.0% ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌───────────────────     88 MiB ▌▌▌▌─────────────────────────────────────────────────  │
+ │ 05  worker             ● healthy        8081   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    4.0% ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌───────────────────    285 MiB ▌▌▌▌▌▌▌▌▌▌▌▌▌────────────────────────────────────────  │
+ │ 06  redis              ▲ degraded       6379   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    3.8% ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌─────────────────────    352 MiB ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌────────────────────────────────────  │
+ │ 07  mongo              ● healthy        27017  ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    2.3% ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌─────────────────────────────────    660 MiB ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌──────────────────────  │
+ │ 08  web                ● healthy        3000   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    1.9% ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌─────────────────────────────────────    154 MiB ▌▌▌▌▌▌▌──────────────────────────────────────────────  │
+ │ 09  collector          ● healthy        4317   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    0.8% ▌▌▌▌▌▌▌──────────────────────────────────────────────    106 MiB ▌▌▌▌▌────────────────────────────────────────────────  │
+ │ 10  nats               ● healthy        4222   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    0.7% ▌▌▌▌▌▌───────────────────────────────────────────────     55 MiB ▌▌▌──────────────────────────────────────────────────  │
+ │ 11  scheduler          ● healthy        9091   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    0.6% ▌▌▌▌▌────────────────────────────────────────────────     75 MiB ▌▌▌▌─────────────────────────────────────────────────  │
+ │ 12  grafana            ○ stopped        3001   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    0.0% ─────────────────────────────────────────────────────      0 MiB ─────────────────────────────────────────────────────  │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup                                                                                                               z Focus   m Motion off
+ t Range  c Compare  a Alert  o Sort  ← → History  ↓ Select  ↵ Stack  Esc Back                                                                                                                                                   ? Help  q Quit
+  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                                                                                                                                 12:00:00  Ⅱ Pause · 2s
+  Dependencies   Network topology   Startup order   Impact analysis   Health overlay
+ ╭ Topology  ·  12 nodes ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Impact ─ −  100%  + ─ Fit ─ Reset ──╮ ╭ Inspector ─────────────────────╮
+ │                                                         ╭─────────────────────────────╮                                                                                 ╭─────────────────────────────╮ │ │ api ↗                          │
+ │  ·     ·     ·     ·     ·     ·     ·     ·     ·     ·│● auth                       │    ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·    │● postgres                   │·│ │ healthy :8080                  │
+ │                                                         │healthy                 :8443│                                                                                 │healthy                 :5432│ │ │                                │
+ │                                                         │▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏  731 MiB│                                                                                 │▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏  1123 MiB│ │ │ CPU  6.3%              2 min   │
+ │  ·     ·     ·     ·     ·     ·     ·     ╭────────────│↑ 4d 7h              v26.1.2 │◀───────────────────────────────────────────────────────────────────┬────────────│↑ 4d 17h             v16.6   │·│ │                                │
+ │                                            │            │CPU · 2s                     │                                                                    │            │CPU · 2s                     │ │ │  ▃ ▁      ▇ ▃        █  ▄      │
+ │                                            │            │ █▆▅▅▅▄▄▅▇▆▅▅▄▃▄▅▅▄▄▄▃▄▆ 4.1%│                                                                    │            │ ▄▄▅▆▅▆▇▅▄▅▆▅█▆▅▃▃▅▅▅▆▅▄ 4.5%│ │ │ ▅█ █   ▅  █▂█ █  ▂▂ ▁█  █▆  ▄  │
+ │  ·     ·     ·     ·     ·     ·     ·     │     ·     ·╰─────────────────────────────╯    ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·   │ ·     ·    ╰─────────────────────────────╯·│ │ ██▅█  ▇█▄████▇█ ▁██▅██████ ▁█▇ │
+ │                                            │                                                                                                               │                                            │ │ ████▇██████████▅██████████▅███ │
+ │                                            │                                                                                                               │                                            │ │ ██████████████████████████████ │
+ │  ·     ·     ·     ·     ·     ·     ·     │     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·   │ ·     ·     ·     ·     ·     ·     ·     ·│ │ ██████████████████████████████ │
+ │                                            │                                                                                                               │                                            │ │ RAM  429 MiB                   │
+ │                                            │                                                                                   ▼───────────────────────────╯                                            │ │                                │
+ │ ╭─────────────────────────────╮·     ·     │     ·     ·╭─────────────────────────────╮    ·     ·     ·     ·  ╭─ ◆ ─────────────────────────╮  ·     ·     ·     ·    ╭─────────────────────────────╮·│ │ REQUIRES · 3                   │
+ │ │● traefik                    │            │            │● web                        │                         ▌● api                        │                         │▲ redis                      │ │ │ ● postgres ›            :5432  │
+ │ │healthy                  :443│            │            │healthy                 :3000│                         ▌healthy                 :8080│                         │degraded                :6379│ │ │ ▲ redis ›               :6379  │
+ │ │▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏  88 MiB│·     ·     │     ·     ·│▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏  154 MiB│    ·     ·     ·     ·  ▌▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏  429 MiB│  ·     ·     ·     ·    │▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏  352 MiB│·│ │ ● nats ›                :4222  │
+ │ │↑ 3d 9h              v3.3.4  │◀───────────┴────────────│↑ 3d 14h             v2.8.1  │◀────────────────────────▌↑ 3d 20h             v2.8.1  │◀────────────────────────│↑ 4d 23h             v7.4.2  │ │ │                                │
+ │ │CPU · 2s                     │                         │CPU · 2s                     │                         ▌CPU · 2s                     │                         │CPU · 2s                     │ │ │ STOP IMPACT · 2                │
+ │ │ ▅▅▅▆▆▄▄▅▆▅▅▅▄▃▄▅▅▄▅▄▃▄█ 4.0%│·     ·     ·     ·     ·│ ▅▆▅▄▄█▅▅▆▆▄▄▅▄▄▅▅▃▃▄▅▅▅ 1.9%│    ·     ·     ·     ·  ▌ ▄▄▅▅▅▇▇▆▄▅▅▇▆▆▅▃▄▄▄▅▆▆▄ 6.3%│  ·     ·     ·     ·    │ ▄▄▅▆▆▄▄▅▅▅▆▆▄▃▄▄▄▅█▄▃▄▅ 3.8%│·│ │ ● traefik ›             :443   │
+ │ ╰─────────────────────────────╯                         ╰─────────────────────────────╯                         ╰─────────────────────────────╯                         ╰─────────────────────────────╯ │ │ ● web ›                 :3000  │
+ │                ▲────────────────────────────────────────────────────────────────────────────────────────────────────────────── ▲───────────────────────────╮                                            │ │                                │
+ │  ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·   │ ·     ·     ·     ·     ·     ·     ·     ·│ │ VIEWPORT                       │
+ │                                                                                                                                                            │                                            │ │                                │
+ │                                                                                                                                                            │                                            │ │           ▪▪              ▪▪   │
+ │ ╭─────────────────────────────╮·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·   │ ·     ·    ╭─────────────────────────────╮·│ │                                │
+ │ │● scheduler                  │                                                                                                                            │            │● nats                       │ │ │   ▪▪      ▪▪      ◆       ▪▪   │
+ │ │healthy                 :9091│                                                                                                                            │            │healthy                 :4222│ │ │                                │
+ │ │▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏  75 MiB│·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·   │ ·     ·    │▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏  55 MiB│·│ │   ▪▪                      ▪▪   │
+ │ │↑ 4d 12h             v1.9.0  │◀───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┼────────────│↑ 5d 10h             v2.10.24│ │ │                                │
+ │ │CPU · 2s                     │                                                                                                                            │            │CPU · 2s                     │ │ │   ▪▪      ▪▪      ▪▪      ▪▪   │
+ │ │ ▅▅▅▃▄▅█▅▅▅▃▃▅▅▄▄▄▃▃▄▅▅▅ 0.6%│·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·   │ ·     ·    │ ▄▄▄▃▄▅▆▇▄▄▄▃▄▅▄▄▄▃▃▄▅▅▄ 0.7%│·│ │                                │
+ │ ╰─────────────────────────────╯                                                                                                                            │            ╰─────────────────────────────╯ │ │                                │
+ │                                                                                                                                                            │                                            │ │                                │
+ │  ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·   │ ·     ·     ·     ·     ·     ·     ·     ·│ │                                │
+ │                                                                                                                                                            │                                            │ │                                │
+ │                                                                                                                                                            │                                            │ │                                │
+ │  ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ·     ▼───────────────────────────╯ ·     ·     ·     ·     ·     ·     ·     ·│ │                                │
+ │ ╭─────────────────────────────╮                         ╭─────────────────────────────╮                         ╭─────────────────────────────╮                         ╭─────────────────────────────╮ │ │                                │
+ │ │○ grafana                    │                         │● collector                  │                         │● worker                     │                         │● mongo                      │ │ │                                │
+ │ │stopped                 :3001│·     ·     ·     ·     ·│healthy                 :4317│    ·     ·     ·     ·  │healthy                 :8081│  ·     ·     ·     ·    │healthy                :27017│·│ │                                │
+ │ │▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏  0 MiB│                         │▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏  106 MiB│                         │▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏  285 MiB│                         │▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏  660 MiB│ │ │                                │
+ │ │—                    v11.4.0 │◀────────────────────────│↑ 5d 15h             v0.117.0│                         │↑ 4d 1h              v2.8.1  │◀────────────────────────│↑ 5d 4h              v8.0.4  │ │ │                                │
+ │ │CPU · 2s                     │·     ·     ·     ·     ·│CPU · 2s                     │    ·     ·     ·     ·  │CPU · 2s                     │  ·     ·     ·     ·    │CPU · 2s                     │·│ │                                │
+ │ │┄ Offline                    │                         │ ▄▃▅▆▅▅▆▅▄▄▆▅▅▇▄▃▃▅▅▄▅▅▄ 0.8%│                         │ ▄▄▅▇▆▅▅▅▄▅▆▆▅▄▄▄▄█▆▅▄▄▄ 4.0%│                         │ ▅█▅▄▄▄▄▅▆▅▄▄▄▃▄▅▅▃▃▄▃▄▅ 2.3%│ │ │                                │
+ │ ╰─────────────────────────────╯                         ╰─────────────────────────────╯                         ╰─────────────────────────────╯                         ╰─────────────────────────────╯ │ │                                │
+ │ Provider ─▶ Consumer           Drag to move · Wheel to zoom                                                                                                                e Edges   w Warnings · 0     │ │ Restart   Stop                 │
+ ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup                                                                                                               z Focus   m Motion off
+ e Edges  w Warnings  f Fit  0 Reset  i Scope  + Zoom  − Out  ↵ Stack  Esc Back                                                                                                                                                  ? Help  q Quit
+  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                                                                                                                                 12:00:00  Ⅱ Pause · 2s
+  Live logs   Events   Operations   Inbox   Queue   History   Audit
+ ╭ Live logs · 120 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── / Filter ─╮
+ │ ● Latest      9 warn     0 error                                                                                  ▃▃▃▃▃▃▃▃▃▃▃█▃▃▃▃▃▃▃▃▃▃▃█▃▃▃▃▃▃▃▃▃▃▃█▃▃▃▃▃▃▃▃▃▃▃█▃▃▃▃▃▃▃▃▃▃▃█▃▃▃▃▃▃▃▃▃▃▃▃▃▃█▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃█▃▃▃▃▃▃▃▃▃▃▃█▃▃▃▃▃▃▃▃▃▃▃█ │
+ │ TIME      LEVEL   SERVICE             MESSAGE                                                                                                                                                                                              │
+ │▌12:00:00  WARN    redis               Slow command · GET session:* took 86 ms                                                                                                                                                              │
+ │ 11:59:58  INFO    postgres            Checkpoint complete · 148 buffers written                                                                                                                                                            │
+ │ 11:59:56  INFO    scheduler           Next run scheduled in 60 s                                                                                                                                                                           │
+ │ 11:59:54  INFO    auth                Session validated · realm local                                                                                                                                                                      │
+ │ 11:59:52  INFO    worker              Job sync_catalog completed in 241 ms                                                                                                                                                                 │
+ │ 11:59:50  INFO    api                 GET /v1/services  200 OK  14 ms                                                                                                                                                                      │
+ │ 11:59:48  INFO    web                 GET /dashboard  200 OK  18 ms                                                                                                                                                                        │
+ │ 11:59:46  INFO    traefik             GET /health  200 OK  4 ms                                                                                                                                                                            │
+ │ 11:59:44  INFO    traefik             GET /health  200 OK  4 ms                                                                                                                                                                            │
+ │ 11:59:42  INFO    collector           Exported 128 spans to local sink                                                                                                                                                                     │
+ │ 11:59:40  INFO    nats                Delivered 64 messages · queue drained                                                                                                                                                                │
+ │ 11:59:38  INFO    mongo               WiredTiger checkpoint completed                                                                                                                                                                      │
+ │ 11:59:36  WARN    redis               Slow command · GET session:* took 86 ms                                                                                                                                                              │
+ │ 11:59:34  INFO    postgres            Checkpoint complete · 148 buffers written                                                                                                                                                            │
+ │ 11:59:32  INFO    scheduler           Next run scheduled in 60 s                                                                                                                                                                           │
+ │ 11:59:30  INFO    auth                Session validated · realm local                                                                                                                                                                      │
+ │ 11:59:28  INFO    worker              Job sync_catalog completed in 241 ms                                                                                                                                                                 │
+ │ 11:59:26  INFO    api                 GET /v1/services  200 OK  14 ms                                                                                                                                                                      │
+ │ 11:59:24  INFO    web                 GET /dashboard  200 OK  18 ms                                                                                                                                                                        │
+ │ 11:59:22  INFO    traefik             GET /health  200 OK  4 ms                                                                                                                                                                            │
+ │ 11:59:20  INFO    traefik             GET /health  200 OK  4 ms                                                                                                                                                                            │
+ │ 11:59:18  INFO    collector           Exported 128 spans to local sink                                                                                                                                                                     │
+ │ 11:59:16  INFO    nats                Delivered 64 messages · queue drained                                                                                                                                                                │
+ │ 11:59:14  INFO    mongo               WiredTiger checkpoint completed                                                                                                                                                                      │
+ │ 11:59:12  WARN    redis               Slow command · GET session:* took 86 ms                                                                                                                                                              │
+ │ 11:59:10  INFO    postgres            Checkpoint complete · 148 buffers written                                                                                                                                                            │
+ │ 11:59:08  INFO    scheduler           Next run scheduled in 60 s                                                                                                                                                                           │
+ │ 11:59:06  INFO    auth                Session validated · realm local                                                                                                                                                                      │
+ │ 11:59:06  INFO    grafana             Stopped by operator                                                                                                                                                                                  │
+ │ 11:59:04  INFO    worker              Job sync_catalog completed in 241 ms                                                                                                                                                                 │
+ │ 11:59:04  INFO    collector           Health check passed                                                                                                                                                                                  │
+ │ 11:59:02  INFO    api                 GET /v1/services  200 OK  14 ms                                                                                                                                                                      │
+ │ 11:59:02  INFO    nats                Health check passed                                                                                                                                                                                  │
+ │ 11:59:00  INFO    web                 GET /dashboard  200 OK  18 ms                                                                                                                                                                        │
+ │ 11:59:00  INFO    mongo               Health check passed                                                                                                                                                                                  │
+ │ 11:58:58  INFO    traefik             GET /health  200 OK  4 ms                                                                                                                                                                            │
+ │ 11:58:58  INFO    redis               High latency · 86 ms                                                                                                                                                                                 │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ╭ redis · 12:00:00 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── v Read ─╮
+ │ Slow command · GET session:* took 86 ms                                                                                                                                                                   CPU  3.8% · 352 MiB              │
+ │                                                                                                                                                                                                               ▂                      █     │
+ │                                                                                                                                                                                                               █▁      ▅▄     ▃▃      █     │
+ │                                                                                                                                                                                                             ▁ ██▄  ▃▂▆██▂▁▆▅▅██▁    ▅█▁  ▄ │
+ │                                                                                                                                                                                                           ▄▇█▆███▄▆█████████████▄██▇███▃██ │
+ │  ↵ Open Logs              Ⅱ Pause                                                                                                                                                                         ████████████████████████████████ │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+ ↓ Select  / Filter  ↵ Action  v Read  PgDn Page  Esc Back                                                                                                                                                                       ? Help  q Quit
+  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                                                                                                                                 12:00:00  Ⅱ Pause · 2s
+  Browse   Installed   Available updates   Register   Sources
+  Browse · 1–15 of 15          3 available   ·   12 installed                                                                                                                                                                       / Filter
+ ╭────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮
+ │           prometheus               │ │           minio                     │ │           pgadmin                   │ │           traefik                   │ │           web                       │ │           api                       │
+ │   ▄ █▄    Metrics storage          │ │  ▄▄██▄▄   Object storage            │ │ ▀▀▀▀▀▀▀▀  Postgres console          │ │    ▀▀     Reverse proxy             │ │ ▄▄▄▄▄▄▄▄  Web dashboard             │ │     ▄▀    Application API           │
+ │  █▀▀▀▀█   v3.2.1                   │ │ ██▀▀▀▀█▀  v2025.02.28               │ │ █  ▄ █ █  v9.0                      │ │  ▄▄▀▀▄▄   v3.3.4                    │ │ ▀▀▀▀▀▀▀▀  v2.8.1                    │ │  ▄▀ █▀▄   v2.8.1                    │
+ │ ▄▀▀▀▀▀▀▄  + available              │ │ ██▀█████  + available               │ │ █▀▄█▄▀▄█  + available               │ │  █ ██ █   ✓ installed               │ │ █ ▀▀▀  █  ✓ installed               │ │ ▀▄ █  ▄▀  ✓ installed               │
+ │   ▀██▀                             │ │  ▀▀█▀▀▀                             │ │   ▄▀▀▄                              │ │ ▀▀ ▀▀ ▀▀                            │ │ ▀▀▀▀▀▀▀▀                            │ │   ▀▀ ▀                              │
+ │ stable                  Install ›  │ │ stable                   Install ›  │ │ stable                   Install ›  │ │ :443                     Inspect ›  │ │ :3000                    Inspect ›  │ │ :8080                    Inspect ›  │
+ ╰────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯
+
+ ╭────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮
+ │           worker                   │ │           auth                      │ │           scheduler                 │ │           postgres                  │ │           redis                     │ │           mongo                     │
+ │  ▄ ▀▀ ▄   Background jobs          │ │   ▄▀▀▄    Identity & access         │ │  ▄▀▀▀▀▄   Task scheduling           │ │ ▄▀▀▀▀▀▀▄  SQL database              │ │  ▄▄██▄▄   In-memory cache           │ │   ▄█▄     Document database         │
+ │ ▄▀█▀▀██▄  v2.8.1                   │ │  ▄▀▄▄▀▄   v26.1.2                   │ │ ▀  █   █  v1.9.0                    │ │ ▀▀▀▀▀▀▀█  v16.6                     │ │ ▀▀█▀▀█▀▀  v7.4.2                    │ │  █▀▀██▄   v8.0.4                    │
+ │ ▀██▄▄▀▀▀  ✓ installed              │ │  ███ ██   ✓ installed               │ │ █  ▀▀▀ ▀  ✓ installed               │ │ █▀▀▀▀▀▀█  ✓ installed               │ │ ▀▀▀▀▀▀▀▀  ✓ installed               │ │  ▀██▀█▀   ✓ installed               │
+ │  ▀ ▀█ ▀                            │ │  ▀▀▀▀▀▀                             │ │  ▀▄▄▄▄▀                             │ │ ▀▀▀▀▀▀▀▀                            │ │ ▀▀▀▀▀▀▀▀                            │ │    █▀                               │
+ │ :8081                   Inspect ›  │ │ :8443                    Inspect ›  │ │ :9091                    Inspect ›  │ │ :5432                    Inspect ›  │ │ :6379                    Inspect ›  │ │ :27017                   Inspect ›  │
+ ╰────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯
+
+ ╭────────────────────────────────────╮ ╭─────────────────────────────────────╮ ╭─────────────────────────────────────╮
+ │           nats                     │ │           collector                 │ │           grafana                   │
+ │     ▄▄▀▀  Message broker           │ │  ▀▄ ▀▄▀   Telemetry pipeline        │ │  ▄█▀▀█▄   Monitoring dashboards     │
+ │ ▄▄▀▀▀▀▀▀  v2.10.24                 │ │ ▀█▀▀▀▀▀▀  v0.117.0                  │ │ ▀ ▄▀▀▄▀█  v11.4.0                   │
+ │   █▀▀██   ✓ installed              │ │   ▀█▀▀    ✓ installed               │ │ ▀▄▀▄▀▀ █  ✓ installed               │
+ │   ▀  ▀                             │ │    ▀▀                               │ │  ▀▀▄▄▄▀                             │
+ │ :4222                   Inspect ›  │ │ :4317                    Inspect ›  │ │ :3001                    Inspect ›  │
+ ╰────────────────────────────────────╯ ╰─────────────────────────────────────╯ ╰─────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+ ← Left  → Right  ↓ Row  / Filter  ↵ Action  v Details  PgDn Page  Esc Back                                                                                                                                                      ? Help  q Quit
+  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                                                                                                                                 12:00:00  Ⅱ Pause · 2s
+  Network   Routes   Ports   Storage   Certificates   Telemetry
+  Network · 4                                                                                                                              / Filter    ╭ Inspector ───────────────────────────────────────────────────────────────── v Read ──╮
+ ╭───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮ │ Host traffic                                                                         │
+ ▌ Host traffic          7.9 MB/s                                                                                                            ● live  │ │ 7.9 MB/s                                                                             │
+ ▌ 395 req/s  ·  local-dev                                                                                                                           │ │ ● live                                                                               │
+ ▌ Throughput · 2 min ▄▄▄▅▅▅▅▅▅▅▅▆▆▆▆▃▃    ▂▂▂▃▃▂▂▂▂▃▃▂▂▁▁▁▁▃▃▆▆███▆▆▅▅▄▄▄▄▄▄▃▃▄▄▆▆▄▄▁▁▁    ▁▁▂▂▂▂▃▃▄▄▄▄▂▂▂▂▂▄▄▇▇▇▇▆▆▅▅▅▅▄▄▂▂▂▂▃▃▃▅▅▃▃      ▁▁▂▂▃▃▅▅ │ │                                                                                      │
+ ▌                    ██████████████████████████████████████████████████████████████████▇▇██████████████████████████████████████████████████████████ │ │ Host  local-dev                                                                      │
+ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ │ 11 services online                                                                   │
+                                                                                                                                                       │ 395 requests/s through the gateway                                                   │
+ ╭───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮ │                                                                                      │
+ │ edge                  Bridge  ·  10.42.0.0/24                                                                                           ● 4/4 up  │ │ Throughput · 2 min                                                          7.9 MB/s │
+ │ traefik, web, api, auth                                                                                                                           │ │        ▂▂                  ▃██▂                            ▆▆▇▁                      │
+ │ Availability       ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰ │ │   ▃▅▅▄▆██▇                 ████▃▃▂▂   ▁▁▇▁          ▁▁    ▂████▄▄▃      ▂          ▄ │
+ │                                                                                                                                                   │ │ ▆▆████████▁▁    ▂   ▂▁▁   ▄██████████▅████         ▅██▆   ████████▆▆  ▅▅█▃▃       ▂█ │
+ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ │ ████████████  ▅▅█▇▇▆███▂▁▁████████████████▂▂   ▃▆▇▇████▇▇▇██████████▇▅█████    ▃▅▅██ │
+                                                                                                                                                       │ ████████████▅▅██████████████████████████████▂▅▅████████████████████████████▇▄███████ │
+ ╭───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮ │ ████████████████████████████████████████████████████████████████████████████████████ │
+ │ backend               Bridge  ·  10.43.0.0/24                                                                                           ● 8/8 up  │ │ ████████████████████████████████████████████████████████████████████████████████████ │
+ │ api, worker, auth, scheduler, postgres, redis, mongo, nats                                                                                        │ │ ████████████████████████████████████████████████████████████████████████████████████ │
+ │ Availability       ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰ │ │ ████████████████████████████████████████████████████████████████████████████████████ │
+ │                                                                                                                                                   │ │                                                                                      │
+ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+ ╭───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮ │                                                                                      │
+ │ observability         Bridge  ·  10.44.0.0/24                                                                                           ◐ 1/2 up  │ │                                                                                      │
+ │ collector, grafana                                                                                                                                │ │                                                                                      │
+ │ Availability       ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰─────────────────────────────────────────────────────────────── │ │                                                                                      │
+ │                                                                                                                                                   │ │                                                                                      │
+ ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │                                                                                      │
+                                                                                                                                                       │  ↵ Network chart                                                                     │
+   1 / 4     1–4 visible                                                                                                                               ╰──────────────────────────────────────────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+ ↓ Select  / Filter  ↵ Action  v Details  PgDn Page  Esc Back                                                                                                                                                                    ? Help  q Quit
+  SL  Service Lasso    1 Stack   2 Dashboard   3 Graph   4 Activity   5 Catalog   6 Infrastructure   7 Administration                                                                                                      [ RUST · SIMULATION ]
+ ◆ local-dev ▾  ● 10 healthy  ▲ 1 degraded  ○ 1 stopped                                                                                                                                                                 12:00:00  Ⅱ Pause · 2s
+  Runtime   Instances   Security   Access control   Secrets Broker   MCP   Automatic startup   Diagnostics
+ ╭ Runtime · 4 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────── / Filter ─╮ ╭ Runtime ───────────────────────────────────────────────────────────────────────────── v Read ─╮
+ │ Component                       Context                                                                                  Runtime state   │ │ ◈ Core                                                                                        │
+ │▌Core                            local-dev                                                                                ● online        │ │ local-dev                                                                                     │
+ │▌Local simulator                                                                                                                          │ │ ● online                                                                                      │
+ │▌↵ Instances                                                                                                                              │ │                                                                                               │
+ │▌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │ │ Local simulator                                                                               │
+ │ Service manager                 11 online                                                                                ● 1 degraded    │ │ Transport  in-memory                                                                          │
+ │ Review running processes or request a coordinated restart.                                                                               │ │ Refresh  2 s                                                                                  │
+ │ ↵ Bulk operations                                                                                                                        │ │                                                                                               │
+ │ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │ │                                                                                               │
+ │ Automatic startup               On launch                                                                                ○ OFF           │ │                                                                                               │
+ │ Review the startup policy and ordering for this runtime.                                                                                 │ │                                                                                               │
+ │ ↵ Startup policy                                                                                                                         │ │                                                                                               │
+ │ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │ │                                                                                               │
+ │ Event buffer                    600 entries                                                                              ● local         │ │                                                                                               │
+ │ Logs and operation receipts live in memory until you quit.                                                                               │ │                                                                                               │
+ │ ↵ Live logs                                                                                                                              │ │                                                                                               │
+ │ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │ Host CPU  33.0%                                                                               │
+ │                                                                                                                                          │ │ ▄ ▄▆▁             ▃▅▄▅▃  █▅             ▄▃▅▅▂  ▁▆▁                                            │
+ │                                                                                                                                          │ │ █▇███▆▅▄▂  ▂▁▄▇▅▁▅█████▆▆██▆▅▃  ▃▂▁▃▆▅▃▇█████▅▇███▅▁  ▅▅▁▃▅▄                                  │
+ │                                                                                                                                          │ │ █████████▇▇███████████████████▅█████████████████████▄▅██████                                  │
+ │                                                                                                                                          │ │ ████████████████████████████████████████████████████████████                                  │
+ │                                                                                                                                          │ │ ████████████████████████████████████████████████████████████                                  │
+ │                                                                                                                                          │ │ ████████████████████████████████████████████████████████████                                  │
+ │                                                                                                                                          │ │                                                                                               │
+ │                                                                                                                                          │ │                                                                                               │
+ │ ◆ local-dev  ·  1 of 4                                                                                                                   │ │  ↵ Instances                                                                                  │
+ ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯ ╰───────────────────────────────────────────────────────────────────────────────────────────────╯
+ : Find  F5 Lab  Tab Next  d Service  F3 Operations  , Settings  F4 Diagnostics  F2 Instances  F6 Setup
+ ↓ Select  / Filter  ↵ Action  v Read  PgDn Page  Esc Back                                                                                                                                                                       ? Help  q Quit

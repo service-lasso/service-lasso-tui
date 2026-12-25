@@ -103,9 +103,9 @@ fn field<'a>(row: &'a Record, key: &str) -> Option<&'a str> {
 }
 fn severity(row: &Record) -> Color {
     match field(row, "severity").unwrap_or(&row.state) {
-        "error" | "failed" | "critical" => Color::Rgb(255, 133, 136),
-        "warning" | "blocked" => Color::Rgb(255, 197, 107),
-        "success" | "completed" => Color::Rgb(108, 222, 163),
+        "error" | "failed" | "critical" => Color::Rgb(255, 108, 118),
+        "warning" | "blocked" => Color::Rgb(255, 189, 86),
+        "success" | "completed" => Color::Rgb(99, 222, 159),
         _ => CYAN,
     }
 }

@@ -13,10 +13,10 @@ use ratatui::{
 mod activity;
 #[path = "browse_cards.rs"]
 mod cards;
-#[path = "browse_fixture.rs"]
-mod examples;
 #[path = "browse_icons.rs"]
 mod icons;
+#[path = "browse_lab.rs"]
+mod lab;
 #[path = "live_logs.rs"]
 mod live_logs;
 #[path = "browse_page.rs"]
@@ -26,7 +26,7 @@ mod security;
 pub use page::BrowsePage;
 use page::{field, tabs};
 pub fn demo_records(page: BrowsePage) -> Vec<Record> {
-    examples::records(page)
+    lab::records(page)
 }
 
 pub struct Browse {
@@ -48,6 +48,8 @@ pub struct Browse {
     detail_tab: usize,
     detail_cursor: usize,
     security_hits: Vec<(Rect, bool, usize)>,
+    paused: bool,
+    frozen: bool,
 }
 impl Default for Browse {
     fn default() -> Self {
@@ -75,7 +77,19 @@ impl Browse {
             detail_tab: 0,
             detail_cursor: 0,
             security_hits: vec![],
+            paused: false,
+            frozen: false,
         }
+    }
+    pub fn set_playback(&mut self, paused: bool, frozen: bool) {
+        self.paused = paused;
+        self.frozen = frozen;
+    }
+    pub fn idle_operations(&self) -> bool {
+        self.page() == BrowsePage::Operations
+            && self
+                .record()
+                .is_some_and(|row| row.state == "idle" && field(row, "labDemo") == Some("yes"))
     }
     pub fn page(&self) -> BrowsePage {
         tabs(self.section)[self.tab].2
@@ -330,6 +344,15 @@ impl Browse {
         let r = Rect::new(r.x + 1, r.y, r.width - 2, r.height);
         self.draw_tabs(f, Rect::new(r.x, r.y, r.width, 1), hits);
         let body = Rect::new(r.x, r.y + 1, r.width, r.height - 1);
+        if loaded && lab::draw(self, f, body, hits) {
+            if self.edit.is_some() {
+                self.draw_hint(f, body, hits);
+            }
+            if self.reading() {
+                self.read_dialog(f, body);
+            }
+            return;
+        }
         if self.section == 4 {
             let area = Rect::new(body.x, body.y, body.width, body.height);
             if loaded {
@@ -425,7 +448,7 @@ impl Browse {
                 spans.push(Span::styled(
                     c.to_string(),
                     if hot == Some(j) {
-                        Style::default().fg(CYAN).underlined()
+                        Style::default().fg(CYAN).underlined().bold()
                     } else {
                         Style::default().fg(fg)
                     },
@@ -906,7 +929,7 @@ fn tone(state: &str) -> Color {
         "degraded" | "pending" | "warn" | "warning" | "stale" | "review" | "preview" | "queued"
         | "unread" | "expiring" | "drift" | "update" => AMBER,
         "error" | "failed" | "blocked" | "denied" | "critical" | "removed" | "unhealthy" => {
-            Color::Rgb(255, 133, 136)
+            Color::Rgb(255, 108, 118)
         }
         "off" | "offline" | "stopped" | "disabled" | "closed" | "read" => DIM,
         _ => LAV,

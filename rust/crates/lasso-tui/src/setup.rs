@@ -189,6 +189,9 @@ mod tests {
             token_env: "FIXTURE_TOKEN".into(),
             demo: false,
             mouse: false,
+            view: '1',
+            focus: false,
+            still: false,
             require_token: true,
             connect: true,
         };

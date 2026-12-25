@@ -108,7 +108,9 @@ impl BrowsePage {
             P::Certificates => {
                 "Core's admitted projection does not report certificate inventory or expiry."
             }
-            P::Updates => "The admitted installed projection does not report update availability.",
+            P::Updates => {
+                "Core update observations could not be admitted. Candidate versions are not reported by this inventory."
+            }
             P::Register => {
                 "A guarded package registration contract is not available in this client."
             }
@@ -123,7 +125,9 @@ impl BrowsePage {
                 "A Secrets Broker inventory contract is not admitted by this client. No secret values are requested."
             }
             P::Startup => "A guarded automatic-startup projection is not admitted by this client.",
-            P::Diagnostics => "A diagnostic inventory is not admitted by this client.",
+            P::Diagnostics => {
+                "Core service readiness and runtime observations could not be admitted."
+            }
             P::Operations => {
                 "F3 opens existing durable operations. This activity feed is not reported by Core."
             }
@@ -137,13 +141,13 @@ impl BrowsePage {
         match self {
             P::Catalog => "Locally cached releases · review before installing",
             P::Installed => "Package inventory · select a runtime for details",
-            P::Updates => "Version changes · confirm to apply",
+            P::Updates => "Core update observations · candidate versions not reported",
             P::Register => "Approved releases · add to Browse",
             P::Sources => "Package feed metadata",
             P::Network => "Virtual bridges and shared traffic",
             P::Routes => "Local gateway routes and upstream targets",
             P::Ports => "Listening ports and service bindings",
-            P::Storage => "Storage capacity and retained snapshots",
+            P::Storage => "Declared mounts and devices · capacity and snapshots not reported",
             P::Certificates => "Certificate inventory and expiry",
             P::Telemetry => "Telemetry collection and export",
             P::Runtime => "Runtime summary",
@@ -153,7 +157,7 @@ impl BrowsePage {
             P::Broker => "Secret delivery metadata · values stay hidden",
             P::Mcp => "Model Context Protocol capabilities",
             P::Startup => "Automatic startup policy",
-            P::Diagnostics => "Service readiness and diagnostics",
+            P::Diagnostics => "Core service readiness and runtime observations",
             P::LiveLogs => "Bounded selected-service snapshot · Space pauses refresh",
             P::Events => "Runtime and service events",
             P::Operations => "Current lifecycle status · open a service to manage it",

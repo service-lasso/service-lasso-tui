@@ -110,7 +110,11 @@ impl Counters {
             elapsed?;
             let dt = t.checked_sub(t0)?;
             let busy = b.checked_sub(b0)?;
-            (dt > 0 && busy <= dt).then(|| 100. * busy as f64 / dt as f64)
+            if dt > 0 && busy <= dt {
+                Some(100. * busy as f64 / dt as f64)
+            } else {
+                None
+            }
         });
         let values = [
             usage,

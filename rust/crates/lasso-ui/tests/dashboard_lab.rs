@@ -90,12 +90,16 @@ fn lab_dashboard_geometry_and_shared_footer_are_exact_at_reference_sizes() {
     }
 }
 #[test]
-fn go_cpu_bars_fixed_memory_scale_and_dotted_traces_keep_missing_distinct() {
+fn lab_shaded_dynamic_charts_keep_missing_distinct() {
     let mut d = fixture(false);
     let b = render(&mut d, 128, 39);
     let text = b.content.iter().map(|c| c.symbol()).collect::<String>();
     assert!(text.contains("3.90 GiB") || text.contains("3.94 GiB"));
-    assert!(text.contains("8G"));
+    assert!(!text.contains("8G"));
+    assert!(text.contains("3.85") || text.contains("3.95"));
+    let shades: std::collections::HashSet<_> = b.content.iter().map(|c| c.bg).collect();
+    assert!(shades.len() > 10);
+    assert!(text.contains("CPU · 2m"));
     assert!(b.content.iter().any(|c| {
         c.symbol()
             .chars()
@@ -106,7 +110,7 @@ fn go_cpu_bars_fixed_memory_scale_and_dotted_traces_keep_missing_distinct() {
             .iter()
             .any(|c| c.symbol() == "█" || c.symbol() == "▇" || c.symbol() == "▆")
     );
-    assert!(b.content.iter().any(|c| c.symbol() == "━"));
+    assert!(b.content.iter().any(|c| c.symbol() == "▌"));
     let b = render(&mut fixture(true), 128, 39);
     let text = b.content.iter().map(|c| c.symbol()).collect::<String>();
     assert_eq!(text.matches("No samples").count(), 4);
@@ -123,4 +127,67 @@ fn go_cpu_bars_fixed_memory_scale_and_dotted_traces_keep_missing_distinct() {
             .collect::<String>()
             .contains("Incident history not reported")
     );
+}
+
+#[test]
+fn comparison_threshold_and_focused_shell_remain_scoped() {
+    let mut d = fixture(false);
+    let key = |c| Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE));
+    d.input(key('c'));
+    d.input(key('a'));
+    assert_eq!(d.tab_label(), "Overview");
+    let b = render(&mut d, 128, 39);
+    let text: String = b.content.iter().map(|c| c.symbol()).collect();
+    assert!(text.contains("CPU ≥ 35%"));
+    assert!(text.contains("Previous window unavailable"));
+    d.set_still(true);
+    for (shortcut, label) in [
+        ('O', "Overview"),
+        ('C', "CPU"),
+        ('M', "Memory"),
+        ('D', "Disk"),
+        ('N', "Network"),
+        ('H', "Service health"),
+        ('R', "Resource consumers"),
+        ('A', "Alerts"),
+    ] {
+        d.input(key(shortcut));
+        assert_eq!(d.tab_label(), label);
+        for (w, h) in [(80, 24), (240, 54)] {
+            let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
+            t.draw(|f| d.draw_focused(f, Rect::new(0, 2, w, h - 4)))
+                .unwrap();
+        }
+    }
+}
+
+#[test]
+fn offline_heatmap_seed_is_ignored_for_live_data() {
+    let histories = HashMap::from([("api".into(), vec![25.; 61])]);
+    let mut live = fixture(false);
+    live.set_still(true);
+    let before = render(&mut live, 128, 39);
+    live.seed_demo_cpu_history(histories.clone());
+    assert_eq!(before, render(&mut live, 128, 39));
+    let mut data = DashboardData {
+        rows: vec![Row {
+            service_id: "api".into(),
+            ..Default::default()
+        }],
+        resources: Some(Box::new(Resources {
+            demo: true,
+            ..Default::default()
+        })),
+        ..Default::default()
+    };
+    let mut demo = Dashboard::default();
+    demo.load(data.clone());
+    demo.set_still(true);
+    demo.seed_demo_cpu_history(histories);
+    let b = render(&mut demo, 128, 39);
+    assert!(b.content.iter().filter(|c| c.symbol() == "▄").count() > 10);
+    data.resources.as_mut().unwrap().demo = false;
+    demo.load(data);
+    let b = render(&mut demo, 128, 39);
+    assert_eq!(b.content.iter().filter(|c| c.symbol() == "▄").count(), 0);
 }

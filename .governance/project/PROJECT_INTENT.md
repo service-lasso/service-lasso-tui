@@ -102,3 +102,6 @@ TUI #359 integrates the standalone Rust Lab across all seven production workspac
 Live measurements and operator state come from the selected Core. Service actions
 retain the server preview, confirmation and receipt checks. Offline examples
 remain separate and are never used to fill missing live data.
+
+### #365 · Certificate validity
+Track public local provider validity in Infrastructure under SPEC-365-certificates CV1–CV2.

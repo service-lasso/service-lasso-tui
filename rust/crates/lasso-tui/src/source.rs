@@ -349,6 +349,9 @@ fn fetch(c: &Client, q: Query) -> ResultSet {
         },
         Query::Stack => dashboard(c, true),
         Query::Dashboard => dashboard(c, false),
+        Query::Browse(crate::browse::BrowsePage::Certificates) => {
+            c.certificates().map(Data::Records)
+        }
         Query::Browse(crate::browse::BrowsePage::Runtime) => runtime_records(c),
         Query::Browse(crate::browse::BrowsePage::Updates) => {
             Ok(Data::Records(browse_projection::updates(c)?))

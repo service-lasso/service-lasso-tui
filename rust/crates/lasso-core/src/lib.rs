@@ -1,4 +1,5 @@
 //! Local Core operator projections and guarded lifecycle requests.
+mod certificates;
 mod policy_reads;
 mod resources;
 pub use resources::*;

@@ -17,8 +17,8 @@ fn ratio(s: &str, sep: char) -> Option<f64> {
 fn badge(state: &str, demo: bool) -> (char, Color) {
     match state {
         "stopped" | "off" | "unbound" => ('○', DIM),
-        "offline" => ('×', RED),
-        "expiring" | "degraded" => ('▲', GOLD),
+        "offline" | "expired" => ('×', RED),
+        "expiring" | "pending" | "degraded" => ('▲', GOLD),
         "summary" => ('◇', LAV),
         "starting" => ('◌', LAV),
         s if ratio(s, '/').is_some_and(|v| v < 1.) => ('◐', GOLD),
@@ -87,6 +87,9 @@ fn description(a: &App, it: &Item) -> String {
             field(it, "Mount"),
             it.detail.lines().last().unwrap_or("—")
         ),
+        "Certificates" if !it.demo => {
+            format!("{}  ·  {}", field(it, "Provider"), field(it, "Algorithm"))
+        }
         "Certificates" => format!("{}  ·  {}", field(it, "Issuer"), field(it, "Algorithm")),
         _ => match it.name.as_str() {
             "OTLP receiver" => format!("{} CPU  ·  {}", field(it, "CPU"), field(it, "Memory")),
@@ -199,6 +202,7 @@ fn paint_card(f: &mut Frame, a: &App, r: Rect, it: &Item, selected: bool) {
     let has_meter = has_meter
         && (a.demo
             || match a.tab {
+                "Certificates" => matches!(it.state.as_str(), "valid" | "expiring" | "expired"),
                 "Storage" => ratio(&it.value, '/').is_some(),
                 "Network" => ratio(&it.state, '/').is_some(),
                 _ => false,

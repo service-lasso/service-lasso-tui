@@ -1,5 +1,7 @@
 # Backlog
 
+- #364 · Development · Rust Catalog guarded actions · SPEC-364 CA1–CA3 · details in BACKLOG-364.md.
+
 Current state: the TUI is a plain operator/v2 terminal client, released as an
 early operator TUI (GA `2026.12.4-e107d21`). Stable releases publish from
 `main`; candidates are dispatched from `develop`. Full status, evidence and the

@@ -72,6 +72,15 @@ impl Collection {
         }) {
             return Err(bad);
         }
+        if self == Catalog
+            && (id != string("packageId")?
+                || !crate::catalog::package(id)
+                || !boolean("approved")?
+                || boolean("installed")? != !v["serviceId"].is_null()
+                || !boolean("installed")? && !v["installedVersion"].is_null())
+        {
+            return Err(bad);
+        }
         if self == Instances
             && let Some(base) = v["baseUrl"].as_str()
         {
@@ -316,6 +325,20 @@ mod tests {
             "http://127.0.0.1/?token=PRIVATE",
         ] {
             assert!(Instances.project(instance(base)).is_err());
+        }
+    }
+    #[test]
+    fn catalog_card_identity_must_be_approved_and_match_its_package() {
+        let row = serde_json::json!({"rowId":"pkg","packageId":"pkg","displayName":"Package","category":"apps","approved":true,"installed":false,"serviceId":null,"installedVersion":null});
+        assert!(Catalog.project(row.clone()).is_ok());
+        for field in ["rowId", "approved", "serviceId"] {
+            let mut bad = row.clone();
+            bad[field] = match field {
+                "rowId" => serde_json::json!("other"),
+                "approved" => serde_json::json!(false),
+                _ => serde_json::json!("app"),
+            };
+            assert!(Catalog.project(bad).is_err());
         }
     }
     #[test]

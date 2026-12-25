@@ -887,6 +887,34 @@ impl App {
                 return false;
             }
         }
+        if self.view == Explore && self.browse.section == 5 && self.loaded && self.error.is_none() {
+            use crate::browse::BrowsePage;
+            let page = self.browse.page();
+            if matches!(key, Some(Char('a'))) && page == BrowsePage::Register {
+                self.ops.register(self.demo);
+                return false;
+            }
+            if let Some(row) = self.browse.selected_record() {
+                if page == BrowsePage::Catalog && key == Some(Char('a')) {
+                    self.ops.catalog(&row.id.clone(), self.demo);
+                    return false;
+                }
+                if page == BrowsePage::Updates
+                    && let Some(id) = row.service.clone()
+                {
+                    let action = match key {
+                        Some(Char('c')) => Some(lasso_core::LifecycleAction::UpdateCheck),
+                        Some(Char('w')) => Some(lasso_core::LifecycleAction::UpdateDownload),
+                        Some(Char('a')) => Some(lasso_core::LifecycleAction::UpdateInstall),
+                        _ => None,
+                    };
+                    if let Some(action) = action {
+                        self.ops.start(&id, action, self.demo);
+                        return false;
+                    }
+                }
+            }
+        }
         // Footer buttons and keyboard input must take the same guarded route.
         let event = if matches!(event, Event::Mouse(_))
             && let Some(code) = key
@@ -2327,3 +2355,49 @@ mod tests {
 #[cfg(test)]
 #[path = "graph_action_tests.rs"]
 mod graph_action_tests;
+
+#[cfg(test)]
+mod catalog_action_tests {
+    use super::*;
+    use crate::{browse::BrowsePage, fixture, operations::Command};
+    fn key(a: &mut App, k: KeyCode) {
+        a.input(Event::Key(crossterm::event::KeyEvent::new(
+            k,
+            KeyModifiers::NONE,
+        )));
+    }
+    fn load(a: &mut App) {
+        let r = fixture::load(a.query());
+        a.receive(a.epoch, r);
+    }
+    #[test]
+    fn catalog_keys_dispatch_current_target_and_register_form_owns_input() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('5'));
+        load(&mut a);
+        a.demo = false;
+        let package = a.browse.selected_record().unwrap().id.clone();
+        key(&mut a, Char('a'));
+        assert!(matches!(a.ops.take(),Some(Command::Catalog(id)) if id==package));
+        a.ops = Default::default();
+        key(&mut a, Char('R'));
+        load(&mut a);
+        assert_eq!(a.browse.page(), BrowsePage::Register);
+        key(&mut a, Char('a'));
+        assert!(a.ops.open && a.ops.take().is_none());
+        key(&mut a, Char('1'));
+        assert_eq!(a.view, Explore);
+        key(&mut a, Esc);
+        assert!(!a.ops.open);
+    }
+    #[test]
+    fn demo_catalog_actions_never_submit() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('5'));
+        load(&mut a);
+        key(&mut a, Char('a'));
+        assert!(a.ops.open && a.ops.take().is_none());
+    }
+}

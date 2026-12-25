@@ -11,8 +11,12 @@ use ratatui::{
 };
 #[path = "activity.rs"]
 mod activity;
+#[path = "browse_cards.rs"]
+mod cards;
 #[path = "browse_fixture.rs"]
 mod examples;
+#[path = "browse_icons.rs"]
+mod icons;
 #[path = "live_logs.rs"]
 mod live_logs;
 #[path = "browse_page.rs"]
@@ -325,12 +329,26 @@ impl Browse {
             self.draw_hint(f, body, hits);
         } else {
             self.draw_page(f, body, hits, loaded);
+            if loaded {
+                let prompt = if let Some(edit) = &self.edit {
+                    format!(" / {}▏ ", safe(edit))
+                } else if self.filter.is_empty() {
+                    " / Filter ".into()
+                } else {
+                    format!(" / {} × ", safe(&self.filter))
+                };
+                let width = (Line::raw(&prompt).width() as u16).min(body.width.saturating_sub(25));
+                let filter = Rect::new(body.right().saturating_sub(width + 2), body.y, width, 1);
+                text(f, filter.x, filter.y, width, &prompt, CYAN, FOCUS);
+                hits.push((filter, Char('/')));
+            }
         }
         if self.reading() && loaded {
             self.read_dialog(f, body);
         }
     }
     fn draw_tabs(&self, f: &mut Frame, r: Rect, hits: &mut Hits) {
+        use crate::panels::{BG, CYAN, DIM, INK, PANEL};
         let items = tabs(self.section);
         let total: usize = items.iter().map(|(s, _, _)| s.len() + 3).sum();
         let overflow = total > usize::from(r.width);
@@ -415,12 +433,22 @@ impl Browse {
         hits.push((filter, Char('/')));
     }
     fn draw_page(&mut self, f: &mut Frame, r: Rect, hits: &mut Hits, loaded: bool) {
-        self.draw_hint(f, r, hits);
-        let left = ((u32::from(r.width.saturating_sub(1)) * 57) / 100) as u16;
+        if !loaded || !matches!(self.section, 5..=7) {
+            self.draw_hint(f, r, hits);
+        }
+        if loaded && self.section == 5 {
+            self.draw_catalog(f, r);
+            return;
+        }
+        if loaded && self.section == 6 {
+            self.draw_infrastructure(f, r);
+            return;
+        }
+        let left = ((u32::from(r.width) * 59) / 100) as u16;
         if left < 8 || r.width.saturating_sub(left + 1) < 8 || r.height < 4 {
             return;
         }
-        let table = Rect::new(r.x, r.y + 1, left, r.height - 1);
+        let table = Rect::new(r.x, r.y, left, r.height);
         let inspector = Rect::new(table.right() + 1, table.y, r.width - left - 1, table.height);
         self.inspector = inspector;
         go_box(
@@ -429,7 +457,17 @@ impl Browse {
             &clipped(self.title(), left.saturating_sub(15)),
             CYAN,
         );
-        go_box(f, inspector, "Inspector", LINE);
+        let inspector_title = match self.page() {
+            BrowsePage::Runtime => "Runtime",
+            BrowsePage::Instances => "Profile",
+            BrowsePage::Security => "Security",
+            BrowsePage::Access => "Identity",
+            BrowsePage::Broker => "Lease",
+            BrowsePage::Mcp => "Tool",
+            BrowsePage::Startup => "Startup",
+            _ => "Probe",
+        };
+        go_box(f, inspector, inspector_title, LINE);
         let count = if loaded { self.visible.len() } else { 0 };
         text(
             f,
@@ -493,10 +531,20 @@ impl Browse {
         let second = usable.saturating_sub(first + third);
         let x = table.x + 3;
         let y = table.y + 1;
+        let labels = match self.page() {
+            BrowsePage::Runtime => ("Component", "Context", "Runtime state"),
+            BrowsePage::Access => ("Principal", "Role", "Access"),
+            BrowsePage::Instances => ("Instance", "Address", "Connection"),
+            BrowsePage::Security => ("Control", "Scope", "Protection"),
+            BrowsePage::Broker => ("Binding", "Lease", "Delivery"),
+            BrowsePage::Mcp => ("Capability", "Tool", "Policy"),
+            BrowsePage::Startup => ("Setting", "Scope", "Policy"),
+            _ => ("Service", "Port", "Readiness"),
+        };
         for (xx, label) in [
-            (x, "Item"),
-            (x + first, "Value"),
-            (x + first + second, "State"),
+            (x, labels.0),
+            (x + first, labels.1),
+            (x + first + second, labels.2),
         ] {
             text(
                 f,
@@ -508,17 +556,24 @@ impl Browse {
                 PANEL,
             );
         }
-        let capacity = usize::from(table.height.saturating_sub(3)).max(1);
+        let stride = if self.page() == BrowsePage::Diagnostics {
+            1
+        } else if table.height >= 25 {
+            4
+        } else {
+            2
+        };
+        let capacity = usize::from(table.height.saturating_sub(3) / stride).max(1);
         let start = self
             .cursor
             .saturating_sub(capacity - 1)
             .min(count.saturating_sub(capacity));
         for (pos, idx) in self.visible.iter().enumerate().skip(start).take(capacity) {
             let row = &self.rows[*idx];
-            let yy = y + 1 + (pos - start) as u16;
+            let yy = y + 1 + (pos - start) as u16 * stride;
             let selected = pos == self.cursor;
             let bg = if selected { FOCUS } else { PANEL };
-            let rect = Rect::new(table.x + 1, yy, table.width - 2, 1);
+            let rect = Rect::new(table.x + 1, yy, table.width - 2, stride);
             f.buffer_mut().set_style(rect, Style::default().bg(bg));
             if selected {
                 text(f, rect.x, yy, 1, "›", CYAN, bg);
@@ -550,6 +605,31 @@ impl Browse {
                 tone(&row.state),
                 bg,
             );
+            if stride > 1 {
+                text(
+                    f,
+                    x,
+                    yy + 1,
+                    usable,
+                    &clipped(self.detail(row).lines().next().unwrap_or(""), usable),
+                    DIM,
+                    bg,
+                );
+            }
+            if stride >= 4 {
+                text(f, x, yy + 2, usable, "v Read details", CYAN, bg);
+                self.reads
+                    .push((Rect::new(x, yy + 2, 14.min(usable), 1), pos));
+                text(
+                    f,
+                    x,
+                    yy + 3,
+                    usable,
+                    &"─".repeat(usize::from(usable)),
+                    LINE,
+                    bg,
+                );
+            }
             self.hits.push((rect, pos));
         }
         self.draw_inspector(f, inspector);
@@ -699,7 +779,15 @@ impl Browse {
         );
     }
 }
-const LINE: Color = Color::Rgb(54, 76, 96);
+const LINE: Color = Color::Rgb(45, 67, 85);
+const CYAN: Color = Color::Rgb(77, 225, 210);
+const BG: Color = Color::Rgb(9, 16, 23);
+const PANEL: Color = Color::Rgb(14, 24, 34);
+const DIM: Color = Color::Rgb(132, 156, 178);
+const INK: Color = Color::Rgb(194, 211, 224);
+const LAV: Color = Color::Rgb(184, 156, 255);
+const GREEN: Color = Color::Rgb(99, 222, 159);
+const AMBER: Color = Color::Rgb(255, 189, 86);
 fn text(f: &mut Frame, x: u16, y: u16, width: u16, value: &str, fg: Color, bg: Color) {
     f.buffer_mut().set_stringn(
         x,
@@ -732,6 +820,10 @@ fn clipped(value: &str, width: u16) -> String {
 }
 fn primary(row: &Record) -> &str {
     field(row, "value")
+        .or_else(|| field(row, "installedVersion"))
+        .or_else(|| field(row, "declaredVersion"))
+        .or_else(|| field(row, "baseUrl"))
+        .or_else(|| field(row, "provider"))
         .or_else(|| field(row, "actorKind"))
         .or_else(|| field(row, "permissionId"))
         .or_else(|| field(row, "packageId"))

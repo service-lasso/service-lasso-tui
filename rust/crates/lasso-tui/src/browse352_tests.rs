@@ -46,10 +46,20 @@ fn lab_browse_geometry_and_real_selection_at_all_reference_sizes() {
                         .iter()
                         .all(|(r, _)| r.x >= 1 && r.right() < width && r.bottom() <= height - 2)
                 );
-                assert!(text_row(&buffer, 4).contains("Inspector"));
+                if section == 6 {
+                    assert!(text_row(&buffer, 3).contains("Inspector"));
+                }
                 if !view.visible.is_empty() {
-                    assert_eq!(view.hits[0].0.y, 6);
-                    assert_eq!(view.hits[0].0.height, 1);
+                    assert!(
+                        view.hits[0].0.height
+                            >= if section == 5 {
+                                5
+                            } else if section == 6 {
+                                4
+                            } else {
+                                1
+                            }
+                    );
                 }
                 if let Ok(dir) = std::env::var("SL352_FRAMES") {
                     std::fs::create_dir_all(&dir).unwrap();
@@ -136,4 +146,50 @@ fn go_wrapping_keeps_words_and_bounded_wide_characters() {
     assert_eq!(go_wrap("alpha beta gamma", 10), vec!["alpha beta", "gamma"]);
     assert_eq!(go_wrap("alpha\n\nbeta", 10), vec!["alpha", "", "beta"]);
     assert!(!go_wrap("界界界", 1).is_empty());
+}
+
+#[test]
+fn lab_catalog_grid_keys_and_mouse_read_bind_the_selected_identity() {
+    use crossterm::event::MouseEvent;
+    let key = |view: &mut Browse, k: KeyCode| {
+        view.input(Some(k), Event::Key(KeyEvent::new(k, KeyModifiers::NONE)))
+    };
+    for (w, h) in [(80, 24), (128, 39), (240, 54)] {
+        let mut view = Browse::new(5);
+        view.load(demo_records(view.page()));
+        frame(&mut view, w, h, true);
+        let columns = view.cols;
+        key(&mut view, Down);
+        assert_eq!(view.cursor, columns);
+        key(&mut view, Right);
+        assert_eq!(view.cursor, columns + 1);
+        frame(&mut view, w, h, true);
+        let (button, slot) = view
+            .reads
+            .iter()
+            .find(|(_, n)| *n == view.cursor)
+            .copied()
+            .unwrap();
+        let id = view.rows[view.visible[slot]].id.clone();
+        view.input(
+            None,
+            Event::Mouse(MouseEvent {
+                kind: MouseEventKind::Down(MouseButton::Left),
+                column: button.x,
+                row: button.y,
+                modifiers: KeyModifiers::NONE,
+            }),
+        );
+        assert!(view.reading());
+        assert_eq!(view.record().unwrap().id, id);
+        let rendered = frame(&mut view, w, h, true);
+        assert!(
+            (0..h)
+                .map(|y| text_row(&rendered, y))
+                .collect::<String>()
+                .contains("Close")
+        );
+        key(&mut view, Esc);
+        assert!(!view.reading());
+    }
 }

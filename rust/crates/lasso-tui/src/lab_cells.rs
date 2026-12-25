@@ -88,11 +88,12 @@ fn lab_panel_bounds_and_focus() {
                 let y: u16 = parts.next().unwrap().parse().unwrap();
                 let symbol = parts.next().unwrap();
                 let color = u32::from_str_radix(parts.next().unwrap(), 16).unwrap();
+                let background = parts
+                    .next()
+                    .map(|s| Color::from_u32(u32::from_str_radix(s, 16).unwrap()))
+                    .unwrap_or(Color::Rgb(14, 23, 34));
                 let c = &buf[(x, y)];
-                if c.symbol() != symbol
-                    || c.fg != Color::from_u32(color)
-                    || c.bg != Color::Rgb(14, 23, 34)
-                {
+                if c.symbol() != symbol || c.fg != Color::from_u32(color) || c.bg != background {
                     mismatches.push(format!(
                         "{w} tab {tab} expected {mark}, got {:?} {:?} {:?}",
                         c.symbol(),

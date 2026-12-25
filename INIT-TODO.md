@@ -2,3 +2,5 @@
 
 Initialization is complete. Track ongoing work in
 `.governance/project/BACKLOG.md` and GitHub issues.
+
+- #358: Rust Lab browse card/table adoption mapped in SPEC-358; existing Core Broker and Instances metadata admitted, unsupported source gaps explicit; Linux Rust/terminal proofs pass.

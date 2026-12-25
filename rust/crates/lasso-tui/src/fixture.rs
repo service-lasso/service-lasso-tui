@@ -188,6 +188,8 @@ pub fn load(q: Query) -> ResultSet {
                             Telemetry => ("api_status", "Workspace"),
                             Security => ("permission", "Service read"),
                             Mcp => ("tool", "Service inventory"),
+                            Broker => ("present", "Secret reference metadata"),
+                            Instances => ("active", "Local instance discovery"),
                         };
                         lasso_core::Record {
                             id: s.service_id.clone(),

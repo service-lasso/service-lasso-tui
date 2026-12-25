@@ -461,6 +461,7 @@ impl Shell {
                 Some(LifecycleAction::Stop) => "Stop",
                 Some(LifecycleAction::Restart) => "Restart",
                 None => "Reload runtime",
+                Some(other) => other.verb(),
             };
             Item {
                 name: if v.is_none() {

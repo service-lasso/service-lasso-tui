@@ -76,7 +76,42 @@ def lifecycle(path):
     return frame
 
 
+CATALOG_PHRASE = "confirm service-install " + "b" * 32
+
+def catalog_response(path, body=None):
+    frame = inventory()
+    selection = dict(packageId="pkg", version="v1", assetName="release.zip", source="org/repo",
+                     sha256="c"*64, serviceId=SERVICE, serviceVersion="v1")
+    if path.endswith("/register/availability"):
+        frame["data"] = dict(availability=AVAILABLE, expectedRevision="catalog-rev", allowlist=[dict(repo="org/repo")])
+    elif path.endswith("/availability"):
+        frame["data"] = dict(actionId="service_install", expectedRevision="catalog-rev", selection=selection,
+                             availability=AVAILABLE, confirmationPolicy="required")
+    elif path.endswith("/preview"):
+        confirmation=dict(required=True,id="catalog-confirm",phraseKey=CATALOG_PHRASE)
+        if path.endswith("/register/preview"):
+            assert body==dict(expectedRevision="catalog-rev",repo="org/repo",tag="v1",expectedCommit="d"*40,expectedManifestSha256="e"*64)
+            frame["data"] = dict(planId="catalog-plan", expectedRevision="catalog-rev",
+                                 selection=dict(repo="org/repo",tag="v1",expectedCommit="d"*40,expectedManifestSha256="e"*64,targetServiceId=SERVICE),confirmation=confirmation,expiresAt=EXPIRY)
+        else:
+            assert body==dict(expectedRevision="catalog-rev")
+            confirmation["expiresAt"]=EXPIRY
+            frame["data"]=dict(scope="catalog",actionId="service_install",planId="catalog-plan",expectedRevision="catalog-rev",generation="g1",selection=selection,targets=[SERVICE],effects=["catalog_install"],confirmation=confirmation,expiresAt=EXPIRY)
+    else:
+        action=server.catalog_action
+        op=dict(operationId="catalog-op",actionId=action,serviceId=SERVICE,targets=[SERVICE],status="queued",phase="preflight",outcome=None,correlationId="catalog-corr",createdAt="2026-01-01T00:00:00.000Z",updatedAt=frame["generatedAt"],expiresAt=EXPIRY,cancellationSupported=False)
+        if path.endswith("/execute"):
+            assert body["planId"]=="catalog-plan" and body["expectedRevision"]=="catalog-rev" and body["confirmationId"]=="catalog-confirm" and body["confirmationResponse"]==CATALOG_PHRASE
+            frame["data"]=dict(kind="accepted",operation=op)
+        else:
+            op.update(status="succeeded",phase="completed",outcome="succeeded")
+            frame["data"]=dict(operation=op,result=dict(operationId="catalog-op",actionId=action,serviceId=SERVICE,targets=[SERVICE],effects=["catalog_install" if action=="service_install" else "service_registration"],summary="Completed",resultingState=[dict(serviceId=SERVICE,installed=True,configured=False,running=False)]))
+    return frame
+
+
 def view_response(url):
+    if "/catalog/pkg/install/" in url.path or url.path.endswith(("/register/availability","/operations/catalog-op")):
+        return catalog_response(url.path)
     if url.path.endswith(("/lifecycle-availability", "/operations/fixture-op")):
         return lifecycle(url.path)
     frame = inventory()
@@ -106,9 +141,12 @@ def view_response(url):
         page["rows"] = [dict(rowId="inbox-1",serviceId="fixture-api",kind="health_observation",
                              status="unread",summary="Admitted Inbox observation",createdAt=frame["generatedAt"])]
     elif url.path.endswith("/catalog"):
-        page["rows"] = [dict(rowId="pkg", packageId="fixture", displayName="Fixture package",
-                             category="Storage", approved=True, installed=False,
-                             serviceId=None, installedVersion=None)]
+        installed=getattr(server,"catalog_installed",False)
+        page["rows"] = [dict(rowId="pkg", packageId="pkg", displayName="Fixture package",
+                             category="Storage", approved=True, installed=installed,
+                             serviceId=SERVICE if installed else None, installedVersion="v1" if installed else None)]
+    elif url.path.endswith("/installed"):
+        page["rows"]=[dict(rowId=SERVICE,serviceId=SERVICE,name="Installed fixture",role="service",declaredVersion="v1",installedVersion="v1",installed=False,configured=False,running=False)]
     elif url.path.endswith("/fixture-api"):
         frame["data"] = dict(summary=row, provider=dict(role="service", availability=available),
                              dependencies=[], endpoints=[], variableMetadata=[],
@@ -151,6 +189,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         assert self.headers.get("x-service-lasso-admin-token") == TOKEN
+        if "/catalog/pkg/install/" in self.path or "/register/" in self.path:
+            data=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            self.server.catalog_posts.append(self.path)
+            if self.path.endswith("/execute"):
+                self.server.catalog_action="service_registration" if "/register/" in self.path else "service_install"
+                self.server.catalog_installed=True
+            response=catalog_response(self.path,data)
+            self.send_response(200)
+            self.send_header("Content-Type","application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(response).encode())
+            return
         assert self.path in [f"/api/operator/v2/services/{SERVICE}/{verb}"
                              for verb in ["preview", "execute"]]
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -426,6 +476,36 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
     assert any(path.endswith("/operations/fixture-op") for path, _, _ in server.calls)
     server.calls.clear()
 
+    def catalog_actions(send,expect):
+        expect("Current","fixture-api")
+        send(b"5")
+        expect("Fixture package","Storage",screen=True)
+        send(b"a")
+        expect("catalog_install",CATALOG_PHRASE,screen=True)
+        send(b"\r")
+        expect("Type the exact confirmation phrase")
+        assert len(server.catalog_posts)==1
+        send(b"\x1b[200~"+CATALOG_PHRASE.encode()+b"\x1b[201~\r")
+        expect("succeeded","installed true",screen=True)
+        send(b"\x1b")
+        time.sleep(0.15)
+        send(b"R")
+        expect("org/repo",screen=True)
+        send(b"a")
+        expect("Repository","Manifest SHA256",screen=True)
+        for i,value in enumerate(["org/repo","v1","d"*40,"e"*64]):
+            send(b"\x1b[200~"+value.encode()+b"\x1b[201~"+(b"\t" if i<3 else b"\r"))
+        expect("registration",CATALOG_PHRASE,screen=True)
+        send(b"\x1b[200~"+CATALOG_PHRASE.encode()+b"\x1b[201~\r")
+        expect("succeeded","registered true",screen=True)
+        send(b"\x1b")
+        time.sleep(0.1)
+    server.catalog_posts=[]
+    server.catalog_action="service_install"
+    session(args,TOKEN,catalog_actions,rows=39,cols=128)
+    assert [p.rsplit("/",1)[1] for p in server.catalog_posts]==["preview","execute","preview","execute"]
+    server.calls.clear()
+
     def revoke(send, expect):
         expect("Current", "fixture-api")
         assert server.log_pending.wait(3)
@@ -471,4 +551,4 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         server.release.set()
         server.shutdown()
         thread.join()
-print("PASS · setup, discovery, confirmed lifecycle and receipt, Catalog, details, log paging and search, runtime batches, graph, demo, live inventory, pause, stale, denied, retry, pending exit, terminal restore")
+print("PASS · setup, discovery, confirmed lifecycle and receipt, Catalog install and exact-release registration with durable postconditions, details, log paging and search, runtime batches, graph, demo, live inventory, pause, stale, denied, retry, pending exit, terminal restore")

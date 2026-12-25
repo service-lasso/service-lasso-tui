@@ -217,3 +217,6 @@ impl Client {
 
 mod lifecycle;
 pub use lifecycle::{LifecycleAction, LifecycleError, LifecyclePlan, LifecycleReceipt};
+
+mod catalog;
+pub use catalog::{CatalogPlan, RegisterInput};

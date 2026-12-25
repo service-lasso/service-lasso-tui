@@ -80,6 +80,7 @@ fn inspector(
     width: u16,
     runtime: Option<&RuntimeRow>,
     port: Option<u16>,
+    consumer: Option<&super::visual::Consumer>,
 ) -> Vec<(String, Color)> {
     let mut lines = Vec::new();
     if !row.display_name.is_empty() && row.display_name != row.service_id {
@@ -95,8 +96,23 @@ fn inspector(
         ),
         DIM,
     );
-    for label in ["Host", "CPU", "Memory"] {
-        field(&mut lines, width, &format!("{label:<11}—"), DIM);
+    for (label, value) in [
+        ("Host", None),
+        (
+            "CPU",
+            consumer.and_then(|c| c.cpu).map(|v| format!("{v:.1}%")),
+        ),
+        (
+            "Memory",
+            consumer.and_then(|c| c.mib).map(|v| format!("{v} MiB")),
+        ),
+    ] {
+        field(
+            &mut lines,
+            width,
+            &format!("{label:<11}{}", value.as_deref().unwrap_or("—")),
+            DIM,
+        );
     }
     if let Some(rt) = runtime {
         field(
@@ -609,6 +625,7 @@ impl Stack {
             width,
             self.runtime.get(&row.service_id),
             self.ports.get(&row.service_id).copied(),
+            self.consumers.get(&row.service_id),
         );
         let page = (r.height - 4) as usize;
         self.viewport.detail_limit = lines.len().saturating_sub(page);

@@ -109,6 +109,22 @@ pub fn graph_readings() -> std::collections::HashMap<String, (String, lasso_ui::
 }
 
 pub fn load(q: Query) -> ResultSet {
+    if let Query::DetailPage(id, tab) = q {
+        let Data::Detail(detail) = load(Query::Detail(id.clone()))? else {
+            return Err(Error::Unsupported);
+        };
+        let rows = match tab {
+            "Logs" => vec![("12:00:00Z · stdout".into(), "Request processed".into())],
+            "Metrics" => vec![
+                ("Uptime".into(), "7200000 ms".into()),
+                ("Restarts".into(), "0".into()),
+            ],
+            "Health history" => vec![("Latest result".into(), "Passed".into())],
+            _ => vec![],
+        };
+        return Ok(Data::DetailPage(detail, tab, rows));
+    }
+
     let rows = inventory();
     Ok(match q {
         Query::HealthStrip => Data::HealthStrip(Some(rows.into_iter().map(project).collect())),
@@ -243,6 +259,7 @@ pub fn load(q: Query) -> ResultSet {
                 .collect(),
             edges: edges(),
         }),
+        Query::DetailPage(..) => unreachable!("handled above"),
         Query::Detail(id) => {
             let summary = rows
                 .into_iter()

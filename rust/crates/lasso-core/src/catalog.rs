@@ -372,7 +372,7 @@ impl Client {
             return Err(LifecycleError::Confirmation);
         }
         plan.fresh()?;
-        self.runtime.block_on(async { tokio::time::timeout(std::time::Duration::from_secs(8),async {
+        let receipt=self.runtime.block_on(async { tokio::time::timeout(std::time::Duration::from_secs(8),async {
             if self.reconciliation_context().await?!=plan.context{return Err(LifecycleError::Stale)}
             match &plan.admission { Admission::Install(s)=>{let g=self.install_grant(&s.package_id).await?;if g.expected_revision!=plan.revision||g.selection!=*s{return Err(LifecycleError::Stale)}},Admission::Register(i,list)=>{let g=self.register_grant(i).await?;if g.expected_revision!=plan.revision||g.allowlist!=*list{return Err(LifecycleError::Stale)}} }
             if self.reconciliation_context().await?!=plan.context{return Err(LifecycleError::Stale)}plan.fresh()?;
@@ -380,7 +380,8 @@ impl Client {
             let r=self.catalog_post(&format!("{}/execute",plan.route),json!({"planId":plan.plan_id,"expectedRevision":plan.revision,"confirmationId":plan.confirmation.id,"confirmationResponse":response,"idempotencyKey":format!("{:032x}",u128::from_le_bytes(key))}));
             let s=self.fetch_status(r,true).await.and_then(|raw|wire::envelope::<Submission>(&raw).map(|s|s.0)).map_err(|_|LifecycleError::Uncertain)?;
             if s.kind!="accepted"||!s.operation.valid(&plan.target,plan.action())||!valid_result(s.result.as_ref(),&s.operation,plan.action()){return Err(LifecycleError::Uncertain)}
-            Ok(LifecycleReceipt{endpoint:plan.endpoint.clone(),context:plan.context.clone(),action:plan.action(),operation:s.operation,result:s.result})
-        }).await.map_err(|_|LifecycleError::Uncertain)? })
+            Ok(LifecycleReceipt{endpoint:plan.endpoint.clone(),context:plan.context.clone(),action:plan.action(),operation:s.operation,result:s.result,catalog_identity:match &plan.admission {Admission::Install(s)=>Some((s.package_id.clone(),s.service_version.clone())),_=>None},registration_repo:match &plan.admission {Admission::Register(i,_)=>Some(i.repo.clone()),_=>None},observed:vec![]})
+        }).await.map_err(|_|LifecycleError::Uncertain)? })?;
+        self.complete_receipt(receipt)
     }
 }

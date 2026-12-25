@@ -434,7 +434,7 @@ impl Operations {
             );
             add(format!("Operation  {}", r.operation_id()), INK);
             for state in r.postconditions() {
-                add(format!("Core result · {state}"), INK);
+                add(state, INK);
             }
             for t in r.targets() {
                 add(format!("  ◆ {t}"), DIM)

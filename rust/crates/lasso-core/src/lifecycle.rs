@@ -471,14 +471,6 @@ pub(crate) fn valid_result(
     op: &Operation,
     action: LifecycleAction,
 ) -> bool {
-    let required = matches!(
-        action,
-        LifecycleAction::Install
-            | LifecycleAction::Registration
-            | LifecycleAction::UpdateCheck
-            | LifecycleAction::UpdateDownload
-            | LifecycleAction::UpdateInstall
-    ) && op.status == "succeeded";
     match result {
         Some(r) => {
             op.outcome.is_some()
@@ -486,15 +478,13 @@ pub(crate) fn valid_result(
                 && (op.status != "succeeded"
                     || !matches!(
                         action,
-                        LifecycleAction::Install
-                            | LifecycleAction::Registration
-                            | LifecycleAction::UpdateInstall
+                        LifecycleAction::Install | LifecycleAction::UpdateInstall
                     )
                     || r.resulting_state
                         .iter()
                         .any(|s| s.service_id == op.service_id && s.installed))
         }
-        None => !required,
+        None => true,
     }
 }
 #[derive(Deserialize)]
@@ -512,6 +502,9 @@ pub struct LifecycleReceipt {
     pub(crate) action: LifecycleAction,
     pub(crate) operation: Operation,
     pub(crate) result: Option<OperationResult>,
+    pub(crate) catalog_identity: Option<(String, String)>,
+    pub(crate) registration_repo: Option<String>,
+    pub(crate) observed: Vec<String>,
 }
 impl fmt::Debug for LifecycleReceipt {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -538,20 +531,24 @@ impl LifecycleReceipt {
         &self.operation.phase
     }
     pub fn postconditions(&self) -> Vec<String> {
-        self.result
+        let mut states: Vec<String> = self
+            .result
             .as_ref()
+            .filter(|_| self.action != LifecycleAction::Registration)
             .map(|r| {
                 r.resulting_state
                     .iter()
                     .map(|s| {
                         format!(
-                            "{} · installed {} · configured {} · running {}",
+                            "Core result · {} · installed {} · configured {} · running {}",
                             s.service_id, s.installed, s.configured, s.running
                         )
                     })
                     .collect()
             })
-            .unwrap_or_default()
+            .unwrap_or_default();
+        states.extend(self.observed.clone());
+        states
     }
     pub fn terminal(&self) -> bool {
         self.operation.outcome.is_some()
@@ -576,6 +573,123 @@ struct UpdateForm {
     expected_revision: Option<String>,
 }
 impl Client {
+    pub(crate) fn complete_receipt(
+        &self,
+        mut receipt: LifecycleReceipt,
+    ) -> Result<LifecycleReceipt> {
+        if receipt.status() != "succeeded" {
+            return Ok(receipt);
+        }
+        let action = receipt.action();
+        if !matches!(
+            action,
+            LifecycleAction::Install
+                | LifecycleAction::Registration
+                | LifecycleAction::UpdateCheck
+                | LifecycleAction::UpdateDownload
+                | LifecycleAction::UpdateInstall
+        ) {
+            return Ok(receipt);
+        }
+        receipt.observed.clear();
+        if action == LifecycleAction::UpdateDownload {
+            receipt.observed.push(
+                "Core operation succeeded · download artifact not independently verified".into(),
+            );
+            return Ok(receipt);
+        }
+        if self.bounded(self.reconciliation_context())? != receipt.context {
+            return Err(LifecycleError::Stale);
+        }
+        match action {
+            LifecycleAction::Install => {
+                let (package, version) = receipt
+                    .catalog_identity
+                    .as_ref()
+                    .ok_or(Error::InvalidResponse)?;
+                let records = self.records(crate::Collection::Catalog)?;
+                let row = records
+                    .iter()
+                    .find(|r| {
+                        r.id == *package
+                            && r.service.as_deref() == Some(receipt.service_id())
+                            && r.state == "installed"
+                    })
+                    .ok_or(LifecycleError::Denied(
+                        "catalog installation postcondition not observed",
+                    ))?;
+                if !row
+                    .fields
+                    .iter()
+                    .any(|(k, v)| k == "installedVersion" && v == version)
+                {
+                    return Err(LifecycleError::Denied(
+                        "installed catalog version differs from confirmed release",
+                    ));
+                }
+                receipt.observed.push(format!(
+                    "Core catalog readback · {} · installed true · version {}",
+                    receipt.service_id(),
+                    version
+                ));
+            }
+            LifecycleAction::Registration => {
+                let records = self.records(crate::Collection::Installed)?;
+                let row = records
+                    .iter()
+                    .find(|r| r.service.as_deref() == Some(receipt.service_id()))
+                    .ok_or(LifecycleError::Denied(
+                        "registration postcondition not observed",
+                    ))?;
+                let runtime_installed = row
+                    .fields
+                    .iter()
+                    .find(|(k, _)| k == "installed")
+                    .map(|(_, v)| v.as_str())
+                    .ok_or(Error::InvalidResponse)?;
+                receipt.observed.push(format!(
+                    "Core registration readback · {} · registered true · runtime installed {}",
+                    receipt.service_id(),
+                    runtime_installed
+                ));
+                receipt.observed.push(format!("Repository {} bound by confirmed preview · installed read does not expose repository",receipt.registration_repo.as_deref().ok_or(Error::InvalidResponse)?));
+            }
+            LifecycleAction::UpdateCheck | LifecycleAction::UpdateInstall => {
+                let services = self.services()?;
+                let service = services
+                    .iter()
+                    .find(|s| s.service_id == receipt.service_id())
+                    .ok_or(LifecycleError::Denied(
+                        "updated service postcondition not observed",
+                    ))?;
+                if action == LifecycleAction::UpdateInstall
+                    && (service.installed != "yes"
+                        || !matches!(
+                            service.update_status.as_str(),
+                            "installed" | "latest" | "pinned"
+                        ))
+                {
+                    return Err(LifecycleError::Denied(
+                        "update installation postcondition not observed",
+                    ));
+                }
+                receipt.observed.push(format!(
+                    "Core service observation · {} · installed {} · update {}",
+                    service.service_id, service.installed, service.update_status
+                ));
+                if action == LifecycleAction::UpdateInstall {
+                    receipt
+                        .observed
+                        .push("Artifact version not exposed by service observation".into());
+                }
+            }
+            _ => unreachable!(),
+        }
+        if self.bounded(self.reconciliation_context())? != receipt.context {
+            return Err(LifecycleError::Stale);
+        }
+        Ok(receipt)
+    }
     async fn action_grant(&self, service: &str, action: LifecycleAction) -> Result<(Grant, Value)> {
         let mut grant = self
             .lifecycle_grants(service)
@@ -738,12 +852,15 @@ impl Client {
         {
             return Err(LifecycleError::Uncertain);
         }
-        Ok(LifecycleReceipt {
+        self.complete_receipt(LifecycleReceipt {
             endpoint: plan.endpoint,
             context: plan.context,
             action: plan.action,
             operation: submission.operation,
             result: submission.result,
+            catalog_identity: None,
+            registration_repo: None,
+            observed: vec![],
         })
     }
 
@@ -774,7 +891,7 @@ impl Client {
         {
             return Err(Error::InvalidResponse.into());
         }
-        Ok(LifecycleReceipt {
+        self.complete_receipt(LifecycleReceipt {
             operation: op,
             result: response.result,
             ..previous.clone()

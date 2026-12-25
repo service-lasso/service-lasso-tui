@@ -302,7 +302,7 @@ fn completed() -> Value {
 }
 #[test]
 fn terminal_receipt_requires_matching_durable_postconditions() {
-    for fault in 0..5 {
+    for fault in 0..7 {
         let mut s = steps();
         s.extend([
             (CTX, 200, context()),
@@ -312,7 +312,7 @@ fn terminal_receipt_requires_matching_durable_postconditions() {
         ]);
         let mut done = completed();
         match fault {
-            1 => {
+            1 | 5 => {
                 done.as_object_mut().unwrap().remove("result");
             }
             2 => done["result"]["operationId"] = json!("other"),
@@ -325,11 +325,26 @@ fn terminal_receipt_requires_matching_durable_postconditions() {
             ("GET /operations/op", 200, done),
             (CTX, 200, context()),
         ]);
+        if matches!(fault, 0 | 1 | 5 | 6) {
+            let version = if fault == 5 { "other" } else { "1.0" };
+            let catalog = json!({"snapshotId":"snap","sourceRevision":"source","expiresAt":EXP,"rows":[{"rowId":"pkg","packageId":"pkg","displayName":"Package","category":"apps","approved":true,"installed":true,"serviceId":"app","installedVersion":version}],"nextCursor":null,"truncated":false});
+            s.extend([
+                (CTX, 200, context()),
+                ("GET /catalog?limit=25", 200, catalog),
+            ]);
+            if fault != 5 {
+                let mut ctx = context();
+                if fault == 6 {
+                    ctx["context"]["actorBinding"] = json!(format!("slrc_{}", "5".repeat(64)));
+                }
+                s.push((CTX, 200, ctx));
+            }
+        }
         run(s, |c| {
             let p = c.catalog_preview("pkg").unwrap();
             let r = c.catalog_execute(p, &phrase()).unwrap();
             let result = c.operation(&r);
-            if fault == 0 {
+            if matches!(fault, 0 | 1) {
                 let r = result.unwrap();
                 assert!(r.terminal());
                 assert!(r.postconditions()[0].contains("installed true"));
@@ -352,4 +367,43 @@ fn unsafe_package_paths_are_rejected_before_any_network_request() {
             "{p}"
         );
     }
+}
+
+#[test]
+fn registration_postcondition_is_registration_without_runtime_installation() {
+    let mut accepted = operation("service_registration");
+    accepted["operation"]["status"] = json!("succeeded");
+    accepted["operation"]["phase"] = json!("completed");
+    accepted["operation"]["outcome"] = json!("succeeded");
+    let installed = json!({"snapshotId":"snap","sourceRevision":"source","expiresAt":EXP,"rows":[{"rowId":"app","serviceId":"app","name":"Registered","role":"service","declaredVersion":null,"installedVersion":null,"installed":false,"configured":false,"running":false}],"nextCursor":null,"truncated":false});
+    run(
+        vec![
+            (CTX, 200, context()),
+            ("GET /register/availability", 200, registration_grant()),
+            ("POST /register/preview", 200, registration()),
+            (CTX, 200, context()),
+            (CTX, 200, context()),
+            ("GET /register/availability", 200, registration_grant()),
+            (CTX, 200, context()),
+            ("POST /register/execute", 200, accepted),
+            (CTX, 200, context()),
+            ("GET /installed?limit=25", 200, installed),
+            (CTX, 200, context()),
+        ],
+        |c| {
+            let p = c.registration_preview(input()).unwrap();
+            let r = c.catalog_execute(p, &phrase()).unwrap();
+            assert_eq!(r.status(), "succeeded");
+            assert!(
+                r.postconditions()
+                    .join(" ")
+                    .contains("registered true · runtime installed no")
+            );
+            assert!(
+                r.postconditions()
+                    .join(" ")
+                    .contains("does not expose repository")
+            );
+        },
+    );
 }

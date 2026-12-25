@@ -141,9 +141,12 @@ def view_response(url):
         page["rows"] = [dict(rowId="inbox-1",serviceId="fixture-api",kind="health_observation",
                              status="unread",summary="Admitted Inbox observation",createdAt=frame["generatedAt"])]
     elif url.path.endswith("/catalog"):
+        installed=getattr(server,"catalog_installed",False)
         page["rows"] = [dict(rowId="pkg", packageId="pkg", displayName="Fixture package",
-                             category="Storage", approved=True, installed=False,
-                             serviceId=None, installedVersion=None)]
+                             category="Storage", approved=True, installed=installed,
+                             serviceId=SERVICE if installed else None, installedVersion="v1" if installed else None)]
+    elif url.path.endswith("/installed"):
+        page["rows"]=[dict(rowId=SERVICE,serviceId=SERVICE,name="Installed fixture",role="service",declaredVersion="v1",installedVersion="v1",installed=False,configured=False,running=False)]
     elif url.path.endswith("/fixture-api"):
         frame["data"] = dict(summary=row, provider=dict(role="service", availability=available),
                              dependencies=[], endpoints=[], variableMetadata=[],
@@ -191,6 +194,7 @@ class Handler(BaseHTTPRequestHandler):
             self.server.catalog_posts.append(self.path)
             if self.path.endswith("/execute"):
                 self.server.catalog_action="service_registration" if "/register/" in self.path else "service_install"
+                self.server.catalog_installed=True
             response=catalog_response(self.path,data)
             self.send_response(200)
             self.send_header("Content-Type","application/json")
@@ -493,7 +497,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
             send(b"\x1b[200~"+value.encode()+b"\x1b[201~"+(b"\t" if i<3 else b"\r"))
         expect("registration",CATALOG_PHRASE,screen=True)
         send(b"\x1b[200~"+CATALOG_PHRASE.encode()+b"\x1b[201~\r")
-        expect("succeeded","installed true",screen=True)
+        expect("succeeded","registered true",screen=True)
         send(b"\x1b")
         time.sleep(0.1)
     server.catalog_posts=[]

@@ -51,6 +51,27 @@ pub(super) const TABS: [&str; 8] = [
     "Alerts",
 ];
 impl Overview {
+    pub(super) fn seed_demo_cpu_history(&mut self, histories: HashMap<String, Vec<f64>>) {
+        let now = self.samples.back().map_or_else(Instant::now, |s| s.at);
+        self.consumers.clear();
+        let n = histories.values().map(Vec::len).max().unwrap_or(0).min(61);
+        for i in 0..n {
+            let rows = histories
+                .iter()
+                .map(|(id, values)| {
+                    let v = values
+                        .get(values.len().saturating_sub(n) + i)
+                        .copied()
+                        .filter(|v| v.is_finite() && *v >= 0.);
+                    (id.clone(), v)
+                })
+                .collect();
+            self.consumers.push_back((
+                now - std::time::Duration::from_secs((n - 1 - i) as u64 * 2),
+                rows,
+            ));
+        }
+    }
     pub(super) fn append(&mut self, resources: &mut Resources) {
         self.plots.clear();
         if self.demo != Some(resources.demo) {
@@ -380,7 +401,7 @@ impl Dashboard {
             return;
         }
         if r.width >= 108 {
-            let threshold = [60, 75, 90][self.overview.threshold];
+            let threshold = [45, 35, 25][self.overview.threshold];
             let hit = choice(
                 f,
                 r.right() - 43,
@@ -645,12 +666,12 @@ impl Overview {
                 + (((scale - v) / (scale - floor)).clamp(0., 1.) * f64::from(plot.height - 1))
                     .round() as u16
         };
-        if i == 0 && (floor..=scale).contains(&([60., 75., 90.][self.threshold])) {
+        if i == 0 && (floor..=scale).contains(&([45., 35., 25.][self.threshold])) {
             for dx in (0..plot.width).step_by(4) {
                 line(
                     f,
                     plot.x + dx,
-                    ordinate([60., 75., 90.][self.threshold]),
+                    ordinate([45., 35., 25.][self.threshold]),
                     1,
                     "┄",
                     AMBER,
@@ -662,16 +683,16 @@ impl Overview {
             if let Some(last) = self.samples.back() {
                 for p in &self.samples {
                     let seconds = last.at.duration_since(p.at).as_secs_f64();
-                    if seconds > span as f64 && seconds <= 2. * span as f64 {
-                        if let Some(v) = p.values[i].filter(|v| v.is_finite() && *v >= 0.) {
-                            let x = plot.right()
-                                - 1
-                                - (((seconds - span as f64) / span as f64)
-                                    * f64::from(plot.width - 1))
+                    if seconds > span as f64
+                        && seconds <= 2. * span as f64
+                        && let Some(v) = p.values[i].filter(|v| v.is_finite() && *v >= 0.)
+                    {
+                        let x = plot.right()
+                            - 1
+                            - (((seconds - span as f64) / span as f64) * f64::from(plot.width - 1))
                                 .round() as u16;
-                            line(f, x, ordinate(v), 1, "·", INK);
-                            count += 1;
-                        }
+                        line(f, x, ordinate(v), 1, "·", INK);
+                        count += 1;
                     }
                 }
             }
@@ -723,15 +744,19 @@ fn choice(f: &mut Frame, x: u16, y: u16, label: &str, active: bool, color: Color
     r
 }
 fn gauge(f: &mut Frame, x: u16, y: u16, width: u16, share: f64, color: Color) {
-    let n = (share * f64::from(width))
-        .round()
-        .clamp(0., f64::from(width)) as u16;
     for dx in 0..width {
+        let t = (f64::from(dx) + 0.5) / f64::from(width);
+        let lit = share >= t || (dx == 0 && share > 0.);
         f.buffer_mut()[(x + dx, y)]
-            .set_char('━')
-            .set_fg(if dx < n { color } else { LINE });
+            .set_char(if lit { '▌' } else { '─' })
+            .set_fg(if lit {
+                tint(tint(PANEL, color, 0.53), color, t.sqrt())
+            } else {
+                LINE
+            });
     }
 }
+
 impl Dashboard {
     fn consumers(&mut self, f: &mut Frame, r: Rect) {
         let res = self.data.resources.as_ref().unwrap();
@@ -820,17 +845,27 @@ impl Dashboard {
             .flat_map(|(_, rows)| rows.values().flatten().copied())
             .fold(1., f64::max);
         if heat_width > 0 {
-            line(f, hx, y, heat_width, "CPU · observed 2m", DIM);
+            line(f, hx, y, heat_width, "CPU · 2m", DIM);
             for dx in 0..6 {
                 line(
                     f,
-                    hx + heat_width - 6 + dx,
+                    hx + heat_width - 13 + dx,
                     y,
                     1,
                     "▪",
                     heat(f64::from(dx + 1) / 6.),
                 );
             }
+        }
+        if heat_width > 0 {
+            line(
+                f,
+                hx + heat_width - 6,
+                y,
+                6,
+                &format!("{heat_max:>5.1}%"),
+                DIM,
+            );
         }
         let peak_cpu = res
             .rows
@@ -887,29 +922,28 @@ impl Dashboard {
                     .map_or("—".into(), |p| p.to_string()),
                 DIM,
             );
-            if heat_width > 0 {
-                if let Some((last, _)) = self.overview.consumers.back() {
-                    let mut bins = vec![None::<f64>; usize::from(heat_width)];
-                    for (at, readings) in &self.overview.consumers {
-                        let age = last.duration_since(*at).as_secs_f64();
-                        if age <= 120. {
-                            let j =
-                                ((1. - age / 120.) * f64::from(heat_width - 1)).round() as usize;
-                            if let Some(v) = readings.get(&row.service_id).copied().flatten() {
-                                bins[j] = Some(bins[j].unwrap_or(0.).max(v));
-                            }
+            if heat_width > 0
+                && let Some((last, _)) = self.overview.consumers.back()
+            {
+                let mut bins = vec![None::<f64>; usize::from(heat_width)];
+                for (at, readings) in &self.overview.consumers {
+                    let age = last.duration_since(*at).as_secs_f64();
+                    if age <= 120. {
+                        let j = ((1. - age / 120.) * f64::from(heat_width - 1)).round() as usize;
+                        if let Some(v) = readings.get(&row.service_id).copied().flatten() {
+                            bins[j] = Some(bins[j].unwrap_or(0.).max(v));
                         }
                     }
-                    for (dx, v) in bins.iter().enumerate() {
-                        if let Some(v) = v {
-                            let color = heat(v / heat_max);
-                            f.buffer_mut()[(hx + dx as u16, yy)]
-                                .set_char('▄')
-                                .set_fg(color)
-                                .set_bg(tint(PANEL, color, 0.38));
-                        } else {
-                            line(f, hx + dx as u16, yy, 1, "·", LINE);
-                        }
+                }
+                for (dx, v) in bins.iter().enumerate() {
+                    if let Some(v) = v {
+                        let color = heat(v / heat_max);
+                        f.buffer_mut()[(hx + dx as u16, yy)]
+                            .set_char('▄')
+                            .set_fg(color)
+                            .set_bg(tint(PANEL, color, 0.38));
+                    } else {
+                        line(f, hx + dx as u16, yy, 1, "·", LINE);
                     }
                 }
             }

@@ -224,6 +224,13 @@ struct Sample {
 }
 
 impl Dashboard {
+    /// Seed only an explicitly offline fixture; live snapshots never accept this data.
+    pub fn seed_demo_cpu_history(&mut self, histories: HashMap<String, Vec<f64>>) {
+        if self.data.resources.as_ref().is_none_or(|r| !r.demo) {
+            return;
+        }
+        self.overview.seed_demo_cpu_history(histories);
+    }
     pub fn set_still(&mut self, still: bool) {
         self.overview.still = still;
     }
@@ -439,8 +446,6 @@ impl Dashboard {
                 ("↵ Inspect", Enter),
                 ("t Range", Char('t')),
                 ("o Sort", Char('o')),
-                ("c Compare", Char('c')),
-                ("a CPU warning", Char('a')),
             ],
         }
     }

@@ -8,7 +8,7 @@ Active development specification for #356.
 - INTERACT-1: All eight existing sections remain keyboard and mouse reachable;
   range, linked inspection, drilldown, consumer sorting and row opening persist.
   `c` toggles previous-window comparison and `a` cycles a local CPU visual warning
-  threshold (60/75/90%). Neither changes Core policy.
+  threshold (45/35/25%). Neither changes Core policy.
 - HEAT-1: Wide consumer tables show bounded observed per-service CPU history,
   one shared scale and the lab heat palette. Missing observations remain gaps.
 - LIVE-1: Every live value comes from supplied admitted snapshots; never import

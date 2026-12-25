@@ -535,7 +535,7 @@ impl Overview {
         }
         let samples: Vec<_> = bins
             .into_iter()
-            .map(|(sum, n)| (n > 0).then(|| sum / n as f64))
+            .map(|(sum, n)| if n == 0 { None } else { Some(sum / n as f64) })
             .collect();
         let valid: Vec<_> = samples.iter().flatten().copied().collect();
         let low = valid.iter().copied().reduce(f64::min).unwrap_or(0.);

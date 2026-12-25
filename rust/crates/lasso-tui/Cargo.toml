@@ -6,6 +6,7 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
 lasso-core = { path = "../lasso-core" }
 lasso-ui = { path = "../lasso-ui" }
 crossterm = "0.28"

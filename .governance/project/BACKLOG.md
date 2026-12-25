@@ -1,11 +1,14 @@
 # Backlog
 
+- #364 · Development · Rust Catalog guarded actions · SPEC-364 CA1–CA3 · details in BACKLOG-364.md.
+
 Current state: the TUI is a plain operator/v2 terminal client, released as an
 early operator TUI (GA `2026.12.4-e107d21`). Stable releases publish from
 `main`; candidates are dispatched from `develop`. Full status, evidence and the
 CLI/Service Admin comparison: [`docs/parity-matrix.md`](../../docs/parity-matrix.md).
 Parent tracker: #159.
 
+- #369 · SPEC-369 H1–H2 · Prevent shortcut clipping and overlapping controls in Navigation.
 - #250 — active: shared ordinary operator shell, SPEC-007 SHELL-1..4 and SPEC-243 NAV-5.
 
 ## Done
@@ -86,6 +89,8 @@ Parent tracker: #159.
 
 ## Parallel Rust port
 
+- #344 — active: SPEC-344 CAT-1, INF-1, ADM-1, NAV-1, LIVE-1, DEMO-1 and PROOF-1..2; Rust lab browse parity with truthful source boundaries.
+
 - #312 — SPEC-312 RST-1..4, opt-in Cargo workspace, read-only Stack integration,
   operational safeguards and automated proof. Dependencies are #313 (Core
   inventory) and #314 (Stack presentation). Their issue-specific backlog
@@ -98,3 +103,20 @@ Parent tracker: #159.
 - #324 — SPEC-324 SHELL-1..4, live Rust operator integration, supported by #325, #326 and #327.
 
 - #332 · SPEC-332 sections 1–3 · Native Rust release packaging and Go compatibility.
+
+- #343 — active: SPEC-343 GRAPH-1, ACTION-1, ACTIVITY-1 and PROOF-1; lab Graph/Activity parity with truthful live projections and guarded previews.
+- #343 — SPEC-343 LOGS-1 adds the lab-default scoped Activity Live logs table; #344 owns bounded selected-service admission and default tab.
+
+- #349 — active ordinary E2E fixture isolation, SPEC-349 requirements 1–3.
+
+- #352 · In progress · SPEC-352 §1–5 · Compare the seven Rust workspaces with the terminal lab and correct visual differences.
+- #354 · In progress · SPEC-354 §1–3 · Standalone lab Graph topology, simulated measurements and live isolation.
+- #357 · Merged 3b0afbc · SPEC-357 SERVICE-1, STACK-1, GRAPH-1, PROOF-1 · Rust lab service workspace panels and admitted live Stack/Graph readings.
+
+- #358 — Merged b063a37 · SPEC-358 CAT-1, INF-1, ADM-1, LIVE-1, PROOF-1; Rust Lab Catalog/Infrastructure/Administration cards and metadata interactions.
+
+#356 merged 80461c9 · SPEC-356 CHART-1, INTERACT-1, HEAT-1, LIVE-1 and PROOF-1.
+
+- #359 · SPEC-359 RL1–RL4 · Integrate all seven Rust Lab workspaces with real Core observations and verify the terminal.
+
+- #365 · SPEC-365-certificates CV1–CV2 · Verify bounded local certificate metadata across Core and Rust Infrastructure.

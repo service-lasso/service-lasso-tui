@@ -1,4 +1,8 @@
 //! Local Core operator projections and guarded lifecycle requests.
+mod certificates;
+mod policy_reads;
+mod resources;
+pub use resources::*;
 mod connection;
 pub use connection::{Connection, connection_hint};
 mod detail;
@@ -213,3 +217,6 @@ impl Client {
 
 mod lifecycle;
 pub use lifecycle::{LifecycleAction, LifecycleError, LifecyclePlan, LifecycleReceipt};
+
+mod catalog;
+pub use catalog::{CatalogPlan, RegisterInput};

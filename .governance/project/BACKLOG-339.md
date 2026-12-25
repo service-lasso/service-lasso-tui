@@ -1,0 +1,1 @@
+- #339 · SPEC-339-dashboard-checks · Dashboard HTTP history and unavailable counters.

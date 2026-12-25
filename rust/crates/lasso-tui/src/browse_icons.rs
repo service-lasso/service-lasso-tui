@@ -8,7 +8,7 @@ struct Icon {
 }
 
 fn icon(id: &str) -> Icon {
-    let (palette, pixels) = match id.trim_start_matches('@').trim_start_matches("lasso-") {
+    let (palette, pixels) = match id {
         // One incoming route fans out to three backends.
         "traefik" => (
             [0x44ddf2, 0x28789a, 0xb0faff, 0x6ce4ab],
@@ -36,7 +36,7 @@ fn icon(id: &str) -> Icon {
                 b"........",
             ],
         ),
-        "api" | "node" => (
+        "api" => (
             [0x48ead4, 0x248d98, 0xb0fff5, 0xf6d67b],
             [
                 b".....D..",
@@ -49,7 +49,7 @@ fn icon(id: &str) -> Icon {
                 b"..D.....",
             ],
         ),
-        "worker" | "zen-bre" => (
+        "worker" => (
             [0xa598ff, 0x6055a8, 0xd9d4ff, 0x6dbafa],
             [
                 b"...LL...",
@@ -62,7 +62,7 @@ fn icon(id: &str) -> Icon {
                 b"...ss...",
             ],
         ),
-        "auth" | "keycloak" => (
+        "auth" => (
             [0xffc65d, 0xba7025, 0xffe9a9, 0x98becf],
             [
                 b"...DD...",
@@ -75,7 +75,7 @@ fn icon(id: &str) -> Icon {
                 b".ssssss.",
             ],
         ),
-        "scheduler" | "dagu" => (
+        "scheduler" => (
             [0x6cd7ff, 0x367baf, 0xccefff, 0xffbf5f],
             [
                 b"..LLLL..",
@@ -127,7 +127,7 @@ fn icon(id: &str) -> Icon {
                 b"...D....",
             ],
         ),
-        "nats" | "python" => (
+        "nats" => (
             [0x53d9ff, 0x467abf, 0xd3f7ff, 0x65e995],
             [
                 b"......LL",
@@ -153,7 +153,7 @@ fn icon(id: &str) -> Icon {
                 b"...D....",
             ],
         ),
-        "grafana" | "openobserve" => (
+        "grafana" => (
             [0xff9b41, 0xf35b28, 0xffdc67, 0xffefd0],
             [
                 b"..LLLX..",
@@ -179,7 +179,7 @@ fn icon(id: &str) -> Icon {
                 b"...ss...",
             ],
         ),
-        "minio" | "secretsbroker" => (
+        "minio" => (
             [0xff6088, 0xab2852, 0xffaaba, 0xe43d6f],
             [
                 b"...LL...",
@@ -192,7 +192,7 @@ fn icon(id: &str) -> Icon {
                 b"...Xs...",
             ],
         ),
-        "pgadmin" | "pgadmin4" => (
+        "pgadmin" => (
             [0x72b6f6, 0x41698d, 0xb8e8ff, 0x66e1c2],
             [
                 b"LLLLLLLL",
@@ -303,6 +303,7 @@ pub fn draw(f: &mut Frame, x: u16, y: u16, id: &str, bg: Color) {
 mod tests {
     use super::*;
     use ratatui::{Terminal, backend::TestBackend};
+
     #[test]
     fn icons_fit_in_eight_by_four_and_clip_at_terminal_edges() {
         let mut t = Terminal::new(TestBackend::new(10, 6)).unwrap();

@@ -1,4 +1,6 @@
 //! One blocking transport worker. The UI holds the newest intent while a read drains.
+#[path = "browse_projection.rs"]
+mod browse_projection;
 use crate::{
     fixture,
     operations::{Command, Reply},
@@ -16,13 +18,17 @@ use std::{
 };
 
 pub enum Query {
-    Records(Collection),
+    HealthStrip,
+    ActivityLogs(Option<String>),
+    Browse(crate::browse::BrowsePage),
     Dock(String),
+    AllLogs(String, Vec<String>),
     Op(Command),
     Stack,
     Dashboard,
     Graph,
     Detail(String),
+    DetailPage(String, &'static str),
     Logs {
         id: String,
         stream: &'static str,
@@ -30,14 +36,31 @@ pub enum Query {
         cursor: Option<String>,
     },
 }
+#[path = "observed.rs"]
+mod observed;
 pub enum Data {
-    Stack(DashboardData, bool),
+    HealthStrip(Option<Vec<Row>>),
+    ActivityLogs(Option<String>, Vec<Record>),
+    Stack(
+        DashboardData,
+        bool,
+        std::collections::HashMap<String, u16>,
+        Vec<Edge>,
+    ),
     Records(Vec<Record>),
     Dock(String, Result<LogPage, Error>),
+    AllLogs(String, Result<Vec<lasso_core::LogRow>, Error>),
     Op(Reply),
     Dashboard(DashboardData, bool),
     Graph(GraphData),
+    LiveGraph(
+        GraphData,
+        Vec<Row>,
+        Box<lasso_ui::visual::Resources>,
+        observed::Metadata,
+    ),
     Detail(Box<Detail>),
+    DetailPage(Box<Detail>, &'static str, Vec<(String, String)>),
     Logs(LogPage),
 }
 pub type ResultSet = Result<Data, Error>;
@@ -104,22 +127,269 @@ fn dashboard(c: &Client, stack: bool) -> ResultSet {
             None => have_incidents = false,
         }
     }
+    // Optional, passive evidence. Never replace inventory health with a probe.
+    // Runtime and incidents take priority over this extra read on older hosts.
+    if !stack {
+        for batch in ids.chunks(25) {
+            if start.elapsed() >= Duration::from_secs(8) {
+                break;
+            }
+            match c.http_history(batch) {
+                Ok(rows) => {
+                    data.checks
+                        .extend(rows.into_iter().map(|row| lasso_ui::visual::CheckHistory {
+                            service_id: row.service_id,
+                            buckets: row.buckets,
+                            last_passed: row.last_passed,
+                            last_ms: row.last_ms,
+                            age_seconds: row.age_seconds,
+                        }))
+                }
+                Err(Error::Authentication) => return Err(Error::Authentication),
+                Err(_) => break,
+            }
+        }
+    }
     if have_incidents && !partial {
         incidents.sort_by(|a, b| b.at.cmp(&a.at));
         data.incidents = Some(incidents)
     }
     Ok(if stack {
-        Data::Stack(data, partial)
+        {
+            let edges = match c.graph() {
+                Ok(g) => g
+                    .edges
+                    .into_iter()
+                    .map(|e| Edge {
+                        from_service_id: e.from_service_id,
+                        to_service_id: e.to_service_id,
+                        kind: e.kind,
+                        state: e.state,
+                    })
+                    .collect(),
+                Err(Error::Authentication) => return Err(Error::Authentication),
+                Err(_) => vec![],
+            };
+            Data::Stack(data, partial, crate::ports::allocated(c)?, edges)
+        }
     } else {
         Data::Dashboard(data, partial)
     })
 }
 
+pub fn log_records(page: LogPage) -> Vec<Record> {
+    page.rows
+        .into_iter()
+        .map(|row| Record {
+            id: row.row_id,
+            service: Some(row.service_id.clone()),
+            name: row.service_id,
+            state: row.stream.clone(),
+            summary: row.text.clone(),
+            fields: vec![
+                ("time".into(), row.time),
+                ("stream".into(), row.stream),
+                ("text".into(), row.text),
+                ("truncated".into(), row.truncated.to_string()),
+                ("runId".into(), row.run_id),
+            ],
+        })
+        .collect()
+}
+fn activity_logs(c: &Client, anchor: Option<String>) -> ResultSet {
+    let scope = match anchor {
+        Some(id) => Some(id),
+        None => c
+            .services()?
+            .into_iter()
+            .find(|s| s.running == "yes")
+            .map(|s| s.service_id),
+    };
+    let rows = match scope.as_deref() {
+        Some(id) => log_records(c.logs(id, "combined", "", None)?),
+        None => vec![],
+    };
+    Ok(Data::ActivityLogs(scope, rows))
+}
+
+fn runtime_records(c: &Client) -> ResultSet {
+    let services = c.services()?;
+    let frame = c.stack_runtime(&[])?;
+    let record = |id: &str, name: &str, value: String, summary: &str| Record {
+        id: id.into(),
+        name: name.into(),
+        state: "observed".into(),
+        summary: summary.into(),
+        service: None,
+        fields: vec![
+            ("value".into(), value),
+            ("observedAt".into(), frame.observed_at.clone()),
+        ],
+    };
+    Ok(Data::Records(vec![
+        record(
+            "core-uptime",
+            "Core uptime",
+            frame
+                .core_uptime_ms
+                .map(|n| format!("{n} ms"))
+                .unwrap_or_else(|| "Not reported".into()),
+            "Measured by the connected Core runtime",
+        ),
+        record(
+            "service-count",
+            "Services",
+            services.len().to_string(),
+            "Current admitted service inventory",
+        ),
+        record(
+            "active-operations",
+            "Active operations",
+            frame
+                .active_operations
+                .map(|n| n.to_string())
+                .unwrap_or_else(|| "Not reported".into()),
+            "Current Core runtime operation count",
+        ),
+    ]))
+}
+
+fn detail_page(c: &Client, id: &str, tab: &'static str) -> ResultSet {
+    let detail = c.detail(id)?;
+    let ids = [id.to_owned()];
+    let rows = match tab {
+        "Logs" => log_records(c.logs(id, "combined", "", None)?)
+            .into_iter()
+            .map(|r| {
+                let field = |key: &str| {
+                    r.fields
+                        .iter()
+                        .find(|(k, _)| k == key)
+                        .map(|(_, v)| v.as_str())
+                        .unwrap_or("—")
+                };
+                (
+                    format!("{} · {}", field("time"), field("stream")),
+                    r.summary,
+                )
+            })
+            .collect(),
+        "Metrics" => c
+            .stack_runtime(&ids)?
+            .rows
+            .into_iter()
+            .filter(|r| r.service_id == id)
+            .flat_map(|r| {
+                [
+                    (
+                        "Uptime".into(),
+                        r.uptime_ms
+                            .map(|v| format!("{v} ms"))
+                            .unwrap_or_else(|| "Not reported".into()),
+                    ),
+                    (
+                        "Restarts".into(),
+                        r.restart_count
+                            .map(|v| v.to_string())
+                            .unwrap_or_else(|| "Not reported".into()),
+                    ),
+                ]
+            })
+            .collect(),
+        "Health history" => c
+            .http_history(&ids)?
+            .into_iter()
+            .filter(|r| r.service_id == id)
+            .flat_map(|r| {
+                [
+                    (
+                        "Latest result".into(),
+                        if r.last_passed {
+                            "Passed".into()
+                        } else {
+                            "Failed".into()
+                        },
+                    ),
+                    ("Latency".into(), format!("{} ms", r.last_ms)),
+                    ("Observed age".into(), format!("{} s", r.age_seconds)),
+                    (
+                        "History".into(),
+                        r.buckets
+                            .iter()
+                            .map(|v| match v {
+                                Some(true) => '●',
+                                Some(false) => '▲',
+                                None => '·',
+                            })
+                            .collect(),
+                    ),
+                ]
+            })
+            .collect(),
+        "Operation history" => c
+            .records(Collection::Audit)?
+            .into_iter()
+            .filter(|r| r.service.as_deref() == Some(id))
+            .map(|r| (r.name, format!("{} · {}", r.state, r.summary)))
+            .collect(),
+        _ => vec![],
+    };
+    Ok(Data::DetailPage(Box::new(detail), tab, rows))
+}
+
 fn fetch(c: &Client, q: Query) -> ResultSet {
     match q {
+        Query::ActivityLogs(anchor) => activity_logs(c, anchor),
+        Query::HealthStrip => match c.services() {
+            Ok(rows) => Ok(Data::HealthStrip(Some(
+                rows.into_iter().map(project).collect(),
+            ))),
+            Err(e @ (Error::Authentication | Error::PermissionDenied)) => Err(e),
+            Err(_) => Ok(Data::HealthStrip(None)),
+        },
         Query::Stack => dashboard(c, true),
         Query::Dashboard => dashboard(c, false),
-        Query::Records(kind) => Ok(Data::Records(c.records(kind)?)),
+        Query::Browse(crate::browse::BrowsePage::Certificates) => {
+            c.certificates().map(Data::Records)
+        }
+        Query::Browse(crate::browse::BrowsePage::Runtime) => runtime_records(c),
+        Query::Browse(crate::browse::BrowsePage::Updates) => {
+            Ok(Data::Records(browse_projection::updates(c)?))
+        }
+        Query::Browse(crate::browse::BrowsePage::Storage) => {
+            Ok(Data::Records(browse_projection::storage(c)?))
+        }
+        Query::Browse(crate::browse::BrowsePage::Diagnostics) => {
+            Ok(Data::Records(browse_projection::diagnostics(c)?))
+        }
+        Query::Browse(page) => {
+            let kind = page.collection().ok_or(Error::Unsupported)?;
+            Ok(Data::Records(
+                c.records(kind)?
+                    .into_iter()
+                    .filter(|row| page.includes(row))
+                    .collect(),
+            ))
+        }
+        Query::AllLogs(anchor, ids) => {
+            let start = Instant::now();
+            let mut rows = Vec::new();
+            if ids.len() > 25 {
+                return Ok(Data::AllLogs(anchor, Err(Error::Incomplete)));
+            }
+            for id in ids {
+                if start.elapsed() > Duration::from_secs(4) {
+                    return Ok(Data::AllLogs(anchor, Err(Error::Timeout)));
+                }
+                match c.logs(&id, "combined", "", None) {
+                    Ok(page) => rows.extend(page.rows),
+                    Err(Error::Authentication) => return Err(Error::Authentication),
+                    Err(e) => return Ok(Data::AllLogs(anchor, Err(e))),
+                }
+            }
+            rows.sort_by(|a, b| a.time.cmp(&b.time));
+            Ok(Data::AllLogs(anchor, Ok(rows)))
+        }
         Query::Dock(id) => {
             let result = c.logs(&id, "combined", "", None);
             // A 401 revokes the whole session. A 403 may be specific to logs.
@@ -130,6 +400,7 @@ fn fetch(c: &Client, q: Query) -> ResultSet {
         }
         Query::Op(_) => unreachable!("operations require session binding"),
         Query::Detail(id) => Ok(Data::Detail(Box::new(c.detail(&id)?))),
+        Query::DetailPage(id, tab) => detail_page(c, &id, tab),
         Query::Logs {
             id,
             stream,
@@ -179,6 +450,8 @@ impl Reader {
     }
     pub fn live(client: Client) -> Result<Self, &'static str> {
         let mut session: Option<Connection> = None;
+        let mut host = crate::host::Counters::default();
+        let mut traffic = observed::Traffic::default();
         Self::spawn(move |q| {
             if let Query::Op(command) = q {
                 let result = client
@@ -198,9 +471,59 @@ impl Reader {
             if session.is_none() {
                 session = Some(client.connect()?)
             }
-            let result = fetch(&client, q);
+            let result = observed::browse(&client, q, &mut traffic).and_then(|mut result| {
+                match &mut result {
+                    Data::Dashboard(data, _) | Data::Stack(data, ..) => {
+                        let ids: Vec<_> = data.rows.iter().map(|r| r.service_id.clone()).collect();
+                        let count = match client.records(Collection::Telemetry) {
+                            Ok(rows) => rows
+                                .iter()
+                                .find(|r| r.name == "api_summary" && r.summary == "runtime")
+                                .and_then(|r| {
+                                    r.fields.iter().find(|(k, _)| k == "totalObservedCount")
+                                })
+                                .and_then(|(_, v)| v.parse::<u64>().ok()),
+                            Err(Error::Authentication) => return Err(Error::Authentication),
+                            Err(_) => None,
+                        };
+                        let mut resources = host.read(&client, &ids, count)?;
+                        let ports = match &result {
+                            Data::Stack(_, _, ports, _) => ports.clone(),
+                            _ => crate::ports::allocated(&client)?,
+                        };
+                        for id in ids {
+                            if let Some(port) = ports.get(&id) {
+                                resources.rows.entry(id).or_default().port = Some(*port);
+                            }
+                        }
+                        if let Data::Stack(data, ..) | Data::Dashboard(data, ..) = &mut result {
+                            data.resources = Some(Box::new(resources));
+                        }
+                    }
+                    Data::Graph(_) => {
+                        let Data::Graph(graph) = result else {
+                            unreachable!()
+                        };
+                        let rows: Vec<_> = client.services()?.into_iter().map(project).collect();
+                        let ids: Vec<_> = rows.iter().map(|r| r.service_id.clone()).collect();
+                        let metadata = observed::metadata(&client, &ids)?;
+                        let mut resources = host.read(&client, &ids, None)?;
+                        let ports = crate::ports::allocated(&client)?;
+                        for id in ids {
+                            if let Some(port) = ports.get(&id) {
+                                resources.rows.entry(id).or_default().port = Some(*port);
+                            }
+                        }
+                        return Ok(Data::LiveGraph(graph, rows, Box::new(resources), metadata));
+                    }
+                    _ => {}
+                }
+                Ok(result)
+            });
             if matches!(result, Err(Error::Authentication | Error::PermissionDenied)) {
-                session = None
+                session = None;
+                host = Default::default();
+                traffic = Default::default();
             }
             result
         })
@@ -257,6 +580,146 @@ pub fn retain(e: Error) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn scoped_activity_reads_one_combined_page_without_fanout_or_fallback() {
+        use std::{
+            io::{Read, Write},
+            net::TcpListener,
+        };
+        let row = |id: &str, running: &str| {
+            format!(
+                r#"{{"serviceId":"{id}","displayName":"Fixture","description":"Fixture","definitionRevision":"rev","generation":"gen","modelEpoch":"epoch","installed":"yes","configured":"yes","running":"{running}","healthStatus":"unknown","updateStatus":"not_checked","inboxUnread":null,"queuePending":null,"capabilityIds":[]}}"#
+            )
+        };
+        for (anchor, inventory, selected, denied) in [
+            (
+                None,
+                format!(
+                    "{},{},{}",
+                    row("stopped", "no"),
+                    row("running-a", "yes"),
+                    row("running-b", "yes")
+                ),
+                Some("running-a"),
+                false,
+            ),
+            (
+                Some("selected".to_string()),
+                String::new(),
+                Some("selected"),
+                false,
+            ),
+            (None, row("stopped", "no"), None, false),
+            (
+                Some("selected".to_string()),
+                String::new(),
+                Some("selected"),
+                true,
+            ),
+        ] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = listener.local_addr().unwrap();
+            listener.set_nonblocking(true).unwrap();
+            let inventory_needed = anchor.is_none();
+            let expected = usize::from(inventory_needed) + usize::from(selected.is_some());
+            let worker = thread::spawn(move || {
+                for request in 0..expected {
+                    let deadline = Instant::now() + Duration::from_secs(3);
+                    let mut socket = loop {
+                        match listener.accept() {
+                            Ok((s, _)) => break s,
+                            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                                assert!(
+                                    Instant::now() < deadline,
+                                    "missing bounded fixture request"
+                                );
+                                thread::sleep(Duration::from_millis(2));
+                            }
+                            Err(e) => panic!("{e}"),
+                        }
+                    };
+                    // Windows accepted sockets inherit the listener's nonblocking mode.
+                    socket.set_nonblocking(false).unwrap();
+                    socket
+                        .set_read_timeout(Some(Duration::from_secs(1)))
+                        .unwrap();
+                    socket
+                        .set_write_timeout(Some(Duration::from_secs(1)))
+                        .unwrap();
+                    let mut input = Vec::new();
+                    let mut buf = [0; 1024];
+                    while !input.ends_with(b"\r\n\r\n") {
+                        let n = socket.read(&mut buf).unwrap();
+                        assert!(n > 0);
+                        input.extend_from_slice(&buf[..n]);
+                        assert!(input.len() < 8192);
+                    }
+                    let input = String::from_utf8(input).unwrap();
+                    assert!(
+                        input
+                            .to_ascii_lowercase()
+                            .contains("x-service-lasso-admin-token: fixture-token")
+                    );
+                    let inventory_request = inventory_needed && request == 0;
+                    let (status, data) = if inventory_request {
+                        assert!(
+                            input.starts_with("GET /api/operator/v2/services?")
+                                && input.lines().next().unwrap().contains(" HTTP/1.1")
+                        );
+                        (
+                            200,
+                            format!(
+                                r#"{{"snapshotId":"snap","sourceRevision":"rev","expiresAt":"2099-01-01T00:00:00.000Z","nextCursor":null,"truncated":false,"rows":[{inventory}]}}"#
+                            ),
+                        )
+                    } else {
+                        let id = selected.unwrap();
+                        assert!(input.starts_with(&format!(
+                            "GET /api/operator/v2/services/{id}/logs?limit=25&stream=combined HTTP/1.1"
+                        )));
+                        if denied {
+                            (401, "{}".into())
+                        } else {
+                            (
+                                200,
+                                format!(
+                                    r#"{{"snapshotId":"snap","sourceRevision":"rev","expiresAt":"2099-01-01T00:00:00.000Z","nextCursor":"older","truncated":false,"rows":[{{"rowId":"line-1","serviceId":"{id}","stream":"stderr","runId":"run","time":"2026-01-01T00:00:00.000Z","text":"actual diagnostic","truncated":true}}]}}"#
+                                ),
+                            )
+                        }
+                    };
+                    let body = format!(
+                        r#"{{"contractVersion":"service-lasso-operator.v2","requestId":"request","generatedAt":"2026-12-23T00:00:00.000Z","data":{data}}}"#
+                    );
+                    write!(socket,"HTTP/1.1 {status} Fixture\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+                }
+            });
+            let client = Client::new(&format!("http://{address}"), "fixture-token").unwrap();
+            let result = activity_logs(&client, anchor);
+            worker.join().unwrap();
+            if denied {
+                assert!(matches!(result, Err(Error::Authentication)));
+                continue;
+            }
+            let Data::ActivityLogs(scope, rows) = result.unwrap() else {
+                panic!("wrong data")
+            };
+            assert_eq!(scope.as_deref(), selected);
+            if selected.is_some() {
+                assert_eq!(rows.len(), 1);
+                assert_eq!(rows[0].state, "stderr");
+                assert_eq!(rows[0].summary, "actual diagnostic");
+                assert!(
+                    rows[0]
+                        .fields
+                        .contains(&("truncated".into(), "true".into()))
+                );
+            } else {
+                assert!(rows.is_empty());
+            }
+        }
+    }
+
     #[test]
     fn coalesces_while_busy_without_changing_owner() {
         let mut reader = Reader::spawn(|_| Err(Error::PermissionDenied)).unwrap();

@@ -1,9 +1,8 @@
 # Service Lasso · Rust operator
 
 The Rust TUI runs alongside the shipped Go client. It supports local Core
-connections, seven workspaces, and guarded start, stop and restart.
-Keep using Go for remote OAuth, stored profiles, configuration writes, package
-installation, terminal sessions and other workflows outside this port.
+connections, seven workspaces, guarded start/stop/restart, Catalog install, exact-release registration and service update check/download/install.
+Keep using Go for remote OAuth, stored profiles, configuration writes, terminal sessions and other workflows outside this port.
 
 ## Connect
 
@@ -15,7 +14,8 @@ Graph overview, runtime history, log dock and the full navigation labels.
 cargo run --locked --release
 cargo run --locked --release -- --connect
 cargo run --locked --release -- --api http://127.0.0.1:17884
-cargo run --locked --release -- --demo
+cargo run --locked --release -- --api http://127.0.0.1:17884 --view dashboard
+cargo run --locked --release -- --demo --view dashboard
 ```
 
 The endpoint comes from `--api`, then `SERVICE_LASSO_API_URL`, then
@@ -33,21 +33,22 @@ Editing the target clears typed credentials and prevents forwarding the
 original environment credential to a different address. Switching creates a
 fresh session. Credentials and receipts are held in memory only.
 
-Demo uses six static examples, ignores connection settings and disables live
-actions. A live failure never substitutes demo data. Use `--no-mouse` for native
+Demo uses the standalone Rust Lab’s twelve simulated services and two-second
+telemetry. It disables live actions. Use `--still` to stop the motion effects or
+`--focus` to start Dashboard or Graph full screen. A live failure never substitutes demo data. Use `--no-mouse` for native
 text selection.
 
 ## Controls
 
 | Key | Action |
 | --- | --- |
-| 1 Stack | Select a service, use o to sort or * to pin. The log dock follows selection at 26 rows or taller |
-| 2 Dashboard | Inspect runtime history with [ and ], switch uptime and restart bars with left/right, Tab to focus incidents |
+| 1 Stack | Select a service, use o to sort or * to pin. The log dock follows selection. Use G for group cards and V for variable metadata |
+| 2 Dashboard | Press t for the time range, o to change the consumer ranking and left/right to inspect history. Use c for comparison, a for the alert threshold and h for health. Click a plot to zoom |
 | 3 Graph | Drag to pan or use H J K L. Wheel or +/- zooms. f fits, g toggles focused relationships, i shows impact and w finds warnings |
-| 4 Activity | I Inbox, Q Queue, A Audit |
-| 5 Catalog | B Browse, I Installed |
-| 6 Infrastructure | N Network, R Routes, T Telemetry |
-| 7 Administration | S Security, M MCP |
+| 4 Activity | L Live logs, E Events, O Operations, I Inbox, Q Queue, H History, A Audit |
+| 5 Catalog | B Browse, I Installed, U Available updates, R Register, S Sources. Browse: a previews install. Register: a opens repository, tag, exact commit and manifest SHA256 fields (Tab changes fields; Enter reviews). Updates: c checks, w downloads, a requests install when Core grants it |
+| 6 Infrastructure | N Network, R Routes, P Ports, S Storage, C Certificates, T Telemetry |
+| 7 Administration | R Runtime, I Instances, S Security, A Access control, B Secrets Broker, M MCP, U Automatic startup, D Diagnostics |
 | : or Ctrl+K | Search destinations, then press Enter |
 | Tab or Shift+Tab in 4–7 | Change section. Use / to filter, [ and ] to scroll the inspector, Enter to inspect an associated service |
 | d or l | Open details or logs for the selected service |
@@ -55,11 +56,17 @@ text selection.
 | Details | Tab or left/right switches between overview, dependencies, endpoints, variables, setup and actions |
 | Logs | Tab or left/right changes stream, / edits literal search on Core, Enter applies, Esc cancels |
 | Log history | n older, p newer, [ and ] scroll the message, t or F5 returns to latest |
-| Stack Tab or Enter | Switch between the service list and inspector |
+| Stack Tab | Cycle Services, Favourites, Service groups, Bulk operations and Variables |
+| Stack Enter | Open the selected service details |
 | Stack / | Filter locally, then Enter to accept or Esc to cancel |
 | Stack Esc | Return focus or clear the accepted filter |
-| F5 or Ctrl+R | Request one refresh, including while paused |
-| Space | Pause or resume automatic polling |
+| Ctrl+R | Request one refresh, including while paused. F5 refreshes live data |
+| Space or the pause control | Pause or resume automatic polling |
+| F2 | Open Administration → Instances |
+| F4 | Open Diagnostics |
+| Comma | Toggle chart guides, pause, choose a 2, 1 or 5 second poll interval, switch to Instances, change motion or reset display settings |
+| F6 | Open live connection setup |
+| z or m on Dashboard and Graph | Toggle focus or motion |
 | ? or F1 | Open help |
 | q or Ctrl+C | Quit outside editors and help, or interrupt from any view |
 
@@ -68,7 +75,22 @@ Installed, configured, running, health and update states are independent.
 Unread and pending counts can be unknown. Capability names describe the
 inventory response and do not grant permissions.
 
+Live service groups filter the latest Core running and health states. Demo
+uses the Lab’s named groups. Select a card and press Enter to see its members.
+Escape clears the active group.
+
+The live Stack log dock starts on the selected service. Click All logs to merge
+the most recent log pages for up to 25 admitted services, or Events to inspect
+recent incidents. An incomplete aggregate is reported as unavailable.
+
 ## Service operations
+
+Mark rows with **m**, then press **b** to review them together. Press **s**,
+**x** or **r** to request a preview for the first marked service. Each target
+requires a separate Core preview and phrase. After a successful receipt, Enter
+requests the next preview. Escape discards the remaining queue. No target is
+automatically submitted.
+
 
 From Stack or Details choose **s** to start, **x** to stop or **r** to restart.
 Review Core’s preview and all affected services. Use Page Down for long plans.
@@ -97,8 +119,8 @@ in memory for the active query. A changed or expired snapshot requires F5.
 Switching stream or applying a new search discards the previous pages.
 Automatic refresh reads the latest window, so short-lived records can be missed.
 
-The next
-automatic read starts five seconds after the previous one completes. Pause
+By default the next
+automatic read starts two seconds after the previous one completes. Pause
 allows an in-flight read to finish. Requests never overlap. Last success is
 the client receipt time in UTC. A timeout or temporary outage can leave stale
 rows visible. Access denial, malformed data and incomplete snapshots clear
@@ -107,7 +129,18 @@ the inventory. A successful empty response is distinct from an unavailable one.
 Requested page size is 25. Core 929f6f89 can ignore pagination and return
 the first 100 services without reporting truncation. The client rejects this
 ambiguous single-page cap as incomplete. See [Core #2166](https://github.com/service-lasso/service-lasso/issues/2166).
-Core does not supply CPU or memory measurements in these projections.
+The optional `resource-samples` route supplies Core host counters and per-service
+root process measurements. The client computes rates across matching lifetimes.
+Process CPU measures one logical core at 100%. Memory is resident memory of the
+supervised root process and excludes descendants. Requests measure Core API
+traffic. Disk rows are individual device rates and should not be summed across
+partitions. A new session needs time to fill its history. Gaps, missing counters
+and unsupported platforms do not use the terminal machine’s measurements.
+
+Core permissions and route availability determine what appears in each view.
+When the release catalog route is unsupported, Browse identifies registrations
+from Core’s service inventory. A registration alone gives no installation
+authority or evidence of an available release.
 
 ## Development
 
@@ -130,3 +163,25 @@ temporary failure, denied access, recovery, exit during a pending read and
 terminal restoration. Use your own target directory if Cargo overrides it.
 Hosted checks cover the workspace on Linux, Windows and macOS. They do not
 package the Rust client or establish release parity.
+
+### Visual verification against the standalone Rust Lab
+
+The Rust tests include frozen reference rows and style checksums for every
+primary frame. To repeat the independent comparison on a POSIX host with
+Python and pyte, run this from the Rust workspace with both binaries built.
+
+```sh
+python3 tests/lab_parity.py target/release/service-lasso-tui-rs ../../lasso-lab-rust/target/release/lasso-lab-rust
+```
+
+This checks all seven primary frames at 80×24, 128×39 and 240×54, then
+compares the text of 44 secondary view bodies at 128×39. Motion is frozen.
+Use a live Core for authorization, process measurements and lifecycle tests.
+
+Catalog mutations first recheck Core admission and public release identity, then show the bound preview. Review all effects and type the exact Core phrase; update check requires an explicit Enter with no phrase because Core marks it nonconfirming. Esc cancels a draft. An accepted operation is tracked until its durable receipt is read back. Catalog install additionally verifies the exact package, service and installed version; registration verifies the target registration and reports runtime installation separately. A missing optional result triggers source readback. Download receipts explicitly report that artifact bytes were not independently verified. A failed or uncertain submission is never retried automatically. F5 retries receipt reads only. Demo never submits a mutation.
+
+For an isolated actual-Core integration proof with disposable catalog/registration data, use a built Core checkout: `LASSO_CORE_PROBE_TARGET=/tmp/catalog-core-target node rust/tests/catalog_core.mjs /absolute/path/to/Core`. The proof starts its own loopback Core, replaces remote release metadata with fixtures, checks exact Catalog version and registered target, and removes its temporary workspace and registries.
+
+Core versions that return an unsupported update form cannot install updates through operator/v2; the Rust client reports that refusal and submits nothing. Update check and download use the live lifecycle grants. Update check state comes from the typed update form, and any installed artifact tag comes from installed metadata rather than service-list defaults.
+
+For a granted update installation, candidateId is the exact public release tag. The client preserves it and requires a fresh installed-artifact tag to match after success; a declared manifest version does not satisfy that check. The actual-Core probe exercises installation when supported, and asserts explicit unsupported refusal on older Core.

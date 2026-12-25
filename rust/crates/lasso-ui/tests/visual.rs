@@ -39,6 +39,8 @@ fn view(w: u16, h: u16, draw: impl FnOnce(&mut Frame<'_>, Rect)) -> String {
 }
 fn sample() -> DashboardData {
     DashboardData {
+        checks: vec![],
+        resources: None,
         rows: ["db", "worker", "api"]
             .map(|id| Row {
                 service_id: id.into(),
@@ -89,7 +91,7 @@ fn observed_and_unknown_are_distinct() {
             "Restarts  0",
             "1m 1s",
             "Unknown",
-            "███",
+            "━━━",
             "service down",
             "12:00:30",
         ] {
@@ -224,6 +226,10 @@ fn directed_navigation_cycles_impact_and_blocked() {
     assert_eq!(g.selected(), Some("absent"));
     assert!(g.input(key(KeyCode::Enter)).is_none());
     g.input(key(KeyCode::Char('w')));
+    assert!(view(80, 21, |f, r| g.draw(f, r)).contains("Graph warnings"));
+    g.input(key(KeyCode::Down));
+    g.input(key(KeyCode::Down));
+    g.input(key(KeyCode::Enter));
     assert_eq!(g.selected(), Some("worker"));
 }
 #[test]
@@ -283,7 +289,7 @@ fn history_preserves_missing_zero_and_receipt_identity() {
         screen.contains("13:00:35  —") && screen.contains("13:00:35  45s"),
         "{screen}"
     );
-    d.input(click(29, 10));
+    d.input(click(29, 7));
     let screen = view(128, 40, |f, r| d.draw(f, r));
     assert!(
         screen.contains("13:00:30  0") && screen.contains("13:00:30  —"),
@@ -301,12 +307,13 @@ fn topology_uses_absolute_hits_zoom_drag_and_fit() {
     g.load(network());
     let original = view(128, 36, |f, r| g.draw(f, r));
     for label in [
-        "Page overview",
+        "Topology",
+        "Inspector",
         "100%",
         "api",
         "db",
         "jobs",
-        "▶",
+        "◀",
         "1 blocked",
         "2 in cycles",
     ] {
@@ -323,7 +330,7 @@ fn topology_uses_absolute_hits_zoom_drag_and_fit() {
     g.input(click(x, y));
     assert_eq!(g.selected(), Some("jobs"));
     let before = view(128, 36, |f, r| g.draw(f, r));
-    g.input(click(1, 4));
+    g.input(click(3, 7));
     view(128, 36, |f, r| g.draw(f, r));
     g.input(mouse(9, 6, MouseEventKind::Drag(MouseButton::Left)));
     let after = view(128, 36, |f, r| g.draw(f, r));
@@ -332,8 +339,16 @@ fn topology_uses_absolute_hits_zoom_drag_and_fit() {
     let zoom = view(128, 36, |f, r| g.draw(f, r));
     assert!(zoom.contains("125%"), "{zoom}");
     g.input(key(KeyCode::Char('f')));
+    let fitted = view(128, 36, |f, r| g.draw(f, r));
+    for id in ["api", "db", "worker", "jobs", "absent"] {
+        assert!(fitted.contains(id));
+    }
+    // Fit centers the current placement. Reset restores the default slots.
+    g.input(key(KeyCode::Char('0')));
     assert_eq!(before, view(128, 36, |f, r| g.draw(f, r)));
     g.input(key(KeyCode::Char('g')));
+    assert!(view(80, 21, |f, r| g.draw(f, r)).contains("Declared impact"));
+    g.input(key(KeyCode::Char('i')));
     assert!(view(80, 21, |f, r| g.draw(f, r)).contains("Declared dependencies"));
     g.input(key(KeyCode::Char('g')));
     g.select("absent");
@@ -369,4 +384,252 @@ fn map_pages_bound_dense_cycles_and_show_external_links() {
     g.input(key(KeyCode::End));
     assert_eq!(g.selected(), Some("test-24"));
     assert_eq!(g.input(key(KeyCode::Enter)).as_deref(), Some("test-24"));
+}
+
+#[test]
+fn wide_dashboard_bounds_selection_and_keeps_adjacent_metrics_separate() {
+    let mut d = Dashboard::default();
+    let mut data = DashboardData {
+        core_uptime_ms: Some(399_600_000),
+        active_operations: Some(0),
+        ..Default::default()
+    };
+    for i in 0..17 {
+        let id = format!("service-{i}");
+        data.rows.push(Row {
+            service_id: id.clone(),
+            display_name: format!("Service number {i}"),
+            running: if i < 5 { "yes" } else { "no" }.into(),
+            health_status: "unknown".into(),
+            update_status: "not_checked".into(),
+            ..Default::default()
+        });
+        data.runtime.push(RuntimeRow {
+            service_id: id,
+            uptime_ms: (i < 5).then_some(399_600_000),
+            restart_count: Some(0),
+        });
+    }
+    for second in 0..3 {
+        data.observed_at = format!("2026-12-23T05:42:5{second}Z");
+        d.load(data.clone());
+    }
+    let mut t = Terminal::new(TestBackend::new(240, 54)).unwrap();
+    t.draw(|f| d.draw(f, f.area())).unwrap();
+    let b = t.backend().buffer();
+    let rows: Vec<String> = b
+        .content
+        .chunks(240)
+        .map(|cells| cells.iter().map(|c| c.symbol()).collect())
+        .collect();
+    let text = rows.join("\n");
+    for item in [
+        "5 / 17",
+        "17 unknown",
+        "3 reads",
+        "Stopped",
+        "Health",
+        "not checked",
+        "Service number 16",
+        "Service coverage",
+    ] {
+        assert!(text.contains(item), "{item}");
+    }
+    assert_eq!(text.matches("3 reads").count(), 1);
+    assert_eq!(rows.iter().filter(|s| s.contains("━━━━")).count(), 5);
+    assert!(!text.contains(&"━".repeat(25)));
+    assert!(!text.contains(&"█".repeat(4)));
+    assert_eq!(b[(3, 50)].bg, b[(3, 13)].bg);
+    assert_ne!(b[(3, 9)].bg, b[(3, 50)].bg);
+    d.input(click(10, 12));
+    assert_eq!(d.selected(), Some("service-1"));
+    d.input(key(KeyCode::Char('t')));
+    let text = view(80, 21, |f, r| d.draw(f, r));
+    assert!(text.contains("Restarts") && text.contains("service-1"));
+    for w in 80..=250 {
+        view(w, 29, |f, r| d.draw(f, r));
+    }
+}
+
+#[test]
+fn dashboard_passive_checks_do_not_invent_health() {
+    let mut data = sample();
+    for row in &mut data.rows {
+        row.health_status = "unknown".into();
+    }
+    let mut buckets = [None; 30];
+    buckets[0] = Some(false);
+    buckets[28] = Some(true);
+    data.checks.push(CheckHistory {
+        service_id: "worker".into(),
+        buckets,
+        last_passed: true,
+        last_ms: 231,
+        age_seconds: 39,
+    });
+    let mut d = Dashboard::default();
+    d.load(data.clone());
+    for (w, h) in [(80, 21), (112, 30), (128, 36), (240, 52)] {
+        let text = view(w, h, |f, r| d.draw(f, r));
+        assert!(text.contains("No data"));
+        assert!(text.contains("Recent incidents"));
+        if w >= 112 {
+            for part in [
+                "HTTP checks",
+                "15 min",
+                "Last ms",
+                "231",
+                "×",
+                "▪",
+                "No sample",
+            ] {
+                assert!(text.contains(part), "{part} {text}");
+            }
+        }
+        if w == 240 {
+            assert!(
+                text.contains("39s") && text.contains("Last HTTP") && text.contains("Pass 231ms")
+            );
+        }
+    }
+    data.checks.clear();
+    d.load(data);
+    let text = view(240, 52, |f, r| d.draw(f, r));
+    assert!(!text.contains("HTTP checks"));
+    assert!(!text.contains("0 / 3"));
+}
+
+#[test]
+fn lab_overview_handles_ranges_zoom_and_real_missing_values() {
+    let mut d = Dashboard::default();
+    let mut data = sample();
+    data.resources = Some(Box::new(Resources {
+        history: vec![Reading {
+            at: std::time::Instant::now(),
+            values: [Some(30.), Some(2.), None, None],
+        }],
+        capacity: Some(8.),
+        ..Default::default()
+    }));
+    d.load(data);
+    for (w, h) in [(80, 21), (100, 27), (128, 36), (240, 51)] {
+        let text = view(w, h, |f, r| d.draw(f, r));
+        for title in [
+            "System overview",
+            "CPU  30.0%",
+            "Memory  2.00 GiB",
+            "Network  —",
+            "Requests  —",
+            "Top consumers",
+            "usage unavailable",
+        ] {
+            assert!(text.contains(title), "{title} at {w} {text}");
+        }
+        d.input(click(9, 4));
+        let zoom = view(w, h, |f, r| d.draw(f, r));
+        assert!(!zoom.contains("Memory  2.00 GiB"));
+        d.input(key(KeyCode::Char('v')));
+        for _ in 0..8 {
+            d.input(key(KeyCode::Tab));
+            view(w, h, |f, r| d.draw(f, r));
+        }
+    }
+    d.input(key(KeyCode::Char('t')));
+    d.input(key(KeyCode::Left));
+    let text = view(240, 51, |f, r| d.draw(f, r));
+    assert_eq!(text.matches("◆ -2s").count(), 4);
+    assert!(text.contains("-15m"));
+    d.input(key(KeyCode::Char('h')));
+    assert!(view(128, 36, |f, r| d.draw(f, r)).contains("Core health observation"));
+}
+
+#[test]
+fn overview_connected_trace_preserves_missing_reads_and_gaps() {
+    let now = std::time::Instant::now();
+    for (gap, missing, connected) in [(5, false, true), (5, true, false), (20, false, false)] {
+        let mut d = Dashboard::default();
+        let mut data = sample();
+        let point = |sec, v| Reading {
+            at: now - std::time::Duration::from_secs(sec),
+            values: [v, None, None, None],
+        };
+        let mut history = vec![point(gap, Some(100.))];
+        if missing {
+            history.push(point(2, None));
+        }
+        history.push(point(0, Some(100.)));
+        data.resources = Some(Box::new(Resources {
+            history,
+            ..Default::default()
+        }));
+        d.load(data);
+        d.input(key(KeyCode::Char('t')));
+        d.input(key(KeyCode::Char('t')));
+        let frame = view(240, 51, |f, r| d.draw(f, r));
+        assert_eq!(
+            frame
+                .chars()
+                .filter(|c| ('\u{2801}'..='\u{28ff}').contains(c))
+                .count()
+                > 4,
+            connected
+        );
+        d.input(mouse(12, 6, MouseEventKind::Moved));
+        assert_eq!(view(240, 51, |f, r| d.draw(f, r)).matches("◆ -").count(), 4);
+    }
+}
+
+#[test]
+fn lab_section_shortcuts_bind_devices_and_incidents_to_the_right_selection() {
+    let mut d = Dashboard::default();
+    let mut data = sample();
+    data.resources = Some(Box::new(Resources {
+        disks: vec![("sda".into(), Some((3., 1.))), ("sdb".into(), None)],
+        ..Default::default()
+    }));
+    data.incidents = Some(vec![Incident {
+        service_id: "worker".into(),
+        kind: "health_failed".into(),
+        at: "2026-12-23T01:02:03Z".into(),
+    }]);
+    d.load(data.clone());
+    d.input(key(KeyCode::Char('D')));
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("3.00 MiB/s"));
+    // The lab uses a row background for device focus. Locate both rows by
+    // their rendered names to exercise hit testing independently of spacing.
+    let selected_device = |d: &mut Dashboard, selected: &str| {
+        let mut terminal = Terminal::new(TestBackend::new(82, 24)).unwrap();
+        terminal
+            .draw(|f| d.draw(f, Rect::new(1, 2, 80, 21)))
+            .unwrap();
+        let buf = terminal.backend().buffer();
+        let mut next = None;
+        for name in ["sda", "sdb"] {
+            let offset = buf
+                .content
+                .windows(3)
+                .position(|cells| cells.iter().map(|c| c.symbol()).collect::<String>() == name)
+                .unwrap();
+            assert_eq!(
+                buf.content[offset].bg == ratatui::style::Color::Rgb(21, 56, 63),
+                name == selected
+            );
+            if name == "sdb" {
+                next = Some(click((offset % 82) as u16, (offset / 82) as u16));
+            }
+        }
+        next.unwrap()
+    };
+    let second = selected_device(&mut d, "sda");
+    d.input(second);
+    selected_device(&mut d, "sdb");
+    assert_eq!(d.selected(), None);
+    assert_eq!(d.input(key(KeyCode::Enter)), None);
+    d.input(key(KeyCode::Char('A')));
+    d.input(key(KeyCode::Char('i')));
+    d.load(data);
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("health failed"));
+    assert_eq!(d.input(key(KeyCode::Enter)).as_deref(), Some("worker"));
+    d.input(key(KeyCode::Char('O')));
+    assert!(view(80, 21, |f, r| d.draw(f, r)).contains("System overview"));
 }

@@ -210,3 +210,73 @@ fn invalid_queries_are_rejected_before_io_and_errors_are_closed() {
     assert_eq!(err, Error::Incomplete);
     assert!(!err.to_string().contains("fixture-only"));
 }
+
+#[test]
+fn check_history_preserves_gaps_failures_and_window() {
+    let body = envelope(json!({"observedAt":NOW,"windowSeconds":900,"rows":[
+        {"serviceId":"api","state":"configured","samples":[
+        {"at":"2025-12-31T23:45:00.000Z","passed":true,"durationMs":0},
+        {"at":"2025-12-31T23:59:59.000Z","passed":false,"durationMs":80},
+        {"at":NOW,"passed":true,"durationMs":2}]},
+        {"serviceId":"db","state":"not_configured","samples":[]}]}));
+    let history = |body| {
+        read(
+            "/health-check-samples?serviceId=api&serviceId=db",
+            body,
+            |c| c.http_history(&["api".into(), "db".into()]),
+        )
+    };
+    let rows = history(body.clone()).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].last_ms, 2);
+    assert_eq!(rows[0].buckets[0], Some(true));
+    assert_eq!(rows[0].buckets[1], None);
+    assert_eq!(rows[0].buckets[29], Some(false));
+    for (path, value) in [
+        ("/windowSeconds", json!(901)),
+        ("/rows/1/serviceId", json!("api")),
+        ("/rows/0/state", json!("not_configured")),
+        ("/rows/0/samples/1/at", json!("2026-01-01T00:01:00.000Z")),
+        ("/rows/0/samples/0/at", json!("2025-12-31T23:44:59.999Z")),
+        ("/rows/0/samples/0/at", json!(NOW)),
+        ("/rows/0/samples/2/durationMs", json!(-1)),
+        (
+            "/rows/0/samples",
+            json!(vec![body["data"]["rows"][0]["samples"][2].clone(); 61]),
+        ),
+    ] {
+        let mut bad = body.clone();
+        *bad["data"].pointer_mut(path).unwrap() = value;
+        assert_eq!(history(bad).unwrap_err(), Error::InvalidResponse);
+    }
+}
+
+#[test]
+fn broker_and_instance_reads_use_the_real_metadata_routes_and_fail_closed() {
+    use lasso_core::Collection;
+    for (route, kind, row) in [
+        (
+            "/secrets-broker?limit=25",
+            Collection::Broker,
+            json!({"rowId":"services/api/session", "ref":"services/api/session", "status":"present", "provider":"vault", "namespace":"services/api", "serviceIds":["api"], "value":"PRIVATE"}),
+        ),
+        (
+            "/instances?limit=25",
+            Collection::Instances,
+            json!({"id":"sl_0123456789abcdef", "name":"Local", "status":"active", "baseUrl":"http://127.0.0.1:5050", "lastSeen":null, "token":"PRIVATE"}),
+        ),
+    ] {
+        let rows = read(route, page(vec![row], None), |client| client.records(kind)).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(!format!("{rows:?}").contains("PRIVATE"));
+        let denied = serve(
+            vec![(
+                route.into(),
+                response(403, json!({"error":{"message":"PRIVATE"}})),
+            )],
+            |client| client.records(kind),
+        );
+        assert!(denied.is_err());
+        assert!(!format!("{denied:?}").contains("PRIVATE"));
+    }
+}

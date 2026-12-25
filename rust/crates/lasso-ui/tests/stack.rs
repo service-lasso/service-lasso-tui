@@ -56,7 +56,7 @@ fn inventory_and_inspector_show_independent_observations() {
             "Last success  12:05",
             "2 running",
             "2 unhealthy",
-            "▌api",
+            "› api",
             "api backend",
             "Configured unknown",
             "Running    yes",
@@ -67,7 +67,13 @@ fn inventory_and_inspector_show_independent_observations() {
         ] {
             assert!(screen.contains(label), "missing {label}\n{screen}")
         }
-        assert!(!screen.contains("CPU"));
+        for unavailable in ["CPU", "MiB", "Host       —", "Memory     —"] {
+            assert!(
+                screen.contains(unavailable),
+                "missing {unavailable}\n{screen}"
+            );
+        }
+        assert!(!screen.contains("0.0%"));
     }
 }
 
@@ -186,7 +192,7 @@ fn long_text_and_large_inventories_remain_navigable() {
     assert_eq!(s.selected().unwrap().service_id, "api-15");
     press(&mut s, KeyCode::End);
     let screen = frame(&mut s, 80, 24);
-    assert!(screen.contains("▌api-999") && !screen.contains('\x1b'));
+    assert!(screen.contains("› api-999") && !screen.contains('\x1b'));
     press(&mut s, KeyCode::Tab);
     press(&mut s, KeyCode::End);
     assert!(frame(&mut s, 80, 24).contains("read_graph"));
@@ -221,7 +227,7 @@ fn docked_runtime_sort_and_pins_follow_service_ids() {
         .map(|r| r.iter().map(|c| c.symbol()).collect::<String>())
         .collect::<Vec<_>>();
     assert!(
-        screen[9].contains("1m 1s") && screen[9].contains('0') && screen[9].contains('█'),
+        screen[9].contains("1m 1s") && screen[9].contains("—"),
         "{}",
         screen.join("\n")
     );
@@ -229,8 +235,10 @@ fn docked_runtime_sort_and_pins_follow_service_ids() {
     click(&mut s, 8, 9);
     assert_eq!(s.selected().unwrap().service_id, "api");
     press(&mut s, KeyCode::Char('*'));
+    assert!(frame(&mut s, 142, 30).contains("›★ api"));
     press(&mut s, KeyCode::Home);
-    assert!(frame(&mut s, 142, 30).contains("▌★ api"));
+    assert_eq!(s.selected().unwrap().service_id, "web");
+    press(&mut s, KeyCode::Down);
     press(&mut s, KeyCode::Char('*'));
     for _ in 0..3 {
         press(&mut s, KeyCode::Char('o'));
@@ -239,4 +247,122 @@ fn docked_runtime_sort_and_pins_follow_service_ids() {
     assert_eq!(s.selected().unwrap().service_id, "db");
     s.loaded(vec![row("api"), row("db")], "13:05");
     assert!(!frame(&mut s, 142, 30).contains("1m 1s"));
+}
+
+#[test]
+fn allocated_ports_clear_on_refresh_and_favourites_never_invent_rows() {
+    let mut s = Stack::new("fixture", false);
+    s.loaded(vec![row("api"), row("db")], "10:00");
+    s.set_ports(std::collections::HashMap::from([("api".into(), 8080)]));
+    assert!(frame(&mut s, 120, 36).contains("8080"));
+    s.loaded(vec![row("api"), row("db")], "10:01");
+    assert!(!frame(&mut s, 120, 36).contains("8080"));
+    press(&mut s, KeyCode::Char('*'));
+    s.favourites(true);
+    assert_eq!(s.selected().unwrap().service_id, "api");
+    assert!(!frame(&mut s, 120, 36).contains("db backend"));
+    s.set_partial(true);
+    assert!(frame(&mut s, 120, 36).contains("Partial"));
+    s.failed("Authentication required", false);
+    assert!(s.selected().is_none());
+    let screen = frame(&mut s, 120, 36);
+    assert!(!screen.contains("8080") && !screen.contains("api backend"));
+}
+
+#[test]
+fn column_sort_mark_context_and_divider_match_scoped_service_ids() {
+    use lasso_ui::visual::{Consumer, Resources};
+    let mut s = Stack::new("fixture", false);
+    s.loaded(vec![row("api"), row("db"), row("unknown")], "12:00");
+    let mut resources = Resources::default();
+    resources.rows.insert(
+        "api".into(),
+        Consumer {
+            cpu: Some(2.),
+            mib: Some(100),
+            ..Default::default()
+        },
+    );
+    resources.rows.insert(
+        "db".into(),
+        Consumer {
+            cpu: Some(9.),
+            mib: Some(300),
+            ..Default::default()
+        },
+    );
+    s.observe_resources(Some(&resources));
+    frame(&mut s, 142, 30);
+    press(&mut s, KeyCode::Char('o'));
+    press(&mut s, KeyCode::Home);
+    assert_eq!(s.selected().unwrap().service_id, "db");
+    frame(&mut s, 142, 30);
+    // Locate the actual CPU header instead of binding to incidental widths.
+    let mut terminal = Terminal::new(TestBackend::new(142, 30)).unwrap();
+    terminal.draw(|f| s.draw(f)).unwrap();
+    let b = terminal.backend().buffer();
+    let x = (0..140)
+        .find(|&x| b[(x, 4)].symbol() == "C" && b[(x + 1, 4)].symbol() == "P")
+        .unwrap();
+    click(&mut s, x, 4);
+    press(&mut s, KeyCode::Home);
+    assert_eq!(s.selected().unwrap().service_id, "api");
+    let text = frame(&mut s, 142, 30);
+    assert!(text.contains("CPU ↑"));
+    click(&mut s, 2, 5);
+    assert_eq!(s.take_mark().as_deref(), Some("api"));
+    let marked = std::collections::BTreeSet::from(["api".to_owned()]);
+    s.set_marked(&marked);
+    assert!(frame(&mut s, 142, 30).contains("✓ api"));
+    pointer(&mut s, 8, 6, MouseEventKind::Down(MouseButton::Right));
+    assert_eq!(s.take_menu().as_deref(), Some("db"));
+    let before = frame(&mut s, 142, 30);
+    // Default inspector boundary is 96; drag widens it while retaining bounds.
+    pointer(&mut s, 95, 14, MouseEventKind::Down(MouseButton::Left));
+    pointer(&mut s, 70, 14, MouseEventKind::Drag(MouseButton::Left));
+    pointer(&mut s, 70, 14, MouseEventKind::Up(MouseButton::Left));
+    let after = frame(&mut s, 142, 30);
+    assert_ne!(before, after);
+}
+#[test]
+fn filtered_totals_sum_only_visible_admitted_consumers() {
+    use lasso_ui::visual::{Consumer, Resources};
+    let mut s = Stack::new("fixture", false);
+    s.loaded(vec![row("api"), row("db")], "12:00");
+    let mut resources = Resources::default();
+    resources.rows.insert(
+        "api".into(),
+        Consumer {
+            cpu: Some(2.),
+            mib: Some(100),
+            ..Default::default()
+        },
+    );
+    resources.rows.insert(
+        "db".into(),
+        Consumer {
+            cpu: Some(9.),
+            mib: Some(300),
+            ..Default::default()
+        },
+    );
+    s.observe_resources(Some(&resources));
+    frame(&mut s, 142, 30);
+    press(&mut s, KeyCode::Char('/'));
+    for c in "api".chars() {
+        press(&mut s, KeyCode::Char(c));
+    }
+    press(&mut s, KeyCode::Enter);
+    let mut t = Terminal::new(TestBackend::new(142, 30)).unwrap();
+    t.draw(|f| s.draw_in(f, ratatui::layout::Rect::new(0, 0, 142, 27)))
+        .unwrap();
+    let text = t
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(text.contains("Total · 2.0% CPU"), "{text}");
+    assert!(!text.contains("11.0% CPU"));
 }

@@ -5,7 +5,7 @@ import {mkdtemp,mkdir,writeFile,chmod,readFile,rm,realpath,symlink,utimes} from 
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
-import {parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command,recordAdminFixtureFailure,blockedJourneyStages} from './run-local-e2e.mjs';
+import {retainFirstBuild,restartForAdmin,parseOptions,validateConnection,suitePassed,backendFixtureTimeout,modeTimeout,noResultStage,assertSourceReceipt,assertSelectedTools,assertReadyPaths,command,recordAdminFixtureFailure,blockedJourneyStages} from './run-local-e2e.mjs';
 import {seedAdminService,startAdminRelay} from './local-e2e-admin.mjs';
 
 test('all requires v2, forms, cancellation, live parity, fleet, Admin and managed terminal journeys',()=>{
@@ -303,4 +303,69 @@ test('Admin relay admits repeated read-only observation responses without weaken
   assert.equal((await fetch(relay.url+'/api/operator/v2/security',{method:'POST',headers:{'x-service-lasso-admin-token':'fixture-read-token'}})).status,405);
   assert.equal(seen.length,before);assert.throws(()=>relay.verify(),/expected read-only/);
  } finally {await relay?.stop();await new Promise(resolve=>backend.close(resolve));await rm(root,{recursive:true,force:true})}
+});
+
+test('full suite closes the old fixture before an identity-bound standalone admin lease', async () => {
+  const first = {coreRevision:'revision',coreTree:'tree',sourceInputSHA256:'inputs',coreArtifactSHA256:'artifact'};
+  const order = [];
+  const stop = async () => { order.push('closed'); };
+  const start = async (suite, name) => { order.push([suite,name,backendFixtureTimeout(suite)]); return {...first}; };
+  await restartForAdmin(stop, start, first);
+  assert.deepEqual(order, ['closed',['admin','admin-backend',360_000]]);
+  await assert.rejects(restartForAdmin(async () => {throw Error('teardown');},start,first), /teardown/);
+  assert.equal(order.length,2);
+  for (const key of Object.keys(first)) {
+    await assert.rejects(restartForAdmin(stop,async () => ({...first,[key]:'changed'}),first), /identity mismatch/);
+  }
+});
+
+test('retain only the bound first build and refuse unrelated files', async t => {
+  const {createHash} = await import('node:crypto');
+  const hash = data => createHash('sha256').update(data).digest('hex');
+  const root = await mkdtemp(path.join(tmpdir(),'first-build-'));
+  t.after(() => rm(root,{recursive:true,force:true}));
+  const privacy = {
+    async createPrivateDirectory(file) { await mkdir(file,{mode:0o700}); return {verified:true}; },
+    writePrivateFile: (file,value) => writeFile(file,value,{mode:0o600,flag:'wx'}),
+  };
+  const dir = path.join(root,'dist');
+  await mkdir(dir);
+  await writeFile(path.join(dir,'index.js'),'original');
+  const expected = hash(JSON.stringify([{path:'dist/index.js',sha256:hash('original')}]));
+  await writeFile(path.join(dir,'unrelated'),'keep');
+  await assert.rejects(retainFirstBuild(root,root,expected,privacy), /inventory changed/);
+  assert.equal(await readFile(path.join(dir,'unrelated'),'utf8'),'keep');
+  await rm(path.join(dir,'unrelated'));
+  if (process.platform !== 'win32') {
+    await symlink('index.js',path.join(dir,'link'));
+    await assert.rejects(retainFirstBuild(root,root,expected,privacy), /unexpected Core build entry/);
+    await rm(path.join(dir,'link'));
+  }
+  await retainFirstBuild(root,root,expected,privacy);
+  const archive = path.basename(await readFile(path.join(root,'first-build.private.txt'),'utf8'));
+  assert.match(archive,/^first-build-/);
+  assert.equal(await readFile(path.join(root,archive,'dist','index.js'),'utf8'),'original');
+});
+
+test('cross-volume evidence keeps the verified build beside the Core checkout', async t => {
+  const {stat} = await import('node:fs/promises');
+  const {createHash} = await import('node:crypto');
+  const shm = await stat('/dev/shm').catch(() => null);
+  if (!shm || shm.dev === (await stat(tmpdir())).dev) return t.skip('requires a second temporary volume');
+  const base = await mkdtemp(path.join(tmpdir(),'ordinary-core-'));
+  t.after(() => rm(base,{recursive:true,force:true}));
+  const output = await mkdtemp('/dev/shm/ordinary-output-');
+  t.after(() => rm(output,{recursive:true,force:true}));
+  const root = path.join(base,'checkout');
+  await mkdir(path.join(root,'dist'),{recursive:true});
+  await writeFile(path.join(root,'dist','index.js'),'original');
+  const hash = data => createHash('sha256').update(data).digest('hex');
+  await retainFirstBuild(root,output,hash(JSON.stringify([{path:'dist/index.js',sha256:hash('original')}])),{
+    async createPrivateDirectory(file) { await mkdir(file,{mode:0o700}); return {verified:true}; },
+    writePrivateFile: (file,value) => writeFile(file,value,{mode:0o600,flag:'wx'}),
+  });
+  const archive = await readFile(path.join(output,'first-build.private.txt'),'utf8');
+  assert.equal(path.dirname(archive),base);
+  assert.equal(await readFile(path.join(archive,'dist','index.js'),'utf8'),'original');
+  await assert.rejects(stat(path.join(root,'dist')),{code:'ENOENT'});
 });

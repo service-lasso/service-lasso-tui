@@ -1,5 +1,7 @@
 # Project intent
 
+Rust Catalog #364 adds Core-owned approved-package install, exact-release registration, and update check/download/install under SPEC-364 CA1–CA3. Core admission, confirmation and durable result remain authoritative.
+
 Service Lasso TUI gives operators a fast, keyboard-first terminal view of a
 Service Lasso runtime: see services and their state, inspect config, logs and
 history, and run install/config/start/stop/restart through Core's durable
@@ -8,6 +10,7 @@ operation contract.
 - One provider archive per platform with a Go entrypoint and verified native Rust operator (#332).
 - Speaks only Core's operator/v2 API; Core owns authorization.
 - Never stores credentials.
+- Keep help controls readable and actionable at 80×24 and larger (SPEC-369 H1–H2).
 - Ships as a release-native `@tui` provider that Core launches on demand.
 
 TUI #186 adds explicit confirmation and real Core readback and audit evidence
@@ -33,6 +36,10 @@ TUI #192 adds a read-only Secrets Broker inventory (never a secret value), a
 guarded catalog install flow (availability, preview, typed confirmation,
 execute, durable operation readback) and a session-only local instance picker
 under SPEC-192 BRK-1..2, CAT-1..4, INS-1..2 and E2E-192.
+
+TUI #344 matches the Rust lab Catalog, Infrastructure and Administration layouts
+while preserving admitted live data, explicit unavailable sources and existing
+operation custody (SPEC-344 CAT-1, INF-1, ADM-1, LIVE-1 and DEMO-1).
 
 TUI #243 scopes navigation to the current level, preserving operator task access under SPEC-243 NAV-1..6.
 
@@ -78,3 +85,26 @@ SPEC-318 adds four live operator views to the opt-in Rust client without
 changing Go delivery or giving Rust any mutation capability.
 
 SPEC-324 extends Rust into a live local operator with reviewed lifecycle actions and seven workspaces. Go packaging remains unchanged.
+
+SPEC-343 matches Rust Graph and Activity presentation to the sibling lab while
+preserving authoritative records, explicit missing telemetry and existing guarded
+service actions. Offline visual fixtures never become live source data.
+SPEC-343 LOGS-1 adds a pure bounded selected-service Activity log presentation;
+Core remains the source of timestamps, streams, messages and access authority.
+
+TUI #342 matches sibling Rust lab Stack and shared navigation chrome under SPEC-342 STACK-1..2, CHROME-1 and PROOF-1, preserving live Core truth and guarded actions.
+
+TUI #357 brings Rust lab service workspace density and selectable metadata into
+production, and consistently presents admitted Stack/Graph readings under SPEC-357.
+TUI #358 adopts the Rust Lab Catalog card grid, Infrastructure cards and Administration contextual tables using admitted Core metadata (SPEC-358).
+
+TUI #356 restores the Rust Lab Dashboard charts, observed heatmaps and scoped
+comparison/visual thresholds under SPEC-356 while retaining Core truth.
+
+TUI #359 integrates the standalone Rust Lab across all seven production workspaces.
+Live measurements and operator state come from the selected Core. Service actions
+retain the server preview, confirmation and receipt checks. Offline examples
+remain separate and are never used to fill missing live data.
+
+### #365 · Certificate validity
+Track public local provider validity in Infrastructure under SPEC-365-certificates CV1–CV2.

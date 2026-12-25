@@ -10,6 +10,7 @@ operation contract.
 - One provider archive per platform with a Go entrypoint and verified native Rust operator (#332).
 - Speaks only Core's operator/v2 API; Core owns authorization.
 - Never stores credentials.
+- Keep help controls readable and actionable at 80×24 and larger (SPEC-369 H1–H2).
 - Ships as a release-native `@tui` provider that Core launches on demand.
 
 TUI #186 adds explicit confirmation and real Core readback and audit evidence

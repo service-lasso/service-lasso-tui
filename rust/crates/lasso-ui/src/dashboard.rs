@@ -18,6 +18,7 @@ enum Hit {
     Metric,
     Open,
     Focus,
+    Threshold,
 }
 #[derive(Default)]
 pub struct Dashboard {
@@ -223,6 +224,28 @@ struct Sample {
 }
 
 impl Dashboard {
+    pub fn set_still(&mut self, still: bool) {
+        self.overview.still = still;
+    }
+    pub fn tab_label(&self) -> &'static str {
+        overview::TABS[self.overview.section]
+    }
+    pub fn draw_focused(&mut self, f: &mut Frame<'_>, r: Rect) {
+        self.hits.clear();
+        self.list = Rect::default();
+        self.feed = Rect::default();
+        if !ready(f, r) {
+            return;
+        }
+        if self.data.resources.is_none() || self.overview.section == 5 {
+            self.draw_health(f, r);
+        } else if self.overview.section == 7 {
+            self.draw_alerts(f, r);
+        } else {
+            self.draw_overview(f, r);
+        }
+    }
+
     /// Record workspace observations, including those obtained while on Stack.
     pub fn observe(&mut self, data: &DashboardData) {
         if data.observed_at.is_empty() || self.history.iter().any(|s| s.at == data.observed_at) {
@@ -416,6 +439,8 @@ impl Dashboard {
                 ("↵ Inspect", Enter),
                 ("t Range", Char('t')),
                 ("o Sort", Char('o')),
+                ("c Compare", Char('c')),
+                ("a CPU warning", Char('a')),
             ],
         }
     }
@@ -449,7 +474,8 @@ impl Dashboard {
                     });
                 }
                 _ => match pointer(&event, &self.hits)? {
-                    Hit::Device(_)
+                    Hit::Threshold
+                    | Hit::Device(_)
                     | Hit::Section(_)
                     | Hit::Range(_)
                     | Hit::Sort(_)

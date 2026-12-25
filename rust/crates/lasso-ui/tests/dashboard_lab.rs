@@ -90,12 +90,16 @@ fn lab_dashboard_geometry_and_shared_footer_are_exact_at_reference_sizes() {
     }
 }
 #[test]
-fn go_cpu_bars_fixed_memory_scale_and_dotted_traces_keep_missing_distinct() {
+fn lab_shaded_dynamic_charts_keep_missing_distinct() {
     let mut d = fixture(false);
     let b = render(&mut d, 128, 39);
     let text = b.content.iter().map(|c| c.symbol()).collect::<String>();
     assert!(text.contains("3.90 GiB") || text.contains("3.94 GiB"));
-    assert!(text.contains("8G"));
+    assert!(!text.contains("8G"));
+    assert!(text.contains("3.85") || text.contains("3.95"));
+    let shades: std::collections::HashSet<_> = b.content.iter().map(|c| c.bg).collect();
+    assert!(shades.len() > 10);
+    assert!(text.contains("CPU · observed 2m"));
     assert!(b.content.iter().any(|c| {
         c.symbol()
             .chars()
@@ -123,4 +127,36 @@ fn go_cpu_bars_fixed_memory_scale_and_dotted_traces_keep_missing_distinct() {
             .collect::<String>()
             .contains("Incident history not reported")
     );
+}
+
+#[test]
+fn comparison_threshold_and_focused_shell_remain_scoped() {
+    let mut d = fixture(false);
+    let key = |c| Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE));
+    d.input(key('c'));
+    d.input(key('a'));
+    assert_eq!(d.tab_label(), "Overview");
+    let b = render(&mut d, 128, 39);
+    let text: String = b.content.iter().map(|c| c.symbol()).collect();
+    assert!(text.contains("CPU ≥ 75%"));
+    assert!(text.contains("Previous window unavailable"));
+    d.set_still(true);
+    for (shortcut, label) in [
+        ('O', "Overview"),
+        ('C', "CPU"),
+        ('M', "Memory"),
+        ('D', "Disk"),
+        ('N', "Network"),
+        ('H', "Service health"),
+        ('R', "Resource consumers"),
+        ('A', "Alerts"),
+    ] {
+        d.input(key(shortcut));
+        assert_eq!(d.tab_label(), label);
+        for (w, h) in [(80, 24), (240, 54)] {
+            let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
+            t.draw(|f| d.draw_focused(f, Rect::new(0, 2, w, h - 4)))
+                .unwrap();
+        }
+    }
 }

@@ -108,3 +108,5 @@ Parent tracker: #159.
 
 - #352 · In progress · SPEC-352 §1–5 · Compare the seven Rust workspaces with the terminal lab and correct visual differences.
 - #354 · In progress · SPEC-354 §1–3 · Standalone lab Graph topology, simulated measurements and live isolation.
+
+#356 maps to SPEC-356 CHART-1, INTERACT-1, HEAT-1, LIVE-1 and PROOF-1.

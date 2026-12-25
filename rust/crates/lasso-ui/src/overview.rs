@@ -24,6 +24,11 @@ pub struct Consumer {
 pub(super) struct Overview {
     pub(super) section: usize,
     range: usize,
+    compare: bool,
+    threshold: usize,
+    pub(super) still: bool,
+    epoch: Option<Instant>,
+    consumers: VecDeque<(Instant, HashMap<String, Option<f64>>)>,
     device: usize,
     memory: bool,
     offset: usize,
@@ -33,8 +38,8 @@ pub(super) struct Overview {
 }
 const RANGES: [u64; 3] = [300, 900, 60];
 const TITLES: [&str; 4] = ["CPU", "Memory", "Network", "Requests"];
-const COLORS: [Color; 4] = [CYAN, LAV, GREEN, AMBER];
-const TABS: [&str; 8] = [
+const COLORS: [Color; 4] = [CYAN, LAV, Color::Rgb(96, 186, 255), AMBER];
+pub(super) const TABS: [&str; 8] = [
     "Overview",
     "CPU",
     "Memory",
@@ -47,18 +52,39 @@ const TABS: [&str; 8] = [
 impl Overview {
     pub(super) fn append(&mut self, resources: &mut Resources) {
         self.plots.clear();
+        self.epoch.get_or_insert_with(Instant::now);
         if resources.demo {
             self.samples.clear()
+        }
+        if let Some(at) = resources.history.last().map(|r| r.at)
+            && self.consumers.back().is_none_or(|(last, _)| *last < at)
+        {
+            self.consumers.push_back((
+                at,
+                resources
+                    .rows
+                    .iter()
+                    .map(|(id, r)| (id.clone(), r.cpu.filter(|v| v.is_finite() && *v >= 0.)))
+                    .collect(),
+            ));
+            while self.consumers.len() > 901
+                || self
+                    .consumers
+                    .front()
+                    .is_some_and(|(t, _)| at.duration_since(*t).as_secs() > 900)
+            {
+                self.consumers.pop_front();
+            }
         }
         for point in resources.history.drain(..) {
             if self.samples.back().is_some_and(|p| p.at >= point.at) {
                 continue;
             }
-            while self.samples.len() >= 901
+            while self.samples.len() >= 1801
                 || self
                     .samples
                     .front()
-                    .is_some_and(|p| point.at.duration_since(p.at).as_secs() > 900)
+                    .is_some_and(|p| point.at.duration_since(p.at).as_secs() > 1800)
             {
                 self.samples.pop_front();
             }
@@ -133,6 +159,10 @@ impl Dashboard {
                     self.overview.inspect = None;
                     return true;
                 }
+                Some(Hit::Threshold) => {
+                    self.overview.threshold = (self.overview.threshold + 1) % 3;
+                    return true;
+                }
                 Some(Hit::Sort(memory)) => {
                     self.overview.memory = memory;
                     self.hits.clear();
@@ -160,7 +190,8 @@ impl Dashboard {
             }
             Some(Char('v')) => self.change_page(0),
             Some(Char('h')) => self.change_page(5),
-            Some(Char('a')) => self.change_page(7),
+            Some(Char('a')) => self.overview.threshold = (self.overview.threshold + 1) % 3,
+            Some(Char('c')) => self.overview.compare = !self.overview.compare,
             Some(key) if page == 3 => {
                 self.overview.device = moved(
                     self.overview.device,
@@ -341,6 +372,18 @@ impl Dashboard {
             self.consumers(f, Rect::new(r.x, r.y + 1, r.width, r.height - 1));
             return;
         }
+        if r.width >= 108 {
+            let threshold = [60, 75, 90][self.overview.threshold];
+            let hit = choice(
+                f,
+                r.right() - 43,
+                r.y,
+                &format!(" CPU ≥ {threshold}% "),
+                false,
+                AMBER,
+            );
+            self.hits.push((hit, Hit::Threshold));
+        }
         let mut x = r.right() - 26;
         line(f, x, r.y, 9, "[t] Range", DIM);
         x += 10;
@@ -412,7 +455,7 @@ fn value(i: usize, v: f64) -> String {
     }
 }
 impl Overview {
-    fn chart(&self, f: &mut Frame, r: Rect, i: usize, capacity: Option<f64>) -> Rect {
+    fn chart(&self, f: &mut Frame, r: Rect, i: usize, _capacity: Option<f64>) -> Rect {
         let span = RANGES[self.range];
         let plot = Rect::new(r.x + 7, r.y + 1, r.width - 9, r.height - 3);
         let col = COLORS[i];
@@ -466,12 +509,26 @@ impl Overview {
             .into_iter()
             .map(|(sum, n)| (n > 0).then(|| sum / n as f64))
             .collect();
-        let scale = match i {
-            0 => 100.,
-            1 => capacity.filter(|v| v.is_finite() && *v > 0.).unwrap_or(8.),
-            2 => (stats.2 * 1.08 / 2.).ceil().max(1.) * 2.,
-            _ => (stats.2 * 1.08 / 100.).ceil().max(1.) * 100.,
+        let valid: Vec<_> = samples.iter().flatten().copied().collect();
+        let low = valid.iter().copied().reduce(f64::min).unwrap_or(0.);
+        let high = valid.iter().copied().reduce(f64::max).unwrap_or(0.);
+        let previous: Vec<_> = if self.compare {
+            self.samples.back().map_or_else(Vec::new, |last| {
+                self.samples
+                    .iter()
+                    .filter(|p| {
+                        let age = last.at.duration_since(p.at).as_secs_f64();
+                        age > span as f64 && age <= 2. * span as f64
+                    })
+                    .filter_map(|p| p.values[i].filter(|v| v.is_finite() && *v >= 0.))
+                    .collect()
+            })
+        } else {
+            vec![]
         };
+        let low = previous.iter().copied().fold(low, f64::min);
+        let high = previous.iter().copied().fold(high, f64::max);
+        let (floor, scale) = axis(i, if i == 3 { 0. } else { low }, high);
         let label = format!(
             "{}  {}",
             TITLES[i],
@@ -486,7 +543,14 @@ impl Overview {
         );
         line(f, r.x + 2, r.y, r.width - 3, &format!(" {label} "), LINE);
         line(f, r.x + 3, r.y, r.width - 4, &label, col);
-        let meta = if let Some(s) = self.inspect {
+        let meta = if self.compare && !previous.is_empty() && stats.1 > 0 {
+            let old = previous.iter().sum::<f64>() / previous.len() as f64;
+            if old == 0. {
+                "prev 0".into()
+            } else {
+                format!("Δ {:+.1}%", 100. * (stats.0 / stats.1 as f64 / old - 1.))
+            }
+        } else if let Some(s) = self.inspect {
             format!("◆ {}", age(s))
         } else if stats.1 > 0 {
             format!(
@@ -512,16 +576,10 @@ impl Overview {
             if plot.height < 3 && y != 0 {
                 continue;
             }
-            let v = if y == plot.height - 1 {
-                0.
-            } else if y == 0 {
-                scale
-            } else {
-                scale / 2.
-            };
+            let v = scale - (scale - floor) * f64::from(y) / f64::from((plot.height - 1).max(1));
             let tag = match i {
                 0 => format!("{v:.0}%"),
-                1 => format!("{v:.0}G"),
+                1 => format!("{v:.2}"),
                 _ => format!("{v:.0}"),
             };
             line(
@@ -556,54 +614,69 @@ impl Overview {
                 DIM,
             );
         }
-        if i == 0 {
-            for x in 0..plot.width {
-                let values = &samples[usize::from(x) * 2..usize::from(x) * 2 + 2];
-                let v = values
-                    .iter()
-                    .flatten()
-                    .copied()
-                    .chain(peaks[usize::from(x)])
-                    .reduce(f64::max);
-                let Some(v) = v else { continue };
-                let units = (v * f64::from(plot.height * 8) / scale)
-                    .round()
-                    .clamp(0., f64::from(plot.height * 8)) as u16;
-                for k in 0..units.div_ceil(8) {
-                    let glyph =
-                        char::from_u32('▁' as u32 + u32::from((units - 8 * k).min(8) - 1)).unwrap();
-                    f.buffer_mut()[(plot.x + x, plot.bottom() - 1 - k)]
-                        .set_char(glyph)
-                        .set_fg(col);
+        shaded(f, plot, &samples, (floor, scale), col, i == 3);
+        if !self.still
+            && let Some(v) = current
+        {
+            let pulse = 0.5
+                + 0.45
+                    * self
+                        .epoch
+                        .map_or(0., |t| t.elapsed().as_secs_f64() * 1.4)
+                        .sin();
+            let y = plot.y
+                + (((scale - v) / (scale - floor)).clamp(0., 1.) * f64::from(plot.height - 1))
+                    .round() as u16;
+            f.buffer_mut()[(plot.right() - 1, y)].set_fg(tint(
+                col,
+                Color::Rgb(239, 249, 255),
+                pulse,
+            ));
+        }
+        let ordinate = |v: f64| {
+            plot.y
+                + (((scale - v) / (scale - floor)).clamp(0., 1.) * f64::from(plot.height - 1))
+                    .round() as u16
+        };
+        if i == 0 && (floor..=scale).contains(&([60., 75., 90.][self.threshold])) {
+            for dx in (0..plot.width).step_by(4) {
+                line(
+                    f,
+                    plot.x + dx,
+                    ordinate([60., 75., 90.][self.threshold]),
+                    1,
+                    "┄",
+                    AMBER,
+                );
+            }
+        }
+        if self.compare {
+            let mut count = 0;
+            if let Some(last) = self.samples.back() {
+                for p in &self.samples {
+                    let seconds = last.at.duration_since(p.at).as_secs_f64();
+                    if seconds > span as f64 && seconds <= 2. * span as f64 {
+                        if let Some(v) = p.values[i].filter(|v| v.is_finite() && *v >= 0.) {
+                            let x = plot.right()
+                                - 1
+                                - (((seconds - span as f64) / span as f64)
+                                    * f64::from(plot.width - 1))
+                                .round() as u16;
+                            line(f, x, ordinate(v), 1, "·", INK);
+                            count += 1;
+                        }
+                    }
                 }
             }
-        } else {
-            let dots = [[1u8, 2, 4, 64], [8, 16, 32, 128]];
-            let mut masks = vec![0u8; usize::from(plot.width * plot.height)];
-            let mut previous = None;
-            for (x, v) in samples.iter().enumerate() {
-                let Some(v) = v else {
-                    previous = None;
-                    continue;
-                };
-                let y = ((1. - v / scale) * f64::from(plot.height * 4 - 1))
-                    .round()
-                    .clamp(0., f64::from(plot.height * 4 - 1)) as usize;
-                let old = previous.unwrap_or(y);
-                for k in old.min(y)..=old.max(y) {
-                    masks[k / 4 * usize::from(plot.width) + x / 2] |= dots[x % 2][k % 4];
-                }
-                previous = Some(y);
-            }
-            for (k, mask) in masks.into_iter().enumerate() {
-                if mask != 0 {
-                    f.buffer_mut()[(
-                        plot.x + (k % usize::from(plot.width)) as u16,
-                        plot.y + (k / usize::from(plot.width)) as u16,
-                    )]
-                        .set_char(char::from_u32(0x2800 + u32::from(mask)).unwrap())
-                        .set_fg(col);
-                }
+            if count == 0 {
+                line(
+                    f,
+                    plot.x + 1,
+                    plot.y,
+                    plot.width - 2,
+                    "Previous window unavailable",
+                    DIM,
+                );
             }
         }
         if let Some(s) = self.inspect {
@@ -612,7 +685,7 @@ impl Overview {
                 f.buffer_mut()[(x, y)].set_symbol("┊").set_fg(INK);
             }
             if let Some(v) = current {
-                let y = ((1. - v / scale) * f64::from(plot.height - 1))
+                let y = (((scale - v) / (scale - floor)) * f64::from(plot.height - 1))
                     .round()
                     .clamp(0., f64::from(plot.height - 1)) as u16;
                 f.buffer_mut()[(x, plot.y + y)]
@@ -703,9 +776,15 @@ impl Dashboard {
         }
         let base = r.x + 2;
         let name = base + 4;
-        let state = name + (r.width / 6).max(12);
-        let port = state + (r.width / 7).max(12);
-        let cpu = port + 7;
+        let state = name + (r.width / 8).clamp(12, 19);
+        let port = state + (r.width / 9).clamp(12, 17);
+        let heat_width = if r.width >= 98 {
+            (r.width / 4).min(60)
+        } else {
+            0
+        };
+        let hx = port + 7;
+        let cpu = hx + if heat_width > 0 { heat_width + 2 } else { 0 };
         let bars = r.right().saturating_sub(2 + cpu + 20) / 2;
         let mem = cpu + 8 + bars;
         let y = r.y + 1;
@@ -727,6 +806,25 @@ impl Dashboard {
             .push((Rect::new(cpu, y, mem - cpu, 1), Hit::Sort(false)));
         self.hits
             .push((Rect::new(mem, y, r.right() - mem - 1, 1), Hit::Sort(true)));
+        let heat_max = self
+            .overview
+            .consumers
+            .iter()
+            .flat_map(|(_, rows)| rows.values().flatten().copied())
+            .fold(1., f64::max);
+        if heat_width > 0 {
+            line(f, hx, y, heat_width, "CPU · observed 2m", DIM);
+            for dx in 0..6 {
+                line(
+                    f,
+                    hx + heat_width - 6 + dx,
+                    y,
+                    1,
+                    "▪",
+                    heat(f64::from(dx + 1) / 6.),
+                );
+            }
+        }
         let peak_cpu = res
             .rows
             .values()
@@ -782,6 +880,32 @@ impl Dashboard {
                     .map_or("—".into(), |p| p.to_string()),
                 DIM,
             );
+            if heat_width > 0 {
+                if let Some((last, _)) = self.overview.consumers.back() {
+                    let mut bins = vec![None::<f64>; usize::from(heat_width)];
+                    for (at, readings) in &self.overview.consumers {
+                        let age = last.duration_since(*at).as_secs_f64();
+                        if age <= 120. {
+                            let j =
+                                ((1. - age / 120.) * f64::from(heat_width - 1)).round() as usize;
+                            if let Some(v) = readings.get(&row.service_id).copied().flatten() {
+                                bins[j] = Some(bins[j].unwrap_or(0.).max(v));
+                            }
+                        }
+                    }
+                    for (dx, v) in bins.iter().enumerate() {
+                        if let Some(v) = v {
+                            let color = heat(v / heat_max);
+                            f.buffer_mut()[(hx + dx as u16, yy)]
+                                .set_char('▄')
+                                .set_fg(color)
+                                .set_bg(tint(PANEL, color, 0.38));
+                        } else {
+                            line(f, hx + dx as u16, yy, 1, "·", LINE);
+                        }
+                    }
+                }
+            }
             if let Some(v) = usage
                 .and_then(|u| u.cpu)
                 .filter(|v| v.is_finite() && *v >= 0.)
@@ -870,4 +994,103 @@ impl Dashboard {
             self.hits.push((row, Hit::Incident(j)));
         }
     }
+}
+
+fn tint(from: Color, to: Color, t: f64) -> Color {
+    let (Color::Rgb(r, g, b), Color::Rgb(u, v, w)) = (from, to) else {
+        return to;
+    };
+    let channel = |a: u8, b: u8| {
+        (f64::from(a) + (f64::from(b) - f64::from(a)) * t.clamp(0., 1.)).round() as u8
+    };
+    Color::Rgb(channel(r, u), channel(g, v), channel(b, w))
+}
+fn axis(i: usize, low: f64, high: f64) -> (f64, f64) {
+    let unit = [5., 0.05, 1., 50.][i];
+    let pad = ((high - low) * 0.1).max(unit * 0.5);
+    let lo = (((low - pad) / unit).floor() * unit).max(0.);
+    (lo, (((high + pad) / unit).ceil() * unit).max(lo + unit))
+}
+// Preserve absent cells and break line segments at missing telemetry.
+fn shaded(
+    f: &mut Frame,
+    r: Rect,
+    samples: &[Option<f64>],
+    bounds: (f64, f64),
+    col: Color,
+    bars: bool,
+) {
+    let (lo, hi) = bounds;
+    let dots = [[1u8, 2, 4, 64], [8, 16, 32, 128]];
+    let mut masks = vec![0u8; usize::from(r.width * r.height)];
+    let mut previous = None;
+    for (x, v) in samples.iter().enumerate() {
+        let Some(v) = v else {
+            previous = None;
+            continue;
+        };
+        let y =
+            (((hi - v) / (hi - lo)).clamp(0., 1.) * f64::from(r.height * 4 - 1)).round() as usize;
+        let old = previous.unwrap_or(y);
+        for k in old.min(y)..=old.max(y) {
+            masks[k / 4 * usize::from(r.width) + x / 2] |= dots[x % 2][k % 4];
+        }
+        previous = Some(y);
+    }
+    for x in 0..r.width {
+        let values = &samples[usize::from(x) * 2..usize::from(x) * 2 + 2];
+        let Some(v) = values.iter().flatten().copied().reduce(f64::max) else {
+            continue;
+        };
+        let edge = ((hi - v) / (hi - lo)).clamp(0., 1.) * f64::from(r.height);
+        let units = (v / hi * f64::from(r.height * 8))
+            .round()
+            .clamp(0., f64::from(r.height * 8)) as u16;
+        for y in 0..r.height {
+            let mid = f64::from(y) + 0.5;
+            let depth = (mid - edge).max(0.) / (f64::from(r.height) - edge).max(1.);
+            let fill = tint(tint(PANEL, col, 0.035), col, 0.31 * (1. - depth).powi(2));
+            let bg = tint(
+                tint(BG, PANEL, 0.55),
+                fill,
+                ((mid - edge) + 0.5).clamp(0., 1.),
+            );
+            let cell = &mut f.buffer_mut()[(r.x + x, r.y + y)];
+            cell.set_bg(if bars { tint(BG, PANEL, 0.55) } else { bg });
+            if bars {
+                let n = units.saturating_sub((r.height - 1 - y) * 8).min(8);
+                if n > 0 {
+                    cell.set_char(char::from_u32('▁' as u32 + u32::from(n - 1)).unwrap())
+                        .set_fg(tint(
+                            Color::Rgb(111, 48, 68),
+                            AMBER,
+                            f64::from(r.height - y) / f64::from(r.height) * 1.2,
+                        ));
+                }
+            } else {
+                let mask = masks[usize::from(y * r.width + x)];
+                if mask != 0 {
+                    cell.set_char(char::from_u32(0x2800 + u32::from(mask)).unwrap())
+                        .set_fg(tint(
+                            col,
+                            Color::Rgb(239, 249, 255),
+                            0.28 * (1. - mid / f64::from(r.height)),
+                        ));
+                }
+            }
+        }
+    }
+}
+fn heat(t: f64) -> Color {
+    let stops = [
+        PANEL,
+        Color::Rgb(31, 67, 107),
+        Color::Rgb(36, 129, 162),
+        CYAN,
+        Color::Rgb(244, 230, 142),
+        AMBER,
+    ];
+    let index = t.clamp(0., 1.).sqrt() * 5.;
+    let i = (index as usize).min(4);
+    tint(stops[i], stops[i + 1], index - i as f64)
 }

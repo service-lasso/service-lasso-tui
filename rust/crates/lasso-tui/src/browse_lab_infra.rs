@@ -65,6 +65,9 @@ fn members(it: &Item) -> String {
 }
 fn description(a: &App, it: &Item) -> String {
     if !a.demo {
+        if a.tab == "Certificates" {
+            return format!("{}  ·  {}", field(it, "Provider"), field(it, "Algorithm"));
+        }
         return it.description.clone();
     }
     match a.tab {
@@ -87,9 +90,6 @@ fn description(a: &App, it: &Item) -> String {
             field(it, "Mount"),
             it.detail.lines().last().unwrap_or("—")
         ),
-        "Certificates" if !it.demo => {
-            format!("{}  ·  {}", field(it, "Provider"), field(it, "Algorithm"))
-        }
         "Certificates" => format!("{}  ·  {}", field(it, "Issuer"), field(it, "Algorithm")),
         _ => match it.name.as_str() {
             "OTLP receiver" => format!("{} CPU  ·  {}", field(it, "CPU"), field(it, "Memory")),

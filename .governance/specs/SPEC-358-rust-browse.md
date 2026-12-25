@@ -18,6 +18,13 @@ META-2: Instances reads `/api/operator/v2/instances`. Only local instance identi
 ## Candidate evidence
 - `cargo fmt --all --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings`, `cargo test --locked --workspace`, `cargo build --locked --workspace`: pass on Linux.
 - `python3 tests/terminal.py <debug binary>`: pass (controlled HTTP runtime harness, not installed Core qualification).
-- 69 per-tab rendered frames at 80x24, 128x39 and 240x54 retained in coordinator-owned `wt/tui-358-evidence/frames`; screenshot visually inspected for Catalog at 128 columns.
-- Default tab 5–7 panel corners and RGB independently extracted from a disposable copy of sibling `lasso-lab-rust`, including selected-card background. Other panel references retained.
+- 78 per-tab rendered frames at 80x24, 128x39 and 240x54 retained in coordinator-owned `wt/tui-358-evidence/frames`; screenshot visually inspected for Catalog at 128 columns.
+- Default tab 4–7 panel corners and RGB independently extracted from a disposable copy of sibling `lasso-lab-rust`, including selected-card background. Other panel references retained.
 - Remaining absent Rust data contracts: Catalog updates/register/sources, Infrastructure storage/certificates, Administration startup/diagnostics. Explicit unavailable presentation remains. No synthetic charts are introduced in live mode.
+
+## 5. Activity and nested administration
+ACT-1: Retained activity uses the Lab timeline and Context split, retaining real timestamps/state and scoped related records. Live logs uses the full-width table and bottom detail dock. Core reports stream rather than severity; label STREAM explicitly and never count stderr as errors.
+ADM-2: Security/Access, Broker and MCP open nested metadata tabs through Enter/v or read clicks. Tab/ShiftTab and clickable tab labels navigate; arrows and row clicks select admitted records. Missing mappings, assignments, RAM files, client-role matrices and confirmations remain explicitly unreported; never infer a grant, resolve a value or run a tool.
+
+### Package-operation contract gaps
+The current Rust client has guarded service lifecycle preview/confirmation/readback. It has no admitted package-install or registration mutation client. Core has a registration availability/preview/execute API, which requires a separate app-owned form/preview/confirmation integration; a card read cannot substitute for it. Catalog rows do not report candidate version/source/signature. Package cards therefore offer Read details, never fake Install/Register success.

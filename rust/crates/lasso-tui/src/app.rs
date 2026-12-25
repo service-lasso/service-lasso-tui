@@ -1741,6 +1741,8 @@ mod tests {
                 "Read details"
             } else if n == '7' {
                 "Runtime"
+            } else if n == '4' {
+                "Log detail"
             } else {
                 "Inspector"
             }));

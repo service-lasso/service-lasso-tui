@@ -22,14 +22,39 @@ fn text_row(b: &ratatui::buffer::Buffer, y: u16) -> String {
 }
 #[test]
 fn lab_browse_geometry_and_real_selection_at_all_reference_sizes() {
-    for section in 5..=7 {
+    for section in 4..=7 {
         for &(name, key, page) in tabs(section) {
             let mut view = Browse::new(section);
             view.input(
                 Some(Char(key)),
                 Event::Key(KeyEvent::new(Char(key), KeyModifiers::NONE)),
             );
-            view.load(demo_records(page));
+            if section == 4 {
+                let rows = (0..24)
+                    .map(|i| Record {
+                        id: format!("record-{i}"),
+                        service: Some("api".into()),
+                        name: format!("Admitted test record {i}"),
+                        state: if page == BrowsePage::LiveLogs {
+                            "stdout".into()
+                        } else {
+                            "complete".into()
+                        },
+                        summary: format!("Actual retained message {i}"),
+                        fields: vec![
+                            ("time".into(), format!("2026-12-25T12:00:{i:02}Z")),
+                            ("stream".into(), "stdout".into()),
+                        ],
+                    })
+                    .collect();
+                if page == BrowsePage::LiveLogs {
+                    view.load_logs(Some("api".into()), rows);
+                } else {
+                    view.load(rows);
+                }
+            } else {
+                view.load(demo_records(page));
+            }
             for (width, height) in [(80, 24), (128, 39), (240, 54)] {
                 let buffer = frame(&mut view, width, height, true);
                 assert!(
@@ -192,4 +217,44 @@ fn lab_catalog_grid_keys_and_mouse_read_bind_the_selected_identity() {
         key(&mut view, Esc);
         assert!(!view.reading());
     }
+}
+
+#[test]
+fn security_nested_tabs_only_show_admitted_kinds_and_explicit_gaps() {
+    let key = |view: &mut Browse, k: KeyCode| {
+        view.input(Some(k), Event::Key(KeyEvent::new(k, KeyModifiers::NONE)))
+    };
+    let mut view = Browse::new(7);
+    key(&mut view, Char('S'));
+    view.load(vec![
+        Record {
+            id: "actor-a".into(),
+            service: None,
+            name: "Actual actor".into(),
+            state: "actor".into(),
+            summary: "Core actor".into(),
+            fields: vec![],
+        },
+        Record {
+            id: "permission-a".into(),
+            service: None,
+            name: "Actual permission".into(),
+            state: "permission".into(),
+            summary: "Core permission".into(),
+            fields: vec![],
+        },
+    ]);
+    key(&mut view, Enter);
+    assert!(view.security_reading());
+    assert_eq!(view.security_rows()[0].id, "actor-a");
+    key(&mut view, Tab);
+    assert!(view.security_rows().is_empty());
+    key(&mut view, Tab);
+    assert_eq!(view.security_rows()[0].id, "permission-a");
+    key(&mut view, Tab);
+    let buf = frame(&mut view, 80, 24, true);
+    let text = (0..24).map(|y| text_row(&buf, y)).collect::<String>();
+    assert!(text.contains("Mappings") && text.contains("Not reported by Core"));
+    key(&mut view, Esc);
+    assert!(!view.reading());
 }

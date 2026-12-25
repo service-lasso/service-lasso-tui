@@ -21,6 +21,8 @@ mod icons;
 mod live_logs;
 #[path = "browse_page.rs"]
 mod page;
+#[path = "browse_security.rs"]
+mod security;
 pub use page::BrowsePage;
 use page::{field, tabs};
 pub fn demo_records(page: BrowsePage) -> Vec<Record> {
@@ -43,6 +45,9 @@ pub struct Browse {
     limit: usize,
     inspector: Rect,
     details: bool,
+    detail_tab: usize,
+    detail_cursor: usize,
+    security_hits: Vec<(Rect, bool, usize)>,
 }
 impl Default for Browse {
     fn default() -> Self {
@@ -67,6 +72,9 @@ impl Browse {
             limit: 0,
             inspector: Rect::default(),
             details: false,
+            detail_tab: 0,
+            detail_cursor: 0,
+            security_hits: vec![],
         }
     }
     pub fn page(&self) -> BrowsePage {
@@ -154,6 +162,44 @@ impl Browse {
             return false;
         }
         if self.reading() {
+            if self.security_reading() {
+                if let Event::Mouse(mouse) = e
+                    && mouse.kind == MouseEventKind::Down(MouseButton::Left)
+                    && let Some((_, tab, index)) = self
+                        .security_hits
+                        .iter()
+                        .find(|(r, _, _)| r.contains((mouse.column, mouse.row).into()))
+                        .copied()
+                {
+                    if tab {
+                        self.detail_tab = index;
+                        self.detail_cursor = 0;
+                    } else {
+                        self.detail_cursor = index;
+                    }
+                }
+                match k {
+                    Some(Tab) => {
+                        self.detail_tab = (self.detail_tab + 1) % self.security_tabs().len();
+                        self.detail_cursor = 0;
+                    }
+                    Some(BackTab) => {
+                        self.detail_tab = (self.detail_tab + self.security_tabs().len() - 1)
+                            % self.security_tabs().len();
+                        self.detail_cursor = 0;
+                    }
+                    Some(Down | Char('j')) => {
+                        self.detail_cursor = (self.detail_cursor + 1)
+                            .min(self.security_rows().len().saturating_sub(1));
+                    }
+                    Some(Up | Char('k')) => {
+                        self.detail_cursor = self.detail_cursor.saturating_sub(1)
+                    }
+                    Some(Esc | Enter | Char('v')) => self.details = false,
+                    _ => {}
+                }
+                return false;
+            }
             match k {
                 Some(Esc | Enter | Char('v')) => {
                     self.details = false;
@@ -285,12 +331,7 @@ impl Browse {
         self.draw_tabs(f, Rect::new(r.x, r.y, r.width, 1), hits);
         let body = Rect::new(r.x, r.y + 1, r.width, r.height - 1);
         if self.section == 4 {
-            let area = Rect::new(
-                body.x,
-                body.y + 1,
-                body.width,
-                body.height.saturating_sub(1),
-            );
+            let area = Rect::new(body.x, body.y, body.width, body.height);
             if loaded {
                 if self.page() == BrowsePage::LiveLogs {
                     let rendered = live_logs::draw(
@@ -326,22 +367,25 @@ impl Browse {
                     self.limit = rendered.limit;
                 }
             }
-            self.draw_hint(f, body, hits);
+            // Timeline and logs own the first content row.
+            if !loaded {
+                self.draw_hint(f, body, hits);
+            }
         } else {
             self.draw_page(f, body, hits, loaded);
-            if loaded {
-                let prompt = if let Some(edit) = &self.edit {
-                    format!(" / {}▏ ", safe(edit))
-                } else if self.filter.is_empty() {
-                    " / Filter ".into()
-                } else {
-                    format!(" / {} × ", safe(&self.filter))
-                };
-                let width = (Line::raw(&prompt).width() as u16).min(body.width.saturating_sub(25));
-                let filter = Rect::new(body.right().saturating_sub(width + 2), body.y, width, 1);
-                text(f, filter.x, filter.y, width, &prompt, CYAN, FOCUS);
-                hits.push((filter, Char('/')));
-            }
+        }
+        if loaded {
+            let prompt = if let Some(edit) = &self.edit {
+                format!(" / {}▏ ", safe(edit))
+            } else if self.filter.is_empty() {
+                " / Filter ".into()
+            } else {
+                format!(" / {} × ", safe(&self.filter))
+            };
+            let width = (Line::raw(&prompt).width() as u16).min(body.width.saturating_sub(25));
+            let filter = Rect::new(body.right().saturating_sub(width + 2), body.y, width, 1);
+            text(f, filter.x, filter.y, width, &prompt, CYAN, FOCUS);
+            hits.push((filter, Char('/')));
         }
         if self.reading() && loaded {
             self.read_dialog(f, body);
@@ -720,6 +764,10 @@ impl Browse {
         self.reads.push((hit, self.cursor));
     }
     fn read_dialog(&mut self, f: &mut Frame, _r: Rect) {
+        if self.security_reading() {
+            self.draw_security(f);
+            return;
+        }
         let Some(row) = self.record().cloned() else {
             return;
         };

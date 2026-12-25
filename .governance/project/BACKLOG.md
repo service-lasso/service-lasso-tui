@@ -6,6 +6,7 @@ early operator TUI (GA `2026.12.4-e107d21`). Stable releases publish from
 CLI/Service Admin comparison: [`docs/parity-matrix.md`](../../docs/parity-matrix.md).
 Parent tracker: #159.
 
+- #369 · SPEC-369 H1–H2 · Prevent shortcut clipping and overlapping controls in Navigation.
 - #250 — active: shared ordinary operator shell, SPEC-007 SHELL-1..4 and SPEC-243 NAV-5.
 
 ## Done

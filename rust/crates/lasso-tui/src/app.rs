@@ -1638,9 +1638,9 @@ impl App {
         }
         if self.help {
             self.hits.clear();
-            let area = Rect::new((r.width - 72) / 2, (r.height - 14) / 2, 72, 14);
+            let area = Rect::new((r.width - 76) / 2, (r.height - 16) / 2, 76, 16);
             f.render_widget(Clear, area);
-            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   t range · c compare · a alert · ← → inspect · o sort\n  Graph       e edges · +/- zoom · i scope · w warnings · z focus · m motion\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
+            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   t range · c compare · a alert · ← → inspect · o sort\n  Graph     e edges · +/- zoom · i scope · w warnings · z focus · m motion\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
             buttons(
                 f,
                 &mut self.hits,
@@ -2002,6 +2002,29 @@ mod tests {
         assert!(render(&mut a, 80, 24).contains("Navigation"));
         key(&mut a, Esc);
         assert!(render(&mut a, 80, 24).contains("Core inventory unavailable"));
+    }
+
+    #[test]
+    fn navigation_preserves_shortcuts_and_close_row() {
+        let mut app = App::new("fixture", true);
+        load(&mut app);
+        for (width, height) in [(80, 24), (128, 39), (240, 54)] {
+            key(&mut app, Char('?'));
+            let frame = render(&mut app, width, height);
+            for label in [
+                "Navigation",
+                "w warnings · z focus · m motion",
+                "F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit",
+                "Esc Close",
+            ] {
+                assert!(frame.contains(label), "{width}×{height}: {label}");
+            }
+            click(&mut app, (width - 76) / 2 + 3, (height - 16) / 2 + 14);
+            assert!(!app.help);
+            key(&mut app, Char('?'));
+            key(&mut app, Esc);
+            assert!(!app.help);
+        }
     }
 
     #[test]

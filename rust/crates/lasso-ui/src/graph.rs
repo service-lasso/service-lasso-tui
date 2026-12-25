@@ -99,10 +99,15 @@ enum Hit {
     Open,
     Impact,
     Warning,
+    Link(usize),
 }
 #[derive(Default)]
 pub struct Graph {
     mode: u8,
+    still: bool,
+    phase: u64,
+    overlay: Option<bool>,
+    link_cursor: usize,
     map: topology::Map,
     action: Option<(String, KeyCode)>,
     data: GraphData,
@@ -123,6 +128,28 @@ fn accessible(n: &Node) -> bool {
     n.available && n.presence == "present" && matches!(n.role.as_str(), "service" | "provider")
 }
 impl Graph {
+    pub fn close_overlay(&mut self) -> bool {
+        let handled = self.overlay.take().is_some();
+        if handled {
+            self.hits.clear();
+        }
+        handled
+    }
+    pub fn modal(&self) -> bool {
+        self.overlay.is_some()
+    }
+    pub fn set_still(&mut self, still: bool) {
+        self.still = still;
+    }
+    pub fn tab_label(&self) -> &'static str {
+        [
+            "Dependencies",
+            "Network topology",
+            "Startup order",
+            "Impact analysis",
+            "Health overlay",
+        ][usize::from(self.mode)]
+    }
     pub fn set_topology(&mut self, enabled: bool) {
         self.map.enabled = enabled;
         if enabled && self.data.nodes.is_empty() {
@@ -151,6 +178,11 @@ impl Graph {
             })
             .collect();
         self.hits.clear();
+    }
+    /// Attach independently admitted observations to this graph snapshot. Load
+    /// revokes these readings; node presence never supplies health or resources.
+    pub fn set_observations(&mut self, readings: HashMap<String, (String, super::Consumer)>) {
+        self.set_simulation(readings);
     }
     fn simulated(&self, index: usize) -> Option<(&str, &super::Consumer)> {
         let node = self.data.nodes.get(index)?;
@@ -184,6 +216,7 @@ impl Graph {
     }
     pub fn load(&mut self, data: GraphData) {
         self.action = None;
+        self.overlay = None;
         self.simulation.clear();
         self.map.refresh(&self.data, &data);
         let index: HashMap<_, _> = data
@@ -261,6 +294,16 @@ impl Graph {
             return None;
         }
         self.action = None;
+        if self.overlay.is_some() {
+            self.overlay_input(&event);
+            return None;
+        }
+        if matches!(key(&event), Some(Char('e' | 'w'))) {
+            self.overlay = Some(key(&event) == Some(Char('w')));
+            self.link_cursor = 0;
+            self.hits.clear();
+            return None;
+        }
         let mut cmd = key(&event);
         let mode = match pointer(&event, &self.hits) {
             Some(Hit::Mode(mode)) => Some(mode),
@@ -284,7 +327,7 @@ impl Graph {
             self.center(self.root);
             return None;
         }
-        if matches!(self.mode, 1 | 2 | 4) {
+        if matches!(self.mode, 1 | 2) || self.mode == 4 && self.simulation.is_empty() {
             if cmd == Some(Char('g')) {
                 self.mode = 0;
                 self.set_topology(true);
@@ -347,7 +390,7 @@ impl Graph {
                     }
                     Hit::Impact => cmd = Some(Char('i')),
                     Hit::Warning => cmd = Some(Char('w')),
-                    Hit::Mode(_) => return None,
+                    Hit::Mode(_) | Hit::Link(_) => return None,
                 },
             }
         }
@@ -463,7 +506,30 @@ impl Graph {
             r.width.saturating_sub(inset * 2),
             r.height - 1,
         );
-        if matches!(self.mode, 1 | 2 | 4) {
+        if !self.still {
+            self.phase = self.phase.wrapping_add(1);
+        }
+        self.draw_body(f, r);
+        if self.overlay.is_some() {
+            self.draw_overlay(f, r);
+        }
+    }
+    /// Draw the workspace body when the host owns the subtab strip.
+    pub fn draw_focused(&mut self, f: &mut Frame<'_>, r: Rect) {
+        self.hits.clear();
+        if !self.still {
+            self.phase = self.phase.wrapping_add(1);
+        }
+        self.draw_body(f, r);
+        if self.overlay.is_some() {
+            self.draw_overlay(f, r);
+        }
+    }
+    fn draw_body(&mut self, f: &mut Frame<'_>, r: Rect) {
+        if r.width < 8 || r.height < 4 {
+            return;
+        }
+        if matches!(self.mode, 1 | 2) || self.mode == 4 && self.simulation.is_empty() {
             line(
                 f,
                 r.x + 2,
@@ -610,6 +676,165 @@ impl Graph {
             "← → Lane   ↑ ↓ Select   ↵ Follow",
             DIM,
         )
+    }
+    fn overlay_rows(&self) -> Vec<(usize, String)> {
+        if self.data.nodes.is_empty() {
+            return vec![];
+        }
+        if self.overlay == Some(true) {
+            self.data
+                .nodes
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| self.warning(*i))
+                .map(|(i, n)| {
+                    (
+                        i,
+                        format!(
+                            "warning      {:<20} {}",
+                            n.service_id,
+                            if self.cycles[i] {
+                                "dependency cycle"
+                            } else {
+                                "missing or unavailable dependency"
+                            }
+                        ),
+                    )
+                })
+                .collect()
+        } else {
+            self.incoming[self.root]
+                .iter()
+                .map(|&(i, e)| {
+                    (
+                        i,
+                        format!(
+                            "requires     {:<20} {} · {}",
+                            self.data.nodes[i].service_id,
+                            self.data.edges[e].kind,
+                            self.data.edges[e].state
+                        ),
+                    )
+                })
+                .chain(self.out[self.root].iter().map(|&(i, e)| {
+                    (
+                        i,
+                        format!(
+                            "used by      {:<20} {} · {}",
+                            self.data.nodes[i].service_id,
+                            self.data.edges[e].kind,
+                            self.data.edges[e].state
+                        ),
+                    )
+                }))
+                .collect()
+        }
+    }
+    fn overlay_input(&mut self, event: &Event) {
+        let rows = self.overlay_rows();
+        let cmd = key(event).or_else(|| match pointer(event, &self.hits) {
+            Some(Hit::Command(k)) => Some(k),
+            _ => None,
+        });
+        if let Some(Hit::Link(i)) = pointer(event, &self.hits) {
+            if let Some((id, _)) = rows.get(i) {
+                let id = *id;
+                self.overlay = None;
+                self.center(id);
+            }
+            return;
+        }
+        match cmd {
+            Some(KeyCode::Esc) => self.overlay = None,
+            Some(KeyCode::Char(c @ ('e' | 'w'))) => {
+                self.overlay = Some(c == 'w');
+                self.link_cursor = 0;
+            }
+            Some(KeyCode::Enter) => {
+                if let Some((id, _)) = rows.get(self.link_cursor) {
+                    let id = *id;
+                    self.overlay = None;
+                    self.center(id);
+                }
+            }
+            Some(k) => self.link_cursor = moved(self.link_cursor, k, rows.len(), 10),
+            _ => {}
+        }
+        self.hits.clear();
+    }
+    fn draw_overlay(&mut self, f: &mut Frame<'_>, r: Rect) {
+        if r.width < 12 || r.height < 8 {
+            return;
+        }
+        let width = r.width.saturating_sub(4).min(86);
+        let height = r.height.saturating_sub(2).min(23);
+        let area = Rect::new(
+            r.x + (r.width - width) / 2,
+            r.y + (r.height - height) / 2,
+            width,
+            height,
+        );
+        f.render_widget(Clear, area);
+        f.render_widget(
+            Block::bordered()
+                .border_type(BorderType::Rounded)
+                .border_style(CYAN)
+                .bg(PANEL)
+                .title(if self.overlay == Some(true) {
+                    " Graph warnings ".into()
+                } else {
+                    format!(" Connections · {} ", self.selected().unwrap_or("—"))
+                }),
+            area,
+        );
+        self.hits.clear();
+        line(
+            f,
+            area.x + 2,
+            area.y + 1,
+            width - 4,
+            "e Edges   w Warnings   Esc Close",
+            CYAN,
+        );
+        self.hits.push((
+            Rect::new(area.x + 2, area.y + 1, 7, 1),
+            Hit::Command(KeyCode::Char('e')),
+        ));
+        self.hits.push((
+            Rect::new(area.x + 12, area.y + 1, 10, 1),
+            Hit::Command(KeyCode::Char('w')),
+        ));
+        self.hits.push((
+            Rect::new(area.right().saturating_sub(12), area.y + 1, 10, 1),
+            Hit::Command(KeyCode::Esc),
+        ));
+        let rows = self.overlay_rows();
+        let cap = usize::from(height.saturating_sub(6)).max(1);
+        self.link_cursor = self.link_cursor.min(rows.len().saturating_sub(1));
+        let start = self.link_cursor / cap * cap;
+        if rows.is_empty() {
+            line(
+                f,
+                area.x + 2,
+                area.y + 3,
+                width - 4,
+                "No connections reported",
+                DIM,
+            );
+        }
+        for (i, (_, label)) in rows.iter().enumerate().skip(start).take(cap) {
+            let rect = Rect::new(area.x + 2, area.y + 3 + (i - start) as u16, width - 4, 1);
+            f.render_widget(
+                Paragraph::new(format!(
+                    "{} {label}",
+                    if i == self.link_cursor { "›" } else { " " }
+                ))
+                .fg(if i == self.link_cursor { CYAN } else { INK })
+                .bg(if i == self.link_cursor { FOCUS } else { PANEL }),
+                rect,
+            );
+            self.hits.push((rect, Hit::Link(i)));
+        }
     }
     fn draw_wing(&mut self, f: &mut Frame<'_>, s: usize, area: Rect, mid: u16) {
         let links = &self.links[s];
@@ -844,6 +1069,52 @@ mod simulation_tests {
             KeyCode::Char('H'),
             KeyModifiers::NONE,
         )));
+        assert!(render(&mut graph).contains("healthy"));
+        graph.load(data(true));
         assert!(render(&mut graph).contains("Health overlay is unavailable"));
+    }
+    #[test]
+    fn live_observations_and_connections_follow_the_loaded_snapshot() {
+        let mut graph = Graph::default();
+        graph.set_topology(true);
+        graph.set_still(true);
+        graph.load(data(true));
+        graph.select("api");
+        graph.set_observations(readings());
+        assert!(render(&mut graph).contains("6.3%"));
+        graph.input(Event::Key(crossterm::event::KeyEvent::new(
+            KeyCode::Char('e'),
+            KeyModifiers::NONE,
+        )));
+        assert!(render(&mut graph).contains("Connections"));
+        graph.input(Event::Key(crossterm::event::KeyEvent::new(
+            KeyCode::Esc,
+            KeyModifiers::NONE,
+        )));
+        graph.load(data(true));
+        assert!(!render(&mut graph).contains("6.3%"));
+        graph.load(GraphData::default());
+        graph.input(Event::Key(crossterm::event::KeyEvent::new(
+            KeyCode::Char('e'),
+            KeyModifiers::NONE,
+        )));
+        render(&mut graph);
+    }
+    #[test]
+    fn motion_changes_wire_tint_and_still_freezes_frames() {
+        let mut graph = Graph::default();
+        graph.set_topology(true);
+        graph.load(data(true));
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(128, 40)).unwrap();
+        let mut snapshot = |g: &mut Graph| {
+            terminal.draw(|f| g.draw_focused(f, f.area())).unwrap();
+            terminal.backend().buffer().clone()
+        };
+        let moving = snapshot(&mut graph);
+        assert!((0..24).any(|_| snapshot(&mut graph) != moving));
+        graph.set_still(true);
+        let frozen = snapshot(&mut graph);
+        assert_eq!(frozen, snapshot(&mut graph));
     }
 }

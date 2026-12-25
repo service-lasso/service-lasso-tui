@@ -226,6 +226,10 @@ fn directed_navigation_cycles_impact_and_blocked() {
     assert_eq!(g.selected(), Some("absent"));
     assert!(g.input(key(KeyCode::Enter)).is_none());
     g.input(key(KeyCode::Char('w')));
+    assert!(view(80, 21, |f, r| g.draw(f, r)).contains("Graph warnings"));
+    g.input(key(KeyCode::Down));
+    g.input(key(KeyCode::Down));
+    g.input(key(KeyCode::Enter));
     assert_eq!(g.selected(), Some("worker"));
 }
 #[test]

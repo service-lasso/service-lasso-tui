@@ -26,6 +26,7 @@ pub enum Query {
     Dashboard,
     Graph,
     Detail(String),
+    DetailPage(String, &'static str),
     Logs {
         id: String,
         stream: &'static str,
@@ -43,6 +44,7 @@ pub enum Data {
     Dashboard(DashboardData, bool),
     Graph(GraphData),
     Detail(Box<Detail>),
+    DetailPage(Box<Detail>, &'static str, Vec<(String, String)>),
     Logs(LogPage),
 }
 pub type ResultSet = Result<Data, Error>;
@@ -220,6 +222,89 @@ fn runtime_records(c: &Client) -> ResultSet {
     ]))
 }
 
+fn detail_page(c: &Client, id: &str, tab: &'static str) -> ResultSet {
+    let detail = c.detail(id)?;
+    let ids = [id.to_owned()];
+    let rows = match tab {
+        "Logs" => log_records(c.logs(id, "combined", "", None)?)
+            .into_iter()
+            .map(|r| {
+                let field = |key: &str| {
+                    r.fields
+                        .iter()
+                        .find(|(k, _)| k == key)
+                        .map(|(_, v)| v.as_str())
+                        .unwrap_or("—")
+                };
+                (
+                    format!("{} · {}", field("time"), field("stream")),
+                    r.summary,
+                )
+            })
+            .collect(),
+        "Metrics" => c
+            .stack_runtime(&ids)?
+            .rows
+            .into_iter()
+            .filter(|r| r.service_id == id)
+            .flat_map(|r| {
+                [
+                    (
+                        "Uptime".into(),
+                        r.uptime_ms
+                            .map(|v| format!("{v} ms"))
+                            .unwrap_or_else(|| "Not reported".into()),
+                    ),
+                    (
+                        "Restarts".into(),
+                        r.restart_count
+                            .map(|v| v.to_string())
+                            .unwrap_or_else(|| "Not reported".into()),
+                    ),
+                ]
+            })
+            .collect(),
+        "Health history" => c
+            .http_history(&ids)?
+            .into_iter()
+            .filter(|r| r.service_id == id)
+            .flat_map(|r| {
+                [
+                    (
+                        "Latest result".into(),
+                        if r.last_passed {
+                            "Passed".into()
+                        } else {
+                            "Failed".into()
+                        },
+                    ),
+                    ("Latency".into(), format!("{} ms", r.last_ms)),
+                    ("Observed age".into(), format!("{} s", r.age_seconds)),
+                    (
+                        "History".into(),
+                        r.buckets
+                            .iter()
+                            .map(|v| match v {
+                                Some(true) => '●',
+                                Some(false) => '▲',
+                                None => '·',
+                            })
+                            .collect(),
+                    ),
+                ]
+            })
+            .collect(),
+        "Operation history" => c
+            .records(Collection::Audit)?
+            .into_iter()
+            .filter(|r| r.service.as_deref() == Some(id))
+            .map(|r| (r.name, format!("{} · {}", r.state, r.summary)))
+            .collect(),
+        _ => vec![],
+    };
+    Ok(Data::DetailPage(Box::new(detail), tab, rows))
+}
+
 fn fetch(c: &Client, q: Query) -> ResultSet {
     match q {
         Query::ActivityLogs(anchor) => activity_logs(c, anchor),
@@ -253,6 +338,7 @@ fn fetch(c: &Client, q: Query) -> ResultSet {
         }
         Query::Op(_) => unreachable!("operations require session binding"),
         Query::Detail(id) => Ok(Data::Detail(Box::new(c.detail(&id)?))),
+        Query::DetailPage(id, tab) => detail_page(c, &id, tab),
         Query::Logs {
             id,
             stream,

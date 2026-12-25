@@ -300,7 +300,15 @@ impl Graph {
             };
             // This view follows consumer → requirement, as the Go lab legend
             // states. The admitted Core edges remain provider → consumer.
-            wire(f, body, b, a, card_w, card_h, color);
+            wire(
+                f,
+                body,
+                b,
+                a,
+                (card_w, card_h),
+                color,
+                (!self.still).then_some(self.phase + e as u64 * 7),
+            );
         }
         for &(i, (x, y)) in &positions {
             let left = x - card_w / 2;
@@ -556,7 +564,16 @@ impl Graph {
     }
 }
 
-fn wire(f: &mut Frame<'_>, bounds: Rect, a: Point, b: Point, w: i32, h: i32, color: Color) {
+fn wire(
+    f: &mut Frame<'_>,
+    bounds: Rect,
+    a: Point,
+    b: Point,
+    size: (i32, i32),
+    color: Color,
+    phase: Option<u64>,
+) {
+    let (w, h) = size;
     let mut dot = |x: i32, y: i32, s: &str| {
         if x >= i32::from(bounds.x)
             && x < i32::from(bounds.right())
@@ -577,7 +594,17 @@ fn wire(f: &mut Frame<'_>, bounds: Rect, a: Point, b: Point, w: i32, h: i32, col
             } else {
                 s
             };
-            cell.set_symbol(glyph).set_fg(color);
+            let tint = if phase.is_some_and(|p| {
+                (p + (x - i32::from(bounds.x)).unsigned_abs() as u64
+                    + (y - i32::from(bounds.y)).unsigned_abs() as u64)
+                    % 24
+                    < 3
+            }) {
+                INK
+            } else {
+                color
+            };
+            cell.set_symbol(glyph).set_fg(tint);
         }
     };
     if a.0 == b.0 {

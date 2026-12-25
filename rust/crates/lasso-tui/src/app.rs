@@ -426,6 +426,14 @@ impl App {
             List => Query::Stack,
             Dash => Query::Dashboard,
             Map => Query::Graph,
+            Detail
+                if matches!(
+                    self.details.tab_label(),
+                    "Logs" | "Metrics" | "Health history" | "Operation history"
+                ) =>
+            {
+                Query::DetailPage(self.anchor.clone(), self.details.tab_label())
+            }
             Detail => Query::Detail(self.anchor.clone()),
             Log => self.logs.query(&self.anchor),
         }
@@ -553,6 +561,10 @@ impl App {
                     }
                 }
                 Data::Detail(data) => self.details.data = Some(data),
+                Data::DetailPage(data, tab, rows) => {
+                    self.details.data = Some(data);
+                    self.details.set_records(tab, rows);
+                }
                 Data::Logs(page) => self.logs.accept(page)?,
             }
             Ok(())
@@ -566,7 +578,7 @@ impl App {
             if !keep {
                 self.loaded = false;
                 self.variable_hits.clear();
-                self.details.data = None;
+                self.details = Details::default();
                 self.logs.latest();
                 self.dash = Dashboard::default();
                 self.graph = Graph::default();
@@ -630,6 +642,10 @@ impl App {
         }
         if self.view == List && self.stack.modal() {
             return self.stack.input(event) == Some(Action::Quit);
+        }
+        if self.view == Map && self.graph.modal() && !self.ops.open {
+            self.graph.input(event);
+            return false;
         }
         let key = match event {
             Event::Key(k) if k.modifiers == KeyModifiers::CONTROL && k.code == Char('k') => {
@@ -718,6 +734,24 @@ impl App {
                 return false;
             }
             if matches!(key, Some(Char('s' | 'x' | 'r'))) {
+                return false;
+            }
+        }
+        if self.view == Detail {
+            if let Event::Mouse(m) = event
+                && m.kind == MouseEventKind::Down(MouseButton::Left)
+                && self.details.pointer(m.column, m.row)
+            {
+                return false;
+            }
+            if let Some(k) = key
+                && self.details.owns_key(k)
+            {
+                let previous = self.details.tab_label();
+                self.details.key(k);
+                if self.details.tab_label() != previous {
+                    self.reset();
+                }
                 return false;
             }
         }
@@ -1587,7 +1621,7 @@ mod tests {
         for (view, text) in [
             (Dash, "System overview"),
             (Map, "Impact"),
-            (Detail, "Provider"),
+            (Detail, "Readiness"),
             (Log, "Request processed"),
         ] {
             assert_eq!(a.view, view);
@@ -1605,9 +1639,10 @@ mod tests {
                 Dash => key(&mut a, Char('3')),
                 Map => key(&mut a, Enter),
                 Detail => {
-                    click(&mut a, 28, 5);
+                    key(&mut a, Char('e'));
+                    load(&mut a);
                     assert!(render(&mut a, 80, 24).contains("8080"));
-                    key(&mut a, Char('l'))
+                    a.navigate(Log, true)
                 }
                 _ => {}
             }
@@ -1781,6 +1816,30 @@ mod tests {
         assert!(!a.following() && !a.loaded && a.stack.selected().is_none() && a.dock.is_none());
         let screen = render(&mut a, 122, 36);
         assert!(screen.contains("authentication required") && !screen.contains("traefik"));
+    }
+    #[test]
+    fn service_sections_admit_only_opened_sources_and_reject_late_results() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        render(&mut a, 128, 40);
+        key(&mut a, Enter);
+        load(&mut a);
+        assert!(matches!(a.query(), Query::Detail(_)));
+        key(&mut a, Char('B'));
+        assert!(matches!(a.query(), Query::DetailPage(ref id,"Logs") if id == "api"));
+        let old = a.epoch;
+        load(&mut a);
+        render(&mut a, 128, 40);
+        key(&mut a, Char('m'));
+        assert!(a.epoch > old);
+        assert!(matches!(a.query(), Query::DetailPage(_, "Metrics")));
+        a.receive(old, fixture::load(Query::DetailPage("api".into(), "Logs")));
+        assert!(!a.loaded);
+        load(&mut a);
+        assert!(render(&mut a, 128, 40).contains("Uptime"));
+        a.receive(a.epoch, Err(Error::PermissionDenied));
+        assert!(a.details.data.is_none());
+        assert!(!a.loaded);
     }
 }
 

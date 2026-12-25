@@ -91,6 +91,8 @@ Core remains the source of timestamps, streams, messages and access authority.
 
 TUI #342 matches sibling Rust lab Stack and shared navigation chrome under SPEC-342 STACK-1..2, CHROME-1 and PROOF-1, preserving live Core truth and guarded actions.
 
+TUI #357 brings Rust lab service workspace density and selectable metadata into
+production, and consistently presents admitted Stack/Graph readings under SPEC-357.
 TUI #358 adopts the Rust Lab Catalog card grid, Infrastructure cards and Administration contextual tables using admitted Core metadata (SPEC-358).
 
 TUI #356 restores the Rust Lab Dashboard charts, observed heatmaps and scoped

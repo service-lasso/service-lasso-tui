@@ -7,7 +7,7 @@ Active development specification for #356.
   changes. Invalid or missing observations remain gaps.
 - INTERACT-1: All eight existing sections remain keyboard and mouse reachable;
   range, linked inspection, drilldown, consumer sorting and row opening persist.
-  `c` toggles previous-window comparison and `+` cycles a local CPU visual warning
+  `c` toggles previous-window comparison and `a` cycles a local CPU visual warning
   threshold (60/75/90%). Neither changes Core policy.
 - HEAT-1: Wide consumer tables show bounded observed per-service CPU history,
   one shared scale and the lab heat palette. Missing observations remain gaps.

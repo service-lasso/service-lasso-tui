@@ -28,6 +28,7 @@ pub(super) struct Overview {
     threshold: usize,
     pub(super) still: bool,
     epoch: Option<Instant>,
+    demo: Option<bool>,
     consumers: VecDeque<(Instant, HashMap<String, Option<f64>>)>,
     device: usize,
     memory: bool,
@@ -52,6 +53,12 @@ pub(super) const TABS: [&str; 8] = [
 impl Overview {
     pub(super) fn append(&mut self, resources: &mut Resources) {
         self.plots.clear();
+        if self.demo != Some(resources.demo) {
+            self.samples.clear();
+            self.consumers.clear();
+            self.inspect = None;
+        }
+        self.demo = Some(resources.demo);
         self.epoch.get_or_insert_with(Instant::now);
         if resources.demo {
             self.samples.clear()

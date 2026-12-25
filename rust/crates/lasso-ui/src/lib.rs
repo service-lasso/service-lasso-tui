@@ -6,7 +6,7 @@ use crossterm::event::{
     Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
 use ratatui::layout::Rect;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// Independent observations from one validated operator/v2 inventory row.
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
@@ -37,6 +37,9 @@ pub enum Action {
 #[derive(Clone, Copy)]
 enum Hit {
     Select(usize),
+    Mark(usize),
+    Menu,
+    SortColumn(Sort),
     Filter,
     Sort,
     Star,
@@ -51,18 +54,22 @@ struct Viewport {
     hits: Vec<(Rect, Hit)>,
     services: Rect,
     inspector: Rect,
+    bounds: Rect,
+    divider: Rect,
     page: usize,
     detail_limit: usize,
 }
 
-#[derive(Default, Copy, Clone)]
+#[derive(Default, Copy, Clone, PartialEq, Eq)]
 enum Sort {
     #[default]
     Core,
     Name,
     Health,
+    Port,
+    Cpu,
+    Memory,
     Uptime,
-    Restarts,
 }
 pub struct Stack {
     consumers: HashMap<String, visual::Consumer>,
@@ -73,6 +80,12 @@ pub struct Stack {
     partial: bool,
     stars: HashSet<String>,
     sort: Sort,
+    descending: bool,
+    side_fraction: f64,
+    dragging: bool,
+    marked: BTreeSet<String>,
+    mark: Option<String>,
+    menu: Option<String>,
     endpoint: String,
     demo: bool,
     rows: Vec<Row>,
@@ -103,6 +116,12 @@ impl Stack {
             partial: false,
             stars: HashSet::new(),
             sort: Sort::Core,
+            descending: false,
+            side_fraction: 0.32,
+            dragging: false,
+            marked: BTreeSet::new(),
+            mark: None,
+            menu: None,
             endpoint: endpoint.to_owned(),
             demo,
             rows: vec![],
@@ -220,10 +239,14 @@ impl Stack {
                 samples.push(cpu);
             }
         }
+        let anchor = self.selected().map(|r| r.service_id.clone());
+        self.reindex(anchor.as_deref());
     }
 
     pub fn set_ports(&mut self, ports: HashMap<String, u16>) {
         self.ports = ports;
+        let anchor = self.selected().map(|r| r.service_id.clone());
+        self.reindex(anchor.as_deref());
     }
 
     pub fn summary_area(&self) -> Option<Rect> {
@@ -246,16 +269,35 @@ impl Stack {
         self.reindex(anchor.as_deref())
     }
 
-    fn sort_next(&mut self) {
-        self.sort = match self.sort {
-            Sort::Core => Sort::Name,
-            Sort::Name => Sort::Health,
-            Sort::Health => Sort::Uptime,
-            Sort::Uptime => Sort::Restarts,
-            Sort::Restarts => Sort::Core,
+    /// Marking is session-owned by the host; the view only emits selected IDs.
+    pub fn set_marked(&mut self, marked: &BTreeSet<String>) {
+        self.marked = marked.clone();
+    }
+    pub fn take_mark(&mut self) -> Option<String> {
+        self.mark.take()
+    }
+    pub fn take_menu(&mut self) -> Option<String> {
+        self.menu.take()
+    }
+    fn sort_column(&mut self, sort: Sort) {
+        self.descending = if self.sort == sort {
+            !self.descending
+        } else {
+            matches!(sort, Sort::Cpu | Sort::Memory | Sort::Uptime)
         };
+        self.sort = sort;
         let anchor = self.selected().map(|r| r.service_id.clone());
         self.reindex(anchor.as_deref());
+    }
+    fn sort_next(&mut self) {
+        let next = match self.sort {
+            Sort::Cpu => Sort::Memory,
+            Sort::Memory => Sort::Uptime,
+            Sort::Uptime => Sort::Name,
+            Sort::Name => Sort::Core,
+            _ => Sort::Cpu,
+        };
+        self.sort_column(next);
     }
     fn star(&mut self) {
         if let Some(id) = self.selected().map(|r| r.service_id.clone()) {
@@ -287,24 +329,60 @@ impl Stack {
             })
             .map(|(i, _)| i)
             .collect();
-        self.visible.sort_by_key(|&i| {
-            let row = &self.rows[i];
-            let rt = self.runtime.get(&row.service_id);
-            let rank = match self.sort {
-                Sort::Core | Sort::Name => None,
-                Sort::Health => Some(match row.health_status.as_str() {
-                    "healthy" => 0,
-                    "unhealthy" => 2,
-                    _ => 1,
-                }),
-                Sort::Uptime => rt.and_then(|r| r.uptime_ms),
-                Sort::Restarts => rt.and_then(|r| r.restart_count),
-            };
-            (
-                !self.stars.contains(&row.service_id),
-                std::cmp::Reverse(rank),
-                matches!(self.sort, Sort::Name).then_some(&row.service_id),
-            )
+        fn observed<T>(
+            a: Option<T>,
+            b: Option<T>,
+            descending: bool,
+            cmp: impl FnOnce(T, T) -> std::cmp::Ordering,
+        ) -> std::cmp::Ordering {
+            match (a, b) {
+                (Some(a), Some(b)) => {
+                    let ord = cmp(a, b);
+                    if descending { ord.reverse() } else { ord }
+                }
+                (Some(_), None) => std::cmp::Ordering::Less,
+                (None, Some(_)) => std::cmp::Ordering::Greater,
+                _ => std::cmp::Ordering::Equal,
+            }
+        }
+        self.visible.sort_by(|&i, &j| {
+            let a = &self.rows[i];
+            let b = &self.rows[j];
+            let ra = self.runtime.get(&a.service_id);
+            let rb = self.runtime.get(&b.service_id);
+            let ca = self.consumers.get(&a.service_id);
+            let cb = self.consumers.get(&b.service_id);
+            let direction =
+                |ord: std::cmp::Ordering| if self.descending { ord.reverse() } else { ord };
+            match self.sort {
+                Sort::Core => std::cmp::Ordering::Equal,
+                Sort::Name => direction(a.service_id.cmp(&b.service_id)),
+                Sort::Health => direction(a.health_status.cmp(&b.health_status)),
+                Sort::Port => observed(
+                    self.ports.get(&a.service_id),
+                    self.ports.get(&b.service_id),
+                    self.descending,
+                    Ord::cmp,
+                ),
+                Sort::Cpu => observed(
+                    ca.and_then(|r| r.cpu),
+                    cb.and_then(|r| r.cpu),
+                    self.descending,
+                    |a, b| a.total_cmp(&b),
+                ),
+                Sort::Memory => observed(
+                    ca.and_then(|r| r.mib),
+                    cb.and_then(|r| r.mib),
+                    self.descending,
+                    |a, b| a.cmp(&b),
+                ),
+                Sort::Uptime => observed(
+                    ra.and_then(|r| r.uptime_ms),
+                    rb.and_then(|r| r.uptime_ms),
+                    self.descending,
+                    |a, b| a.cmp(&b),
+                ),
+            }
         });
         let restored = anchor.and_then(|id| {
             self.visible
@@ -432,7 +510,47 @@ impl Stack {
     pub fn input(&mut self, event: Event) -> Option<Action> {
         if matches!(event, Event::Resize(..)) {
             self.viewport = Viewport::default();
+            self.dragging = false;
             return None;
+        }
+        if let Event::Mouse(m) = event
+            && self.editing.is_none()
+            && !self.help
+        {
+            let pos = (m.column, m.row).into();
+            match m.kind {
+                MouseEventKind::Down(MouseButton::Left) if self.viewport.divider.contains(pos) => {
+                    self.dragging = true;
+                    return None;
+                }
+                MouseEventKind::Drag(MouseButton::Left) if self.dragging => {
+                    let bounds = self.viewport.bounds;
+                    if bounds.width >= 80 {
+                        self.side_fraction = f64::from(
+                            bounds
+                                .right()
+                                .saturating_sub(m.column + 1)
+                                .clamp(27, bounds.width - 50),
+                        ) / f64::from(bounds.width - 2);
+                    }
+                    return None;
+                }
+                MouseEventKind::Up(_) => self.dragging = false,
+                MouseEventKind::Down(MouseButton::Right) => {
+                    if let Some((_, Hit::Select(i))) = self
+                        .viewport
+                        .hits
+                        .iter()
+                        .find(|(r, h)| r.contains(pos) && matches!(h, Hit::Select(_)))
+                    {
+                        let i = *i;
+                        self.move_cursor(i);
+                        self.menu = self.selected().map(|r| r.service_id.clone());
+                    }
+                    return None;
+                }
+                _ => {}
+            }
         }
         if self.viewport.page == 0 {
             return match event {
@@ -467,6 +585,12 @@ impl Stack {
                                 self.details = false;
                                 self.move_cursor(i)
                             }
+                            Hit::Mark(i) => {
+                                self.move_cursor(i);
+                                self.mark = self.selected().map(|r| r.service_id.clone());
+                            }
+                            Hit::Menu => self.menu = self.selected().map(|r| r.service_id.clone()),
+                            Hit::SortColumn(sort) => self.sort_column(sort),
                             Hit::Filter => self.filter(),
                             Hit::Sort => self.sort_next(),
                             Hit::Star => self.star(),

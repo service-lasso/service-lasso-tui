@@ -8,7 +8,12 @@ SPEC-357 SERVICE-1, STACK-1, GRAPH-1 and PROOF-1 implemented on the issue branch
   Health history and Operation history request their existing admitted Core APIs.
   Other sections explicitly identify missing admitted projections. No secret
   values or fabricated package/settings/runtime state are introduced.
-- Stack detailed inspector shares the admitted CPU and memory readings.
+- Stack detailed inspector shares the admitted CPU and memory readings. Column
+  headers toggle ascending/descending service/status/port/CPU/memory/uptime order;
+  missing observations sort last, and o follows the lab CPU/memory/uptime/name/
+  default cycle. Totals sum visible admitted running rows. The inspector divider
+  supports bounded pointer dragging. Host-owned marking and context requests
+  use exact service IDs and never execute operations in the presentation library.
 - Graph live observations remain separate from presence and are revoked by load.
   Added host-owned focused draw/tab APIs, actual wire motion with a still mode,
   Connections and Warnings overlays with keyboard and pointer selection.

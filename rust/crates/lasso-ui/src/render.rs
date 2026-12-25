@@ -282,7 +282,9 @@ impl Stack {
             .min(self.cursor)
             .min(len.saturating_sub(page))
             .max((self.cursor + 1).saturating_sub(page));
-        let title = if embedded && len > page {
+        let title = if !self.marked.is_empty() {
+            format!("{} marked · b Review", self.marked.len())
+        } else if embedded && len > page {
             format!(
                 "{} {}–{}/{len}",
                 if self.favorites_only {
@@ -350,7 +352,28 @@ impl Stack {
         }
         let mut dx = x;
         for &(label, width) in &columns {
-            text(f, Rect::new(dx, y, width, 1), label, DIM);
+            let sort = match label {
+                "Service" => Sort::Name,
+                "Status" => Sort::Health,
+                "Port" => Sort::Port,
+                "CPU" => Sort::Cpu,
+                "MiB" => Sort::Memory,
+                _ => Sort::Uptime,
+            };
+            let active = self.sort == sort;
+            let title = format!(
+                "{label}{}",
+                if active && self.descending {
+                    " ↓"
+                } else if active {
+                    " ↑"
+                } else {
+                    ""
+                }
+            );
+            let rect = Rect::new(dx, y, width, 1);
+            text(f, rect, &title, if active { CYAN } else { DIM });
+            self.viewport.hits.push((rect, Hit::SortColumn(sort)));
             dx += width;
         }
         for (i, &idx) in self.visible.iter().enumerate().skip(self.first).take(page) {
@@ -358,11 +381,20 @@ impl Stack {
             let dy = y + 1 + (i - self.first) as u16;
             let hit = Rect::new(x - 1, dy, r.width - 2, 1);
             self.viewport.hits.push((hit, Hit::Select(i)));
+            self.viewport
+                .hits
+                .push((Rect::new(hit.x, hit.y, 2, 1), Hit::Mark(i)));
             let active = i == self.cursor;
             if active {
                 f.buffer_mut().set_style(hit, Style::new().bg(FOCUS));
             }
-            let marker = if active { "›" } else { " " };
+            let marker = if self.marked.contains(&row.service_id) {
+                "✓"
+            } else if active {
+                "›"
+            } else {
+                " "
+            };
             let name = format!(
                 "{marker}{} {}",
                 if self.stars.contains(&row.service_id) {
@@ -450,13 +482,15 @@ impl Stack {
             if len + 5 > usize::from(r.height) {
                 return;
             }
-            let total = self.rows.iter().filter(|s| s.running == "yes").try_fold(
-                (0., 0u64),
-                |(cpu, mem), row| {
+            let total = self
+                .visible
+                .iter()
+                .map(|&i| &self.rows[i])
+                .filter(|s| s.running == "yes")
+                .try_fold((0., 0u64), |(cpu, mem), row| {
                     let c = self.consumers.get(&row.service_id)?;
                     Some((cpu + c.cpu?, mem.checked_add(c.mib?)?))
-                },
-            );
+                });
             let label = if let Some((cpu, memory)) =
                 total.filter(|_| !self.consumers.is_empty() && !self.partial)
             {
@@ -486,8 +520,10 @@ impl Stack {
             Sort::Core => "Core",
             Sort::Name => "Name",
             Sort::Health => "Health",
+            Sort::Port => "Port",
+            Sort::Cpu => "CPU",
+            Sort::Memory => "Memory",
             Sort::Uptime => "Uptime",
-            Sort::Restarts => "Restarts",
         };
         self.button(f, r.right() - 28, y, &format!(" o {mode} "), Hit::Sort);
         self.button(
@@ -538,6 +574,9 @@ impl Stack {
             .push((identity, Hit::Action(Action::Details)));
         text(f, Rect::new(r.right() - 2 - n, r.y + 1, n, 1), label, c);
         if embedded && !self.details && self.detail_offset == 0 {
+            let menu = Rect::new(r.right() - 4, r.bottom() - 2, 2, 1);
+            text(f, menu, "… ", DIM);
+            self.viewport.hits.push((menu, Hit::Menu));
             // Preserve the scrollable Core fields behind Tab. The summary uses
             // the same sparse field grid as the lab without inferring host names.
             let x = r.x + 2;
@@ -719,12 +758,14 @@ impl Stack {
             return;
         }
         self.header(f, r);
-        let side = (((u32::from(r.width) - 2) * 32 + 50) / 100) as u16;
+        let side = (f64::from(r.width - 2) * self.side_fraction).round() as u16;
         let side = side.clamp(27, r.width - 50);
         let embedded = r != f.area();
         let reserve = if embedded { 4 } else { 5 };
         let left = Rect::new(r.x + 1, r.y + 3, r.width - side - 3, r.height - reserve);
         let right = Rect::new(left.right() + 1, left.y, side, left.height);
+        self.viewport.bounds = r;
+        self.viewport.divider = Rect::new(left.right(), left.y, 1, left.height);
         self.viewport.services = left;
         self.viewport.inspector = right;
         self.viewport.page = (left.height - if embedded { 3 } else { 4 }) as usize;

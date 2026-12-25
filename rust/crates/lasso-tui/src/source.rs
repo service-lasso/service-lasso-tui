@@ -228,7 +228,19 @@ fn detail_page(c: &Client, id: &str, tab: &'static str) -> ResultSet {
     let rows = match tab {
         "Logs" => log_records(c.logs(id, "combined", "", None)?)
             .into_iter()
-            .map(|r| (r.name, r.summary))
+            .map(|r| {
+                let field = |key: &str| {
+                    r.fields
+                        .iter()
+                        .find(|(k, _)| k == key)
+                        .map(|(_, v)| v.as_str())
+                        .unwrap_or("—")
+                };
+                (
+                    format!("{} · {}", field("time"), field("stream")),
+                    r.summary,
+                )
+            })
             .collect(),
         "Metrics" => c
             .stack_runtime(&ids)?

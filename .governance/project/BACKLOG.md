@@ -116,3 +116,5 @@ Parent tracker: #159.
 #356 merged 80461c9 · SPEC-356 CHART-1, INTERACT-1, HEAT-1, LIVE-1 and PROOF-1.
 
 - #359 · SPEC-359 RL1–RL4 · Integrate all seven Rust Lab workspaces with real Core observations and verify the terminal.
+
+- #365 · SPEC-365-certificates CV1–CV2 · Verify bounded local certificate metadata across Core and Rust Infrastructure.

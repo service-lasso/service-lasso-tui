@@ -50,7 +50,7 @@ fn selection_paging_context_and_navigation_use_actual_records() {
                 .collect::<String>();
             assert!(
                 text.contains("Event 16")
-                    && text.contains("Inspector")
+                    && text.contains("Context")
                     && text.contains("Actual event 16")
             );
             let inspector = output.inspector;

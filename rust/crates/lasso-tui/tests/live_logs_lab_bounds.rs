@@ -7,7 +7,7 @@ use live_logs::*;
 use ratatui::{Terminal, backend::TestBackend, layout::Rect};
 
 #[test]
-fn retained_logs_match_go_lab_table_and_inspector_bounds() {
+fn retained_logs_match_rust_lab_full_width_table_and_detail_dock() {
     let rows = (0..25)
         .map(|i| Record {
             id: i.to_string(),
@@ -38,18 +38,16 @@ fn retained_logs_match_go_lab_table_and_inspector_bounds() {
                         scope: Some("api"),
                     },
                 );
-                let split = (area.width - 1) * 57 / 100;
+                let dock = if area.height >= 27 { 8 } else { 6 };
                 assert_eq!(
                     out.inspector,
-                    Rect::new(
-                        area.x + split + 1,
-                        area.y,
-                        area.width - split - 1,
-                        area.height
-                    )
+                    Rect::new(area.x, area.bottom() - dock, area.width, dock)
                 );
-                assert_eq!(out.hits.len(), usize::from(area.height - 3).min(rows.len()));
-                assert_eq!(out.hits[0].0.y, 6);
+                assert_eq!(
+                    out.hits.len(),
+                    usize::from(area.height - dock - 4).min(rows.len())
+                );
+                assert_eq!(out.hits[0].0.y, 7);
             })
             .unwrap();
         let b = terminal.backend().buffer();
@@ -58,9 +56,9 @@ fn retained_logs_match_go_lab_table_and_inspector_bounds() {
         assert_eq!(b[(1, h - 3)].symbol(), "╰");
         let text = b.content.iter().map(|c| c.symbol()).collect::<String>();
         assert!(
-            text.contains("Item")
-                && text.contains("Value")
-                && text.contains("State")
+            text.contains("TIME")
+                && text.contains("STREAM")
+                && text.contains("MESSAGE")
                 && text.contains("Service: api")
         );
         assert!(!text.contains("WARN") && !text.contains("INFO") && !text.contains("CPU"));

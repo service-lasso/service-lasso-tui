@@ -1737,7 +1737,15 @@ mod tests {
             key(&mut a, Char(n));
             load(&mut a);
             let screen = render(&mut a, 80, 24);
-            assert!(screen.contains("Inspector"));
+            assert!(screen.contains(if n == '5' {
+                "Read details"
+            } else if n == '7' {
+                "Runtime"
+            } else if n == '4' {
+                "Log detail"
+            } else {
+                "Inspector"
+            }));
             if n == '4' {
                 assert!(screen.contains("Live logs"));
             }

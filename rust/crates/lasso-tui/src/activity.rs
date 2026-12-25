@@ -19,11 +19,11 @@ pub(super) struct ActivityRender {
     pub inspector: Rect,
     pub limit: usize,
 }
-const PANEL: Color = Color::Rgb(14, 23, 34);
-const INK: Color = Color::Rgb(223, 235, 245);
-const DIM: Color = Color::Rgb(145, 167, 189);
-const CYAN: Color = Color::Rgb(85, 228, 214);
-const LINE: Color = Color::Rgb(54, 76, 96);
+const PANEL: Color = Color::Rgb(14, 24, 34);
+const INK: Color = Color::Rgb(194, 211, 224);
+const DIM: Color = Color::Rgb(132, 156, 178);
+const CYAN: Color = Color::Rgb(77, 225, 210);
+const LINE: Color = Color::Rgb(45, 67, 85);
 const FOCUS: Color = Color::Rgb(21, 56, 63);
 
 fn safe(s: &str) -> String {
@@ -126,7 +126,7 @@ pub(super) fn draw(f: &mut Frame<'_>, area: Rect, view: ActivityView<'_>) -> Act
         .enumerate()
         .filter_map(|(slot, &index)| view.rows.get(index).map(|row| (slot, row)))
         .collect::<Vec<_>>();
-    let split = (area.width - 1) * 57 / 100;
+    let split = area.width * 61 / 100;
     let list = Rect::new(area.x, area.y, split, area.height);
     let context = Rect::new(
         list.right() + 1,
@@ -135,7 +135,7 @@ pub(super) fn draw(f: &mut Frame<'_>, area: Rect, view: ActivityView<'_>) -> Act
         area.height,
     );
     pane(f, list, view.title, CYAN);
-    pane(f, context, "Inspector", LINE);
+    pane(f, context, "Context", LINE);
     out.inspector = context;
     let count = items.len();
     let selected = items
@@ -156,41 +156,61 @@ pub(super) fn draw(f: &mut Frame<'_>, area: Rect, view: ActivityView<'_>) -> Act
         ),
         DIM,
     );
-    let left = (list.width - 6) * 40 / 100;
-    let right = ((list.width - 6) * 29 / 100).min(18);
-    let middle = list.width - 6 - left - right;
-    let x = list.x + 3;
-    let y = list.y + 1;
-    for (dx, w, label) in [
-        (0, left, "Item"),
-        (left, middle, "Value"),
-        (left + middle, right, "State"),
-    ] {
-        text(f, Rect::new(x + dx, y, w, 1), label, DIM);
-    }
-    let capacity = usize::from(list.height - 3);
-    let first = selected_pos.saturating_sub(capacity.saturating_sub(1));
+    let x = list.x + 2;
+    let w = list.width - 4;
+    let temporal = matches!(view.title, "Events" | "History" | "Audit");
+    let stride = if view.title == "Operations" && list.height < 30 {
+        1
+    } else {
+        2
+    };
+    let capacity = usize::from((list.height - 3) / stride).max(1);
+    let first = selected_pos.saturating_sub(capacity - 1);
     for (j, (slot, row)) in items.iter().skip(first).take(capacity).enumerate() {
-        let yy = y + 1 + j as u16;
-        let hit = Rect::new(list.x + 1, yy, list.width - 2, 1);
+        let y = list.y + 1 + j as u16 * stride;
+        let hit = Rect::new(list.x + 1, y, list.width - 2, stride);
         let active = *slot == view.cursor;
         if active {
             f.buffer_mut().set_style(hit, Style::new().bg(FOCUS));
-            text(f, Rect::new(hit.x, yy, 1, 1), "›", CYAN);
         }
         text(
             f,
-            Rect::new(x, yy, left - 1, 1),
-            &row.name.clone(),
-            if active { CYAN } else { INK },
+            Rect::new(x, y, 1, 1),
+            if active { "◆" } else { "●" },
+            severity(row),
         );
-        text(f, Rect::new(x + left, yy, middle - 1, 1), &row.summary, DIM);
+        let offset = if temporal { 12 } else { 2 };
+        if temporal {
+            let stamp = field(row, "time")
+                .or_else(|| field(row, "createdAt"))
+                .or_else(|| field(row, "at"))
+                .unwrap_or("—");
+            let stamp = stamp
+                .split_once('T')
+                .map_or(stamp, |(_, v)| v.trim_end_matches('Z'));
+            text(f, Rect::new(x + 2, y, 9, 1), stamp, DIM);
+        }
         text(
             f,
-            Rect::new(x + left + middle, yy, right, 1),
+            Rect::new(x + offset, y, w.saturating_sub(offset + 12), 1),
+            &row.name,
+            if active { CYAN } else { INK },
+        );
+        text(
+            f,
+            Rect::new(x + w.saturating_sub(11), y, 11.min(w), 1),
             &row.state,
             severity(row),
         );
+        if stride == 2 {
+            text(f, Rect::new(x, y + 1, 1, 1), "│", LINE);
+            text(
+                f,
+                Rect::new(x + 2, y + 1, w - 2, 1),
+                &row.summary,
+                if active { INK } else { DIM },
+            );
+        }
         out.hits.push((hit, *slot));
     }
     let Some(row) = selected else {
@@ -225,6 +245,22 @@ pub(super) fn draw(f: &mut Frame<'_>, area: Rect, view: ActivityView<'_>) -> Act
                 .iter()
                 .map(|(k, v)| Line::raw(format!("{}: {}", safe(k), safe(v)))),
         );
+        lines.push(Line::default());
+        lines.push(Line::raw("RELATED RECORDS"));
+        let related = view
+            .rows
+            .iter()
+            .filter(|other| {
+                row.service.is_some() && other.service == row.service && other.id != row.id
+            })
+            .take(8)
+            .collect::<Vec<_>>();
+        if related.is_empty() {
+            lines.push(Line::raw("No retained related records"));
+        }
+        for other in related {
+            lines.push(Line::raw(safe(&other.summary)));
+        }
         lines
     };
     let capacity = usize::from(context.height.saturating_sub(9));

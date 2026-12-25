@@ -93,3 +93,5 @@ TUI #342 matches sibling Rust lab Stack and shared navigation chrome under SPEC-
 
 TUI #357 brings Rust lab service workspace density and selectable metadata into
 production, and consistently presents admitted Stack/Graph readings under SPEC-357.
+TUI #356 restores the Rust Lab Dashboard charts, observed heatmaps and scoped
+comparison/visual thresholds under SPEC-356 while retaining Core truth.

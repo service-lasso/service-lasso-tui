@@ -560,7 +560,14 @@ fn overview_connected_trace_preserves_missing_reads_and_gaps() {
         d.input(key(KeyCode::Char('t')));
         d.input(key(KeyCode::Char('t')));
         let frame = view(240, 51, |f, r| d.draw(f, r));
-        assert_eq!(frame.contains("████"), connected);
+        assert_eq!(
+            frame
+                .chars()
+                .filter(|c| ('\u{2801}'..='\u{28ff}').contains(c))
+                .count()
+                > 4,
+            connected
+        );
         d.input(mouse(12, 6, MouseEventKind::Moved));
         assert_eq!(view(240, 51, |f, r| d.draw(f, r)).matches("◆ -").count(), 4);
     }

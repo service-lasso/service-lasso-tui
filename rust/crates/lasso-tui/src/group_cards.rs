@@ -205,7 +205,7 @@ impl App {
         let n = members.len();
         let ready = members
             .iter()
-            .filter(|r| r.health_status == "healthy")
+            .filter(|r| r.running == "yes" && r.health_status == "healthy")
             .count();
         let x = r.x + 2;
         let end = r.right() - 2;
@@ -584,6 +584,31 @@ mod tests {
         press(&mut app, Esc);
         assert!(!app.group_filtered());
         assert_eq!(app.stack_tab, 2);
+    }
+    #[test]
+    fn stopped_service_with_last_healthy_observation_is_not_ready() {
+        let mut app = App::new("Core", false);
+        app.stack.loaded(
+            vec![Row {
+                service_id: "db".into(),
+                running: "no".into(),
+                health_status: "healthy".into(),
+                ..Default::default()
+            }],
+            "t1",
+        );
+        let mut term = Terminal::new(TestBackend::new(128, 39)).unwrap();
+        term.draw(|f| app.group_cards(f, Rect::new(1, 3, 126, 34)))
+            .unwrap();
+        let text: String = term
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(text.contains("○ stopped"));
+        assert!(text.contains("0/1 ready") && !text.contains("1/1 ready"));
     }
     #[test]
     fn large_live_groups_bound_cards_and_click_exact_admitted_member() {

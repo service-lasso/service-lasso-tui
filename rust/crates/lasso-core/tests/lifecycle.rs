@@ -46,8 +46,31 @@ fn grants() -> Value {
         "mutationBindings":ids.map(|id|json!({"actionId":id,"availability":available(),"expectedRevision":"rev"})),
         "availability":available()})
 }
+fn action_id(a: LifecycleAction) -> String {
+    format!(
+        "{}_{}",
+        if matches!(a, UpdateCheck | UpdateDownload | UpdateInstall) {
+            "update"
+        } else {
+            "service"
+        },
+        a.verb()
+    )
+}
+fn effect(a: LifecycleAction) -> String {
+    match a {
+        UpdateCheck => "check_update".into(),
+        UpdateDownload => "download_update".into(),
+        UpdateInstall => "install_update".into(),
+        _ => format!("{}_runtime", a.verb()),
+    }
+}
 fn phrase(a: LifecycleAction) -> String {
-    format!("confirm service-{} {}", a.verb(), "a".repeat(32))
+    format!(
+        "confirm {} {}",
+        action_id(a).replace('_', "-"),
+        "a".repeat(32)
+    )
 }
 fn preview(a: LifecycleAction) -> Value {
     let targets = if a == Start {
@@ -55,11 +78,11 @@ fn preview(a: LifecycleAction) -> Value {
     } else {
         vec!["app"]
     };
-    json!({"planId":"plan-1","serviceId":"app","actionId":format!("service_{}",a.verb()),"definitionRevision":"definition","expectedRevision":"rev","generation":"gen","modelEpoch":"epoch","targets":targets,"effects":[format!("{}_runtime",a.verb())],"availability":available(),
-        "confirmation":{"required":true,"id":"confirmation","phraseKey":phrase(a),"expiresAt":EXPIRY},"expiresAt":EXPIRY})
+    json!({"planId":"plan-1","serviceId":"app","actionId":action_id(a),"definitionRevision":"definition","expectedRevision":"rev","generation":"gen","modelEpoch":"epoch","targets":targets,"effects":[effect(a)],"availability":available(),
+        "confirmation":if a==UpdateCheck {json!({"required":false,"id":null,"phraseKey":null,"expiresAt":null})}else{json!({"required":true,"id":"confirmation","phraseKey":phrase(a),"expiresAt":EXPIRY})},"expiresAt":EXPIRY})
 }
 fn operation(a: LifecycleAction) -> Value {
-    json!({"operationId":"mcp-operation-001","actionId":format!("service_{}",a.verb()),"serviceId":"app","targets":["app"],"status":"queued","phase":"preflight","outcome":null,"correlationId":"correlation","createdAt":NOW,"updatedAt":NOW,"expiresAt":EXPIRY,"cancellationSupported":false})
+    json!({"operationId":"mcp-operation-001","actionId":action_id(a),"serviceId":"app","targets":["app"],"status":"queued","phase":"preflight","outcome":null,"correlationId":"correlation","createdAt":NOW,"updatedAt":NOW,"expiresAt":EXPIRY,"cancellationSupported":false})
 }
 type Step = (&'static str, u16, Value);
 fn plan(a: LifecycleAction) -> Vec<Step> {
@@ -159,7 +182,7 @@ fn run_as(a: LifecycleAction, steps: Vec<Step>, local: bool, test: impl FnOnce(&
                 if expected == PREVIEW {
                     assert_eq!(
                         value,
-                        json!({"actionId":format!("service_{}",a.verb()),"definitionRevision":"definition","expectedRevision":"rev","input":{}})
+                        json!({"actionId":action_id(a),"definitionRevision":"definition","expectedRevision":"rev","input":if a==UpdateInstall {json!({"candidateId":"candidate"})}else{json!({})}})
                     );
                 } else {
                     let key = value
@@ -171,7 +194,11 @@ fn run_as(a: LifecycleAction, steps: Vec<Step>, local: bool, test: impl FnOnce(&
                     assert!(key.len() == 32 && key.bytes().all(|b| b.is_ascii_hexdigit()));
                     assert_eq!(
                         value,
-                        json!({"planId":"plan-1","expectedRevision":"rev","confirmationId":"confirmation","confirmationResponse":phrase(a)})
+                        if a == UpdateCheck {
+                            json!({"planId":"plan-1","expectedRevision":"rev"})
+                        } else {
+                            json!({"planId":"plan-1","expectedRevision":"rev","confirmationId":"confirmation","confirmationResponse":phrase(a)})
+                        }
                     );
                 }
             }
@@ -203,6 +230,7 @@ fn guarded_lifecycle_all_actions_and_durable_results() {
             Start => ("succeeded", "completed"),
             Stop => ("failed", "interrupted"),
             Restart => ("unknown_after_crash", "unknown_after_crash"),
+            _ => unreachable!("bounded test action"),
         };
         op["status"] = json!(status);
         op["outcome"] = json!(status);
@@ -350,5 +378,55 @@ fn local_actor_omits_credentials_and_requires_live_grants() {
         let err = client.execute(plan, &phrase(Stop)).unwrap_err();
         assert_eq!(err, LifecycleError::Core(Error::PermissionDenied));
         assert!(!err.to_string().contains("private-canary"));
+    });
+}
+
+fn update_form() -> Value {
+    json!({"serviceId":"app","definitionRevision":"definition","mode":"install","runningService":"require-stopped","candidateId":"candidate","checkStatus":"update_available","availability":available(),"expectedRevision":"rev"})
+}
+#[test]
+fn update_download_and_install_bind_grants_candidates_and_receipts() {
+    for a in [UpdateDownload, UpdateInstall] {
+        let mut steps = submit(a);
+        if a == UpdateInstall {
+            steps.insert(2, ("GET /services/app/update-form", 200, update_form()));
+            steps.insert(7, ("GET /services/app/update-form", 200, update_form()));
+        }
+        run(a, steps, |c| {
+            let p = c.preview("app", a).unwrap();
+            let r = c.execute(p, &phrase(a)).unwrap();
+            assert_eq!(r.action(), a);
+        });
+    }
+}
+#[test]
+fn update_candidate_changes_require_a_new_preview() {
+    let a = UpdateInstall;
+    let mut steps = plan(a);
+    steps.insert(2, ("GET /services/app/update-form", 200, update_form()));
+    let mut changed = update_form();
+    changed["candidateId"] = json!("other");
+    steps.extend([
+        (CTX, 200, context()),
+        (GRANT, 200, grants()),
+        ("GET /services/app/update-form", 200, changed),
+        (CTX, 200, context()),
+    ]);
+    run(a, steps, |c| {
+        let p = c.preview("app", a).unwrap();
+        assert!(matches!(
+            c.execute(p, &phrase(a)),
+            Err(LifecycleError::Stale)
+        ));
+    });
+}
+
+#[test]
+fn update_check_has_an_explicit_review_but_no_fabricated_core_confirmation() {
+    run(UpdateCheck, submit(UpdateCheck), |c| {
+        let p = c.preview("app", UpdateCheck).unwrap();
+        assert_eq!(p.phrase(), "");
+        let r = c.execute(p, "").unwrap();
+        assert_eq!(r.action(), UpdateCheck);
     });
 }

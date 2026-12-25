@@ -6,8 +6,8 @@ use crossterm::event::{
     KeyModifiers,
 };
 use lasso_core::{
-    Client, LifecycleAction as Action, LifecycleError as Failure, LifecyclePlan as Plan,
-    LifecycleReceipt as Receipt,
+    CatalogPlan, Client, LifecycleAction as Action, LifecycleError as Failure, LifecyclePlan,
+    LifecycleReceipt as Receipt, RegisterInput,
 };
 use ratatui::{
     prelude::*,
@@ -15,8 +15,52 @@ use ratatui::{
 };
 use std::time::{Duration, Instant};
 
+pub enum Plan {
+    Service(LifecyclePlan),
+    Catalog(CatalogPlan),
+}
+impl Plan {
+    fn service_id(&self) -> &str {
+        match self {
+            Self::Service(p) => p.service_id(),
+            Self::Catalog(p) => p.service_id(),
+        }
+    }
+    fn action(&self) -> Action {
+        match self {
+            Self::Service(p) => p.action(),
+            Self::Catalog(p) => p.action(),
+        }
+    }
+    fn phrase(&self) -> &str {
+        match self {
+            Self::Service(p) => p.phrase(),
+            Self::Catalog(p) => p.phrase(),
+        }
+    }
+    fn expires_at(&self) -> &str {
+        match self {
+            Self::Service(p) => p.expires_at(),
+            Self::Catalog(p) => p.expires_at(),
+        }
+    }
+    fn targets(&self) -> &[String] {
+        match self {
+            Self::Service(p) => p.targets(),
+            Self::Catalog(p) => p.targets(),
+        }
+    }
+    fn effects(&self) -> &[String] {
+        match self {
+            Self::Service(p) => p.effects(),
+            Self::Catalog(p) => p.effects(),
+        }
+    }
+}
 pub enum Command {
     Preview(String, Action),
+    Catalog(String),
+    Register(RegisterInput),
     Execute(Box<Plan>, String),
     Poll(Box<Receipt>),
 }
@@ -28,10 +72,20 @@ pub type Reply = Result<Update, Failure>;
 impl Command {
     pub fn run(self, c: &Client) -> Reply {
         match self {
-            Self::Preview(id, a) => c.preview(&id, a).map(|p| Update::Review(Box::new(p))),
-            Self::Execute(plan, response) => c
-                .execute(*plan, &response)
-                .map(|r| Update::Receipt(Box::new(r))),
+            Self::Preview(id, a) => c
+                .preview(&id, a)
+                .map(|p| Update::Review(Box::new(Plan::Service(p)))),
+            Self::Catalog(id) => c
+                .catalog_preview(&id)
+                .map(|p| Update::Review(Box::new(Plan::Catalog(p)))),
+            Self::Register(input) => c
+                .registration_preview(input)
+                .map(|p| Update::Review(Box::new(Plan::Catalog(p)))),
+            Self::Execute(plan, response) => match *plan {
+                Plan::Service(p) => c.execute(p, &response),
+                Plan::Catalog(p) => c.catalog_execute(p, &response),
+            }
+            .map(|r| Update::Receipt(Box::new(r))),
             Self::Poll(receipt) => c.operation(&receipt).map(|r| Update::Receipt(Box::new(r))),
         }
     }
@@ -39,6 +93,8 @@ impl Command {
 #[derive(Default)]
 pub struct Operations {
     pub open: bool,
+    registration: Option<[String; 4]>,
+    field: usize,
     pub queued: Option<Command>,
     busy: bool,
     plan: Option<Box<Plan>>,
@@ -52,6 +108,29 @@ pub struct Operations {
     remaining: std::collections::VecDeque<String>,
 }
 impl Operations {
+    pub fn catalog(&mut self, package: &str, demo: bool) {
+        if self.locked() {
+            self.open = true;
+            return;
+        }
+        self.start(package, Action::Install, demo);
+        if !demo && self.queued.is_some() {
+            self.queued = Some(Command::Catalog(package.into()));
+        }
+    }
+    pub fn register(&mut self, demo: bool) {
+        if self.locked() {
+            self.open = true;
+            return;
+        }
+        self.start("released service", Action::Registration, demo);
+        if !demo && self.queued.is_some() {
+            self.queued = None;
+            self.registration = Some(Default::default());
+            self.field = 0;
+        }
+    }
+
     pub fn cancel_batch(&mut self) {
         self.remaining.clear();
     }
@@ -89,6 +168,8 @@ impl Operations {
         self.offset = 0;
         self.error = None;
         self.last = None;
+        self.plan = None;
+        self.registration = None;
         if demo {
             self.error = Some("Offline demo · lifecycle requests require live Core".into());
             return;
@@ -134,6 +215,42 @@ impl Operations {
     }
     pub fn input(&mut self, key: Option<KeyCode>, e: Event) -> bool {
         if self.busy || self.queued.is_some() {
+            return false;
+        }
+        if let Some(fields) = &mut self.registration {
+            match (key, e) {
+                (Some(Esc), _) => {
+                    self.registration = None;
+                    self.open = false;
+                    return true;
+                }
+                (Some(Tab), _) => self.field = (self.field + 1) % 4,
+                (Some(BackTab), _) => self.field = (self.field + 3) % 4,
+                (Some(Enter), _) if self.field < 3 => self.field += 1,
+                (Some(Enter), _) => {
+                    let [repo, tag, expected_commit, expected_manifest_sha256] =
+                        self.registration.take().unwrap();
+                    self.queued = Some(Command::Register(RegisterInput {
+                        repo,
+                        tag,
+                        expected_commit,
+                        expected_manifest_sha256,
+                    }));
+                }
+                (Some(Backspace), _) => {
+                    fields[self.field].pop();
+                }
+                (_, Event::Paste(s))
+                    if s.len() + fields[self.field].len() <= 256
+                        && !s.chars().any(char::is_control) =>
+                {
+                    fields[self.field].push_str(&s)
+                }
+                (Some(Char(c)), _) if !c.is_control() && fields[self.field].len() < 256 => {
+                    fields[self.field].push(c)
+                }
+                _ => {}
+            }
             return false;
         }
         match key {
@@ -240,7 +357,36 @@ impl Operations {
                 LAV,
             )
         }
-        if let Some(p) = &self.plan {
+        if let Some(fields) = &self.registration {
+            add(
+                "Register an approved released service · Tab fields · Enter review · Esc cancel"
+                    .into(),
+                CYAN,
+            );
+            for (i, label) in [
+                "Repository (owner/repo)",
+                "Release tag",
+                "Exact commit (40 hex)",
+                "Manifest SHA256 (64 hex)",
+            ]
+            .iter()
+            .enumerate()
+            {
+                add(
+                    format!(
+                        "{} {label}: {}",
+                        if i == self.field { "›" } else { " " },
+                        safe(&fields[i])
+                    ),
+                    if i == self.field { AMBER } else { INK },
+                );
+            }
+        } else if let Some(p) = &self.plan {
+            if let Plan::Catalog(p) = p.as_ref() {
+                for line in p.provenance() {
+                    add(line, INK);
+                }
+            }
             add(
                 format!("Review {}  /  {}", p.action().verb(), p.service_id()),
                 AMBER,
@@ -256,7 +402,13 @@ impl Operations {
             }
             f.render_widget(
                 Paragraph::new(vec![
-                    " Type the exact phrase to submit".fg(DIM).into(),
+                    if p.phrase().is_empty() {
+                        " Core requires no phrase · Enter explicitly submits"
+                    } else {
+                        " Type the exact phrase to submit"
+                    }
+                    .fg(DIM)
+                    .into(),
                     format!(" {}", p.phrase()).fg(AMBER).into(),
                     format!(" › {}▏", safe(&self.input))
                         .fg(INK)
@@ -281,6 +433,9 @@ impl Operations {
                 },
             );
             add(format!("Operation  {}", r.operation_id()), INK);
+            for state in r.postconditions() {
+                add(format!("Core result · {state}"), INK);
+            }
             for t in r.targets() {
                 add(format!("  ◆ {t}"), DIM)
             }
@@ -350,4 +505,81 @@ fn marked_actions_only_queue_one_preview_and_stop_on_denial() {
     ops.receive(Err(Failure::Core(lasso_core::Error::PermissionDenied)));
     assert!(ops.remaining.is_empty() && ops.take().is_none());
     assert!(ops.advance().is_none());
+}
+
+#[cfg(test)]
+mod catalog_tests {
+    use super::*;
+    fn key(o: &mut Operations, k: KeyCode) {
+        o.input(
+            Some(k),
+            Event::Key(crossterm::event::KeyEvent::new(k, KeyModifiers::NONE)),
+        );
+    }
+    #[test]
+    fn catalog_and_register_cannot_replace_queued_operations() {
+        let mut o = Operations::default();
+        o.start("original", Action::Start, false);
+        o.catalog("other", false);
+        o.register(false);
+        assert!(matches!(o.take(),Some(Command::Preview(id,Action::Start)) if id=="original"));
+        assert!(o.registration.is_none());
+    }
+    #[test]
+    fn registration_editor_owns_navigation_and_cancels_without_request() {
+        let mut o = Operations::default();
+        o.register(false);
+        assert!(o.take().is_none());
+        key(&mut o, Char('5'));
+        key(&mut o, Tab);
+        key(&mut o, Char('q'));
+        assert_eq!(o.registration.as_ref().unwrap()[0], "5");
+        assert_eq!(o.registration.as_ref().unwrap()[1], "q");
+        key(&mut o, Esc);
+        assert!(!o.open && o.take().is_none());
+    }
+    #[test]
+    fn registration_submits_only_after_all_fields_and_explicit_review() {
+        let mut o = Operations::default();
+        o.register(false);
+        for (i, value) in ["org/repo", "v1", &"a".repeat(40), &"b".repeat(64)]
+            .iter()
+            .enumerate()
+        {
+            o.input(None, Event::Paste(value.to_string()));
+            if i < 3 {
+                key(&mut o, Tab)
+            }
+        }
+        assert!(o.take().is_none());
+        key(&mut o, Enter);
+        let Some(Command::Register(input)) = o.take() else {
+            panic!("registration command")
+        };
+        assert_eq!(input.repo, "org/repo");
+        assert_eq!(input.expected_commit, "a".repeat(40));
+    }
+    #[test]
+    fn demo_catalog_and_registration_never_queue() {
+        let mut o = Operations::default();
+        o.catalog("pkg", true);
+        assert!(o.take().is_none());
+        o.register(true);
+        assert!(o.take().is_none());
+        assert!(o.registration.is_none());
+    }
+    #[test]
+    fn keyboard_form_renders_at_minimum_terminal() {
+        let mut o = Operations::default();
+        o.register(false);
+        let mut t = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        t.draw(|f| o.draw(f, &mut vec![], "http://127.0.0.1:1"))
+            .unwrap();
+        let b = t.backend().buffer();
+        let text = (0..24)
+            .map(|y| (0..80).map(|x| b[(x, y)].symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(text.contains("Manifest SHA256") && text.contains("Repository"));
+    }
 }

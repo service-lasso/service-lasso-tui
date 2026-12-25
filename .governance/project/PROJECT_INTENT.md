@@ -1,5 +1,7 @@
 # Project intent
 
+Rust Catalog #364 adds Core-owned approved-package install, exact-release registration, and update check/download/install under SPEC-364 CA1–CA3. Core admission, confirmation and durable result remain authoritative.
+
 Service Lasso TUI gives operators a fast, keyboard-first terminal view of a
 Service Lasso runtime: see services and their state, inspect config, logs and
 history, and run install/config/start/stop/restart through Core's durable

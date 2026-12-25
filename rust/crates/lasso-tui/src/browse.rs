@@ -116,6 +116,9 @@ impl Browse {
             .get(self.cursor)
             .and_then(|i| self.rows.get(*i))
     }
+    pub fn selected_record(&self) -> Option<&Record> {
+        self.record()
+    }
     pub fn service(&self) -> Option<&str> {
         self.record()?.service.as_deref()
     }
@@ -345,6 +348,27 @@ impl Browse {
         self.draw_tabs(f, Rect::new(r.x, r.y, r.width, 1), hits);
         let body = Rect::new(r.x, r.y + 1, r.width, r.height - 1);
         if loaded && lab::draw(self, f, body, hits) {
+            if self.section == 5 && !self.rows.iter().any(|r| field(r, "labDemo") == Some("yes")) {
+                let hint = match self.page() {
+                    BrowsePage::Catalog => "a Install package · Enter details",
+                    BrowsePage::Register => {
+                        "a Register release · exact commit + manifest SHA256 required"
+                    }
+                    BrowsePage::Updates => {
+                        "c Check · w Download · a Install update · Enter details"
+                    }
+                    _ => "Enter details",
+                };
+                text(
+                    f,
+                    body.x,
+                    body.bottom().saturating_sub(1),
+                    body.width,
+                    hint,
+                    CYAN,
+                    BG,
+                );
+            }
             if self.edit.is_some() {
                 self.draw_hint(f, body, hits);
             }

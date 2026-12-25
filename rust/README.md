@@ -46,7 +46,7 @@ text selection.
 | 2 Dashboard | Press t for the time range, o to change the consumer ranking and left/right to inspect history. Use c for comparison, a for the alert threshold and h for health. Click a plot to zoom |
 | 3 Graph | Drag to pan or use H J K L. Wheel or +/- zooms. f fits, g toggles focused relationships, i shows impact and w finds warnings |
 | 4 Activity | L Live logs, E Events, O Operations, I Inbox, Q Queue, H History, A Audit |
-| 5 Catalog | B Browse, I Installed, U Available updates, R Register, S Sources. Browse: a previews install. Register: a opens repository, tag, exact commit and manifest SHA256 fields (Tab changes fields; Enter reviews). Updates: c checks, w downloads, a installs |
+| 5 Catalog | B Browse, I Installed, U Available updates, R Register, S Sources. Browse: a previews install. Register: a opens repository, tag, exact commit and manifest SHA256 fields (Tab changes fields; Enter reviews). Updates: c checks, w downloads, a requests install when Core grants it |
 | 6 Infrastructure | N Network, R Routes, P Ports, S Storage, C Certificates, T Telemetry |
 | 7 Administration | R Runtime, I Instances, S Security, A Access control, B Secrets Broker, M MCP, U Automatic startup, D Diagnostics |
 | : or Ctrl+K | Search destinations, then press Enter |
@@ -181,3 +181,7 @@ Use a live Core for authorization, process measurements and lifecycle tests.
 Catalog mutations first recheck Core admission and public release identity, then show the bound preview. Review all effects and type the exact Core phrase; update check requires an explicit Enter with no phrase because Core marks it nonconfirming. Esc cancels a draft. An accepted operation is tracked until its durable receipt is read back. Catalog install additionally verifies the exact package, service and installed version; registration verifies the target registration and reports runtime installation separately. A missing optional result triggers source readback. Download receipts explicitly report that artifact bytes were not independently verified. A failed or uncertain submission is never retried automatically. F5 retries receipt reads only. Demo never submits a mutation.
 
 For an isolated actual-Core integration proof with disposable catalog/registration data, use a built Core checkout: `LASSO_CORE_PROBE_TARGET=/tmp/catalog-core-target node rust/tests/catalog_core.mjs /absolute/path/to/Core`. The proof starts its own loopback Core, replaces remote release metadata with fixtures, checks exact Catalog version and registered target, and removes its temporary workspace and registries.
+
+Core versions that return an unsupported update form cannot install updates through operator/v2; the Rust client reports that refusal and submits nothing. Update check and download use the live lifecycle grants. Update check state comes from the typed update form, and any installed artifact tag comes from installed metadata rather than service-list defaults.
+
+For a granted update installation, candidateId is the exact public release tag. The client preserves it and requires a fresh installed-artifact tag to match after success; a declared manifest version does not satisfy that check. The actual-Core probe exercises installation when supported, and asserts explicit unsupported refusal on older Core.

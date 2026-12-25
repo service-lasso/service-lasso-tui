@@ -355,7 +355,7 @@ impl Browse {
                         "a Register release · exact commit + manifest SHA256 required"
                     }
                     BrowsePage::Updates => {
-                        "c Check · w Download · a Install update · Enter details"
+                        "c Check · w Download · a Install if Core grants · Enter details"
                     }
                     _ => "Enter details",
                 };

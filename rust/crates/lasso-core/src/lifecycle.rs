@@ -252,6 +252,9 @@ impl LifecyclePlan {
     pub fn effects(&self) -> &[String] {
         &self.preview.effects
     }
+    pub fn candidate_id(&self) -> Option<&str> {
+        self.input.get("candidateId").and_then(Value::as_str)
+    }
     pub fn phrase(&self) -> &str {
         self.preview
             .confirmation
@@ -346,7 +349,8 @@ pub(crate) struct Operation {
     created_at: String,
     updated_at: String,
     expires_at: String,
-    cancellation_supported: bool,
+    #[serde(rename = "cancellationSupported")]
+    _cancellation_supported: bool,
 }
 impl Operation {
     pub(crate) fn valid(&self, service: &str, action: LifecycleAction) -> bool {
@@ -359,7 +363,6 @@ impl Operation {
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
             || !id(&self.correlation_id)
-            || self.cancellation_supported
             || [&self.created_at, &self.updated_at, &self.expires_at]
                 .iter()
                 .any(|s| timestamp(s).is_err())
@@ -504,6 +507,7 @@ pub struct LifecycleReceipt {
     pub(crate) result: Option<OperationResult>,
     pub(crate) catalog_identity: Option<(String, String)>,
     pub(crate) registration_repo: Option<String>,
+    pub(crate) update_candidate: Option<String>,
     pub(crate) observed: Vec<String>,
 }
 impl fmt::Debug for LifecycleReceipt {
@@ -571,6 +575,28 @@ struct UpdateForm {
     availability: Availability,
     #[serde(deserialize_with = "Option::deserialize")]
     expected_revision: Option<String>,
+}
+impl UpdateForm {
+    fn valid(&self, service: &str) -> bool {
+        self.service_id == service
+            && id(&self.definition_revision)
+            && ["disabled", "notify", "download", "install"].contains(&self.mode.as_str())
+            && ["skip", "require-stopped", "stop-start", "restart"]
+                .contains(&self.running_service.as_str())
+            && [
+                "pinned",
+                "latest",
+                "update_available",
+                "unavailable",
+                "check_failed",
+                "not_checked",
+                "unknown",
+            ]
+            .contains(&self.check_status.as_str())
+            && self.candidate_id.as_deref().is_none_or(id)
+            && self.expected_revision.as_deref().is_none_or(id)
+            && self.availability.available == self.expected_revision.is_some()
+    }
 }
 impl Client {
     pub(crate) fn complete_receipt(
@@ -654,34 +680,60 @@ impl Client {
                 ));
                 receipt.observed.push(format!("Repository {} bound by confirmed preview · installed read does not expose repository",receipt.registration_repo.as_deref().ok_or(Error::InvalidResponse)?));
             }
-            LifecycleAction::UpdateCheck | LifecycleAction::UpdateInstall => {
-                let services = self.services()?;
-                let service = services
+            LifecycleAction::UpdateCheck => {
+                let form =
+                    self.bounded(async {
+                        Ok(wire::envelope::<UpdateForm>(
+                            &self
+                                .fetch(self.get(&format!(
+                                    "/services/{}/update-form",
+                                    receipt.service_id()
+                                )))
+                                .await?,
+                        )?
+                        .0)
+                    })?;
+                if !form.valid(receipt.service_id()) {
+                    return Err(Error::InvalidResponse.into());
+                }
+                receipt.observed.push(format!(
+                    "Core update-form · {} · check {}",
+                    receipt.service_id(),
+                    form.check_status
+                ));
+            }
+            LifecycleAction::UpdateInstall => {
+                let records = self.records(crate::Collection::Installed)?;
+                let row = records
                     .iter()
-                    .find(|s| s.service_id == receipt.service_id())
+                    .find(|r| {
+                        r.service.as_deref() == Some(receipt.service_id())
+                            && r.fields.iter().any(|(k, v)| k == "installed" && v == "yes")
+                    })
                     .ok_or(LifecycleError::Denied(
-                        "updated service postcondition not observed",
+                        "installed update artifact not observed",
                     ))?;
-                if action == LifecycleAction::UpdateInstall
-                    && (service.installed != "yes"
-                        || !matches!(
-                            service.update_status.as_str(),
-                            "installed" | "latest" | "pinned"
-                        ))
-                {
+                let version = row
+                    .fields
+                    .iter()
+                    .find(|(k, _)| k == "installedVersion")
+                    .map(|(_, v)| v.as_str())
+                    .ok_or(LifecycleError::Denied("installed artifact tag not exposed"))?;
+                let expected = receipt
+                    .update_candidate
+                    .as_deref()
+                    .filter(|v| id(v))
+                    .ok_or(Error::InvalidResponse)?;
+                if version != expected {
                     return Err(LifecycleError::Denied(
-                        "update installation postcondition not observed",
+                        "installed artifact tag differs from confirmed update candidate",
                     ));
                 }
                 receipt.observed.push(format!(
-                    "Core service observation · {} · installed {} · update {}",
-                    service.service_id, service.installed, service.update_status
+                    "Core installed readback · {} · exact confirmed artifact tag {}",
+                    receipt.service_id(),
+                    version
                 ));
-                if action == LifecycleAction::UpdateInstall {
-                    receipt
-                        .observed
-                        .push("Artifact version not exposed by service observation".into());
-                }
             }
             _ => unreachable!(),
         }
@@ -705,22 +757,7 @@ impl Client {
         )?
         .0;
         available(&form.availability)?;
-        if form.service_id != service
-            || form.definition_revision != grant.definition
-            || !["disabled", "notify", "download", "install"].contains(&form.mode.as_str())
-            || !["skip", "require-stopped", "stop-start", "restart"]
-                .contains(&form.running_service.as_str())
-            || ![
-                "pinned",
-                "latest",
-                "update_available",
-                "unavailable",
-                "check_failed",
-                "not_checked",
-                "unknown",
-            ]
-            .contains(&form.check_status.as_str())
-        {
+        if !form.valid(service) || form.definition_revision != grant.definition {
             return Err(Error::InvalidResponse.into());
         }
         grant.expected = form
@@ -860,6 +897,11 @@ impl Client {
             result: submission.result,
             catalog_identity: None,
             registration_repo: None,
+            update_candidate: plan
+                .input
+                .get("candidateId")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
             observed: vec![],
         })
     }

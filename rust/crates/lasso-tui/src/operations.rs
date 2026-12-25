@@ -387,6 +387,11 @@ impl Operations {
                     add(line, INK);
                 }
             }
+            if let Plan::Service(p) = p.as_ref()
+                && let Some(candidate) = p.candidate_id()
+            {
+                add(format!("Core candidate release tag · {candidate}"), INK);
+            }
             add(
                 format!("Review {}  /  {}", p.action().verb(), p.service_id()),
                 AMBER,

@@ -430,3 +430,93 @@ fn update_check_has_an_explicit_review_but_no_fabricated_core_confirmation() {
         assert_eq!(r.action(), UpdateCheck);
     });
 }
+
+#[test]
+fn updates_read_typed_postconditions_and_accept_advertised_cancellation() {
+    for a in [UpdateCheck, UpdateDownload, UpdateInstall] {
+        let mut steps = submit(a);
+        if a == UpdateInstall {
+            steps.insert(2, ("GET /services/app/update-form", 200, update_form()));
+            steps.insert(7, ("GET /services/app/update-form", 200, update_form()));
+        }
+        let mut done = operation(a);
+        done["status"] = json!("succeeded");
+        done["phase"] = json!("completed");
+        done["outcome"] = json!("succeeded");
+        done["cancellationSupported"] = json!(true);
+        steps.extend([
+            (CTX, 200, context()),
+            (POLL, 200, json!({"operation":done})),
+            (CTX, 200, context()),
+        ]);
+        match a {
+            UpdateCheck => {
+                let mut form = update_form();
+                form["availability"] = json!({"supported":false,"available":false,"reasonCode":"unsupported_capability"});
+                form["expectedRevision"] = Value::Null;
+                form["candidateId"] = Value::Null;
+                steps.extend([
+                    (CTX, 200, context()),
+                    ("GET /services/app/update-form", 200, form),
+                    (CTX, 200, context()),
+                ]);
+            }
+            UpdateInstall => {
+                let installed = json!({"snapshotId":"snap","sourceRevision":"source","expiresAt":EXPIRY,"rows":[{"rowId":"app","serviceId":"app","name":"App","role":"service","declaredVersion":"old","installedVersion":"candidate","installed":true,"configured":false,"running":false}],"nextCursor":null,"truncated":false});
+                steps.extend([
+                    (CTX, 200, context()),
+                    ("GET /installed?limit=25", 200, installed),
+                    (CTX, 200, context()),
+                ]);
+            }
+            _ => {}
+        }
+        run(a, steps, |c| {
+            let p = c.preview("app", a).unwrap();
+            if a == UpdateInstall {
+                assert_eq!(p.candidate_id(), Some("candidate"));
+            }
+            let response = p.phrase().to_owned();
+            let r = c.execute(p, &response).unwrap();
+            let done = c.operation(&r).unwrap();
+            assert_eq!(done.status(), "succeeded");
+            let text = done.postconditions().join(" ");
+            assert!(text.contains(match a {
+                UpdateCheck => "check update_available",
+                UpdateDownload => "download artifact not independently verified",
+                UpdateInstall => "exact confirmed artifact tag candidate",
+                _ => unreachable!(),
+            }));
+        });
+    }
+}
+
+#[test]
+fn update_install_refuses_a_different_installed_artifact_tag() {
+    let a = UpdateInstall;
+    let mut steps = submit(a);
+    steps.insert(2, ("GET /services/app/update-form", 200, update_form()));
+    steps.insert(7, ("GET /services/app/update-form", 200, update_form()));
+    let mut done = operation(a);
+    done["status"] = json!("succeeded");
+    done["phase"] = json!("completed");
+    done["outcome"] = json!("succeeded");
+    let installed = json!({"snapshotId":"snap","sourceRevision":"source","expiresAt":EXPIRY,"rows":[{"rowId":"app","serviceId":"app","name":"App","role":"service","declaredVersion":"candidate","installedVersion":"different","installed":true,"configured":false,"running":false}],"nextCursor":null,"truncated":false});
+    steps.extend([
+        (CTX, 200, context()),
+        (POLL, 200, json!({"operation":done})),
+        (CTX, 200, context()),
+        (CTX, 200, context()),
+        ("GET /installed?limit=25", 200, installed),
+    ]);
+    run(a, steps, |c| {
+        let p = c.preview("app", a).unwrap();
+        let r = c.execute(p, &phrase(a)).unwrap();
+        assert!(matches!(
+            c.operation(&r),
+            Err(LifecycleError::Denied(
+                "installed artifact tag differs from confirmed update candidate"
+            ))
+        ));
+    });
+}

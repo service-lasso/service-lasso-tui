@@ -19,12 +19,12 @@ pub(super) struct LogRender {
     pub inspector: Rect,
     pub limit: usize,
 }
-const PANEL: Color = Color::Rgb(14, 23, 34);
-const INK: Color = Color::Rgb(223, 235, 245);
-const DIM: Color = Color::Rgb(145, 167, 189);
-const CYAN: Color = Color::Rgb(85, 228, 214);
+const PANEL: Color = Color::Rgb(14, 24, 34);
+const INK: Color = Color::Rgb(194, 211, 224);
+const DIM: Color = Color::Rgb(132, 156, 178);
+const CYAN: Color = Color::Rgb(77, 225, 210);
 const LAV: Color = Color::Rgb(179, 161, 255);
-const LINE: Color = Color::Rgb(54, 76, 96);
+const LINE: Color = Color::Rgb(45, 67, 85);
 const FOCUS: Color = Color::Rgb(21, 56, 63);
 fn safe(s: &str) -> String {
     s.replace(
@@ -141,18 +141,12 @@ pub(super) fn draw(f: &mut Frame<'_>, area: Rect, view: LogView<'_>) -> LogRende
             view.scope.unwrap_or("unreported")
         )
     };
-    let split = (area.width - 1) * 57 / 100;
-    let list = Rect::new(area.x, area.y, split, area.height);
-    let context = Rect::new(
-        list.right() + 1,
-        area.y,
-        area.width - split - 1,
-        area.height,
-    );
+    let dock = if area.height >= 27 { 8 } else { 6 };
+    let list = Rect::new(area.x, area.y, area.width, area.height - dock);
+    let context = Rect::new(area.x, list.bottom(), area.width, dock);
     pane(f, list, "Live logs", CYAN);
-    pane(f, context, "Inspector", LINE);
+    pane(f, context, "Log detail", LINE);
     out.inspector = context;
-    let count = items.len();
     let selected = items
         .iter()
         .find(|(slot, _)| *slot == view.cursor)
@@ -161,143 +155,117 @@ pub(super) fn draw(f: &mut Frame<'_>, area: Rect, view: LogView<'_>) -> LogRende
         .iter()
         .position(|(slot, _)| *slot == view.cursor)
         .unwrap_or(0);
+    let x = list.x + 2;
+    let w = list.width - 4;
     text(
         f,
-        Rect::new(list.right() - 11, list.y, 10, 1),
+        Rect::new(x, list.y + 1, w, 1),
         &format!(
-            " {}/{} ",
-            if count == 0 { 0 } else { selected_pos + 1 },
-            count
+            "{}   stdout {stdout} · stderr {stderr} · bounded retained snapshot · levels unreported",
+            if view.cursor == 0 {
+                "● Retained"
+            } else {
+                "Home First"
+            }
         ),
         DIM,
     );
-    let left = (list.width - 6) * 40 / 100;
-    let right = ((list.width - 6) * 29 / 100).min(18);
-    let middle = list.width - 6 - left - right;
-    let x = list.x + 3;
-    let y = list.y + 1;
-    for (dx, w, label) in [
-        (0, left, "Item"),
-        (left, middle, "Value"),
-        (left + middle, right, "State"),
+    let service_width = if w >= 97 { 20 } else { 13 };
+    for (dx, width, label) in [
+        (0, 9, "TIME"),
+        (10, 7, "STREAM"),
+        (18, service_width - 1, "SERVICE"),
+        (
+            18 + service_width,
+            w.saturating_sub(18 + service_width),
+            "MESSAGE",
+        ),
     ] {
-        text(f, Rect::new(x + dx, y, w, 1), label, DIM);
+        text(f, Rect::new(x + dx, list.y + 2, width, 1), label, DIM);
     }
-    let capacity = usize::from(list.height - 3);
-    let first = selected_pos.saturating_sub(capacity.saturating_sub(1));
+    let capacity = usize::from(list.height.saturating_sub(4)).max(1);
+    let first = selected_pos.saturating_sub(capacity - 1);
     for (j, (slot, row)) in items.iter().skip(first).take(capacity).enumerate() {
-        let yy = y + 1 + j as u16;
-        let hit = Rect::new(list.x + 1, yy, list.width - 2, 1);
-        let active = *slot == view.cursor;
-        if active {
+        let y = list.y + 3 + j as u16;
+        let hit = Rect::new(list.x + 1, y, list.width - 2, 1);
+        if *slot == view.cursor {
             f.buffer_mut().set_style(hit, Style::new().bg(FOCUS));
-            text(f, Rect::new(hit.x, yy, 1, 1), "›", CYAN);
         }
+        let time = field(row, "time")
+            .map(|t| {
+                t.split_once('T')
+                    .map_or(t, |(_, v)| v.trim_end_matches('Z'))
+            })
+            .unwrap_or("—");
+        text(f, Rect::new(x, y, 9, 1), time, DIM);
+        text(f, Rect::new(x + 10, y, 7, 1), stream(row), color(row));
         text(
             f,
-            Rect::new(x, yy, left - 1, 1),
-            &name(row),
-            if active { CYAN } else { INK },
+            Rect::new(x + 18, y, service_width - 1, 1),
+            view.scope.unwrap_or("unreported"),
+            CYAN,
         );
         text(
             f,
-            Rect::new(x + left, yy, middle - 1, 1),
+            Rect::new(
+                x + 18 + service_width,
+                y,
+                w.saturating_sub(18 + service_width),
+                1,
+            ),
             field(row, "text").unwrap_or(&row.summary),
-            DIM,
-        );
-        text(
-            f,
-            Rect::new(x + left + middle, yy, right, 1),
-            stream(row),
-            color(row),
+            INK,
         );
         out.hits.push((hit, *slot));
     }
     let Some(row) = selected else {
         text(
             f,
-            Rect::new(context.x + 2, context.y + 2, context.width - 4, 1),
+            Rect::new(context.x + 2, context.y + 1, context.width - 4, 1),
             &view
                 .scope
-                .map(|scope| format!("Service: {scope}"))
+                .map(|scope| format!("Service: {scope} · No retained records"))
                 .unwrap_or_else(|| "No running service".into()),
             DIM,
         );
-        if view.scope.is_some() {
-            text(
-                f,
-                Rect::new(context.x + 2, context.y + 3, context.width - 4, 1),
-                "No retained records",
-                DIM,
-            );
-        }
         return out;
     };
     let x = context.x + 2;
-    let y = context.y + 2;
     let width = context.width - 4;
-    text(f, Rect::new(x, y, width, 1), &name(row), CYAN);
     text(
         f,
-        Rect::new(x, y + 1, width, 1),
+        Rect::new(x, context.y + 1, width, 1),
         &format!(
-            "{}  ·  {}",
-            field(row, "text").unwrap_or(&row.summary),
+            "Service: {} · {} · {}",
+            view.scope.unwrap_or("unreported"),
+            field(row, "time")
+                .map(|_| name(row))
+                .unwrap_or_else(|| "Timestamps unreported".into()),
             stream(row)
         ),
-        color(row),
+        CYAN,
     );
-    text(
-        f,
-        Rect::new(x, y + 2, width, 1),
-        &"─".repeat(usize::from(width)),
-        LINE,
+    let lines = wrap_lines(
+        vec![
+            Line::raw(safe(field(row, "text").unwrap_or(&row.summary))),
+            Line::raw(format!(
+                "Run: {} · Truncated: {}",
+                field(row, "runId").unwrap_or("unreported"),
+                field(row, "truncated").unwrap_or("unreported")
+            )),
+        ],
+        width,
     );
-    let lines = vec![
-        Line::raw(format!(
-            "Service: {}  ·  {}",
-            view.scope.unwrap_or("unreported"),
-            stream(row)
-        )),
-        Line::raw(field(row, "time").unwrap_or("Timestamps unreported")),
-        Line::default(),
-        Line::raw(safe(field(row, "text").unwrap_or(&row.summary))),
-        Line::raw(format!("stdout {stdout} · stderr {stderr}")),
-        Line::raw("bounded retained snapshot · levels unreported"),
-        Line::raw(format!(
-            "Run: {}",
-            field(row, "runId").unwrap_or("unreported")
-        )),
-        Line::raw(format!(
-            "Truncated: {}",
-            field(row, "truncated").unwrap_or("unreported")
-        )),
-    ];
-    let capacity = usize::from(context.height.saturating_sub(9));
-    let lines = wrap_lines(lines, width);
+    let capacity = usize::from(context.height.saturating_sub(4)).max(1);
     out.limit = lines.len().saturating_sub(capacity);
-    let wrapped = Paragraph::new(lines).fg(INK);
     f.render_widget(
-        wrapped.scroll((
+        Paragraph::new(lines).fg(INK).scroll((
             view.offset.min(out.limit).min(usize::from(u16::MAX)) as u16,
             0,
         )),
-        Rect::new(x, y + 4, width, capacity as u16),
+        Rect::new(x, context.y + 2, width, capacity as u16),
     );
-    if out.limit > 0 {
-        text(
-            f,
-            Rect::new(x, context.bottom() - 3, width, 1),
-            &format!(
-                "PgUp/Dn  {}/{}",
-                view.offset.min(out.limit) + capacity,
-                out.limit + capacity
-            ),
-            DIM,
-        );
-    }
-    let hit = Rect::new(x, context.bottom() - 2, width, 1);
-    f.buffer_mut().set_style(hit, Style::new().bg(FOCUS));
+    let hit = Rect::new(x, context.bottom() - 2, 18, 1);
     text(f, hit, "l Open logs", CYAN);
     out.actions.push((hit, KeyCode::Char('l')));
     out

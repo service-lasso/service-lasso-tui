@@ -110,4 +110,6 @@ Parent tracker: #159.
 - #354 · In progress · SPEC-354 §1–3 · Standalone lab Graph topology, simulated measurements and live isolation.
 - #357 · In progress · SPEC-357 SERVICE-1, STACK-1, GRAPH-1, PROOF-1 · Rust lab service workspace panels and admitted live Stack/Graph readings.
 
+- #358 — active: SPEC-358 CAT-1, INF-1, ADM-1, LIVE-1, PROOF-1; Rust Lab Catalog/Infrastructure/Administration cards and metadata interactions.
+
 #356 maps to SPEC-356 CHART-1, INTERACT-1, HEAT-1, LIVE-1 and PROOF-1.

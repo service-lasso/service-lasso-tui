@@ -250,3 +250,33 @@ fn check_history_preserves_gaps_failures_and_window() {
         assert_eq!(history(bad).unwrap_err(), Error::InvalidResponse);
     }
 }
+
+#[test]
+fn broker_and_instance_reads_use_the_real_metadata_routes_and_fail_closed() {
+    use lasso_core::Collection;
+    for (route, kind, row) in [
+        (
+            "/secrets-broker?limit=25",
+            Collection::Broker,
+            json!({"rowId":"services/api/session", "ref":"services/api/session", "status":"present", "provider":"vault", "namespace":"services/api", "serviceIds":["api"], "value":"PRIVATE"}),
+        ),
+        (
+            "/instances?limit=25",
+            Collection::Instances,
+            json!({"id":"sl_0123456789abcdef", "name":"Local", "status":"active", "baseUrl":"http://127.0.0.1:5050", "lastSeen":null, "token":"PRIVATE"}),
+        ),
+    ] {
+        let rows = read(route, page(vec![row], None), |client| client.records(kind)).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(!format!("{rows:?}").contains("PRIVATE"));
+        let denied = serve(
+            vec![(
+                route.into(),
+                response(403, json!({"error":{"message":"PRIVATE"}})),
+            )],
+            |client| client.records(kind),
+        );
+        assert!(denied.is_err());
+        assert!(!format!("{denied:?}").contains("PRIVATE"));
+    }
+}

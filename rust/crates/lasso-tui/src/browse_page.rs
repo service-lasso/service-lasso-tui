@@ -83,6 +83,8 @@ impl BrowsePage {
             P::Telemetry => Telemetry,
             P::Security | P::Access => Security,
             P::Mcp => Mcp,
+            P::Broker => Broker,
+            P::Instances => Instances,
             _ => return None,
         })
     }

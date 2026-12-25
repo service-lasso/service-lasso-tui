@@ -51,7 +51,16 @@ impl Collection {
         let string = |k: &str| {
             v.get(k)
                 .and_then(Value::as_str)
-                .filter(|x| wire::text(x, 512))
+                .filter(|x| {
+                    wire::text(
+                        x,
+                        if self == Broker && matches!(k, "rowId" | "ref" | "namespace") {
+                            1024
+                        } else {
+                            512
+                        },
+                    )
+                })
                 .ok_or(bad)
         };
         let boolean = |k: &str| v.get(k).and_then(Value::as_bool).ok_or(bad);
@@ -191,14 +200,25 @@ impl Collection {
                 "mode enabled guardedToolsAvailable durableOperationsAvailable",
             ),
         };
-        if !wire::text(&name, 700) || !wire::text(state, 128) {
+        if !wire::text(&name, if self == Broker { 1024 } else { 700 }) || !wire::text(state, 128) {
             return Err(bad);
         }
         let mut fields = vec![];
         for key in keys.split_whitespace() {
             let value = match &v[key] {
                 Value::Null => continue,
-                Value::String(s) if wire::text(s, 512) => s.clone(),
+                Value::String(s)
+                    if wire::text(
+                        s,
+                        if self == Broker && matches!(key, "ref" | "namespace") {
+                            1024
+                        } else {
+                            512
+                        },
+                    ) =>
+                {
+                    s.clone()
+                }
                 Value::Bool(b) => if *b { "yes" } else { "no" }.into(),
                 Value::Number(n) if n.is_u64() => n.to_string(),
                 Value::Array(a)
@@ -278,6 +298,8 @@ mod tests {
                 .any(|(k, v)| k == "serviceIds" && v == "api")
         );
         assert!(!format!("{broker:?}").contains("PRIVATE"));
+        let long_ref = format!("services/api/{}", "a".repeat(900));
+        assert!(Broker.project(serde_json::json!({"rowId":long_ref,"ref":long_ref,"namespace":"services/api","status":"present","provider":"vault","serviceIds":[]})).is_ok());
         let instance = |base: &str| serde_json::json!({"id":"sl_0123456789abcdef", "name":"Local", "status":"active", "baseUrl":base,"lastSeen":"2026-12-25T00:00:00Z", "token":"PRIVATE"});
         assert!(
             !format!(

@@ -968,3 +968,17 @@ It does not yet validate publication/recovery markers or provide record CAS,
 journal/rollback or UI recovery. Windows owner and MacOS/integrated host proof
 remain pending. Pins, limits, initial unqualified harness/log limitation and
 retained fixture disposition are in evidence/374/native-owner.json.
+
+Stage-47 necessary write-file safety: actual single-link and exact0600/no-special
+permission bits are checked under original native exclusion and rechecked after
+acquisition; this remains a fact check, not transaction/publication authority.
+Unchanged Go admits nlink aliases and setuid/setgid/sticky; owned comparison
+observes its hardlink alias change during private close. Rust refusal leaves
+bytes/mode and all operation-record bytes unchanged. Go setuid close is
+unconfirmed, explicitly retained as such; all reference outcomes remain in the
+owned fixture. Original per-file allocations are stable boxed objects and
+per-handle close result reuses the exact private cause object without retry.
+Full locked workspace and strict all-target Clippy pass. Pins, reference results
+and stricter-refusal rationale are in evidence/374/native-write-file.json.
+Actual record transaction/read/write/marker/CAS/UI recovery and host gates remain
+open; no publication or clear claim is made.

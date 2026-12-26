@@ -183,8 +183,8 @@ fn native_owner_child() {
     let second = owner.close().unwrap_err();
     assert!(Arc::ptr_eq(&first.0, &second.0));
     {
-        let retained = RETAINED.get().unwrap().lock().unwrap();
-        let actual = retained.last().unwrap();
+        let mut retained = RETAINED.get().unwrap().lock().unwrap();
+        let actual = retained.last_mut().unwrap();
         assert!(std::ptr::eq(original, &*actual.handles[custody].file));
         assert!(actual.parent_exclusive_acquired && actual.file_exclusive_acquired);
         if mode != "retarget" {
@@ -202,6 +202,11 @@ fn native_owner_child() {
                     .unwrap()
                     .is::<InjectedClose>()
             );
+            let again = actual.close_one(failed).unwrap_err();
+            assert!(Arc::ptr_eq(
+                first.0.primary.cause.as_ref().unwrap(),
+                again.cause.as_ref().unwrap()
+            ));
         } else {
             assert!(!first.0._mismatches.is_empty());
             let (expected, observed) = first.0._mismatches.last().unwrap();
@@ -360,4 +365,38 @@ fn failed_new_snapshot_never_reuses_the_previous_read_observation() {
     assert!(original_io(&error).is_some());
     assert!(owner.close().is_err());
     println!("Retained owned native fixture {}", dir.display());
+}
+
+#[test]
+fn write_fact_rejects_aliases_and_special_bits_and_rechecks_after_acquire() {
+    use std::os::unix::fs::PermissionsExt;
+    for special in [0o4000, 0o2000, 0o1000] {
+        let dir = fixture("special-bits");
+        let mut owner = NativeCustodyOwner::acquire(&dir).unwrap();
+        owner.check_write_file().unwrap();
+        owner.close().unwrap();
+        fs::set_permissions(dir.join(NAME), fs::Permissions::from_mode(0o600 | special)).unwrap();
+        let mut owner = NativeCustodyOwner::acquire(&dir).unwrap();
+        assert!(owner.check_write_file().is_err());
+        owner.close().unwrap();
+        assert_eq!(
+            fs::metadata(dir.join(NAME)).unwrap().mode() & 0o7777,
+            0o600 | special
+        );
+        assert_eq!(fs::read(dir.join(NAME)).unwrap(), b"");
+        fs::remove_dir_all(dir).unwrap();
+    }
+    let dir = fixture("hardlink");
+    let mut owner = NativeCustodyOwner::acquire(&dir).unwrap();
+    owner.check_write_file().unwrap();
+    fs::hard_link(dir.join(NAME), dir.join("other-name")).unwrap();
+    assert!(owner.check_write_file().is_err());
+    owner.close().unwrap();
+    assert_eq!(fs::read(dir.join("other-name")).unwrap(), b"");
+    assert_eq!(fs::metadata(dir.join(NAME)).unwrap().nlink(), 2);
+    let mut owner = NativeCustodyOwner::acquire(&dir).unwrap();
+    owner.snapshot().unwrap();
+    assert!(owner.check_write_file().is_err());
+    owner.close().unwrap();
+    fs::remove_dir_all(dir).unwrap();
 }

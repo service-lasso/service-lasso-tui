@@ -14,6 +14,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("not an owned fixture".into());
     }
     let mut owner = lasso_core::NativeCustodyOwner::acquire(&dir)?;
+    if std::env::args().nth(2).as_deref() == Some("write-check") {
+        let eligible = owner.check_write_file().is_ok();
+        owner.close()?;
+        println!(
+            "{}",
+            serde_json::json!({"writeFileEligible":eligible,"publicationQualified":false})
+        );
+        return Ok(());
+    }
+
     let snapshot = owner.snapshot()?;
     let record = std::fs::read(dir.join("operation-reconciliation.json"))?;
     println!(

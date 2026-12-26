@@ -32,6 +32,7 @@ struct Identity {
     mode: u32,
     uid: u32,
     regular: bool,
+    nlink: u64,
     size: u64,
     modified: (i64, i64),
     changed: (i64, i64),
@@ -58,6 +59,7 @@ impl Identity {
             mode: m.mode(),
             uid: m.uid(),
             regular: m.is_file(),
+            nlink: m.nlink(),
             size: m.size(),
             modified: (m.mtime(), m.mtime_nsec()),
             changed: (m.ctime(), m.ctime_nsec()),
@@ -69,6 +71,7 @@ impl Identity {
     fn frozen(&self, other: &Self) -> bool {
         self.same_object(other)
             && self.uid == other.uid
+            && self.nlink == other.nlink
             && self.size == other.size
             && self.modified == other.modified
             && self.changed == other.changed
@@ -84,6 +87,7 @@ struct Held {
     file: ManuallyDrop<File>,
     identity: Option<Identity>,
     closed: Closed,
+    close_error: Option<SavedCustodyError>,
 }
 impl Held {
     // Only a successful native open creates an owned original descriptor.
@@ -92,6 +96,7 @@ impl Held {
             file: ManuallyDrop::new(unsafe { File::from_raw_fd(fd) }),
             identity: None,
             closed: Closed::Unattempted,
+            close_error: None,
         }
     }
     fn fd(&self) -> Result<i32, SavedCustodyError> {
@@ -124,7 +129,9 @@ struct ReadObservation {
     _attempted: bool,
 }
 struct Owner {
-    handles: Vec<Held>,
+    // Each original native File allocation remains stable as later handles arrive.
+    #[allow(clippy::vec_box)]
+    handles: Vec<Box<Held>>,
     links: Vec<Link>,
     primary: Option<usize>,
     custody: Option<usize>,
@@ -183,9 +190,9 @@ fn unresolved() -> SavedCustodyError {
 fn native_cause(e: io::Error) -> SavedCustodyError {
     SavedCustodyError {
         failure: Failure::Unresolved,
-        cause: Some(PrivateCause {
+        cause: Some(Arc::new(PrivateCause {
             _original: Box::new(e),
-        }),
+        })),
     }
 }
 fn retained(owner: Box<Owner>) {
@@ -271,7 +278,7 @@ impl Owner {
     }
     fn add(&mut self, fd: i32) -> Result<usize, SavedCustodyError> {
         let index = self.handles.len();
-        self.handles.push(unsafe { Held::opened(fd) });
+        self.handles.push(Box::new(unsafe { Held::opened(fd) }));
         self.handles[index].identify()?;
         Ok(index)
     }
@@ -367,6 +374,25 @@ impl Owner {
         native(unsafe { libc::fsync(self.fd(parent)?) })?;
         Ok(())
     }
+    fn writable_file(&mut self) -> Result<(), SavedCustodyError> {
+        if !self.parent_exclusive_acquired || !self.file_exclusive_acquired {
+            return Err(unresolved());
+        }
+        self.validate()?;
+        let held = &self.handles[self.custody.ok_or_else(unresolved)?];
+        held.fd()?;
+        let actual = Identity::metadata(&held.file.metadata().map_err(native_cause)?);
+        if !held.identity()?.same_object(&actual)
+            || !actual.regular
+            || actual.nlink != 1
+            || actual.mode & 0o7777 != 0o600
+            || actual.uid != unsafe { libc::geteuid() }
+        {
+            return Err(unresolved());
+        }
+        self.validate()?;
+        Ok(())
+    }
     fn snapshot(&mut self) -> Result<SavedCustody, SavedCustodyError> {
         // A failed new attempt must not borrow an earlier read's observations.
         self.raw_observation = None;
@@ -460,7 +486,7 @@ impl Owner {
             return if held.closed == Closed::Succeeded {
                 Ok(())
             } else {
-                Err(unresolved())
+                Err(held.close_error.clone().unwrap_or_else(unresolved))
             };
         };
         let fd = held.fd()?;
@@ -473,7 +499,11 @@ impl Owner {
         };
         #[cfg(not(test))]
         let result = native_close(fd);
-        result.map_err(native_cause)?;
+        if let Err(e) = result {
+            let error = native_cause(e);
+            held.close_error = Some(error.clone());
+            return Err(error);
+        }
         held.closed = Closed::Succeeded;
         Ok(())
     }
@@ -567,6 +597,23 @@ impl NativeCustodyOwner {
         })
     }
 
+    /// Necessary single-link/private-file fact only, not publication or clear authority.
+    /// A future transaction must recheck this before every custody-file write.
+    pub fn check_write_file(&mut self) -> Result<(), NativeOwnerError> {
+        let owner = self
+            .inner
+            .as_mut()
+            .ok_or_else(|| report(unresolved(), None))?;
+        owner.writable_file().map_err(|e| {
+            NativeOwnerError(Arc::new(Report {
+                primary: e,
+                _cleanup: None,
+                _observation: None,
+                _mismatches: owner.mismatches.clone(),
+                _opened_facts: owner.handles.iter().map(|h| h.identity).collect(),
+            }))
+        })
+    }
     pub fn close(&mut self) -> Result<(), NativeOwnerError> {
         if let Some(result) = &self.result {
             return result.clone();

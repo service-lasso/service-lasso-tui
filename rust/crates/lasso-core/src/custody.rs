@@ -5,7 +5,7 @@ use base64::{
 };
 use serde::{Deserialize, Deserializer, Serialize};
 use sha2::{Digest, Sha256};
-use std::{error::Error as StdError, fmt};
+use std::{error::Error as StdError, fmt, sync::Arc};
 const SLOT: usize = 65_536;
 const HEADER: usize = 48;
 const LIMIT: u64 = 9_007_199_254_740_991;
@@ -28,9 +28,10 @@ impl fmt::Debug for PrivateCause {
     }
 }
 impl StdError for PrivateCause {}
+#[derive(Clone)]
 pub struct SavedCustodyError {
     failure: Failure,
-    cause: Option<PrivateCause>,
+    cause: Option<Arc<PrivateCause>>,
 }
 impl fmt::Display for SavedCustodyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -65,9 +66,9 @@ fn bad() -> SavedCustodyError {
 fn cause(e: impl StdError + Send + Sync + 'static) -> SavedCustodyError {
     SavedCustodyError {
         failure: Failure::Invalid,
-        cause: Some(PrivateCause {
+        cause: Some(Arc::new(PrivateCause {
             _original: Box::new(e),
-        }),
+        })),
     }
 }
 #[derive(Deserialize, Serialize)]

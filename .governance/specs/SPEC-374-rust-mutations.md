@@ -78,6 +78,10 @@ native identities. A ready record alone never proves last kernel-owner release.
 Platform acquisition must hold original parent and same-file exclusion, verify
 all native identities/body preimages, honor publication/recovery markers and
 retain uncertain effects/releases without retrying close or reclaiming markers.
+Write eligibility additionally requires a single link and exact0600 permissions
+including absence of setuid/setgid/sticky bits, checked against current held and
+named facts before each write. This is stricter than unchanged Go's &0777 check
+and absent nlink guard; aliased/special-bit files are preserved, not repaired.
 Format/reference proof precedes local file access. No generic atomic-rename
 replacement, separate Rust store, stale-lock cleanup or inferred migration.
 

@@ -244,3 +244,17 @@ admitted before a local retirement remain governed by Core's durable receipts.
 Linux native proof: `python3 tests/profiles.py /absolute/path/to/service-lasso-tui-rs`.
 It uses empty PATH, isolated HTTP/TLS fixtures and generated process-local trust;
 it does not alter host trust or an active user's runtime.
+
+## Staged #374 service mutations
+
+F8 opens the selected service Actions menu on Stack or Details; the existing
+Stack context menu also includes Configure and Reload. `c`/`R` select these
+inside that menu only. Existing detail-tab/navigation keys stay unchanged. Both
+use Core's fresh lifecycle availability, immutable preview, exact typed phrase,
+one execute and durable operation readback. Configure additionally requires
+fresh configured=yes inventory; reload reports fresh observed state without
+claiming an independent command effect. Denied or malformed sources do not
+dispatch. Linux fixture proof: `python3 tests/service_mutations.py /absolute/bin`
+uses an empty PATH at 80×24 and 120×36. This is fixture qualification; actual Core
+and hosted native evidence remain separate. Remaining #374 form/history/fleet/
+review controllers are not delivered merely because typed sources exist.

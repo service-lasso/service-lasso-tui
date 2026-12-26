@@ -520,3 +520,105 @@ fn update_install_refuses_a_different_installed_artifact_tag() {
         ));
     });
 }
+
+fn configured_inventory(configured: &str) -> Value {
+    json!({"snapshotId":"fresh","sourceRevision":"source","expiresAt":EXPIRY,"nextCursor":null,"truncated":false,"rows":[{
+      "serviceId":"app","displayName":"Worker","description":"Processes jobs","definitionRevision":"definition","generation":"gen","modelEpoch":"epoch",
+      "installed":"yes","configured":configured,"running":"yes","healthStatus":"healthy","updateStatus":"not_checked","inboxUnread":null,"queuePending":null,"capabilityIds":[]
+    }]})
+}
+#[test]
+fn configure_and_reload_consume_exact_plans_then_observe_fresh_inventory() {
+    for a in [Configure, Reload] {
+        let mut steps = submit(a);
+        if a == Configure {
+            steps[2].2["effects"] = json!(["materialize_config"]);
+        }
+        let mut op = operation(a);
+        op["status"] = json!("succeeded");
+        op["phase"] = json!("completed");
+        op["outcome"] = json!("succeeded");
+        steps.extend([
+            (CTX, 200, context()),
+            (POLL, 200, json!({"operation":op})),
+            (CTX, 200, context()),
+            (CTX, 200, context()),
+            (
+                "GET /services?filter=all&limit=25",
+                200,
+                configured_inventory("yes"),
+            ),
+            (CTX, 200, context()),
+        ]);
+        run(a, steps, |client| {
+            let plan = client.preview("app", a).unwrap();
+            let receipt = client.execute(plan, &phrase(a)).unwrap();
+            assert!(!receipt.terminal());
+            let receipt = client.operation(&receipt).unwrap();
+            assert!(receipt.terminal());
+            assert_eq!(receipt.status(), "succeeded");
+            assert!(
+                receipt
+                    .postconditions()
+                    .iter()
+                    .any(|s| s.contains("Fresh Core inventory") && s.contains("configured yes"))
+            );
+        });
+    }
+}
+#[test]
+fn configure_refuses_false_postcondition_and_wrong_effect_without_replay() {
+    let a = Configure;
+    let mut steps = submit(a);
+    steps[2].2["effects"] = json!(["materialize_config"]);
+    let mut op = operation(a);
+    op["status"] = json!("succeeded");
+    op["phase"] = json!("completed");
+    op["outcome"] = json!("succeeded");
+    steps.extend([
+        (CTX, 200, context()),
+        (POLL, 200, json!({"operation":op})),
+        (CTX, 200, context()),
+        (CTX, 200, context()),
+        (
+            "GET /services?filter=all&limit=25",
+            200,
+            configured_inventory("no"),
+        ),
+    ]);
+    run(a, steps, |client| {
+        let plan = client.preview("app", a).unwrap();
+        let receipt = client.execute(plan, &phrase(a)).unwrap();
+        assert!(matches!(
+            client.operation(&receipt),
+            Err(LifecycleError::Denied(
+                "configuration postcondition not observed"
+            ))
+        ));
+    });
+    // Existing helper's generic configure_runtime is deliberately invalid here.
+    run(a, plan(a), |client| {
+        assert!(matches!(
+            client.preview("app", a),
+            Err(LifecycleError::Core(Error::InvalidResponse))
+        ));
+    });
+}
+#[test]
+fn configure_permission_refusal_never_previews_or_executes() {
+    let mut value = grants();
+    value["capabilities"][1]["availability"] =
+        json!({"supported":true,"available":false,"reasonCode":"permission_denied"});
+    value["mutationBindings"][1]["availability"] = value["capabilities"][1]["availability"].clone();
+    value["mutationBindings"][1]["expectedRevision"] = Value::Null;
+    run(
+        Configure,
+        vec![(CTX, 200, context()), (GRANT, 200, value)],
+        |client| {
+            assert!(matches!(
+                client.preview("app", Configure),
+                Err(LifecycleError::Denied("permission denied"))
+            ));
+        },
+    );
+}

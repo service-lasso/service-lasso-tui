@@ -82,3 +82,11 @@ Independent review caught long-decimal float parsing parity. Exact raw spelling
 a Go-equivalent enum. Observed red tests are retained; float_roundtrip now owns
 correct Go/Node parsing. Two new source-reference cases increase schema corpus
 to 50 and total reference cases to 239.
+
+Stage-6 checkpoint: Configure/Reload are wired through the existing guarded
+lifecycle controller and additive F8/context menu (no navigation key rebinding).
+Core fixtures cover denial, wrong effect, exact consuming plan, durable poll,
+fresh inventory and false configuration postcondition refusal. Native empty-PATH
+HTTP/PTy proof passes at 80×24/120×36 with no replay, private canaries and terminal
+restoration. Actual Core/hosted qualification pending; missing families are owned
+by Core #2411–#2415 and remain explicitly unavailable until backend evidence.

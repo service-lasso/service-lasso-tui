@@ -15,6 +15,8 @@ pub enum LifecycleAction {
     Start,
     Stop,
     Restart,
+    Configure,
+    Reload,
     Install,
     Registration,
     UpdateCheck,
@@ -28,6 +30,8 @@ impl LifecycleAction {
             Self::Start => "start",
             Self::Stop => "stop",
             Self::Restart => "restart",
+            Self::Configure => "configure",
+            Self::Reload => "reload",
             Self::Install => "install",
             Self::Registration => "registration",
             Self::UpdateCheck => "check",
@@ -318,6 +322,7 @@ impl LifecyclePlan {
             || (self.action != LifecycleAction::Start && p.targets.len() != 1)
             || p.effects
                 != [match self.action {
+                    LifecycleAction::Configure => "materialize_config".into(),
                     LifecycleAction::UpdateCheck => "check_update".into(),
                     LifecycleAction::UpdateDownload => "download_update".into(),
                     LifecycleAction::UpdateInstall => "install_update".into(),
@@ -350,11 +355,13 @@ pub(crate) struct Operation {
     updated_at: String,
     expires_at: String,
     #[serde(rename = "cancellationSupported")]
-    _cancellation_supported: bool,
+    cancellation_supported: bool,
 }
 impl Operation {
     pub(crate) fn valid(&self, service: &str, action: LifecycleAction) -> bool {
-        if self.service_id != service
+        if matches!(action, LifecycleAction::Configure | LifecycleAction::Reload)
+            && self.cancellation_supported
+            || self.service_id != service
             || self.action_id != action.id()
             || self.targets != [service]
             || !id(&self.operation_id)
@@ -445,6 +452,7 @@ pub(crate) struct OperationResult {
 impl OperationResult {
     fn valid(&self, op: &Operation, action: LifecycleAction) -> bool {
         let effect = match action {
+            LifecycleAction::Configure => "materialize_config".into(),
             LifecycleAction::Install => "catalog_install".into(),
             LifecycleAction::Registration => "service_registration".into(),
             LifecycleAction::UpdateCheck => "check_update".into(),
@@ -609,7 +617,9 @@ impl Client {
         let action = receipt.action();
         if !matches!(
             action,
-            LifecycleAction::Install
+            LifecycleAction::Configure
+                | LifecycleAction::Reload
+                | LifecycleAction::Install
                 | LifecycleAction::Registration
                 | LifecycleAction::UpdateCheck
                 | LifecycleAction::UpdateDownload
@@ -628,6 +638,22 @@ impl Client {
             return Err(LifecycleError::Stale);
         }
         match action {
+            LifecycleAction::Configure | LifecycleAction::Reload => {
+                let row = self
+                    .services()?
+                    .into_iter()
+                    .find(|s| s.service_id == receipt.service_id())
+                    .ok_or(LifecycleError::Denied("service postcondition not observed"))?;
+                if action == LifecycleAction::Configure && row.configured != "yes" {
+                    return Err(LifecycleError::Denied(
+                        "configuration postcondition not observed",
+                    ));
+                }
+                receipt.observed.push(format!(
+                    "Fresh Core inventory · {} · configured {} · running {}",
+                    row.service_id, row.configured, row.running
+                ));
+            }
             LifecycleAction::Install => {
                 let (package, version) = receipt
                     .catalog_identity

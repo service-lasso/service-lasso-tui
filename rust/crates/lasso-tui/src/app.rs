@@ -700,6 +700,25 @@ impl App {
             return false;
         }
         if let Some(id) = self.menu.clone() {
+            if let Some(Char(code @ ('c' | 'R'))) = key {
+                self.menu = None;
+                if self.loaded
+                    && self.error.is_none()
+                    && !self.paused
+                    && self.selected() == Some(&id)
+                {
+                    self.ops.start(
+                        &id,
+                        if code == 'c' {
+                            LifecycleAction::Configure
+                        } else {
+                            LifecycleAction::Reload
+                        },
+                        self.demo,
+                    );
+                }
+                return false;
+            }
             if matches!(key, Some(Esc | Char('q'))) {
                 self.menu = None;
             }
@@ -991,6 +1010,14 @@ impl App {
                 }
             }
             Some(F(3)) => self.ops.open = true,
+            Some(F(8))
+                if matches!(self.view, List | Detail)
+                    && self.loaded
+                    && self.error.is_none()
+                    && !self.paused =>
+            {
+                self.menu = self.selected().map(str::to_owned);
+            }
             Some(Char('s' | 'x' | 'r'))
                 if matches!(self.view, List | Detail) && self.loaded && self.error.is_none() =>
             {
@@ -1649,7 +1676,7 @@ impl App {
         }
         if let Some(id) = self.menu.as_deref() {
             self.hits.clear();
-            let area = Rect::new((r.width - 54) / 2, (r.height - 10) / 2, 54, 10);
+            let area = Rect::new((r.width - 54) / 2, (r.height - 12) / 2, 54, 12);
             f.render_widget(Clear, area);
             let a = pane(f, area, format!(" {} · Actions ", safe(id)));
             for (index, (label, code)) in [
@@ -1659,6 +1686,8 @@ impl App {
                 ("s  Start…", Char('s')),
                 ("r  Restart…", Char('r')),
                 ("x  Stop…", Char('x')),
+                ("c  Configure…", Char('c')),
+                ("R  Reload…", Char('R')),
                 ("Esc  Close", Esc),
             ]
             .iter()
@@ -2397,6 +2426,36 @@ mod tests {
         key(&mut a, Enter);
         assert!(a.view == List);
         assert!(!a.ops.open);
+    }
+    #[test]
+    fn service_action_menu_adds_configure_reload_without_rebinding_navigation() {
+        for (code, action) in [
+            ('c', LifecycleAction::Configure),
+            ('R', LifecycleAction::Reload),
+        ] {
+            let mut app = App::new("fixture", true);
+            load(&mut app);
+            app.demo = false;
+            let id = app.selected().unwrap().to_owned();
+            key(&mut app, F(8));
+            let screen = render(&mut app, 80, 24);
+            assert!(screen.contains("Configure") && screen.contains("Reload"));
+            key(&mut app, Char(code));
+            assert!(app.menu.is_none());
+            assert!(
+                matches!(app.ops.take(),Some(crate::operations::Command::Preview(actual,a)) if actual==id&&a==action)
+            );
+        }
+        let mut app = App::new("fixture", true);
+        load(&mut app);
+        app.demo = false;
+        key(&mut app, Enter);
+        load(&mut app);
+        key(&mut app, Char('C')); // Existing Config detail tab remains navigation.
+        assert!(app.ops.take().is_none());
+        app.paused = true;
+        key(&mut app, F(8));
+        assert!(app.menu.is_none());
     }
 }
 

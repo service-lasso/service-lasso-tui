@@ -392,6 +392,7 @@ impl App {
     }
     pub fn receive(&mut self, epoch: u64, result: ResultSet) {
         let result = match result {
+            Ok(Data::TerminalStarted) => return,
             Ok(Data::HealthStrip(rows)) => {
                 if epoch == self.epoch && self.loaded && self.error.is_none() && !self.paused {
                     self.health = rows.as_deref().map(health_counts);
@@ -450,7 +451,11 @@ impl App {
         self.need_health = false;
         let res = result.and_then(|data| {
             match data {
-                Data::Op(_) | Data::AllLogs(..) | Data::Dock(..) | Data::HealthStrip(_) => {
+                Data::TerminalStarted
+                | Data::Op(_)
+                | Data::AllLogs(..)
+                | Data::Dock(..)
+                | Data::HealthStrip(_) => {
                     unreachable!()
                 }
                 Data::Records(rows) => self.browse.load(rows),

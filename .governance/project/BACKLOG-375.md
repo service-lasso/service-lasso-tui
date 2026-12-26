@@ -71,3 +71,11 @@ and after attachment; the unbound constructor is test-only. Nine owner tests
 pass including drift at both fences, cancellation during the context GET,
 retired-before-start and once-only close across stale handles. Full locked
 workspace and strict Clippy/fmt pass. Reader dispatch/UI remains unwired.
+
+Checkpoint10: Reader has a separate private terminal-start instruction (outside
+generic Query/fetch/projection/custody), original admitted context handoff and
+metadata-only acknowledgement. Demo/unadmitted/stale/retired starts refuse; ack
+cannot mark login successful or postpone inventory refresh. Four generated HTTP
+Reader tests, full locked workspace, strict Clippy/fmt/build and the existing
+normal-client PTY regression pass. UI opening remains the next checkpoint; no
+managed-terminal keyboard/native Core/host qualification inferred.

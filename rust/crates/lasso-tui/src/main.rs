@@ -114,13 +114,14 @@ fn run(mut o: Options) -> Result<(), &'static str> {
                 if authentication_refused {
                     reader.retire();
                 }
-                if result.is_ok() {
+                if result.is_ok() && !matches!(result, Ok(source::Data::TerminalStarted)) {
                     login_pending = false;
                 }
                 // Background dock and receipt reads must not postpone inventory refresh.
                 if !matches!(
                     result,
-                    Ok(source::Data::AllLogs(..)
+                    Ok(source::Data::TerminalStarted
+                        | source::Data::AllLogs(..)
                         | source::Data::Dock(..)
                         | source::Data::Op(_)
                         | source::Data::HealthStrip(_))
@@ -297,3 +298,8 @@ fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "../../lasso-core/tests/terminal_support/mod.rs"]
+mod terminal_fixtures;

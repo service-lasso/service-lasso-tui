@@ -1,9 +1,6 @@
 use super::*;
-#[allow(dead_code)]
-#[path = "../../../lasso-core/tests/terminal_support/mod.rs"]
-mod terminal_support;
+use crate::terminal_fixtures::*;
 use std::{sync::mpsc, time::Instant};
-use terminal_support::*;
 fn until(mut ready: impl FnMut() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(3);
     while !ready() {

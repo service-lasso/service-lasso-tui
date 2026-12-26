@@ -34,7 +34,7 @@ pub(crate) struct Pending {
     epoch: u64,
 }
 impl Pending {
-    pub(super) fn new(service: &str, epoch: u64) -> Self {
+    pub(crate) fn new(service: &str, epoch: u64) -> Self {
         Self {
             service: service.into(),
             epoch,

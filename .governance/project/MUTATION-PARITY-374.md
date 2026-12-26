@@ -583,3 +583,32 @@ unmodified update62969fc probe passed against Corea5e93a69b4bc86409ef6ccf3c21a13
 three accepted original roots, explicit Observer denials and installedv2; see
 _verification/rust-ga-2379/2449-probe4.log. It remains candidate evidence with
 explicit download-artifact visibility limits, not installed/release qualification.
+
+Next ADMIN-1 keyboard increment: live Stack Actions M opens a dedicated typed
+runtime fleet reader. Preserve existing marked-service batch interactions and
+seven workspaces. A/Z/O/U select source-owned start-all/stop-all/reload/startup
+choices; startup previews the opposite of the actual published setting, never a
+guessed value. Required exact Core phrase and full ordered-target review remain
+before one execute. Older default sources expose only start/stop; unavailable
+choices stay explicit. Restart-all composition remains pending separate two-root
+custody; do not invent a runtime_restart_all endpoint or auto-execute a phase.
+
+Stage-30 fleet keyboard checkpoint: live Stack Actions b/M opens the typed runtime
+reader, preserving marked-service batches and all seven workspaces. A/Z/O/U
+review source-owned start/stop/reload/actual startup toggle with exact Core phrase
+and complete ordered targets. Default older sources show only two actions.
+Uncertain/interrupted receipts retain the common actor/connection custody.
+
+Actual immutable Core composition2416-af487f27 runtime-only proof passes native
+80×24 and120×36: authenticated Observer refusal, wrong phrase causing no execute,
+exactly five explicit previews/executes (startup true thenfalse), ordered targets,
+scalar state readback, reload's explicit scalar-verification limit, empty reload
+unavailability, no navigation replay and original PTY restoration. Unchanged Go
+independently reads the final operation/startup and admits a fresh runtime preview.
+This exercises fleet only, not Doctor or implicit hooks. Source binary SHA256
+e9250a25b2c9428dc90edfbde66a9a2a6148387fd2ef853bec93ac92bf958dfe.
+Full locked workspace including protected Lab, strict all-target Clippy and
+original terminal.py pass. Evidence _verification/tui374/logs/fleet-keyboard-
+{80,120}.log and fleet-ui-{workspace,clippy,terminal}.log. Successful owned fixture
+shutdown was confirmed before removal. Restart-all two-phase custody, doctor,
+external editor process, cancellation and persistent recovery remain open.

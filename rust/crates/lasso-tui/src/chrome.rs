@@ -300,6 +300,13 @@ impl App {
             }
         }
         let items: &[(&str, KeyCode)] = match self.view {
+            List if !self.demo && self.stack_tab == 3 => &[
+                ("↓ Select", Down),
+                ("M Fleet review", Char('M')),
+                ("s Start marked", Char('s')),
+                ("x Stop marked", Char('x')),
+                ("Esc Back", Esc),
+            ],
             Explore if !self.demo && self.browse.page() == crate::browse::BrowsePage::Queue => &[
                 ("↓ Select", Down),
                 ("M Queue review", Char('M')),

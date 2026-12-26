@@ -717,6 +717,12 @@ impl App {
             }
             return false;
         }
+        if self.view == List && self.stack_tab == 3 && key == Some(Char('M')) {
+            if self.loaded && self.error.is_none() && !self.paused {
+                self.ops.fleet(self.demo);
+            }
+            return false;
+        }
         if self.view == Map && key == Some(Char('M')) {
             if self.loaded
                 && self.error.is_none()

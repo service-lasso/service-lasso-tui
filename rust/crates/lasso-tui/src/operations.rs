@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 
 #[derive(Clone)]
 pub enum Receipt {
+    Fleet(lasso_core::forms::FleetReceipt),
     Meta(lasso_core::forms::MetaReceipt),
     Inbox(lasso_core::forms::InboxReceipt),
     Queue(lasso_core::forms::QueueReceipt),
@@ -27,6 +28,7 @@ pub enum Receipt {
 impl Receipt {
     fn action(&self) -> Action {
         match self {
+            Self::Fleet(_) => Action::Configure,
             Self::Service(v) => v.action(),
             Self::Restore(_) => Action::Configure,
             Self::Meta(_) | Self::Inbox(_) | Self::Queue(_) => Action::Configure,
@@ -35,6 +37,7 @@ impl Receipt {
     }
     fn verb(&self) -> &str {
         match self {
+            Self::Fleet(v) => crate::fleet_view::label(v.action()),
             Self::Service(v) => v.action().verb(),
             Self::Restore(_) => "restore configuration",
             Self::Meta(_) => "Core preferences",
@@ -45,6 +48,7 @@ impl Receipt {
     }
     fn service_id(&self) -> &str {
         match self {
+            Self::Fleet(_) => "runtime",
             Self::Service(v) => v.service_id(),
             Self::Restore(v) => v.service_id(),
             Self::Meta(v) => v.service_id(),
@@ -55,6 +59,7 @@ impl Receipt {
     }
     fn operation_id(&self) -> &str {
         match self {
+            Self::Fleet(v) => v.operation_id(),
             Self::Service(v) => v.operation_id(),
             Self::Restore(v) => v.operation_id(),
             Self::Meta(_) | Self::Inbox(_) | Self::Queue(_) => "",
@@ -63,6 +68,7 @@ impl Receipt {
     }
     fn status(&self) -> &str {
         match self {
+            Self::Fleet(v) => v.status(),
             Self::Service(v) => v.status(),
             Self::Restore(v) => v.status(),
             Self::Meta(_) | Self::Inbox(_) | Self::Queue(_) => "applied",
@@ -71,6 +77,7 @@ impl Receipt {
     }
     fn phase(&self) -> &str {
         match self {
+            Self::Fleet(v) => v.phase(),
             Self::Service(v) => v.phase(),
             Self::Restore(v) => v.phase(),
             Self::Meta(_) | Self::Inbox(_) | Self::Queue(_) => "Core accepted",
@@ -79,6 +86,7 @@ impl Receipt {
     }
     fn terminal(&self) -> bool {
         match self {
+            Self::Fleet(v) => v.terminal(),
             Self::Service(v) => v.terminal(),
             Self::Restore(v) => v.terminal(),
             Self::Meta(_) | Self::Inbox(_) | Self::Queue(_) => true,
@@ -87,6 +95,7 @@ impl Receipt {
     }
     fn settled(&self) -> bool {
         match self {
+            Self::Fleet(v) => v.settled(),
             Self::Service(v) => v.settled(),
             Self::Restore(v) => v.settled(),
             Self::Meta(_) | Self::Inbox(_) | Self::Queue(_) => true,
@@ -95,6 +104,7 @@ impl Receipt {
     }
     fn targets(&self) -> &[String] {
         match self {
+            Self::Fleet(v) => v.targets(),
             Self::Service(v) => v.targets(),
             Self::Restore(v) => v.targets(),
             Self::Meta(v) => v.targets(),
@@ -105,6 +115,29 @@ impl Receipt {
     }
     fn postconditions(&self) -> Vec<String> {
         match self {
+            Self::Fleet(v) => {
+                if v.status() == "succeeded" {
+                    vec![
+                        match v.readback() {
+                            lasso_core::forms::FleetReadback::Verified => {
+                                "Fresh fleet state verified"
+                            }
+                            lasso_core::forms::FleetReadback::Changed => {
+                                "Fleet postcondition mismatch · no retry"
+                            }
+                            lasso_core::forms::FleetReadback::Unavailable => {
+                                "Fleet postcondition unverified · no retry"
+                            }
+                            lasso_core::forms::FleetReadback::NotObservable => {
+                                "Runtime reload accepted · no scalar postcondition published"
+                            }
+                        }
+                        .into(),
+                    ]
+                } else {
+                    vec![]
+                }
+            }
             Self::Service(v) => v.postconditions(),
             Self::Queue(v) => vec![
                 format!("Core accepted · {}", v.status()),
@@ -179,6 +212,7 @@ fn queue_readback(v: lasso_core::forms::QueueReadback) -> String {
     .into()
 }
 pub enum Plan {
+    Fleet(lasso_core::forms::FleetPlan),
     Queue(lasso_core::forms::QueueReview),
     GuardedQueue(lasso_core::forms::QueueGuardedPlan),
     Meta(lasso_core::forms::MetaPlan),
@@ -189,7 +223,9 @@ pub enum Plan {
 }
 impl Plan {
     fn verb(&self) -> &str {
-        if matches!(self, Self::Queue(_)) {
+        if let Self::Fleet(p) = self {
+            crate::fleet_view::label(p.action())
+        } else if matches!(self, Self::Queue(_)) {
             "Queue review"
         } else if matches!(self, Self::GuardedQueue(_)) {
             "Queue plan"
@@ -205,6 +241,7 @@ impl Plan {
     }
     fn service_id(&self) -> &str {
         match self {
+            Self::Fleet(_) => "runtime",
             Self::Service(p) => p.service_id(),
             Self::Catalog(p) => p.service_id(),
             Self::Restore(p) => p.service_id(),
@@ -216,6 +253,7 @@ impl Plan {
     }
     fn action(&self) -> Action {
         match self {
+            Self::Fleet(_) => Action::Configure,
             Self::Service(p) => p.action(),
             Self::Catalog(p) => p.action(),
             Self::Restore(_) => Action::Configure,
@@ -225,6 +263,7 @@ impl Plan {
     }
     fn phrase(&self) -> &str {
         match self {
+            Self::Fleet(p) => p.phrase(),
             Self::Service(p) => p.phrase(),
             Self::Catalog(p) => p.phrase(),
             Self::Restore(p) => p.phrase(),
@@ -234,6 +273,7 @@ impl Plan {
     }
     fn expires_at(&self) -> &str {
         match self {
+            Self::Fleet(p) => p.expires_at(),
             Self::Service(p) => p.expires_at(),
             Self::Catalog(p) => p.expires_at(),
             Self::Restore(p) => p.expires_at(),
@@ -243,6 +283,7 @@ impl Plan {
     }
     fn targets(&self) -> &[String] {
         match self {
+            Self::Fleet(p) => p.targets(),
             Self::Service(p) => p.targets(),
             Self::Catalog(p) => p.targets(),
             Self::Restore(p) => p.targets(),
@@ -254,6 +295,7 @@ impl Plan {
     }
     fn effects(&self) -> Vec<String> {
         match self {
+            Self::Fleet(p) => p.effects().to_vec(),
             Self::Service(p) => p.effects().to_vec(),
             Self::Catalog(p) => p.effects().to_vec(),
             Self::Restore(_) => vec!["restore selected configuration backup".into()],
@@ -265,6 +307,8 @@ impl Plan {
     }
 }
 pub enum Command {
+    Fleet,
+    FleetPreview(Box<lasso_core::forms::FleetChoice>),
     Queue(lasso_core::forms::QueueFilter),
     QueuePreview(Box<lasso_core::forms::QueueSelection>),
     QueuePlanPreview(Box<lasso_core::forms::QueuePlanChoice>),
@@ -289,6 +333,7 @@ pub enum Command {
     Poll(Box<Receipt>),
 }
 pub enum Update {
+    Fleet(Box<lasso_core::forms::FleetSource>),
     Queue(Box<lasso_core::forms::QueueSnapshot>),
     Inbox(Box<lasso_core::forms::InboxSnapshot>),
     Meta(Box<lasso_core::forms::ServiceMeta>, bool),
@@ -304,6 +349,13 @@ pub type Reply = Result<Update, Failure>;
 impl Command {
     pub fn run(self, c: &Client) -> Reply {
         match self {
+            Self::Fleet => c
+                .fleet_source(true)
+                .map(|s| Update::Fleet(Box::new(s)))
+                .map_err(Into::into),
+            Self::FleetPreview(v) => c
+                .fleet_preview(*v)
+                .map(|p| Update::Review(Box::new(Plan::Fleet(p)))),
             Self::Queue(filter) => c
                 .queue(None, filter)
                 .map(|p| Update::Queue(Box::new(p)))
@@ -384,6 +436,7 @@ impl Command {
                 Plan::Meta(p) => c.meta_execute(p).map(Receipt::Meta),
                 Plan::Inbox(p) => c.inbox_execute(p).map(Receipt::Inbox),
                 Plan::Queue(p) => c.queue_execute(p).map(Receipt::Queue),
+                Plan::Fleet(p) => c.fleet_execute(p, &response).map(Receipt::Fleet),
                 Plan::GuardedQueue(p) => c
                     .queue_plan_execute(p, &response)
                     .map(Receipt::GuardedQueue),
@@ -396,6 +449,7 @@ impl Command {
                 Receipt::Meta(v) => Ok(Receipt::Meta(v)),
                 Receipt::Inbox(v) => Ok(Receipt::Inbox(v)),
                 Receipt::Queue(v) => Ok(Receipt::Queue(v)),
+                Receipt::Fleet(v) => c.fleet_operation(&v).map(Receipt::Fleet),
                 Receipt::GuardedQueue(v) => c.queue_plan_operation(&v).map(Receipt::GuardedQueue),
                 Receipt::Service(v) => c.operation(&v).map(Receipt::Service),
                 Receipt::Restore(v) => c.config_restore_operation(&v).map(Receipt::Restore),
@@ -414,6 +468,7 @@ pub struct Operations {
     metadata: Option<crate::meta_editor::MetaEditor>,
     inbox: Option<crate::inbox_view::InboxView>,
     queue: Option<crate::queue_view::QueueView>,
+    fleet: Option<crate::fleet_view::FleetView>,
     field: usize,
     pub queued: Option<Command>,
     busy: bool,
@@ -428,6 +483,17 @@ pub struct Operations {
     remaining: std::collections::VecDeque<String>,
 }
 impl Operations {
+    pub fn fleet(&mut self, demo: bool) {
+        if self.locked() {
+            self.open = true;
+            return;
+        }
+        self.start("runtime", Action::Configure, demo);
+        if !demo && self.queued.is_some() {
+            self.queued = Some(Command::Fleet);
+        }
+    }
+
     pub fn queue(&mut self, demo: bool) {
         if self.locked() {
             self.open = true;
@@ -558,6 +624,7 @@ impl Operations {
         self.metadata = None;
         self.inbox = None;
         self.queue = None;
+        self.fleet = None;
         if demo {
             self.error = Some("Offline demo · lifecycle requests require live Core".into());
             return;
@@ -584,6 +651,7 @@ impl Operations {
         self.offset = 0;
         self.error = None;
         match reply {
+            Ok(Update::Fleet(v)) => self.fleet = Some(crate::fleet_view::FleetView::new(*v)),
             Ok(Update::Queue(v)) => self.queue = Some(crate::queue_view::QueueView::new(*v)),
             Ok(Update::Inbox(v)) => self.inbox = Some(crate::inbox_view::InboxView::new(*v)),
             Ok(Update::Meta(v, writable)) => {
@@ -645,6 +713,26 @@ impl Operations {
         }
         if self.plan.is_none()
             && self.last.is_none()
+            && let Some(view) = &mut self.fleet
+        {
+            use crate::fleet_view::Edit;
+            match view.input(key) {
+                Edit::None => {}
+                Edit::Close => {
+                    self.fleet = None;
+                    self.open = false;
+                    return true;
+                }
+                Edit::Reload => {
+                    self.fleet = None;
+                    self.queued = Some(Command::Fleet);
+                }
+                Edit::Preview(v) => self.queued = Some(Command::FleetPreview(v)),
+            }
+            return false;
+        }
+        if self.plan.is_none()
+            && self.last.is_none()
             && let Some(view) = &mut self.queue
         {
             use crate::queue_view::Edit;
@@ -652,11 +740,13 @@ impl Operations {
                 Edit::None => {}
                 Edit::Close => {
                     self.queue = None;
+                    self.fleet = None;
                     self.open = false;
                     return true;
                 }
                 Edit::Reload(f) => {
                     self.queue = None;
+                    self.fleet = None;
                     self.queued = Some(Command::Queue(f));
                 }
                 Edit::Preview(v) => self.queued = Some(Command::QueuePreview(v)),
@@ -674,12 +764,14 @@ impl Operations {
                 Edit::Close => {
                     self.inbox = None;
                     self.queue = None;
+                    self.fleet = None;
                     self.open = false;
                     return true;
                 }
                 Edit::Reload(f) => {
                     self.inbox = None;
                     self.queue = None;
+                    self.fleet = None;
                     self.queued = Some(Command::Inbox(f));
                 }
                 Edit::Preview(s) => self.queued = Some(Command::InboxPreview(s)),
@@ -697,6 +789,7 @@ impl Operations {
                     self.metadata = None;
                     self.inbox = None;
                     self.queue = None;
+                    self.fleet = None;
                     self.open = false;
                     return true;
                 }
@@ -716,6 +809,7 @@ impl Operations {
                     self.metadata = None;
                     self.inbox = None;
                     self.queue = None;
+                    self.fleet = None;
                     self.open = false;
                     return true;
                 }
@@ -887,6 +981,16 @@ impl Operations {
             box_area,
             format!(" F3  /  Operations  ·  {} ", safe(endpoint)),
         );
+        if !self.uncertain
+            && self.plan.is_none()
+            && self.last.is_none()
+            && !self.busy
+            && self.queued.is_none()
+            && let Some(view) = &self.fleet
+        {
+            view.draw(f, area, self.error.as_deref());
+            return;
+        }
         if !self.uncertain
             && self.plan.is_none()
             && self.last.is_none()

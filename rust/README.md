@@ -313,3 +313,12 @@ connection lock and never automatically retry an effect. Accepted replies and
 independent source postconditions are displayed separately. Actual generated
 Core fixtures cover these flows at 80×24 and 120×36; this does not qualify an
 installed or released Rust-only product.
+
+On live Stack Actions (`b`), `M` opens runtime fleet review. `A` selects Start
+all, `Z` Stop all, `O` Reload runtime and `U` the opposite of Core's persisted
+automatic-startup setting. Enter reviews the selected row. Core supplies ordered
+targets and the required exact phrase. The existing marked-service batch keys
+retain their meaning. Older Core projections show only Start all and Stop all.
+Restart-all composition is still outside this checkpoint. Runtime reload has no
+published scalar postcondition; accepted operation and independent source checks
+are displayed separately.

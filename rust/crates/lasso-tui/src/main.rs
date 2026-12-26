@@ -2,6 +2,7 @@ mod app;
 mod browse;
 mod config_editor;
 mod fixture;
+mod fleet_view;
 mod history_view;
 mod host;
 mod inbox_view;

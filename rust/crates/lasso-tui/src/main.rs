@@ -21,7 +21,7 @@ use crossterm::{
     execute,
     terminal::{self, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use options::Options;
+use options::{Command, Options};
 use ratatui::{Terminal, backend::CrosstermBackend};
 use source::Reader;
 use std::{
@@ -276,9 +276,13 @@ fn run(mut o: Options) -> Result<(), &'static str> {
 }
 
 fn main() -> ExitCode {
-    let result = Options::parse(std::env::args_os().skip(1)).and_then(|o| match o {
-        Some(opts) => run(opts),
-        None => {
+    let result = Command::parse(std::env::args_os().skip(1)).and_then(|o| match o {
+        Command::Run(opts) => run(opts),
+        Command::Version => {
+            println!("{}", options::VERSION);
+            Ok(())
+        }
+        Command::Help => {
             println!("{}", options::USAGE);
             Ok(())
         }

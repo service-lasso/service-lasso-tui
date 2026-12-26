@@ -284,7 +284,6 @@ mod tests {
                 .into_iter()
                 .map(std::ffi::OsString::from),
         )
-        .unwrap()
         .unwrap();
         let mut setup = Setup::new(&o);
         setup.token = "private-retired-credential".into();

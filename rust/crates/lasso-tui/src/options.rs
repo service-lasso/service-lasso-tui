@@ -4,6 +4,8 @@ pub const USAGE: &str =
     "service-lasso-tui-rs [--connect] [--api http://127.0.0.1:17883] [--token-env NAME] [--no-mouse]
 service-lasso-tui-rs --demo [--no-mouse]
 Both modes accept --view NAME, --focus and --still.
+--version prints product build identity; -h/--help prints this usage.
+An optional leading --rust is accepted. This executable never invokes Go.
 Live: --connections FILE --profile NAME read shared metadata-only profiles.
 Remote HTTPS requires explicit oauth-bearer and service-lasso:read.
 
@@ -17,6 +19,39 @@ F6 setup · F10 local logout · Setup F2 next profile · F7 authentication mode
 1 Stack · 2 Dashboard · 3 Graph · 4 Activity · 5 Catalog · 6 Infrastructure · 7 Admin
 d Details · l Logs · s Start · x Stop · r Restart · F3 Operations · F6 Core
 F5 refresh · Space pause · / filter · ? help · q quit";
+
+pub enum Command {
+    Run(Options),
+    Help,
+    Version,
+}
+
+pub const VERSION: &str = concat!(
+    env!("SERVICE_LASSO_TUI_BUILD_VERSION"),
+    " ",
+    env!("SERVICE_LASSO_TUI_BUILD_REVISION")
+);
+
+impl Command {
+    pub fn parse(args: impl Iterator<Item = OsString>) -> Result<Self, &'static str> {
+        let mut args = args.peekable();
+        if args.peek().is_some_and(|arg| arg == "--rust") {
+            args.next();
+        }
+        let args: Vec<_> = args.collect();
+        match args.as_slice() {
+            [arg] if arg == "--version" => Ok(Self::Version),
+            [arg] if arg == "--help" || arg == "-h" => Ok(Self::Help),
+            _ if args
+                .iter()
+                .any(|arg| arg == "--version" || arg == "--help" || arg == "-h") =>
+            {
+                Err("Use --help or --version alone.")
+            }
+            _ => Options::parse(args.into_iter()).map(Self::Run),
+        }
+    }
+}
 
 pub struct Options {
     pub api: String,
@@ -32,14 +67,14 @@ pub struct Options {
 }
 
 impl Options {
-    pub fn parse(args: impl Iterator<Item = OsString>) -> Result<Option<Self>, &'static str> {
+    pub fn parse(args: impl Iterator<Item = OsString>) -> Result<Self, &'static str> {
         Self::parse_with(args, |key| std::env::var_os(key))
     }
 
     fn parse_with(
         args: impl Iterator<Item = OsString>,
         env: impl Fn(&str) -> Option<OsString>,
-    ) -> Result<Option<Self>, &'static str> {
+    ) -> Result<Self, &'static str> {
         let mut api = None;
         let mut connect = false;
         let mut token_env = None;
@@ -50,7 +85,6 @@ impl Options {
         let mut args = args.map(|arg| arg.into_string().map_err(|_| "Arguments must be Unicode."));
         while let Some(arg) = args.next() {
             match arg?.as_str() {
-                "-h" | "--help" => return Ok(None),
                 "--connect" | "--setup" if !connect => connect = true,
                 "--demo" if !demo => demo = true,
                 "--no-mouse" if mouse => mouse = false,
@@ -135,14 +169,14 @@ impl Options {
             still,
             profiles,
         };
-        Ok(Some(options))
+        Ok(options)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn parse(args: &[&str]) -> Result<Option<Options>, &'static str> {
+    fn parse(args: &[&str]) -> Result<Options, &'static str> {
         Options::parse_with(args.iter().map(OsString::from), |_| None)
     }
     #[test]
@@ -160,9 +194,7 @@ mod tests {
                 .collect::<Vec<_>>()
                 .into_iter()
         };
-        let a = Options::parse_with(args(vec!["--connect"]), env)
-            .unwrap()
-            .unwrap();
+        let a = Options::parse_with(args(vec!["--connect"]), env).unwrap();
         assert_eq!(a.api, "http://127.0.0.1:17884");
         assert_eq!(a.token_env, "MY_ENV");
         assert!(a.connect && a.require_token);
@@ -182,24 +214,21 @@ mod tests {
                 None
             },
         )
-        .unwrap()
         .unwrap();
         assert_eq!(b.api, "http://[::1]:80");
         assert_eq!(b.token_env, "LOCAL");
         assert!(b.require_token && b.connect);
-        let d = Options::parse_with(args(vec!["--demo"]), |_| panic!())
-            .unwrap()
-            .unwrap();
+        let d = Options::parse_with(args(vec!["--demo"]), |_| panic!()).unwrap();
         assert!(d.demo && !d.require_token);
         assert!(Options::parse_with(args(vec![]), |_| Some("invalid".into())).is_err());
     }
     #[test]
     fn explicit_sources_and_private_errors() {
-        let o = parse(&[]).unwrap().unwrap();
+        let o = parse(&[]).unwrap();
         assert!(!o.demo && o.mouse);
         assert_eq!(o.api, "http://127.0.0.1:17883");
         assert_eq!(o.token_env, "SERVICE_LASSO_API_TOKEN");
-        let d = parse(&["--demo", "--no-mouse"]).unwrap().unwrap();
+        let d = parse(&["--demo", "--no-mouse"]).unwrap();
         assert!(d.demo && !d.mouse);
         for args in [
             &["--demo", "--api", "raw-private"][..],

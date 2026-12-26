@@ -167,3 +167,21 @@ form, history/diff/drift, restores the oldest backup, verifies its hash, then
 reopens the history-only/native-editor catalog under prior b7f4070d and combined
 readers (same hash, three backups). Original source remains unchanged and owners
 drain. This model/probe checkpoint does not claim history UI or release adoption.
+
+Next SERVICE-1 increment: selected declared-action/setup plans consume the
+original typed selection, original definition revision and conditional grant.
+Fresh form policy/reference/schema checks and current detail/context bracket
+execution; private input remains absent from diagnostic/receipt projections.
+Actual Core #2413 evidence must qualify the client separately from UI controls.
+
+Stage-13 checkpoint: consuming declared-action and setup-step previews bind
+original typed selections, definition/conditional revisions and current service
+generation/epoch. Exact private input is sent only to preview; fresh form
+permission/schema/reference/policy and service/context are checked again before
+one execute. Existing durable operation validation/following is retained without
+inferring command effects from success. Six transport tests prove exact bodies,
+wrong phrase/permission drift/setup grant and step-definition/rerun drift no dispatch, wrong effect/target
+refusal and uncertain submission. An actual Core #2413 composed-candidate client
+journey proves declared write + failed outcome and setup prepare/finish, with
+isolated expected filesystem markers and confirmed owner drain. UI, cancellation
+review and broader operation recovery are still pending.

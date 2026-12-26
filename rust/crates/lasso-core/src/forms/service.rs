@@ -90,6 +90,7 @@ pub struct SetupSelection {
     expected: String,
     include_manual: bool,
     force: bool,
+    source: SetupStep,
 }
 impl SetupSelection {
     pub fn service_id(&self) -> &str {
@@ -147,6 +148,7 @@ impl SetupForm {
             expected: row.expected_revision.clone().ok_or(Error::Configuration)?,
             include_manual,
             force,
+            source: row.clone(),
         })
     }
     pub fn revalidate(&self, input: &SetupSelection) -> bool {
@@ -155,6 +157,8 @@ impl SetupForm {
             && self.0.definition_revision == input.definition
             && self.0.steps.iter().any(|s| {
                 s.id() == input.step
+                    && s.definition_revision == input.source.definition_revision
+                    && s.rerun == input.source.rerun
                     && s.availability.available
                     && s.expected_revision.as_deref() == Some(&input.expected)
             })

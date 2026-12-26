@@ -18,6 +18,8 @@ pub enum LifecycleAction {
     Configure,
     Reload,
     ConfigPatch,
+    DeclaredAction,
+    SetupStep,
     Install,
     Registration,
     UpdateCheck,
@@ -34,6 +36,8 @@ impl LifecycleAction {
             Self::Configure => "configure",
             Self::Reload => "reload",
             Self::ConfigPatch => "config patch",
+            Self::DeclaredAction => "declared action",
+            Self::SetupStep => "setup step",
             Self::Install => "install",
             Self::Registration => "registration",
             Self::UpdateCheck => "check",
@@ -44,6 +48,8 @@ impl LifecycleAction {
     fn id(self) -> String {
         match self {
             Self::ConfigPatch => "config_patch".into(),
+            Self::DeclaredAction => "declared_action_run".into(),
+            Self::SetupStep => "setup_step_run".into(),
             Self::UpdateCheck | Self::UpdateDownload | Self::UpdateInstall => {
                 format!("update_{}", self.verb())
             }
@@ -230,6 +236,43 @@ struct Preview {
     confirmation: Confirmation,
     expires_at: String,
 }
+#[derive(Clone)]
+enum SelectedInput {
+    Action(Box<crate::forms::ActionSelection>),
+    Setup(Box<crate::forms::SetupSelection>),
+}
+impl SelectedInput {
+    fn service(&self) -> &str {
+        match self {
+            Self::Action(s) => s.service_id(),
+            Self::Setup(s) => s.service_id(),
+        }
+    }
+    fn definition(&self) -> &str {
+        match self {
+            Self::Action(s) => s.definition_revision(),
+            Self::Setup(s) => s.definition_revision(),
+        }
+    }
+    fn expected(&self) -> &str {
+        match self {
+            Self::Action(s) => s.expected_revision(),
+            Self::Setup(s) => s.expected_revision(),
+        }
+    }
+    fn input(&self) -> Value {
+        match self {
+            Self::Action(s) => s.private_input(),
+            Self::Setup(s) => s.private_input(),
+        }
+    }
+    fn action(&self) -> LifecycleAction {
+        match self {
+            Self::Action(_) => LifecycleAction::DeclaredAction,
+            Self::Setup(_) => LifecycleAction::SetupStep,
+        }
+    }
+}
 /// Short-lived Core authorization. Never log its phrase or private bindings.
 pub struct LifecyclePlan {
     endpoint: String,
@@ -239,6 +282,7 @@ pub struct LifecyclePlan {
     preview: Preview,
     input: Value,
     config: Option<crate::forms::ConfigBatch>,
+    selected: Option<SelectedInput>,
 }
 impl fmt::Debug for LifecyclePlan {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -329,6 +373,8 @@ impl LifecyclePlan {
             || (self.action != LifecycleAction::Start && p.targets.len() != 1)
             || p.effects
                 != [match self.action {
+                    LifecycleAction::DeclaredAction => "run_declared_action".into(),
+                    LifecycleAction::SetupStep => "run_setup".into(),
                     LifecycleAction::Configure | LifecycleAction::ConfigPatch => {
                         "materialize_config".into()
                     }
@@ -461,6 +507,8 @@ pub(crate) struct OperationResult {
 impl OperationResult {
     fn valid(&self, op: &Operation, action: LifecycleAction) -> bool {
         let effect = match action {
+            LifecycleAction::DeclaredAction => "run_declared_action".into(),
+            LifecycleAction::SetupStep => "run_setup".into(),
             LifecycleAction::Configure | LifecycleAction::ConfigPatch => {
                 "materialize_config".into()
             }
@@ -861,6 +909,73 @@ impl Client {
             .body(body.to_string());
         self.authorize(request)
     }
+    async fn selected_grant(&self, selected: &SelectedInput) -> std::result::Result<Grant, Error> {
+        let valid = match selected {
+            SelectedInput::Action(v) => self
+                .mutation_form(
+                    v.service_id(),
+                    "action-form",
+                    crate::forms::ActionForm::decode,
+                )
+                .await?
+                .revalidate(v),
+            SelectedInput::Setup(v) => self
+                .mutation_form(
+                    v.service_id(),
+                    "setup-form",
+                    crate::forms::SetupForm::decode,
+                )
+                .await?
+                .revalidate(v),
+        };
+        let detail = self.service_detail(selected.service()).await?;
+        if !valid || detail.summary.definition_revision != selected.definition() {
+            return Err(Error::Incomplete);
+        }
+        Ok(Grant {
+            definition: selected.definition().into(),
+            expected: selected.expected().into(),
+            generation: detail.summary.generation,
+            epoch: detail.summary.model_epoch,
+        })
+    }
+    pub fn declared_action_preview(
+        &self,
+        selection: crate::forms::ActionSelection,
+    ) -> Result<LifecyclePlan> {
+        self.selected_preview(SelectedInput::Action(Box::new(selection)))
+    }
+    pub fn setup_step_preview(
+        &self,
+        selection: crate::forms::SetupSelection,
+    ) -> Result<LifecyclePlan> {
+        self.selected_preview(SelectedInput::Setup(Box::new(selection)))
+    }
+    fn selected_preview(&self, selection: SelectedInput) -> Result<LifecyclePlan> {
+        let context = self.bounded(self.reconciliation_context())?;
+        let service = selection.service();
+        let action = selection.action();
+        let input = selection.input();
+        let (grant,preview,generated)=self.bounded(async {
+            let grant=self.selected_grant(&selection).await?;
+            let body=json!({"actionId":action.id(),"definitionRevision":grant.definition,"expectedRevision":grant.expected,"input":input});
+            let (preview,generated)=wire::envelope::<Preview>(&self.fetch(self.lifecycle_post(service,"preview",body)).await?)?;
+            if self.reconciliation_context().await?!=context{return Err(Error::Incomplete)}
+            Ok((grant,preview,generated))
+        })?;
+        let plan = LifecyclePlan {
+            endpoint: self.endpoint.clone(),
+            context,
+            action,
+            grant,
+            preview,
+            input,
+            config: None,
+            selected: Some(selection),
+        };
+        plan.check(plan.service_id(), generated)?;
+        Ok(plan)
+    }
     async fn config_grant(&self, batch: &crate::forms::ConfigBatch) -> Result<Grant> {
         let service = batch.service_id();
         let detail = self.service_detail(service).await?;
@@ -911,6 +1026,7 @@ impl Client {
             preview,
             input: json!({}),
             config: Some(batch),
+            selected: None,
         };
         plan.check(plan.service_id(), generated)?;
         Ok(plan)
@@ -922,6 +1038,8 @@ impl Client {
                 LifecycleAction::Install
                     | LifecycleAction::Registration
                     | LifecycleAction::ConfigPatch
+                    | LifecycleAction::DeclaredAction
+                    | LifecycleAction::SetupStep
             )
         {
             return Err(Error::InvalidResponse.into());
@@ -951,6 +1069,7 @@ impl Client {
         })?;
         let plan = LifecyclePlan {
             config: None,
+            selected: None,
             endpoint: self.endpoint.clone(),
             context,
             action,
@@ -976,7 +1095,9 @@ impl Client {
                 if self.reconciliation_context().await? != plan.context {
                     return Err(LifecycleError::Stale);
                 }
-                let g = if let Some(batch) = &plan.config {
+                let g = if let Some(selected) = &plan.selected {
+                    (self.selected_grant(selected).await?, selected.input())
+                } else if let Some(batch) = &plan.config {
                     (self.config_grant(batch).await?, json!({}))
                 } else {
                     self.action_grant(service, plan.action).await?

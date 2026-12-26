@@ -27,6 +27,37 @@ fn run() -> Result<(), Box<dyn Error>> {
                 json!({"defaultActions":basic.capabilities().count(),"extendedActions":extended.capabilities().count(),"extended":extended.is_extended(),"startup":extended.startup(),"recoveryService":recovery.service_id(),"doctorAvailable":recovery.doctor_availability().available,"historyRows":recovery.history().rows.len()})
             );
         }
+        [mode @ ("selected-action" | "selected-setup")] => {
+            let client = Client::new(
+                &env::var("SELECTED_TEST_ORIGIN")?,
+                &env::var("SELECTED_TEST_ADMIN_TOKEN")?,
+            )?;
+            let service = env::var("SELECTED_TEST_SERVICE")?;
+            let name = env::var("SELECTED_TEST_NAME")?;
+            let plan = if *mode == "selected-action" {
+                let f = client.action_form(&service)?;
+                client.declared_action_preview(f.select(&name, None, None)?)?
+            } else {
+                let f = client.setup_form(&service)?;
+                client.setup_step_preview(f.select(&name, false, false)?)?
+            };
+            let phrase = plan.phrase().to_owned();
+            let mut receipt = client.execute(plan, &phrase)?;
+            let end = Instant::now() + Duration::from_secs(10);
+            while !receipt.terminal() {
+                if Instant::now() >= end {
+                    return Err(
+                        std::io::Error::other("selected fixture operation did not settle").into(),
+                    );
+                }
+                std::thread::sleep(Duration::from_millis(30));
+                receipt = client.operation(&receipt)?;
+            }
+            println!(
+                "{}",
+                json!({"mode":mode,"status":receipt.status(),"phase":receipt.phase()})
+            );
+        }
         ["history-restore"] => {
             let client = Client::new(
                 &env::var("CONFIG_TEST_ORIGIN")?,

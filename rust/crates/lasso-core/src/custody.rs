@@ -408,4 +408,4 @@ impl SavedCustody {
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod native;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-pub use native::{NativeCustodyOwner, NativeOwnerError};
+pub use native::{NativeCustodyOwner, NativeOwnerError, NativeSavedRecord};

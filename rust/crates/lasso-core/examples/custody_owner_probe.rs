@@ -13,6 +13,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if std::fs::read(dir.join(".owned-custody-fixture"))? != b"generated-tui374-native-owner-v1" {
         return Err("not an owned fixture".into());
     }
+    if std::env::args().nth(2).as_deref() == Some("record-read") {
+        let mut reader = lasso_core::NativeSavedRecord::open(&dir)?;
+        println!(
+            "{}",
+            serde_json::json!({"recordPresent": reader.record().is_some(), "publicationQualified": false})
+        );
+        std::io::stdout().flush()?;
+        let mut stop = [0];
+        std::io::stdin().read_exact(&mut stop)?;
+        reader.close()?;
+        reader.close()?;
+        println!("{{\"released\":true}}");
+        return Ok(());
+    }
     let mut owner = lasso_core::NativeCustodyOwner::acquire(&dir)?;
     if std::env::args().nth(2).as_deref() == Some("write-check") {
         let eligible = owner.check_write_file().is_ok();

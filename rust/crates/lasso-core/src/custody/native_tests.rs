@@ -6,6 +6,10 @@ use std::{
     process::{Command, Stdio},
     time::{Duration, Instant},
 };
+// Process creation can inherit another test's flock description until exec even
+// with CLOEXEC. Isolate native fixtures so unrelated fork/exec windows cannot
+// make a confirmed last-close test transiently appear busy.
+static NATIVE_TESTS: Mutex<()> = Mutex::new(());
 const CHILD: &str = "custody::native::tests::native_owner_child";
 const MARKER: &[u8] = b"generated-tui374-native-owner-v1";
 fn fixture(label: &str) -> PathBuf {
@@ -237,6 +241,7 @@ fn native_owner_child() {
 }
 #[test]
 fn original_parent_and_file_exclusion_releases_only_after_observed_close() {
+    let _fixture_isolation = NATIVE_TESTS.lock().unwrap();
     let dir = fixture("exclusion");
     let record = dir.join("operation-reconciliation.json");
     fs::write(&record, b"untouched metadata").unwrap();
@@ -252,6 +257,7 @@ fn original_parent_and_file_exclusion_releases_only_after_observed_close() {
 }
 #[test]
 fn unknown_close_keeps_original_objects_and_reused_descriptor_is_never_closed_again() {
+    let _fixture_isolation = NATIVE_TESTS.lock().unwrap();
     for mode in [
         "no-close",
         "reuse",
@@ -286,6 +292,7 @@ fn unknown_close_keeps_original_objects_and_reused_descriptor_is_never_closed_ag
 }
 #[test]
 fn nofollow_and_nonregular_refusal_leave_named_objects_unchanged() {
+    let _fixture_isolation = NATIVE_TESTS.lock().unwrap();
     let dir = fixture("nofollow");
     let foreign = dir.join("foreign");
     fs::write(&foreign, b"foreign fixture").unwrap();
@@ -314,6 +321,7 @@ fn nofollow_and_nonregular_refusal_leave_named_objects_unchanged() {
 }
 #[test]
 fn ready_bytes_without_real_native_identity_never_admit_and_read_diagnostics_stay_private() {
+    let _fixture_isolation = NATIVE_TESTS.lock().unwrap();
     let dir = fixture("identity");
     let cases: serde_json::Value = serde_json::from_str(include_str!(
         "../../../../../.governance/project/evidence/374/custody-cases.json"
@@ -356,6 +364,7 @@ fn ready_bytes_without_real_native_identity_never_admit_and_read_diagnostics_sta
 
 #[test]
 fn failed_new_snapshot_never_reuses_the_previous_read_observation() {
+    let _fixture_isolation = NATIVE_TESTS.lock().unwrap();
     let dir = fixture("read-epoch");
     let mut owner = NativeCustodyOwner::acquire(&dir).unwrap();
     owner.snapshot().unwrap();
@@ -369,6 +378,7 @@ fn failed_new_snapshot_never_reuses_the_previous_read_observation() {
 
 #[test]
 fn write_fact_rejects_aliases_and_special_bits_and_rechecks_after_acquire() {
+    let _fixture_isolation = NATIVE_TESTS.lock().unwrap();
     use std::os::unix::fs::PermissionsExt;
     for special in [0o4000, 0o2000, 0o1000] {
         let dir = fixture("special-bits");
@@ -398,5 +408,132 @@ fn write_fact_rejects_aliases_and_special_bits_and_rechecks_after_acquire() {
     owner.snapshot().unwrap();
     assert!(owner.check_write_file().is_err());
     owner.close().unwrap();
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn native_record_inspection_preserves_v2_v3_and_absence_under_both_locks() {
+    // Exercise the maintained closed V2/V3 metadata corpus through real file reads.
+    let cases: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../.governance/project/evidence/374/retained-cases.json"
+    ))
+    .unwrap();
+    let mut admitted = 0;
+    for case in cases.as_array().unwrap() {
+        let Some(raw) = case.get("raw").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        if crate::SavedOperation::decode(raw.as_bytes()).is_err() {
+            continue;
+        }
+        let dir = fixture("record-preserved");
+        fs::write(dir.join("operation-reconciliation.json"), raw).unwrap();
+        let mut reader = NativeSavedRecord::open(&dir).unwrap();
+        assert!(reader.record().is_some());
+        if admitted == 0 {
+            probe(&dir, true);
+        }
+        reader.close().unwrap();
+        reader.close().unwrap();
+        assert_eq!(
+            fs::read(dir.join("operation-reconciliation.json")).unwrap(),
+            raw.as_bytes()
+        );
+        assert_eq!(fs::metadata(dir.join(NAME)).unwrap().len(), 0);
+        fs::remove_dir_all(dir).unwrap();
+        admitted += 1;
+    }
+    assert!(admitted > 1);
+    let dir = fixture("record-absent");
+    let mut reader = NativeSavedRecord::open(&dir).unwrap();
+    assert!(reader.record().is_none());
+    reader.close().unwrap();
+    assert!(!dir.join("operation-reconciliation.json").exists());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn native_record_markers_and_nonregular_targets_are_preserved_and_refused() {
+    let _fixture_isolation = NATIVE_TESTS.lock().unwrap();
+    for marker in [
+        "operation-reconciliation.json.publication",
+        "operation-reconciliation.json.publication-recovery.json",
+    ] {
+        let dir = fixture("record-marker");
+        fs::write(dir.join(marker), b"private-sentinel").unwrap();
+        let error = NativeSavedRecord::open(&dir).unwrap_err();
+        assert!(error.0._markers.iter().any(|m| m._present.is_some()));
+        assert!(error.0._record_observation.is_none());
+        assert_eq!(fs::read(dir.join(marker)).unwrap(), b"private-sentinel");
+        probe(&dir, false);
+        fs::remove_dir_all(dir).unwrap();
+    }
+    for mode in ["empty", "large", "fifo", "link"] {
+        let dir = fixture("record-refusal");
+        let path = dir.join("operation-reconciliation.json");
+        match mode {
+            "empty" => fs::write(&path, b"").unwrap(),
+            "large" => fs::write(&path, vec![b'x'; 4097]).unwrap(),
+            "fifo" => {
+                let name = CString::new(path.as_os_str().as_bytes()).unwrap();
+                assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0)
+            }
+            _ => {
+                fs::write(dir.join("original"), b"private-sentinel").unwrap();
+                symlink("original", &path).unwrap()
+            }
+        }
+        let before = fs::symlink_metadata(&path).unwrap();
+        assert!(NativeSavedRecord::open(&dir).is_err());
+        let after = fs::symlink_metadata(&path).unwrap();
+        assert_eq!(before.ino(), after.ino());
+        assert_eq!(before.len(), after.len());
+        if mode == "link" {
+            assert_eq!(fs::read(dir.join("original")).unwrap(), b"private-sentinel")
+        }
+        probe(&dir, false);
+        fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+#[test]
+fn native_record_preimage_refusal_keeps_actual_separate_read_buffer() {
+    let _fixture_isolation = NATIVE_TESTS.lock().unwrap();
+    let dir = fixture("record-preimage");
+    let raw=br#"{"version":2,"operationId":"kept","connectionName":"local","reconciliationContext":"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}"#;
+    fs::write(dir.join("operation-reconciliation.json"), raw).unwrap();
+    let cases: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../.governance/project/evidence/374/custody-cases.json"
+    ))
+    .unwrap();
+    let body = cases
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == "single-ready")
+        .unwrap()["first"]
+        .as_str()
+        .unwrap();
+    use sha2::{Digest, Sha256};
+    let mut journal = vec![0; 131072];
+    journal[..8].copy_from_slice(b"SLARC001");
+    journal[8..12].copy_from_slice(&(body.len() as u32).to_le_bytes());
+    journal[16..48].copy_from_slice(&Sha256::digest(body));
+    journal[48..48 + body.len()].copy_from_slice(body.as_bytes());
+    let snapshot = SavedCustody::decode(&journal).unwrap();
+    assert!(!snapshot.current_record_matches(Some(raw)));
+    let mut owner = NativeCustodyOwner::acquire(&dir).unwrap();
+    // Directly test byte agreement independently of native-journal identity admission.
+    let inner = owner.inner.as_mut().unwrap();
+    assert!(inner.read_record(&snapshot).is_err());
+    let observed = inner.record_observation.as_ref().unwrap();
+    assert_eq!(observed._buffer, raw);
+    assert_eq!(observed._confirmed_prefix, raw.len());
+    assert!(inner.raw_observation.is_none());
+    owner.close().unwrap();
+    assert_eq!(
+        fs::read(dir.join("operation-reconciliation.json")).unwrap(),
+        raw
+    );
     fs::remove_dir_all(dir).unwrap();
 }

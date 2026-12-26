@@ -376,4 +376,4 @@ mod catalog;
 pub use catalog::{CatalogPlan, RegisterInput};
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-pub use custody::{NativeCustodyOwner, NativeOwnerError};
+pub use custody::{NativeCustodyOwner, NativeOwnerError, NativeSavedRecord};

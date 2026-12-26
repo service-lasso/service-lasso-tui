@@ -85,6 +85,12 @@ and absent nlink guard; aliased/special-bit files are preserved, not repaired.
 Format/reference proof precedes local file access. No generic atomic-rename
 replacement, separate Rust store, stale-lock cleanup or inferred migration.
 
+Read-only native record inspection holds both kernel exclusions, requires the
+frozen ready custody/preimage and real identities, refuses existing publication
+or recovery markers, and reads exactly the no-follow bounded regular record.
+It preserves V2/V3 bytes, never migrates/clears, and does not advance the journal
+or create publication markers. Read-only inspection is not a write transaction.
+
 ## PROOF-1 · Contract, keyboard and native evidence
 
 Map every admitted flow in MUTATION-PARITY-374.md to a route, requirement and proof.

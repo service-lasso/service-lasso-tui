@@ -128,6 +128,12 @@ struct ReadObservation {
     _confirmed_prefix: usize,
     _attempted: bool,
 }
+#[derive(Clone)]
+struct MarkerObservation {
+    _name: &'static str,
+    _present: Option<ObjectId>,
+    _absence: Option<SavedCustodyError>,
+}
 struct Owner {
     // Each original native File allocation remains stable as later handles arrive.
     #[allow(clippy::vec_box)]
@@ -138,6 +144,9 @@ struct Owner {
     parent_exclusive_acquired: bool,
     file_exclusive_acquired: bool,
     raw_observation: Option<Arc<ReadObservation>>,
+    record_observation: Option<Arc<ReadObservation>>,
+    record_absence: Option<SavedCustodyError>,
+    marker_observations: Vec<MarkerObservation>,
     failure: Option<NativeOwnerError>,
     mismatches: Vec<(ObjectId, ObjectId)>,
     #[cfg(test)]
@@ -154,6 +163,9 @@ struct Report {
     _observation: Option<Arc<ReadObservation>>,
     _mismatches: Vec<(ObjectId, ObjectId)>,
     _opened_facts: Vec<Option<Identity>>,
+    _record_observation: Option<Arc<ReadObservation>>,
+    _record_absence: Option<SavedCustodyError>,
+    _markers: Vec<MarkerObservation>,
 }
 #[derive(Clone)]
 pub struct NativeOwnerError(Arc<Report>);
@@ -179,6 +191,9 @@ fn report(primary: SavedCustodyError, cleanup: Option<SavedCustodyError>) -> Nat
         _observation: None,
         _mismatches: vec![],
         _opened_facts: vec![],
+        _record_observation: None,
+        _record_absence: None,
+        _markers: vec![],
     }))
 }
 fn unresolved() -> SavedCustodyError {
@@ -270,6 +285,9 @@ impl Owner {
             parent_exclusive_acquired: false,
             file_exclusive_acquired: false,
             raw_observation: None,
+            record_observation: None,
+            record_absence: None,
+            marker_observations: vec![],
             failure: None,
             mismatches: vec![],
             #[cfg(test)]
@@ -567,6 +585,9 @@ impl NativeCustodyOwner {
                 _observation: owner.raw_observation.clone(),
                 _mismatches: owner.mismatches.clone(),
                 _opened_facts: owner.handles.iter().map(|h| h.identity).collect(),
+                _record_observation: owner.record_observation.clone(),
+                _record_absence: owner.record_absence.clone(),
+                _markers: owner.marker_observations.clone(),
             }));
             if keep {
                 owner.failure = Some(error.clone());
@@ -593,6 +614,9 @@ impl NativeCustodyOwner {
                 _observation: owner.raw_observation.clone(),
                 _mismatches: owner.mismatches.clone(),
                 _opened_facts: owner.handles.iter().map(|h| h.identity).collect(),
+                _record_observation: owner.record_observation.clone(),
+                _record_absence: owner.record_absence.clone(),
+                _markers: owner.marker_observations.clone(),
             }))
         })
     }
@@ -611,6 +635,9 @@ impl NativeCustodyOwner {
                 _observation: None,
                 _mismatches: owner.mismatches.clone(),
                 _opened_facts: owner.handles.iter().map(|h| h.identity).collect(),
+                _record_observation: owner.record_observation.clone(),
+                _record_absence: owner.record_absence.clone(),
+                _markers: owner.marker_observations.clone(),
             }))
         })
     }
@@ -630,6 +657,9 @@ impl NativeCustodyOwner {
                     _observation: owner.raw_observation.clone(),
                     _mismatches: owner.mismatches.clone(),
                     _opened_facts: owner.handles.iter().map(|h| h.identity).collect(),
+                    _record_observation: owner.record_observation.clone(),
+                    _record_absence: owner.record_absence.clone(),
+                    _markers: owner.marker_observations.clone(),
                 }));
                 owner.failure = Some(error.clone());
                 retained(owner);
@@ -649,3 +679,7 @@ impl Drop for NativeCustodyOwner {
 #[cfg(test)]
 #[path = "native_tests.rs"]
 mod tests;
+
+#[path = "native_record.rs"]
+mod record;
+pub use record::NativeSavedRecord;

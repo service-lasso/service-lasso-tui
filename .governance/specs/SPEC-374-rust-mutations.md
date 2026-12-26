@@ -196,6 +196,11 @@ with positive release. Fresh absence, an expired grant or a failed attempt is
 unconfirmed; an unlocked/empty store never substitutes for observed clearing.
 External disappearance between review and submit performs no journal transition
 and must not render local-retirement success.
+If a settled in-session receipt still has retained metadata, F5 must provide the
+same explicit fresh metadata-only root read offered after reopening, without an
+application restart. That user choice discards private continuation state and
+cannot resume a batch. Failed resolved roots still require explicit reviewed
+retirement; unknown/interrupted roots keep their tracking and retained metadata.
 
 V2 UI restoration uses the actual selected metadata profile name (the established
 `default` launch identity, or `interactive` for an explicitly edited session),

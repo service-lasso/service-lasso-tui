@@ -14,6 +14,11 @@ connection=http.client.HTTPConnection(url.hostname,url.port,timeout=10);connecti
 rows_source=form['actions' if mode=='action' else 'steps'];selected=next(i for i,r in enumerate(rows_source) if r['actionId' if mode=='action' else 'stepId']==name)
 base=f'/api/operator/v2/services/{service}'
 calls=[];plans=[];submissions=[]
+def operation_text():
+ screen=rendered_screen(session.data,*session.size);top=next((line for line in screen if '╭ F3' in line),'')
+ if not top:return ''
+ left=top.index('╭ F3');right=top.rfind('╮')
+ return ''.join(line[left+1:right].strip() for line in screen)
 class Relay(BaseHTTPRequestHandler):
  def log_message(self,*_):pass
  def forward(self):
@@ -47,9 +52,16 @@ try:
  phrase=plan['confirmation']['phraseKey'];session.send(b'\x1b[6~');session.send(b'\x1b[6~');session.text(phrase);session.send(b'\r');assert not any(m=='POST' and p.endswith('/execute') for m,p,_ in calls)
  session.send(b'\x1b[200~'+phrase.encode()+b'\x1b[201~\r');session.text(expected_status)
  count=lambda:sum(m=='POST' and p.endswith('/execute') for m,p,_ in calls)
+ if expected_status=='failed':
+  record=session.config_root/'service-lasso-tui/operation-reconciliation.json';session.wait(record.exists);raw=record.read_bytes();saved=json.loads(raw);root=saved['operationId'];assert saved['version']==3 and saved['serviceId']==service
+  session.text('Saved operation retained');session.send(b'\x1b[15~');session.text('Saved root '+root);session.send(b't');phrase='retire local record '+root;session.text('Retire resolved local metadata only');session.text('retire local record')
+  session.wait(lambda:root in operation_text())
+  assert record.read_bytes()==raw and count()==1
+  session.send(b'\x1b[200~'+phrase.encode()+b'\x1b[201~\r');session.wait(lambda:not record.exists());session.text('Local metadata retired');assert count()==1
+  assert any(m=='GET' and p=='/api/operator/v2/operations/'+root for m,p,_ in calls)
  assert count()==1;session.send(b'\x1b');session.pump(.3);assert count()==1
  session.close();session=None
- print(json.dumps(dict(status=expected_status,executePosts=1,nativeKeyboard=True,terminalRestored=True,columns=columns,rows=rows)))
+ print(json.dumps(dict(status=expected_status,executePosts=1,nativeKeyboard=True,failedLocalRetirementWithoutRestart=expected_status=='failed',terminalRestored=True,columns=columns,rows=rows)))
 except BaseException:
  if session is not None:
   assert token.encode() not in session.data

@@ -1253,3 +1253,22 @@ are compiled/linked only. Staged tests observe share0 custody through its held
 handle or after positive release. Windows GNU strict Clippy/test linking and Linux
 workspace tests/Clippy pass; hosted Windows execution remains mandatory. Evidence
 windows-preparation.json preserves limits and initial environment/lint failures.
+
+Stage-67 consolidates actual combined b20 Network/Routes, Security/MCP and populated
+Broker keyboard proofs at80/120 in combined-b20-collections.json. It pins a8 UI,
+exact product/helper hashes and the original qualified Broker seeding controller.
+Every metadata read/denial window preserves protected bytes; explicit browser
+login POSTs separately change only generation and accepted login_audit counts.
+The stale whole-test hash assertion and missing inventory seeding failures remain
+retained, not masked. Counts and projection/effect/host limits stay explicit.
+
+Stage-68 fixes F5 for retained metadata beside a settled in-session receipt. User
+choice enters the same fresh metadata-only view offered after reopen and drops
+private continuation/batch state without losing native custody. Failed resolved
+roots still need exact reviewed local retirement; unknown/interrupted stay in
+tracking and retain bytes. Six80/120 mock-server PTYs and actual combined failed
+command/setup journeys prove no restart, no extra execute and positive guarded
+clear; new explicit preview is possible afterward while Enter cannot resume old
+intent. Existing durable/legacy/disappearance, workspace and cross-Clippy gates
+pass. Evidence live-retirement.json preserves executable red and wrapped native
+root-phrase fixture corrections. Native Windows adoption remains outstanding.

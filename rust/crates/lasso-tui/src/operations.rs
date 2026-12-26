@@ -960,7 +960,7 @@ impl Operations {
         if self.busy || self.queued.is_some() || self.external.is_some() {
             return false;
         }
-        if self.last.is_none() && self.plan.is_none() {
+        if self.plan.is_none() && self.last.as_ref().is_none_or(|r| r.settled()) {
             if self.retirement_review.is_some() {
                 match (key, e) {
                     (Some(Esc), _) => {
@@ -992,10 +992,19 @@ impl Operations {
             if let Some(pending) = self.store.as_ref().and_then(|s| s.pending()) {
                 match key {
                     Some(F(5)) => {
+                        let previous = self.saved.take();
+                        let store = self.store.clone();
+                        // Explicit metadata-only inspection drops all private
+                        // continuation and batch state, while retaining custody.
+                        *self = Self {
+                            store,
+                            open: true,
+                            ..Default::default()
+                        };
                         self.queued = Some(if pending.is_legacy() {
                             Command::SavedLegacyRead(pending)
                         } else {
-                            Command::SavedRead(pending, self.saved.take())
+                            Command::SavedRead(pending, previous)
                         });
                         return false;
                     }

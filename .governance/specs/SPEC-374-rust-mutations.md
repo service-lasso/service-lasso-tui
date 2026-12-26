@@ -108,3 +108,13 @@ no-apply settlement must read back each journal slot, preserve original record
 bytes, remove only the held marker identity, and prove normal final release;
 unsettled/drop/error retains original objects, marker and prepared evidence.
 This staging does not qualify replacement, clear, rollback or UI persistence.
+
+Replacement publication is a separate explicit operation on the prepared owner.
+It preserves a verified private original preimage, prepared replacement and
+compatible recovery marker; rechecks current target/absence and all original
+identities; uses no-replace installation when originally absent and atomic swap
+when present. Cooperative original exclusions delimit the atomicity claim;
+noncooperating namespace mutation is refused when observed, never inferred away.
+Applied record effects and cleanup/release uncertainty remain distinct. Rollback
+may restore only the held verified preimage with exact named identities and
+readback/durability, otherwise preserve all evidence and retain ownership.

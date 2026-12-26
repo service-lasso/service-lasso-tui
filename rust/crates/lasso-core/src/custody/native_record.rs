@@ -10,6 +10,7 @@ pub(super) fn owner_report(owner: &Owner, primary: SavedCustodyError) -> Report 
         _record_observation: owner.record_observation.clone(),
         _record_absence: owner.record_absence.clone(),
         _journal_attempts: owner.journal_attempts.clone(),
+        publication_effect: owner.publication_effect,
         _markers: owner.marker_observations.clone(),
         _mismatches: owner.mismatches.clone(),
         _opened_facts: owner.handles.iter().map(|h| h.identity).collect(),

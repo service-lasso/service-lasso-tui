@@ -6,10 +6,15 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+#[cfg(test)]
+type PublicationHook = fn(&str) -> Result<(), SavedCustodyError>;
 const PUBLICATION: &str = "operation-reconciliation.json.publication";
 const RECORD: &str = "operation-reconciliation.json";
 pub(super) struct JournalAttempt {
-    _slot: usize,
+    _slot: Option<usize>,
+    _kind: &'static str,
+    _name: String,
+    _file: usize,
     _raw: Vec<u8>,
     _written: usize,
     _readback: Vec<u8>,
@@ -101,6 +106,11 @@ fn write_guard(owner: &mut Owner, marker: Option<usize>) -> Result<(), SavedCust
 pub struct NativePreparedRecord {
     reader: NativeSavedRecord,
     original: Option<Vec<u8>>,
+    current: Option<Vec<u8>>,
+    effect: &'static str,
+    publication: Option<publication::Publication>,
+    #[cfg(test)]
+    publication_hook: Option<PublicationHook>,
     replacement: Vec<u8>,
     target: Option<usize>,
     marker: Option<usize>,
@@ -139,7 +149,12 @@ impl NativePreparedRecord {
         });
         let mut this = Self {
             reader,
+            current: original.clone(),
             original,
+            effect: "unchanged",
+            publication: None,
+            #[cfg(test)]
+            publication_hook: None,
             replacement: replacement.to_vec(),
             target,
             marker: None,
@@ -157,6 +172,13 @@ impl NativePreparedRecord {
             Err(error) => Err(this.fail(error)),
         }
     }
+    fn point(&mut self, _phase: &str) -> Result<(), SavedCustodyError> {
+        #[cfg(test)]
+        if let Some(hook) = self.publication_hook {
+            return hook(_phase);
+        }
+        Ok(())
+    }
     fn owner(&mut self) -> Result<&mut Owner, SavedCustodyError> {
         self.reader
             .owner
@@ -170,7 +192,7 @@ impl NativePreparedRecord {
     }
     fn original_matches(&mut self) -> Result<(), SavedCustodyError> {
         let target = self.target;
-        let expected = self.original.clone();
+        let expected = self.current.clone();
         let owner = self.owner()?;
         owner.record_observation = None;
         owner.record_absence = None;
@@ -277,12 +299,14 @@ impl NativePreparedRecord {
         self.write_phase("prepared")
     }
     fn write_phase(&mut self, phase: &str) -> Result<(), SavedCustodyError> {
+        self.point(phase)?;
         self.original_matches()?;
         if self.marker.is_some() {
             self.marker_matches()?
         }
         let original = self.original.as_deref().map(|b| STANDARD.encode(b));
         let replacement = STANDARD.encode(&self.replacement);
+        let effect = self.effect;
         let generation = self.generation + 1;
         let next = 1 - self.slot;
         let marker = self.marker;
@@ -292,7 +316,7 @@ impl NativePreparedRecord {
         let parent = owner.primary.ok_or_else(unresolved)?;
         let body=serde_json::to_vec(&json!({"version":1,"generation":generation,"phase":phase,
             "identity":identity(&owner.handles[custody],"custody")?,"exclusionIdentity":identity(&owner.handles[parent],"parent")?,
-            "originalKnown":true,"original":original,"replacement":replacement,"effect":"unchanged","cleanup":"released",
+            "originalKnown":true,"original":original,"replacement":replacement,"effect":effect,"cleanup":"released",
             "causes":[],"identityMismatches":null,"bodyMismatches":null,"writes":null,"presence":null})).map_err(cause)?;
         let mut record: Record = serde_json::from_slice(&body).map_err(cause)?;
         record.validate()?;
@@ -305,7 +329,10 @@ impl NativePreparedRecord {
         raw[16..48].copy_from_slice(&Sha256::digest(&body));
         raw[48..48 + body.len()].copy_from_slice(&body);
         owner.journal_attempts.push(Arc::new(JournalAttempt {
-            _slot: next,
+            _slot: Some(next),
+            _kind: "journal-slot",
+            _name: NAME.to_owned(),
+            _file: custody,
             _raw: raw,
             _written: 0,
             _readback: vec![0; SLOT],
@@ -415,6 +442,17 @@ impl NativePreparedRecord {
     /// Settles the prepared intent without applying its proposed replacement.
     /// A failed settlement preserves all evidence and never retries cleanup.
     pub fn settle_without_applying(&mut self) -> Result<(), NativeOwnerError> {
+        if let Some(Err(error)) = &self.result {
+            return Err(error.clone());
+        }
+        if self.effect != "unchanged" {
+            return Err(
+                report(unresolved(), None).effect(NativePublicationEffect::ReplacementApplied)
+            );
+        }
+        self.finish_settlement()
+    }
+    fn finish_settlement(&mut self) -> Result<(), NativeOwnerError> {
         if let Some(result) = &self.result {
             return result.clone();
         }
@@ -430,6 +468,7 @@ impl NativePreparedRecord {
     }
     fn settle(&mut self) -> Result<(), SavedCustodyError> {
         self.write_phase("settled")?;
+        self.clean_publication_files()?;
         self.marker_matches()?;
         self.original_matches()?;
         let index = self.marker.ok_or_else(unresolved)?;
@@ -448,6 +487,7 @@ impl NativePreparedRecord {
             libc::unlinkat(self.owner()?.fd(parent)?, name.as_ptr(), libc::AT_REMOVEDIR)
         })?;
         self.marker = None;
+        self.point("marker-unlinked")?;
         native(unsafe { libc::fsync(self.owner()?.fd(parent)?) })?;
         self.owner()?.no_existing_markers()?;
         self.write_phase("ready_to_release")?;
@@ -611,3 +651,6 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
     }
 }
+
+#[path = "native_publish.rs"]
+mod publication;

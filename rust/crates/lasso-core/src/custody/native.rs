@@ -88,6 +88,7 @@ struct Held {
     identity: Option<Identity>,
     closed: Closed,
     close_error: Option<SavedCustodyError>,
+    _named_in: Option<(usize, CString)>,
 }
 impl Held {
     // Only a successful native open creates an owned original descriptor.
@@ -97,6 +98,7 @@ impl Held {
             identity: None,
             closed: Closed::Unattempted,
             close_error: None,
+            _named_in: None,
         }
     }
     fn fd(&self) -> Result<i32, SavedCustodyError> {
@@ -134,6 +136,12 @@ struct MarkerObservation {
     _present: Option<ObjectId>,
     _absence: Option<SavedCustodyError>,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NativePublicationEffect {
+    Unchanged,
+    ReplacementApplied,
+    Unresolved,
+}
 struct Owner {
     // Each original native File allocation remains stable as later handles arrive.
     #[allow(clippy::vec_box)]
@@ -147,6 +155,7 @@ struct Owner {
     record_observation: Option<Arc<ReadObservation>>,
     record_absence: Option<SavedCustodyError>,
     journal_attempts: Vec<Arc<prepare::JournalAttempt>>,
+    publication_effect: NativePublicationEffect,
     marker_observations: Vec<MarkerObservation>,
     failure: Option<NativeOwnerError>,
     mismatches: Vec<(ObjectId, ObjectId)>,
@@ -158,6 +167,7 @@ struct Owner {
 // Preserve the same owner allocation and original File objects after failed close.
 #[allow(clippy::vec_box)]
 static RETAINED: OnceLock<Mutex<Vec<Box<Owner>>>> = OnceLock::new();
+#[derive(Clone)]
 struct Report {
     primary: SavedCustodyError,
     _cleanup: Option<SavedCustodyError>,
@@ -167,10 +177,21 @@ struct Report {
     _record_observation: Option<Arc<ReadObservation>>,
     _record_absence: Option<SavedCustodyError>,
     _journal_attempts: Vec<Arc<prepare::JournalAttempt>>,
+    publication_effect: NativePublicationEffect,
     _markers: Vec<MarkerObservation>,
 }
 #[derive(Clone)]
 pub struct NativeOwnerError(Arc<Report>);
+impl NativeOwnerError {
+    fn effect(mut self, effect: NativePublicationEffect) -> Self {
+        Arc::make_mut(&mut self.0).publication_effect = effect;
+        self
+    }
+
+    pub fn publication_effect(&self) -> NativePublicationEffect {
+        self.0.publication_effect
+    }
+}
 impl fmt::Display for NativeOwnerError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Local operation custody could not be confirmed; preserve recovery evidence")
@@ -196,6 +217,7 @@ fn report(primary: SavedCustodyError, cleanup: Option<SavedCustodyError>) -> Nat
         _record_observation: None,
         _record_absence: None,
         _journal_attempts: vec![],
+        publication_effect: NativePublicationEffect::Unchanged,
         _markers: vec![],
     }))
 }
@@ -291,6 +313,7 @@ impl Owner {
             record_observation: None,
             record_absence: None,
             journal_attempts: vec![],
+            publication_effect: NativePublicationEffect::Unchanged,
             marker_observations: vec![],
             failure: None,
             mismatches: vec![],
@@ -592,6 +615,7 @@ impl NativeCustodyOwner {
                 _record_observation: owner.record_observation.clone(),
                 _record_absence: owner.record_absence.clone(),
                 _journal_attempts: owner.journal_attempts.clone(),
+                publication_effect: owner.publication_effect,
                 _markers: owner.marker_observations.clone(),
             }));
             if keep {
@@ -622,6 +646,7 @@ impl NativeCustodyOwner {
                 _record_observation: owner.record_observation.clone(),
                 _record_absence: owner.record_absence.clone(),
                 _journal_attempts: owner.journal_attempts.clone(),
+                publication_effect: owner.publication_effect,
                 _markers: owner.marker_observations.clone(),
             }))
         })
@@ -644,6 +669,7 @@ impl NativeCustodyOwner {
                 _record_observation: owner.record_observation.clone(),
                 _record_absence: owner.record_absence.clone(),
                 _journal_attempts: owner.journal_attempts.clone(),
+                publication_effect: owner.publication_effect,
                 _markers: owner.marker_observations.clone(),
             }))
         })
@@ -667,6 +693,7 @@ impl NativeCustodyOwner {
                     _record_observation: owner.record_observation.clone(),
                     _record_absence: owner.record_absence.clone(),
                     _journal_attempts: owner.journal_attempts.clone(),
+                    publication_effect: owner.publication_effect,
                     _markers: owner.marker_observations.clone(),
                 }));
                 owner.failure = Some(error.clone());

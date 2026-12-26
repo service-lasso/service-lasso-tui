@@ -1003,3 +1003,23 @@ present and absent records survive byte-for-byte and unchanged Go reads after
 positive settlement/release. This type has no apply/clear API. Product replacement,
 clear, rollback, UI persistence and supported-host integration remain pending.
 Evidence: native-preparation.json. No production adoption or platform claim.
+
+Stage-50 native replacement primitive: explicit publication retains verified
+original backup, replacement and compatible recovery marker under the original
+exclusions. Absent install uses no-replace; present install swaps held entries
+and verifies both versions before confirming the replacement and directory
+sync. Private writes/readbacks retain their actual original file context,
+requested bytes and confirmed prefix. Effect evidence distinguishes unchanged,
+replacement applied and unresolved even when final cleanup fails. Exact verified
+rollback after an injected publication-sync failure restores the original;
+its error deliberately retains custody/evidence rather than claiming release.
+Known applied replacement plus failed settlement stays applied with a warning,
+never an inferred restoration or automatic clear. Once-only results prevent
+another attempt. Actual generated Linux/unchanged-Go V3 reader proof passes for
+present/absent plus stale/alias/special refusal; actual death after swap keeps both
+versions and blocks a new reader. Seven injected boundaries, unexpected-target
+no-replace and observed noncooperating namespace interference are retained as
+negative evidence, not a generic namespace CAS claim. Source primitive does not
+supply accepted-root semantics, migration authority or UI arbitration. Clear,
+UI persistence/recovery, MacOS/Windows/integrated host proof remain open.
+Evidence: native-replacement.json; prior stage scopes remain historical.

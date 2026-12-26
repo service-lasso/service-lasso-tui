@@ -13,7 +13,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if std::fs::read(dir.join(".owned-custody-fixture"))? != b"generated-tui374-native-owner-v1" {
         return Err("not an owned fixture".into());
     }
-    if std::env::args().nth(2).as_deref() == Some("prepare") {
+    if matches!(
+        std::env::args().nth(2).as_deref(),
+        Some("prepare" | "publish")
+    ) {
         let expected = match std::fs::read(dir.join("operation-reconciliation.json")) {
             Ok(raw) => Some(raw),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -29,8 +32,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if stop[0] != b'x' {
             return Err("owned preparation interrupted".into());
         }
-        preparation.settle_without_applying()?;
-        preparation.settle_without_applying()?;
+        if std::env::args().nth(2).as_deref() == Some("publish") {
+            assert_eq!(
+                preparation.publish_replacement()?,
+                lasso_core::NativePublicationEffect::ReplacementApplied
+            );
+            assert_eq!(
+                preparation.publish_replacement()?,
+                lasso_core::NativePublicationEffect::ReplacementApplied
+            );
+        } else {
+            preparation.settle_without_applying()?;
+            preparation.settle_without_applying()?;
+        }
         println!("{{\"released\":true}}");
         return Ok(());
     }

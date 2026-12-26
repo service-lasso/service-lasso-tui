@@ -1,5 +1,5 @@
 package app
-import("encoding/json";"bytes";"os";"path/filepath";"testing")
+import("github.com/service-lasso/service-lasso-tui/internal/api";"encoding/json";"bytes";"os";"path/filepath";"testing")
 func TestRust374NativeOwnerInterop(t *testing.T){
  dir:=os.Getenv("SL_TUI374_NATIVE_OWNER_DIR");marker,err:=os.ReadFile(filepath.Join(dir,".owned-custody-fixture"));if err!=nil||string(marker)!="generated-tui374-native-owner-v1"{t.Fatal("owned fixture required")}
  path:=filepath.Join(dir,"operation-reconciliation.json");
@@ -8,5 +8,5 @@ func TestRust374NativeOwnerInterop(t *testing.T){
  }
  before,err:=os.ReadFile(path);absent:=os.IsNotExist(err);if err!=nil&&!absent{t.Fatal(err)};store:=fileOperationStore{path:path};raw,failure:=store.readRaw()
  if os.Getenv("SL_TUI374_NATIVE_OWNER_BUSY")=="1"{if failure==nil{t.Fatal("Go bypassed original native parent exclusion")};return}
- if failure!=nil||!bytes.Equal(raw,before){t.Fatal("actual unchanged-Go read failed")};after,err:=os.ReadFile(path);if (absent&&!os.IsNotExist(err))||(!absent&&err!=nil)||!bytes.Equal(before,after){t.Fatal("legacy record bytes changed")}
+ if failure!=nil||!bytes.Equal(raw,before){t.Fatal("actual unchanged-Go read failed")};if os.Getenv("SL_TUI374_NATIVE_OWNER_PUBLISHED")=="1"{if _,err:=api.DecodeOperatorSavedV3(raw);err!=nil{t.Fatal("previous reader rejected published V3")}};after,err:=os.ReadFile(path);if (absent&&!os.IsNotExist(err))||(!absent&&err!=nil)||!bytes.Equal(before,after){t.Fatal("legacy record bytes changed")}
 }

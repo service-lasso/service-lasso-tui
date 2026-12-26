@@ -8,7 +8,7 @@ origin=os.environ.pop('CATALOG_TEST_ORIGIN');token=os.environ.pop('CATALOG_TEST_
 url=urlsplit(origin);assert url.scheme=='http' and url.hostname=='127.0.0.1' and url.port and not url.path
 assert package=='different-package','only the generated fixed-ZIP catalog fixture is admitted'
 columns=int(os.environ.pop('CATALOG_TEST_COLUMNS','80'));rows=int(os.environ.pop('CATALOG_TEST_ROWS','24'));assert (columns,rows) in [(80,24),(120,36)]
-calls=[];plans=[];submissions=[]
+calls=[];plans=[];submissions=[];installed=[]
 class Relay(BaseHTTPRequestHandler):
  def log_message(self,*_):pass
  def forward(self):
@@ -22,6 +22,9 @@ class Relay(BaseHTTPRequestHandler):
   try:
    connection.request(self.command,self.path,body,headers);response=connection.getresponse();raw=response.read(262145);assert len(raw)<=262144
    calls.append((self.command,self.path,response.status,identity==observer))
+   if self.command=='GET' and self.path.split('?')[0]=='/api/operator/v2/installed' and response.status==200:
+    if 'cursor=' not in self.path:installed.clear()
+    installed.extend(json.loads(raw)['data']['rows'])
    if self.command=='POST' and self.path.endswith('/preview') and response.status==200:
     assert self.path==f'/api/operator/v2/catalog/{package}/install/preview'
     assert set(json.loads(body))=={'expectedRevision'};plans.append(json.loads(raw)['data'])
@@ -44,8 +47,11 @@ try:
  assert len(submissions)==1
  receipt=submissions[0]['operation'];assert receipt['serviceId']=='catalog-service' and receipt['actionId']=='service_install'
  session.send(b'\x1b');session.send(b'1');session.text('Current');session.send(b'5');session.text('Catalog service');session.pump(.3);assert len(submissions)==1
+ session.send(b'I');session.wait(lambda:bool(installed));session.pump(.2);session.text('Installed ·');session.text('Catalog service')
+ row=next(row for row in installed if row['serviceId']=='catalog-service');assert row['installed'] is True and row['running'] is False and row['installedVersion'] is None
+ assert len(submissions)==1
  session.close();session=None
- print(json.dumps(dict(catalogInstall=True,catalogProjectionVerified=True,sameRootRead=False,observerRefused=True,receipt=dict(operationId=receipt['operationId']),nativeKeyboard=True,executePosts=1,terminalRestored=True,columns=columns,rows=rows)))
+ print(json.dumps(dict(catalogInstall=True,catalogProjectionVerified=True,installedProjectionVerified=True,sameRootRead=False,observerRefused=True,receipt=dict(operationId=receipt['operationId']),nativeKeyboard=True,executePosts=1,terminalRestored=True,columns=columns,rows=rows)))
 except BaseException:
  if session is not None:
   assert all(value.encode() not in session.data for value in [token,observer])

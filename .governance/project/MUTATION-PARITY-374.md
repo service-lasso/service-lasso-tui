@@ -887,3 +887,19 @@ original recipes and copied keyboard adaptations are bound in
 evidence/374/native-collections.json. Test-only label/wrapping failures and owned
 failed fixture roots remain retained. Broader host matrix and remaining native
 collection/UI slices remain open; persistence is still not implemented.
+
+Stage-42 native Installed/Security/MCP qualification: immutablede74 consumes
+Installed after catalog install with installed yes, stopped/running no and no
+external-artifact version; native d274 Installed keyboard80/120 verifies the
+actual row. Frozen Core251c2343 metadata fixture independently passes unchanged
+Go + immutablede74 readers for Security32/MCP1,26,44 across disabled/read-only/
+guarded profiles. Native d274 Security/MCP UI80/120 passes all3 profiles, complete
+rendered counts, no mutation methods, PTY restoration and protected-state hashes
+unchanged. Full auth/browser/no-store/cursor/expiry assertions are retained.
+Security differential is Admin32; native Observer effective workspace-read1 is
+preserved. MCP describes enabled native classifiers only, not full capability
+parity or SSO/bootstrap/host readiness. Pins/copies/logs are in the existing
+native-collections receipt (filename evidence/374/native-collections.json).
+Installed state-label test failure remains retained; no product relaxation.
+Persistent storage, remaining UI slices and integrated/supported host matrix
+remain open; #374 is not ready for PR/closure.

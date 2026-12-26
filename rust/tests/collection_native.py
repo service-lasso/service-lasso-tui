@@ -9,7 +9,7 @@ kind=sys.argv[2];origin=os.environ.pop('FLEET_TEST_ORIGIN');token=os.environ.pop
 url=urlsplit(origin);assert url.scheme=='http' and url.hostname=='127.0.0.1' and url.port and not url.path
 columns=int(os.environ.pop('EXPLORER_TEST_COLUMNS','80'));rows=int(os.environ.pop('EXPLORER_TEST_ROWS','24'));assert (columns,rows) in [(80,24),(120,36)]
 route={'broker':'secrets-broker','security':'security','mcp':'mcp'}[kind];shortcut={'broker':b'B','security':b'S','mcp':b'M'}[kind]
-calls=[];observed=[]
+calls=[];observed=[];writes=[]
 class Relay(BaseHTTPRequestHandler):
  def log_message(self,*_):pass
  def do_GET(self):
@@ -23,7 +23,11 @@ class Relay(BaseHTTPRequestHandler):
     observed.extend(json.loads(raw)['data']['rows'])
    self.send_response(response.status);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
   finally:connection.close()
- def do_POST(self):raise AssertionError('read-only Explorer must not submit')
+ def do_POST(self):
+  writes.append((self.command,self.path));self.send_error(500,'read-only fixture')
+ do_PATCH=do_POST
+ do_PUT=do_POST
+ do_DELETE=do_POST
 relay=ThreadingHTTPServer(('127.0.0.1',0),Relay);relay.daemon_threads=True;thread=threading.Thread(target=relay.serve_forever,daemon=True);thread.start();session=None
 try:
  session=Session(relay,(columns,rows),token=token);session.text('Current');session.send(b'7');session.pump(.2);session.send(shortcut)
@@ -35,8 +39,10 @@ try:
   label='Security' if kind=='security' else 'MCP'
   session.wait(lambda:f'{label} · {len(observed)}' in '\n'.join(rendered_screen(session.data,*session.size)))
   assert observed and all('rowId' in row for row in observed)
+ assert not writes
  count=len(observed);session.send(b'1');session.text('Current');assert len(observed)==count
  session.close();session=None
+ assert not writes
  print(json.dumps(dict(explorer=kind,count=count,rows=[dict(id=row['ref'] if kind=='broker' else row['rowId']) for row in observed],projectionOnly=True,effectsVerified=False,nativeKeyboard=True,terminalRestored=True,columns=columns,rowsHigh=rows)))
 except BaseException:
  if session is not None:

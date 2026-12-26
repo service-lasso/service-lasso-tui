@@ -398,6 +398,26 @@ impl App {
                 }
                 return;
             }
+            Ok(Data::Op(Ok(crate::operations::Update::LegacyProposal(original, proposal)))) => {
+                self.ops
+                    .receive_legacy(original, *proposal, epoch, self.epoch);
+                return;
+            }
+            Ok(Data::Op(Ok(crate::operations::Update::LegacyFailure(error)))) => {
+                if !self.ops.finish_legacy_epoch(epoch, self.epoch) {
+                    return;
+                }
+                let revoked = matches!(
+                    error,
+                    lasso_core::LifecycleError::Core(Error::Authentication)
+                );
+                self.ops.receive(Err(error));
+                if revoked {
+                    Err(Error::Authentication)
+                } else {
+                    return;
+                }
+            }
             Ok(Data::Op(reply)) => {
                 if !self.ops.open && matches!(self.view, List | Detail) {
                     self.pending = true
@@ -699,7 +719,80 @@ impl App {
             self.browse.input(key, event);
             return false;
         }
+        if self.view == Explore
+            && self.browse.page() == crate::browse::BrowsePage::Queue
+            && key == Some(Char('M'))
+        {
+            if self.loaded && self.error.is_none() && !self.paused {
+                self.ops.queue(self.demo);
+            }
+            return false;
+        }
+        if self.view == Explore
+            && self.browse.page() == crate::browse::BrowsePage::Inbox
+            && key == Some(Char('M'))
+        {
+            if self.loaded && self.error.is_none() && !self.paused {
+                self.ops.inbox(self.demo);
+            }
+            return false;
+        }
+        if self.view == List && self.stack_tab == 3 && key == Some(Char('M')) {
+            if self.loaded && self.error.is_none() && !self.paused {
+                self.ops.fleet(self.demo);
+            }
+            return false;
+        }
+        if self.view == Map && key == Some(Char('M')) {
+            if self.loaded
+                && self.error.is_none()
+                && !self.paused
+                && self.graph.can_open()
+                && let Some(id) = self.graph.selected().map(str::to_owned)
+            {
+                self.ops.metadata(&id, self.demo);
+            }
+            return false;
+        }
         if let Some(id) = self.menu.clone() {
+            if let Some(Char(code @ ('c' | 'R' | 'e' | 'a' | 't' | 'D' | 'h' | 'o'))) = key {
+                self.menu = None;
+                if self.loaded
+                    && self.error.is_none()
+                    && !self.paused
+                    && self.selected() == Some(&id)
+                {
+                    if code == 'o' {
+                        self.ops
+                            .start(&id, LifecycleAction::RecoveryDoctor, self.demo);
+                    } else if code == 'h' {
+                        self.ops.history(&id, self.demo);
+                    } else if matches!(code, 'a' | 't' | 'D') {
+                        self.ops.service_form(
+                            &id,
+                            match code {
+                                'a' => 0,
+                                't' => 1,
+                                _ => 2,
+                            },
+                            self.demo,
+                        );
+                    } else if code == 'e' {
+                        self.ops.config(&id, self.demo);
+                    } else {
+                        self.ops.start(
+                            &id,
+                            if code == 'c' {
+                                LifecycleAction::Configure
+                            } else {
+                                LifecycleAction::Reload
+                            },
+                            self.demo,
+                        );
+                    }
+                }
+                return false;
+            }
             if matches!(key, Some(Esc | Char('q'))) {
                 self.menu = None;
             }
@@ -969,14 +1062,14 @@ impl App {
                     && self.view == Explore
                     && self.browse.page() == crate::browse::BrowsePage::Instances =>
             {
-                if self.ops.locked() {
+                if self.ops.session_locked() {
                     self.ops.open = true;
                 } else {
                     self.cycle_profile = true;
                 }
             }
             Some(F(10)) if !self.demo => {
-                if self.ops.locked() {
+                if self.ops.session_locked() {
                     self.ops.open = true;
                 } else {
                     self.logout = true;
@@ -984,13 +1077,21 @@ impl App {
             }
             Some(F(6)) if self.demo => self.settings = true,
             Some(F(6)) => {
-                if self.ops.locked() {
+                if self.ops.session_locked() {
                     self.ops.open = true
                 } else {
                     self.setup = true
                 }
             }
             Some(F(3)) => self.ops.open = true,
+            Some(F(8))
+                if matches!(self.view, List | Detail)
+                    && self.loaded
+                    && self.error.is_none()
+                    && !self.paused =>
+            {
+                self.menu = self.selected().map(str::to_owned);
+            }
             Some(Char('s' | 'x' | 'r'))
                 if matches!(self.view, List | Detail) && self.loaded && self.error.is_none() =>
             {
@@ -1649,21 +1750,29 @@ impl App {
         }
         if let Some(id) = self.menu.as_deref() {
             self.hits.clear();
-            let area = Rect::new((r.width - 54) / 2, (r.height - 10) / 2, 54, 10);
+            let area = Rect::new((r.width - 54) / 2, (r.height - 17) / 2, 54, 17);
             f.render_widget(Clear, area);
             let a = pane(f, area, format!(" {} · Actions ", safe(id)));
-            for (index, (label, code)) in [
+            let mut entries = vec![
                 ("d  Service details", Char('d')),
                 ("l  Logs", Char('l')),
                 ("m  Toggle mark", Char('m')),
                 ("s  Start…", Char('s')),
                 ("r  Restart…", Char('r')),
                 ("x  Stop…", Char('x')),
+                ("c  Configure…", Char('c')),
+                ("R  Reload…", Char('R')),
+                ("e  Configuration fields…", Char('e')),
+                ("a  Declared actions…", Char('a')),
+                ("t  Setup steps…", Char('t')),
+                ("D  Remove · retain data…", Char('D')),
+                ("h  Configuration history…", Char('h')),
                 ("Esc  Close", Esc),
-            ]
-            .iter()
-            .enumerate()
-            {
+            ];
+            if !self.demo {
+                entries.insert(entries.len() - 1, ("o  Recovery Doctor…", Char('o')));
+            }
+            for (index, (label, code)) in entries.iter().enumerate() {
                 buttons(
                     f,
                     &mut self.hits,
@@ -2398,6 +2507,72 @@ mod tests {
         assert!(a.view == List);
         assert!(!a.ops.open);
     }
+    #[test]
+    fn doctor_menu_keeps_escape_inside_inner_bounds_and_demo_offline() {
+        for (width, height) in [(80, 24), (120, 36)] {
+            let mut app = App::new("fixture", true);
+            load(&mut app);
+            app.demo = false;
+            key(&mut app, F(8));
+            let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+            terminal.draw(|f| app.draw(f)).unwrap();
+            let screen: Vec<String> = (0..height)
+                .map(|y| {
+                    (0..width)
+                        .map(|x| terminal.backend().buffer()[(x, y)].symbol())
+                        .collect()
+                })
+                .collect();
+            let escape = screen
+                .iter()
+                .position(|l| l.contains("Esc  Close"))
+                .unwrap();
+            assert_eq!(escape, ((height - 17) / 2 + 15) as usize);
+            assert!(screen[escape - 1].contains("Recovery Doctor"));
+            key(&mut app, Esc);
+            assert!(app.menu.is_none());
+            assert!(app.ops.take().is_none());
+        }
+        let mut app = App::new("fixture", true);
+        load(&mut app);
+        key(&mut app, F(8));
+        let screen = render(&mut app, 80, 24);
+        assert!(!screen.contains("Recovery Doctor"));
+        key(&mut app, Char('o'));
+        assert!(app.ops.take().is_none());
+        assert!(render(&mut app, 80, 24).contains("Offline demo"));
+    }
+    #[test]
+    fn service_action_menu_adds_configure_reload_without_rebinding_navigation() {
+        for (code, action) in [
+            ('c', LifecycleAction::Configure),
+            ('R', LifecycleAction::Reload),
+            ('o', LifecycleAction::RecoveryDoctor),
+        ] {
+            let mut app = App::new("fixture", true);
+            load(&mut app);
+            app.demo = false;
+            let id = app.selected().unwrap().to_owned();
+            key(&mut app, F(8));
+            let screen = render(&mut app, 80, 24);
+            assert!(screen.contains("Configure") && screen.contains("Reload"));
+            key(&mut app, Char(code));
+            assert!(app.menu.is_none());
+            assert!(
+                matches!(app.ops.take(),Some(crate::operations::Command::Preview(actual,a)) if actual==id&&a==action)
+            );
+        }
+        let mut app = App::new("fixture", true);
+        load(&mut app);
+        app.demo = false;
+        key(&mut app, Enter);
+        load(&mut app);
+        key(&mut app, Char('C')); // Existing Config detail tab remains navigation.
+        assert!(app.ops.take().is_none());
+        app.paused = true;
+        key(&mut app, F(8));
+        assert!(app.menu.is_none());
+    }
 }
 
 #[cfg(test)]
@@ -2448,4 +2623,217 @@ mod catalog_action_tests {
         key(&mut a, Char('a'));
         assert!(a.ops.open && a.ops.take().is_none());
     }
+}
+
+#[cfg(test)]
+mod source_form_action_tests {
+    use super::*;
+    use crate::{fixture, operations::Command};
+    fn key(a: &mut App, k: KeyCode) {
+        a.input(Event::Key(crossterm::event::KeyEvent::new(
+            k,
+            KeyModifiers::NONE,
+        )));
+    }
+    fn ready() -> App {
+        let mut a = App::new("fixture", true);
+        a.receive(a.epoch, fixture::load(a.query()));
+        a.demo = false;
+        a
+    }
+    #[test]
+    fn form_menu_binds_current_service_and_refuses_paused_source() {
+        for (code, kind) in [('a', 0), ('t', 1), ('D', 2)] {
+            let mut a = ready();
+            let id = a.selected().unwrap().to_owned();
+            key(&mut a, F(8));
+            key(&mut a, Char(code));
+            assert!(
+                matches!(a.ops.take(),Some(Command::ServiceForm(actual,k)) if actual==id&&k==kind)
+            );
+            let mut a = ready();
+            key(&mut a, F(8));
+            a.paused = true;
+            key(&mut a, Char(code));
+            assert!(a.ops.take().is_none());
+        }
+    }
+    #[test]
+    fn new_form_keys_outside_menu_never_dispatch_mutations() {
+        for code in ['a', 't', 'D'] {
+            let mut a = ready();
+            key(&mut a, Char(code));
+            assert!(a.ops.take().is_none());
+        }
+    }
+}
+
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+#[test]
+fn legacy_migration_requires_current_reducer_epoch_and_preserves_pending_root() {
+    use serde_json::json;
+    use std::{
+        io::{Read, Write},
+        os::unix::fs::{DirBuilderExt, PermissionsExt},
+    };
+    let mut nonce = [0; 16];
+    getrandom::fill(&mut nonce).unwrap();
+    let directory = std::env::temp_dir().join(format!(
+        "tui374-legacy-epoch-{}",
+        nonce.iter().map(|b| format!("{b:02x}")).collect::<String>()
+    ));
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&directory)
+        .unwrap();
+    let directory = std::fs::canonicalize(directory).unwrap();
+    let cases: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../.governance/project/evidence/374/legacy-context-cases.json"
+    ))
+    .unwrap();
+    let raw = serde_json::to_vec(&json!({"version":2,"operationId":"mutation-op","connectionName":"default","reconciliationContext":cases[0]["digest"]})).unwrap();
+    let path = directory.join("operation-reconciliation.json");
+    std::fs::write(&path, &raw).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let endpoint = format!("http://{}", listener.local_addr().unwrap());
+    let context = json!({"contractVersion":"service-lasso-durable-reconciliation-context.v1","context":cases[0]["context"]});
+    let server = std::thread::spawn(move || {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+        for _ in 0..9 {
+            let mut stream = loop {
+                match listener.accept() {
+                    Ok((stream, _)) => break stream,
+                    Err(e)
+                        if e.kind() == std::io::ErrorKind::WouldBlock
+                            && std::time::Instant::now() < deadline =>
+                    {
+                        std::thread::sleep(std::time::Duration::from_millis(5))
+                    }
+                    Err(e) => panic!("owned legacy HTTP accept: {e}"),
+                }
+            };
+            stream.set_nonblocking(false).unwrap();
+            stream
+                .set_read_timeout(Some(std::time::Duration::from_secs(5)))
+                .unwrap();
+            let mut request = vec![];
+            let mut byte = [0];
+            while !request.ends_with(b"\r\n\r\n") {
+                assert!(request.len() < 8192);
+                stream.read_exact(&mut byte).unwrap();
+                request.push(byte[0]);
+            }
+            let request = String::from_utf8(request).unwrap();
+            let value = if request.starts_with("GET /api/operator/v2/reconciliation-context ") {
+                context.clone()
+            } else {
+                assert!(request.starts_with("GET /api/operator/v2/operations/mutation-op "));
+                json!({"contractVersion":"service-lasso-operator.v2","requestId":"owned","generatedAt":"2026-01-01T00:00:00.000Z","data":{"operation":{"operationId":"mutation-op","serviceId":"mutator","actionId":"service_configure","targets":["mutator"],"status":"succeeded","phase":"completed","outcome":"succeeded","correlationId":"owned","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","expiresAt":"2099-01-01T00:00:00.000Z","cancellationSupported":false}}})
+            };
+            let body = serde_json::to_vec(&value).unwrap();
+            write!(stream,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",body.len()).unwrap();
+            stream.write_all(&body).unwrap();
+        }
+    });
+    let client = lasso_core::Client::local(&endpoint).unwrap();
+    let saved = lasso_core::SavedOperation::decode(&raw).unwrap();
+    let store = crate::durable::Shared::owned_fixture(directory.clone());
+    let mut app = App::new(&endpoint, false);
+    app.ops.store = Some(store.clone());
+    app.ops.queued = Some(crate::operations::Command::SavedLegacyRead(saved.clone()));
+    assert!(app.ops.take_for_epoch(app.epoch).is_some());
+    let proposal = client.saved_legacy_operation(&saved, "default").unwrap();
+    let stale_epoch = app.epoch;
+    app.epoch += 1;
+    app.receive(
+        stale_epoch,
+        Ok(Data::Op(Ok(crate::operations::Update::LegacyProposal(
+            saved.clone(),
+            Box::new(proposal),
+        )))),
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), raw);
+    assert_eq!(
+        std::fs::read(directory.join("operation-reconciliation.json.custody")).unwrap(),
+        b""
+    );
+    assert!(
+        !app.ops.legacy_test_state().0,
+        "own stale read should drain"
+    );
+    app.ops.queued = Some(crate::operations::Command::SavedLegacyRead(saved.clone()));
+    assert!(app.ops.take_for_epoch(app.epoch).is_some());
+    let proposal = client.saved_legacy_operation(&saved, "default").unwrap();
+    let older_epoch = app.epoch;
+    app.epoch += 1;
+    app.ops.queued = Some(crate::operations::Command::Fleet);
+    assert!(app.ops.take_for_epoch(app.epoch).is_some());
+    let newer_state = app.ops.legacy_test_state();
+    assert!(newer_state.0);
+    app.receive(
+        older_epoch,
+        Ok(Data::Op(Ok(crate::operations::Update::LegacyProposal(
+            saved.clone(),
+            Box::new(proposal),
+        )))),
+    );
+    assert_eq!(
+        app.ops.legacy_test_state(),
+        newer_state,
+        "stale proposal invalidated newer operation"
+    );
+    app.receive(
+        older_epoch,
+        Ok(Data::Op(Ok(crate::operations::Update::LegacyFailure(
+            lasso_core::LifecycleError::Core(Error::Authentication),
+        )))),
+    );
+    assert_eq!(
+        app.ops.legacy_test_state(),
+        newer_state,
+        "stale failure invalidated newer operation"
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), raw);
+    app.ops.receive(Err(lasso_core::LifecycleError::Stale));
+    app.ops.queued = Some(crate::operations::Command::SavedLegacyRead(saved.clone()));
+    assert!(app.ops.take_for_epoch(app.epoch).is_some());
+    let newer_legacy_state = app.ops.legacy_test_state();
+    app.receive(
+        older_epoch,
+        Ok(Data::Op(Ok(crate::operations::Update::LegacyFailure(
+            lasso_core::LifecycleError::Core(Error::Authentication),
+        )))),
+    );
+    assert_eq!(
+        app.ops.legacy_test_state(),
+        newer_legacy_state,
+        "stale failure invalidated newer legacy read"
+    );
+    assert!(
+        app.error.is_none(),
+        "stale authentication failure changed current session"
+    );
+    let proposal = client.saved_legacy_operation(&saved, "default").unwrap();
+    app.receive(
+        app.epoch,
+        Ok(Data::Op(Ok(crate::operations::Update::LegacyProposal(
+            saved,
+            Box::new(proposal),
+        )))),
+    );
+    let current = store.pending().unwrap();
+    assert!(!current.is_legacy());
+    assert_eq!(current.operation_id(), "mutation-op");
+    assert!(path.exists(), "migration must not infer cleanup authority");
+    assert!(
+        !directory
+            .join("operation-reconciliation.json.publication")
+            .exists()
+    );
+    server.join().unwrap();
+    drop(app);
+    drop(store);
+    std::fs::remove_dir_all(directory).unwrap();
 }

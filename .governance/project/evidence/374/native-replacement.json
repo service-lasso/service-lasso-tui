@@ -1,0 +1,83 @@
+{
+  "scope": "explicit native replacement primitive with preserved original preimage and recovery evidence; no UI persistence adoption",
+  "probe": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-replacement-candidate/custody_owner_probe",
+  "probeSha256": "bf21d74d79cec520b941a6cb9db2975d94b9cd597db2f0690a8a7e16716eb457",
+  "actualLinuxInterop": {
+    "nativeReplacement": true,
+    "cases": [
+      {
+        "case": "present",
+        "publishedExactlyOnce": true,
+        "previousGoReaderAcceptsV3": true,
+        "positiveFinalRelease": true,
+        "noPrivateOrphans": true
+      },
+      {
+        "case": "absent",
+        "publishedExactlyOnce": true,
+        "previousGoReaderAcceptsV3": true,
+        "positiveFinalRelease": true,
+        "noPrivateOrphans": true
+      },
+      {
+        "case": "appeared",
+        "publicationRefused": true,
+        "unexpectedBytesPreserved": true,
+        "goRefusesUnsettled": true
+      },
+      {
+        "case": "replaced",
+        "publicationRefused": true,
+        "unexpectedBytesPreserved": true,
+        "goRefusesUnsettled": true
+      },
+      {
+        "case": "aliased",
+        "publicationRefused": true,
+        "unexpectedBytesPreserved": true,
+        "goRefusesUnsettled": true
+      },
+      {
+        "case": "special",
+        "publicationRefused": true,
+        "unexpectedBytesPreserved": true,
+        "goRefusesUnsettled": true
+      }
+    ],
+    "clearQualified": false,
+    "uiAdoption": false,
+    "windowsQualified": false
+  },
+  "unitProof": {
+    "log": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/native-publish-tests2.log",
+    "cases": [
+      "present/absent exact once-only publication without private orphans",
+      "seven failure boundaries times present/absent; same cached error and no retry",
+      "publication-sync fault exact rollback restores original/absence but retains evidence and exclusion",
+      "applied replacement remains distinct from failed cleanup",
+      "actual process death immediately after swap keeps old/new and refuses later owner",
+      "native no-replace returns EEXIST and preserves unexpected target",
+      "observed namespace interference preserves foreign data and original preimage; no general noncooperating CAS claim"
+    ]
+  },
+  "gates": [
+    "locked full workspace passed",
+    "strict workspace all-target Clippy passed",
+    "fmt passed"
+  ],
+  "iterations": {
+    "native-publish-check1.log": "initial getrandom error lacked StdError; now actual original stored in private static-display wrapper",
+    "native-publish-check2.log": "passed",
+    "native-publish-clippy1.log": "platform casts and test hook alias corrected; no allow suppression",
+    "native-publish-clippy3.log": "passed",
+    "native-publish-workspace2.log": "passed"
+  },
+  "limitations": [
+    "no clear API",
+    "no automatic V2 migration",
+    "no accepted-root or semantic cleanup authority",
+    "no UI durable arbitration/recovery",
+    "macOS and Windows runtime not qualified"
+  ],
+  "retainedFixtures": "exact generated negative and killed-owner roots printed in native-publish-tests2.log; retained deliberately; successful controlled process fixtures removed after confirmed process exit"
+}

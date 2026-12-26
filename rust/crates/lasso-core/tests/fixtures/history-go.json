@@ -1,0 +1,274 @@
+{
+  "cases": [
+    {
+      "name": "backups valid",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":{\"nextCursor\":null}}",
+      "accepted": true
+    },
+    {
+      "name": "backups positional",
+      "kind": "backups",
+      "data": "[\"demo\",\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],{\"nextCursor\":null}]",
+      "accepted": false
+    },
+    {
+      "name": "backups wrong service",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"other\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":{\"nextCursor\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "backups extra",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":{\"nextCursor\":null},\"extra\":true}",
+      "accepted": false
+    },
+    {
+      "name": "diff valid",
+      "kind": "diff",
+      "data": "{\"serviceId\":\"demo\",\"revisionId\":\"backup-1\",\"backupHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"lines\":[{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"}],\"truncated\":false}",
+      "accepted": true
+    },
+    {
+      "name": "diff positional",
+      "kind": "diff",
+      "data": "[\"demo\",\"backup-1\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",[{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"}],false]",
+      "accepted": false
+    },
+    {
+      "name": "diff wrong service",
+      "kind": "diff",
+      "data": "{\"serviceId\":\"other\",\"revisionId\":\"backup-1\",\"backupHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"lines\":[{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"}],\"truncated\":false}",
+      "accepted": false
+    },
+    {
+      "name": "diff extra",
+      "kind": "diff",
+      "data": "{\"serviceId\":\"demo\",\"revisionId\":\"backup-1\",\"backupHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"lines\":[{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"}],\"truncated\":false,\"extra\":true}",
+      "accepted": false
+    },
+    {
+      "name": "drift valid",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":null,\"currentPreview\":null}]}",
+      "accepted": true
+    },
+    {
+      "name": "drift positional",
+      "kind": "drift",
+      "data": "[\"demo\",\"2026-12-26T00:00:00.000Z\",false,{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":null,\"currentPreview\":null}]]",
+      "accepted": false
+    },
+    {
+      "name": "drift wrong service",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"other\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":null,\"currentPreview\":null}]}",
+      "accepted": false
+    },
+    {
+      "name": "drift extra",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":null,\"currentPreview\":null}],\"extra\":true}",
+      "accepted": false
+    },
+    {
+      "name": "uppercase hash",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":{\"nextCursor\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "null rows",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":null,\"page\":{\"nextCursor\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "positional page",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":[]}",
+      "accepted": false
+    },
+    {
+      "name": "cursor control",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":{\"nextCursor\":\"\\u001b\"}}",
+      "accepted": false
+    },
+    {
+      "name": "path id",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"../x\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":{\"nextCursor\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "bad time",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"now\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":{\"nextCursor\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "actor control",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"\\u001b\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":{\"nextCursor\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "reason too long",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":{\"nextCursor\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "status",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"unknown\"}],\"page\":{\"nextCursor\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "duplicate rows",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"},{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":{\"nextCursor\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "wrong selected backup",
+      "kind": "diff",
+      "data": "{\"serviceId\":\"demo\",\"revisionId\":\"other\",\"backupHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"lines\":[{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"}],\"truncated\":false}",
+      "accepted": false
+    },
+    {
+      "name": "bad backup hash",
+      "kind": "diff",
+      "data": "{\"serviceId\":\"demo\",\"revisionId\":\"backup-1\",\"backupHash\":\"x\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"lines\":[{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"}],\"truncated\":false}",
+      "accepted": false
+    },
+    {
+      "name": "null diff",
+      "kind": "diff",
+      "data": "{\"serviceId\":\"demo\",\"revisionId\":\"backup-1\",\"backupHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"lines\":null,\"truncated\":false}",
+      "accepted": false
+    },
+    {
+      "name": "diff too many",
+      "kind": "diff",
+      "data": "{\"serviceId\":\"demo\",\"revisionId\":\"backup-1\",\"backupHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"lines\":[{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"},{\"kind\":\"removed\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"}],\"truncated\":false}",
+      "accepted": false
+    },
+    {
+      "name": "positional line",
+      "kind": "diff",
+      "data": "{\"serviceId\":\"demo\",\"revisionId\":\"backup-1\",\"backupHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"lines\":[[\"removed\",\"text\"],{\"kind\":\"added\",\"text\":\"After\\nvalue\"}],\"truncated\":false}",
+      "accepted": false
+    },
+    {
+      "name": "line kind",
+      "kind": "diff",
+      "data": "{\"serviceId\":\"demo\",\"revisionId\":\"backup-1\",\"backupHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"lines\":[{\"kind\":\"unknown\",\"text\":\"Before\\tvalue\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"}],\"truncated\":false}",
+      "accepted": false
+    },
+    {
+      "name": "line control",
+      "kind": "diff",
+      "data": "{\"serviceId\":\"demo\",\"revisionId\":\"backup-1\",\"backupHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"lines\":[{\"kind\":\"removed\",\"text\":\"\\u001b\"},{\"kind\":\"added\",\"text\":\"After\\nvalue\"}],\"truncated\":false}",
+      "accepted": false
+    },
+    {
+      "name": "null files",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":null}",
+      "accepted": false
+    },
+    {
+      "name": "sum mismatch",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":2,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":null,\"currentPreview\":null}]}",
+      "accepted": false
+    },
+    {
+      "name": "drift sum mismatch",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":0,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":null,\"currentPreview\":null}]}",
+      "accepted": false
+    },
+    {
+      "name": "negative count",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":-1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":null,\"currentPreview\":null}]}",
+      "accepted": false
+    },
+    {
+      "name": "empty path",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":null,\"currentPreview\":null}]}",
+      "accepted": false
+    },
+    {
+      "name": "file status",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"unknown\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":null,\"currentPreview\":null}]}",
+      "accepted": false
+    },
+    {
+      "name": "file hash",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bad\",\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":null,\"currentPreview\":null}]}",
+      "accepted": false
+    },
+    {
+      "name": "size too large",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":1073741825,\"desiredPreview\":null,\"currentPreview\":null}]}",
+      "accepted": false
+    },
+    {
+      "name": "preview too long",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"currentPreview\":null}]}",
+      "accepted": false
+    },
+    {
+      "name": "preview control",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":null,\"currentPreview\":\"\\u001b\"}]}",
+      "accepted": false
+    },
+    {
+      "name": "backups missing reason",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":{\"nextCursor\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "backups missing nextCursor",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[{\"revisionId\":\"backup-1\",\"createdAt\":\"2026-12-26T00:00:00.000Z\",\"actor\":\"owner\",\"reason\":null,\"previousHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"validationStatus\":\"valid\"}],\"page\":{}}",
+      "accepted": false
+    },
+    {
+      "name": "drift missing currentHash",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":null,\"currentPreview\":null}]}",
+      "accepted": false
+    },
+    {
+      "name": "drift missing desiredPreview",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"currentPreview\":null}]}",
+      "accepted": false
+    },
+    {
+      "name": "empty history",
+      "kind": "backups",
+      "data": "{\"serviceId\":\"demo\",\"currentHash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"revisions\":[],\"page\":{\"nextCursor\":null}}",
+      "accepted": true
+    },
+    {
+      "name": "redacted public preview",
+      "kind": "drift",
+      "data": "{\"serviceId\":\"demo\",\"checkedAt\":\"2026-12-26T00:00:00.000Z\",\"configured\":false,\"summary\":{\"total\":1,\"drifted\":1,\"unchanged\":0,\"changed\":0,\"missing\":1,\"unmanaged\":0},\"files\":[{\"path\":\"runtime/demo.ini\",\"status\":\"missing\",\"desiredHash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"currentHash\":null,\"desiredSize\":12,\"currentSize\":null,\"desiredPreview\":\"public\\npreview\",\"currentPreview\":null}]}",
+      "accepted": true
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "scope": "staged Windows original NTFS ownership and frozen journal read only; no Windows UI adoption",
+  "sourceParent": "6327d0697af048325a9bf61bfdc413e3a0daa278",
+  "windowsBinary": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374-windows-full-target/x86_64-pc-windows-gnu/debug/service-lasso-tui-rs.exe",
+    "sha256": "4638fb9f2a1ee7a79ff3ade88f665b8a9a1eedbca4dc9a14dd8db41599711fca"
+  },
+  "source": {
+    "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_native.rs",
+    "sha256": "842853feba4fb805cd3bda28331bad2b4180faf9d237b0e7395c150d49d550e9"
+  },
+  "gates": [
+    "full locked Windows GNU workspace all-target check passed",
+    "full locked Windows GNU workspace all-target strict Clippy passed",
+    "full locked Windows GNU workspace build linked successfully",
+    "Linux locked full workspace tests and strict all-target Clippy passed",
+    "fmt passed",
+    "Linux lost execute acknowledgement2 PTYs pass with live exclusions and no invented/persisted root/private request"
+  ],
+  "nativeWindowsExecuted": false,
+  "stagedTests": [
+    "native NTFS original parent/custody exclusions via independent child process",
+    "reparse/regular/UNC refusal and foreign byte preservation",
+    "actual successful native close plus controlled ambiguous result, original object retention and once-only cached failure"
+  ],
+  "abiSources": [
+    "unchanged internal/app/operator_store_windows*.go",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-ntcreatefile",
+    "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getvolumeinformationbyhandlew"
+  ],
+  "privateToolchain": {
+    "root": "/home/maxbarrass/projects/service-lasso/_verification/tui374/windows-toolchain/root",
+    "systemPackagesInstalled": false,
+    "description": "apt-downloaded Ubuntu MinGW64 packages extracted only into owned verification directory",
+    "packages": [
+      {
+        "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/windows-toolchain/debs/binutils-mingw-w64-x86-64_2.45.90.20260125-1ubuntu1+13.3_amd64.deb",
+        "sha256": "f835050ed5b7fedf8f3242610fda1eb55b5472b72624f9a88de90c610b465552"
+      },
+      {
+        "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/windows-toolchain/debs/gcc-mingw-w64-x86-64-posix-runtime_13.2.0-6ubuntu1+26.1_amd64.deb",
+        "sha256": "aca6b438e0b55b11cedcf1170a1ee26e7979e34192e34f6e6389e560908a5bfc"
+      },
+      {
+        "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/windows-toolchain/debs/gcc-mingw-w64-x86-64-posix_13.2.0-6ubuntu1+26.1_amd64.deb",
+        "sha256": "0855fa1d4a618550faac3a3e4352aa3226833b28184ad3c3b496a68a22c4eda2"
+      },
+      {
+        "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/windows-toolchain/debs/mingw-w64-common_13.0.0-2ubuntu1_all.deb",
+        "sha256": "da9b2cb14134ca0ef3a31302df50295a2dd6fee7aa4fd888b11c6f72f8ab939e"
+      },
+      {
+        "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/windows-toolchain/debs/mingw-w64-x86-64-dev_13.0.0-2ubuntu1_all.deb",
+        "sha256": "da40b9e2ae89d98d44b547a9e4fd01862858edb176bade9f12ad143e7ae7efe4"
+      }
+    ]
+  },
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-check1.log",
+      "sha256": "e861f22ec54e3961118deef20167496525e078b7ad3aa21951c2618e037bf794"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-check2.log",
+      "sha256": "895383f2469643cb2e468954b9dce20982707c62110fefcbcd11dba28cde03ae"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-clippy1.log",
+      "sha256": "f5049990bce41e70c9ef0feb955489ac61d2fbedc85eb28e076e36a0ba050160"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-clippy2.log",
+      "sha256": "13362aec31887a8f22985699f65c2ef98de0b615ca38bf9d7247d630a631ab8d"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-tests-check1.log",
+      "sha256": "6ed32253df0368ca8eab0b3679634014e90becc170ae9b3a52c39ea43a108d2c"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-full-check1.log",
+      "sha256": "e3a54cedef305f52e736e9038b193048808d88ea21ab48ffb92f92eba09f7fd2"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-full-clippy1.log",
+      "sha256": "e418f9e3f4fd0667352cdcc944b6f3bb04196ea2163f532060465e349d30818c"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-full-clippy2.log",
+      "sha256": "c9d742b4074a174d69459215b424221d7aec0905b0838061c367182032ce04d5"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-full-build2.log",
+      "sha256": "7d99d319008c9a5a5d890d93d3f6b557d742ea8898f965080b57982979d05bf0"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-linux-clippy2.log",
+      "sha256": "6128081cd2a2e2e4be2b86047f89333ca1bbe2c35ae9b5597e4a407cdfce2347"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-linux-workspace2.log",
+      "sha256": "579021c13c3fed6f74560835a24fe0818d33978fa295206688d1aff262afdf77"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-linux-build1.log",
+      "sha256": "2fbe95b963e801cb4b28da34dc4d30767f7c91325e57181eb7151712fb5b2375"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-owner-unknown-dispatch1.log",
+      "sha256": "b82fde5446df2a249b44fd8fc8e90bc6e56042708325091a1770772534658476"
+    }
+  ],
+  "preservedFailures": [
+    "initial isolated module path resolution corrected to explicit actual source path",
+    "initial Windows strict lint found cfg-specific needless return in shared no-root completion; guard rewritten preserving uncertain ownership and verified by actual lost-ack PTYs"
+  ],
+  "limits": [
+    "Windows tests cross-compile only; no native kernel/NTFS/symlink/unknown-close execution claim",
+    "Windows metadata read/publication/clear and UI enablement still pending",
+    "No Go or other provider fallback for unsupported namespace/API",
+    "No release/installed/GA or complete #374 claim"
+  ],
+  "retention": "cross-built PE binary and private extracted toolchain remain owned verification artifacts; parent-owned frozen Core untouched; generated lost-ack roots removed only after both UI processes exited"
+}

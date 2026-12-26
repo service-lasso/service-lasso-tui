@@ -17,7 +17,7 @@ Local access uses HTTP loopback. Explicit OAuth bearer profiles admit remote HTT
 Credentials remain in session memory; no credential values in arguments or profile files.
 F6 setup · F10 local logout · Setup F2 next profile · F7 authentication mode
 1 Stack · 2 Dashboard · 3 Graph · 4 Activity · 5 Catalog · 6 Infrastructure · 7 Admin
-d Details · l Logs · s Start · x Stop · r Restart · F3 Operations · F6 Core
+d Details · l Logs · s Start · x Stop · r Restart · F3 Operations · F8 Actions · F6 Core
 F5 refresh · Space pause · / filter · ? help · q quit";
 
 pub enum Command {

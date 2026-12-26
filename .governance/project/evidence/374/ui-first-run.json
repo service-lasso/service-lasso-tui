@@ -1,0 +1,210 @@
+{
+  "scope": "explicit no-follow first-run configuration directory bootstrap, subsequent absence refusal",
+  "sourceParent": "613ce18089a086e66cfd732f363cbbde7d273122",
+  "binary": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/ui-first-run-candidate/service-lasso-tui-rs",
+    "sha256": "f5744bd65804cb25f7460c82722613e8057c594da445814dddc474bb850955dd"
+  },
+  "cases": [
+    {
+      "size": [
+        80,
+        24
+      ],
+      "case": "nested",
+      "privateDirectories": true,
+      "noFollowRefused": false,
+      "backendPosts": 2,
+      "demoWrites": false,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        80,
+        24
+      ],
+      "case": "symlink",
+      "privateDirectories": false,
+      "noFollowRefused": true,
+      "backendPosts": 0,
+      "demoWrites": false,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        80,
+        24
+      ],
+      "case": "regular",
+      "privateDirectories": false,
+      "noFollowRefused": true,
+      "backendPosts": 0,
+      "demoWrites": false,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        80,
+        24
+      ],
+      "case": "demo",
+      "privateDirectories": false,
+      "noFollowRefused": false,
+      "backendPosts": 0,
+      "demoWrites": false,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "case": "nested",
+      "privateDirectories": true,
+      "noFollowRefused": false,
+      "backendPosts": 2,
+      "demoWrites": false,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "case": "symlink",
+      "privateDirectories": false,
+      "noFollowRefused": true,
+      "backendPosts": 0,
+      "demoWrites": false,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "case": "regular",
+      "privateDirectories": false,
+      "noFollowRefused": true,
+      "backendPosts": 0,
+      "demoWrites": false,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "case": "demo",
+      "privateDirectories": false,
+      "noFollowRefused": false,
+      "backendPosts": 0,
+      "demoWrites": false,
+      "ptyRestored": true
+    }
+  ],
+  "nativeTests": [
+    "normal record open still refuses missing ancestors",
+    "explicit bootstrap creates exact0700/current-UID directories and no record/journal advance",
+    "existing symlink/file components refused and sentinel bytes preserved",
+    "subsequent refresh does not recreate vanished ancestor"
+  ],
+  "gates": [
+    "locked full workspace passed",
+    "strict locked all-target Clippy passed",
+    "fmt/build passed",
+    "8 native first-run PTYs and12 legacy migration cases passed"
+  ],
+  "coreSource": "b20b66eaea3efa16b9dd917503562add6af1cae5",
+  "nativeScalarJourneys": [
+    {
+      "actualRustClient": true,
+      "nativeKeyboard": true,
+      "mode": "config_patch",
+      "scalarVerified": true,
+      "monitoringEnabled": true,
+      "sourcePreserved": true,
+      "ownerShutdown": true,
+      "probeSHA256": "f5744bd65804cb25f7460c82722613e8057c594da445814dddc474bb850955dd",
+      "coreGatewaySHA256": "2891ab2a423e9287b762bbaa866cc70e306e3275f924598131cde74cf094c19a",
+      "coreApiSHA256": "3eb448e95871b3d77fac174c256469b7d215075442ee52b90f8a9a0ff2e373e7",
+      "liveUserWrites": false
+    },
+    {
+      "actualRustClient": true,
+      "nativeKeyboard": true,
+      "mode": "config_patch",
+      "scalarVerified": true,
+      "monitoringEnabled": true,
+      "sourcePreserved": true,
+      "ownerShutdown": true,
+      "probeSHA256": "f5744bd65804cb25f7460c82722613e8057c594da445814dddc474bb850955dd",
+      "coreGatewaySHA256": "2891ab2a423e9287b762bbaa866cc70e306e3275f924598131cde74cf094c19a",
+      "coreApiSHA256": "3eb448e95871b3d77fac174c256469b7d215075442ee52b90f8a9a0ff2e373e7",
+      "liveUserWrites": false
+    }
+  ],
+  "recipe": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/config-first-run.mjs",
+    "sha256": "bdb12434ba2f8ccacf54847da5ee593d78614f2b00192eb1718d712aceef5170"
+  },
+  "recipeChanges": "owned earlier b20 scalar driver copy sets explicit missing owned UI config base and immutable candidate only; parent Core source untouched",
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-first-run-red1.log",
+      "sha256": "3a99f45e5879590f593f21c55e876b5bde9d36d6f9a9ad6e00421c41933542a9"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-first-run-green1.log",
+      "sha256": "d94f221e0d0c0190e7862bd6fa550dacb1d6c75014084cb948ed06b0819ed344"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-first-run-green2.log",
+      "sha256": "3174cc1177c8089daf2841972a168667a99b8aaff59397fa747ac69599b75c32"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-first-run-green3.log",
+      "sha256": "3174cc1177c8089daf2841972a168667a99b8aaff59397fa747ac69599b75c32"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-first-run-legacy1.log",
+      "sha256": "4dd56835c102af01ff44178179918be411f2a746fa509f089da97439f33e360d"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-first-run-workspace2.log",
+      "sha256": "969456a175ec1a71eb0addd2ba4c53b604cd63fe92fd8d8ab79dd045ed003e52"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-first-run-clippy2.log",
+      "sha256": "92bd6f1a917217de35925c9640f128ae9bde9a5930b769e97dfd306b9e5726d4"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-first-run-build2.log",
+      "sha256": "a11a1de8037a032bda7e33f88e31dc898d0129cfe94956add639cd289d2ce985"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-first-run80-1.log",
+      "sha256": "ab582b41cc0d534127645d01712077720662d805fbc077d74e06310a714c73d0"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-first-run120-1.log",
+      "sha256": "ab582b41cc0d534127645d01712077720662d805fbc077d74e06310a714c73d0"
+    }
+  ],
+  "failedObservations": [
+    "old fc5e UI red shows custody unavailable before any execute when config base missing",
+    "initial green1 passed three first-run cases, then fixture incorrectly mixed mutually exclusive --demo and --api; valid demo-only launch corrected without weakening no-write assertions"
+  ],
+  "retainedOwnedFirstRunDirectories": [
+    "/tmp/lasso-owned-first-run-l1sknrze",
+    "/tmp/lasso-owned-first-run-h949bmi9"
+  ],
+  "limits": [
+    "Linux native/generated fixtures only; macOS tests use canonical owned temp roots without canonicalizing product config paths",
+    "newly created directories require exact0700/current UID; inherited special permissions refuse rather than repair",
+    "failure can leave empty directories; no atomic namespace rollback or whole-filesystem crash-atomicity claim",
+    "Windows custody and observed macOS/Windows matrix remain pending",
+    "only scalar UI journey against combined Core here; wider roster qualification pending"
+  ],
+  "retention": "immutable UI, controlled red/initial harness failure and final logs retained; parent frozen Core untouched; failed owned roots retained for review; successful generated Core workspace removed only after confirmed owner shutdown"
+}

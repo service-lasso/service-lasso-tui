@@ -1,0 +1,293 @@
+{
+  "sourceRevision": "364d6728d4504dabd0fe4d33e9547267fac2896d",
+  "cases": [
+    {
+      "name": "inline-valid",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{\"name\":\"private\"}",
+      "reference": null,
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "reference-valid",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": null,
+      "reference": "issued-a",
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "mixed-valid",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "mixed-unknown-subtree",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{\"missing\":\"private\"}",
+      "reference": "issued-a",
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "missing-required",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": null,
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "missing-input",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": null,
+      "reference": null,
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "null-inline",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "null",
+      "reference": null,
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "unknown-reference",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": null,
+      "reference": "foreign",
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "missing-action",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "foreign",
+      "payload": "{\"name\":\"private\"}",
+      "reference": null,
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "duplicate-private-key",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{\"name\":\"a\",\"name\":\"b\"}",
+      "reference": null,
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "nullable-inline",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{\"name\":null}",
+      "reference": null,
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "no-mixed",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":false,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "no-references-policy",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":false,\"allowMixed\":false,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "no-inline-policy",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":false,\"references\":true,\"allowMixed\":false,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "null-schema-reference-only",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":null,\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "unknown-permission-profile",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"root\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "unknown-scope",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"host:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "duplicate-scope",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:read\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "duplicate-ref",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}},{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "denied-ref-has-token",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":\"denied-token\",\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "available-ref-missing-token",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":null,\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "missing-ref-key",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "empty-ref-label",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "mismatched-definition",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"other\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "missing-grant",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "duplicate-action",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"},{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "form-denied-has-actions",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "positional-schema",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":[0,[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]],\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{}",
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "denied-action",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"},\"expectedRevision\":null}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": "{\"name\":\"private\"}",
+      "reference": null,
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "required-with-no-schema-or-ref",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":null,\"payloadReferences\":[],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": null,
+      "reference": null,
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "optional-empty",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":false},\"inputFields\":null,\"payloadReferences\":[],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": null,
+      "reference": null,
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "cross-action-token-reuse",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"revision\",\"actions\":[{\"actionId\":\"run\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"},{\"actionId\":\"second\",\"description\":\"Run\",\"definitionRevision\":\"revision\",\"payloadPolicy\":{\"inline\":true,\"references\":true,\"allowMixed\":true,\"required\":true},\"inputFields\":{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"name\",\"node\":1}],\"required\":[\"name\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]},\"payloadReferences\":[{\"payloadRef\":\"issued-a\",\"label\":\"Fixture source A\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}},{\"payloadRef\":null,\"label\":\"Denied source\",\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}],\"requiredProfile\":\"operator\",\"requiredScopes\":[\"service-lasso:read\",\"service-lasso:config:write\"],\"declaredPermission\":\"execute\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "action": "run",
+      "payload": null,
+      "reference": "issued-a",
+      "accepted": false,
+      "selected": false
+    }
+  ]
+}

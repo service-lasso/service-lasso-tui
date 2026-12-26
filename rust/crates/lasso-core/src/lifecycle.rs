@@ -327,6 +327,31 @@ impl LifecyclePlan {
     pub fn config_changes(&self) -> Option<Vec<String>> {
         self.config.as_ref().map(|batch| batch.review_lines())
     }
+    pub fn selected_review(&self) -> Option<Vec<String>> {
+        self.selected.as_ref().map(|s| match s {
+            SelectedInput::Action(v) => vec![
+                format!(
+                    "Declared action {}",
+                    v.private_input()["declaredActionId"].as_str().unwrap_or("")
+                ),
+                "Private payload/reference stays bound to the original source selection".into(),
+            ],
+            SelectedInput::Setup(v) => {
+                let i = v.private_input();
+                vec![
+                    format!("Setup step {}", i["stepId"].as_str().unwrap_or("")),
+                    format!(
+                        "Force {} · include manual {}",
+                        i["force"], i["includeManual"]
+                    ),
+                ]
+            }
+            SelectedInput::Removal(_) => vec![
+                "Remove the service registration and eligible runtime artifacts".into(),
+                "Retain config, userdata, backups, logs and private recovery".into(),
+            ],
+        })
+    }
     pub fn candidate_id(&self) -> Option<&str> {
         self.input.get("candidateId").and_then(Value::as_str)
     }

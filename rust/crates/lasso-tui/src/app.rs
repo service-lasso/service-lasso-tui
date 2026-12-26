@@ -700,14 +700,24 @@ impl App {
             return false;
         }
         if let Some(id) = self.menu.clone() {
-            if let Some(Char(code @ ('c' | 'R' | 'e'))) = key {
+            if let Some(Char(code @ ('c' | 'R' | 'e' | 'a' | 't' | 'D'))) = key {
                 self.menu = None;
                 if self.loaded
                     && self.error.is_none()
                     && !self.paused
                     && self.selected() == Some(&id)
                 {
-                    if code == 'e' {
+                    if matches!(code, 'a' | 't' | 'D') {
+                        self.ops.service_form(
+                            &id,
+                            match code {
+                                'a' => 0,
+                                't' => 1,
+                                _ => 2,
+                            },
+                            self.demo,
+                        );
+                    } else if code == 'e' {
                         self.ops.config(&id, self.demo);
                     } else {
                         self.ops.start(
@@ -1680,7 +1690,7 @@ impl App {
         }
         if let Some(id) = self.menu.as_deref() {
             self.hits.clear();
-            let area = Rect::new((r.width - 54) / 2, (r.height - 13) / 2, 54, 13);
+            let area = Rect::new((r.width - 54) / 2, (r.height - 16) / 2, 54, 16);
             f.render_widget(Clear, area);
             let a = pane(f, area, format!(" {} · Actions ", safe(id)));
             for (index, (label, code)) in [
@@ -1693,6 +1703,9 @@ impl App {
                 ("c  Configure…", Char('c')),
                 ("R  Reload…", Char('R')),
                 ("e  Configuration fields…", Char('e')),
+                ("a  Declared actions…", Char('a')),
+                ("t  Setup steps…", Char('t')),
+                ("D  Remove · retain data…", Char('D')),
                 ("Esc  Close", Esc),
             ]
             .iter()
@@ -2511,5 +2524,48 @@ mod catalog_action_tests {
         load(&mut a);
         key(&mut a, Char('a'));
         assert!(a.ops.open && a.ops.take().is_none());
+    }
+}
+
+#[cfg(test)]
+mod source_form_action_tests {
+    use super::*;
+    use crate::{fixture, operations::Command};
+    fn key(a: &mut App, k: KeyCode) {
+        a.input(Event::Key(crossterm::event::KeyEvent::new(
+            k,
+            KeyModifiers::NONE,
+        )));
+    }
+    fn ready() -> App {
+        let mut a = App::new("fixture", true);
+        a.receive(a.epoch, fixture::load(a.query()));
+        a.demo = false;
+        a
+    }
+    #[test]
+    fn form_menu_binds_current_service_and_refuses_paused_source() {
+        for (code, kind) in [('a', 0), ('t', 1), ('D', 2)] {
+            let mut a = ready();
+            let id = a.selected().unwrap().to_owned();
+            key(&mut a, F(8));
+            key(&mut a, Char(code));
+            assert!(
+                matches!(a.ops.take(),Some(Command::ServiceForm(actual,k)) if actual==id&&k==kind)
+            );
+            let mut a = ready();
+            key(&mut a, F(8));
+            a.paused = true;
+            key(&mut a, Char(code));
+            assert!(a.ops.take().is_none());
+        }
+    }
+    #[test]
+    fn new_form_keys_outside_menu_never_dispatch_mutations() {
+        for code in ['a', 't', 'D'] {
+            let mut a = ready();
+            key(&mut a, Char(code));
+            assert!(a.ops.take().is_none());
+        }
     }
 }

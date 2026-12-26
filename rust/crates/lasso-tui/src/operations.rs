@@ -58,6 +58,10 @@ impl Plan {
     }
 }
 pub enum Command {
+    ServiceForm(String, u8),
+    ActionPreview(Box<lasso_core::forms::ActionSelection>),
+    SetupPreview(Box<lasso_core::forms::SetupSelection>),
+    RemovalPreview(Box<lasso_core::forms::RemovalSelection>),
     Preview(String, Action),
     Config(String),
     ConfigPreview(lasso_core::forms::ConfigBatch),
@@ -67,6 +71,7 @@ pub enum Command {
     Poll(Box<Receipt>),
 }
 pub enum Update {
+    ServiceForm(crate::service_forms::Form),
     Review(Box<Plan>),
     Config(Box<lasso_core::forms::ConfigForm>),
     Receipt(Box<Receipt>),
@@ -75,6 +80,22 @@ pub type Reply = Result<Update, Failure>;
 impl Command {
     pub fn run(self, c: &Client) -> Reply {
         match self {
+            Self::ServiceForm(id, kind) => match kind {
+                0 => c.action_form(&id).map(crate::service_forms::Form::Actions),
+                1 => c.setup_form(&id).map(crate::service_forms::Form::Setup),
+                _ => c.removal_form(&id).map(crate::service_forms::Form::Removal),
+            }
+            .map(Update::ServiceForm)
+            .map_err(Failure::Core),
+            Self::ActionPreview(v) => c
+                .declared_action_preview(*v)
+                .map(|p| Update::Review(Box::new(Plan::Service(p)))),
+            Self::SetupPreview(v) => c
+                .setup_step_preview(*v)
+                .map(|p| Update::Review(Box::new(Plan::Service(p)))),
+            Self::RemovalPreview(v) => c
+                .removal_preview(*v)
+                .map(|p| Update::Review(Box::new(Plan::Service(p)))),
             Self::Config(id) => c
                 .config_form(&id)
                 .map(|form| Update::Config(Box::new(form)))
@@ -105,6 +126,7 @@ pub struct Operations {
     pub open: bool,
     registration: Option<[String; 4]>,
     config: Option<crate::config_editor::ConfigEditor>,
+    service_form: Option<crate::service_forms::ServiceForm>,
     field: usize,
     pub queued: Option<Command>,
     busy: bool,
@@ -119,6 +141,16 @@ pub struct Operations {
     remaining: std::collections::VecDeque<String>,
 }
 impl Operations {
+    pub fn service_form(&mut self, id: &str, kind: u8, demo: bool) {
+        if self.locked() {
+            self.open = true;
+            return;
+        }
+        self.start(id, Action::DeclaredAction, demo);
+        if !demo && self.queued.is_some() {
+            self.queued = Some(Command::ServiceForm(id.into(), kind));
+        }
+    }
     pub fn config(&mut self, id: &str, demo: bool) {
         if self.locked() {
             self.open = true;
@@ -192,6 +224,7 @@ impl Operations {
         self.plan = None;
         self.registration = None;
         self.config = None;
+        self.service_form = None;
         if demo {
             self.error = Some("Offline demo · lifecycle requests require live Core".into());
             return;
@@ -218,6 +251,9 @@ impl Operations {
         self.offset = 0;
         self.error = None;
         match reply {
+            Ok(Update::ServiceForm(v)) => {
+                self.service_form = Some(crate::service_forms::ServiceForm::new(v))
+            }
             Ok(Update::Config(form)) => {
                 self.config = Some(crate::config_editor::ConfigEditor::new(*form))
             }
@@ -240,6 +276,24 @@ impl Operations {
     }
     pub fn input(&mut self, key: Option<KeyCode>, e: Event) -> bool {
         if self.busy || self.queued.is_some() {
+            return false;
+        }
+        if self.plan.is_none()
+            && self.last.is_none()
+            && let Some(editor) = &mut self.service_form
+        {
+            use crate::service_forms::Edit;
+            match editor.input(key, e) {
+                Edit::None => {}
+                Edit::Close => {
+                    self.service_form = None;
+                    self.open = false;
+                    return true;
+                }
+                Edit::Action(v) => self.queued = Some(Command::ActionPreview(Box::new(v))),
+                Edit::Setup(v) => self.queued = Some(Command::SetupPreview(Box::new(v))),
+                Edit::Removal(v) => self.queued = Some(Command::RemovalPreview(Box::new(v))),
+            }
             return false;
         }
         if self.plan.is_none()
@@ -307,6 +361,7 @@ impl Operations {
                 self.cancel_batch();
                 self.plan = None;
                 self.config = None;
+                self.service_form = None;
                 self.input.clear();
                 self.open = false;
                 return true;
@@ -382,6 +437,15 @@ impl Operations {
             && self.last.is_none()
             && !self.busy
             && self.queued.is_none()
+            && let Some(editor) = &self.service_form
+        {
+            editor.draw(f, area, self.error.as_deref());
+            return;
+        }
+        if self.plan.is_none()
+            && self.last.is_none()
+            && !self.busy
+            && self.queued.is_none()
             && let Some(editor) = &self.config
         {
             editor.draw(f, area, self.error.as_deref());
@@ -437,6 +501,13 @@ impl Operations {
         } else if let Some(p) = &self.plan {
             if let Plan::Catalog(p) = p.as_ref() {
                 for line in p.provenance() {
+                    add(line, INK);
+                }
+            }
+            if let Plan::Service(p) = p.as_ref()
+                && let Some(lines) = p.selected_review()
+            {
+                for line in lines {
                     add(line, INK);
                 }
             }

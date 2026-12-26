@@ -9,6 +9,7 @@ mod options;
 mod palette;
 mod panels;
 mod ports;
+mod service_forms;
 mod setup;
 mod source;
 

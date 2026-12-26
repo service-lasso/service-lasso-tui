@@ -274,3 +274,13 @@ and Core policy denials submit no execution. Catalog mutations and external
 editing are not available from this view. `tests/config_patch_core.py` is an
 explicit private-fixture keyboard proof, with actual Core #2411 candidate
 evidence at both terminal sizes; it does not acquire or launch Core implicitly.
+
+F8 also exposes declared actions (`a`), setup steps (`t`) and retain-data removal
+(`D`). In each form, arrows select and `p` reviews the source-bound plan. Action
+Enter edits inline JSON when Core publishes a schema; `r` selects the next
+admitted reference label or none, and `x` clears private input. Setup `f` and `m`
+toggle force/include-manual explicitly. Removal retains config, userdata, backups,
+logs and private recovery. All effects require the displayed exact phrase and
+full review; changing or closing an unsent selection clears private drafts.
+`tests/selected_core.py` and `tests/removal_core.py` are manual explicit-fixture
+native keyboard consumers; actual candidate proof covers both terminal sizes.

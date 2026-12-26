@@ -212,3 +212,19 @@ reported to Core and corrected there; incompatible submissions were never
 replayed. Proof script reload_core.py requires explicit private fixture origin;
 external harness records binary hashes and confirmed owner drain. This does not
 replace the retained b7f4070d unsupported-reload refusal or qualify a release.
+
+Stage-16 checkpoint: F8 now exposes source-owned declared-action, setup-step
+and retain-data removal controls. Inline payloads are typed against the selected
+source schema; references require explicit label selection and issued handles
+never render. Changing selection/closing retires unsent private drafts. Setup
+force/manual flags start false and are explicitly reviewed. Removal shows all
+retention categories and four effects before the normal exact-phrase gate.
+Five UI tests cover schema validation/private diagnostics, explicit references,
+setup controls, denied empty forms and source-bound/paused menu dispatch.
+Actual native keyboard #2413 action success/failure and setup prepare/finish,
+plus #2414 Observer refusal/admin removal, pass at80×24 and120×36. Expected owned
+markers/retained recovery/source preservation are independently observed by the
+external fixture harnesses; each effect executes once, no navigation replay,
+terminal state restored and all owners drained. Workspace tests/strict Clippy
+pass. Config history UI, external public scalar editing, fleet/doctor and review
+controllers/cancellation/recovery remain pending; this is not full issue parity.

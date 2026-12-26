@@ -1,4 +1,4 @@
-"""Build an isolated Linux x64 development candidate. No publishing authority."""
+"""Build an isolated native development candidate. No publishing authority."""
 import gzip
 import hashlib
 import io
@@ -32,7 +32,7 @@ def identity(revision):
     return "0.1.0-dev." + revision[:12]
 
 
-HOSTS = {"linux-amd64", "linux-arm64", "darwin-amd64", "darwin-arm64", "win32-amd64"}
+HOSTS = {"linux-amd64", "linux-arm64", "darwin-amd64", "darwin-arm64", "win32-amd64", "win32-arm64"}
 
 
 def host():
@@ -56,9 +56,11 @@ def image(data, expected):
         require(data[:4] == b"\xcf\xfa\xed\xfe" and int.from_bytes(data[4:8], "little") == cpu
                 and int.from_bytes(data[12:16], "little") == 2, "Mach-O image")
     else:
+        machine = 0xAA64 if expected == "win32-arm64" else 0x8664
         at = int.from_bytes(data[60:64], "little")
         require(data[:2] == b"MZ" and 64 <= at <= len(data) - 26
-                and data[at:at + 6] == b"PE\0\0\x64\x86"
+                and data[at:at + 4] == b"PE\0\0"
+                and int.from_bytes(data[at + 4:at + 6], "little") == machine
                 and data[at + 24:at + 26] == b"\x0b\x02"
                 and int.from_bytes(data[at + 22:at + 24], "little") & 0x2002 == 2,
                 "PE image")
@@ -75,7 +77,8 @@ def windows_archive(binary):
     return out.getvalue()
 
 
-def verify_windows(blob, archive_sha, binary_sha):
+def verify_windows(blob, archive_sha, binary_sha, expected="win32-amd64"):
+    require(expected in {"win32-amd64", "win32-arm64"}, "Windows target")
     require(0 < len(blob) <= LIMIT and digest(blob) == archive_sha, "archive mismatch")
     with zipfile.ZipFile(io.BytesIO(blob)) as archive:
         require(archive.namelist() == [NAME + ".exe"], "zip inventory")
@@ -85,7 +88,7 @@ def verify_windows(blob, archive_sha, binary_sha):
         with archive.open(entry) as handle:
             binary = handle.read(LIMIT + 1)
     require(digest(binary) == binary_sha and windows_archive(binary) == blob, "zip mismatch")
-    image(binary, "win32-amd64")
+    image(binary, expected)
     return binary
 
 
@@ -151,7 +154,7 @@ def clean_revision():
 
 def build(out, target, expected):
     require(host() == expected, "host mismatch")
-    windows = expected == "win32-amd64"
+    windows = expected.startswith("win32-")
     require(not out.exists() and not out.is_symlink() and not out.resolve().is_relative_to(ROOT) and not target.resolve().is_relative_to(ROOT),
             "fresh external output required")
     require(out.is_absolute() and target.is_absolute() and ".." not in out.parts
@@ -172,7 +175,7 @@ def build(out, target, expected):
     with path.open("xb") as handle:
         handle.write(blob)
     checks = (path.read_bytes(), digest(blob), digest(binary))
-    checked = verify_windows(*checks) if windows else verify(*checks, expected)
+    checked = verify_windows(*checks, expected) if windows else verify(*checks, expected)
     for other in HOSTS - {expected}:
         try:
             image(checked, other)

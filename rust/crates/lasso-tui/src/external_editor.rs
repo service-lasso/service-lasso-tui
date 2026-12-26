@@ -258,6 +258,12 @@ fn identity(file: &std::fs::File) -> std::io::Result<(u64, u64)> {
 }
 impl Workspace {
     fn new(document: &[u8]) -> Result<Self, &'static str> {
+        Self::new_with(document, directory)
+    }
+    fn new_with(
+        document: &[u8],
+        open: impl FnOnce(&Path) -> std::io::Result<std::fs::File>,
+    ) -> Result<Self, &'static str> {
         use std::io::Write;
         if document.len() > LIMIT {
             return Err("Editor projection exceeds the public limit");
@@ -282,9 +288,19 @@ impl Workspace {
         builder
             .create(&root)
             .map_err(|_| "Cannot create private editor workspace")?;
-        let mut workspace = Self { root, held: None };
-        workspace.held =
-            Some(directory(&workspace.root).map_err(|_| "Cannot open private editor workspace")?);
+        let held = match open(&root) {
+            Ok(file) => file,
+            Err(_) => {
+                // No child or projection exists yet. Remove only the new empty directory.
+                std::fs::remove_dir(&root)
+                    .map_err(|_| "Cannot clean private editor workspace; no changes applied")?;
+                return Err("Cannot open private editor workspace");
+            }
+        };
+        let workspace = Self {
+            root,
+            held: Some(held),
+        };
         let mut options = std::fs::OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -468,9 +484,10 @@ pub fn run(arguments: Vec<OsString>, document: &[u8]) -> Result<Vec<u8>, &'stati
     let Some(executable) = arguments.first() else {
         return Err("Set EDITOR to an editor executable");
     };
+    // Keep cleanup custody before mkdir/file creation until explicit cleanup and all drops.
+    let _interrupt = Interrupt::enter()?;
     let mut workspace = Workspace::new(document)?;
     let result = (|| {
-        let _interrupt = Interrupt::enter()?;
         let mut command = Command::new(executable);
         command
             .args(&arguments[1..])
@@ -529,6 +546,20 @@ pub fn run(arguments: Vec<OsString>, document: &[u8]) -> Result<Vec<u8>, &'stati
 #[cfg(test)]
 mod process_tests {
     use super::*;
+    #[test]
+    fn failed_directory_open_removes_its_new_empty_directory() {
+        let mut created = None;
+        let result = Workspace::new_with(b"public\n", |root| {
+            assert!(root.is_dir());
+            created = Some(root.to_owned());
+            Err(std::io::ErrorKind::PermissionDenied.into())
+        });
+        assert!(matches!(
+            result,
+            Err("Cannot open private editor workspace")
+        ));
+        assert!(!created.unwrap().exists());
+    }
     #[test]
     fn private_workspace_accepts_atomic_save_and_refuses_invalid_files() {
         let mut w = Workspace::new(b"enabled: false\n").unwrap();

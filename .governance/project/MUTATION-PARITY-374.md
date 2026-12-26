@@ -725,8 +725,8 @@ a literal executable/argv before running, suspends owned terminal modes, creates
 a private0700 workspace/0600 projection only for actual execution, and restores
 terminal/redraw afterward. Unix holds the directory and opens a fixed leaf with
 openat/nofollow/nonblock; Windows opens reparse points without following and
-refuses reparse metadata. Reads are regular-file/identity/size checked and bounded
-to65536 bytes. Only the unchanged Go environment allowlist crosses into the child.
+refuses reparse metadata. Reads check regular-file/size and remain bounded to65536 bytes; Unix also
+compares the opened leaf identity with its nofollow metadata. Only the unchanged Go environment allowlist crosses into the child.
 Unix execve explicitly avoids execvp's implicit invalid-image shell fallback;
 Windows batch targets are refused instead of inserting cmd. Ctrl+C interrupts the
 direct editor while parent cleanup custody survives, then prior handler is restored.
@@ -754,3 +754,24 @@ cross-check stopped for absent x86_64-w64-mingw32-gcc; an isolated exact process
 module (without Core-coupled Request) passed strict Windows GNU Clippy/type-check
 using the same locked direct dependencies, editor-windows-module.log. This does
 not substitute for full Windows CI or runtime qualification.
+
+Next RECOVERY-1 cancellation increment: only an advertised active original
+service operation can open cancellation review. Re-read the exact root and its
+actor/workspace context before review and again immediately before a single
+explicitly confirmed POST /operations/{root}/cancel with exact empty object.
+Share an attempted flag across receipt clones/polls so possible dispatch cannot
+be retried. Preserve the original operation after malformed/lost cancel replies;
+requested/unsupported/too_late are acknowledgements, never terminal completion.
+Doctor/config/reload/removal default false flags stay unavailable. No automatic
+cancellation, replacement root, execute retry or connection fallback is allowed.
+
+Editor distinct-review correction: keep Interrupt at run function scope before
+Workspace::new until cleanup and all local drops, protecting mkdir/projection
+creation and readback/cleanup as well as the child. If held-directory open fails
+after mkdir, remove only that new empty directory before returning. Injected
+open-failure test proves removal; seven focused editor tests and strict Clippy
+pass. Repeated actual seven-mode PTY80/120 including Ctrl+C, no-apply failures,
+private cleanup and confirmed save pass, plus original terminal.py and strict
+Windows standalone-module Clippy. Logs editor-cleanup-{tests,clippy,keyboard-80,
+keyboard-120,terminal,windows-module}.log. Corrected binary SHA256
+0286e5dbaf39232d158234acd742890d67c8d4e125c88e8ae96d21b480a419da.

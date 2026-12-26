@@ -47,10 +47,32 @@ impl TerminalSession {
         {
             return Err(TerminalError::Stale);
         }
-        if !metadata.value.availability.available
-            || metadata.value.closed
-            || metadata.value.session_id.is_none()
-        {
+        if !metadata.value.availability.available {
+            let code = [
+                "authentication_required",
+                "permission_denied",
+                "confirmation_required",
+                "binding_stale",
+                "revision_conflict",
+                "source_unavailable",
+                "source_corrupt",
+                "dependency_blocked",
+                "ownership_unknown",
+                "storage_unavailable",
+                "no_mutation_required",
+                "not_configured",
+                "service_running",
+                "service_protected",
+                "service_has_dependents",
+                "platform_unsupported",
+                "unsupported_capability",
+            ]
+            .into_iter()
+            .find(|code| Some(*code) == metadata.value.availability.reason_code.as_deref())
+            .ok_or(Error::InvalidResponse)?;
+            return Err(TerminalError::Denied(code));
+        }
+        if metadata.value.closed || metadata.value.session_id.is_none() {
             return Err(TerminalError::Denied("dependency_blocked"));
         }
         let value: wire::Attach = self

@@ -18,3 +18,4 @@ mod tests {
 }
 mod owner;
 pub(crate) mod pending;
+pub(crate) mod view;

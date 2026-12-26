@@ -49,6 +49,7 @@ impl Pending {
                     completed: 0,
                     phase: Phase::Opening,
                     input_allowed: false,
+                    attached: false,
                     gap: false,
                     catching_up: false,
                     preview_expires: None,

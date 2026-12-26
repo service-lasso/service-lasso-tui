@@ -92,3 +92,12 @@ retires the original actor before any automatic terminal cleanup. Actual HTTP
 input-refusal test proves later reads, enable/control and cleanup cannot send
 its previous credential. This is local retirement only, not issuer revocation.
 Full locked workspace and strict Clippy/fmt pass; native HTTP/UI gates remain.
+
+Checkpoint13: private managed View renderer/key controller (no App entrypoint
+yet), two widget tests at80x24/120x36 prove styled owned cells, host-payload and
+lease omission, immediate clear, demo no-start and reserved/small-screen exit.
+Positive attachment/cleanup metadata distinguishes failed admission from actual
+unconfirmed detach; denied metadata retains its admitted static reason without
+POST. Full workspace/strict Clippy/fmt pass. Go fact generator is ignored by
+ordinary Go package builds and manually reproduces checked-in Rust facts.
+Native Core HTTP, production keyboard, other hosts/SSH remain unqualified.

@@ -1,3 +1,5 @@
+//go:build ignore
+
 // Test-only Unicode fact extraction; never compiled into the Rust product.
 // Run manually to reproduce managed_terminal/printable.rs from unchanged Go
 // reference Unicode tables. Product builds and runtime do not use Go.

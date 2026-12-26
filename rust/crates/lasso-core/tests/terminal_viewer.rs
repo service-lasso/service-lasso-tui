@@ -335,3 +335,24 @@ fn attachment_local_retirement_cancels_waiting_output_before_any_private_callbac
         },
     );
 }
+
+#[test]
+fn unavailable_metadata_preserves_admitted_reason_without_attempting_attachment() {
+    for (supported, reason) in [
+        (true, "permission_denied"),
+        (true, "source_unavailable"),
+        (false, "unsupported_capability"),
+    ] {
+        let mut step = get();
+        step.data["availability"] =
+            json!({"supported":supported,"available":false,"reasonCode":reason});
+        step.data["inputAllowed"] = json!(false);
+        serve(vec![step], |client| {
+            let session = client.terminal_session("demo").unwrap();
+            let metadata = session.metadata().unwrap();
+            assert!(
+                matches!(session.attach(metadata),Err(TerminalError::Denied(code)) if code==reason)
+            );
+        });
+    }
+}

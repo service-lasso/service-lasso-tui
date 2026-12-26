@@ -36,6 +36,7 @@ pub(super) struct Snapshot {
     pub completed: u64,
     pub phase: Phase,
     pub input_allowed: bool,
+    pub attached: bool,
     pub gap: bool,
     pub catching_up: bool,
     pub preview_expires: Option<DateTime<Utc>>,
@@ -126,6 +127,7 @@ impl Owner {
                 completed: 0,
                 phase: Phase::Opening,
                 input_allowed: false,
+                attached: false,
                 gap: false,
                 catching_up: false,
                 preview_expires: None,
@@ -144,10 +146,12 @@ impl Owner {
                     let metadata = session.metadata()?;
                     let input_allowed = metadata.input_allowed();
                     let mut viewer = session.attach(metadata)?;
+                    lock(&shared).snapshot.attached = true;
                     if let Some(binding) = &binding
                         && let Err(error) = viewer.check_connection(binding)
                     {
-                        let _ = viewer.detach();
+                        let cleanup = viewer.detach();
+                        lock(&shared).snapshot.cleanup = cleanup.ok();
                         return Err(error);
                     }
 

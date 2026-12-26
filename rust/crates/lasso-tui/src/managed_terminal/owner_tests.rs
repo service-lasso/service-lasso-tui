@@ -185,6 +185,11 @@ fn bound_pending_checks_context_before_and_after_attach() {
             assert!(pending.start(client, &binding));
             until(|| pending.snapshot().phase == Phase::Failed);
             assert_eq!(pending.snapshot().error, Some(TerminalError::Stale));
+            assert_eq!(pending.snapshot().attached, after_attach);
+            assert_eq!(
+                pending.snapshot().cleanup,
+                after_attach.then_some(TerminalCleanup::Confirmed)
+            );
             let mut cells = 0;
             pending.visit(80, 24, |_, _, _| cells += 1);
             assert_eq!(cells, 0);

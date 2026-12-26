@@ -1139,11 +1139,13 @@ dependencies = [
 name = "service-lasso-tui-rs"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
  "crossterm",
  "lasso-core",
  "lasso-ui",
  "ratatui",
+ "serde_json",
  "unicode-segmentation",
  "unicode-width 0.2.0",
  "zeroize",

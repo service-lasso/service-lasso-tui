@@ -94,7 +94,12 @@ impl Transport {
         cleanup: bool,
     ) -> Result<T> {
         self.runtime.block_on(async {
-            tokio::time::timeout(crate::DEADLINE, self.exchange(request, cleanup))
+            let deadline = if cleanup {
+                std::time::Duration::from_secs(2)
+            } else {
+                crate::DEADLINE
+            };
+            tokio::time::timeout(deadline, self.exchange(request, cleanup))
                 .await
                 .map_err(|_| TerminalError::Core(Error::Timeout))?
         })

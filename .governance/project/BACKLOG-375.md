@@ -49,3 +49,11 @@ Unicode15 printability is checked across all codepoints against unchanged Go;
 checked-in Rust facts need no Go at product build/runtime. Dependencies already
 locked are direct imports only. No private screen is wired to UI yet; actual
 Core, keyboard, native host and SSH qualification remain pending.
+
+Checkpoint7: dormant single serial attachment worker with metadata-only snapshot,
+private locked cells/queue, immediate retirement and explicit join. Five actual
+generated-HTTP concurrency tests pass, including delayed metadata/output,
+in-flight enable→disable and bounded unconfirmed cleanup. Full locked workspace
+passes; strict Clippy/fmt passes. Cleanup has a two-second deadline, ordinary
+reads retain eight seconds. Reader context/selection and UI wiring are not yet
+activated; no native Core, keyboard or host qualification inferred.

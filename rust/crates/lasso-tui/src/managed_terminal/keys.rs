@@ -71,6 +71,9 @@ impl Queue {
         self.0.extend_from_slice(&raw);
         true
     }
+    pub fn pending(&self) -> bool {
+        !self.0.is_empty()
+    }
     pub fn take(&mut self) -> Zeroizing<Vec<u8>> {
         std::mem::take(&mut self.0)
     }

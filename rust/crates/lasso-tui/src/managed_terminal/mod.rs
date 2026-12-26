@@ -16,3 +16,4 @@ mod tests {
         assert_eq!(fingerprint, 0x4a35a2a34e7fedc2);
     }
 }
+mod owner;

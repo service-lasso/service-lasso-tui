@@ -144,7 +144,10 @@ impl View {
                 return Decision::Quit;
             }
             if key.code == KeyCode::Esc && key.modifiers == KeyModifiers::NONE
-                || key.code == KeyCode::Char(']') && key.modifiers == KeyModifiers::CONTROL
+                // Legacy Unix byte 0x1d is Ctrl+5 in crossterm; enhanced
+                // keyboard protocols report Ctrl+]. Both are the host detach.
+                || matches!(key.code, KeyCode::Char(']' | '5'))
+                    && key.modifiers == KeyModifiers::CONTROL
             {
                 return Decision::Detach;
             }
@@ -463,6 +466,20 @@ impl Drop for View {
 #[cfg(test)]
 mod drop_tests {
     use super::*;
+    #[test]
+    fn both_legacy_and_enhanced_control_bracket_detach_even_when_small() {
+        for code in [KeyCode::Char(']'), KeyCode::Char('5')] {
+            let mut view = View::new("demo", 103, false);
+            view.resize(40, 10);
+            assert!(matches!(
+                view.input(Event::Key(crossterm::event::KeyEvent::new(
+                    code,
+                    KeyModifiers::CONTROL
+                ))),
+                Decision::Detach
+            ));
+        }
+    }
     use crate::terminal_fixtures::*;
     use std::{sync::mpsc, time::Duration};
     #[test]

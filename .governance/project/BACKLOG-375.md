@@ -118,3 +118,10 @@ terminal pool built by the identical centralized no-proxy/no-redirect/no-retry
 policy. Original actor, credential recipient and cancellation fences remain.
 Four context tests, full locked workspace and strict Clippy/fmt pass; retrying
 actual keyboard proof remains required. Failed generated proof root retained.
+
+Checkpoint16: actual Linux native keyboard reached confirmed input and resize
+at both sizes; 80x24 completed independent effect/readback and full drain. The
+120x36 Ctrl+] detach exposed crossterm's legacy 0x1d→Ctrl+5 mapping. Reserve that
+alias alongside enhanced-protocol Ctrl+] (never forward either), including
+undersized exits; focused terminal tests and strict Clippy pass. Both-size full
+proof must be repeated and bound to the corrected source before qualification.

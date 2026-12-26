@@ -190,3 +190,9 @@ these phases is insufficient. Accepted metadata consumes that same original
 reader into prepared publication; no second local client can admit the same
 absence. Unknown dispatch retains its original exclusion in the live process
 without inventing a root, serialized request body or retry capability.
+
+Local retirement success is the explicit outcome of a guarded native ClearApplied
+with positive release. Fresh absence, an expired grant or a failed attempt is
+unconfirmed; an unlocked/empty store never substitutes for observed clearing.
+External disappearance between review and submit performs no journal transition
+and must not render local-retirement success.

@@ -1,0 +1,75 @@
+{
+  "scope": "explicit confirmed native clear outcome; external absence is unconfirmed",
+  "sourceParent": "4d3f214f71d77a77beed377abb89e5e15e6c9394",
+  "binary": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/retirement-outcome-candidate/service-lasso-tui-rs",
+    "sha256": "c6fbc526551ff76262423cfe557a7655f83f06a0cb4c229f8c81947f5da2c1e2"
+  },
+  "redBinary": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/ui-store-candidate/service-lasso-tui-rs",
+    "sha256": "82cb302f9137f3045e9135f2de9406aac58cb1f88956715ab892f1898238769b"
+  },
+  "red": "actual old UI rendered Local metadata retired after controlled external unlink, with an empty valid journal; regression failed as intended",
+  "green": [
+    {
+      "size": [
+        80,
+        24
+      ],
+      "externalDisappearance": true,
+      "retirementConfirmed": false,
+      "backendPosts": 0,
+      "journalUnchanged": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "externalDisappearance": true,
+      "retirementConfirmed": false,
+      "backendPosts": 0,
+      "journalUnchanged": true,
+      "ptyRestored": true
+    }
+  ],
+  "gates": [
+    "fmt passed",
+    "strict locked all-target Clippy passed",
+    "locked full workspace tests passed",
+    "8 production durability/concurrency/positive retirement PTYs passed"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/retirement-disappearance-red2.log",
+      "sha256": "d66fde9068e167d48647d113f21424467c68bbfd90c18aa3c0832f9d24b05132"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/retirement-disappearance-green1.log",
+      "sha256": "8a765134737f12e64ff94d35e1e7b0dcdf9b07c27fe85cd5f534b897e022dd46"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/retirement-outcome-positive-pty1.log",
+      "sha256": "4666333e3a4217429aeedf2aecd2c7ef3ca11481fee1e63154d04b2b6ac21dd7"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/retirement-outcome-clippy1.log",
+      "sha256": "3701958c173605179324422715d2dd67fedd1db6e84cc2e4ec1ee70fbca63840"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/retirement-outcome-workspace1.log",
+      "sha256": "f9edcd984682f19c5f75c4f09e57518895c1aa328e1922f63f6cd10bce2e121f"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/retirement-outcome-build1.log",
+      "sha256": "f35a750d02dfd80dc836a2d0c8bca5c734b81334337a51933b0810c5c83eaea6"
+    }
+  ],
+  "retainedFailure": "/tmp/lasso-owned-retirement-disappearance-tz8rjf0x",
+  "limits": [
+    "generated Linux HTTP/PTy; no new integrated Core or host qualification",
+    "original broader UI-custody manifest retains separate actual native scalar journeys",
+    "no V2 migration UI in this correction; uncommitted V2 work preserved separately"
+  ]
+}

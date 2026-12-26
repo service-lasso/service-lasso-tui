@@ -1145,3 +1145,11 @@ Windows native custody, macOS/Windows observed host matrices and integrated Core
 journeys for the wider mutation roster. No complete #374/Go-removal claim. Evidence
 manifest: ui-custody.json. Owned test config roots are isolated from user config;
 negative roots and initial failed build observations remain retained.
+
+Stage-58 review correction: local-retirement success now requires the explicit
+Confirmed outcome from guarded native ClearApplied and positive release. A fresh
+empty store is not evidence that this UI cleared it. Actual old executable red
+proof showed the false-success message after an external deletion between review
+and submit; corrected PTYs80/120 report unconfirmed with zero backend POSTs and
+unchanged empty journal. The eight prior durability/positive/concurrency cases
+still pass. Evidence retirement-outcome.json. Separate V2 wiring remains pending.

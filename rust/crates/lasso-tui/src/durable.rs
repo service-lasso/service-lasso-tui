@@ -7,6 +7,12 @@ use std::{
 
 #[derive(Clone)]
 pub struct Shared(Arc<Mutex<Store>>);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[must_use]
+pub enum ClearOutcome {
+    Confirmed,
+    Unconfirmed,
+}
 struct Store {
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     directory: Option<PathBuf>,
@@ -143,24 +149,28 @@ impl Shared {
         s.publish(metadata);
     }
     /// Never resurrect a root whose local record was already retired.
-    pub fn clear_live(&self, permit: SavedCleanup) {
-        let Ok(mut s) = self.0.lock() else { return };
+    pub fn clear_live(&self, permit: SavedCleanup) -> ClearOutcome {
+        let Ok(mut s) = self.0.lock() else {
+            return ClearOutcome::Unconfirmed;
+        };
         if s.fault {
-            return;
+            return ClearOutcome::Unconfirmed;
         }
         s.refresh();
         if s.fault {
-            return;
+            return ClearOutcome::Unconfirmed;
         }
-        let Some(current) = &s.pending else { return };
+        let Some(current) = &s.pending else {
+            return ClearOutcome::Unconfirmed;
+        };
         let Some(metadata) = permit.metadata_if_fresh() else {
-            return;
+            return ClearOutcome::Unconfirmed;
         };
         if !current.same_owner(metadata) {
             s.fault = true;
-            return;
+            return ClearOutcome::Unconfirmed;
         }
-        s.clear(permit);
+        s.clear(permit)
     }
 }
 fn config_directory() -> Option<PathBuf> {
@@ -241,15 +251,15 @@ impl Store {
             self.fault = true;
         }
     }
-    fn clear(&mut self, permit: SavedCleanup) {
+    fn clear(&mut self, permit: SavedCleanup) -> ClearOutcome {
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             let Some(directory) = &self.directory else {
                 self.fault = true;
-                return;
+                return ClearOutcome::Unconfirmed;
             };
             let Some(original) = &self.pending else {
-                return;
+                return ClearOutcome::Unconfirmed;
             };
             let result = lasso_core::NativePreparedRecord::prepare_clear(
                 directory,
@@ -260,13 +270,18 @@ impl Store {
                 Ok(lasso_core::NativePublicationEffect::ClearApplied) => {
                     self.accepted.retain(|saved| !saved.same_owner(original));
                     self.pending = None;
+                    ClearOutcome::Confirmed
                 }
-                Ok(_) => self.fault = true,
+                Ok(_) => {
+                    self.fault = true;
+                    ClearOutcome::Unconfirmed
+                }
                 Err(e) => {
                     if e.publication_effect() == lasso_core::NativePublicationEffect::ClearApplied {
                         self.pending = None;
                     }
                     self.fail(e);
+                    ClearOutcome::Unconfirmed
                 }
             }
         }
@@ -274,6 +289,7 @@ impl Store {
         {
             let _ = permit;
             self.fault = true;
+            ClearOutcome::Unconfirmed
         }
     }
 }

@@ -401,8 +401,10 @@ impl Command {
         if let Ok(Update::Cleanup(permit)) = reply {
             reply = match store {
                 Some(store) => {
-                    store.clear_live(permit);
-                    Ok(Update::LocalRetired(!store.blocked()))
+                    let outcome = store.clear_live(permit);
+                    Ok(Update::LocalRetired(
+                        outcome == crate::durable::ClearOutcome::Confirmed,
+                    ))
                 }
                 None => Err(Failure::Stale),
             };
@@ -421,7 +423,7 @@ impl Command {
             if receipt.settled()
                 && let Ok(Some(permit)) = receipt.cleanup(c)
             {
-                store.clear_live(permit);
+                let _ = store.clear_live(permit);
             }
         }
         reply

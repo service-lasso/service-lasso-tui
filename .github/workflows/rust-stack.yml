@@ -42,3 +42,5 @@ jobs:
         run: python3 tests/service_mutations.py target/debug/service-lasso-tui-rs
       - if: runner.os == 'Linux'
         run: python3 tests/durable_ui.py target/debug/service-lasso-tui-rs
+      - if: runner.os == 'Linux'
+        run: python3 tests/retirement_disappearance.py target/debug/service-lasso-tui-rs

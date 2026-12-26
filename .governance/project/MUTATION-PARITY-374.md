@@ -202,3 +202,13 @@ never substitutes for retained-file proof or authorizes retry. Actual Core #2414
 candidate client proof passes Observer refusal, removal success/inventory absence,
 original source preservation and exact retained recovery manifest with owner drain.
 No removal UI or release adoption is claimed by this checkpoint.
+
+Stage-15 proof checkpoint: actual native F8 Reload passes against corrected
+Core #2417 candidate with strict shared decoder unchanged: blank confirmation
+submits nothing, exact phrase executes once, durable status/fresh inventory
+readback succeeds, actual service PID is stable and one owned effect marker is
+observed. Initial public reason-code and cancellationSupported mismatches were
+reported to Core and corrected there; incompatible submissions were never
+replayed. Proof script reload_core.py requires explicit private fixture origin;
+external harness records binary hashes and confirmed owner drain. This does not
+replace the retained b7f4070d unsupported-reload refusal or qualify a release.

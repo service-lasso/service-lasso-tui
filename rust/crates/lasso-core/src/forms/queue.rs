@@ -96,6 +96,15 @@ impl QueueRow {
     pub fn summary(&self) -> &str {
         &self.summary
     }
+    fn plan_effect(&self) -> Option<&'static str> {
+        match self.kind.as_str() {
+            "blocked_start" => Some("start_runtime"),
+            "recovery" | "failed_check" => Some("restart_runtime"),
+            "config_drift" => Some("materialize_config"),
+            "update" => Some("check_update"),
+            _ => None,
+        }
+    }
     pub fn has_plan(&self) -> bool {
         self.plan_id.is_some()
     }
@@ -157,6 +166,31 @@ impl QueueSnapshot {
     }
     pub fn service_scope(&self) -> Option<&str> {
         self.binding.service.as_deref()
+    }
+    pub fn select_plan(&self, id: &str) -> Result<QueuePlanChoice> {
+        self.binding.fresh()?;
+        let row = self
+            .rows
+            .iter()
+            .find(|r| {
+                r.id() == id && r.status() == "open" && r.has_plan() && r.plan_effect().is_some()
+            })
+            .ok_or(Error::Configuration)?;
+        if !self.binding.context.allows("queue_plan_execute") {
+            return Err(Error::PermissionDenied);
+        }
+        segment(id)?;
+        Ok(QueuePlanChoice {
+            binding: Binding {
+                endpoint: self.binding.endpoint.clone(),
+                context: self.binding.context.clone(),
+                service: self.binding.service.clone(),
+                filter: self.binding.filter,
+                revision: self.binding.revision.clone(),
+                expires: self.binding.expires.clone(),
+            },
+            row: row.clone(),
+        })
     }
     pub fn select(&self, id: &str, change: QueueChange) -> Result<QueueSelection> {
         self.binding.fresh()?;
@@ -438,5 +472,37 @@ mod segment_tests {
             "a:$&+=@%2F%3B%2C%3F%25%20%23"
         );
         assert!(segment("..").is_err());
+    }
+}
+
+#[path = "queue_plan.rs"]
+mod plan;
+pub use plan::{QueueGuardedPlan, QueueGuardedReceipt};
+pub struct QueuePlanChoice {
+    binding: Binding,
+    row: QueueRow,
+}
+impl Client {
+    fn fresh_queue_choice(
+        &self,
+        choice: &QueuePlanChoice,
+    ) -> std::result::Result<(), LifecycleError> {
+        choice.binding.fresh()?;
+        if choice.binding.endpoint != self.endpoint {
+            return Err(LifecycleError::Stale);
+        }
+        let fresh = self.queue(choice.binding.service.as_deref(), choice.binding.filter)?;
+        if !fresh.binding.context.same_context(&choice.binding.context)
+            || !fresh.binding.context.allows("queue_plan_execute")
+            || fresh.binding.revision != choice.binding.revision
+            || !fresh
+                .rows
+                .iter()
+                .any(|r| r == &choice.row && r.status() == "open" && r.has_plan())
+        {
+            return Err(LifecycleError::Stale);
+        }
+        choice.binding.fresh()?;
+        Ok(())
     }
 }

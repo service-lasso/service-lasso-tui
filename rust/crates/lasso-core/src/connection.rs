@@ -63,6 +63,9 @@ pub struct Connection {
 }
 
 impl Connection {
+    pub(crate) fn custody_context(&self) -> &Context {
+        &self.context
+    }
     pub fn same_context(&self, other: &Self) -> bool {
         self.context == other.context
     }

@@ -80,3 +80,5 @@ pub use queue::{
     QueueChange, QueueFilter, QueuePage, QueueReadback, QueueReceipt, QueueReview, QueueRow,
     QueueSelection, QueueSnapshot,
 };
+
+pub use queue::{QueueGuardedPlan, QueueGuardedReceipt, QueuePlanChoice};

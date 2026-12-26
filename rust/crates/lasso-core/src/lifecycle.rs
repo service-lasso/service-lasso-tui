@@ -18,6 +18,7 @@ pub enum LifecycleAction {
     Configure,
     Reload,
     ConfigPatch,
+    QueuePlan,
     DeclaredAction,
     SetupStep,
     RemoveRetainData,
@@ -37,6 +38,7 @@ impl LifecycleAction {
             Self::Configure => "configure",
             Self::Reload => "reload",
             Self::ConfigPatch => "config patch",
+            Self::QueuePlan => "Queue plan",
             Self::DeclaredAction => "declared action",
             Self::SetupStep => "setup step",
             Self::RemoveRetainData => "remove retain data",
@@ -50,6 +52,7 @@ impl LifecycleAction {
     fn id(self) -> String {
         match self {
             Self::ConfigPatch => "config_patch".into(),
+            Self::QueuePlan => "queue_plan_execute".into(),
             Self::DeclaredAction => "declared_action_run".into(),
             Self::SetupStep => "setup_step_run".into(),
             Self::RemoveRetainData => "service_remove_retain_data".into(),
@@ -559,6 +562,16 @@ pub(crate) struct OperationResult {
 }
 impl OperationResult {
     fn valid(&self, op: &Operation, action: LifecycleAction) -> bool {
+        if action == LifecycleAction::QueuePlan
+            && (self.effects.len() != 2
+                || self.effects[1] != "acknowledge_queue"
+                || !matches!(
+                    self.effects[0].as_str(),
+                    "start_runtime" | "restart_runtime" | "materialize_config" | "check_update"
+                ))
+        {
+            return false;
+        }
         let effect = match action {
             LifecycleAction::DeclaredAction => "run_declared_action".into(),
             LifecycleAction::SetupStep => "run_setup".into(),
@@ -580,6 +593,8 @@ impl OperationResult {
             && self.effects
                 == if action == LifecycleAction::RemoveRetainData {
                     removal_effects()
+                } else if action == LifecycleAction::QueuePlan {
+                    self.effects.clone()
                 } else {
                     vec![effect]
                 }
@@ -614,6 +629,14 @@ pub(crate) fn valid_result(
         }
         None => true,
     }
+}
+pub(crate) fn valid_queue_result(
+    result: Option<&OperationResult>,
+    op: &Operation,
+    effects: &[String],
+) -> bool {
+    valid_result(result, op, LifecycleAction::QueuePlan)
+        && result.is_none_or(|r| r.effects == effects)
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1139,6 +1162,7 @@ impl Client {
                 LifecycleAction::Install
                     | LifecycleAction::Registration
                     | LifecycleAction::ConfigPatch
+                    | LifecycleAction::QueuePlan
                     | LifecycleAction::DeclaredAction
                     | LifecycleAction::SetupStep
                     | LifecycleAction::RemoveRetainData

@@ -27,6 +27,50 @@ fn run() -> Result<(), Box<dyn Error>> {
                 json!({"defaultActions":basic.capabilities().count(),"extendedActions":extended.capabilities().count(),"extended":extended.is_extended(),"startup":extended.startup(),"recoveryService":recovery.service_id(),"doctorAvailable":recovery.doctor_availability().available,"historyRows":recovery.history().rows.len()})
             );
         }
+        ["queue-plan"] => {
+            use lasso_core::forms::{QueueFilter, QueueReadback};
+            let origin = env::var("QUEUE_TEST_ORIGIN")?;
+            let client = Client::new(&origin, &env::var("QUEUE_TEST_ADMIN_TOKEN")?)?;
+            let source = client.queue(Some("demo"), QueueFilter::Open)?;
+            let id = source
+                .rows()
+                .iter()
+                .find(|r| r.kind() == "blocked_start")
+                .ok_or_else(|| std::io::Error::other("blocked Queue row missing"))?
+                .id()
+                .to_owned();
+            let plan = client.queue_plan_preview(source.select_plan(&id)?)?;
+            let phrase = plan.phrase().to_owned();
+            if plan.effects() != ["start_runtime", "acknowledge_queue"] {
+                return Err(std::io::Error::other("Queue plan effects differ").into());
+            }
+            let mut receipt = client.queue_plan_execute(plan, &phrase)?;
+            let end = Instant::now() + Duration::from_secs(10);
+            while !receipt.terminal() {
+                if Instant::now() >= end {
+                    return Err(std::io::Error::other("Queue plan did not settle").into());
+                }
+                std::thread::sleep(Duration::from_millis(30));
+                receipt = client.queue_plan_operation(&receipt)?;
+            }
+            if receipt.status() != "succeeded"
+                || receipt.readback() != QueueReadback::Verified
+                || receipt.runtime_verified() != Some(true)
+            {
+                return Err(
+                    std::io::Error::other("Queue plan source postconditions unverified").into(),
+                );
+            }
+            let operation = receipt.operation_id().to_owned();
+            receipt = client.queue_plan_operation(&receipt)?;
+            if receipt.operation_id() != operation || receipt.status() != "succeeded" {
+                return Err(std::io::Error::other("Queue receipt root changed").into());
+            }
+            println!(
+                "{}",
+                json!({"queuePlan":true,"status":receipt.status(),"queueAcknowledged":true,"runtimeVerified":true,"receiptRead":true})
+            );
+        }
         ["queue-reviews"] => {
             use lasso_core::forms::{QueueChange, QueueFilter, QueueReadback};
             let origin = env::var("QUEUE_TEST_ORIGIN")?;

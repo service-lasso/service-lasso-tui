@@ -402,3 +402,33 @@ strict all-target Core Clippy pass. Queue model is not yet wired to native UI;
 guarded Queue plan remains explicitly pending.
 Evidence: /tmp/sl-tui374-queue-{core,clippy,live,go-live}.log; probe SHA256
 1ff91e6c73bb30d1d9b6c005e56f9668af2e3c03137b9917c89934669a5b1626.
+
+Next guarded Queue increment: only a complete source-owned open row with an
+original non-null planId and fresh queue_plan_execute discovery grant may request
+Core preview. Retain original status/service/filter/revision/expiry/context and
+row across preview and execute. Validate exact service/action/revision/targets,
+public effect roster, required phrase and expiry. Execute consumes one original
+server plan with exact five fields. Accepted durable receipt keeps original root;
+read failures never permit resubmission. Queue acknowledgement and runtime source
+postconditions are independently observed, never inferred from an ID or status.
+
+Stage-25 typed guarded Queue checkpoint: select_plan requires the original open
+row/non-null plan handle, bounded complete projection and discovery grant. The
+server preview and consuming execute retain original status/service scope,
+revision, row, expiry and actor. Public effect mapping matches unchanged
+operator-v2-queue-plan-id.ts remediation kinds (blocked start, recovery/failed
+check, config drift, update), with acknowledge_queue second. Wrong/expired phrase,
+malformed target/effect, source drift and mismatched accepted operation cannot
+donate custody. Lost dispatch remains uncertain; known accepted receipt survives
+unavailable postcondition reads. Only original operation reads may continue.
+
+Actual #2431 generated blocked-start item: preview, exact five-field dispatch,
+real service start, Queue acknowledgement and independent runtime/Queue source
+verification passed; an additional original operation read preserved the root.
+No automatic execute replay. Full locked workspace and strict all-target Clippy
+pass, including five guarded Queue custody tests and the original protected Lab
+assertions. Evidence: /tmp/sl-tui374-queue-plan-{workspace,clippy,live}.log; probe
+SHA256 9372e9ceef51257f89138d5bedf5023c3aec338248bc17d78c1081da22629ae1.
+Owned success fixture drained and removed. Native Queue keyboard wiring remains
+pending; cancellation, persistence, fleet/doctor and external process editor
+remain explicit unfinished #374 requirements.

@@ -268,6 +268,12 @@ status/IO and aligned UTF-16 input buffers survive uncertain results. Repeated
 calls use one cached outcome. Successful application keeps the publication marker
 and prepared journal unresolved until separately implemented settlement; no UI,
 existing-record replacement, clear, rollback or automatic recovery is enabled.
+Explicit settlement of a positively observed absent-name application is a
+separate step: revalidate current named bytes/identity, journal the applied effect,
+remove only the original marker, verify absence, sync/read back ReadyToRelease,
+then release original exclusions once. Any settlement or final-release ambiguity
+keeps the genuine error/owner and one cached outcome. This remains dormant until
+native Windows proof and supplies no semantic cleanup or backend authorization.
 Reference: internal/app/operator_store_windows*.go; Microsoft NtCreateFile and
 GetVolumeInformationByHandleW documentation. Native Windows execution and full
 backend/host qualification remain mandatory before adoption.

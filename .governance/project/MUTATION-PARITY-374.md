@@ -1293,3 +1293,14 @@ Application deliberately leaves marker/prepared journal and owner held; applied
 settlement, existing replacement, clear and UI adoption remain separate. Strict
 Windows GNU and Linux Clippy/fmt pass, not native execution. Evidence
 windows-absent-publication.json records ABI sources and limits.
+
+Stage-71 stages explicit applied settlement after positively observed Windows
+absent-name application. Current original-handle body/identity is revalidated;
+settled/ReadyToRelease journal the replacement_applied effect, original marker
+deletion and absence precede final release, and repeated outcomes stay cached.
+No-apply settlement cannot misreport an applied state. Tests compile/link exact
+V3 reopen and3-generation/no-residue success, unapplied refusal and actual custody
+close plus controlled ambiguity with original parent/buffers retained and one
+close attempt. Full Windows GNU strict Clippy/fmt and test linking pass; native
+execution remains outstanding. Evidence windows-applied-settlement.json keeps
+existing replacement, clear, UI adoption and semantic authority separate.

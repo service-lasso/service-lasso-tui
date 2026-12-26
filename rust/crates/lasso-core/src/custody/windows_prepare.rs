@@ -84,6 +84,7 @@ pub struct WindowsPreparedRecord {
     original: Option<Vec<u8>>,
     current: Option<Vec<u8>>,
     current_identity: Option<Info>,
+    effect: &'static str,
     replacement: Vec<u8>,
     target: Option<usize>,
     marker: Option<usize>,
@@ -132,6 +133,7 @@ impl WindowsPreparedRecord {
             reader,
             current: original.clone(),
             current_identity,
+            effect: "unchanged",
             original,
             replacement: if valid.is_ok() {
                 replacement.to_vec()
@@ -299,10 +301,11 @@ impl WindowsPreparedRecord {
         let next = 1 - self.slot;
         let original = self.original.as_deref().map(|b| STANDARD.encode(b));
         let replacement = STANDARD.encode(&self.replacement);
+        let effect = self.effect;
         let owner = self.owner()?;
         let custody = owner.custody.ok_or_else(unresolved)?;
         let native = identity(owner, custody, "custody")?;
-        let body=serde_json::to_vec(&json!({"version":1,"generation":generation,"phase":phase,"identity":native,"exclusionIdentity":native,"originalKnown":true,"original":original,"replacement":replacement,"effect":"unchanged","cleanup":"released","causes":[],"identityMismatches":null,"bodyMismatches":null,"writes":null,"presence":null})).map_err(cause)?;
+        let body=serde_json::to_vec(&json!({"version":1,"generation":generation,"phase":phase,"identity":native,"exclusionIdentity":native,"originalKnown":true,"original":original,"replacement":replacement,"effect":effect,"cleanup":"released","causes":[],"identityMismatches":null,"bodyMismatches":null,"writes":null,"presence":null})).map_err(cause)?;
         let mut decoded: Record = serde_json::from_slice(&body).map_err(cause)?;
         decoded.validate()?;
         if body.len() > SLOT - HEADER {
@@ -430,9 +433,27 @@ impl WindowsPreparedRecord {
     }
     /// Explicit settlement only. Dropping a dirty intent never performs it.
     pub fn settle_without_applying(&mut self) -> Result<(), WindowsOwnerError> {
+        if let Some(Err(error)) = &self.result {
+            return Err(error.clone());
+        }
         if self.publication.as_ref().is_some_and(|p| p.applied) {
             return Err(private_report(unresolved(), None));
         }
+        self.finish_settlement()
+    }
+    /// Settles only a positively observed replacement; no semantic cleanup grant.
+    pub fn settle_applied_replacement(&mut self) -> Result<(), WindowsOwnerError> {
+        if let Some(Err(error)) = &self.result {
+            return Err(error.clone());
+        }
+        if !self.publication.as_ref().is_some_and(|p| p.applied)
+            || self.effect != "replacement_applied"
+        {
+            return Err(private_report(unresolved(), None));
+        }
+        self.finish_settlement()
+    }
+    fn finish_settlement(&mut self) -> Result<(), WindowsOwnerError> {
         if let Some(result) = &self.result {
             return result.clone();
         }

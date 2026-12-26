@@ -226,6 +226,7 @@ impl WindowsPreparedRecord {
                 self.current_identity = Some(actual);
                 self.current = Some(self.replacement.clone());
                 self.original_matches()?;
+                self.effect = "replacement_applied";
                 self.publication
                     .as_mut()
                     .expect("current publication")
@@ -245,6 +246,7 @@ impl WindowsPreparedRecord {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::{fs, process::Command};
     fn replacement() -> Vec<u8> {
         let cases: Value = serde_json::from_str(include_str!(
@@ -396,6 +398,113 @@ mod tests {
         intent.settle_without_applying().unwrap();
         assert_eq!(fs::read(directory.join(RECORD)).unwrap(), raw);
         assert!(!directory.join(MARKER).exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn native_applied_settlement_reopens_exact_metadata_and_caches_release() {
+        let root = fixture();
+        let directory = root.join("service-lasso-tui");
+        let raw = replacement();
+        let mut intent = WindowsPreparedRecord::prepare(&directory, None, &raw).unwrap();
+        assert!(intent.settle_applied_replacement().is_err());
+        intent.apply_absent_replacement().unwrap();
+        intent.settle_applied_replacement().unwrap();
+        intent.settle_applied_replacement().unwrap();
+        assert!(intent.settle_without_applying().is_err());
+        intent.apply_absent_replacement().unwrap();
+        assert_eq!(fs::read(directory.join(RECORD)).unwrap(), raw);
+        assert!(!directory.join(MARKER).exists());
+        assert_eq!(fs::read_dir(&directory).unwrap().count(), 2);
+        let journal = SavedCustody::decode(&fs::read(directory.join(CUSTODY)).unwrap()).unwrap();
+        assert_eq!(journal.generation(), Some(3));
+        assert!(journal.current_record_matches(Some(&raw)));
+        assert!(!journal.current_record_matches(None));
+        let mut reader = WindowsSavedRecord::open(&directory).unwrap();
+        assert_eq!(reader.record().unwrap().original_record_bytes(), raw);
+        reader.close().unwrap();
+        fs::remove_dir_all(root).unwrap();
+    }
+    static CUSTODY_CLOSES: AtomicUsize = AtomicUsize::new(0);
+    fn ambiguous_custody_close(handle: HANDLE, custody: bool) -> io::Result<()> {
+        close_native(handle)?;
+        if custody {
+            CUSTODY_CLOSES.fetch_add(1, Ordering::SeqCst);
+            Err(io::Error::new(
+                io::ErrorKind::Interrupted,
+                "controlled final release ambiguity",
+            ))
+        } else {
+            Ok(())
+        }
+    }
+    const SETTLE_CHILD: &str =
+        "custody::windows_native::preparation::publication::tests::child_settlement_release";
+    #[test]
+    fn child_settlement_release() {
+        let Some(root) = std::env::var_os("TUI374_WINDOWS_SETTLEMENT_ROOT") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        assert_eq!(
+            fs::read(root.join(".owned-publication")).unwrap(),
+            b"generated-publication-v1"
+        );
+        let directory = root.join("service-lasso-tui");
+        let raw = replacement();
+        let mut intent = WindowsPreparedRecord::prepare(&directory, None, &raw).unwrap();
+        intent.apply_absent_replacement().unwrap();
+        let original = &**intent.reader.owner.inner.as_ref().unwrap() as *const Owner as usize;
+        intent.owner().unwrap().close_hook = Some(ambiguous_custody_close);
+        let first = intent.settle_applied_replacement().unwrap_err();
+        let second = intent.settle_applied_replacement().unwrap_err();
+        assert!(Arc::ptr_eq(&first.0, &second.0));
+        let third = intent.settle_without_applying().unwrap_err();
+        assert!(Arc::ptr_eq(&first.0, &third.0));
+        assert_eq!(CUSTODY_CLOSES.load(Ordering::SeqCst), 1);
+        assert_eq!(first.0._writes.len(), 3);
+        assert!(
+            first
+                .0
+                ._writes
+                .iter()
+                .all(|w| w._synced && w._raw == w._readback)
+        );
+        assert_eq!(first.0._renames.len(), 1);
+        assert_eq!(first.0._deletes.len(), 1);
+        drop(intent);
+        let retained = RETAINED.get().unwrap().lock().unwrap();
+        let owner = retained
+            .iter()
+            .find(|o| &***o as *const Owner as usize == original)
+            .unwrap();
+        assert!(owner.handles[owner.parent.unwrap()].closed == Closed::Open);
+        assert!(owner.handles[owner.custody.unwrap()].closed == Closed::Unknown);
+        drop(retained);
+        assert!(WindowsSavedRecord::open(&directory).is_err());
+        assert_eq!(fs::read(directory.join(RECORD)).unwrap(), raw);
+    }
+    #[test]
+    fn applied_release_ambiguity_retains_owner_once_and_reopens_only_after_child_exit() {
+        let root = fixture();
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", SETTLE_CHILD, "--nocapture", "--test-threads=1"])
+            .env("TUI374_WINDOWS_SETTLEMENT_ROOT", &root)
+            .env("PATH", "")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "owned settlement child failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let directory = root.join("service-lasso-tui");
+        assert!(!directory.join(MARKER).exists());
+        let raw = replacement();
+        let journal = SavedCustody::decode(&fs::read(directory.join(CUSTODY)).unwrap()).unwrap();
+        assert!(journal.current_record_matches(Some(&raw)));
+        let mut reader = WindowsSavedRecord::open(&directory).unwrap();
+        assert_eq!(reader.record().unwrap().original_record_bytes(), raw);
+        reader.close().unwrap();
         fs::remove_dir_all(root).unwrap();
     }
 }

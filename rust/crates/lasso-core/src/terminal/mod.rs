@@ -1,5 +1,6 @@
 //! Transient managed-terminal ownership. No frames or credentials enter generic
 //! observation or durable-operation lifetimes.
+mod control;
 mod session;
 mod transport;
 mod wire;

@@ -214,17 +214,17 @@ pub(super) struct InputPreview {
     session_id: String,
     generation: String,
     action_id: String,
-    plan_id: Secret,
+    pub(super) plan_id: Secret,
     effects: Vec<String>,
     pub(super) expires_at: String,
-    confirmation: InputConfirmation,
+    pub(super) confirmation: InputConfirmation,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct InputConfirmation {
+pub(super) struct InputConfirmation {
     required: bool,
-    id: Secret,
-    phrase_key: Secret,
+    pub(super) id: Secret,
+    pub(super) phrase_key: Secret,
     expires_at: String,
 }
 impl InputPreview {
@@ -255,4 +255,36 @@ impl InputPreview {
         }
         Ok(())
     }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(super) struct Enabled {
+    pub(super) service_id: String,
+    pub(super) session_id: String,
+    pub(super) generation: String,
+    pub(super) controller_token: Secret,
+    pub(super) read_only: bool,
+    pub(super) expires_at: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(super) struct Disabled {
+    pub(super) service_id: String,
+    pub(super) read_only: bool,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(super) struct InputResult {
+    pub(super) service_id: String,
+    pub(super) accepted: bool,
+    pub(super) byte_length: usize,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(super) struct Resized {
+    pub(super) service_id: String,
+    pub(super) resized: bool,
+    pub(super) rows: u16,
+    pub(super) cols: u16,
 }

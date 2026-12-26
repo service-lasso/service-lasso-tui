@@ -120,6 +120,35 @@ impl Transport {
             false,
         )
     }
+    pub(super) fn control<T: serde::de::DeserializeOwned, B: serde::Serialize>(
+        &self,
+        path: &str,
+        viewer: &Secret,
+        controller: Option<&Secret>,
+        body: &B,
+        cleanup: bool,
+    ) -> Result<T> {
+        struct PrivateBody(Zeroizing<Vec<u8>>);
+        impl AsRef<[u8]> for PrivateBody {
+            fn as_ref(&self) -> &[u8] {
+                &self.0
+            }
+        }
+        let raw = Zeroizing::new(serde_json::to_vec(body).map_err(|_| Error::InvalidResponse)?);
+        let mut request = self.request(reqwest::Method::POST, path, Some(viewer))?;
+        if let Some(token) = controller {
+            let mut header =
+                HeaderValue::from_str(token.as_str()).map_err(|_| Error::InvalidResponse)?;
+            header.set_sensitive(true);
+            request = request.header("x-service-lasso-terminal-controller", header);
+        }
+        self.run(
+            request
+                .header("content-type", "application/json")
+                .body(bytes::Bytes::from_owner(PrivateBody(raw))),
+            cleanup,
+        )
+    }
     pub(super) fn preview<T: serde::de::DeserializeOwned>(
         &self,
         path: &str,

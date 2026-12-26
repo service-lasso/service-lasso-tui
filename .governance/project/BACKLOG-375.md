@@ -30,3 +30,9 @@ effect, scoped IDs, phrase and dual viewer/deadline constraints. 68 locked SDK
 tests and strict workspace Clippy/fmt pass on Linux. Preview grants no input
 authority; explicit enable/controller/input/resize and actual Core proof remain
 outstanding.
+
+Checkpoint4: explicit private controller enable/input/resize/disable SDK only.
+Approval consumed before send, dual monotonic/wall deadlines, whole closed ACK
+admission, no input resend after uncertainty, local discard before cleanup and
+actor retirement fences. 74 locked SDK tests and strict workspace Clippy/fmt
+pass on Linux. No UI, native Core compatibility or other-host claim.

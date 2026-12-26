@@ -37,10 +37,14 @@ pub struct Step {
     pub suffix: String,
     pub viewer: bool,
     pub data: Value,
+    body: Option<Value>,
+    controller: bool,
     before_reply: Option<Box<dyn FnOnce() + Send>>,
 }
 pub fn get() -> Step {
     Step {
+        body: None,
+        controller: false,
         method: "GET",
         suffix: "".into(),
         viewer: false,
@@ -50,6 +54,8 @@ pub fn get() -> Step {
 }
 pub fn open(data: Value) -> Step {
     Step {
+        body: None,
+        controller: false,
         method: "POST",
         suffix: "/attach".into(),
         viewer: false,
@@ -59,6 +65,8 @@ pub fn open(data: Value) -> Step {
 }
 pub fn page(after: i64, data: Value) -> Step {
     Step {
+        body: None,
+        controller: false,
         method: "GET",
         suffix: format!("/output?after={after}"),
         viewer: true,
@@ -68,6 +76,8 @@ pub fn page(after: i64, data: Value) -> Step {
 }
 pub fn close() -> Step {
     Step {
+        body: None,
+        controller: false,
         method: "POST",
         suffix: "/detach".into(),
         viewer: true,
@@ -77,10 +87,23 @@ pub fn close() -> Step {
 }
 pub fn input_preview(data: Value) -> Step {
     Step {
+        body: None,
+        controller: false,
         method: "POST",
         suffix: "/input/preview".into(),
         viewer: true,
         data,
+        before_reply: None,
+    }
+}
+pub fn control(suffix: &str, body: Value, controller: bool, data: Value) -> Step {
+    Step {
+        method: "POST",
+        suffix: format!("/{suffix}"),
+        viewer: true,
+        data,
+        body: Some(body),
+        controller,
         before_reply: None,
     }
 }
@@ -146,7 +169,13 @@ pub fn serve_at<T>(steps: Vec<Step>, run: impl FnOnce(&Client, &str) -> T) -> T 
             );
             assert!(
                 !headers.contains_key("authorization")
-                    && !headers.contains_key("x-service-lasso-terminal-controller"),
+                    && if step.controller {
+                        headers
+                            .get("x-service-lasso-terminal-controller")
+                            .is_some_and(|v| v == &key(9, 32))
+                    } else {
+                        !headers.contains_key("x-service-lasso-terminal-controller")
+                    },
                 "unexpected credential routing"
             );
             assert!(
@@ -168,10 +197,13 @@ pub fn serve_at<T>(steps: Vec<Step>, run: impl FnOnce(&Client, &str) -> T) -> T 
             reader.read_exact(&mut body).unwrap();
             if step.method == "POST" {
                 assert!(
-                    body == b"{}"
-                        && headers
-                            .get("content-type")
-                            .is_some_and(|v| v == "application/json"),
+                    if let Some(expected) = step.body {
+                        serde_json::from_slice::<Value>(&body).unwrap() == expected
+                    } else {
+                        body == b"{}"
+                    } && headers
+                        .get("content-type")
+                        .is_some_and(|v| v == "application/json"),
                     "closed empty body"
                 );
             } else {

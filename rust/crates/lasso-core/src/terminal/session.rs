@@ -66,6 +66,7 @@ impl TerminalSession {
             closed: false,
             detached: None,
             preview: None,
+            controller: None,
         };
         if viewer.session_id
             != metadata
@@ -97,16 +98,17 @@ pub struct TerminalOutput {
 }
 /// No Clone, serialization or public credential/frame fields. Methods are serial.
 pub struct TerminalViewer {
-    session: TerminalSession,
-    session_id: String,
-    generation: String,
-    token: wire::Secret,
-    expires: DateTime<Utc>,
-    until: Instant,
+    pub(super) session: TerminalSession,
+    pub(super) session_id: String,
+    pub(super) generation: String,
+    pub(super) token: wire::Secret,
+    pub(super) expires: DateTime<Utc>,
+    pub(super) until: Instant,
     size: TerminalSize,
-    closed: bool,
+    pub(super) closed: bool,
     detached: Option<Result<TerminalCleanup>>,
-    preview: Option<wire::InputPreview>,
+    pub(super) preview: Option<(wire::InputPreview, Instant)>,
+    pub(super) controller: Option<super::control::Controller>,
 }
 impl fmt::Debug for TerminalViewer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -114,7 +116,7 @@ impl fmt::Debug for TerminalViewer {
     }
 }
 impl TerminalViewer {
-    fn active(&self) -> bool {
+    pub(super) fn active(&self) -> bool {
         self.session.transport.current()
             && !self.token.is_empty()
             && Instant::now() < self.until
@@ -132,7 +134,7 @@ impl TerminalViewer {
     /// Retains the private challenge; this request alone grants no input authority.
     pub fn preview_input(&mut self) -> Result<DateTime<Utc>> {
         self.preview = None;
-        if !self.active() || self.closed {
+        if !self.active() || self.closed || self.input_enabled() {
             return Err(TerminalError::Stale);
         }
         let value: wire::InputPreview = self.session.transport.preview(
@@ -140,14 +142,14 @@ impl TerminalViewer {
             &self.token,
         )?;
         value.validate(&self.session.service, &self.session_id, &self.generation)?;
-        let (expires, _) = wire::deadline(&value.expires_at, 60)?;
+        let (expires, until) = wire::deadline(&value.expires_at, 60)?;
         if expires > self.expires {
             return Err(Error::InvalidResponse.into());
         }
         if !self.active() {
             return Err(TerminalError::Stale);
         }
-        self.preview = Some(value);
+        self.preview = Some((value, until));
         Ok(expires)
     }
     pub fn read_output(
@@ -178,6 +180,9 @@ impl TerminalViewer {
             return Err(TerminalError::Stale);
         }
         self.closed = value.closed;
+        if self.closed {
+            self.clear_control();
+        }
         self.size = TerminalSize::new(value.rows, value.cols).expect("admitted geometry");
         if value.gap {
             consume(true, &[]);
@@ -199,7 +204,7 @@ impl TerminalViewer {
         if let Some(result) = self.detached {
             return result;
         }
-        self.preview = None;
+        self.clear_control();
         let token = std::mem::take(&mut self.token);
         self.retirement().retire();
         let result = if token.is_empty() || !self.session.transport.actor_active() {

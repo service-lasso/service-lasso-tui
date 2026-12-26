@@ -13,3 +13,8 @@ TERMINAL-CONTRACT-375.md. Core native PTY tests and generated commands HTTP do n
 prove it. #373 profiles is merged; #374 durable mutation custody is independent
 pending integration. #280 SSH/terminal robustness remains separately tracked.
 No source/client/host/release readiness inferred from this specification.
+
+Checkpoint1: metadata-only Client transport/closed DTOs and immutable consuming
+probe; 58 locked SDK tests incl6 terminal cases and strict workspace Clippy/fmt
+pass on Linux. No viewer/input/UI/native adapter adoption. See
+evidence/375/metadata-transport.json.

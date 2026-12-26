@@ -6,7 +6,7 @@ Sources: TUI b3417c175ef28fb961f21e1c7fe0c9ed8749fb63,
 `src/server/operator-v2-terminal.ts`, `src/runtime/auth/operator-terminal-headers.ts`,
 and `src/server/index.ts` terminal route. The Rust API in that source has no terminal
 adapter. `rust/core/tests/terminal.rs` proves native Runtime PTY only; commands.py
-proves declared commands, not these routes. No #375 consuming probe exists yet.
+proves declared commands, not these routes. The first #375 consuming probe implements metadata GET only; no viewer/input/UI proof yet.
 
 All routes below prefix `/api/operator/v2/services/{id}/terminal` and return
 HTTP200 with existing operator/v2 envelope `{contractVersion,requestId,generatedAt,data}`.
@@ -106,3 +106,14 @@ preview/enable/input, resize, final output, detach/service continuity, explicit
 reattach, stale generation, observer denial, foreign actor/source and no replay.
 No actual TUI adoption until Core #2551 HTTP + consuming client + native keyboard
 proof. Native Runtime tests remain a separate prerequisite, not a substitute.
+
+## First client checkpoint · metadata only
+
+`Client::terminal_metadata(service)` now uses a separate transient transport and
+closed DTOs. Public metadata owns its original actor retirement channel; there
+is no attachment/control capability in this slice. `terminal_contract_probe`
+example mode `metadata` consumes private TERMINAL_TEST_ORIGIN,
+TERMINAL_TEST_ADMIN_TOKEN and TERMINAL_TEST_SERVICE (demo or echo-tui), and emits
+only bounded metadata plus effectsVerified=false/uiVerified=false. Immutable
+helper pin and local proof limits: evidence/375/metadata-transport.json. Actual
+Core #2551 HTTP, viewer protocol, UI and native-host proof remain pending.

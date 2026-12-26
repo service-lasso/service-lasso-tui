@@ -4,6 +4,7 @@ mod config_editor;
 mod fixture;
 mod history_view;
 mod host;
+mod inbox_view;
 mod logs;
 mod meta_editor;
 mod operations;

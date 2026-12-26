@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 #[derive(Clone)]
 pub enum Receipt {
     Meta(lasso_core::forms::MetaReceipt),
+    Inbox(lasso_core::forms::InboxReceipt),
     Service(lasso_core::LifecycleReceipt),
     Restore(lasso_core::forms::ConfigRestoreReceipt),
 }
@@ -26,7 +27,7 @@ impl Receipt {
         match self {
             Self::Service(v) => v.action(),
             Self::Restore(_) => Action::Configure,
-            Self::Meta(_) => Action::Configure,
+            Self::Meta(_) | Self::Inbox(_) => Action::Configure,
         }
     }
     fn verb(&self) -> &str {
@@ -34,6 +35,7 @@ impl Receipt {
             Self::Service(v) => v.action().verb(),
             Self::Restore(_) => "restore configuration",
             Self::Meta(_) => "Core preferences",
+            Self::Inbox(_) => "Inbox review",
         }
     }
     fn service_id(&self) -> &str {
@@ -41,41 +43,42 @@ impl Receipt {
             Self::Service(v) => v.service_id(),
             Self::Restore(v) => v.service_id(),
             Self::Meta(v) => v.service_id(),
+            Self::Inbox(v) => v.service_id(),
         }
     }
     fn operation_id(&self) -> &str {
         match self {
             Self::Service(v) => v.operation_id(),
             Self::Restore(v) => v.operation_id(),
-            Self::Meta(_) => "",
+            Self::Meta(_) | Self::Inbox(_) => "",
         }
     }
     fn status(&self) -> &str {
         match self {
             Self::Service(v) => v.status(),
             Self::Restore(v) => v.status(),
-            Self::Meta(_) => "applied",
+            Self::Meta(_) | Self::Inbox(_) => "applied",
         }
     }
     fn phase(&self) -> &str {
         match self {
             Self::Service(v) => v.phase(),
             Self::Restore(v) => v.phase(),
-            Self::Meta(_) => "Core accepted",
+            Self::Meta(_) | Self::Inbox(_) => "Core accepted",
         }
     }
     fn terminal(&self) -> bool {
         match self {
             Self::Service(v) => v.terminal(),
             Self::Restore(v) => v.terminal(),
-            Self::Meta(_) => true,
+            Self::Meta(_) | Self::Inbox(_) => true,
         }
     }
     fn settled(&self) -> bool {
         match self {
             Self::Service(v) => v.settled(),
             Self::Restore(v) => v.settled(),
-            Self::Meta(_) => true,
+            Self::Meta(_) | Self::Inbox(_) => true,
         }
     }
     fn targets(&self) -> &[String] {
@@ -83,11 +86,27 @@ impl Receipt {
             Self::Service(v) => v.targets(),
             Self::Restore(v) => v.targets(),
             Self::Meta(v) => v.targets(),
+            Self::Inbox(v) => v.targets(),
         }
     }
     fn postconditions(&self) -> Vec<String> {
         match self {
             Self::Service(v) => v.postconditions(),
+            Self::Inbox(v) => vec![
+                format!("Core accepted · {} / {}", v.status(), v.visibility()),
+                match v.readback() {
+                    lasso_core::forms::ReviewReadback::Verified => {
+                        "Fresh Inbox projection verified"
+                    }
+                    lasso_core::forms::ReviewReadback::Changed => {
+                        "Inbox postcondition changed · no retry"
+                    }
+                    lasso_core::forms::ReviewReadback::Unavailable => {
+                        "Inbox postcondition unverified · no retry"
+                    }
+                }
+                .into(),
+            ],
             Self::Meta(v) => vec![
                 match v.readback() {
                     lasso_core::forms::MetaReadback::Verified => "Fresh Core preferences verified",
@@ -119,13 +138,16 @@ impl Receipt {
 }
 pub enum Plan {
     Meta(lasso_core::forms::MetaPlan),
+    Inbox(lasso_core::forms::InboxPlan),
     Restore(lasso_core::forms::ConfigRestorePlan),
     Service(LifecyclePlan),
     Catalog(CatalogPlan),
 }
 impl Plan {
     fn verb(&self) -> &str {
-        if matches!(self, Self::Meta(_)) {
+        if matches!(self, Self::Inbox(_)) {
+            "Inbox review"
+        } else if matches!(self, Self::Meta(_)) {
             "Core preferences"
         } else if matches!(self, Self::Restore(_)) {
             "restore configuration"
@@ -139,6 +161,7 @@ impl Plan {
             Self::Catalog(p) => p.service_id(),
             Self::Restore(p) => p.service_id(),
             Self::Meta(p) => p.service_id(),
+            Self::Inbox(p) => p.service_id(),
         }
     }
     fn action(&self) -> Action {
@@ -146,7 +169,7 @@ impl Plan {
             Self::Service(p) => p.action(),
             Self::Catalog(p) => p.action(),
             Self::Restore(_) => Action::Configure,
-            Self::Meta(_) => Action::Configure,
+            Self::Meta(_) | Self::Inbox(_) => Action::Configure,
         }
     }
     fn phrase(&self) -> &str {
@@ -154,7 +177,7 @@ impl Plan {
             Self::Service(p) => p.phrase(),
             Self::Catalog(p) => p.phrase(),
             Self::Restore(p) => p.phrase(),
-            Self::Meta(_) => "",
+            Self::Meta(_) | Self::Inbox(_) => "",
         }
     }
     fn expires_at(&self) -> &str {
@@ -162,7 +185,7 @@ impl Plan {
             Self::Service(p) => p.expires_at(),
             Self::Catalog(p) => p.expires_at(),
             Self::Restore(p) => p.expires_at(),
-            Self::Meta(_) => "",
+            Self::Meta(_) | Self::Inbox(_) => "",
         }
     }
     fn targets(&self) -> &[String] {
@@ -171,6 +194,7 @@ impl Plan {
             Self::Catalog(p) => p.targets(),
             Self::Restore(p) => p.targets(),
             Self::Meta(p) => p.targets(),
+            Self::Inbox(p) => p.targets(),
         }
     }
     fn effects(&self) -> Vec<String> {
@@ -179,10 +203,13 @@ impl Plan {
             Self::Catalog(p) => p.effects().to_vec(),
             Self::Restore(_) => vec!["restore selected configuration backup".into()],
             Self::Meta(_) => vec!["update reviewed Core preferences".into()],
+            Self::Inbox(_) => vec!["apply reviewed Inbox projection change".into()],
         }
     }
 }
 pub enum Command {
+    Inbox(lasso_core::forms::InboxFilter),
+    InboxPreview(Box<lasso_core::forms::InboxSelection>),
     Meta(String),
     MetaPreview(Box<lasso_core::forms::MetaEdit>),
     History(String, Option<String>),
@@ -202,6 +229,7 @@ pub enum Command {
     Poll(Box<Receipt>),
 }
 pub enum Update {
+    Inbox(Box<lasso_core::forms::InboxSnapshot>),
     Meta(Box<lasso_core::forms::ServiceMeta>, bool),
     History(String, bool, Box<lasso_core::forms::ConfigBackups>),
     HistoryDiff(Box<lasso_core::forms::ConfigDiff>),
@@ -215,6 +243,13 @@ pub type Reply = Result<Update, Failure>;
 impl Command {
     pub fn run(self, c: &Client) -> Reply {
         match self {
+            Self::Inbox(filter) => c
+                .inbox(None, filter)
+                .map(|p| Update::Inbox(Box::new(p)))
+                .map_err(Into::into),
+            Self::InboxPreview(s) => c
+                .inbox_preview(*s)
+                .map(|p| Update::Review(Box::new(Plan::Inbox(p)))),
             Self::Meta(id) => {
                 let meta = c.service_meta(&id)?;
                 let allowed = c.connect()?.allows("service_meta_patch");
@@ -276,6 +311,7 @@ impl Command {
                 .map(|p| Update::Review(Box::new(Plan::Catalog(p)))),
             Self::Execute(plan, response) => match *plan {
                 Plan::Meta(p) => c.meta_execute(p).map(Receipt::Meta),
+                Plan::Inbox(p) => c.inbox_execute(p).map(Receipt::Inbox),
                 Plan::Service(p) => c.execute(p, &response).map(Receipt::Service),
                 Plan::Catalog(p) => c.catalog_execute(p, &response).map(Receipt::Service),
                 Plan::Restore(p) => c.config_restore_execute(p, &response).map(Receipt::Restore),
@@ -283,6 +319,7 @@ impl Command {
             .map(|r| Update::Receipt(Box::new(r))),
             Self::Poll(receipt) => match *receipt {
                 Receipt::Meta(v) => Ok(Receipt::Meta(v)),
+                Receipt::Inbox(v) => Ok(Receipt::Inbox(v)),
                 Receipt::Service(v) => c.operation(&v).map(Receipt::Service),
                 Receipt::Restore(v) => c.config_restore_operation(&v).map(Receipt::Restore),
             }
@@ -298,6 +335,7 @@ pub struct Operations {
     service_form: Option<crate::service_forms::ServiceForm>,
     history: Option<crate::history_view::HistoryView>,
     metadata: Option<crate::meta_editor::MetaEditor>,
+    inbox: Option<crate::inbox_view::InboxView>,
     field: usize,
     pub queued: Option<Command>,
     busy: bool,
@@ -312,6 +350,17 @@ pub struct Operations {
     remaining: std::collections::VecDeque<String>,
 }
 impl Operations {
+    pub fn inbox(&mut self, demo: bool) {
+        if self.locked() {
+            self.open = true;
+            return;
+        }
+        self.start("Inbox", Action::Configure, demo);
+        if !demo && self.queued.is_some() {
+            self.queued = Some(Command::Inbox(lasso_core::forms::InboxFilter::All));
+        }
+    }
+
     pub fn metadata(&mut self, id: &str, demo: bool) {
         if self.locked() {
             self.open = true;
@@ -418,6 +467,7 @@ impl Operations {
         self.service_form = None;
         self.history = None;
         self.metadata = None;
+        self.inbox = None;
         if demo {
             self.error = Some("Offline demo · lifecycle requests require live Core".into());
             return;
@@ -444,6 +494,7 @@ impl Operations {
         self.offset = 0;
         self.error = None;
         match reply {
+            Ok(Update::Inbox(v)) => self.inbox = Some(crate::inbox_view::InboxView::new(*v)),
             Ok(Update::Meta(v, writable)) => {
                 self.metadata = Some(crate::meta_editor::MetaEditor::new(*v, writable))
             }
@@ -503,6 +554,26 @@ impl Operations {
         }
         if self.plan.is_none()
             && self.last.is_none()
+            && let Some(view) = &mut self.inbox
+        {
+            use crate::inbox_view::Edit;
+            match view.input(key) {
+                Edit::None => {}
+                Edit::Close => {
+                    self.inbox = None;
+                    self.open = false;
+                    return true;
+                }
+                Edit::Reload(f) => {
+                    self.inbox = None;
+                    self.queued = Some(Command::Inbox(f));
+                }
+                Edit::Preview(s) => self.queued = Some(Command::InboxPreview(s)),
+            }
+            return false;
+        }
+        if self.plan.is_none()
+            && self.last.is_none()
             && let Some(editor) = &mut self.metadata
         {
             use crate::meta_editor::Edit;
@@ -510,6 +581,7 @@ impl Operations {
                 Edit::None => {}
                 Edit::Close => {
                     self.metadata = None;
+                    self.inbox = None;
                     self.open = false;
                     return true;
                 }
@@ -527,6 +599,7 @@ impl Operations {
                 Edit::Close => {
                     self.history = None;
                     self.metadata = None;
+                    self.inbox = None;
                     self.open = false;
                     return true;
                 }
@@ -703,6 +776,16 @@ impl Operations {
             && self.last.is_none()
             && !self.busy
             && self.queued.is_none()
+            && let Some(view) = &self.inbox
+        {
+            view.draw(f, area, self.error.as_deref());
+            return;
+        }
+        if !self.uncertain
+            && self.plan.is_none()
+            && self.last.is_none()
+            && !self.busy
+            && self.queued.is_none()
             && let Some(editor) = &self.metadata
         {
             editor.draw(f, area, self.error.as_deref());
@@ -792,6 +875,11 @@ impl Operations {
                 );
             }
         } else if let Some(p) = &self.plan {
+            if let Plan::Inbox(p) = p.as_ref() {
+                for line in p.review_lines() {
+                    add(line, INK);
+                }
+            }
             if let Plan::Meta(p) = p.as_ref() {
                 for line in p.review_lines() {
                     add(line, INK);
@@ -835,8 +923,8 @@ impl Operations {
                 add(format!("Core candidate release tag · {candidate}"), INK);
             }
             add(format!("Review {}  /  {}", p.verb(), p.service_id()), AMBER);
-            if matches!(p.as_ref(), Plan::Meta(_)) {
-                add("Bound to the original Core preference revision".into(), DIM);
+            if matches!(p.as_ref(), Plan::Meta(_) | Plan::Inbox(_)) {
+                add("Bound to the original Core source revision".into(), DIM);
             } else {
                 add(format!("Expires  {}", p.expires_at()), DIM);
             }

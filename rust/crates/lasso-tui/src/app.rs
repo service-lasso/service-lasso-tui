@@ -699,6 +699,15 @@ impl App {
             self.browse.input(key, event);
             return false;
         }
+        if self.view == Explore
+            && self.browse.page() == crate::browse::BrowsePage::Inbox
+            && key == Some(Char('M'))
+        {
+            if self.loaded && self.error.is_none() && !self.paused {
+                self.ops.inbox(self.demo);
+            }
+            return false;
+        }
         if self.view == Map && key == Some(Char('M')) {
             if self.loaded
                 && self.error.is_none()

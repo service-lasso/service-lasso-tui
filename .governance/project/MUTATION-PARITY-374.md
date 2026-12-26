@@ -349,3 +349,28 @@ Locked full Core tests and strict all-target Core Clippy pass. Actual evidence:
 /tmp/sl-tui374-inbox-live.log, probe SHA256
 085e000ada70ac6322be242c929d631e67b188142bd4d488a5d744c1bdd7c490;
 owned generated fixture drained and removed. No live user records changed.
+
+Next REVIEW-1 keyboard increment: Activity Inbox opens a dedicated typed complete
+snapshot reader. Display-only explorer rows supply no write grant. Inside the
+reader, m reviews mark-read and H reviews visibility, with explicit submit after
+full review. Filter reloads retire the previous selection. Unknown dispatch keeps
+the shared actor/connection lock; accepted CAS shows actual status/visibility and
+separate fresh readback without manufacturing a durable operation.
+
+Stage-23 Inbox native keyboard checkpoint: Activity → Inbox → M opens the typed
+complete reader, with m mark-read, H hide/unhide, Tab filters and explicit Enter
+submission after review. Filters reload a fresh projection and retire old input;
+explorer display records never become grants. Native Core #2430 generated proof
+passed at 80×24 and 120×36 with empty PATH, 30 real events, Observer refusal,
+mark-read/hide/unhide, no navigation replay and original PTY restoration. Actual
+unchanged Go client independently read the 30 resulting rows, exactly one read,
+all visible and no hidden rows via an external test overlay (no Go source edits).
+
+Full locked workspace tests (including protected frozen Lab assertions), strict
+all-target workspace Clippy and original terminal.py pass. Native binary SHA256
+3c8aaad60ff6aa905616f8bb2931b874ec0c48c2bb5a4b94df71b9c3b5810f9f.
+Evidence: /tmp/sl-tui374-inbox-keyboard-{80,120}.log,
+/tmp/sl-tui374-inbox-keyboard-go-80.log, /tmp/sl-tui374-inbox-ui-workspace.log,
+/tmp/sl-tui374-inbox-ui-clippy.log, /tmp/sl-tui374-inbox-terminal.log. All owned
+successful generated fixtures drained and removed. Queue/doctor/fleet/external
+editor process and remaining recovery scope remain explicit unfinished work.

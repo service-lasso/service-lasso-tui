@@ -562,3 +562,50 @@ fn admitted_absence_keeps_original_exclusions_through_held_publication() {
     reopened.close().unwrap();
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn explicit_config_bootstrap_creates_private_parents_and_refuses_links_or_files() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let _isolation = NATIVE_TESTS.lock().unwrap();
+    let dir = fixture("config-bootstrap");
+    let nested = dir.join("missing/base/service-lasso-tui");
+    assert!(
+        NativeSavedRecord::open(&nested).is_err(),
+        "ordinary open must not create missing ancestors"
+    );
+    assert!(!dir.join("missing").exists());
+    let mut record = NativeSavedRecord::open_config_directory(&nested).unwrap();
+    assert!(record.record().is_none());
+    for part in [
+        dir.join("missing"),
+        dir.join("missing/base"),
+        nested.clone(),
+    ] {
+        let metadata = fs::metadata(part).unwrap();
+        assert_eq!(metadata.mode() & 0o7777, 0o700);
+        assert_eq!(metadata.uid(), unsafe { libc::geteuid() });
+    }
+    record.close().unwrap();
+    assert_eq!(
+        fs::read(nested.join("operation-reconciliation.json.custody")).unwrap(),
+        b""
+    );
+    let foreign = fixture("config-bootstrap-foreign");
+    fs::write(foreign.join("sentinel"), b"unchanged").unwrap();
+    symlink(&foreign, dir.join("linked")).unwrap();
+    assert!(
+        NativeSavedRecord::open_config_directory(&dir.join("linked/config/service-lasso-tui"))
+            .is_err()
+    );
+    assert!(!foreign.join("config").exists());
+    assert_eq!(fs::read(foreign.join("sentinel")).unwrap(), b"unchanged");
+    fs::write(dir.join("regular"), b"regular-sentinel").unwrap();
+    fs::set_permissions(dir.join("regular"), fs::Permissions::from_mode(0o600)).unwrap();
+    assert!(
+        NativeSavedRecord::open_config_directory(&dir.join("regular/config/service-lasso-tui"))
+            .is_err()
+    );
+    assert_eq!(fs::read(dir.join("regular")).unwrap(), b"regular-sentinel");
+    fs::remove_dir_all(dir).unwrap();
+    fs::remove_dir_all(foreign).unwrap();
+}

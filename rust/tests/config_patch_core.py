@@ -34,7 +34,7 @@ def monitoring():
 columns=int(os.environ.pop('CONFIG_TEST_COLUMNS','80'));rows=int(os.environ.pop('CONFIG_TEST_ROWS','24'));assert (columns,rows) in [(80,24),(120,36)]
 relay=ThreadingHTTPServer(('127.0.0.1',0),Relay);relay.daemon_threads=True;thread=threading.Thread(target=relay.serve_forever,daemon=True);thread.start();session=None
 try:
- before=monitoring();session=Session(relay,(columns,rows),token=token);session.text(service);session.text('Current');session.send(b'\x1b[19~');session.text('Configuration fields');session.send(b'e');session.text('Public scalar configuration')
+ before=monitoring();session=Session(relay,(columns,rows),token=token,config_root=os.environ.pop('CONFIG_TEST_CONFIG_ROOT',None));session.text(service);session.text('Current');session.send(b'\x1b[19~');session.text('Configuration fields');session.send(b'e');session.text('Public scalar configuration')
  # Readonly source blocks local editing before any preview.
  session.send(b'/updates.track\r');session.send(b'\r');session.text('Core does not admit this scalar edit');assert not plans
  # Enabled=false is syntactically typed but Core's launch policy refuses it.

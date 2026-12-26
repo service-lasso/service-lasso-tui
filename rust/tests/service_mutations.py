@@ -51,13 +51,14 @@ class Handler(BaseHTTPRequestHandler):
   self.reply(200,envelope(data))
 def operation(action,status):return dict(operationId='mutation-op',actionId=action,serviceId='mutator',targets=['mutator'],status=status,phase='completed' if status=='succeeded' else 'preflight',outcome=status if status=='succeeded' else None,correlationId='correlation',createdAt='2026-01-01T00:00:00.000Z',updatedAt=stamp(),expiresAt=EXPIRY,cancellationSupported=False)
 class Session:
- def __init__(self,server,size,token=TOKEN,config_root=None,extra_args=()):
+ def __init__(self,server,size,token=TOKEN,config_root=None,extra_args=(),demo=False):
   assert sys.platform=="linux", "owned XDG custody proof requires Linux"
   self.config_root=Path(config_root) if config_root else Path(tempfile.mkdtemp(prefix="lasso-owned-ui-config-"))
   self.token=token;self.size=size;self.master,self.slave=pty.openpty();fcntl.ioctl(self.slave,termios.TIOCSWINSZ,struct.pack('HHHH',size[1],size[0],0,0));self.before=termios.tcgetattr(self.slave)
   env=dict(os.environ,PATH='',TERM='xterm-256color',SERVICE_LASSO_API_TOKEN=token,XDG_CONFIG_HOME=str(self.config_root),APPDATA=str(self.config_root))
   for name in ['SERVICE_LASSO_API_URL','SERVICE_LASSO_API_PROFILE','SERVICE_LASSO_API_TOKEN_ENV','SERVICE_LASSO_CONNECTIONS_CONFIG']:env.pop(name,None)
-  self.proc=subprocess.Popen([BINARY,'--api',f'http://127.0.0.1:{server.server_port}','--no-mouse',*extra_args],stdin=self.slave,stdout=self.slave,stderr=self.slave,env=env);self.data=bytearray()
+  args=[BINARY,'--demo','--no-mouse',*extra_args] if demo else [BINARY,'--api',f'http://127.0.0.1:{server.server_port}','--no-mouse',*extra_args]
+  self.proc=subprocess.Popen(args,stdin=self.slave,stdout=self.slave,stderr=self.slave,env=env);self.data=bytearray()
  def pump(self,seconds=.1):
   end=time.monotonic()+seconds
   while time.monotonic()<end:

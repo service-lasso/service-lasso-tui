@@ -176,7 +176,14 @@ impl fmt::Debug for NativeSavedRecord {
 }
 impl NativeSavedRecord {
     pub fn open(directory: &Path) -> Result<Self, NativeOwnerError> {
-        let mut owner = NativeCustodyOwner::acquire(directory)?;
+        Self::from_owner(NativeCustodyOwner::acquire(directory)?)
+    }
+    /// Explicit first-run metadata directory initialization through original no-follow handles.
+    /// May leave owned empty directories on failure; never repairs existing components.
+    pub fn open_config_directory(directory: &Path) -> Result<Self, NativeOwnerError> {
+        Self::from_owner(NativeCustodyOwner::acquire_config_directory(directory)?)
+    }
+    fn from_owner(mut owner: NativeCustodyOwner) -> Result<Self, NativeOwnerError> {
         let snapshot = match owner.snapshot() {
             Ok(snapshot) => snapshot,
             Err(primary) => {

@@ -2686,6 +2686,7 @@ fn legacy_migration_requires_current_reducer_epoch_and_preserves_pending_root() 
         .mode(0o700)
         .create(&directory)
         .unwrap();
+    let directory = std::fs::canonicalize(directory).unwrap();
     let cases: serde_json::Value = serde_json::from_str(include_str!(
         "../../../../.governance/project/evidence/374/legacy-context-cases.json"
     ))

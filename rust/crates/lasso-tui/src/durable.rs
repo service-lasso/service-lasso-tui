@@ -16,6 +16,8 @@ pub enum ClearOutcome {
 struct Store {
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     directory: Option<PathBuf>,
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    bootstrap: bool,
     pending: Option<SavedOperation>,
     fault: bool,
     #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -35,6 +37,8 @@ impl Shared {
             fault: directory.is_none(),
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             directory,
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            bootstrap: true,
             pending: None,
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             native_error: None,
@@ -262,7 +266,13 @@ impl Store {
                 self.fault = true;
                 return;
             };
-            match lasso_core::NativeSavedRecord::open(directory) {
+            let bootstrap = std::mem::replace(&mut self.bootstrap, false);
+            let result = if bootstrap {
+                lasso_core::NativeSavedRecord::open_config_directory(directory)
+            } else {
+                lasso_core::NativeSavedRecord::open(directory)
+            };
+            match result {
                 Ok(mut reader) => {
                     self.pending = reader.record().cloned();
                     if let Err(e) = reader.close() {
@@ -356,4 +366,31 @@ impl Store {
             ClearOutcome::Unconfirmed
         }
     }
+}
+
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+#[test]
+fn first_run_bootstraps_once_and_refresh_preserves_later_ancestor_absence() {
+    use std::{fs, os::unix::fs::DirBuilderExt};
+    let mut nonce = [0; 16];
+    getrandom::fill(&mut nonce).unwrap();
+    let outer = std::env::temp_dir().join(format!(
+        "tui374-config-base-{}",
+        nonce.iter().map(|b| format!("{b:02x}")).collect::<String>()
+    ));
+    fs::DirBuilder::new().mode(0o700).create(&outer).unwrap();
+    let outer = fs::canonicalize(outer).unwrap();
+    let directory = outer.join("missing/base/service-lasso-tui");
+    let shared = Shared::owned_fixture(directory.clone());
+    assert!(!shared.blocked());
+    assert!(directory.exists());
+    fs::remove_dir_all(outer.join("missing")).unwrap();
+    shared.0.lock().unwrap().refresh();
+    assert!(shared.blocked());
+    assert!(
+        !outer.join("missing").exists(),
+        "refresh recreated vanished ancestor"
+    );
+    drop(shared);
+    fs::remove_dir_all(outer).unwrap();
 }

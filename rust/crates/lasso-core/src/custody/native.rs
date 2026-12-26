@@ -363,7 +363,7 @@ impl Owner {
         }
         Ok(())
     }
-    fn acquire(&mut self, path: &Path) -> Result<(), SavedCustodyError> {
+    fn acquire(&mut self, path: &Path, create_parents: bool) -> Result<(), SavedCustodyError> {
         let path = absolute(path)?;
         let parts: Vec<_> = path
             .components()
@@ -385,11 +385,14 @@ impl Owner {
         for (i, part) in parts.iter().enumerate() {
             let flags = libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC;
             let mut fd = unsafe { libc::openat(self.fd(parent)?, part.as_ptr(), flags) };
+            let mut created = false;
             if fd < 0
                 && io::Error::last_os_error().raw_os_error() == Some(libc::ENOENT)
-                && i == parts.len() - 1
+                && (create_parents || i == parts.len() - 1)
             {
+                self.validate()?;
                 native(unsafe { libc::mkdirat(self.fd(parent)?, part.as_ptr(), 0o700) })?;
+                created = true;
                 fd = unsafe { libc::openat(self.fd(parent)?, part.as_ptr(), flags) };
             }
             let child = self.add(native(fd)?)?;
@@ -398,6 +401,15 @@ impl Owner {
                 child,
                 name: part.clone(),
             });
+            if created {
+                self.validate()?;
+                let identity = self.handles[child].identity()?;
+                if identity.mode & 0o7777 != 0o700 || identity.uid != unsafe { libc::geteuid() } {
+                    return Err(unresolved());
+                }
+                native(unsafe { libc::fsync(self.fd(child)?) })?;
+                native(unsafe { libc::fsync(self.fd(parent)?) })?;
+            }
             parent = child;
         }
         self.primary = Some(parent);
@@ -615,8 +627,14 @@ impl fmt::Debug for NativeCustodyOwner {
 }
 impl NativeCustodyOwner {
     pub fn acquire(directory: &Path) -> Result<Self, NativeOwnerError> {
+        Self::acquire_mode(directory, false)
+    }
+    fn acquire_config_directory(directory: &Path) -> Result<Self, NativeOwnerError> {
+        Self::acquire_mode(directory, true)
+    }
+    fn acquire_mode(directory: &Path, create_parents: bool) -> Result<Self, NativeOwnerError> {
         let mut owner = Box::new(Owner::new());
-        if let Err(primary) = owner.acquire(directory) {
+        if let Err(primary) = owner.acquire(directory, create_parents) {
             let cleanup = owner.finish().err();
             let keep = cleanup.is_some();
             let error = NativeOwnerError(Arc::new(Report {

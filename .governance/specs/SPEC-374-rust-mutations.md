@@ -210,3 +210,14 @@ A legacy restore callback may finish only its matching in-flight read epoch.
 Stale callbacks release their own obsolete read, but cannot reset a newer busy
 command or its error state. Legacy transport failures follow the same fence;
 only a current failure may affect current session/authentication presentation.
+
+First live startup may initialize missing configuration ancestors through an
+explicit native bootstrap entrypoint. Each missing component is created with
+0700 relative to the retained original parent handle, reopened without following
+links, checked for current ownership/private mode and synced with its parent.
+Existing components are neither chmodded nor repaired. The normal owner/record
+entrypoints retain their final-component-only behavior; later refreshes cannot
+silently bootstrap a vanished ancestor. Failure may leave owned empty directories
+and preserves diagnostics; it grants no operation-record publication or cleanup
+authority and claims no atomic namespace rollback. Demo/help/version do not
+initialize configuration storage.

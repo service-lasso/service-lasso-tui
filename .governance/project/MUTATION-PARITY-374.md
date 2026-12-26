@@ -1175,3 +1175,15 @@ combined Core b20b66ea scalar journeys80/120: all five Core checksums verified,
 exact accepted root in clear-applied/ready journal, authoritative scalar readback,
 source preservation and owner shutdown. This adds one integrated fixture journey,
 not broader mutation/host or release qualification. Evidence ui-legacy-ticket.json.
+
+Stage-61 first live startup now explicitly bootstraps missing configuration
+ancestors through retained no-follow native handles. Created components require
+0700/current UID and sync; existing components are never repaired. Ordinary
+record/owner entrypoints remain final-component-only and later refresh cannot
+recreate a vanished ancestor. Eight production PTYs80/120 cover nested creation,
+symlink/regular-file refusal, and demo/help/version no-write; twelve legacy cases
+and full locked workspace/Clippy/fmt pass. Actual combined Core b20b66ea scalar
+UI journeys also pass80/120 with a missing owned config base, exact accepted root
+in clear-applied journal and authoritative scalar/source readback. Evidence
+ui-first-run.json preserves old executable red and corrected invalid demo-harness
+observation. Windows custody, observed host matrices and wider roster remain open.

@@ -22,7 +22,11 @@
       "processIdentityHeld": true,
       "terminalRestored": true,
       "cleanExit": true,
-      "actorsDrained": true
+      "capturedActorsDrained": true,
+      "reattachedSameSession": true,
+      "outputGapDisplayed": true,
+      "finalOutputDrained": true,
+      "nativeProcessExitedAfterFinish": true
     },
     {
       "cols": 120,
@@ -35,7 +39,11 @@
       "processIdentityHeld": true,
       "terminalRestored": true,
       "cleanExit": true,
-      "actorsDrained": true
+      "capturedActorsDrained": true,
+      "reattachedSameSession": true,
+      "outputGapDisplayed": true,
+      "finalOutputDrained": true,
+      "nativeProcessExitedAfterFinish": true
     }
   ],
   "otherHostsVerified": false,

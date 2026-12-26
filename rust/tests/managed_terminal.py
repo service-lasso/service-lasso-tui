@@ -169,6 +169,34 @@ def run(a):
             require(f'size={rows-6}x{cols-2}'.encode() in output,'native geometry not observed')
             request(terminal+'/detach',{},headers)
             service.valid()
+            stage='reattach and final output drain'
+            # A second actual App lifetime reattaches to the original launch.
+            # Existing input effects are already independently checked above.
+            transcript.clear()
+            child=subprocess.Popen([str(binary),'--api',origin,'--token-env','TUI_NATIVE_TOKEN','--no-mouse'],
+                stdin=slave,stdout=slave,stderr=slave,env=tui_env,start_new_session=True)
+            custody.root(child.pid)
+            wait_for('Demo','Stack')
+            send(b'\r'); wait_for('Overview')
+            send(b'P'); wait_for('Lifecycle')
+            send(b't'); wait_for('Read-only attachment')
+            send(b'\r'); wait_for('Read-only','Esc or Ctrl+]')
+            require(request(terminal)['sessionId']==before['sessionId'], 'reattach changed launch')
+            service.valid()
+            send(b'\x1bOQ'); wait_for('Confirm terminal input','Enter enable input')
+            send(b'\r'); wait_for('Input enabled','Typing/paste')
+            stage='explicit output gap and final drain'
+            send(b'burst\r')
+            wait_for('Some earlier output was discarded by Core','end-burst')
+            send(b'finish\r')
+            wait_for('Closed · final output','private-final-tail-witness')
+            require(service.exited(), 'final output did not retain ended native launch')
+            send(b'\x1b'); wait_for('Read-only attachment')
+            send(b'q')
+            end=time.monotonic()+8
+            while child.poll() is None and time.monotonic()<end: read_screen()
+            require(child.wait(timeout=1)==0,'reattached TUI unsuccessful exit')
+            require(termios.tcgetattr(slave)==original,'reattached terminal settings not restored')
             stage='clean owner shutdown'
             gateway.stdin.close()
             require(gateway.wait(timeout=10)==0,'gateway unsuccessful shutdown')
@@ -177,7 +205,8 @@ def run(a):
             success=True
             outcomes.append(dict(cols=cols,rows=rows,readOnly=True,explicitEnable=True,inputEffectCount=1,
                 nativeResizeObserved=True,sameLiveSessionAfterDetach=True,processIdentityHeld=True,
-                terminalRestored=True,cleanExit=True,actorsDrained=True))
+                terminalRestored=True,cleanExit=True,capturedActorsDrained=True,
+                reattachedSameSession=True,outputGapDisplayed=True,finalOutputDrained=True,nativeProcessExitedAfterFinish=True))
             (evidence/f'{cols}x{rows}-receipt.json').write_text(json.dumps(outcomes[-1],indent=2)+'\n')
             shutil.rmtree(root)
         except BaseException as error:

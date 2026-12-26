@@ -137,3 +137,13 @@ controller pins binaries before/after; a real surviving-descendant negative
 control rejects leader-only cleanup. Receipt binds07e7505/native binary hash.
 Failed pre-fix roots remain private evidence. No other host/SSH/catalog credit;
 full gap/final-output/expiry/observer/source-change UI scopes remain outstanding.
+
+Checkpoint18: extended real native80x24/120x36 journeys reattach in a fresh App
+to the same held launch, explicitly confirm input again, render an actual Core
+output-gap warning after the owned child's burst, then drain and display its
+private final-tail witness after native exit. Both second App lifetimes restore
+termios and exit0; the captured pidfd roster drains before generated cleanup.
+The receipt now names capturedActorsDrained precisely. Independent effect count
+from the first lifetime remains before the later burst/finish input; no expanded
+exactly-once claim covers those distinct actions. No other-host/catalog/expiry/
+observer/source-change UI evidence inferred. Controller remains generated-only.

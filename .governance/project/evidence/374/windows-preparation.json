@@ -1,0 +1,74 @@
+{
+  "scope": "dormant Windows intent preparation and explicit settlement without applying replacement",
+  "sourceParent": "1df8b4d44455811501c69d42b36db73d4b8f12e3",
+  "source": {
+    "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_prepare.rs",
+    "sha256": "9449f4caa68f0fb44422a9c754231cc5263c8a52f8432980bf10e79a9aca1775"
+  },
+  "gates": [
+    "Rust1.101 Windows GNU full workspace all-target strict Clippy passed",
+    "Windows GNU full workspace test executables linked, not executed",
+    "Linux full locked workspace tests and strict all-target Clippy passed",
+    "fmt passed"
+  ],
+  "nativePreparationExecuted": false,
+  "stagedTests": [
+    "absent/V2/V3 originals preserve exact bytes through3 alternating journal generations and positive release",
+    "fresh expected-byte and closed original reader refusals before marker/journal writes",
+    "dirty drop retains exact original owner and journal buffer addresses with marker and prepared journal",
+    "actual17-byte native write followed by controlled ambiguous error retains full original write buffers and unresolved state"
+  ],
+  "preconditions": [
+    "closed bounded V3 replacement only",
+    "fresh exact original metadata identity/bytes and single-link writable custody",
+    "same original reader parent/custody throughout",
+    "create-only marker bound by named and held identity",
+    "reserved generation capacity and exact131072 journal size before each slot write",
+    "original marker object deleted through stable SetFileInformationByHandle arguments, named absence confirmed before ReadyToRelease"
+  ],
+  "limits": [
+    "No operation metadata replacement/publication/clear or Windows UI enablement",
+    "No automatic settlement/recovery on drop",
+    "Windows native execution pending hosted matrix",
+    "Write-through/synchronous API prerequisites only, no device persistence or noncooperating namespace atomicity claim"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-prepare-check1.log",
+      "sha256": "6bab81012212053a306ac109681adaa0c681842c7a62d25ceaa8a50e6b586a5f"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-prepare-check2.log",
+      "sha256": "8924580c593977cbe73b8d08d372cac82d33651acb56809ecfaa44d3a63915df"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-prepare-clippy1.log",
+      "sha256": "2e0ffbbe3bc148f8da60824a0ad81df18cee32edf1e0a18d1c5dea64e483c64b"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-prepare-clippy2.log",
+      "sha256": "f260e5378a1962f082045913810aa82923223c5f8aa5faba209be02794856be3"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-prepare-clippy3.log",
+      "sha256": "3adf2013cc01de51e72685904c8ed1461f8995b6b0e4a5fcb781a86f7d0cc989"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-prepare-test-link.log",
+      "sha256": "b5c6310e5616bc5637c7c98abac40c24acf584ea95edbc70703f4315bd32a499"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-prepare-linux-clippy.log",
+      "sha256": "c83595b411dc73e97a936980039b1050f9a19b932478baceead350e3132343c1"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-prepare-linux-workspace.log",
+      "sha256": "d6c0b7ed6dec53073e9f25df8cbdc99cf97c9c6f3c5c16c4233e6e29f1cac6df"
+    }
+  ],
+  "preservedFailures": [
+    "initial cross invocation omitted private compiler environment; corrected explicit owned environment wrapper",
+    "test write-hook type-complexity lint corrected with a named alias, no suppression"
+  ],
+  "fixtureCorrection": "staged absent-admission and preparation tests read custody through its actual held exclusive handle, or after positive close; no independent read open bypasses share0"
+}

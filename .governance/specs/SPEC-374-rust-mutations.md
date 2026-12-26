@@ -239,6 +239,15 @@ metadata absence without releasing either exclusion. Persistent custody must be
 a regular writable single-link object; rejecting multiply linked custody is a
 stricter write precondition than the unchanged Go reader. Admission itself must
 not write a marker, journal or metadata, and supplies no backend execution grant.
+The next dormant Windows transaction stage may prepare a closed V3 replacement
+intent under the original reader, with exact-byte/identity preconditions, a
+create-only publication marker and alternating checksummed journal slots. It may
+settle without applying the replacement, preserving the original metadata bytes.
+Marker deletion must target its original held native object and confirm named
+absence before ReadyToRelease; only then may original exclusions close. Failed
+or dropped dirty preparations retain the original owner, native call arguments,
+written/readback buffers and marker/journal evidence; no automatic recovery,
+publication, clear, replay or completion on drop is authorized by this stage.
 Reference: internal/app/operator_store_windows*.go; Microsoft NtCreateFile and
 GetVolumeInformationByHandleW documentation. Native Windows execution and full
 backend/host qualification remain mandatory before adoption.

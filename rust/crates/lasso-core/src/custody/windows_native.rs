@@ -36,6 +36,9 @@ const SYNCHRONIZE: u32 = 0x0010_0000;
 const OBJ_CASE_INSENSITIVE: u32 = 0x40;
 const NOT_FOUND: i32 = 0xc000_0034u32 as i32;
 const PATH_NOT_FOUND: i32 = 0xc000_003au32 as i32;
+#[path = "windows_prepare.rs"]
+mod preparation;
+pub use preparation::WindowsPreparedRecord;
 fn unresolved() -> SavedCustodyError {
     super::SavedCustodyError {
         failure: super::Failure::Unresolved,
@@ -129,6 +132,8 @@ struct Report {
     _facts: Vec<Option<Info>>,
     _read: Option<Arc<ReadObservation>>,
     _record_read: Option<Arc<ReadObservation>>,
+    _writes: Vec<Arc<preparation::JournalAttempt>>,
+    _deletes: Vec<Arc<preparation::DeleteAttempt>>,
 }
 #[derive(Clone)]
 pub struct WindowsOwnerError(Arc<Report>);
@@ -160,6 +165,8 @@ struct Link {
     child: usize,
     name: std::ffi::OsString,
 }
+#[cfg(test)]
+type JournalWriteHook = fn(&File, &[u8], u64) -> io::Result<usize>;
 #[allow(clippy::vec_box)]
 struct Owner {
     handles: Vec<Box<Held>>,
@@ -170,10 +177,15 @@ struct Owner {
     infos: Vec<Arc<InfoQuery>>,
     read: Option<Arc<ReadObservation>>,
     record_read: Option<Arc<ReadObservation>>,
+    record_index: Option<usize>,
+    writes: Vec<Arc<preparation::JournalAttempt>>,
+    deletes: Vec<Arc<preparation::DeleteAttempt>>,
     failure: Option<WindowsOwnerError>,
     uncertain_native: bool,
     #[cfg(test)]
     close_hook: Option<fn(HANDLE, bool) -> io::Result<()>>,
+    #[cfg(test)]
+    write_hook: Option<JournalWriteHook>,
 }
 #[allow(clippy::vec_box)]
 static RETAINED: OnceLock<Mutex<Vec<Box<Owner>>>> = OnceLock::new();
@@ -247,10 +259,15 @@ impl Owner {
             infos: vec![],
             read: None,
             record_read: None,
+            record_index: None,
+            writes: vec![],
+            deletes: vec![],
             failure: None,
             uncertain_native: false,
             #[cfg(test)]
             close_hook: None,
+            #[cfg(test)]
+            write_hook: None,
         }
     }
     fn report(
@@ -266,6 +283,8 @@ impl Owner {
             _facts: self.handles.iter().map(|h| h.identity).collect(),
             _read: self.read.clone(),
             _record_read: self.record_read.clone(),
+            _writes: self.writes.clone(),
+            _deletes: self.deletes.clone(),
         }))
     }
     fn handle(&self, index: usize) -> Result<HANDLE, SavedCustodyError> {
@@ -687,6 +706,7 @@ impl Owner {
         &mut self,
         snapshot: &SavedCustody,
     ) -> Result<Option<crate::SavedOperation>, SavedCustodyError> {
+        self.record_index = None;
         self.no_markers()?;
         let parent = self.parent.ok_or_else(unresolved)?;
         let name = OsStr::new("operation-reconciliation.json");
@@ -708,6 +728,7 @@ impl Owner {
             }
             Err(e) => return Err(e),
         };
+        self.record_index = Some(index);
         let before = self.info(index)?;
         self.record_read = Some(Arc::new(ReadObservation {
             _before: before,
@@ -826,6 +847,8 @@ impl WindowsCustodyOwner {
                 _facts: vec![],
                 _read: None,
                 _record_read: None,
+                _writes: vec![],
+                _deletes: vec![],
             }))
         })?;
         owner.snapshot().map_err(|e| owner.report(e, None))
@@ -843,6 +866,8 @@ impl WindowsCustodyOwner {
                 _facts: vec![],
                 _read: None,
                 _record_read: None,
+                _writes: vec![],
+                _deletes: vec![],
             })));
         };
         let result = owner.finish().map_err(|e| owner.report(e, None));
@@ -897,6 +922,8 @@ impl WindowsSavedRecord {
                     _facts: vec![],
                     _read: None,
                     _record_read: None,
+                    _writes: vec![],
+                    _deletes: vec![],
                 }))),
             },
         }
@@ -1137,7 +1164,14 @@ mod tests {
         let mut record = WindowsSavedRecord::open(&directory).unwrap();
         record.admit_absent_write().unwrap();
         child(&root, "busy");
-        assert_eq!(fs::read(directory.join(CUSTODY)).unwrap(), b"");
+        assert!(
+            record
+                .owner
+                .snapshot()
+                .unwrap()
+                .original_custody_bytes()
+                .is_empty()
+        );
         assert!(
             !directory
                 .join("operation-reconciliation.json.publication")
@@ -1153,8 +1187,8 @@ mod tests {
         fs::hard_link(directory.join(CUSTODY), &alias).unwrap();
         let mut record = WindowsSavedRecord::open(&directory).unwrap();
         assert!(record.admit_absent_write().is_err());
-        assert_eq!(fs::read(&alias).unwrap(), b"");
         record.close().unwrap();
+        assert_eq!(fs::read(&alias).unwrap(), b"");
         fs::remove_file(alias).unwrap();
         let mut record = WindowsSavedRecord::open(&directory).unwrap();
         record.admit_absent_write().unwrap();

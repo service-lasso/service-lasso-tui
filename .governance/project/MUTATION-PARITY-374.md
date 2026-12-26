@@ -1241,3 +1241,15 @@ remain explicit. Controller shutdown, unchanged-Go checks where actually run,
 previous-reader restore and independent effect distinctions are preserved. The
 owned helper target was removed after freezing/verifying copies. This is generated
 Linux proof, not a claim that every journey ran on current TUI or every host.
+
+Stage-66 stages dormant Windows prepare/no-apply settlement: exact original
+reader/metadata preconditions, create-only marker, alternating checksummed journal
+slots with native writes/sync/readback, original-object marker deletion, verified
+absence and ReadyToRelease before release. Dirty drop and failures retain original
+owners, native delete arguments and actual write/readback buffers; no automatic
+completion or metadata publication/clear is added. Native tests for absent/V2/V3,
+closed/stale preconditions, dirty owner retention and actual partial native write
+are compiled/linked only. Staged tests observe share0 custody through its held
+handle or after positive release. Windows GNU strict Clippy/test linking and Linux
+workspace tests/Clippy pass; hosted Windows execution remains mandatory. Evidence
+windows-preparation.json preserves limits and initial environment/lint failures.

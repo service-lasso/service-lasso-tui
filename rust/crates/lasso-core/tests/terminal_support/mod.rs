@@ -40,9 +40,13 @@ pub struct Step {
     body: Option<Value>,
     controller: bool,
     before_reply: Option<Box<dyn FnOnce() + Send>>,
+    path: Option<&'static str>,
+    raw: bool,
 }
 pub fn get() -> Step {
     Step {
+        path: None,
+        raw: false,
         body: None,
         controller: false,
         method: "GET",
@@ -54,6 +58,8 @@ pub fn get() -> Step {
 }
 pub fn open(data: Value) -> Step {
     Step {
+        path: None,
+        raw: false,
         body: None,
         controller: false,
         method: "POST",
@@ -65,6 +71,8 @@ pub fn open(data: Value) -> Step {
 }
 pub fn page(after: i64, data: Value) -> Step {
     Step {
+        path: None,
+        raw: false,
         body: None,
         controller: false,
         method: "GET",
@@ -76,6 +84,8 @@ pub fn page(after: i64, data: Value) -> Step {
 }
 pub fn close() -> Step {
     Step {
+        path: None,
+        raw: false,
         body: None,
         controller: false,
         method: "POST",
@@ -87,6 +97,8 @@ pub fn close() -> Step {
 }
 pub fn input_preview(data: Value) -> Step {
     Step {
+        path: None,
+        raw: false,
         body: None,
         controller: false,
         method: "POST",
@@ -98,6 +110,8 @@ pub fn input_preview(data: Value) -> Step {
 }
 pub fn control(suffix: &str, body: Value, controller: bool, data: Value) -> Step {
     Step {
+        path: None,
+        raw: false,
         method: "POST",
         suffix: format!("/{suffix}"),
         viewer: true,
@@ -141,8 +155,14 @@ pub fn serve_at<T>(steps: Vec<Step>, run: impl FnOnce(&Client, &str) -> T) -> T 
             reader.read_line(&mut line).unwrap();
             assert!(
                 line == format!(
-                    "{} /api/operator/v2/services/demo/terminal{} HTTP/1.1\r\n",
-                    step.method, step.suffix
+                    "{} {} HTTP/1.1\r\n",
+                    step.method,
+                    step.path
+                        .map(|p| format!("/api/operator/v2{p}"))
+                        .unwrap_or_else(|| format!(
+                            "/api/operator/v2/services/demo/terminal{}",
+                            step.suffix
+                        ))
                 ),
                 "terminal route mismatch"
             );
@@ -212,7 +232,11 @@ pub fn serve_at<T>(steps: Vec<Step>, run: impl FnOnce(&Client, &str) -> T) -> T 
             if let Some(before_reply) = step.before_reply {
                 before_reply();
             }
-            let data = envelope(step.data).to_string();
+            let data = if step.raw {
+                step.data.to_string()
+            } else {
+                envelope(step.data).to_string()
+            };
             let reply = format!(
                 "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{data}",
                 data.len()
@@ -224,4 +248,51 @@ pub fn serve_at<T>(steps: Vec<Step>, run: impl FnOnce(&Client, &str) -> T) -> T 
     let result = run(&client, &origin);
     server.join().unwrap();
     result
+}
+
+pub fn discovery() -> Value {
+    json!({
+        "contractVersion":"service-lasso-operator.v2","requestId":"read-1","generatedAt":"2026-01-01T00:00:00.000Z",
+        "data":{"metadataRevision":"rev1","modelEpoch":"epoch1","supportedJourneys":["overview","detail","logs"],
+        "mutationSemantics":"unavailable","limits":{
+            "requestBytes":65536,"responseBytes":262144,"errorBytes":8192,"depth":16,
+            "totalValues":8192,"propertyNameBytes":128,"publicStringBytes":4096,"idBytes":128,
+            "summaryBytes":512,"displayNameBytes":256,"descriptionBytes":1024,"pageRows":100,"contextBytes":4096},
+        "capabilities":[
+           {"id":"read_overview","availability":{"supported":true,"available":true,"reasonCode":null},
+            "requiredProfile":"observer","requiredScopes":["service-lasso:read"],"confirmationPolicy":"none","bindingRequirements":[]},
+           {"id":"read_logs","availability":{"supported":true,"available":false,"reasonCode":"permission_denied"},
+            "requiredProfile":"observer","requiredScopes":["service-lasso:read","service-lasso:logs:read"],"confirmationPolicy":"none","bindingRequirements":[]},
+           {"id":"queue_plan_execute","availability":{"supported":true,"available":true,"reasonCode":null},
+            "requiredProfile":"operator","requiredScopes":["service-lasso:read","service-lasso:lifecycle:write"],"confirmationPolicy":"required","bindingRequirements":["projection_revision"]}
+        ]}
+    })
+}
+pub fn context() -> Value {
+    json!({"contractVersion":"service-lasso-durable-reconciliation-context.v1",
+        "context":{"instanceBinding":format!("slrc_{}","a".repeat(64)),"workspaceBinding":format!("slrc_{}","b".repeat(64)),
+        "actorBinding":format!("slrc_{}","c".repeat(64)),"clientBinding":format!("slrc_{}","d".repeat(64))}})
+}
+
+pub fn raw_get(path: &'static str, data: Value) -> Step {
+    Step {
+        path: Some(path),
+        raw: true,
+        method: "GET",
+        suffix: String::new(),
+        viewer: false,
+        data,
+        body: None,
+        controller: false,
+        before_reply: None,
+    }
+}
+pub fn admitted() -> Vec<Step> {
+    vec![
+        raw_get(
+            "/discovery?metadata=cas&mutations=cas&plans=queue",
+            discovery(),
+        ),
+        raw_get("/reconciliation-context", context()),
+    ]
 }

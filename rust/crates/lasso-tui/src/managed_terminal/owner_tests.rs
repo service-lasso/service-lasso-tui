@@ -163,3 +163,105 @@ fn cleanup_without_remote_ack_is_bounded_and_does_not_retain_private_cells() {
         },
     );
 }
+#[test]
+fn bound_pending_checks_context_before_and_after_attach() {
+    use super::super::pending::Pending;
+    use serde_json::json;
+    for after_attach in [false, true] {
+        let mut changed = context();
+        changed["context"]["workspaceBinding"] = json!(format!("slrc_{}", "f".repeat(64)));
+        let mut steps = admitted();
+        if after_attach {
+            steps.extend([
+                raw_get("/reconciliation-context", context()),
+                get(),
+                open(attach()),
+                raw_get("/reconciliation-context", changed),
+                close(),
+            ]);
+        } else {
+            steps.push(raw_get("/reconciliation-context", changed));
+        }
+        serve(steps, |client| {
+            let binding = client.connect().unwrap();
+            let pending = Pending::new("demo", 30);
+            assert!(pending.start(client, &binding));
+            until(|| pending.snapshot().phase == Phase::Failed);
+            assert_eq!(pending.snapshot().error, Some(TerminalError::Stale));
+            let mut cells = 0;
+            pending.visit(80, 24, |_, _, _| cells += 1);
+            assert_eq!(cells, 0);
+            pending.close();
+            assert!(!pending.start(client, &binding));
+        });
+    }
+}
+#[test]
+fn pending_retirement_before_start_never_opens_a_terminal() {
+    use super::super::pending::Pending;
+    serve(admitted(), |client| {
+        let binding = client.connect().unwrap();
+        let pending = Pending::new("demo", 31);
+        let stale = pending.clone();
+        pending.retire();
+        assert!(!stale.start(client, &binding));
+        assert!(pending.snapshot().phase == Phase::Detached);
+        assert!(!stale.command(Action::Preview));
+        pending.close();
+    });
+}
+#[test]
+fn pending_context_is_locally_cancellable_before_metadata() {
+    use super::super::pending::Pending;
+    let (entered, waiting) = mpsc::sync_channel(1);
+    let (release, gate) = mpsc::sync_channel(1);
+    let mut steps = admitted();
+    steps.push(delayed(
+        raw_get("/reconciliation-context", context()),
+        move || {
+            entered.send(()).unwrap();
+            gate.recv().unwrap();
+        },
+    ));
+    serve(steps, |client| {
+        let binding = client.connect().unwrap();
+        let pending = Pending::new("demo", 32);
+        assert!(pending.start(client, &binding));
+        waiting.recv_timeout(Duration::from_secs(2)).unwrap();
+        let start = Instant::now();
+        pending.retire();
+        pending.close();
+        assert!(start.elapsed() < Duration::from_secs(1));
+        release.send(()).unwrap();
+    });
+}
+#[test]
+fn pending_shares_only_private_owner_and_cannot_restart_after_close() {
+    use super::super::pending::Pending;
+    let mut steps = admitted();
+    steps.extend([
+        raw_get("/reconciliation-context", context()),
+        get(),
+        open(attach()),
+        raw_get("/reconciliation-context", context()),
+        page(0, output(0, b"PRIVATE BOUND CELLS")),
+        close(),
+    ]);
+    serve(steps, |client| {
+        let binding = client.connect().unwrap();
+        let pending = Pending::new("demo", 33);
+        let stale = pending.clone();
+        assert_eq!(pending.service(), "demo");
+        assert_eq!(pending.epoch(), 33);
+        assert!(pending.start(client, &binding));
+        until(|| {
+            let mut found = false;
+            pending.visit(80, 24, |_, _, c| found |= c.text.contains('P'));
+            found
+        });
+        assert_eq!(pending.close().cleanup, Some(TerminalCleanup::Confirmed));
+        assert!(!stale.start(client, &binding));
+        assert!(!stale.input(&Event::Paste("MUST NOT SEND".into())));
+        assert_eq!(stale.close().cleanup, Some(TerminalCleanup::Confirmed));
+    });
+}

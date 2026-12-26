@@ -88,7 +88,22 @@ pub(super) struct Owner {
 }
 impl Owner {
     /// Call only after the current admitted Reader context/selection check.
+    #[cfg(test)]
     pub fn spawn(session: TerminalSession, epoch: u64) -> std::io::Result<Self> {
+        Self::spawn_inner(session, None, epoch)
+    }
+    pub fn spawn_bound(
+        session: TerminalSession,
+        binding: lasso_core::Connection,
+        epoch: u64,
+    ) -> std::io::Result<Self> {
+        Self::spawn_inner(session, Some(binding), epoch)
+    }
+    fn spawn_inner(
+        session: TerminalSession,
+        binding: Option<lasso_core::Connection>,
+        epoch: u64,
+    ) -> std::io::Result<Self> {
         let retirement = session.retirement();
         let (commands, receiver) = mpsc::sync_channel(1);
         let state = Arc::new(Mutex::new(State {
@@ -114,9 +129,19 @@ impl Owner {
             .name("private-terminal".into())
             .spawn(move || {
                 let result = (|| {
+                    if let Some(binding) = &binding {
+                        session.check_connection(binding)?;
+                    }
                     let metadata = session.metadata()?;
                     let input_allowed = metadata.input_allowed();
                     let mut viewer = session.attach(metadata)?;
+                    if let Some(binding) = &binding
+                        && let Err(error) = viewer.check_connection(binding)
+                    {
+                        let _ = viewer.detach();
+                        return Err(error);
+                    }
+
                     {
                         let mut s = lock(&shared);
                         if !s.retired {

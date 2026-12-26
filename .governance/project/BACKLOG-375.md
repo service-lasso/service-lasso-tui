@@ -64,3 +64,10 @@ transport. Context uses its exact closed envelope and4096-byte cap; normal
 Client context decoding is reused unchanged. Three focused tests, full locked
 workspace and strict Clippy/fmt pass. This is GET-only support; production
 owner context/selection gating and UI opening still await wiring/proof.
+
+Checkpoint9: dormant private Pending start/retirement handoff. Production owner
+constructor requires an admitted Connection and checks context before metadata
+and after attachment; the unbound constructor is test-only. Nine owner tests
+pass including drift at both fences, cancellation during the context GET,
+retired-before-start and once-only close across stale handles. Full locked
+workspace and strict Clippy/fmt pass. Reader dispatch/UI remains unwired.

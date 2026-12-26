@@ -6,6 +6,70 @@ use std::{
     error::Error,
     time::{Duration, Instant},
 };
+fn retained(r: &lasso_core::LifecycleReceipt) -> serde_json::Value {
+    json!({"operationId":r.operation_id(),"status":r.status(),"phase":r.phase(),"sourceObservationFailed":r.postcondition_error().is_some()})
+}
+fn follow_fixture_receipt(
+    client: &Client,
+    mut receipt: lasso_core::LifecycleReceipt,
+    label: &str,
+) -> Result<lasso_core::LifecycleReceipt, Box<dyn Error>> {
+    let root = receipt.operation_id().to_owned();
+    let end = Instant::now() + Duration::from_secs(30);
+    while !receipt.terminal() {
+        if Instant::now() >= end {
+            println!(
+                "{}",
+                json!({"probe":label,"qualified":false,"retained":retained(&receipt)})
+            );
+            return Err(std::io::Error::other("known fixture operation did not settle").into());
+        }
+        std::thread::sleep(Duration::from_millis(30));
+        receipt = match client.operation(&receipt) {
+            Ok(r) => r,
+            Err(e) => {
+                println!(
+                    "{}",
+                    json!({"probe":label,"qualified":false,"retained":retained(&receipt)})
+                );
+                return Err(e.into());
+            }
+        };
+    }
+    if receipt.operation_id() != root
+        || receipt.status() != "succeeded"
+        || receipt.postcondition_error().is_some()
+    {
+        println!(
+            "{}",
+            json!({"probe":label,"qualified":false,"retained":retained(&receipt)})
+        );
+        return Err(
+            std::io::Error::other("known fixture operation or source observation differs").into(),
+        );
+    }
+    let read = match client.operation(&receipt) {
+        Ok(r) => r,
+        Err(e) => {
+            println!(
+                "{}",
+                json!({"probe":label,"qualified":false,"retained":retained(&receipt)})
+            );
+            return Err(e.into());
+        }
+    };
+    if read.operation_id() != root
+        || read.status() != "succeeded"
+        || read.postcondition_error().is_some()
+    {
+        println!(
+            "{}",
+            json!({"probe":label,"qualified":false,"retained":retained(&read)})
+        );
+        return Err(std::io::Error::other("original fixture receipt read differs").into());
+    }
+    Ok(read)
+}
 fn run() -> Result<(), Box<dyn Error>> {
     let args = env::args().skip(1).collect::<Vec<_>>();
     match args
@@ -14,6 +78,102 @@ fn run() -> Result<(), Box<dyn Error>> {
         .collect::<Vec<_>>()
         .as_slice()
     {
+        ["catalog-install"] => {
+            let origin = env::var("CATALOG_TEST_ORIGIN")?;
+            let client = Client::new(&origin, &env::var("CATALOG_TEST_ADMIN_TOKEN")?)?;
+            let observer = Client::new(&origin, &env::var("CATALOG_TEST_OBSERVER_TOKEN")?)?;
+            observer.connect()?;
+            let package = env::var("CATALOG_TEST_PACKAGE")?;
+            if !matches!(
+                observer.catalog_preview(&package),
+                Err(lasso_core::LifecycleError::Denied("permission denied")
+                    | lasso_core::LifecycleError::Core(lasso_core::Error::PermissionDenied))
+            ) {
+                return Err(
+                    std::io::Error::other("Observer catalog permission refusal missing").into(),
+                );
+            }
+            let plan = client.catalog_preview(&package)?;
+            let service = plan.service_id().to_owned();
+            let phrase = plan.phrase().to_owned();
+            let receipt = match client.catalog_execute(plan, &phrase) {
+                Ok(r) => r,
+                Err(e) => {
+                    println!(
+                        "{}",
+                        json!({"catalogInstall":false,"dispatchOutcomeUnresolved":matches!(e,lasso_core::LifecycleError::Uncertain)})
+                    );
+                    return Err(e.into());
+                }
+            };
+            let receipt = follow_fixture_receipt(&client, receipt, "catalog-install")?;
+            if !receipt
+                .postconditions()
+                .iter()
+                .any(|p| p.starts_with("Core catalog readback"))
+            {
+                println!(
+                    "{}",
+                    json!({"catalogInstall":false,"retained":retained(&receipt)})
+                );
+                return Err(std::io::Error::other("catalog projection readback missing").into());
+            }
+            println!(
+                "{}",
+                json!({"catalogInstall":true,"serviceId":service,"observerRefused":true,"catalogProjectionVerified":true,"artifactBytesIndependentlyVerified":false,"runtimeLaunchVerified":false,"sameRootRead":true,"receipt":retained(&receipt)})
+            );
+        }
+        ["registration"] => {
+            let origin = env::var("REGISTRATION_TEST_ORIGIN")?;
+            let client = Client::new(&origin, &env::var("REGISTRATION_TEST_ADMIN_TOKEN")?)?;
+            let observer = Client::new(&origin, &env::var("REGISTRATION_TEST_OBSERVER_TOKEN")?)?;
+            observer.connect()?;
+            let input = lasso_core::RegisterInput {
+                repo: env::var("REGISTRATION_TEST_REPO")?,
+                tag: env::var("REGISTRATION_TEST_TAG")?,
+                expected_commit: env::var("REGISTRATION_TEST_EXPECTED_COMMIT")?,
+                expected_manifest_sha256: env::var("REGISTRATION_TEST_EXPECTED_MANIFEST_SHA256")?,
+            };
+            if !matches!(
+                observer.registration_preview(input.clone()),
+                Err(lasso_core::LifecycleError::Denied("permission denied")
+                    | lasso_core::LifecycleError::Core(lasso_core::Error::PermissionDenied))
+            ) {
+                return Err(std::io::Error::other(
+                    "Observer registration permission refusal missing",
+                )
+                .into());
+            }
+            let plan = client.registration_preview(input)?;
+            let service = plan.service_id().to_owned();
+            let phrase = plan.phrase().to_owned();
+            let receipt = match client.catalog_execute(plan, &phrase) {
+                Ok(r) => r,
+                Err(e) => {
+                    println!(
+                        "{}",
+                        json!({"registration":false,"dispatchOutcomeUnresolved":matches!(e,lasso_core::LifecycleError::Uncertain)})
+                    );
+                    return Err(e.into());
+                }
+            };
+            let receipt = follow_fixture_receipt(&client, receipt, "registration")?;
+            if !receipt
+                .postconditions()
+                .iter()
+                .any(|p| p.starts_with("Core registration readback"))
+            {
+                println!(
+                    "{}",
+                    json!({"registration":false,"retained":retained(&receipt)})
+                );
+                return Err(std::io::Error::other("registered-row projection missing").into());
+            }
+            println!(
+                "{}",
+                json!({"registration":true,"serviceId":service,"observerRefused":true,"registeredRowVerified":true,"runtimeInstallationImplied":false,"repositoryIndependentlyReadBack":false,"sameRootRead":true,"receipt":retained(&receipt)})
+            );
+        }
         ["updates"] => {
             use lasso_core::{Collection, LifecycleAction as Action, LifecycleReceipt};
             let origin = env::var("UPDATE_TEST_ORIGIN")?;

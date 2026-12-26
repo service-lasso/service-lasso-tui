@@ -551,3 +551,35 @@ probe-clippy,probe-build}.log. Probe SHA256
 c891d50b9b448f5de82475805dc81d46f966e4c61eeb9a8906b94a6c3c752eb1.
 Actual Core #2449 integration is pending the backend owner's pinned harness run;
 this checkpoint does not claim actual update or full #374 qualification.
+
+Next catalog/registration probe increment (Core #2447/#2448): consume the existing
+source-owned grant/preview/execute clients using explicit private fixture inputs.
+Require authenticated Observer permission refusal, original accepted root reads
+and independent catalog/registered-row projection. Catalog effect remains
+catalog_install; released registration deliberately uses service-install-family
+confirmation but service_registration operation. Do not infer runtime install or
+artifact-byte verification from registration. Preserve known receipts on later
+read failure, and never retry an execute. Actual update62969fc owner-run evidence
+now passes against Corea5e93a69 (2449-probe4.log), separate from local tests.
+
+Stage-29 catalog/registration probe checkpoint: contract_probe catalog-install
+uses explicit CATALOG_TEST_ORIGIN/ADMIN_TOKEN/OBSERVER_TOKEN/PACKAGE. registration
+uses REGISTRATION_TEST_ORIGIN/ADMIN_TOKEN/OBSERVER_TOKEN/REPO/TAG/EXPECTED_COMMIT/
+EXPECTED_MANIFEST_SHA256. Both authenticate the Observer read session, require an
+actual permission refusal, consume one fresh admitted plan/phrase and preserve
+known root across follow and an extra original operation read. Catalog checks its
+installed projection with catalog_install effect; registration checks its
+registered row, explicitly does not imply runtime installation or independently
+observed repository identity. Artifact bytes/runtime launch remain unverified.
+Source failures retain known receipt and fail probe qualification; no execute is
+retried. Closed catalog permission reason now remains distinct from generic
+source-unavailable refusal, with an exact negative boundary test.
+
+All12 catalog transport tests, strict all-target Core Clippy and example build
+pass. Evidence _verification/tui374/logs/catalog-probe-{tests,clippy,build}.log;
+probe SHA2567458f9cbfdb42ab83ec6c52bb20002dd375aa780a0e2208ab9051eed663ec8f4.
+Actual #2447/#2448 evidence is pending owner-supplied native fixtures. Owner-run
+unmodified update62969fc probe passed against Corea5e93a69b4bc86409ef6ccf3c21a137d8f7aa6ba:
+three accepted original roots, explicit Observer denials and installedv2; see
+_verification/rust-ga-2379/2449-probe4.log. It remains candidate evidence with
+explicit download-artifact visibility limits, not installed/release qualification.

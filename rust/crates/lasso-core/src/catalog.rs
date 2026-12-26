@@ -244,7 +244,13 @@ fn available(a: &Availability) -> Result<()> {
     if a.available {
         Ok(())
     } else {
-        Err(LifecycleError::Denied("Core refused catalog preflight"))
+        Err(LifecycleError::Denied(
+            if a.reason_code.as_deref() == Some("permission_denied") {
+                "permission denied"
+            } else {
+                "Core refused catalog preflight"
+            },
+        ))
     }
 }
 impl Client {

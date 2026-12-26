@@ -249,6 +249,19 @@ fn denied_preflight_safe_and_retry_is_explicit() {
     run(steps(), |c| assert!(c.catalog_preview("pkg").is_ok()));
 }
 #[test]
+fn unavailable_catalog_is_not_misreported_as_permission_refusal() {
+    for (reason, message) in [
+        ("permission_denied", "permission denied"),
+        ("source_unavailable", "Core refused catalog preflight"),
+    ] {
+        let mut value = grant();
+        value["availability"] = json!({"supported":true,"available":false,"reasonCode":reason});
+        run(vec![(CTX, 200, context()), (GRANT, 200, value)], |c| {
+            assert!(matches!(c.catalog_preview("pkg"),Err(LifecycleError::Denied(m)) if m==message))
+        });
+    }
+}
+#[test]
 fn lost_submission_is_uncertain_and_not_retried() {
     let mut s = steps();
     s.extend([

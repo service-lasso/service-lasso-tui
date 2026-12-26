@@ -1067,3 +1067,19 @@ runtime proposal/follow, no-request wrong profile, wrong/rotated context, foreig
 root/action/scope refusal, byte preservation and unknown/interrupted unsettled.
 Existing V3 immutable-root tests remain green. Locked workspace, strict all-target
 Clippy and fmt pass. No real native legacy UI adoption or cleanup claim yet.
+
+Stage-54 automatic cleanup permits remain separate from local file mutation.
+A fresh exact-root read plus original live receipt intent may issue a ten-second
+nonconstructible permit. Retirement immediately invalidates it; restored readonly
+observations cannot be passed to the live-receipt API. Runtime uses the unchanged
+accepted target roster and original autostart choice, scalar/config restore/Queue
+paths require their typed postcondition. Authoritative successful command,
+doctor, download and runtime reload permit retirement without claiming independent
+external effects. Unknown/interrupted/failed/cancelled and mismatched/unavailable
+postconditions issue no automatic permit. Nothing is automatically cleared or
+UI-wired yet. Three runtime suites cover four original/actual autostart choices,
+eight roster/state combinations and changed root/actor; consuming config verifies
+scalar match/mismatch, two state/lifetime suites cover outcomes/expiry/retirement,
+and a compile-fail case excludes recovered metadata. Locked workspace, strict
+all-target Clippy and fmt pass. Evidence: cleanup-permits.json. Reviewed local
+retirement, durable UI arbitration and actual native flows remain open.

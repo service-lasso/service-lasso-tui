@@ -248,6 +248,28 @@ impl FleetReceipt {
     }
 }
 impl Client {
+    pub fn fleet_saved_cleanup(
+        &self,
+        previous: &FleetReceipt,
+    ) -> Outcome<Option<crate::SavedCleanup>> {
+        let receipt = self.fleet_operation(previous)?;
+        if !receipt.settled() || receipt.status() != "succeeded" {
+            return Ok(None);
+        }
+        let basis = match receipt.readback() {
+            FleetReadback::Verified => crate::CleanupBasis::ScalarPostcondition,
+            FleetReadback::NotObservable if receipt.action() == FleetAction::Reload => {
+                crate::CleanupBasis::AuthoritativeReceipt
+            }
+            _ => return Ok(None),
+        };
+        self.cleanup_permit(
+            receipt
+                .saved_metadata()
+                .map_err(|_| LifecycleError::Core(Error::InvalidResponse))?,
+            basis,
+        )
+    }
     pub fn fleet_source(&self, extended: bool) -> Result<FleetSource, Error> {
         let before = self.connect()?;
         let source = self.bounded(async {
@@ -562,5 +584,191 @@ mod metadata_emission_tests {
             assert!(!String::from_utf8_lossy(raw).contains("PRIVATE-"));
             assert!(!String::from_utf8_lossy(raw).contains("private-roster"));
         }
+    }
+}
+
+#[cfg(test)]
+mod cleanup_permit_tests {
+    use super::*;
+    use std::{
+        io::{BufRead, BufReader, Write},
+        net::TcpListener,
+        thread,
+        time::{Duration, Instant},
+    };
+    fn context() -> serde_json::Value {
+        let b = format!("slrc_{}", "a".repeat(64));
+        json!({"contractVersion":"service-lasso-durable-reconciliation-context.v1","context":{"instanceBinding":b,"workspaceBinding":b,"actorBinding":b,"clientBinding":b}})
+    }
+    fn operation(action: FleetAction) -> serde_json::Value {
+        json!({"scope":"runtime","operationId":"runtime-root","actionId":action.id(),"targets":if matches!(action,FleetAction::SetAutostart(_)){vec![]}else{vec!["db","api"]},"status":"succeeded","phase":"completed","outcome":"succeeded","correlationId":"correlation","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","expiresAt":"2099-01-01T00:00:00.000Z","cancellationSupported":false})
+    }
+    fn runtime(startup: bool) -> serde_json::Value {
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../../tests/fixtures/fleet-go.json")).unwrap();
+        let mut source: serde_json::Value =
+            serde_json::from_str(fixture["cases"][0]["data"].as_str().unwrap()).unwrap();
+        source["startup"] = json!({"autostart":startup});
+        source
+    }
+    fn inventory(running: bool, missing: bool) -> serde_json::Value {
+        let rows:Vec<_>=["db","api"].into_iter().filter(|id|!missing||*id!="api").map(|id|json!({"serviceId":id,"displayName":id,"description":"fixture","definitionRevision":"def","generation":"gen","modelEpoch":"epoch","installed":"yes","configured":"yes","running":if running{"yes"}else{"no"},"healthStatus":"unknown","updateStatus":"not_checked","inboxUnread":null,"queuePending":null,"capabilityIds":[]})).collect();
+        json!({"snapshotId":"snapshot","sourceRevision":"source","expiresAt":"2099-01-01T00:00:00.000Z","truncated":false,"nextCursor":null,"rows":rows})
+    }
+    fn run(
+        steps: Vec<(String, serde_json::Value)>,
+        action: FleetAction,
+        test: impl FnOnce(&Client, &FleetReceipt),
+    ) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let endpoint = format!("http://{}", listener.local_addr().unwrap());
+        let client = Client::new(&endpoint, "PRIVATE-CREDENTIAL").unwrap();
+        let context: Context = serde_json::from_value(context()["context"].clone()).unwrap();
+        let operation: Operation = serde_json::from_value(operation(action)).unwrap();
+        let expected_targets = if matches!(action, FleetAction::SetAutostart(_)) {
+            vec![]
+        } else {
+            vec!["db".into(), "api".into()]
+        };
+        assert!(operation.valid(action, &expected_targets));
+        let receipt = FleetReceipt {
+            endpoint: client.endpoint.clone(),
+            context,
+            action,
+            operation,
+            readback: FleetReadback::Unavailable,
+        };
+        let worker = thread::spawn(move || {
+            for (path, body) in steps {
+                let deadline = Instant::now() + Duration::from_secs(3);
+                let mut socket = loop {
+                    match listener.accept() {
+                        Ok((s, _)) => break s,
+                        Err(e)
+                            if e.kind() == std::io::ErrorKind::WouldBlock
+                                && Instant::now() < deadline =>
+                        {
+                            thread::sleep(Duration::from_millis(1))
+                        }
+                        _ => panic!("missing readonly cleanup request"),
+                    }
+                };
+                socket
+                    .set_read_timeout(Some(Duration::from_secs(2)))
+                    .unwrap();
+                let lines: Vec<_> = BufReader::new(&socket)
+                    .lines()
+                    .map(std::result::Result::unwrap)
+                    .take_while(|s| !s.is_empty())
+                    .collect();
+                assert_eq!(lines[0], format!("GET /api/operator/v2/{path} HTTP/1.1"));
+                assert!(lines.iter().any(|l| {
+                    l.eq_ignore_ascii_case("x-service-lasso-admin-token: PRIVATE-CREDENTIAL")
+                }));
+                let body = if path == "reconciliation-context" {
+                    body
+                } else {
+                    json!({"contractVersion":"service-lasso-operator.v2","generatedAt":"2026-01-01T00:00:00.000Z","requestId":"read","data":body})
+                };
+                let raw = serde_json::to_vec(&body).unwrap();
+                write!(
+                    socket,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    raw.len()
+                )
+                .unwrap();
+                socket.write_all(&raw).unwrap();
+            }
+        });
+        test(&client, &receipt);
+        worker.join().unwrap();
+    }
+    fn steps(action: FleetAction, source: serde_json::Value) -> Vec<(String, serde_json::Value)> {
+        let path = if matches!(action, FleetAction::SetAutostart(_)) {
+            "runtime/availability?actions=extended"
+        } else {
+            "services?filter=all&limit=25"
+        };
+        vec![
+            ("reconciliation-context".into(), context()),
+            (
+                "operations/runtime-root".into(),
+                json!({"operation":operation(action)}),
+            ),
+            ("reconciliation-context".into(), context()),
+            ("reconciliation-context".into(), context()),
+            (path.into(), source),
+            ("reconciliation-context".into(), context()),
+        ]
+    }
+    #[test]
+    fn runtime_cleanup_requires_original_autostart_choice_not_current_value_inference() {
+        for wanted in [false, true] {
+            for actual in [false, true] {
+                let action = FleetAction::SetAutostart(wanted);
+                run(steps(action, runtime(actual)), action, |client, receipt| {
+                    let permit = client.fleet_saved_cleanup(receipt).unwrap();
+                    assert_eq!(permit.is_some(), wanted == actual);
+                    if let Some(permit) = permit {
+                        assert_eq!(permit.basis(), crate::CleanupBasis::ScalarPostcondition);
+                        assert_eq!(
+                            permit.metadata_if_fresh().unwrap().scope(),
+                            crate::SavedScope::Runtime
+                        )
+                    }
+                })
+            }
+        }
+    }
+    #[test]
+    fn runtime_cleanup_requires_complete_original_target_roster_and_observed_state() {
+        for action in [FleetAction::StartAll, FleetAction::StopAll] {
+            for missing in [false, true] {
+                for matches in [false, true] {
+                    let running = if action == FleetAction::StartAll {
+                        matches
+                    } else {
+                        !matches
+                    };
+                    run(
+                        steps(action, inventory(running, missing)),
+                        action,
+                        |client, receipt| {
+                            assert_eq!(
+                                client.fleet_saved_cleanup(receipt).unwrap().is_some(),
+                                !missing && matches
+                            )
+                        },
+                    )
+                }
+            }
+        }
+    }
+    #[test]
+    fn changed_runtime_root_roster_or_actor_never_issues_cleanup() {
+        let action = FleetAction::StartAll;
+        for field in ["targets", "correlationId"] {
+            let mut root = operation(action);
+            root[field] = if field == "targets" {
+                json!(["db"])
+            } else {
+                json!("foreign")
+            };
+            let steps = vec![
+                ("reconciliation-context".into(), context()),
+                ("operations/runtime-root".into(), json!({"operation":root})),
+                ("reconciliation-context".into(), context()),
+            ];
+            run(steps, action, |client, receipt| {
+                assert!(client.fleet_saved_cleanup(receipt).is_err())
+            })
+        }
+        let mut sequence = steps(action, inventory(true, false));
+        sequence.last_mut().unwrap().1["context"]["actorBinding"] =
+            json!(format!("slrc_{}", "b".repeat(64)));
+        run(sequence, action, |client, receipt| {
+            assert!(client.fleet_saved_cleanup(receipt).unwrap().is_none())
+        });
     }
 }

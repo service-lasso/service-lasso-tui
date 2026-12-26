@@ -777,6 +777,24 @@ impl UpdateForm {
     }
 }
 impl Client {
+    pub(crate) async fn update_check_recorded(
+        &self,
+        service: &str,
+    ) -> std::result::Result<bool, Error> {
+        let form = wire::envelope::<UpdateForm>(
+            &self
+                .fetch(self.get(&format!("/services/{service}/update-form")))
+                .await?,
+        )?
+        .0;
+        if !form.valid(service) {
+            return Err(Error::InvalidResponse);
+        }
+        Ok(!matches!(
+            form.check_status.as_str(),
+            "not_checked" | "unknown"
+        ))
+    }
     pub(crate) fn complete_receipt(&self, receipt: LifecycleReceipt) -> Result<LifecycleReceipt> {
         let known = receipt.clone();
         match self.observe_receipt(receipt) {

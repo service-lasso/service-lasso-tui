@@ -329,6 +329,24 @@ impl ConfigRestoreReceipt {
     }
 }
 impl Client {
+    pub fn restore_saved_cleanup(
+        &self,
+        previous: &ConfigRestoreReceipt,
+    ) -> std::result::Result<Option<crate::SavedCleanup>, LifecycleError> {
+        let receipt = self.config_restore_operation(previous)?;
+        if !receipt.settled()
+            || receipt.status() != "succeeded"
+            || receipt.hash_verified() != Some(true)
+        {
+            return Ok(None);
+        }
+        self.cleanup_permit(
+            receipt
+                .saved_metadata()
+                .map_err(|_| LifecycleError::Core(Error::InvalidResponse))?,
+            crate::CleanupBasis::BoundProjection,
+        )
+    }
     fn history_path(service: &str, tail: &str) -> Result<String> {
         if !wire::service_id(service) {
             return Err(Error::InvalidResponse);

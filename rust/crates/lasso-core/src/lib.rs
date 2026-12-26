@@ -70,6 +70,9 @@ pub enum AuthMode {
 #[derive(Clone)]
 pub struct SessionRetirement(watch::Sender<bool>);
 impl SessionRetirement {
+    pub(crate) fn active(&self) -> bool {
+        !*self.0.borrow()
+    }
     pub fn retire(&self) {
         self.0.send_replace(true);
     }
@@ -380,3 +383,6 @@ pub use custody::{
     NativeCustodyOwner, NativeOwnerError, NativePreparedRecord, NativePublicationEffect,
     NativeSavedRecord,
 };
+
+mod cleanup;
+pub use cleanup::{CleanupBasis, SavedCleanup};

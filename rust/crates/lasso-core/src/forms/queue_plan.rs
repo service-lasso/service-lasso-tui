@@ -110,6 +110,25 @@ impl QueueGuardedReceipt {
     }
 }
 impl Client {
+    pub fn queue_saved_cleanup(
+        &self,
+        previous: &QueueGuardedReceipt,
+    ) -> std::result::Result<Option<crate::SavedCleanup>, LifecycleError> {
+        let receipt = self.queue_plan_operation(previous)?;
+        if !receipt.settled()
+            || receipt.status() != "succeeded"
+            || receipt.readback() != QueueReadback::Verified
+            || receipt.runtime_verified() != Some(true)
+        {
+            return Ok(None);
+        }
+        self.cleanup_permit(
+            receipt
+                .saved_metadata()
+                .map_err(|_| LifecycleError::Core(Error::InvalidResponse))?,
+            crate::CleanupBasis::BoundProjection,
+        )
+    }
     pub fn queue_plan_preview(
         &self,
         choice: QueuePlanChoice,

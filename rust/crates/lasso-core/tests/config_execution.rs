@@ -279,3 +279,37 @@ fn dispatched_failure_is_uncertain_and_terminal_mismatch_is_not_retried() {
         );
     });
 }
+
+#[test]
+fn local_cleanup_permit_requires_fresh_exact_root_and_verified_original_scalar_values() {
+    for matches in [false, true] {
+        let mut steps = plans();
+        steps.extend(execution());
+        steps.extend([
+            get(CTX, context()),
+            get(POLL, json!({"operation":operation(true)})),
+            get(CTX, context()),
+            get(CTX, context()),
+            get(FORM, form(matches)),
+            get(CTX, context()),
+        ]);
+        run(steps, |client| {
+            let plan = client.config_preview(draft()).unwrap();
+            let receipt = client.execute(plan, &phrase()).unwrap();
+            let permit = client.saved_receipt_cleanup(&receipt).unwrap();
+            assert_eq!(permit.is_some(), matches);
+            if let Some(permit) = permit {
+                assert_eq!(
+                    permit.basis(),
+                    lasso_core::CleanupBasis::ScalarPostcondition
+                );
+                assert_eq!(
+                    permit.metadata_if_fresh().unwrap().operation_id(),
+                    receipt.operation_id()
+                );
+                client.retirement().retire();
+                assert!(permit.metadata_if_fresh().is_none())
+            }
+        })
+    }
+}

@@ -145,3 +145,13 @@ V3 proposal from that authoritative root; no list lookup, submission, clearing o
 filesystem mutation occurs. Only a current UI/reducer epoch with fresh context
 and exact original-byte custody may later publish it. Failed legacy reads keep
 V2 bytes intact; settled metadata never reconstructs lost private postconditions.
+
+Automatic local cleanup uses a short-lived, nonconstructible permit from a fresh
+same-root live receipt, the current session and its original private intent.
+Unknown/interrupted, failed or unverified outcomes produce no automatic permit.
+Runtime permits retain the exact accepted target roster and original autostart
+choice; metadata-only restored observations cannot recreate these inputs. Scalar
+configuration, restore hash, Queue projection/runtime and applicable service
+readbacks must match. Authoritative successful command/doctor/download/reload
+receipts may retire local metadata without claiming independent external effect
+verification. Permit expiry or local session retirement refuses later clearing.

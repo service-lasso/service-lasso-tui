@@ -269,3 +269,21 @@ Go's observed scientific-emission defect in evidence. Projection, private
 exclusion, staging and size/UTF-8 checks are covered. External editor process/
 terminal integration remains pending; next urgent independent step is Graph
 metadata client/native+unchanged-Go proof against Core #2429.
+
+Next REVIEW-1 increment: Core metadata favorite/layout retains original service
+source revision and actor/workspace context, rechecks advertised CAS admission
+and fresh metadata before one patch, then independently reads postconditions.
+Local session pinning remains independent. Unknown post-dispatch outcome never
+authorizes replay. Core #2429 supplies actual endpoint proof; unchanged Go API
+client proof will use an overlay without product source edits.
+
+Stage-19 model/client checkpoint: Core metadata uses consuming source-bound
+CAS review plans with original service definition/generation/epoch, source
+revision, advertised capability and actor/context checks. One exact patch cannot
+replay automatically; fresh metadata verifies the response independently while
+allowing the generation advance caused by that write. Known response survives
+unavailable readback. Twenty-four more actual Go reader observations (7 admitted)
+bring total reference observations to397; six tests cover closed source and
+mutation drift/uncertainty/readback. Actual native #2429 Rust Client + unchanged
+Go API overlay proof passes favorite/layout/clear, Observer refusal and owner
+drain. Graph UI/local pin independence is next and not yet inferred.

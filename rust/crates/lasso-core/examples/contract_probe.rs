@@ -27,6 +27,40 @@ fn run() -> Result<(), Box<dyn Error>> {
                 json!({"defaultActions":basic.capabilities().count(),"extendedActions":extended.capabilities().count(),"extended":extended.is_extended(),"startup":extended.startup(),"recoveryService":recovery.service_id(),"doctorAvailable":recovery.doctor_availability().available,"historyRows":recovery.history().rows.len()})
             );
         }
+        ["metadata"] => {
+            use lasso_core::forms::{MetaReadback, Position};
+            let origin = env::var("META_TEST_ORIGIN")?;
+            let client = Client::new(&origin, &env::var("META_TEST_ADMIN_TOKEN")?)?;
+            let observer = Client::new(&origin, &env::var("META_TEST_OBSERVER_TOKEN")?)?;
+            let service = "demo";
+            let denied = observer.service_meta(service)?;
+            if observer
+                .meta_preview(denied.edit(Some(true), None)?)
+                .is_ok()
+            {
+                return Err(std::io::Error::other("observer metadata preview not refused").into());
+            }
+            let source = client.service_meta(service)?;
+            let plan = client.meta_preview(source.edit(Some(true), None)?)?;
+            let receipt = client.meta_execute(plan)?;
+            if receipt.readback() != MetaReadback::Verified {
+                return Err(std::io::Error::other("favorite readback unverified").into());
+            }
+            let source = client.service_meta(service)?;
+            let plan =
+                client.meta_preview(source.edit(None, Some(Some(Position::new(4, -7)?)))?)?;
+            let receipt = client.meta_execute(plan)?;
+            if receipt.readback() != MetaReadback::Verified
+                || receipt.metadata().favorite() != Some(true)
+                || receipt.metadata().position().map(Position::coordinates) != Some((4, -7))
+            {
+                return Err(std::io::Error::other("layout readback unverified").into());
+            }
+            println!(
+                "{}",
+                json!({"metadata":true,"favorite":true,"layout":[4,-7],"observerRefused":true,"verified":true})
+            );
+        }
         ["removal"] => {
             let origin = env::var("CONFIG_TEST_ORIGIN")?;
             let service = env::var("CONFIG_TEST_SERVICE")?;

@@ -65,3 +65,6 @@ pub use history::{
 };
 
 mod projection;
+
+mod metadata;
+pub use metadata::{MetaEdit, MetaPlan, MetaReadback, MetaReceipt, Position, ServiceMeta};

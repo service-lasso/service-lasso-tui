@@ -148,3 +148,21 @@ and therefore excludes that field. Rust emission normalizes admitted integer
 values to integer YAML and preserves both safe boundaries; parsing still matches
 the actual Go refusal of floating YAML. No external process or UI execution is
 qualified by this model checkpoint.
+
+## Source-bound Graph metadata checkpoint
+
+`meta-go.json` records24 unchanged-Go OperatorMeta observations (7 admitted),
+including null layout, coordinate limits and integral decimal/exponent spellings,
+closed properties and redacted unavailable state. `meta-reference.go.txt` is the
+exact loopback reader helper. Consuming metadata plans additionally bind the
+original definition/generation/epoch, metadata revision and four-part context;
+raw decoded projections cannot become a mutation selection without an actual
+client read. Tests cover generation/revision/discovery drift, exact one-patch
+body, uncertain response and known receipt preservation on readback failure.
+
+Actual native Core #2429 proof runs the Rust Client and unchanged Go API client
+with explicit private child environment. The Go helper is retained in
+meta-native-reference.go.txt and injected through a go-test overlay; no Go
+product files change. Rust writes favorite/layout, Go reads those values,
+Observer writes are denied, and Go updates/clears layout with fresh readback.
+Native Graph UI and session-pin independence remain a separate next proof.

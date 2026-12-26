@@ -14,6 +14,71 @@ fn run() -> Result<(), Box<dyn Error>> {
         .collect::<Vec<_>>()
         .as_slice()
     {
+        ["fleet-execute"] => {
+            use lasso_core::forms::{FleetAction, FleetReadback};
+            let origin = env::var("FLEET_TEST_ORIGIN")?;
+            let client = Client::new(&origin, &env::var("FLEET_TEST_ADMIN_TOKEN")?)?;
+            let observer = Client::new(&origin, &env::var("FLEET_TEST_OBSERVER_TOKEN")?)?;
+            let denied = observer.fleet_source(true)?;
+            if denied.select(FleetAction::StartAll).is_ok() {
+                return Err(std::io::Error::other("Observer fleet selection admitted").into());
+            }
+            let mut actions = vec![];
+            for action in [
+                FleetAction::StartAll,
+                FleetAction::Reload,
+                FleetAction::SetAutostart(true),
+                FleetAction::SetAutostart(false),
+                FleetAction::StopAll,
+            ] {
+                let source = client.fleet_source(true)?;
+                let plan = client.fleet_preview(source.select(action)?)?;
+                let phrase = plan.phrase().to_owned();
+                let targets = plan.targets().to_vec();
+                let mut receipt = client.fleet_execute(plan, &phrase)?;
+                let end = Instant::now() + Duration::from_secs(20);
+                while !receipt.terminal() {
+                    if Instant::now() >= end {
+                        return Err(std::io::Error::other("Fleet operation did not settle").into());
+                    }
+                    std::thread::sleep(Duration::from_millis(30));
+                    receipt = client.fleet_operation(&receipt)?;
+                }
+                if receipt.status() != "succeeded"
+                    || receipt.targets() != targets
+                    || receipt.readback()
+                        != if action == FleetAction::Reload {
+                            FleetReadback::NotObservable
+                        } else {
+                            FleetReadback::Verified
+                        }
+                {
+                    return Err(std::io::Error::other(
+                        "Fleet outcome or independent postcondition differs",
+                    )
+                    .into());
+                }
+                let id = receipt.operation_id().to_owned();
+                receipt = client.fleet_operation(&receipt)?;
+                if receipt.operation_id() != id {
+                    return Err(std::io::Error::other("Fleet operation root changed").into());
+                }
+                actions.push(action.id());
+            }
+            if client
+                .fleet_source(true)?
+                .select(FleetAction::Reload)
+                .is_ok()
+            {
+                return Err(
+                    std::io::Error::other("empty runtime reload advertised available").into(),
+                );
+            }
+            println!(
+                "{}",
+                json!({"fleetExecute":true,"actions":actions,"observerRefused":true,"orderedTargets":true,"scalarVerified":true,"reloadScalarUnverified":true,"emptyReloadUnavailable":true,"receiptRead":true})
+            );
+        }
         ["fleet"] => {
             let client = Client::new(
                 &env::var("FLEET_TEST_ORIGIN")?,

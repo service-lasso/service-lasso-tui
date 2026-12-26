@@ -464,3 +464,56 @@ Evidence /tmp/sl-tui374-queue-keyboard-{80,120}.log,
 /tmp/sl-tui374-queue-ui-{workspace,clippy}.log. Remaining fleet/doctor, external
 editor process, cancellation and persistent recovery remain explicit; this is
 not full #374 or installed/release qualification.
+
+Next ADMIN-1 fleet increment: actual Client-bound runtime availability owns a
+choice, distinct from raw decoded read DTOs. Preserve runtime revision/generation/
+epoch, selected grant, startup state and actor context through preview/execute.
+Extended availability may fall back once to the unchanged default GET only for
+closed literal invalid_request, matching Go; no retry of writes. Runtime preview
+has no service/definition fields, ordered unique targets and one exact effect;
+execute has six fields including actionId. Durable runtime receipts retain root
+and ordered targets across reads. Start/stop/autostart postconditions use fresh
+sources; reload effect has no scalar postcondition and stays explicit unverified.
+
+Stage-27 runtime model and shared-phrase checkpoint: an actual Client-bound
+FleetSource (not a decoded read DTO) owns immutable runtime revision/generation/
+epoch, selected grant, startup and actor context through one consuming plan.
+Runtime previews omit service/definition identity and retain ordered unique
+targets; execute has exactly six fields including actionId. Accepted runtime
+receipts preserve scope/root/order on subsequent reads. Start/stop/startup are
+independently read back; reload has no scalar postcondition and says so.
+
+The extended read falls back once only for a bounded closed literal
+invalid_request response. Other, malformed, duplicate, oversized and unauthorized
+responses never permit fallback. New tests cover grant/actor/generation/startup
+drift, duplicate/empty targets, lost or reordered submissions and accepted roots
+with unavailable source reads. Shared legal operation-state logic is unchanged.
+
+An actual unchanged-Go preview check found that prior native Fleet/Queue phrases
+used private verb prefixes. My new models had admitted arbitrary nonempty phrases;
+this was too permissive. They now require exact action-hyphen prefixes plus32
+lowercase hex digits, matching unchanged Go, including rejection of prior
+service-runtime_start_all and truncated queue-plan prefixes. Earlier Go evidence
+in Stages25–26 covered readback, not preview admission. Core owners corrected
+Queue4cb54947 and Fleet53a4d483; no Go validator/assertion was weakened. Actual
+unchanged-Go Queue preview plus strict Rust submission/start/ack/source reads now
+pass, and strict native Queue keyboard passes again at80×24/120×36.
+
+Actual corrected standalone Fleet proof passed all four actions (startup true
+thenfalse), Observer refusal, ordered receipts, scalar readback, same-root reads
+and empty-reload unavailability. Unchanged Go independently admitted a fresh
+runtime preview and read final runtime operation/startup. No Doctor dependency
+was used and no fleet UI qualification is claimed. Native TUI SHA256
+f80a2bbe9699d31768b9c77de33b4d2ba00d5dbeaaeb818ba9649320fc33cefa;
+contract probe3e98dc193a66ea74585b171ee677d2b91097703244e1226966a7fa8e968d8422.
+
+Full locked workspace, strict all-target Clippy and original terminal.py pass.
+A tmpfs quota caused Os122 while profile fixtures were created; no product
+assertion caused those failures. The full suite passed after moving owned
+TMPDIR/logs to disk. Fresh evidence under _verification/tui374/logs:
+fleet-final-workspace.log, queue-phrase-keyboard-{80,120}.log,
+fleet-strict-go-live.log and fleet-terminal.log; Clippy also passes in
+/tmp/sl-tui374-fleet-final-clippy.log. Successful generated fixtures require
+confirmed owner close before removal. Failed generated Fleet roots remain
+recorded by their controller output for later owned-state disposition. Fleet UI,
+doctor, external editor process, cancellation and durable recovery remain open.

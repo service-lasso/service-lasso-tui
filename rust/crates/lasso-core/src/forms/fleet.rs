@@ -353,3 +353,9 @@ impl Client {
         })
     }
 }
+
+#[path = "fleet_execution.rs"]
+mod execution;
+pub use execution::{
+    FleetAction, FleetChoice, FleetPlan, FleetReadback, FleetReceipt, FleetSource,
+};

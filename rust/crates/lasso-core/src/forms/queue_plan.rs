@@ -143,8 +143,7 @@ impl Client {
             || !p.availability.available
             || !c.required
             || !wire::id(&c.id)
-            || c.phrase_key.trim().is_empty()
-            || !wire::text(&c.phrase_key, 4096)
+            || !wire::action_phrase("queue_plan_execute", &c.phrase_key)
             || c.expires_at != p.expires_at
             || wire::timestamp(&p.expires_at)? <= generated
         {

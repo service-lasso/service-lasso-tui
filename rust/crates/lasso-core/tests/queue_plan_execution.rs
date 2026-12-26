@@ -25,6 +25,7 @@ enum Mode {
     EffectMismatch,
     ExpiredPreview,
     SubmissionMismatch,
+    PriorPhrase,
 }
 #[derive(Default)]
 struct State {
@@ -138,7 +139,7 @@ fn run(mode: Mode, test: impl FnOnce(&Client), expected: usize) {
                         json!({"expectedRevision":"revision1"})
                     );
                     envelope(
-                        json!({"planId":"queue-plan-fixture","serviceId":if matches!(mode,Mode::Mismatch){"other"}else{"demo"},"actionId":"queue_plan_execute","definitionRevision":"definition","expectedRevision":"revision1","generation":"generation","modelEpoch":"epoch","targets":["demo"],"effects":[if matches!(mode,Mode::EffectMismatch){"check_update"}else{"start_runtime"},"acknowledge_queue"],"availability":available(),"confirmation":{"required":true,"id":"confirmation","phraseKey":"confirm queue fixture","expiresAt":if matches!(mode,Mode::ExpiredPreview){"2020-01-01T00:00:00.000Z"}else{"2099-01-01T00:00:00.000Z"}},"expiresAt":if matches!(mode,Mode::ExpiredPreview){"2020-01-01T00:00:00.000Z"}else{"2099-01-01T00:00:00.000Z"}}),
+                        json!({"planId":"queue-plan-fixture","serviceId":if matches!(mode,Mode::Mismatch){"other"}else{"demo"},"actionId":"queue_plan_execute","definitionRevision":"definition","expectedRevision":"revision1","generation":"generation","modelEpoch":"epoch","targets":["demo"],"effects":[if matches!(mode,Mode::EffectMismatch){"check_update"}else{"start_runtime"},"acknowledge_queue"],"availability":available(),"confirmation":{"required":true,"id":"confirmation","phraseKey":if matches!(mode,Mode::PriorPhrase){"confirm queue-plan aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}else{"confirm queue-plan-execute aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"expiresAt":if matches!(mode,Mode::ExpiredPreview){"2020-01-01T00:00:00.000Z"}else{"2099-01-01T00:00:00.000Z"}},"expiresAt":if matches!(mode,Mode::ExpiredPreview){"2020-01-01T00:00:00.000Z"}else{"2099-01-01T00:00:00.000Z"}}),
                     )
                 }
                 ("POST", "/api/operator/v2/services/demo/execute") => {
@@ -158,7 +159,10 @@ fn run(mode: Mode, test: impl FnOnce(&Client), expected: usize) {
                     assert_eq!(body["planId"], "queue-plan-fixture");
                     assert_eq!(body["expectedRevision"], "revision1");
                     assert_eq!(body["confirmationId"], "confirmation");
-                    assert_eq!(body["confirmationResponse"], "confirm queue fixture");
+                    assert_eq!(
+                        body["confirmationResponse"],
+                        "confirm queue-plan-execute aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                    );
                     let key = body["idempotencyKey"].as_str().unwrap();
                     assert_eq!(key.len(), 32);
                     assert!(key.bytes().all(|b| b.is_ascii_hexdigit()));
@@ -239,7 +243,12 @@ fn guarded_queue_plan_executes_once_and_independently_checks_both_postconditions
         Mode::Good,
         |c| {
             let p = c.queue_plan_preview(choice(c)).unwrap();
-            let r = c.queue_plan_execute(p, "confirm queue fixture").unwrap();
+            let r = c
+                .queue_plan_execute(
+                    p,
+                    "confirm queue-plan-execute aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                )
+                .unwrap();
             assert_eq!(r.readback(), QueueReadback::Verified);
             assert_eq!(r.runtime_verified(), Some(true));
             let fresh = c.queue_plan_operation(&r).unwrap();
@@ -258,6 +267,7 @@ fn queue_plan_drift_and_malformed_preview_cannot_dispatch() {
         Mode::WrongPhrase,
         Mode::EffectMismatch,
         Mode::ExpiredPreview,
+        Mode::PriorPhrase,
     ] {
         run(
             mode,
@@ -265,7 +275,11 @@ fn queue_plan_drift_and_malformed_preview_cannot_dispatch() {
                 let p = c.queue_plan_preview(choice(c));
                 if matches!(
                     mode,
-                    Mode::ActorDrift | Mode::Mismatch | Mode::EffectMismatch | Mode::ExpiredPreview
+                    Mode::ActorDrift
+                        | Mode::Mismatch
+                        | Mode::EffectMismatch
+                        | Mode::ExpiredPreview
+                        | Mode::PriorPhrase
                 ) {
                     assert!(p.is_err());
                 } else {
@@ -275,7 +289,7 @@ fn queue_plan_drift_and_malformed_preview_cannot_dispatch() {
                             if matches!(mode, Mode::WrongPhrase) {
                                 "wrong"
                             } else {
-                                "confirm queue fixture"
+                                "confirm queue-plan-execute aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
                             }
                         )
                         .is_err()
@@ -293,7 +307,10 @@ fn lost_queue_submission_stays_uncertain() {
         |c| {
             let p = c.queue_plan_preview(choice(c)).unwrap();
             assert!(matches!(
-                c.queue_plan_execute(p, "confirm queue fixture"),
+                c.queue_plan_execute(
+                    p,
+                    "confirm queue-plan-execute aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                ),
                 Err(LifecycleError::Uncertain)
             ));
         },
@@ -306,7 +323,12 @@ fn accepted_queue_operation_survives_unavailable_postconditions() {
         Mode::ReadbackFailure,
         |c| {
             let p = c.queue_plan_preview(choice(c)).unwrap();
-            let r = c.queue_plan_execute(p, "confirm queue fixture").unwrap();
+            let r = c
+                .queue_plan_execute(
+                    p,
+                    "confirm queue-plan-execute aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                )
+                .unwrap();
             assert_eq!(r.status(), "succeeded");
             assert_eq!(r.readback(), QueueReadback::Unavailable);
             assert_eq!(r.runtime_verified(), None);
@@ -322,7 +344,10 @@ fn mismatched_accepted_operation_cannot_donate_custody() {
         |c| {
             let p = c.queue_plan_preview(choice(c)).unwrap();
             assert!(matches!(
-                c.queue_plan_execute(p, "confirm queue fixture"),
+                c.queue_plan_execute(
+                    p,
+                    "confirm queue-plan-execute aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                ),
                 Err(LifecycleError::Uncertain)
             ));
         },

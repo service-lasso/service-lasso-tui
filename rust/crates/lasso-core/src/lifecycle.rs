@@ -489,43 +489,46 @@ impl Operation {
         {
             return false;
         }
-        let phase = self.phase.as_str();
-        match self.status.as_str() {
-            "queued" | "running" | "cancelling" => {
-                self.outcome.is_none()
-                    && matches!(
-                        phase,
-                        "preflight"
-                            | "preflight_complete"
-                            | "executing"
-                            | "checking_update"
-                            | "downloading_update"
-                            | "verifying_update"
-                            | "finalizing"
-                            | "detached"
-                            | "cancellation_requested"
-                    )
-            }
-            status => {
-                self.outcome.as_deref() == Some(status)
-                    && matches!(
-                        (status, phase),
-                        ("succeeded", "completed" | "guarded_result_reconciled")
-                            | (
-                                "failed",
-                                "failed" | "interrupted" | "guarded_result_reconciled"
-                            )
-                            | ("cancelled", "cancelled")
-                            | (
-                                "skipped",
-                                "skipped" | "replayed" | "guarded_result_reconciled"
-                            )
-                            | ("unknown_after_crash", "unknown_after_crash")
-                    )
-            }
+        operation_state(&self.status, &self.phase, self.outcome.as_deref())
+    }
+}
+pub(crate) fn operation_state(status: &str, phase: &str, outcome: Option<&str>) -> bool {
+    match status {
+        "queued" | "running" | "cancelling" => {
+            outcome.is_none()
+                && matches!(
+                    phase,
+                    "preflight"
+                        | "preflight_complete"
+                        | "executing"
+                        | "checking_update"
+                        | "downloading_update"
+                        | "verifying_update"
+                        | "finalizing"
+                        | "detached"
+                        | "cancellation_requested"
+                )
+        }
+        status => {
+            outcome == Some(status)
+                && matches!(
+                    (status, phase),
+                    ("succeeded", "completed" | "guarded_result_reconciled")
+                        | (
+                            "failed",
+                            "failed" | "interrupted" | "guarded_result_reconciled"
+                        )
+                        | ("cancelled", "cancelled")
+                        | (
+                            "skipped",
+                            "skipped" | "replayed" | "guarded_result_reconciled"
+                        )
+                        | ("unknown_after_crash", "unknown_after_crash")
+                )
         }
     }
 }
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Submission {

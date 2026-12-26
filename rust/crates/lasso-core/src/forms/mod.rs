@@ -82,3 +82,5 @@ pub use queue::{
 };
 
 pub use queue::{QueueGuardedPlan, QueueGuardedReceipt, QueuePlanChoice};
+
+pub use fleet::{FleetAction, FleetChoice, FleetPlan, FleetReadback, FleetReceipt, FleetSource};

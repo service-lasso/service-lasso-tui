@@ -1390,3 +1390,13 @@ refuses Linux before fixture creation. Initial local missing-target ELF selectio
 was caught by its PE guard, preserved and corrected. No cases have run on native
 Windows; evidence windows-interop-gate.json keeps the CI gate and UI enablement
 explicitly pending.
+
+### Stage80 · Hosted Windows ambiguity injection correction
+Actual a409 Rust Stack run52007539656 passed Linux and macOS; Windows passed
+51 of53 SDK library cases and failed two new ambiguity controls before the
+interop step. The close hook injected on temporary inspection-handle close
+instead of retained-original disposal. Tests now pin the original native
+handle before injection and preserve all delete/close/marker assertions.
+Production code is unchanged. Windows GNU test binary links and strict
+workspace Clippy passes locally. Actual Windows correction and Go interop
+execution remain gated; dormant native custody is not enabled in the UI.

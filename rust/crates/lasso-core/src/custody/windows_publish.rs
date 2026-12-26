@@ -1161,8 +1161,14 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
     static ORIGINAL_CLOSES: AtomicUsize = AtomicUsize::new(0);
+    static ORIGINAL_CLOSE_TARGET: AtomicUsize = AtomicUsize::new(0);
     fn ambiguous_original_close(handle: HANDLE, custody: bool) -> io::Result<()> {
         close_native(handle)?;
+        // Validation opens and positively closes temporary inspection handles.
+        // Inject ambiguity only at the actual retained original's disposal.
+        if handle as usize != ORIGINAL_CLOSE_TARGET.load(Ordering::SeqCst) {
+            return Ok(());
+        }
         assert!(!custody);
         ORIGINAL_CLOSES.fetch_add(1, Ordering::SeqCst);
         Err(io::Error::new(
@@ -1190,7 +1196,16 @@ mod tests {
             WindowsPreparedRecord::prepare(&directory, Some(&raw), &replacement()).unwrap();
         intent.capture_existing_record().unwrap();
         intent.apply_captured_replacement().unwrap();
+        let target = intent
+            .capture
+            .as_ref()
+            .unwrap()
+            .target
+            .as_ref()
+            .unwrap()
+            .index;
         let owner = intent.owner().unwrap();
+        ORIGINAL_CLOSE_TARGET.store(owner.handle(target).unwrap() as usize, Ordering::SeqCst);
         let address = owner as *const Owner as usize;
         owner.close_hook = Some(ambiguous_original_close);
         let a = intent.dispose_replaced_original().unwrap_err();
@@ -1432,6 +1447,11 @@ mod tests {
             intent.owner().unwrap().rename_after_hook = Some(|| Err(unresolved()));
         }
         if mode == "original-close" {
+            let target = intent.target.unwrap();
+            ORIGINAL_CLOSE_TARGET.store(
+                intent.owner().unwrap().handle(target).unwrap() as usize,
+                Ordering::SeqCst,
+            );
             intent.owner().unwrap().close_hook = Some(ambiguous_original_close);
         }
         if mode == "final-release" {

@@ -41,7 +41,8 @@ Read-only views are not missing mutation buttons and grant no write permission.
 
 ## REVIEW-1 · Metadata and Activity
 
-Port favorite/layout review and Inbox read/visibility, Queue acknowledge/defer,
+Port favorite/layout review (including the unchanged Go automatic layout-reset
+input, while preserving the existing null/clear controls) and Inbox read/visibility, Queue acknowledge/defer,
 and Queue plan execute using their actual source revisions and route/filter/actor
 bindings. A UI review never substitutes for Core's result. Queue plan execution
 uses the server's typed phrase and a fresh complete matching page, never a

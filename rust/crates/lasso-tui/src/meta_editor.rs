@@ -41,7 +41,7 @@ impl MetaEditor {
                     self.text.clear()
                 }
                 (Some(Enter), _) => {
-                    let parsed = if self.text.trim() == "null" {
+                    let parsed = if self.text.trim() == "null" || self.text == "automatic" {
                         Some(None)
                     } else {
                         self.text.split_once(',').and_then(|(x, y)| {
@@ -57,7 +57,8 @@ impl MetaEditor {
                         self.text.clear();
                         self.error = None
                     } else {
-                        self.error = Some("Layout must be x,y within -100000..100000 or null")
+                        self.error =
+                            Some("Layout needs x,y within -100000..100000, automatic or null")
                     }
                 }
                 (_, Event::Key(k))
@@ -153,7 +154,13 @@ impl MetaEditor {
             rows.push(Line::raw(format!(" Staged Core layout {}", layout(v))).fg(AMBER));
         }
         if self.editing {
-            rows.push(Line::raw(format!(" Layout x,y or null › {}▏", safe(&self.text))).fg(AMBER));
+            rows.push(
+                Line::raw(format!(
+                    " Layout x,y or automatic/null › {}▏",
+                    safe(&self.text)
+                ))
+                .fg(AMBER),
+            );
         }
         rows.push(
             Line::raw(if self.writable {
@@ -175,8 +182,12 @@ mod tests {
     use super::*;
     use serde_json::json;
     fn source() -> ServiceMeta {
-        ServiceMeta::decode(json!({"contractVersion":"service-lasso-operator.v2","requestId":"fixture","generatedAt":"2026-12-26T00:00:00.000Z","data":{"serviceId":"demo","sourceRevision":"revision","favorite":false,"position":null,"availability":{"supported":true,"available":true,"reasonCode":null}}}).to_string().as_bytes(),"demo").unwrap()
+        source_at(serde_json::Value::Null)
     }
+    fn source_at(position: serde_json::Value) -> ServiceMeta {
+        ServiceMeta::decode(json!({"contractVersion":"service-lasso-operator.v2","requestId":"fixture","generatedAt":"2026-12-26T00:00:00.000Z","data":{"serviceId":"demo","sourceRevision":"revision","favorite":false,"position":position,"availability":{"supported":true,"available":true,"reasonCode":null}}}).to_string().as_bytes(),"demo").unwrap()
+    }
+
     fn key(e: &mut MetaEditor, k: KeyCode) -> Edit {
         e.input(
             Some(k),
@@ -208,5 +219,17 @@ mod tests {
         assert_eq!(e.source.favorite(), Some(false));
         key(&mut e, Char('x'));
         assert!(e.favorite.is_none() && e.position.is_none());
+    }
+    #[test]
+    fn go_automatic_layout_reset_stages_only_explicit_null() {
+        let mut e = MetaEditor::new(source_at(json!({"x":2,"y":3})), true);
+        key(&mut e, Char('l'));
+        e.text = "automatic".into();
+        key(&mut e, Enter);
+        assert!(!e.editing);
+        assert_eq!(e.position, Some(None));
+        assert_eq!(e.source.position().unwrap().coordinates(), (2, 3));
+        // A bare decoded projection is not a connection-bound edit grant.
+        assert!(matches!(key(&mut e, Char('p')), Edit::None));
     }
 }

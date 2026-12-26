@@ -923,3 +923,14 @@ Test assumption failures and cleanup disposition are in native-releases.json
 and native-collections.json. All six requested Explorer collections now have
 scoped actual typed/native UI evidence. Persistence and integrated/supported-host
 matrix remain pending; #374 has no PR/closure claim.
+
+Stage-44 Graph input parity: unchanged Go operatorMetadataPatchInput admits the
+exact automatic spelling for an explicit nullable position reset. Rust now
+stages that same reset while preserving existing null and Clear controls. The
+actual refusal is retained in metadata-automatic-red.log; unchanged Go parser
+test passes in metadata-automatic-go.log, all98 TUI unit tests/protected Lab
+and strict workspace/all-target Clippy pass. A bare decoded test source remains
+unbound and cannot produce a preview; early test assumptions about that source
+were corrected without relaxing SDK identity admission (retained failure logs).
+Existing actual metadata null-reset CAS route proof remains separate; no new
+backend or integrated-host qualification is claimed for this spelling change.

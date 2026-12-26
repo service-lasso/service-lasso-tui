@@ -466,7 +466,16 @@ impl App {
         let continuation = self.view == Log && self.logs.historical;
         self.busy = false;
         let time = utc_now();
-        self.health = None;
+        // Paused secondary views do not schedule a separate health request.
+        // The offline inventory is authoritative only in explicit simulation.
+        self.health = if self.demo && self.paused && result.is_ok() {
+            match crate::fixture::load(Query::HealthStrip) {
+                Ok(Data::HealthStrip(Some(rows))) => Some(health_counts(&rows)),
+                _ => None,
+            }
+        } else {
+            None
+        };
         self.need_health = false;
         let res = result.and_then(|data| {
             match data {
@@ -1074,6 +1083,13 @@ impl App {
                 } else {
                     self.logout = true;
                 }
+            }
+            Some(Enter)
+                if self.demo
+                    && self.view == Explore
+                    && self.browse.page() == crate::browse::BrowsePage::Instances =>
+            {
+                self.settings = true
             }
             Some(F(6)) if self.demo => self.settings = true,
             Some(F(6)) => {
@@ -2014,6 +2030,41 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(health_counts(&rows), [1, 1, 1, 1]);
+    }
+
+    #[test]
+    fn health_and_resource_views_keep_independent_service_selections() {
+        let mut a = App::new("local-dev", true);
+        load(&mut a);
+        key(&mut a, Char('2'));
+        load(&mut a);
+        render(&mut a, 128, 39);
+        let original = a.selected().unwrap().to_owned();
+        key(&mut a, Char('H'));
+        render(&mut a, 128, 39);
+        assert_eq!(a.selected(), Some("traefik"));
+        key(&mut a, Down);
+        let health = a.selected().unwrap().to_owned();
+        key(&mut a, Char('R'));
+        render(&mut a, 128, 39);
+        assert_eq!(a.selected(), Some(original.as_str()));
+        key(&mut a, Char('H'));
+        render(&mut a, 128, 39);
+        assert_eq!(a.selected(), Some(health.as_str()));
+    }
+    #[test]
+    fn paused_fixture_keeps_health_strip_without_late_live_data() {
+        for demo in [true, false] {
+            let mut a = App::new("local-dev", demo);
+            key(&mut a, Char('5'));
+            load(&mut a);
+            key(&mut a, Char(' '));
+            key(&mut a, Char('I'));
+            load(&mut a);
+            let screen = render(&mut a, 128, 39);
+            assert!(a.paused);
+            assert_eq!(screen.contains("10 healthy"), demo);
+        }
     }
 
     #[test]

@@ -119,3 +119,4 @@ TUI #373 ports metadata-only profiles, verified TLS and in-memory OAuth bearer s
 
 #376 · SPEC-376 P1–P2 covers separate installed five-component qualification before any public transition.
 TUI #374 stages remaining native configuration, service and administration mutation parity under SPEC-374 and MUTATION-PARITY-374; browser-only secret/policy writes and #375 terminals remain separate.
+#383 · SPEC-383 V1–V2 covers complete secondary workspace styles against the Rust Lab.

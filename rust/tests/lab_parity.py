@@ -86,11 +86,11 @@ def run():
                     actual(" ")
                     for key in keys:
                         a, b = reference(key), actual(key)
-                        differences += compare((tab, key), a[3:-2], b[3:-2], False)
+                        differences += compare((tab, key), a, b, True)
         print(f"Checked {width}x{height}", flush=True)
     if differences:
         raise SystemExit(f"{differences} terminal cell differences")
-    print("PASS 21 complete primary frames with styles and 44 secondary bodies with text")
+    print("PASS 21 complete primary frames with styles and 44 complete secondary frames with styles")
 
 
 if __name__ == "__main__":

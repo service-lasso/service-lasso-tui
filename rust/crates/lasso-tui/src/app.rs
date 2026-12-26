@@ -2714,6 +2714,7 @@ fn legacy_migration_requires_current_reducer_epoch_and_preserves_pending_root() 
                     Err(e) => panic!("owned legacy HTTP accept: {e}"),
                 }
             };
+            stream.set_nonblocking(false).unwrap();
             stream
                 .set_read_timeout(Some(std::time::Duration::from_secs(5)))
                 .unwrap();

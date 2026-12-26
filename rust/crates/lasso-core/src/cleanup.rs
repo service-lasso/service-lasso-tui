@@ -314,6 +314,7 @@ mod tests {
                             _ => panic!("missing own-root cleanup read"),
                         }
                     };
+                    socket.set_nonblocking(false).unwrap();
                     socket
                         .set_read_timeout(Some(Duration::from_secs(2)))
                         .unwrap();
@@ -390,6 +391,7 @@ mod tests {
                         _ => panic!("missing retirement follow request"),
                     }
                 };
+                socket.set_nonblocking(false).unwrap();
                 socket
                     .set_read_timeout(Some(Duration::from_secs(2)))
                     .unwrap();

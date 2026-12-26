@@ -60,6 +60,7 @@ fn run_pair(steps: Vec<(String, Value)>, test: impl FnOnce(&Client, &Client)) {
                     _ => panic!("missing {path}"),
                 }
             };
+            socket.set_nonblocking(false).unwrap();
             socket
                 .set_read_timeout(Some(Duration::from_secs(2)))
                 .unwrap();

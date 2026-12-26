@@ -70,6 +70,9 @@ pub enum AuthMode {
 #[derive(Clone)]
 pub struct SessionRetirement(watch::Sender<bool>);
 impl SessionRetirement {
+    pub(crate) fn same_session(&self, other: &Self) -> bool {
+        self.0.same_channel(&other.0)
+    }
     pub(crate) fn active(&self) -> bool {
         !*self.0.borrow()
     }

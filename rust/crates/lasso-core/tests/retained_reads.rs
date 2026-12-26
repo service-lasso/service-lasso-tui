@@ -30,9 +30,17 @@ fn operation(runtime: bool) -> Value {
     json!({"operation":v,"result":null})
 }
 fn run(steps: Vec<(String, Value)>, test: impl FnOnce(&Client)) {
+    run_pair(steps, |first, _second| test(first))
+}
+fn run_pair(steps: Vec<(String, Value)>, test: impl FnOnce(&Client, &Client)) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     listener.set_nonblocking(true).unwrap();
     let client = Client::new(
+        &format!("http://{}", listener.local_addr().unwrap()),
+        "fixture-token",
+    )
+    .unwrap();
+    let second = Client::new(
         &format!("http://{}", listener.local_addr().unwrap()),
         "fixture-token",
     )
@@ -76,7 +84,7 @@ fn run(steps: Vec<(String, Value)>, test: impl FnOnce(&Client)) {
             socket.write_all(&data).unwrap();
         }
     });
-    test(&client);
+    test(&client, &second);
     worker.join().unwrap();
 }
 fn steps(body: Value) -> Vec<(String, Value)> {
@@ -499,4 +507,22 @@ fn changed_actor_or_root_at_local_retirement_confirmation_preserves_record() {
             },
         )
     }
+}
+
+#[test]
+fn another_active_client_cannot_take_over_same_endpoint_actor_retirement_review() {
+    let saved = record(false, "root");
+    let body = operation(false);
+    run_pair(
+        steps(body.clone()).into_iter().chain(steps(body)).collect(),
+        |first, second| {
+            let observed = first.saved_operation(&saved).unwrap();
+            let review = first.saved_retirement_review(&saved, &observed).unwrap();
+            let response = review.phrase().to_owned();
+            assert!(matches!(
+                second.confirm_saved_retirement(review, &response),
+                Err(lasso_core::LifecycleError::Stale)
+            ));
+        },
+    );
 }

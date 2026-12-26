@@ -1097,3 +1097,12 @@ Lifetime checks reject expired review/permit. Full locked workspace, strict
 all-target Clippy/fmt pass. No filesystem clearing or UI wiring occurs from this
 SDK stage. Evidence: reviewed-retirement.json. Actual guarded clear must recheck
 metadata_if_fresh and exact current bytes under original exclusions.
+
+Stage-55 correction: review now requires the exact original local watch channel,
+not merely identical endpoint/Core context. Both original one-minute lifetime and
+session state are rechecked after the blocking follow, before creating a permit.
+A second active same-endpoint client cannot take over; an actual two-second
+response delay crossing the original deadline denies a new permit. No test-only
+expiry controls remain. Full locked workspace and strict Clippy/fmt pass on this
+correction independently of preserved native-guard WIP. Evidence appended to
+reviewed-retirement.json; no storage/UI adoption claim changes.

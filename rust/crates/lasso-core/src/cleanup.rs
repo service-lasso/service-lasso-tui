@@ -175,6 +175,9 @@ impl fmt::Debug for SavedRetirementReview {
     }
 }
 impl SavedRetirementReview {
+    fn current(&self) -> bool {
+        review_current(self.issued, &self.retirement)
+    }
     pub fn phrase(&self) -> &str {
         &self.phrase
     }
@@ -222,12 +225,21 @@ impl Client {
         if response != review.phrase {
             return Err(LifecycleError::Confirmation);
         }
-        if !review_current(review.issued, &review.retirement) || !self.retirement().active() {
+        if !review.current()
+            || !review.retirement.same_session(&self.retirement())
+            || !self.retirement().active()
+        {
             return Err(LifecycleError::Stale);
         }
         let observed = self.saved_operation_follow(&review.metadata, &review.observation)?;
         if !observed.settled() {
             return Err(LifecycleError::Denied("unresolved operation stays pending"));
+        }
+        if !review.current()
+            || !review.retirement.same_session(&self.retirement())
+            || !self.retirement().active()
+        {
+            return Err(LifecycleError::Stale);
         }
         self.cleanup_permit(review.metadata, CleanupBasis::ReviewedLocalRetirement)?
             .ok_or(LifecycleError::Stale)
@@ -333,6 +345,91 @@ mod tests {
             }
             worker.join().unwrap();
         }
+    }
+    #[test]
+    fn review_expiring_during_blocking_follow_cannot_issue_a_new_permit() {
+        use std::{
+            io::{BufRead, BufReader, Write},
+            net::TcpListener,
+            thread,
+        };
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let endpoint = format!("http://{}", listener.local_addr().unwrap());
+        let client = Client::new(&endpoint, "PRIVATE-CREDENTIAL").unwrap();
+        let context = fixture_context();
+        let metadata = SavedOperation::emitted(
+            "doctor-root",
+            "service_recovery_doctor",
+            Some("app"),
+            &context,
+        )
+        .unwrap();
+        let worker = thread::spawn(move || {
+            for (index, path) in [
+                "reconciliation-context",
+                "operations/doctor-root",
+                "reconciliation-context",
+                "reconciliation-context",
+                "operations/doctor-root",
+                "reconciliation-context",
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let deadline = Instant::now() + Duration::from_secs(3);
+                let mut socket = loop {
+                    match listener.accept() {
+                        Ok((s, _)) => break s,
+                        Err(e)
+                            if e.kind() == std::io::ErrorKind::WouldBlock
+                                && Instant::now() < deadline =>
+                        {
+                            thread::sleep(Duration::from_millis(1))
+                        }
+                        _ => panic!("missing retirement follow request"),
+                    }
+                };
+                socket
+                    .set_read_timeout(Some(Duration::from_secs(2)))
+                    .unwrap();
+                let lines: Vec<_> = BufReader::new(&socket)
+                    .lines()
+                    .map(std::result::Result::unwrap)
+                    .take_while(|l| !l.is_empty())
+                    .collect();
+                assert_eq!(lines[0], format!("GET /api/operator/v2/{path} HTTP/1.1"));
+                if index == 4 {
+                    thread::sleep(Duration::from_secs(2))
+                }
+                let body = if path == "reconciliation-context" {
+                    serde_json::json!({"contractVersion":"service-lasso-durable-reconciliation-context.v1","context":context})
+                } else {
+                    serde_json::json!({"contractVersion":"service-lasso-operator.v2","generatedAt":"2026-01-01T00:00:00.000Z","requestId":"read","data":{"operation":operation("succeeded","completed",Some("succeeded"))}})
+                };
+                let raw = serde_json::to_vec(&body).unwrap();
+                write!(
+                    socket,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    raw.len()
+                )
+                .unwrap();
+                socket.write_all(&raw).unwrap();
+            }
+        });
+        let observation = client.saved_operation(&metadata).unwrap();
+        let review = SavedRetirementReview {
+            metadata,
+            observation,
+            phrase: "retire local record doctor-root".into(),
+            issued: Instant::now() - Duration::from_secs(59),
+            retirement: client.retirement(),
+        };
+        assert!(matches!(
+            client.confirm_saved_retirement(review, "retire local record doctor-root"),
+            Err(LifecycleError::Stale)
+        ));
+        worker.join().unwrap();
     }
     #[test]
     fn permits_expire_and_retirement_prevents_later_local_clear_authority() {

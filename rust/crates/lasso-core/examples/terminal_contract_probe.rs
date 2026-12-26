@@ -4,7 +4,7 @@ use std::{error::Error, ffi::OsStr};
 fn main() -> Result<(), Box<dyn Error>> {
     let mode = std::env::args_os().nth(1);
     if std::env::args_os().len() != 2
-        || !matches!(mode.as_deref(), Some(value) if value == OsStr::new("metadata") || value == OsStr::new("viewer"))
+        || !matches!(mode.as_deref(), Some(value) if value == OsStr::new("metadata") || value == OsStr::new("viewer") || value == OsStr::new("control"))
     {
         return Err("owned terminal probe mode required".into());
     }
@@ -18,8 +18,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("only owned terminal fixture services admitted".into());
     }
     let client = Client::new(&origin, &token)?;
-    if mode.as_deref() == Some(OsStr::new("viewer")) {
-        return viewer(&client, &service);
+    if matches!(mode.as_deref(), Some(v) if v == OsStr::new("viewer") || v == OsStr::new("control"))
+    {
+        return viewer(
+            &client,
+            &service,
+            mode.as_deref() == Some(OsStr::new("control")),
+        );
     }
     let value = client.terminal_metadata(&service)?;
     println!(
@@ -34,7 +39,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn viewer(client: &Client, service: &str) -> Result<(), Box<dyn Error>> {
+fn viewer(client: &Client, service: &str, control: bool) -> Result<(), Box<dyn Error>> {
     let expected = std::env::var("TERMINAL_TEST_EXPECT_TEXT")
         .map_err(|_| "owned finite output witness required")?;
     if expected.is_empty() || expected.len() > 256 {
@@ -44,6 +49,25 @@ fn viewer(client: &Client, service: &str) -> Result<(), Box<dyn Error>> {
     let metadata = session.metadata()?;
     let mut viewer = session.attach(metadata)?;
     let result = (|| -> Result<serde_json::Value, Box<dyn Error>> {
+        if control {
+            let input = zeroize::Zeroizing::new(
+                std::env::var("TERMINAL_TEST_INPUT")
+                    .map_err(|_| "owned finite terminal input required")?,
+            );
+            if input.is_empty() || input.len() > 2048 {
+                return Err("bounded owned input required".into());
+            }
+            viewer.preview_input()?;
+            if viewer.input_enabled() {
+                return Err("preview unexpectedly enabled input".into());
+            }
+            viewer.enable_input()?;
+            if !viewer.input_enabled() {
+                return Err("controller not enabled".into());
+            }
+            viewer.resize(lasso_core::TerminalSize::new(36, 120).unwrap())?;
+            viewer.input(input.as_bytes())?;
+        }
         let mut raw = zeroize::Zeroizing::new(Vec::new());
         let (mut sequence, mut frames, mut gaps) = (0, 0, 0);
         let until = std::time::Instant::now() + std::time::Duration::from_secs(8);
@@ -71,8 +95,8 @@ fn viewer(client: &Client, service: &str) -> Result<(), Box<dyn Error>> {
                 .any(|v| v == expected.as_bytes())
             {
                 return Ok(
-                    serde_json::json!({"qualified":false,"scope":"terminal-readonly-client","serviceId":service,
-                    "readOnly":true,"matchedOutput":true,"byteCount":raw.len(),"frameCount":frames,"gaps":gaps,
+                    serde_json::json!({"qualified":false,"scope":if control {"terminal-control-client"} else {"terminal-readonly-client"},"serviceId":service,
+                    "readOnly":!control,"matchedOutput":true,"inputSentOnce":control,"resizeAck":control,"byteCount":raw.len(),"frameCount":frames,"gaps":gaps,
                     "effectsVerified":false,"uiVerified":false}),
                 );
             }
@@ -84,10 +108,21 @@ fn viewer(client: &Client, service: &str) -> Result<(), Box<dyn Error>> {
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
     })();
+    let disabled = if control {
+        Some(viewer.disable_input())
+    } else {
+        None
+    };
     let cleanup = viewer.detach();
     let mut receipt = result?;
     if cleanup? != TerminalCleanup::Confirmed {
         return Err("remote terminal cleanup unconfirmed".into());
+    }
+    if let Some(disabled) = disabled {
+        if disabled? != TerminalCleanup::Confirmed {
+            return Err("remote input cleanup unconfirmed".into());
+        }
+        receipt["disabledConfirmed"] = serde_json::json!(true);
     }
     receipt["detachedConfirmed"] = serde_json::json!(true);
     println!("{receipt}");

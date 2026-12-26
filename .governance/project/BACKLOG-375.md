@@ -36,3 +36,8 @@ Approval consumed before send, dual monotonic/wall deadlines, whole closed ACK
 admission, no input resend after uncertainty, local discard before cleanup and
 actor retirement fences. 74 locked SDK tests and strict workspace Clippy/fmt
 pass on Linux. No UI, native Core compatibility or other-host claim.
+
+Checkpoint5: test-only consuming probe adds control mode (one explicit preview,
+enable,36x120 resize and bounded input, then bounded witness and confirmed
+disable/detach). No raw bytes or private grants printed; effects/UI flags remain
+false. Built/linted locally; awaiting actual Core #2551 fixture qualification.

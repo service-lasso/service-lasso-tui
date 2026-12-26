@@ -1,0 +1,193 @@
+//! Compatible metadata-only retained-record codec. Decoding confers no authority.
+use super::Context;
+use serde::Deserialize;
+use serde_json::{Number, Value};
+use std::{error::Error as StdError, fmt};
+const SERVICE: &[&str] = &[
+    "service_start",
+    "service_stop",
+    "service_restart",
+    "service_reload",
+    "service_install",
+    "service_configure",
+    "update_check",
+    "update_download",
+    "setup_step_run",
+    "update_install",
+    "declared_action_run",
+    "service_remove_retain_data",
+    "config_patch",
+    "queue_plan_execute",
+    "service_registration",
+    "service_recovery_doctor",
+];
+const RUNTIME: &[&str] = &[
+    "runtime_start_all",
+    "runtime_stop_all",
+    "runtime_reload",
+    "runtime_set_autostart",
+];
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct V3 {
+    version: Number,
+    operation_id: String,
+    #[serde(default)]
+    service_id: String,
+    #[serde(default)]
+    scope: String,
+    action_id: String,
+    context: Context,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct V2 {
+    version: Number,
+    operation_id: String,
+    connection_name: String,
+    reconciliation_context: String,
+}
+enum Record {
+    Current(V3),
+    Legacy(V2),
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SavedScope {
+    Legacy,
+    Service,
+    Runtime,
+}
+pub struct SavedOperation {
+    original: Vec<u8>,
+    record: Record,
+}
+pub struct SavedRecordError {
+    cause: Option<serde_json::Error>,
+}
+impl fmt::Debug for SavedRecordError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("InvalidRetainedRecord")
+    }
+}
+impl fmt::Display for SavedRecordError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Invalid retained operation metadata")
+    }
+}
+impl StdError for SavedRecordError {
+    fn source(&self) -> Option<&(dyn StdError + 'static)> {
+        self.cause.as_ref().map(|e| e as &dyn StdError)
+    }
+}
+impl fmt::Debug for SavedOperation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("[private retained operation]")
+    }
+}
+fn bad() -> SavedRecordError {
+    SavedRecordError { cause: None }
+}
+// Match Go's metadata identity/display admission. These strings are never URLs.
+fn display(s: &str) -> bool {
+    s.len() <= 128 && !s.chars().any(char::is_control)
+}
+fn id(s: &str) -> bool {
+    !s.is_empty() && display(s)
+}
+impl SavedOperation {
+    pub fn decode(bytes: &[u8]) -> Result<Self, SavedRecordError> {
+        if bytes.is_empty() || bytes.len() > 4096 {
+            return Err(bad());
+        }
+        let value: Value = serde_json::from_slice(bytes)
+            .map_err(|cause| SavedRecordError { cause: Some(cause) })?;
+        crate::forms::validate_private_wire(bytes).map_err(|_| bad())?;
+        let object = value.as_object().ok_or_else(bad)?;
+        let version = object
+            .get("version")
+            .and_then(Value::as_f64)
+            .ok_or_else(bad)?;
+        let record = if version == 3.0 {
+            let raw: V3 = serde_json::from_slice(bytes)
+                .map_err(|cause| SavedRecordError { cause: Some(cause) })?;
+            let runtime = object.contains_key("scope");
+            if raw.version.as_f64() != Some(3.0)
+                || !id(&raw.operation_id)
+                || !raw.context.valid()
+                || if runtime {
+                    raw.scope != "runtime"
+                        || object.contains_key("serviceId")
+                        || !RUNTIME.contains(&raw.action_id.as_str())
+                } else {
+                    !object.contains_key("serviceId")
+                        || !crate::wire::service_id(&raw.service_id)
+                        || !SERVICE.contains(&raw.action_id.as_str())
+                }
+            {
+                return Err(bad());
+            }
+            Record::Current(raw)
+        } else if version == 2.0 {
+            let raw: V2 = serde_json::from_slice(bytes)
+                .map_err(|cause| SavedRecordError { cause: Some(cause) })?;
+            if raw.version.as_f64() != Some(2.0)
+                || !id(&raw.operation_id)
+                || !id(&raw.connection_name)
+                || !raw
+                    .reconciliation_context
+                    .strip_prefix("slrc1_")
+                    .is_some_and(|s| {
+                        s.len() == 64
+                            && s.bytes()
+                                .all(|c| c.is_ascii_digit() || matches!(c, b'a'..=b'f'))
+                    })
+            {
+                return Err(bad());
+            }
+            Record::Legacy(raw)
+        } else {
+            return Err(bad());
+        };
+        Ok(Self {
+            original: bytes.to_vec(),
+            record,
+        })
+    }
+    pub fn original_record_bytes(&self) -> &[u8] {
+        &self.original
+    }
+    pub fn is_legacy(&self) -> bool {
+        matches!(self.record, Record::Legacy(_))
+    }
+    pub fn operation_id(&self) -> &str {
+        match &self.record {
+            Record::Current(v) => &v.operation_id,
+            Record::Legacy(v) => &v.operation_id,
+        }
+    }
+    pub fn action_id(&self) -> Option<&str> {
+        match &self.record {
+            Record::Current(v) => Some(&v.action_id),
+            Record::Legacy(_) => None,
+        }
+    }
+    pub fn service_id(&self) -> Option<&str> {
+        match &self.record {
+            Record::Current(v) if v.scope.is_empty() => Some(&v.service_id),
+            _ => None,
+        }
+    }
+    pub fn scope(&self) -> SavedScope {
+        match &self.record {
+            Record::Legacy(_) => SavedScope::Legacy,
+            Record::Current(v) if v.scope == "runtime" => SavedScope::Runtime,
+            Record::Current(_) => SavedScope::Service,
+        }
+    }
+    pub fn legacy_connection_name(&self) -> Option<&str> {
+        match &self.record {
+            Record::Legacy(v) => Some(&v.connection_name),
+            _ => None,
+        }
+    }
+}

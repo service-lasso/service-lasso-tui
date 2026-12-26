@@ -1,8 +1,15 @@
 # #374 staged parity inventory
 
-All rows are pre-implementation inventory against current Go source; none claims
-native execution. Primary workspaces remain Stack, Dashboard, Graph, Activity,
-Catalog, Infrastructure and Administration.
+Current signed checkpoint abb089f6: candidate Linux actual UI/client proof covers
+scalar config/history, selected action/setup, retain-data removal, reload,
+Graph/Inbox/Queue, runtime fleet/restart, standalone Doctor, external editor and
+original-operation cancellation. These are scoped generated-fixture proofs, not
+integrated host or release qualification. Persistent recovery, remaining native
+collection/UI qualification and supported host matrix remain open. No PR/closure
+claim is made. Seven workspaces remain unchanged.
+
+The table below is the historical intake baseline at develop364d672. Later
+checkpoints record implementation/proof and explicit remaining gaps.
 
 | Requirement | Admitted Go surface / source | Rust develop 364d672 | Boundary / planned proof |
 |---|---|---|---|
@@ -813,3 +820,29 @@ all3 failed setup roots found no live process; this does not turn unconfirmed
 gateway shutdown into a pass. Parent is preparing the corrected composition.
 Persistent recovery and complete remaining native collection/UI qualification
 remain open; #374 is not ready for PR/closure yet.
+
+Parent-supplied #2469 setup consumption follow-up: exact immutable d2745118 TUI
+passed all4 setup cancellation keyboard cases (80/120, normal/lost reply), one
+execute/one cancel, same root and two held PIDFDs drained. Evidence
+_verification/rust-ga-2379/2469-pty.log and2469-pty2.log. This closes the historical
+fixture protocol gap for that disposable candidate only; integrated host proof
+remains outstanding. Separate bounded #2469 review found sticky unknown-start
+state needed; parent owns the correction and compatibility gates.
+
+Next RECOVERY-1 retained-record increment: preserve the existing platform config
+path service-lasso-tui/operation-reconciliation.json, compatible metadata-only V3
+and current native arbitration. Preserve V2 original bytes; never clear/migrate
+unsupported or mismatched records. First add closed V2/V3 codec and read-only
+exact-root reconciliation; no filesystem writes/clears until identity, same-file
+exclusion, existing custody/publication journal and CAS outcomes are qualified.
+No credentials, phrases, request bodies or idempotency keys enter saved metadata.
+Unknown execution without an accepted root is not reconstructed from lists/time.
+
+Stage-38 metadata-only retained codec: closed V2/V3 decoding matches 128 actual
+unchanged-Go observations (46 accepted), including scope presence, all admitted
+actions, normalized numeric versions, duplicate/unknown members and byte bounds.
+Accepted records retain exact original bytes; Debug and public errors hide record
+contents. Focused retained tests and strict workspace/all-target Clippy pass.
+No file access, restoration request, migration, publication or clearing is added.
+The independent #2469 sticky-quarantine correction review passed exact3c37288b;
+compatibility and integrated-host qualification remain separate gates.

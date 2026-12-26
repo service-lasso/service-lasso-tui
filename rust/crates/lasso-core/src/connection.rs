@@ -121,7 +121,7 @@ impl fmt::Debug for Context {
 }
 
 impl Context {
-    fn valid(&self) -> bool {
+    pub(crate) fn valid(&self) -> bool {
         [
             &self.instance_binding,
             &self.workspace_binding,

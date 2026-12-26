@@ -1459,3 +1459,7 @@ mod receipt_custody_tests {
 #[path = "cancellation.rs"]
 mod cancellation;
 pub use cancellation::{CancellationOutcome, CancellationReview, CancellationStatus};
+
+#[path = "retained.rs"]
+mod retained;
+pub use retained::{SavedOperation, SavedRecordError, SavedScope};

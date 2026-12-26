@@ -99,3 +99,11 @@ removed. Reload is truthfully refused by actual Core source_unavailable before
 preview/execute: operator.rs::verb omits reload. Fixture reload behavior remains
 separate from unsupported current native backend behavior. The explicit-binary
 script service_mutations_core.py is manual proof, not implicit CI acquisition.
+
+Stage-7 checkpoint: service details now admit fully validated source-declared
+action schemas/references through the shared closed action type, then discard
+all schema values, handles and conditional grants from the public UI metadata
+projection. This removes the old empty-schema-only refusal needed before fresh
+detail checks for form execution. Existing malformed-detail assertions remain
+unchanged; new tests prove valid schemas, private diagnostic exclusion, duplicate
+keys and cross-action reference collision refusal. No new write is added here.

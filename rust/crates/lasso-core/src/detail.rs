@@ -113,8 +113,8 @@ pub struct Detail {
     pub action_metadata: Vec<DeclaredAction>,
 }
 
-// The detail projection has no form values. Only admit Core's empty input
-// schema and discard mutation bindings before handing metadata to the UI.
+// Admit source-owned schemas/grants privately, then discard them before
+// projecting read-only metadata to the UI.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Step {
@@ -126,36 +126,6 @@ struct Step {
     _input_fields: [(); 0],
     #[serde(deserialize_with = "Option::deserialize")]
     status: Option<String>,
-    availability: Availability,
-    #[serde(deserialize_with = "Option::deserialize")]
-    expected_revision: Option<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct Policy {
-    inline: bool,
-    references: bool,
-    allow_mixed: bool,
-    required: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct Action {
-    action_id: String,
-    description: String,
-    definition_revision: String,
-    #[serde(deserialize_with = "object")]
-    payload_policy: Policy,
-    #[serde(rename = "inputFields")]
-    _input_fields: (),
-    #[serde(rename = "payloadReferences")]
-    _payload_references: [(); 0],
-    required_profile: String,
-    #[serde(rename = "requiredScopes")]
-    _required_scopes: [(); 0],
-    declared_permission: String,
     availability: Availability,
     #[serde(deserialize_with = "Option::deserialize")]
     expected_revision: Option<String>,
@@ -177,7 +147,7 @@ struct RawDetail {
     #[serde(deserialize_with = "rows")]
     setup_metadata: Vec<Step>,
     #[serde(deserialize_with = "rows")]
-    action_metadata: Vec<Action>,
+    action_metadata: Vec<crate::forms::DeclaredAction>,
 }
 
 impl RawDetail {
@@ -248,36 +218,22 @@ impl RawDetail {
                 availability: step.availability,
             });
         }
-        let mut action_metadata = Vec::new();
-        for action in self.action_metadata {
-            let policy = action.payload_policy;
-            if policy.inline
-                || policy.references
-                || policy.allow_mixed
-                || policy.required
-                || !id(&action.action_id)
-                || !text(&action.description, 1024)
-                || !text(&action.declared_permission, 128)
-                || !matches!(
-                    action.required_profile.as_str(),
-                    "observer" | "operator" | "maintainer" | "administrator"
-                )
-                || action.definition_revision != self.summary.definition_revision
-                || action.expected_revision.as_ref()
-                    != action
-                        .availability
-                        .available
-                        .then_some(&action.definition_revision)
-            {
-                return Err(Error::InvalidResponse);
-            }
-            action_metadata.push(DeclaredAction {
-                action_id: action.action_id,
-                description: action.description,
-                required_profile: action.required_profile,
-                availability: action.availability,
-            });
+        if !crate::forms::metadata_roster_valid(
+            &self.action_metadata,
+            &self.summary.definition_revision,
+        ) {
+            return Err(Error::InvalidResponse);
         }
+        let action_metadata = self
+            .action_metadata
+            .into_iter()
+            .map(|action| DeclaredAction {
+                action_id: action.id().to_owned(),
+                description: action.description().to_owned(),
+                required_profile: action.required_profile().to_owned(),
+                availability: action.availability().clone(),
+            })
+            .collect();
         Ok(Detail {
             summary: self.summary,
             provider: self.provider,
@@ -299,6 +255,7 @@ impl Client {
             let body = self
                 .fetch(self.get(&format!("/services/{service}")))
                 .await?;
+            crate::forms::validate_private_wire(&body)?;
             wire::envelope::<RawDetail>(&body)?.0.project(service)
         })
     }

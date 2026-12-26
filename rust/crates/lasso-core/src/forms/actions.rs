@@ -7,7 +7,7 @@ use crate::{
     Availability, Error,
     wire::{self, object, rows},
 };
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer, de};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 const SCOPES: [&str; 7] = [
@@ -55,7 +55,7 @@ struct RawAction {
     definition_revision: String,
     #[serde(deserialize_with = "object")]
     payload_policy: Policy,
-    #[serde(deserialize_with = "Option::deserialize")]
+    #[serde(deserialize_with = "super::private_json::optional")]
     input_fields: Option<Value>,
     #[serde(deserialize_with = "rows")]
     payload_references: Vec<PayloadReference>,
@@ -80,7 +80,16 @@ pub struct DeclaredAction {
     raw: RawAction,
     schema: Option<PayloadSchema>,
 }
+impl<'de> Deserialize<'de> for DeclaredAction {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let raw: RawAction = object(d)?;
+        Self::admit(raw).ok_or_else(|| de::Error::custom("invalid declared action"))
+    }
+}
 impl DeclaredAction {
+    pub fn required_profile(&self) -> &str {
+        &self.raw.required_profile
+    }
     fn admit(raw: RawAction) -> Option<Self> {
         let p = &raw.payload_policy;
         let mut scopes = HashSet::new();
@@ -339,4 +348,21 @@ impl ActionForm {
                     && a.accepts(input.payload.as_ref(), input.reference.as_deref())
             })
     }
+}
+
+pub(crate) fn metadata_roster_valid(actions: &[DeclaredAction], definition: &str) -> bool {
+    let mut ids = HashSet::new();
+    let mut handles = HashSet::new();
+    let mut count = 0;
+    actions.len() <= 128
+        && actions.iter().all(|a| {
+            count += a.raw.payload_references.len();
+            a.raw.definition_revision == definition
+                && ids.insert(a.id())
+                && count <= 128
+                && a.raw
+                    .payload_references
+                    .iter()
+                    .all(|r| r.payload_ref.as_ref().is_none_or(|s| handles.insert(s)))
+        })
 }

@@ -356,3 +356,53 @@ mod form_sources {
         );
     }
 }
+
+#[test]
+fn declared_action_detail_admits_source_schema_but_discards_private_grants() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("fixtures/action-forms-go.json")).unwrap();
+    let case = fixture["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == "inline-valid")
+        .unwrap();
+    let form: Value = serde_json::from_str(case["form"].as_str().unwrap()).unwrap();
+    let mut action = form["actions"][0].clone();
+    action["definitionRevision"] = json!("r1");
+    action["inputFields"]["nodes"][1]["constraints"]["enum"] = json!(["private-schema-canary"]);
+    let body = envelope(
+        json!({"summary":service("api"),"provider":{"role":"service","availability":available()},"dependencies":[],"endpoints":[],"variableMetadata":[],"setupMetadata":[],"actionMetadata":[action]}),
+    );
+    let detail = read("/services/api", body.clone(), |client| client.detail("api")).unwrap();
+    assert_eq!(detail.action_metadata[0].action_id, "run");
+    let diagnostic = format!("{detail:?}");
+    for private in [
+        "issued-a",
+        "conditional",
+        "private-schema-canary",
+        "payloadPolicy",
+    ] {
+        assert!(!diagnostic.contains(private));
+    }
+    // A same-looking reference from another action is not independent authority.
+    let mut duplicate = body.clone();
+    let mut second = duplicate["data"]["actionMetadata"][0].clone();
+    second["actionId"] = json!("second");
+    duplicate["data"]["actionMetadata"]
+        .as_array_mut()
+        .unwrap()
+        .push(second);
+    assert!(read("/services/api", duplicate, |client| client.detail("api")).is_err());
+    let raw = body.to_string().replace(
+        "\"additionalProperties\":false",
+        "\"additionalProperties\":false,\"additionalProperties\":false",
+    );
+    assert!(
+        serve(
+            vec![("/services/api".into(), response(200, raw))],
+            |client| client.detail("api")
+        )
+        .is_err()
+    );
+}

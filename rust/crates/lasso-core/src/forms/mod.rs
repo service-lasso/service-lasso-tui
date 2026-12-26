@@ -47,3 +47,10 @@ impl crate::Client {
         self.bounded(self.mutation_form(service, "action-form", ActionForm::decode))
     }
 }
+
+pub(crate) use actions::metadata_roster_valid;
+pub(crate) fn validate_private_wire(bytes: &[u8]) -> Result<(), crate::Error> {
+    private_json::parse(bytes, 262_144)
+        .map(|_| ())
+        .map_err(|_| crate::Error::InvalidResponse)
+}

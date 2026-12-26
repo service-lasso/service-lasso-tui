@@ -666,3 +666,11 @@ Evidence _verification/tui374/logs/doctor-keyboard-{80,120}.log. Full locked
 workspace including protected Lab, strict all-target Clippy and unchanged
 terminal.py pass (doctor-ui-{workspace,clippy,terminal}.log). Default Doctor
 cancellation remains false; no implicit restart/hook or history correlation claim.
+
+Doctor review follow-up: direct TestBackend cell rows prove live Esc is the last
+of15 inner menu rows at80×24/120×36, with Doctor immediately above and Esc closing
+without a request. Demo hides the entry and a literal o key queues no command,
+showing Offline demo instead. Focused doctor-menu test passes; source product
+behavior unchanged from Stage33. Independent backend owner also ran immutable
+e0305ec consuming probe successfully, matching exact operation to committed claim
+and program count1; log /tmp/sl-2416-consuming-client.log, Core2c6067b8.

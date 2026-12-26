@@ -2488,6 +2488,41 @@ mod tests {
         assert!(!a.ops.open);
     }
     #[test]
+    fn doctor_menu_keeps_escape_inside_inner_bounds_and_demo_offline() {
+        for (width, height) in [(80, 24), (120, 36)] {
+            let mut app = App::new("fixture", true);
+            load(&mut app);
+            app.demo = false;
+            key(&mut app, F(8));
+            let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+            terminal.draw(|f| app.draw(f)).unwrap();
+            let screen: Vec<String> = (0..height)
+                .map(|y| {
+                    (0..width)
+                        .map(|x| terminal.backend().buffer()[(x, y)].symbol())
+                        .collect()
+                })
+                .collect();
+            let escape = screen
+                .iter()
+                .position(|l| l.contains("Esc  Close"))
+                .unwrap();
+            assert_eq!(escape, ((height - 17) / 2 + 15) as usize);
+            assert!(screen[escape - 1].contains("Recovery Doctor"));
+            key(&mut app, Esc);
+            assert!(app.menu.is_none());
+            assert!(app.ops.take().is_none());
+        }
+        let mut app = App::new("fixture", true);
+        load(&mut app);
+        key(&mut app, F(8));
+        let screen = render(&mut app, 80, 24);
+        assert!(!screen.contains("Recovery Doctor"));
+        key(&mut app, Char('o'));
+        assert!(app.ops.take().is_none());
+        assert!(render(&mut app, 80, 24).contains("Offline demo"));
+    }
+    #[test]
     fn service_action_menu_adds_configure_reload_without_rebinding_navigation() {
         for (code, action) in [
             ('c', LifecycleAction::Configure),

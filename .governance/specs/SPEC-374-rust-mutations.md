@@ -183,6 +183,11 @@ roots, preserved for failure diagnosis; default user configuration is excluded.
 Linux/macOS use the shared platform config directory and filename; unsupported
 native custody backends remain explicitly unavailable rather than falling back
 to unchecked filesystem writes.
+Hosted macOS configure/reload terminal proof must use its actual native config
+location below a newly generated canonical private home, never the runner's
+normal HOME. Existing Linux XDG fixture semantics and explicit alias-refusal
+fixtures remain unchanged. Native macOS execution is required before reporting
+that host's keyboard, custody publication or guarded-clear proof as passed.
 
 Execute admission retains the original native parent and custody-file exclusions
 through the backend response and publication. Releasing and reacquiring between

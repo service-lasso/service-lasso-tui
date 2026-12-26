@@ -1272,3 +1272,11 @@ clear; new explicit preview is possible afterward while Enter cannot resume old
 intent. Existing durable/legacy/disappearance, workspace and cross-Clippy gates
 pass. Evidence live-retirement.json preserves executable red and wrapped native
 root-phrase fixture corrections. Native Windows adoption remains outstanding.
+
+Stage-69 wires configure/reload PTYs into macOS Rust Stack using an explicitly
+generated canonical private HOME and private Library/Application Support base.
+It preserves Linux XDG semantics and supplied no-follow refusal paths. Linux
+regression and a Linux-only fixture-layout branch exercise pass; neither is a
+macOS native claim. Exact confirmation, fresh source checks, duplicate-effect
+refusal, canaries and real termios restore remain unchanged. Evidence
+macos-pty-fixture.json keeps actual hosted macOS execution pending.

@@ -4,6 +4,15 @@ pub(super) struct Publication {
     pub(super) applied: bool,
     result: Option<Result<(), WindowsOwnerError>>,
 }
+pub(super) struct Captured {
+    index: usize,
+    name: String,
+    identity: Info,
+}
+pub(super) struct Capture {
+    pub(super) target: Option<Captured>,
+    result: Option<Result<(), WindowsOwnerError>>,
+}
 #[repr(C)]
 struct RenameHeader {
     flags: u32,
@@ -124,19 +133,26 @@ impl WindowsPreparedRecord {
         }
         Ok((index, name, after))
     }
-    fn rename_absent(
+    fn rename_no_replace(
         &mut self,
         index: usize,
         name: &str,
         identity: Info,
+        target: &str,
     ) -> Result<Info, SavedCustodyError> {
+        if target.is_empty()
+            || matches!(target, "." | "..")
+            || target.chars().any(|c| matches!(c, '\0' | '/' | '\\' | ':'))
+        {
+            return Err(unresolved());
+        }
         self.original_matches()?;
         self.write_guard()?;
         let parent = self.owner()?.parent.ok_or_else(unresolved)?;
         if !identity.frozen(strict(self.owner()?, index, name)?) {
             return Err(unresolved());
         }
-        let units = OsStr::new(RECORD)
+        let units = OsStr::new(target)
             .encode_wide()
             .collect::<Vec<_>>()
             .into_boxed_slice();
@@ -198,7 +214,7 @@ impl WindowsPreparedRecord {
             hook()?;
         }
         owner.validate()?;
-        let after = strict(owner, index, RECORD)?;
+        let after = strict(owner, index, target)?;
         if !identity.frozen(after) || owner.named(parent, OsStr::new(name), false)?.is_some() {
             return Err(unresolved());
         }
@@ -221,7 +237,7 @@ impl WindowsPreparedRecord {
         } else {
             let applied = (|| {
                 let (index, name, identity) = self.temporary()?;
-                let actual = self.rename_absent(index, &name, identity)?;
+                let actual = self.rename_no_replace(index, &name, identity, RECORD)?;
                 self.target = Some(index);
                 self.current_identity = Some(actual);
                 self.current = Some(self.replacement.clone());
@@ -239,6 +255,96 @@ impl WindowsPreparedRecord {
             .as_mut()
             .expect("current publication")
             .result = Some(result.clone());
+        result
+    }
+    fn captured_matches(&mut self) -> Result<(), SavedCustodyError> {
+        let captured = self
+            .capture
+            .as_ref()
+            .and_then(|c| c.target.as_ref())
+            .ok_or_else(unresolved)?;
+        let (index, name, expected_identity) =
+            (captured.index, captured.name.clone(), captured.identity);
+        let expected = self.original.clone().ok_or_else(unresolved)?;
+        self.write_guard()?;
+        let owner = self.owner()?;
+        let before = strict(owner, index, &name)?;
+        if !expected_identity.frozen(before) {
+            return Err(unresolved());
+        }
+        let mut raw = vec![0; expected.len() + 1];
+        let mut prefix = 0;
+        let outcome = loop {
+            match owner.handles[index]
+                .file
+                .seek_read(&mut raw[prefix..], prefix as u64)
+            {
+                Ok(0) => break Ok(()),
+                Ok(n) => {
+                    prefix += n;
+                    if prefix == raw.len() {
+                        break Err(unresolved());
+                    }
+                }
+                Err(e) => break Err(cause(e)),
+            }
+        };
+        let after = owner.info(index);
+        let agrees = prefix == expected.len()
+            && raw[..prefix] == expected
+            && after.as_ref().is_ok_and(|v| before.frozen(*v));
+        owner.record_read = Some(Arc::new(ReadObservation {
+            _before: before,
+            _after: after.as_ref().ok().copied(),
+            _raw: raw,
+            _prefix: prefix,
+        }));
+        outcome?;
+        after?;
+        if !agrees {
+            return Err(unresolved());
+        }
+        strict(owner, index, &name).map(|_| ())
+    }
+    /// Pins only the original existing object. No replacement/deletion/release.
+    pub fn capture_existing_record(&mut self) -> Result<(), WindowsOwnerError> {
+        if let Some(result) = self.capture.as_ref().and_then(|c| c.result.as_ref()) {
+            return result.clone();
+        }
+        self.capture = Some(Capture {
+            target: None,
+            result: None,
+        });
+        let result = if let Some(Err(error)) = &self.result {
+            Err(error.clone())
+        } else if self.original.is_none()
+            || !self.dirty
+            || self.result.is_some()
+            || self.publication.as_ref().is_some_and(|p| p.applied)
+        {
+            Err(private_report(unresolved(), None))
+        } else {
+            let outcome = (|| {
+                self.original_matches()?;
+                let index = self.target.ok_or_else(unresolved)?;
+                let identity = self.current_identity.ok_or_else(unresolved)?;
+                let name = random_name()?;
+                let actual = self.rename_no_replace(index, RECORD, identity, &name)?;
+                self.capture.as_mut().expect("current capture").target = Some(Captured {
+                    index,
+                    name,
+                    identity: actual,
+                });
+                self.current = None;
+                self.current_identity = None;
+                self.target = None;
+                self.original_matches()?;
+                self.captured_matches()?;
+                Ok(())
+            })();
+            outcome.map_err(|e| self.fail(e))
+        };
+        self.capture.as_mut().expect("current capture").result = Some(result.clone());
         result
     }
 }
@@ -506,5 +612,127 @@ mod tests {
         assert_eq!(reader.record().unwrap().original_record_bytes(), raw);
         reader.close().unwrap();
         fs::remove_dir_all(root).unwrap();
+    }
+    fn capture_collision(owner: &mut Owner) -> Result<(), SavedCustodyError> {
+        let call = owner.renames.last().ok_or_else(unresolved)?;
+        let parent = call._parent;
+        let name = String::from_utf16(&call._name).map_err(cause)?;
+        let index = owner.child(
+            parent,
+            OsStr::new(&name),
+            false,
+            true,
+            GENERIC_READ | GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        )?;
+        let raw = b"foreign-capture-preserved";
+        assert_eq!(
+            owner.handles[index]
+                .file
+                .seek_write(raw, 0)
+                .map_err(cause)?,
+            raw.len()
+        );
+        owner.handles[index].file.sync_all().map_err(cause)
+    }
+    fn legacy() -> Vec<u8> {
+        br#"{ "version":2,"operationId":"legacy-root","connectionName":"profile","reconciliationContext":"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }"#.to_vec()
+    }
+    const CAPTURE_CHILD: &str =
+        "custody::windows_native::preparation::publication::tests::child_capture";
+    #[test]
+    fn child_capture() {
+        let Some(root) = std::env::var_os("TUI374_WINDOWS_CAPTURE_ROOT") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        assert_eq!(
+            fs::read(root.join(".owned-publication")).unwrap(),
+            b"generated-publication-v1"
+        );
+        let mode = std::env::var("TUI374_WINDOWS_CAPTURE_MODE").unwrap();
+        let directory = root.join("service-lasso-tui");
+        fs::create_dir(&directory).unwrap();
+        let raw = legacy();
+        let metadata = directory.join(RECORD);
+        fs::write(&metadata, &raw).unwrap();
+        let mut intent =
+            WindowsPreparedRecord::prepare(&directory, Some(&raw), &replacement()).unwrap();
+        assert!(fs::rename(&metadata, directory.join("other-name")).is_err());
+        assert!(fs::write(&metadata, b"external-write-refused").is_err());
+        assert_eq!(fs::read(&metadata).unwrap(), raw);
+        if mode == "collision" {
+            intent.owner().unwrap().rename_before_hook = Some(capture_collision);
+        }
+        if mode == "reported-error" {
+            intent.owner().unwrap().rename_after_hook = Some(|| Err(unresolved()));
+        }
+        if mode == "success" {
+            intent.capture_existing_record().unwrap();
+            intent.capture_existing_record().unwrap();
+            let capture = intent.capture.as_ref().unwrap().target.as_ref().unwrap();
+            assert_eq!(fs::read(directory.join(&capture.name)).unwrap(), raw);
+            assert!(!metadata.exists());
+            assert_eq!(intent.owner().unwrap().renames.len(), 1);
+            assert!(intent.settle_without_applying().is_err());
+            assert!(intent.settle_applied_replacement().is_err());
+            assert!(intent.apply_absent_replacement().is_err());
+        } else {
+            assert!(matches!(mode.as_str(), "collision" | "reported-error"));
+            let a = intent.capture_existing_record().unwrap_err();
+            let b = intent.capture_existing_record().unwrap_err();
+            assert!(Arc::ptr_eq(&a.0, &b.0));
+            assert_eq!(a.0._renames.len(), 1);
+            if mode == "collision" {
+                assert!(a.0._renames[0]._status.is_some_and(|v| v < 0));
+                assert_eq!(fs::read(&metadata).unwrap(), raw);
+            } else {
+                assert_eq!(a.0._renames[0]._status, Some(0));
+                assert!(!metadata.exists());
+            }
+        }
+        drop(intent);
+        assert!(directory.join(MARKER).is_dir());
+        assert!(WindowsSavedRecord::open(&directory).is_err());
+    }
+    #[test]
+    fn existing_capture_pins_exact_bytes_and_collision_or_unknown_never_deletes_them() {
+        for mode in ["success", "collision", "reported-error"] {
+            let root = fixture();
+            let output = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", CAPTURE_CHILD, "--nocapture", "--test-threads=1"])
+                .env("TUI374_WINDOWS_CAPTURE_ROOT", &root)
+                .env("TUI374_WINDOWS_CAPTURE_MODE", mode)
+                .env("PATH", "")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "owned capture child failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let directory = root.join("service-lasso-tui");
+            assert!(directory.join(MARKER).is_dir());
+            let pinned = fs::read_dir(&directory)
+                .unwrap()
+                .map(|e| e.unwrap().path())
+                .find(|p| {
+                    p.file_name()
+                        .unwrap()
+                        .to_string_lossy()
+                        .starts_with(".operation-reconciliation-")
+                })
+                .unwrap();
+            if mode == "collision" {
+                assert_eq!(fs::read(&pinned).unwrap(), b"foreign-capture-preserved");
+                assert_eq!(fs::read(directory.join(RECORD)).unwrap(), legacy());
+            } else {
+                assert_eq!(fs::read(&pinned).unwrap(), legacy());
+                assert!(!directory.join(RECORD).exists());
+            }
+            assert!(SavedCustody::decode(&fs::read(directory.join(CUSTODY)).unwrap()).is_err());
+            assert!(WindowsSavedRecord::open(&directory).is_err());
+            fs::remove_dir_all(root).unwrap();
+        }
     }
 }

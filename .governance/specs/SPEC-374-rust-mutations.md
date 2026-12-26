@@ -274,6 +274,14 @@ remove only the original marker, verify absence, sync/read back ReadyToRelease,
 then release original exclusions once. Any settlement or final-release ambiguity
 keeps the genuine error/owner and one cached outcome. This remains dormant until
 native Windows proof and supplies no semantic cleanup or backend authorization.
+An existing-record capture prerequisite may move only its original held object
+to a fresh same-directory private name with replacement disabled. The reader
+denies delete/write sharing while live (stricter than the Go reader), preventing
+other openers from relocating that source. Rejoin exact original bytes/identity
+before capture and verify pinned bytes and original-name absence afterward.
+Captured state cannot use unchanged/applied settlement until separately resolved;
+dirty drop or ambiguous capture retains originals and marker/journal evidence.
+This stage adds no replacement, deletion, automatic rollback or Windows UI use.
 Reference: internal/app/operator_store_windows*.go; Microsoft NtCreateFile and
 GetVolumeInformationByHandleW documentation. Native Windows execution and full
 backend/host qualification remain mandatory before adoption.

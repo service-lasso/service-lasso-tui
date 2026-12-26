@@ -761,7 +761,7 @@ impl Owner {
             false,
             false,
             GENERIC_READ | DELETE,
-            FILE_SHARE_READ | FILE_SHARE_DELETE,
+            FILE_SHARE_READ,
         ) {
             Ok(index) => index,
             Err(e) if Self::absent(&e) => {

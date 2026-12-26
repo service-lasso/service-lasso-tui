@@ -93,6 +93,7 @@ pub struct WindowsPreparedRecord {
     dirty: bool,
     result: Option<Result<(), WindowsOwnerError>>,
     publication: Option<publication::Publication>,
+    capture: Option<publication::Capture>,
 }
 impl fmt::Debug for WindowsPreparedRecord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -147,6 +148,7 @@ impl WindowsPreparedRecord {
             dirty: false,
             result: None,
             publication: None,
+            capture: None,
         };
         let result = (|| {
             valid?;
@@ -436,7 +438,9 @@ impl WindowsPreparedRecord {
         if let Some(Err(error)) = &self.result {
             return Err(error.clone());
         }
-        if self.publication.as_ref().is_some_and(|p| p.applied) {
+        if self.publication.as_ref().is_some_and(|p| p.applied)
+            || self.capture.as_ref().is_some_and(|c| c.target.is_some())
+        {
             return Err(private_report(unresolved(), None));
         }
         self.finish_settlement()

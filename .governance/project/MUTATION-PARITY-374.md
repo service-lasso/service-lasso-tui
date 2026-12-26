@@ -1304,3 +1304,13 @@ close plus controlled ambiguity with original parent/buffers retained and one
 close attempt. Full Windows GNU strict Clippy/fmt and test linking pass; native
 execution remains outstanding. Evidence windows-applied-settlement.json keeps
 existing replacement, clear, UI adoption and semantic authority separate.
+
+Stage-72 stages existing Windows original-object capture only. Reader handles
+deny write/delete sharing (stricter than Go) while live; exact named/held body
+preconditions precede native no-replace rename to a fresh private name. Pinned
+bytes/identity and original-name absence are verified, results cached, and dirty
+owners/status/IO retained on uncertainty. Captured state refuses both settlement
+forms until separately resolved. Native tests for exact V2 bytes, sharing, late
+collision and reported ambiguity compile/link with strict Windows GNU Clippy/fmt;
+they have not executed. Evidence windows-original-capture.json keeps replacement,
+delete, rollback, native qualification and UI use explicitly outstanding.

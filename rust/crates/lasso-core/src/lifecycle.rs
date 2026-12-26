@@ -1462,4 +1462,4 @@ pub use cancellation::{CancellationOutcome, CancellationReview, CancellationStat
 
 #[path = "retained.rs"]
 mod retained;
-pub use retained::{SavedOperation, SavedRecordError, SavedScope};
+pub use retained::{SavedObservation, SavedOperation, SavedRecordError, SavedScope};

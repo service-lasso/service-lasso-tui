@@ -471,3 +471,27 @@ impl Client {
         }))
     }
 }
+
+// Recovered metadata contains no startup intent or prior target roster. Validate
+// only the authoritative operation; never synthesize a choice or effect readback.
+pub(crate) fn saved_runtime_observation(
+    bytes: &[u8],
+    id: &str,
+    action_id: &str,
+) -> Result<(String, String, bool), Error> {
+    let action = match action_id {
+        "runtime_start_all" => FleetAction::StartAll,
+        "runtime_stop_all" => FleetAction::StopAll,
+        "runtime_reload" => FleetAction::Reload,
+        "runtime_set_autostart" => FleetAction::SetAutostart(false),
+        _ => return Err(Error::InvalidResponse),
+    };
+    let r = wire::envelope::<Readback>(bytes)?.0;
+    let op = r.operation;
+    if r.result.is_some() || op.operation_id != id || !op.valid(action, &op.targets) {
+        return Err(Error::InvalidResponse);
+    }
+    let settled =
+        op.outcome.is_some() && op.status != "unknown_after_crash" && op.phase != "interrupted";
+    Ok((op.status, op.phase, settled))
+}

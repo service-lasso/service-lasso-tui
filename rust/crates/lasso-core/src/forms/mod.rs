@@ -84,3 +84,5 @@ pub use queue::{
 pub use queue::{QueueGuardedPlan, QueueGuardedReceipt, QueuePlanChoice};
 
 pub use fleet::{FleetAction, FleetChoice, FleetPlan, FleetReadback, FleetReceipt, FleetSource};
+
+pub(crate) use fleet::saved_runtime_observation;

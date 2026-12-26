@@ -851,3 +851,15 @@ Stage-38 review correction: raw serde diagnostic text is retained only inside a
 private cause wrapper; every public Display/Debug/error-chain layer is static.
 A sentinel unknown-member/value regression walks the complete source chain.
 Three retained tests and strict workspace/all-target Clippy pass.
+
+Stage-39 read-only retained-root reconciliation: Client.saved_operation admits
+only decoded V3 and reads exactly that original escaped operation ID, under
+matching context checks before and after. Existing closed service/runtime DTOs
+validate root/action/scope/service/results. Returned observation exposes only
+root status metadata and settled state, with no receipt/execute/cancel/clear
+authority or recovered private-intent postcondition claim. V2 and dot path
+segments refuse before HTTP; original saved bytes remain unchanged. Four
+loopback suites cover both scopes and interrupted/unknown/running states, actor
+changes on either side, mismatched identities/results and escaped IDs. Focused
+tests and strict workspace/all-target Clippy pass. Local storage, follow-state
+monotonicity, UI restoration and actual native restart proof remain pending.

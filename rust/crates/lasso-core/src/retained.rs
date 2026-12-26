@@ -208,3 +208,136 @@ impl SavedOperation {
         }
     }
 }
+
+/// An authoritative root observation, without the original private intent.
+/// It grants no submission, cancellation, clearing or postcondition authority.
+pub struct SavedObservation {
+    operation_id: String,
+    scope: SavedScope,
+    action_id: String,
+    service_id: Option<String>,
+    status: String,
+    phase: String,
+    settled: bool,
+}
+impl fmt::Debug for SavedObservation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SavedObservation")
+            .field("status", &self.status)
+            .finish_non_exhaustive()
+    }
+}
+impl SavedObservation {
+    pub fn operation_id(&self) -> &str {
+        &self.operation_id
+    }
+    pub fn scope(&self) -> SavedScope {
+        self.scope
+    }
+    pub fn action_id(&self) -> &str {
+        &self.action_id
+    }
+    pub fn service_id(&self) -> Option<&str> {
+        self.service_id.as_deref()
+    }
+    pub fn status(&self) -> &str {
+        &self.status
+    }
+    pub fn phase(&self) -> &str {
+        &self.phase
+    }
+    pub fn settled(&self) -> bool {
+        self.settled
+    }
+}
+fn path_segment(id: &str) -> Result<String, crate::Error> {
+    if matches!(id, "." | "..") {
+        return Err(crate::Error::Configuration);
+    }
+    Ok(id
+        .bytes()
+        .map(|b| {
+            if b.is_ascii_alphanumeric() || b"-._~:$&+=@".contains(&b) {
+                char::from(b).to_string()
+            } else {
+                format!("%{b:02X}")
+            }
+        })
+        .collect())
+}
+impl crate::Client {
+    /// Reads only the original V3 root, with the saved actor context on both sides.
+    /// Legacy records remain preserved; this method performs no file access.
+    pub fn saved_operation(
+        &self,
+        saved: &SavedOperation,
+    ) -> Result<SavedObservation, crate::Error> {
+        use crate::Error;
+        let Record::Current(record) = &saved.record else {
+            return Err(Error::Unsupported);
+        };
+        let path = format!("/operations/{}", path_segment(&record.operation_id)?);
+        let bytes = self.bounded(async {
+            if self.reconciliation_context().await? != record.context {
+                return Err(Error::Incomplete);
+            }
+            let bytes = self.fetch(self.get(&path)).await?;
+            if self.reconciliation_context().await? != record.context {
+                return Err(Error::Incomplete);
+            }
+            Ok(bytes)
+        })?;
+        let (status, phase, settled) = if saved.scope() == SavedScope::Runtime {
+            crate::forms::saved_runtime_observation(
+                &bytes,
+                &record.operation_id,
+                &record.action_id,
+            )?
+        } else {
+            use super::LifecycleAction::*;
+            let actions = [
+                Start,
+                Stop,
+                Restart,
+                Reload,
+                Install,
+                Configure,
+                UpdateCheck,
+                UpdateDownload,
+                SetupStep,
+                UpdateInstall,
+                DeclaredAction,
+                RemoveRetainData,
+                ConfigPatch,
+                QueuePlan,
+                Registration,
+                RecoveryDoctor,
+            ];
+            let action = actions
+                .into_iter()
+                .find(|a| a.id() == record.action_id)
+                .ok_or(Error::InvalidResponse)?;
+            let r = crate::wire::envelope::<super::Readback>(&bytes)?.0;
+            let op = r.operation;
+            if op.operation_id != record.operation_id
+                || !op.valid(&record.service_id, action)
+                || !super::valid_result(r.result.as_ref(), &op, action)
+            {
+                return Err(Error::InvalidResponse);
+            }
+            let settled = op.outcome.is_some()
+                && op.status != "unknown_after_crash"
+                && op.phase != "interrupted";
+            (op.status, op.phase, settled)
+        };
+        Ok(SavedObservation {
+            operation_id: record.operation_id.clone(),
+            scope: saved.scope(),
+            action_id: record.action_id.clone(),
+            service_id: saved.service_id().map(str::to_owned),
+            status,
+            phase,
+            settled,
+        })
+    }
+}

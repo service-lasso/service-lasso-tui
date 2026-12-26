@@ -359,3 +359,5 @@ mod execution;
 pub use execution::{
     FleetAction, FleetChoice, FleetPlan, FleetReadback, FleetReceipt, FleetSource,
 };
+
+pub(crate) use execution::saved_runtime_observation;

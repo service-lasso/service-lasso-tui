@@ -249,3 +249,23 @@ verification, original-source preservation and history-only previous-reader/
 combined reopen (same hash/three backups). Workspace tests and strict Clippy pass.
 External scalar editing, fleet/doctor, Activity/metadata and cancellation/recovery
 controllers remain pending.
+
+Next CONFIG-1 increment: external EDITOR uses the existing literal argv/no-shell
+contract and minimal environment without runtime credentials. Only source-admitted
+public scalar values and current staged scalar operations enter a bounded YAML
+projection in an owned private temporary workspace. Reject value anchors, aliases,
+foreign/missing/duplicate keys, nested collections, tags outside admitted scalar
+types, invalid values and changed file identity; return only typed draft changes
+for separate server preview/confirmation. Suspension/restoration owns terminal
+modes, and editor failure cannot submit a request or rebase source identity.
+
+Stage-18 model checkpoint: public scalar YAML parsing matches60 actual Go
+observations (30 admitted), bringing reference observations to373. A bounded
+low-level event parser preserves required closed keys, values, tags and integer
+semantics without aliases/private collections. Source fields not admitted for
+scalar editing never enter projection. Staged values remain typed against the
+original form; Rust integer emission roundtrips safe boundaries while retaining
+Go's observed scientific-emission defect in evidence. Projection, private
+exclusion, staging and size/UTF-8 checks are covered. External editor process/
+terminal integration remains pending; next urgent independent step is Graph
+metadata client/native+unchanged-Go proof against Core #2429.

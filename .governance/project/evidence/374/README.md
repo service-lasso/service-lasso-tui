@@ -127,3 +127,24 @@ The actual combined Core candidate proof is retained in
 `_verification/tui374/history-client-2412.mjs` and its external log; no UI adoption
 is inferred. Prior-reader comparison uses only native editor/history/restore
 writes, preserving the separate scalar-ledger support boundary.
+
+## Public scalar YAML projection checkpoint
+
+`projection-go.json` records60 actual observations (30 admitted) through unchanged
+Go configProjectionYAML/configProjectionOperations at TUI81fc0e35. The exact
+projection-reference.go.txt helper is injected only by a go-test filesystem
+overlay; no Go file is created or changed in the repository. It covers literal
+tags/quotes, null/unset, closed exact keys, duplicate/alias/value-anchor refusal,
+flat string arrays, integer encodings, safe numeric bounds and timestamp/float
+refusal. Root/key anchors and collection tags retain the harmless reference
+behavior without introducing alias evaluation. YAML parsing uses the low-level
+yaml-rust2 event API (locked0.13.2, encoding feature disabled), bounds the event
+stream and never constructs unknown node types.
+
+The corpus retains an actual Go boundary defect rather than concealing it: valid
+source integers±9007199254740991 emit scientific float YAML which its own parser
+refuses. The existing Go roundtrip test uses invalid empty integer constraints
+and therefore excludes that field. Rust emission normalizes admitted integer
+values to integer YAML and preserves both safe boundaries; parsing still matches
+the actual Go refusal of floating YAML. No external process or UI execution is
+qualified by this model checkpoint.

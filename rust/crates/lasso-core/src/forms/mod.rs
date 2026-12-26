@@ -63,3 +63,5 @@ pub use history::{
     ConfigBackups, ConfigDiff, ConfigDiffLine, ConfigDrift, ConfigRestorePlan,
     ConfigRestoreReceipt, ConfigRevision, DriftFile, DriftSummary,
 };
+
+mod projection;

@@ -1,6 +1,8 @@
 mod app;
 mod browse;
 mod config_editor;
+#[cfg(test)]
+mod external_editor;
 mod fixture;
 mod fleet_view;
 mod history_view;

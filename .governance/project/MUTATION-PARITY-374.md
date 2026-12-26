@@ -700,3 +700,22 @@ SHA256 f0dacb9c30d83530c13e68252f8a618bb23f376c7f4df6d198b8ad4e956eeabd;
 logs restart-keyboard-{80,120}.log. Full locked workspace/protectedLab, strict
 all-target Clippy and unchanged terminal.py pass (restart-{workspace,clippy,terminal}.log).
 No new backend action, automatic phase execute or resume is introduced.
+
+Next CONFIG-1 external process increment: match unchanged Go literal EDITOR
+argument parsing without expansion or shell, resolve executable before entering
+the private temporary directory, pass only the existing environment allowlist,
+and keep credentials/forms out of diagnostics. Create the bounded public-scalar
+projection only when the terminal is suspended for actual execution. Refuse
+symlinks/nonregular/oversized output, stage validated changes without preview or
+write, then use original source-bound fresh admission for any later preview.
+Restore terminal modes and redraw on success/failure; cleanup only owned files.
+
+Stage-35 preparatory editor checkpoint: test-only staged external_editor module
+ports the literal argv parser and exact environment-name allowlist, resolving an
+absolute executable before changing directory. Three focused tests cover quoted
+spaces, literal shell tokens, empty/unfinished input, absolute executable and
+allowlist exclusion. Unchanged Go literal/Windows-POSIX argument tests and strict
+workspace all-target Clippy pass; logs editor-argv-{tests,go,clippy}.log.
+This module is not wired into product builds yet: temporary-file process/TTY
+execution and actual editor lifecycle proof remain pending. No new editor flow
+or config write is qualified by this preparatory checkpoint.

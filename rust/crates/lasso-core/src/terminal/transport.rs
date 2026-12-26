@@ -120,6 +120,18 @@ impl Transport {
             false,
         )
     }
+    pub(super) fn preview<T: serde::de::DeserializeOwned>(
+        &self,
+        path: &str,
+        viewer: &Secret,
+    ) -> Result<T> {
+        self.run(
+            self.request(reqwest::Method::POST, path, Some(viewer))?
+                .header("content-type", "application/json")
+                .body("{}"),
+            false,
+        )
+    }
     pub(super) fn detach<T: serde::de::DeserializeOwned>(
         &self,
         base: &str,

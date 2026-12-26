@@ -24,3 +24,9 @@ admission, gap/final-output continuity and once-only confirmed/local-only detach
 66 locked SDK tests incl8 viewer and6 metadata cases plus strict Clippy/fmt/build
 pass on Linux. No input/controller/UI or actual Core adoption; see
 evidence/375/readonly-viewer.json.
+
+Checkpoint3: private input-preview challenge admission only, exact Go binding,
+effect, scoped IDs, phrase and dual viewer/deadline constraints. 68 locked SDK
+tests and strict workspace Clippy/fmt pass on Linux. Preview grants no input
+authority; explicit enable/controller/input/resize and actual Core proof remain
+outstanding.

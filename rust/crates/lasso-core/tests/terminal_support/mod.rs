@@ -75,6 +75,15 @@ pub fn close() -> Step {
         data: json!({"serviceId":"demo","detached":true}),
     }
 }
+pub fn input_preview(data: Value) -> Step {
+    Step {
+        method: "POST",
+        suffix: "/input/preview".into(),
+        viewer: true,
+        data,
+        before_reply: None,
+    }
+}
 pub fn delayed(mut step: Step, before_reply: impl FnOnce() + Send + 'static) -> Step {
     step.before_reply = Some(Box::new(before_reply));
     step

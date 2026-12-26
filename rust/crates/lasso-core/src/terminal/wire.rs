@@ -206,3 +206,53 @@ impl Output {
         Ok(frames)
     }
 }
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(super) struct InputPreview {
+    service_id: String,
+    session_id: String,
+    generation: String,
+    action_id: String,
+    plan_id: Secret,
+    effects: Vec<String>,
+    pub(super) expires_at: String,
+    confirmation: InputConfirmation,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct InputConfirmation {
+    required: bool,
+    id: Secret,
+    phrase_key: Secret,
+    expires_at: String,
+}
+impl InputPreview {
+    pub(super) fn validate(&self, service: &str, session: &str, generation: &str) -> Result<()> {
+        let scoped =
+            |value: &str, prefix: &str| value.strip_prefix(prefix).is_some_and(|s| opaque(s, 32));
+        let phrase = self
+            .confirmation
+            .phrase_key
+            .as_str()
+            .strip_prefix("ENABLE TERMINAL INPUT ");
+        if self.service_id != service
+            || self.session_id != session
+            || self.generation != generation
+            || self.action_id != "terminal_input_enable"
+            || self.effects != ["enable_terminal_input"]
+            || !scoped(self.plan_id.as_str(), "terminal-plan-")
+            || !scoped(self.confirmation.id.as_str(), "terminal-confirm-")
+            || !self.confirmation.required
+            || self.confirmation.expires_at != self.expires_at
+            || !phrase.is_some_and(|p| {
+                p.len() == 16
+                    && p.bytes()
+                        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            })
+        {
+            return Err(Error::InvalidResponse.into());
+        }
+        Ok(())
+    }
+}

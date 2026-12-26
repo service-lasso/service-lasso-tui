@@ -65,6 +65,7 @@ impl TerminalSession {
             size,
             closed: false,
             detached: None,
+            preview: None,
         };
         if viewer.session_id
             != metadata
@@ -105,6 +106,7 @@ pub struct TerminalViewer {
     size: TerminalSize,
     closed: bool,
     detached: Option<Result<TerminalCleanup>>,
+    preview: Option<wire::InputPreview>,
 }
 impl fmt::Debug for TerminalViewer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -126,6 +128,27 @@ impl TerminalViewer {
     }
     pub fn closed(&self) -> bool {
         self.closed
+    }
+    /// Retains the private challenge; this request alone grants no input authority.
+    pub fn preview_input(&mut self) -> Result<DateTime<Utc>> {
+        self.preview = None;
+        if !self.active() || self.closed {
+            return Err(TerminalError::Stale);
+        }
+        let value: wire::InputPreview = self.session.transport.preview(
+            &format!("/services/{}/terminal/input/preview", self.session.service),
+            &self.token,
+        )?;
+        value.validate(&self.session.service, &self.session_id, &self.generation)?;
+        let (expires, _) = wire::deadline(&value.expires_at, 60)?;
+        if expires > self.expires {
+            return Err(Error::InvalidResponse.into());
+        }
+        if !self.active() {
+            return Err(TerminalError::Stale);
+        }
+        self.preview = Some(value);
+        Ok(expires)
     }
     pub fn read_output(
         &mut self,
@@ -176,6 +199,7 @@ impl TerminalViewer {
         if let Some(result) = self.detached {
             return result;
         }
+        self.preview = None;
         let token = std::mem::take(&mut self.token);
         self.retirement().retire();
         let result = if token.is_empty() || !self.session.transport.actor_active() {

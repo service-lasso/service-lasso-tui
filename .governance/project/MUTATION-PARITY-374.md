@@ -1224,3 +1224,20 @@ install journeys prove3 distinct accepted roots and installed v2. Metadata-only
 restoration and failed/unknown/interrupted cleanup rules are unchanged. Evidence
 download-custody.json binds executable, combined Core, archived helper receipt
 and red/green logs; this is Linux fixture proof, not complete host qualification.
+
+Stage-65 adds dormant Windows absent-slot admission under the exact original
+reader exclusions. Fresh parent/custody binding, original journal bytes, marker
+absence and final metadata absence are rechecked; custody hardlinks/read-only
+attributes refuse write admission. No marker, journal, metadata or backend effect
+is produced. Native tests cover held exclusion, foreign later names and aliases;
+full Windows GNU strict Clippy passes but native admission awaits hosted proof.
+Evidence windows-write-admission.json keeps Windows UI writes unavailable.
+
+Combined b20 fixture evidence is consolidated in combined-b20-keyboard.json:
+removal, history, selected actions/setup, Fleet, Doctor, Inbox, Queue, Catalog and
+registration at80/120 plus reload80; updates80/120 pin the separate cf75b790 fix.
+Exact a8 UI, archived helper receipts and read-only parent Core product copies
+remain explicit. Controller shutdown, unchanged-Go checks where actually run,
+previous-reader restore and independent effect distinctions are preserved. The
+owned helper target was removed after freezing/verifying copies. This is generated
+Linux proof, not a claim that every journey ran on current TUI or every host.

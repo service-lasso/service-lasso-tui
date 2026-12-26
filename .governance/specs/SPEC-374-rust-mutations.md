@@ -233,6 +233,12 @@ for exclusionIdentity); no cross-platform identity substitution is permitted.
 Failed returned handles are observations, never close authority. Unknown close
 retains the actual original owner and call buffers, with no numeric-handle retry.
 This stage grants no operation-record publication/clear or Windows UI writes.
+Before any later Windows write, absent-slot admission must recheck the original
+held parent/custody binding, both marker absences, exact journal bytes and fresh
+metadata absence without releasing either exclusion. Persistent custody must be
+a regular writable single-link object; rejecting multiply linked custody is a
+stricter write precondition than the unchanged Go reader. Admission itself must
+not write a marker, journal or metadata, and supplies no backend execution grant.
 Reference: internal/app/operator_store_windows*.go; Microsoft NtCreateFile and
 GetVolumeInformationByHandleW documentation. Native Windows execution and full
 backend/host qualification remain mandatory before adoption.

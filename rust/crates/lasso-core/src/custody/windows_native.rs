@@ -864,6 +864,7 @@ impl Drop for WindowsCustodyOwner {
 pub struct WindowsSavedRecord {
     owner: WindowsCustodyOwner,
     record: Option<crate::SavedOperation>,
+    snapshot: SavedCustody,
 }
 impl fmt::Debug for WindowsSavedRecord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -877,10 +878,15 @@ impl WindowsSavedRecord {
             let inner = owner.inner.as_mut().expect("live original owner");
             inner
                 .read_metadata(&snapshot)
+                .map(|record| (record, snapshot))
                 .map_err(|error| inner.report(error, None))
         });
         match result {
-            Ok(record) => Ok(Self { owner, record }),
+            Ok((record, snapshot)) => Ok(Self {
+                owner,
+                record,
+                snapshot,
+            }),
             Err(primary) => match owner.close() {
                 Ok(()) => Err(primary),
                 Err(cleanup) => Err(WindowsOwnerError(Arc::new(Report {
@@ -897,6 +903,38 @@ impl WindowsSavedRecord {
     }
     pub fn record(&self) -> Option<&crate::SavedOperation> {
         self.record.as_ref()
+    }
+    /// Validates an absent slot under the same original exclusions. No writes.
+    pub fn admit_absent_write(&mut self) -> Result<(), WindowsOwnerError> {
+        let Some(owner) = self.owner.inner.as_deref_mut() else {
+            return self.owner.snapshot().map(|_| ());
+        };
+        let result = (|| {
+            if self.record.is_some() {
+                return Err(unresolved());
+            }
+            let current = owner.snapshot()?;
+            if current.original_custody_bytes() != self.snapshot.original_custody_bytes() {
+                return Err(unresolved());
+            }
+            let custody = owner.custody.ok_or_else(unresolved)?;
+            let info = owner.info(custody)?;
+            if info.0.nNumberOfLinks != 1
+                || info.0.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_READONLY)
+                    != 0
+            {
+                return Err(unresolved());
+            }
+            let parent = owner.parent.ok_or_else(unresolved)?;
+            if owner
+                .named(parent, OsStr::new("operation-reconciliation.json"), false)?
+                .is_some()
+            {
+                return Err(unresolved());
+            }
+            owner.no_markers()
+        })();
+        result.map_err(|error| owner.report(error, None))
     }
     pub fn close(&mut self) -> Result<(), WindowsOwnerError> {
         self.owner.close()
@@ -1090,6 +1128,39 @@ mod tests {
             fs::read(directory.join("operation-reconciliation.json")).unwrap(),
             b"{partial"
         );
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn native_absent_admission_keeps_original_exclusions_and_refuses_new_names_or_aliases() {
+        let root = fixture();
+        let directory = root.join("service-lasso-tui");
+        let mut record = WindowsSavedRecord::open(&directory).unwrap();
+        record.admit_absent_write().unwrap();
+        child(&root, "busy");
+        assert_eq!(fs::read(directory.join(CUSTODY)).unwrap(), b"");
+        assert!(
+            !directory
+                .join("operation-reconciliation.json.publication")
+                .exists()
+        );
+        let metadata = directory.join("operation-reconciliation.json");
+        fs::write(&metadata, b"foreign-not-read").unwrap();
+        assert!(record.admit_absent_write().is_err());
+        assert_eq!(fs::read(&metadata).unwrap(), b"foreign-not-read");
+        record.close().unwrap();
+        fs::remove_file(&metadata).unwrap();
+        let alias = directory.join("custody-alias");
+        fs::hard_link(directory.join(CUSTODY), &alias).unwrap();
+        let mut record = WindowsSavedRecord::open(&directory).unwrap();
+        assert!(record.admit_absent_write().is_err());
+        assert_eq!(fs::read(&alias).unwrap(), b"");
+        record.close().unwrap();
+        fs::remove_file(alias).unwrap();
+        let mut record = WindowsSavedRecord::open(&directory).unwrap();
+        record.admit_absent_write().unwrap();
+        record.close().unwrap();
+        assert!(record.admit_absent_write().is_err());
+        child(&root, "free");
         fs::remove_dir_all(root).unwrap();
     }
     #[test]

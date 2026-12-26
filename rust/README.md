@@ -2,7 +2,7 @@
 
 The Rust TUI runs alongside the shipped Go client. It supports local Core
 connections, seven workspaces, guarded start/stop/restart, Catalog install, exact-release registration and service update check/download/install.
-Keep using Go for remote OAuth, stored profiles, configuration writes, terminal sessions and other workflows outside this port.
+Stored profiles and explicit OAuth bearer sessions work natively. Keep using Go for configuration writes, terminal sessions and other workflows outside this port.
 
 ## Connect
 
@@ -19,8 +19,9 @@ cargo run --locked --release -- --demo --view dashboard
 ```
 
 The endpoint comes from `--api`, then `SERVICE_LASSO_API_URL`, then
-`http://127.0.0.1:17883`. Only numeric HTTP loopback origins with explicit
-ports are accepted. The client verifies operator discovery and the reconciliation
+`http://127.0.0.1:17883`. Direct anonymous local access uses numeric HTTP loopback origins with explicit
+ports. Metadata-only profiles also support local-admin credentials on loopback
+and explicit OAuth bearer authentication over verified HTTPS for remote origins. The client verifies operator discovery and the reconciliation
 context before loading inventory. Without a credential, it uses the local
 identity permitted by Core. Core can deny that identity.
 
@@ -28,7 +29,7 @@ Use `--token-env NAME` or `SERVICE_LASSO_API_TOKEN_ENV` to require an environmen
 credential. Otherwise the default variable is `SERVICE_LASSO_API_TOKEN`.
 A rejected token never triggers a tokenless retry. Never pass a token as an
 argument. F6 opens connection setup. Tab selects the masked credential field,
-Ctrl+U clears a field, F7 switches authentication mode and Enter connects.
+Ctrl+U clears a field, F7 switches local/token access and F4 explicitly selects OAuth bearer mode and Enter connects.
 Editing the target clears typed credentials and prevents forwarding the
 original environment credential to a different address. Switching creates a
 fresh session. Credentials and receipts are held in memory only.
@@ -65,7 +66,9 @@ text selection.
 | F2 | Open Administration → Instances |
 | F4 | Open Diagnostics |
 | Comma | Toggle chart guides, pause, choose a 2, 1 or 5 second poll interval, switch to Instances, change motion or reset display settings |
-| F6 | Open live connection setup |
+| F6 | Open connection setup. Tab changes fields, F2 chooses the next configured profile, F4 selects OAuth, F7 switches local/token, Enter connects |
+| F10 | Retire the local session and enter fresh credentials. Pending or uncertain operations keep their original custody |
+| Alt+C in Administration → Instances | Switch to the next configured profile using its own credential. Starts at Stack |
 | z or m on Dashboard and Graph | Toggle focus or motion |
 | ? or F1 | Open help |
 | q or Ctrl+C | Quit outside editors and help, or interrupt from any view |
@@ -190,8 +193,8 @@ For a granted update installation, candidateId is the exact public release tag. 
 
 After `cargo build --locked --release`, run `target/release/service-lasso-tui-rs`
 directly (add `.exe` on Windows). It needs neither Go nor Cargo on PATH. An
-optional leading `--rust` preserves explicit local launch invocations; `--go`,
-profiles and unsupported options fail without starting a different client.
+optional leading `--rust` preserves explicit local launch invocations; `--go`
+and unsupported options fail without starting a different client.
 `--help` and `--version` work without a terminal, Core or connection settings.
 Use either informational option alone, optionally preceded by `--rust`.
 
@@ -203,3 +206,41 @@ build. Date-based release tags must end in the matching seven-character revision
 This entrypoint change does not alter the paired Go/Rust release archives or
 authorize a release. Linux direct executable proof:
 `python3 tests/launch.py /absolute/path/to/service-lasso-tui-rs`.
+
+## Shared profiles, TLS and session retirement
+
+Use the same metadata-only profile file as Go:
+
+```json
+{"defaultProfile":"local","profiles":{
+  "local":{"url":"http://127.0.0.1:17883","tokenEnv":"LOCAL_TOKEN"},
+  "remote":{"url":"https://core.example","tokenEnv":"REMOTE_BEARER",
+    "authMode":"oauth-bearer","scopes":["service-lasso:read"]}
+}}
+```
+
+Run `service-lasso-tui-rs --connections connections.json --profile remote`.
+Flags take precedence over `SERVICE_LASSO_CONNECTIONS_CONFIG`,
+`SERVICE_LASSO_API_PROFILE`, `SERVICE_LASSO_API_URL` and
+`SERVICE_LASSO_API_TOKEN_ENV`, then selected profile metadata and local defaults.
+The file is read only; existing extension metadata and permissions are preserved.
+Profiles contain credential variable names, never credential values.
+
+For a manual target, start `--connect`, use F4 to explicitly select OAuth and
+paste the bearer credential into the masked Credential field. Remote origins
+require HTTPS and the declared read scope; Core independently decides permissions.
+TLS chain/hostname validation uses native trust roots. Redirects and process-wide
+HTTP proxies cannot forward the credential. There is no insecure TLS option.
+Changing a target or authentication mode clears typed credentials and requires
+fresh authentication rather than forwarding another profile's credential.
+
+F10 closes the local reader, retires its requests and clears session/draft state
+when no pending or uncertain mutation holds custody. Setup then requires an
+explicit fresh credential. This is local logout, not issuer token revocation;
+OAuth authorization/refresh remains with the operator's credential provider.
+No token is saved to a profile, workspace, log or receipt. Core operations already
+admitted before a local retirement remain governed by Core's durable receipts.
+
+Linux native proof: `python3 tests/profiles.py /absolute/path/to/service-lasso-tui-rs`.
+It uses empty PATH, isolated HTTP/TLS fixtures and generated process-local trust;
+it does not alter host trust or an active user's runtime.

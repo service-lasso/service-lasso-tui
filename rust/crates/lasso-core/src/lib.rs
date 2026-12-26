@@ -6,6 +6,8 @@ pub use resources::*;
 mod connection;
 pub mod forms;
 pub use connection::{Connection, connection_hint};
+mod profiles;
+pub use profiles::*;
 mod detail;
 mod graph;
 mod observations;
@@ -18,7 +20,7 @@ pub use explorer::{Collection, Record};
 
 use reqwest::{StatusCode, header::HeaderValue, redirect};
 use std::{collections::HashSet, fmt, net::SocketAddr, time::Duration};
-use tokio::runtime::Runtime as TokioRuntime;
+use tokio::{runtime::Runtime as TokioRuntime, sync::watch};
 pub use wire::Service;
 
 const MAX_PAGES: usize = 128;
@@ -41,8 +43,8 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Configuration => "Use an HTTP loopback address with an explicit port",
-            Self::Authentication => "Local Core authentication required",
+            Self::Configuration => "Invalid Core target or authentication profile",
+            Self::Authentication => "Core authentication required",
             Self::PermissionDenied => "Core denied inventory access",
             Self::Unavailable => "Core inventory unavailable",
             Self::Timeout => "Core inventory request timed out",
@@ -54,28 +56,118 @@ impl fmt::Display for Error {
 }
 impl std::error::Error for Error {}
 
+#[derive(Clone, Copy, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AuthMode {
+    #[default]
+    #[serde(alias = "")]
+    LocalAdmin,
+    OauthBearer,
+}
+/// Local cancellation only; no claim of issuer token revocation.
+#[derive(Clone)]
+pub struct SessionRetirement(watch::Sender<bool>);
+impl SessionRetirement {
+    pub fn retire(&self) {
+        self.0.send_replace(true);
+    }
+}
+
 /// Blocking interface for a dedicated worker thread. Holds credentials only in memory.
 pub struct Client {
     http: reqwest::Client,
     endpoint: String,
     credential: HeaderValue,
+    credential_header: &'static str,
+    retirement: SessionRetirement,
     runtime: TokioRuntime,
 }
 
 impl Client {
     pub fn new(api: &str, token: &str) -> Result<Self, Error> {
+        Self::local_address(api)?;
+        Self::authenticated(api, token, AuthMode::LocalAdmin, &[])
+    }
+    /// Admission is checked before credential lookup by the profile resolver.
+    pub fn validate_target(api: &str, mode: AuthMode, scopes: &[String]) -> Result<String, Error> {
+        if api.len() > 4096
+            || api
+                .bytes()
+                .any(|b| b.is_ascii_control() || b.is_ascii_whitespace())
+        {
+            return Err(Error::Configuration);
+        }
+        let url = reqwest::Url::parse(api).map_err(|_| Error::Configuration)?;
+        if !matches!(url.scheme(), "http" | "https")
+            || url.host_str().is_none()
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.query().is_some()
+            || url.fragment().is_some()
+            || url.port_or_known_default().is_none()
+        {
+            return Err(Error::Configuration);
+        }
+        let authority = api
+            .split_once("://")
+            .ok_or(Error::Configuration)?
+            .1
+            .split('/')
+            .next()
+            .unwrap_or("");
+        if authority.contains('@') || authority.contains('%') {
+            return Err(Error::Configuration);
+        }
+        let host = if let Some(v) = authority.strip_prefix('[') {
+            v.split(']').next().unwrap_or("")
+        } else {
+            authority.split(':').next().unwrap_or("")
+        };
+        let local = host.eq_ignore_ascii_case("localhost")
+            || host
+                .parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback());
+        if !local
+            && (url.scheme() != "https"
+                || mode != AuthMode::OauthBearer
+                || !scopes.iter().any(|s| s == "service-lasso:read"))
+        {
+            return Err(Error::Configuration);
+        }
+        Ok(api.trim_end_matches('/').to_owned())
+    }
+    pub fn authenticated(
+        api: &str,
+        token: &str,
+        mode: AuthMode,
+        scopes: &[String],
+    ) -> Result<Self, Error> {
+        let target = Self::validate_target(api, mode, scopes)?;
         if token.is_empty() || token.len() > 8192 || !token.bytes().all(|c| c.is_ascii_graphic()) {
             return Err(Error::Authentication);
         }
+        let value = if mode == AuthMode::OauthBearer {
+            format!("Bearer {token}")
+        } else {
+            token.to_owned()
+        };
         Self::build(
-            api,
-            HeaderValue::from_str(token).map_err(|_| Error::Authentication)?,
+            &target,
+            HeaderValue::from_str(&value).map_err(|_| Error::Authentication)?,
+            mode,
         )
     }
-
     /// Use only the local actor already recognized by Core. Never retry a rejected token this way.
     pub fn local(api: &str) -> Result<Self, Error> {
-        Self::build(api, HeaderValue::from_static(""))
+        let addr = Self::local_address(api)?;
+        Self::build(
+            &format!("http://{addr}"),
+            HeaderValue::from_static(""),
+            AuthMode::LocalAdmin,
+        )
+    }
+    pub fn retirement(&self) -> SessionRetirement {
+        self.retirement.clone()
     }
 
     pub fn local_address(api: &str) -> Result<SocketAddr, Error> {
@@ -88,8 +180,7 @@ impl Client {
             .ok_or(Error::Configuration)
     }
 
-    fn build(api: &str, mut credential: HeaderValue) -> Result<Self, Error> {
-        let addr = Self::local_address(api)?;
+    fn build(api: &str, mut credential: HeaderValue, mode: AuthMode) -> Result<Self, Error> {
         credential.set_sensitive(true);
         let http = reqwest::Client::builder()
             .no_proxy()
@@ -104,8 +195,14 @@ impl Client {
             .map_err(|_| Error::Unavailable)?;
         Ok(Self {
             http,
-            endpoint: format!("http://{addr}/api/operator/v2"),
+            endpoint: format!("{api}/api/operator/v2"),
             credential,
+            credential_header: if mode == AuthMode::OauthBearer {
+                "authorization"
+            } else {
+                "x-service-lasso-admin-token"
+            },
+            retirement: SessionRetirement(watch::channel(false).0),
             runtime,
         })
     }
@@ -123,13 +220,15 @@ impl Client {
         })
     }
 
-    fn get(&self, path: &str) -> reqwest::RequestBuilder {
-        let request = self.http.get(format!("{}{path}", self.endpoint));
+    fn authorize(&self, request: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
         if self.credential.is_empty() {
             request
         } else {
-            request.header("x-service-lasso-admin-token", self.credential.clone())
+            request.header(self.credential_header, self.credential.clone())
         }
+    }
+    fn get(&self, path: &str) -> reqwest::RequestBuilder {
+        self.authorize(self.http.get(format!("{}{path}", self.endpoint)))
     }
 
     async fn fetch(&self, request: reqwest::RequestBuilder) -> Result<Vec<u8>, Error> {
@@ -141,7 +240,16 @@ impl Client {
         request: reqwest::RequestBuilder,
         allow_accepted: bool,
     ) -> Result<Vec<u8>, Error> {
-        let mut response = request.send().await.map_err(|e| {
+        let mut retirement = self.retirement.0.subscribe();
+        if *retirement.borrow() {
+            return Err(Error::Authentication);
+        }
+        let response = tokio::select! {
+            biased;
+            _ = retirement.changed() => return Err(Error::Authentication),
+            response = request.send() => response,
+        };
+        let mut response = response.map_err(|e| {
             if e.is_timeout() {
                 Error::Timeout
             } else {
@@ -163,7 +271,15 @@ impl Client {
             _ => return Err(Error::InvalidResponse),
         }
         let mut body = Vec::new();
-        while let Some(chunk) = response.chunk().await.map_err(|_| Error::InvalidResponse)? {
+        loop {
+            let next = tokio::select! {
+                biased;
+                _ = retirement.changed() => return Err(Error::Authentication),
+                chunk = response.chunk() => chunk.map_err(|_| Error::InvalidResponse)?,
+            };
+            let Some(chunk) = next else {
+                break;
+            };
             if chunk.len() > MAX_BYTES - body.len() {
                 return Err(Error::InvalidResponse);
             }

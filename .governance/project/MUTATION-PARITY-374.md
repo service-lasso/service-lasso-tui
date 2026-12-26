@@ -1400,3 +1400,15 @@ handle before injection and preserve all delete/close/marker assertions.
 Production code is unchanged. Windows GNU test binary links and strict
 workspace Clippy passes locally. Actual Windows correction and Go interop
 execution remain gated; dormant native custody is not enabled in the UI.
+
+### Stage81 · Actual hosted Windows generated storage
+Exact1772fd2 Rust Stack52016058497 passes all three native jobs. Windows x64
+passes all53 SDK library tests, including actual absence/captured replacement,
+SDK guarded clear, preparation, close/release uncertainty, refusals and byte
+preservation. The unchanged-Go interoperability step passes Rust→Go three cases,
+Go→Rust one, mutual exclusion, guarded-clear readback and empty-PATH native child
+execution. windows-hosted-storage.json pins the actual receipt and full job log.
+This resolves the staged storage execution gate only; native APIs stay dormant
+in production UI. Post-insertion rollback, actual Windows mutation UI and broader
+host/backend parity remain distinct outstanding requirements. Earlier a409
+failed controls and their correction remain retained evidence.

@@ -319,3 +319,11 @@ once-only original close before permitting applied settlement. Failure retains
 marker/journal and original call buffers; no retry, rollback or UI adoption is
 inferred. Native Windows success and controlled actual-close ambiguity must run
 before the path can be enabled.
+
+An explicit pre-insertion Windows capture rollback may restore only the original
+pinned object to the still-absent record name with no replacement. It requires a
+positive capture and no insertion attempt, revalidates exact original bytes and
+identity, and permits unchanged settlement only after positive restored binding
+and private-name absence. Destination collision preserves foreign bytes; ambiguous
+restoration retains original exclusions and marker/journal without retry. This
+adds no rollback after inserted replacement, automatic recovery or UI authority.

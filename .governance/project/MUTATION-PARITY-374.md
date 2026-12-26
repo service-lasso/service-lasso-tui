@@ -1350,3 +1350,13 @@ reported ambiguity with retained owner/delete buffers and no retry; they have
 not executed. Windows GNU/Linux strict Clippy and fmt pass. Evidence
 windows-original-disposal.json retains native execution, rollback, clear and UI
 enablement as outstanding gates.
+
+Stage-76 stages explicit capture rollback before any insertion attempt. It uses
+only the original held object, exact original bytes/identity and native no-replace
+rename; successful original-name binding plus pinned-name absence enables existing
+unchanged settlement. Collision preserves both objects; ambiguity retains native
+calls/owner and marker without retry. Native success/V2 reopen, collision and
+actual-success-reported-error controls compile/link with Windows GNU strict
+Clippy/fmt and Linux Clippy, but have not executed. Evidence
+windows-capture-restoration.json leaves post-insertion rollback, clear, native
+qualification and UI adoption separate.

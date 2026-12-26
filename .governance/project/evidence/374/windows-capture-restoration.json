@@ -1,0 +1,39 @@
+{
+  "scope": "dormant explicit pre-insertion capture rollback using original handle and no replacement",
+  "sourceParent": "c21973ae6d329e1bf9f86a840024e61d0303b2c8",
+  "source": {
+    "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_publish.rs",
+    "sha256": "3ec233c86a5ad58b1ed5e70ec577417c65289456dfdea368f234124eaf6763a8"
+  },
+  "compileProof": [
+    "Windows GNU all-target strict Clippy",
+    "Windows GNU full workspace tests compile/link",
+    "Linux all-target strict Clippy; fmt"
+  ],
+  "nativeTestsNotExecuted": [
+    "captured V2 restored byte-for-byte, no temporary body or deletes, unchanged settlement generation3 and V2 reopen",
+    "late destination collision preserves foreign destination and pinned original",
+    "actual restoration success followed by reported ambiguity caches same outcome and preserves marker/journal",
+    "early refusal does not poison later restoration; positive insertion forbids restoration"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-capture-restore-clippy.log",
+      "sha256": "bb32eb6970e61270d85b1d9c03ae4c068fa8f0411d73923c0858c958a50d75d5"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-capture-restore-link.log",
+      "sha256": "9c4b94cc9d6ccf7aa79d6a5b03ae5fb26d0383e6e055225148b8d07b64936109"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-capture-restore-linux-clippy.log",
+      "sha256": "a11a1de8037a032bda7e33f88e31dc898d0129cfe94956add639cd289d2ce985"
+    }
+  ],
+  "limits": [
+    "actual Windows execution outstanding",
+    "only before any insertion attempt",
+    "no automatic rollback or recovery",
+    "no rollback of inserted replacement, semantic clear or Windows UI adoption"
+  ]
+}

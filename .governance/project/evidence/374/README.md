@@ -22,3 +22,20 @@ selector allowlists; integral spellings; update/clock/day policies; malformed,
 missing, duplicate and extra fields; catalog entry value shapes. Catalog handles,
 complete forms, grants, dispatch, UI and durable postconditions remain later
 #374 stages and cannot be inferred from these vectors.
+
+## Complete form and edit roster checkpoint
+
+`config-forms-go.json` contains 80 additional observations through the unchanged
+Go client on the same source revision. `form-reference.go.txt` retains the exact
+helper. Forms cover file/template/root catalogs, explicit null versus missing
+handles, matching field/value/revision constraints, globally unique handles,
+readonly/denied catalogs, entry-specific target/source pairing and separate
+insertion authority. Batches cover set/add/remove, duplicate/conflicting edits,
+ordered capacity, removal followed by insertion and empty/denied requests.
+50 complete forms and 16 batches were accepted by the reference.
+
+Rust additionally tests immutable service/revision/epoch custody against fresh
+forms, withdrawn source grants, wrong-service envelopes, request/response bounds,
+map-only records and extra operation fields. These tests do not dispatch HTTP
+mutations or qualify UI/durable effects. Private batch body projection is explicit;
+forms and batches provide neither Debug nor Serialize.

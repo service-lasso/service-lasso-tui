@@ -52,31 +52,31 @@ macro_rules! dto {($vis:vis $name:ident {$($field:ident:$typ:ty),* $(,)?})=>{
  #[serde(rename_all="camelCase",deny_unknown_fields)]
  $vis struct $name {$($field:$typ),*}
 };}
-dto!(Empty {});
-dto!(Range {
+dto!(pub(super) Empty {});
+dto!(pub(super) Range {
     minimum: Number,
     maximum: Number
 });
-dto!(TextLimit { max_bytes: Count });
-dto!(Choices{values:Vec<String>});
-dto!(ArrayLimit {
+dto!(pub(super) TextLimit { max_bytes: Count });
+dto!(pub(super) Choices{values:Vec<String>});
+dto!(pub(super) ArrayLimit {
     max_items: Count,
     max_item_bytes: Count,
     unique: bool
 });
-dto!(Handle {
+dto!(pub(super) Handle {
     catalog_revision: String
 });
 #[derive(Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct CatalogLimit {
+pub(super) struct CatalogLimit {
     catalog_revision: String,
     max_entries: Count,
     #[serde(default)]
     max_content_bytes: Present<Count>,
 }
 #[derive(Clone, PartialEq)]
-enum Constraints {
+pub(super) enum Constraints {
     Empty(Empty),
     Range(Range),
     Text(TextLimit),
@@ -166,6 +166,21 @@ impl<'de> Deserialize<'de> for ConfigValue {
     }
 }
 impl ConfigValue {
+    pub(super) fn target(&self) -> Option<&str> {
+        match self {
+            Self::File(v) => Some(&v.target_handle),
+            Self::Template(v) => Some(&v.target_handle),
+            Self::Root(v) => Some(&v.path_handle),
+            _ => None,
+        }
+    }
+    pub(super) fn source(&self) -> Option<&str> {
+        if let Self::Template(v) = self {
+            Some(&v.source_handle)
+        } else {
+            None
+        }
+    }
     /// Explicit private request/editor projection, never a receipt or diagnostic.
     pub fn private_value(&self) -> Value {
         match self {
@@ -193,7 +208,14 @@ fn integer(n: &Number) -> Option<f64> {
     (n.is_finite() && n.fract() == 0. && (-SAFE..=SAFE).contains(&n)).then_some(n)
 }
 impl Constraints {
-    fn private_json(&self) -> Value {
+    pub(super) fn catalog_meta(&self) -> Option<(&str, u32)> {
+        if let Self::Catalog(c) = self {
+            Some((&c.catalog_revision, c.max_entries.0))
+        } else {
+            None
+        }
+    }
+    pub(super) fn private_json(&self) -> Value {
         match self {
             Self::Empty(_) => json!({}),
             Self::Range(c) => json!({"minimum":c.minimum,"maximum":c.maximum}),
@@ -213,7 +235,7 @@ impl Constraints {
             }
         }
     }
-    fn admits(&self, kind: FieldKind, value: Option<&ConfigValue>) -> bool {
+    pub(super) fn admits(&self, kind: FieldKind, value: Option<&ConfigValue>) -> bool {
         use ConfigValue as V;
         use FieldKind as K;
         match (kind, self) {
@@ -403,6 +425,14 @@ impl ConfigField {
             return Err(Error::InvalidResponse);
         }
         serde_json::from_slice::<Self>(bytes).map_err(|_| Error::InvalidResponse)
+    }
+    pub(super) fn same_constraints(&self, c: &Constraints) -> bool {
+        &self.0.constraints == c
+    }
+    pub(super) fn accepts_entry(&self, value: &ConfigValue) -> bool {
+        !self.0.readonly
+            && self.0.availability.available
+            && self.0.constraints.admits(self.0.kind, Some(value))
     }
     pub fn selector(&self) -> &str {
         &self.0.selector

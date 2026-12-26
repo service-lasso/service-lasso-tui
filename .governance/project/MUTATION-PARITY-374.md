@@ -35,3 +35,12 @@ private inputs are refused; values expose no Debug/Serialize. Strict Clippy and
 focused tests pass. This does not expose a mutation route or claim full catalog,
 UI, confirmation, Core execution or postcondition coverage. Reference helper and
 scope are retained under evidence/374; all remaining rows stay pending.
+
+Stage-2 checkpoint: complete `forms::ConfigForm` catalog rosters and immutable
+`ConfigBatch` now match 80 further unchanged-Go reference cases (50 accepted
+forms, 16 accepted batches). A fresh form must retain the original service,
+definition revision, model epoch and every used grant. Entry edit authority
+cannot be substituted with insertion authority; duplicate edits and handle
+reuse are refused; ordered catalog capacity is preserved. Tests cover malformed
+operation fields and response/request bounds. No HTTP dispatch, UI review or
+Core postcondition claim is made by this staged library checkpoint.

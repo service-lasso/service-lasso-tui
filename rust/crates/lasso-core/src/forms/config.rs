@@ -343,6 +343,23 @@ impl ConfigBatch {
     pub fn service_id(&self) -> &str {
         &self.service
     }
+    /// Explicit review projection; catalog contents and issued handles stay private.
+    pub fn review_lines(&self) -> Vec<String> {
+        self.edits
+            .iter()
+            .map(|edit| match edit {
+                Edit::Set { selector, value } if value.target().is_none() => {
+                    format!("Set {selector} = {}", value.private_value())
+                }
+                Edit::Set { selector, .. } => format!("Set {selector} · private catalog value"),
+                Edit::Unset { selector } => format!("Unset {selector}"),
+                Edit::Add { selector, .. } => {
+                    format!("Add entry {selector} · private catalog value")
+                }
+                Edit::Remove { selector, .. } => format!("Remove entry {selector}"),
+            })
+            .collect()
+    }
     pub fn private_body(&self) -> Value {
         json!({"expectedRevision":self.definition,"operations":self.edits.iter().map(Edit::private_json).collect::<Vec<_>>()})
     }

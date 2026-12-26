@@ -1,5 +1,6 @@
 mod app;
 mod browse;
+mod config_editor;
 mod fixture;
 mod host;
 mod logs;

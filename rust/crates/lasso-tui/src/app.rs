@@ -700,22 +700,26 @@ impl App {
             return false;
         }
         if let Some(id) = self.menu.clone() {
-            if let Some(Char(code @ ('c' | 'R'))) = key {
+            if let Some(Char(code @ ('c' | 'R' | 'e'))) = key {
                 self.menu = None;
                 if self.loaded
                     && self.error.is_none()
                     && !self.paused
                     && self.selected() == Some(&id)
                 {
-                    self.ops.start(
-                        &id,
-                        if code == 'c' {
-                            LifecycleAction::Configure
-                        } else {
-                            LifecycleAction::Reload
-                        },
-                        self.demo,
-                    );
+                    if code == 'e' {
+                        self.ops.config(&id, self.demo);
+                    } else {
+                        self.ops.start(
+                            &id,
+                            if code == 'c' {
+                                LifecycleAction::Configure
+                            } else {
+                                LifecycleAction::Reload
+                            },
+                            self.demo,
+                        );
+                    }
                 }
                 return false;
             }
@@ -1676,7 +1680,7 @@ impl App {
         }
         if let Some(id) = self.menu.as_deref() {
             self.hits.clear();
-            let area = Rect::new((r.width - 54) / 2, (r.height - 12) / 2, 54, 12);
+            let area = Rect::new((r.width - 54) / 2, (r.height - 13) / 2, 54, 13);
             f.render_widget(Clear, area);
             let a = pane(f, area, format!(" {} · Actions ", safe(id)));
             for (index, (label, code)) in [
@@ -1688,6 +1692,7 @@ impl App {
                 ("x  Stop…", Char('x')),
                 ("c  Configure…", Char('c')),
                 ("R  Reload…", Char('R')),
+                ("e  Configuration fields…", Char('e')),
                 ("Esc  Close", Esc),
             ]
             .iter()

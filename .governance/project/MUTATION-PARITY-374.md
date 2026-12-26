@@ -133,3 +133,17 @@ do not negotiate a fallback or grant execution. A test-only contract_probe
 example consumes explicit private child environment for actual fleet reads or
 config-patch fixture execution. No UI or fleet effect adoption is inferred.
 Total reference observations: 268.
+
+Stage-11 checkpoint: the native F8 Configuration fields view edits only admitted
+public scalar fields, filters source fields, validates and stages set/unset,
+reviews every staged change and retains the exact immutable plan until one
+confirmed dispatch. Readonly fields cannot stage; policy refusal retains an
+unsent draft for explicit discard. Original typed receipt/readback and custody
+rules remain in force. An isolated actual Core #2411 candidate journey at
+80×24 and 120×36 proves readonly and launch-policy refusal, wrong phrase denial,
+exact confirmation, one execution, fresh monitoring.enabled=true readback,
+unchanged source catalog and terminal restoration. Candidate binary hashes are
+recorded in the external proof logs; this is not a normally landed Core or
+release qualification. Workspace tests, strict Clippy, original terminal.py and
+configure/reload fixture journeys pass. History/restore, external editing and
+other mutation controllers remain pending.

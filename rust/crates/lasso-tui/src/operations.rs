@@ -59,6 +59,8 @@ impl Plan {
 }
 pub enum Command {
     Preview(String, Action),
+    Config(String),
+    ConfigPreview(lasso_core::forms::ConfigBatch),
     Catalog(String),
     Register(RegisterInput),
     Execute(Box<Plan>, String),
@@ -66,12 +68,20 @@ pub enum Command {
 }
 pub enum Update {
     Review(Box<Plan>),
+    Config(Box<lasso_core::forms::ConfigForm>),
     Receipt(Box<Receipt>),
 }
 pub type Reply = Result<Update, Failure>;
 impl Command {
     pub fn run(self, c: &Client) -> Reply {
         match self {
+            Self::Config(id) => c
+                .config_form(&id)
+                .map(|form| Update::Config(Box::new(form)))
+                .map_err(Failure::Core),
+            Self::ConfigPreview(batch) => c
+                .config_preview(batch)
+                .map(|plan| Update::Review(Box::new(Plan::Service(plan)))),
             Self::Preview(id, a) => c
                 .preview(&id, a)
                 .map(|p| Update::Review(Box::new(Plan::Service(p)))),
@@ -94,6 +104,7 @@ impl Command {
 pub struct Operations {
     pub open: bool,
     registration: Option<[String; 4]>,
+    config: Option<crate::config_editor::ConfigEditor>,
     field: usize,
     pub queued: Option<Command>,
     busy: bool,
@@ -108,6 +119,16 @@ pub struct Operations {
     remaining: std::collections::VecDeque<String>,
 }
 impl Operations {
+    pub fn config(&mut self, id: &str, demo: bool) {
+        if self.locked() {
+            self.open = true;
+            return;
+        }
+        self.start(id, Action::ConfigPatch, demo);
+        if !demo && self.queued.is_some() {
+            self.queued = Some(Command::Config(id.into()));
+        }
+    }
     pub fn catalog(&mut self, package: &str, demo: bool) {
         if self.locked() {
             self.open = true;
@@ -170,6 +191,7 @@ impl Operations {
         self.last = None;
         self.plan = None;
         self.registration = None;
+        self.config = None;
         if demo {
             self.error = Some("Offline demo · lifecycle requests require live Core".into());
             return;
@@ -196,6 +218,9 @@ impl Operations {
         self.offset = 0;
         self.error = None;
         match reply {
+            Ok(Update::Config(form)) => {
+                self.config = Some(crate::config_editor::ConfigEditor::new(*form))
+            }
             Ok(Update::Review(p)) => {
                 self.plan = Some(p);
                 self.input.clear()
@@ -215,6 +240,24 @@ impl Operations {
     }
     pub fn input(&mut self, key: Option<KeyCode>, e: Event) -> bool {
         if self.busy || self.queued.is_some() {
+            return false;
+        }
+        if self.plan.is_none()
+            && self.last.is_none()
+            && let Some(editor) = &mut self.config
+        {
+            match editor.input(key, e) {
+                crate::config_editor::Edit::None => {}
+                crate::config_editor::Edit::Close => {
+                    self.config = None;
+                    self.open = false;
+                    return true;
+                }
+                crate::config_editor::Edit::Preview(batch) => {
+                    self.queued = Some(Command::ConfigPreview(batch));
+                    self.error = None;
+                }
+            }
             return false;
         }
         if let Some(fields) = &mut self.registration {
@@ -263,6 +306,7 @@ impl Operations {
             Some(Esc) => {
                 self.cancel_batch();
                 self.plan = None;
+                self.config = None;
                 self.input.clear();
                 self.open = false;
                 return true;
@@ -334,6 +378,15 @@ impl Operations {
             box_area,
             format!(" F3  /  Operations  ·  {} ", safe(endpoint)),
         );
+        if self.plan.is_none()
+            && self.last.is_none()
+            && !self.busy
+            && self.queued.is_none()
+            && let Some(editor) = &self.config
+        {
+            editor.draw(f, area, self.error.as_deref());
+            return;
+        }
         let [content, confirm, error, buttons_area] = Layout::vertical([
             Constraint::Min(4),
             Constraint::Length(4),
@@ -385,6 +438,14 @@ impl Operations {
             if let Plan::Catalog(p) = p.as_ref() {
                 for line in p.provenance() {
                     add(line, INK);
+                }
+            }
+            if let Plan::Service(p) = p.as_ref()
+                && let Some(changes) = p.config_changes()
+            {
+                add("Staged configuration changes".into(), CYAN);
+                for change in changes {
+                    add(change, INK);
                 }
             }
             if let Plan::Service(p) = p.as_ref()

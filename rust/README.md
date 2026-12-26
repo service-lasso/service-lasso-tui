@@ -265,3 +265,12 @@ parent `revision` file: `python3 tests/service_mutations_core.py /absolute/tui
 the owned fixture file and fresh readback passed; reload is explicitly refused
 (source_unavailable) before preview/execute. The test creates/drains/removes only
 its disposable workspace. This is not live user data or reload qualification.
+
+The staged #374 F8 menu also exposes Configuration fields for admitted public
+scalar values. `/` filters, Enter edits a typed JSON value, `u` stages an admitted
+unset, `d` discards the selected change and `p` requests the immutable preview.
+The review lists staged values before exact confirmation. Source readonly fields
+and Core policy denials submit no execution. Catalog mutations and external
+editing are not available from this view. `tests/config_patch_core.py` is an
+explicit private-fixture keyboard proof, with actual Core #2411 candidate
+evidence at both terminal sizes; it does not acquire or launch Core implicitly.

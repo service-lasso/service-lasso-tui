@@ -260,6 +260,9 @@ impl LifecyclePlan {
     pub fn effects(&self) -> &[String] {
         &self.preview.effects
     }
+    pub fn config_changes(&self) -> Option<Vec<String>> {
+        self.config.as_ref().map(|batch| batch.review_lines())
+    }
     pub fn candidate_id(&self) -> Option<&str> {
         self.input.get("candidateId").and_then(Value::as_str)
     }

@@ -56,6 +56,19 @@ impl Transport {
                 .map_err(|_| Error::Unavailable)?,
         })
     }
+    pub(super) fn check_connection(&self, expected: &crate::Connection) -> Result<()> {
+        let actual = self.run_decoded(
+            self.request(reqwest::Method::GET, "/reconciliation-context", None)?,
+            false,
+            4096,
+            |raw| Ok(crate::connection::decode_context(raw)?),
+        )?;
+        if expected.matches_context(&actual) {
+            Ok(())
+        } else {
+            Err(TerminalError::Stale)
+        }
+    }
     pub(super) fn actor(&self) -> SessionRetirement {
         self.actor.clone()
     }
@@ -93,13 +106,24 @@ impl Transport {
         request: RequestBuilder,
         cleanup: bool,
     ) -> Result<T> {
+        self.run_decoded(request, cleanup, 96 * 1024, |raw| {
+            Ok(codec::envelope::<T>(raw)?.0)
+        })
+    }
+    fn run_decoded<T>(
+        &self,
+        request: RequestBuilder,
+        cleanup: bool,
+        limit: usize,
+        decode: fn(&[u8]) -> Result<T>,
+    ) -> Result<T> {
         self.runtime.block_on(async {
             let deadline = if cleanup {
                 std::time::Duration::from_secs(2)
             } else {
                 crate::DEADLINE
             };
-            tokio::time::timeout(deadline, self.exchange(request, cleanup))
+            tokio::time::timeout(deadline, self.exchange(request, cleanup, limit, decode))
                 .await
                 .map_err(|_| TerminalError::Core(Error::Timeout))?
         })
@@ -182,10 +206,12 @@ impl Transport {
             true,
         )
     }
-    async fn exchange<T: serde::de::DeserializeOwned>(
+    async fn exchange<T>(
         &self,
         request: RequestBuilder,
         cleanup: bool,
+        limit: usize,
+        decode: fn(&[u8]) -> Result<T>,
     ) -> Result<T> {
         let mut actor = self.actor.0.subscribe();
         let mut view = self.view.0.subscribe();
@@ -209,7 +235,7 @@ impl Transport {
             })
         })?;
         let status = response.status().as_u16();
-        let limit = if status == 200 { 96 * 1024 } else { 8192 };
+        let limit = if status == 200 { limit } else { 8192 };
         let mut raw = Zeroizing::new(Vec::new());
         loop {
             let chunk = tokio::select! {
@@ -235,7 +261,7 @@ impl Transport {
         if status != 200 {
             return Err(response_error(&raw, status));
         }
-        Ok(codec::envelope::<T>(&raw)?.0)
+        decode(&raw)
     }
 }
 #[derive(Deserialize)]

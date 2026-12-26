@@ -23,6 +23,9 @@ impl TerminalSession {
     pub fn retirement(&self) -> TerminalRetirement {
         self.transport.retirement()
     }
+    pub fn check_connection(&self, expected: &crate::Connection) -> Result<()> {
+        self.transport.check_connection(expected)
+    }
     pub fn metadata(&self) -> Result<TerminalMetadata> {
         let value: wire::Metadata = self
             .transport
@@ -124,6 +127,12 @@ impl TerminalViewer {
     }
     pub fn retirement(&self) -> TerminalRetirement {
         self.session.retirement()
+    }
+    pub fn check_connection(&self, expected: &crate::Connection) -> Result<()> {
+        if !self.active() {
+            return Err(TerminalError::Stale);
+        }
+        self.session.transport.check_connection(expected)
     }
     pub fn size(&self) -> TerminalSize {
         self.size

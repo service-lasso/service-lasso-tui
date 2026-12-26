@@ -57,3 +57,10 @@ in-flight enable→disable and bounded unconfirmed cleanup. Full locked workspac
 passes; strict Clippy/fmt passes. Cleanup has a two-second deadline, ordinary
 reads retain eight seconds. Reader context/selection and UI wiring are not yet
 activated; no native Core, keyboard or host qualification inferred.
+
+Checkpoint8: terminal Session/Viewer can compare the original admitted
+Connection's four opaque context bindings through the same local cancellable
+transport. Context uses its exact closed envelope and4096-byte cap; normal
+Client context decoding is reused unchanged. Three focused tests, full locked
+workspace and strict Clippy/fmt pass. This is GET-only support; production
+owner context/selection gating and UI opening still await wiring/proof.

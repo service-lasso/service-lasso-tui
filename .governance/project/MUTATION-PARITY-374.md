@@ -1,6 +1,6 @@
 # #374 staged parity inventory
 
-Current product checkpoint04fbcde7; immutable UI proofabb089f6: candidate Linux actual UI/client proof covers
+Qualified immutable UI proofabb089f6; later scoped source/format checkpoints follow below. Candidate Linux actual UI/client proof covers
 scalar config/history, selected action/setup, retain-data removal, reload,
 Graph/Inbox/Queue, runtime fleet/restart, standalone Doctor, external editor and
 original-operation cancellation. These are scoped generated-fixture proofs, not
@@ -950,3 +950,21 @@ Focused custody, full locked workspace and strict all-target Clippy pass; logs
 custody-{go,tests,workspace,clippy}.log. Existing SHA256/base64 libraries implement
 the established format. No user-config access, filesystem persistence, migration
 or clearing is wired; ready metadata alone never proves last native release.
+
+Stage-46 original native owner primitive: actual Linux original parent and
+persistent same-file exclusion, no-follow/regular/private owner checks, frozen
+read buffers and actual file/parent identity matching are now qualified against
+owned fixtures and the unchanged Go native reader. Five actual suites plus the
+subprocess driver cover held exclusion/positive release, symlink/nonregular
+refusal, ready-but-wrong-native facts, five injected close/retarget modes, and
+new-read observation isolation. Original File objects/error objects/facts stay
+private and process-resident after unconfirmed close; retired/reused descriptors
+are never retried. Acquired-lock flags never imply successful final release.
+Actual Go is blocked while Rust owns, then reads after release; original V2
+bytes remain exact. Full locked workspace and strict all-target Clippy pass.
+This primitive may create the established empty custody file in its explicit
+owned directory; it has no operation-record pathname IO/publication/clear API.
+It does not yet validate publication/recovery markers or provide record CAS,
+journal/rollback or UI recovery. Windows owner and MacOS/integrated host proof
+remain pending. Pins, limits, initial unqualified harness/log limitation and
+retained fixture disposition are in evidence/374/native-owner.json.

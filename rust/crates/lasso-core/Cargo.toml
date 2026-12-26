@@ -16,3 +16,6 @@ yaml-rust2 = { version = "0.13.0", default-features = false }
 # Private retained custody uses the existing Go SHA256/base64 wire format.
 sha2 = "=0.10.9"
 base64 = "=0.22.1"
+
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+libc = "0.2.191"

@@ -403,3 +403,8 @@ impl SavedCustody {
         current.unwrap_or_default() == expected.unwrap_or_default()
     }
 }
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod native;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub use native::{NativeCustodyOwner, NativeOwnerError};

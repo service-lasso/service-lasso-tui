@@ -700,14 +700,16 @@ impl App {
             return false;
         }
         if let Some(id) = self.menu.clone() {
-            if let Some(Char(code @ ('c' | 'R' | 'e' | 'a' | 't' | 'D'))) = key {
+            if let Some(Char(code @ ('c' | 'R' | 'e' | 'a' | 't' | 'D' | 'h'))) = key {
                 self.menu = None;
                 if self.loaded
                     && self.error.is_none()
                     && !self.paused
                     && self.selected() == Some(&id)
                 {
-                    if matches!(code, 'a' | 't' | 'D') {
+                    if code == 'h' {
+                        self.ops.history(&id, self.demo);
+                    } else if matches!(code, 'a' | 't' | 'D') {
                         self.ops.service_form(
                             &id,
                             match code {
@@ -1690,7 +1692,7 @@ impl App {
         }
         if let Some(id) = self.menu.as_deref() {
             self.hits.clear();
-            let area = Rect::new((r.width - 54) / 2, (r.height - 16) / 2, 54, 16);
+            let area = Rect::new((r.width - 54) / 2, (r.height - 17) / 2, 54, 17);
             f.render_widget(Clear, area);
             let a = pane(f, area, format!(" {} · Actions ", safe(id)));
             for (index, (label, code)) in [
@@ -1706,6 +1708,7 @@ impl App {
                 ("a  Declared actions…", Char('a')),
                 ("t  Setup steps…", Char('t')),
                 ("D  Remove · retain data…", Char('D')),
+                ("h  Configuration history…", Char('h')),
                 ("Esc  Close", Esc),
             ]
             .iter()

@@ -7,7 +7,7 @@ use crossterm::event::{
 };
 use lasso_core::{
     CatalogPlan, Client, LifecycleAction as Action, LifecycleError as Failure, LifecyclePlan,
-    LifecycleReceipt as Receipt, RegisterInput,
+    RegisterInput,
 };
 use ratatui::{
     prelude::*,
@@ -15,49 +15,141 @@ use ratatui::{
 };
 use std::time::{Duration, Instant};
 
+#[derive(Clone)]
+pub enum Receipt {
+    Service(lasso_core::LifecycleReceipt),
+    Restore(lasso_core::forms::ConfigRestoreReceipt),
+}
+impl Receipt {
+    fn action(&self) -> Action {
+        match self {
+            Self::Service(v) => v.action(),
+            Self::Restore(_) => Action::Configure,
+        }
+    }
+    fn verb(&self) -> &str {
+        match self {
+            Self::Service(v) => v.action().verb(),
+            Self::Restore(_) => "restore configuration",
+        }
+    }
+    fn service_id(&self) -> &str {
+        match self {
+            Self::Service(v) => v.service_id(),
+            Self::Restore(v) => v.service_id(),
+        }
+    }
+    fn operation_id(&self) -> &str {
+        match self {
+            Self::Service(v) => v.operation_id(),
+            Self::Restore(v) => v.operation_id(),
+        }
+    }
+    fn status(&self) -> &str {
+        match self {
+            Self::Service(v) => v.status(),
+            Self::Restore(v) => v.status(),
+        }
+    }
+    fn phase(&self) -> &str {
+        match self {
+            Self::Service(v) => v.phase(),
+            Self::Restore(v) => v.phase(),
+        }
+    }
+    fn terminal(&self) -> bool {
+        match self {
+            Self::Service(v) => v.terminal(),
+            Self::Restore(v) => v.terminal(),
+        }
+    }
+    fn targets(&self) -> &[String] {
+        match self {
+            Self::Service(v) => v.targets(),
+            Self::Restore(v) => v.targets(),
+        }
+    }
+    fn postconditions(&self) -> Vec<String> {
+        match self {
+            Self::Service(v) => v.postconditions(),
+            Self::Restore(v) => {
+                if v.status() == "succeeded" {
+                    vec![
+                        match v.hash_verified() {
+                            Some(true) => "Fresh configuration hash verified",
+                            Some(false) => "Configuration hash postcondition mismatch · no retry",
+                            None => "Configuration hash postcondition unverified · no retry",
+                        }
+                        .into(),
+                    ]
+                } else {
+                    vec![]
+                }
+            }
+        }
+    }
+}
 pub enum Plan {
+    Restore(lasso_core::forms::ConfigRestorePlan),
     Service(LifecyclePlan),
     Catalog(CatalogPlan),
 }
 impl Plan {
+    fn verb(&self) -> &str {
+        if matches!(self, Self::Restore(_)) {
+            "restore configuration"
+        } else {
+            self.action().verb()
+        }
+    }
     fn service_id(&self) -> &str {
         match self {
             Self::Service(p) => p.service_id(),
             Self::Catalog(p) => p.service_id(),
+            Self::Restore(p) => p.service_id(),
         }
     }
     fn action(&self) -> Action {
         match self {
             Self::Service(p) => p.action(),
             Self::Catalog(p) => p.action(),
+            Self::Restore(_) => Action::Configure,
         }
     }
     fn phrase(&self) -> &str {
         match self {
             Self::Service(p) => p.phrase(),
             Self::Catalog(p) => p.phrase(),
+            Self::Restore(p) => p.phrase(),
         }
     }
     fn expires_at(&self) -> &str {
         match self {
             Self::Service(p) => p.expires_at(),
             Self::Catalog(p) => p.expires_at(),
+            Self::Restore(p) => p.expires_at(),
         }
     }
     fn targets(&self) -> &[String] {
         match self {
             Self::Service(p) => p.targets(),
             Self::Catalog(p) => p.targets(),
+            Self::Restore(p) => p.targets(),
         }
     }
-    fn effects(&self) -> &[String] {
+    fn effects(&self) -> Vec<String> {
         match self {
-            Self::Service(p) => p.effects(),
-            Self::Catalog(p) => p.effects(),
+            Self::Service(p) => p.effects().to_vec(),
+            Self::Catalog(p) => p.effects().to_vec(),
+            Self::Restore(_) => vec!["restore selected configuration backup".into()],
         }
     }
 }
 pub enum Command {
+    History(String, Option<String>),
+    HistoryDiff(String, String),
+    HistoryDrift(String),
+    RestorePreview(crate::history_view::RestoreChoice),
     ServiceForm(String, u8),
     ActionPreview(Box<lasso_core::forms::ActionSelection>),
     SetupPreview(Box<lasso_core::forms::SetupSelection>),
@@ -71,6 +163,9 @@ pub enum Command {
     Poll(Box<Receipt>),
 }
 pub enum Update {
+    History(String, bool, Box<lasso_core::forms::ConfigBackups>),
+    HistoryDiff(Box<lasso_core::forms::ConfigDiff>),
+    HistoryDrift(Box<lasso_core::forms::ConfigDrift>),
     ServiceForm(crate::service_forms::Form),
     Review(Box<Plan>),
     Config(Box<lasso_core::forms::ConfigForm>),
@@ -80,6 +175,25 @@ pub type Reply = Result<Update, Failure>;
 impl Command {
     pub fn run(self, c: &Client) -> Reply {
         match self {
+            Self::History(id, cursor) => c
+                .config_backups(&id, cursor.as_deref())
+                .map(|p| Update::History(id, cursor.is_some(), Box::new(p)))
+                .map_err(Failure::Core),
+            Self::HistoryDiff(id, rev) => c
+                .config_diff(&id, &rev)
+                .map(|v| Update::HistoryDiff(Box::new(v)))
+                .map_err(Failure::Core),
+            Self::HistoryDrift(id) => c
+                .config_drift(&id)
+                .map(|v| Update::HistoryDrift(Box::new(v)))
+                .map_err(Failure::Core),
+            Self::RestorePreview(v) => {
+                let p = c.config_restore_preview(&v.service, &v.revision)?;
+                if p.backup_hash() != v.backup_hash || p.current_hash() != v.current_hash {
+                    return Err(Failure::Stale);
+                }
+                Ok(Update::Review(Box::new(Plan::Restore(p))))
+            }
             Self::ServiceForm(id, kind) => match kind {
                 0 => c.action_form(&id).map(crate::service_forms::Form::Actions),
                 1 => c.setup_form(&id).map(crate::service_forms::Form::Setup),
@@ -113,11 +227,16 @@ impl Command {
                 .registration_preview(input)
                 .map(|p| Update::Review(Box::new(Plan::Catalog(p)))),
             Self::Execute(plan, response) => match *plan {
-                Plan::Service(p) => c.execute(p, &response),
-                Plan::Catalog(p) => c.catalog_execute(p, &response),
+                Plan::Service(p) => c.execute(p, &response).map(Receipt::Service),
+                Plan::Catalog(p) => c.catalog_execute(p, &response).map(Receipt::Service),
+                Plan::Restore(p) => c.config_restore_execute(p, &response).map(Receipt::Restore),
             }
             .map(|r| Update::Receipt(Box::new(r))),
-            Self::Poll(receipt) => c.operation(&receipt).map(|r| Update::Receipt(Box::new(r))),
+            Self::Poll(receipt) => match *receipt {
+                Receipt::Service(v) => c.operation(&v).map(Receipt::Service),
+                Receipt::Restore(v) => c.config_restore_operation(&v).map(Receipt::Restore),
+            }
+            .map(|r| Update::Receipt(Box::new(r))),
         }
     }
 }
@@ -127,6 +246,7 @@ pub struct Operations {
     registration: Option<[String; 4]>,
     config: Option<crate::config_editor::ConfigEditor>,
     service_form: Option<crate::service_forms::ServiceForm>,
+    history: Option<crate::history_view::HistoryView>,
     field: usize,
     pub queued: Option<Command>,
     busy: bool,
@@ -141,6 +261,16 @@ pub struct Operations {
     remaining: std::collections::VecDeque<String>,
 }
 impl Operations {
+    pub fn history(&mut self, id: &str, demo: bool) {
+        if self.locked() {
+            self.open = true;
+            return;
+        }
+        self.start(id, Action::Configure, demo);
+        if !demo && self.queued.is_some() {
+            self.queued = Some(Command::History(id.into(), None));
+        }
+    }
     pub fn service_form(&mut self, id: &str, kind: u8, demo: bool) {
         if self.locked() {
             self.open = true;
@@ -225,6 +355,7 @@ impl Operations {
         self.registration = None;
         self.config = None;
         self.service_form = None;
+        self.history = None;
         if demo {
             self.error = Some("Offline demo · lifecycle requests require live Core".into());
             return;
@@ -251,6 +382,25 @@ impl Operations {
         self.offset = 0;
         self.error = None;
         match reply {
+            Ok(Update::History(id, more, page)) => {
+                if more {
+                    if let Some(h) = &mut self.history {
+                        h.append(*page)
+                    }
+                } else {
+                    self.history = Some(crate::history_view::HistoryView::new(id, *page))
+                }
+            }
+            Ok(Update::HistoryDiff(d)) => {
+                if let Some(h) = &mut self.history {
+                    h.diff(*d)
+                }
+            }
+            Ok(Update::HistoryDrift(d)) => {
+                if let Some(h) = &mut self.history {
+                    h.drift(*d)
+                }
+            }
             Ok(Update::ServiceForm(v)) => {
                 self.service_form = Some(crate::service_forms::ServiceForm::new(v))
             }
@@ -280,6 +430,30 @@ impl Operations {
         }
         if self.plan.is_none()
             && self.last.is_none()
+            && let Some(history) = &mut self.history
+        {
+            use crate::history_view::Edit;
+            match history.input(key) {
+                Edit::None => {}
+                Edit::Close => {
+                    self.history = None;
+                    self.open = false;
+                    return true;
+                }
+                Edit::More(c) => {
+                    self.queued = Some(Command::History(history.service.clone(), Some(c)))
+                }
+                Edit::Reload => self.queued = Some(Command::History(history.service.clone(), None)),
+                Edit::Diff(rev) => {
+                    self.queued = Some(Command::HistoryDiff(history.service.clone(), rev))
+                }
+                Edit::Drift => self.queued = Some(Command::HistoryDrift(history.service.clone())),
+                Edit::Restore(v) => self.queued = Some(Command::RestorePreview(v)),
+            }
+            return false;
+        }
+        if self.plan.is_none()
+            && self.last.is_none()
             && let Some(editor) = &mut self.service_form
         {
             use crate::service_forms::Edit;
@@ -287,6 +461,7 @@ impl Operations {
                 Edit::None => {}
                 Edit::Close => {
                     self.service_form = None;
+                    self.history = None;
                     self.open = false;
                     return true;
                 }
@@ -437,6 +612,15 @@ impl Operations {
             && self.last.is_none()
             && !self.busy
             && self.queued.is_none()
+            && let Some(history) = &mut self.history
+        {
+            history.draw(f, area, self.error.as_deref());
+            return;
+        }
+        if self.plan.is_none()
+            && self.last.is_none()
+            && !self.busy
+            && self.queued.is_none()
             && let Some(editor) = &self.service_form
         {
             editor.draw(f, area, self.error.as_deref());
@@ -499,6 +683,18 @@ impl Operations {
                 );
             }
         } else if let Some(p) = &self.plan {
+            if let Plan::Restore(p) = p.as_ref() {
+                let (added, removed) = p.diff_summary();
+                add(
+                    format!(
+                        "Selected backup {} · {} added / {} removed redacted lines",
+                        p.revision_id(),
+                        added,
+                        removed
+                    ),
+                    INK,
+                );
+            }
             if let Plan::Catalog(p) = p.as_ref() {
                 for line in p.provenance() {
                     add(line, INK);
@@ -524,10 +720,7 @@ impl Operations {
             {
                 add(format!("Core candidate release tag · {candidate}"), INK);
             }
-            add(
-                format!("Review {}  /  {}", p.action().verb(), p.service_id()),
-                AMBER,
-            );
+            add(format!("Review {}  /  {}", p.verb(), p.service_id()), AMBER);
             add(format!("Expires  {}", p.expires_at()), DIM);
             add(format!("Targets  ·  {}", p.targets().len()), CYAN);
             for t in p.targets() {
@@ -557,10 +750,7 @@ impl Operations {
         } else if self.busy || self.queued.is_some() {
             add("Waiting for Core…".into(), CYAN)
         } else if let Some(r) = &self.last {
-            add(
-                format!("{}  /  {}", r.action().verb(), r.service_id()),
-                CYAN,
-            );
+            add(format!("{}  /  {}", r.verb(), r.service_id()), CYAN);
             add(
                 format!("Status  {}   ·   Phase  {}", r.status(), r.phase()),
                 if r.status() == "succeeded" {

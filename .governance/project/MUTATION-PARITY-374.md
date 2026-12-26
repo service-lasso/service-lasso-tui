@@ -228,3 +228,24 @@ external fixture harnesses; each effect executes once, no navigation replay,
 terminal state restored and all owners drained. Workspace tests/strict Clippy
 pass. Config history UI, external public scalar editing, fleet/doctor and review
 controllers/cancellation/recovery remain pending; this is not full issue parity.
+
+Next CONFIG-1 UI increment: paged backup history retains exact current/backup
+hash, unique row/cursor and bounded continuation ownership. Redacted diff/drift
+views never open host paths. Restore preview must still match the displayed
+backup/current hashes before its immutable exact-phrase review. Restore receipts
+remain distinct and preserve accepted operation custody across hash read failures.
+
+Stage-17 checkpoint: F8 Configuration history pages backups with hash/unique-row/
+non-repeated-cursor and128-page bounds. Redacted diffs wrap to the viewport;
+restore requires reviewing the supplied projection and matches the displayed
+backup/current hashes against the fresh plan. Drift observations never open
+host paths. Fresh config form and detail identities bracket restore preview
+and execution; dedicated restore receipts preserve operation custody and report
+verified/mismatch/unavailable hash explicitly. Three UI tests cover wrapped
+review, source drift, duplicate rows and repeated cursors; an additional transport
+test refuses fresh-form revision drift before dispatch. Actual native history/
+restore at80×24 and120×36 passes exact confirmation, one execute, fresh hash
+verification, original-source preservation and history-only previous-reader/
+combined reopen (same hash/three backups). Workspace tests and strict Clippy pass.
+External scalar editing, fleet/doctor, Activity/metadata and cancellation/recovery
+controllers remain pending.

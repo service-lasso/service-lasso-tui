@@ -284,3 +284,11 @@ logs and private recovery. All effects require the displayed exact phrase and
 full review; changing or closing an unsent selection clears private drafts.
 `tests/selected_core.py` and `tests/removal_core.py` are manual explicit-fixture
 native keyboard consumers; actual candidate proof covers both terminal sizes.
+
+F8 `h` opens configuration history. Enter reads the selected redacted diff,
+Page Up/Down reviews it, `v` reads drift, `n` loads the next bound page, `r`
+reloads history and `p` reviews restore. Source/hash drift requires a reload;
+restore consumes the exact displayed backup selection and verifies the resulting
+configuration hash after the durable operation. `tests/history_core.py` is an
+explicit-fixture native proof; previous-reader checks use history/native editor
+writes separately from scalar-ledger support.

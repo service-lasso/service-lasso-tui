@@ -9,6 +9,7 @@ use std::{
 };
 const CTX: &str = "/reconciliation-context";
 const DETAIL: &str = "/services/app";
+const FORM: &str = "/services/app/config-form";
 const DIFF: &str = "/services/app/config/backups/backup-1/diff";
 const BACKUPS: &str = "/services/app/config/backups?limit=25";
 const PREVIEW: &str = "/services/app/config/backups/backup-1/restore/preview";
@@ -27,6 +28,9 @@ fn envelope(data: Value) -> Value {
 }
 fn detail() -> Value {
     json!({"summary":{"serviceId":"app","displayName":"App","description":"Owned fixture","definitionRevision":"def","generation":"gen","modelEpoch":"epoch","installed":"yes","configured":"yes","running":"no","healthStatus":"unknown","updateStatus":"not_checked","inboxUnread":null,"queuePending":null,"capabilityIds":[]},"provider":{"role":"service","availability":available()},"dependencies":[],"endpoints":[],"variableMetadata":[],"setupMetadata":[],"actionMetadata":[]})
+}
+fn form() -> Value {
+    json!({"serviceId":"app","definitionRevision":"def","modelEpoch":"epoch","fields":[],"catalogs":[],"availability":available()})
 }
 fn phrase() -> String {
     format!("confirm service-configure {}", "a".repeat(32))
@@ -69,6 +73,7 @@ fn plans() -> Vec<Step> {
     vec![
         get(CTX, context()),
         get(DETAIL, detail()),
+        get(FORM, form()),
         post(PREVIEW, preview()),
         get(CTX, context()),
     ]
@@ -77,6 +82,7 @@ fn execution() -> Vec<Step> {
     vec![
         get(CTX, context()),
         get(DETAIL, detail()),
+        get(FORM, form()),
         get(DIFF, diff()),
         get(CTX, context()),
         post(
@@ -215,6 +221,7 @@ fn wrong_phrase_and_source_drift_submit_nothing() {
     steps.extend([
         get(CTX, context()),
         get(DETAIL, detail()),
+        get(FORM, form()),
         get(DIFF, changed),
     ]);
     run(steps, |c| {
@@ -235,7 +242,7 @@ fn malformed_plan_is_refused_before_execution() {
         "expiresAt",
     ] {
         let mut steps = plans();
-        steps[2].body[field] = json!("invalid");
+        steps.iter_mut().find(|s| s.path == PREVIEW).unwrap().body[field] = json!("invalid");
         if field == "expectedRevision" {
             steps.pop();
         }
@@ -274,5 +281,20 @@ fn terminal_hash_mismatch_is_explicit_and_never_retried() {
         let r = c.config_restore_execute(p, &phrase()).unwrap();
         assert!(r.terminal());
         assert_eq!(r.hash_verified(), Some(false));
+    });
+}
+#[test]
+fn restore_fresh_form_revision_drift_never_dispatches() {
+    let mut steps = plans();
+    let mut changed = form();
+    changed["definitionRevision"] = json!("changed");
+    steps.extend([
+        get(CTX, context()),
+        get(DETAIL, detail()),
+        get(FORM, changed),
+    ]);
+    run(steps, |c| {
+        let p = c.config_restore_preview("app", "backup-1").unwrap();
+        assert!(c.config_restore_execute(p, &phrase()).is_err());
     });
 }

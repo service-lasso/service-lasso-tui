@@ -248,6 +248,22 @@ pub struct ConfigRestorePlan {
     preview: RestorePreview,
 }
 impl ConfigRestorePlan {
+    pub fn service_id(&self) -> &str {
+        &self.service
+    }
+    pub fn targets(&self) -> &[String] {
+        std::slice::from_ref(&self.service)
+    }
+    pub fn expires_at(&self) -> &str {
+        &self.preview.expires_at
+    }
+    pub fn backup_hash(&self) -> &str {
+        &self.preview.backup_hash
+    }
+    pub fn current_hash(&self) -> &str {
+        &self.preview.current_hash
+    }
+
     pub fn phrase(&self) -> &str {
         self.preview
             .confirmation
@@ -281,6 +297,19 @@ pub struct ConfigRestoreReceipt {
     verified: Option<bool>,
 }
 impl ConfigRestoreReceipt {
+    pub fn service_id(&self) -> &str {
+        self.receipt.service_id()
+    }
+    pub fn operation_id(&self) -> &str {
+        self.receipt.operation_id()
+    }
+    pub fn phase(&self) -> &str {
+        self.receipt.phase()
+    }
+    pub fn targets(&self) -> &[String] {
+        self.receipt.targets()
+    }
+
     pub fn status(&self) -> &str {
         self.receipt.status()
     }
@@ -334,7 +363,13 @@ impl Client {
         let context = self.bounded(self.reconciliation_context())?;
         let (preview, generated) = self.bounded(async {
             let detail = self.service_detail(service).await?;
-            let expected = detail.summary.definition_revision;
+            let form = self
+                .mutation_form(service, "config-form", super::ConfigForm::decode)
+                .await?;
+            let expected = form.definition_revision().to_owned();
+            if detail.summary.definition_revision != expected {
+                return Err(Error::Incomplete);
+            }
             let path = format!("config/backups/{rev}/restore/preview");
             let pair = wire::envelope::<RestorePreview>(
                 &self
@@ -399,6 +434,12 @@ impl Client {
             }
             let detail = self.service_detail(&plan.service).await?;
             if detail.summary.definition_revision != plan.preview.expected_revision {
+                return Err(Error::Incomplete);
+            }
+            let form = self
+                .mutation_form(&plan.service, "config-form", super::ConfigForm::decode)
+                .await?;
+            if form.definition_revision() != plan.preview.expected_revision {
                 return Err(Error::Incomplete);
             }
             Ok(())

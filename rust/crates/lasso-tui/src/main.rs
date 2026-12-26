@@ -2,6 +2,7 @@ mod app;
 mod browse;
 mod config_editor;
 mod fixture;
+mod history_view;
 mod host;
 mod logs;
 mod operations;

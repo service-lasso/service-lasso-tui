@@ -107,3 +107,10 @@ projection. This removes the old empty-schema-only refusal needed before fresh
 detail checks for form execution. Existing malformed-detail assertions remain
 unchanged; new tests prove valid schemas, private diagnostic exclusion, duplicate
 keys and cross-action reference collision refusal. No new write is added here.
+
+Stage-8 checkpoint: ConfigBatch readback distinguishes verified scalar values,
+known mismatch, unavailable source and unverified catalog identity. As confirmed
+by the coordinator, catalog selectors/handles are revision-bound; same-looking
+fresh content is not proof of the old intended target. No path inference or
+retry is authorized. Core #2411 owns authoritative catalog receipt evidence.
+This pure model checkpoint adds no dispatch.

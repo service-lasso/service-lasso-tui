@@ -325,7 +325,21 @@ pub struct ConfigBatch {
     epoch: String,
     edits: Vec<Edit>,
 }
+/// Readback describes observed public values, never inferred physical paths.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConfigReadback {
+    VerifiedScalar,
+    UnverifiedCatalog,
+    UnverifiedSource,
+    Mismatch,
+}
 impl ConfigBatch {
+    pub fn definition_revision(&self) -> &str {
+        &self.definition
+    }
+    pub fn model_epoch(&self) -> &str {
+        &self.epoch
+    }
     pub fn service_id(&self) -> &str {
         &self.service
     }
@@ -380,6 +394,47 @@ impl ConfigForm {
             return Err(Error::Configuration);
         }
         Ok(batch)
+    }
+    /// Handles/selectors are revision-bound. Catalog effects need authoritative
+    /// result evidence; fresh content alone cannot identify the intended old target.
+    pub fn readback(&self, batch: &ConfigBatch) -> ConfigReadback {
+        if !self.0.availability.available || self.0.service_id != batch.service {
+            return ConfigReadback::UnverifiedSource;
+        }
+        let mut catalog = false;
+        for edit in &batch.edits {
+            let (selector, wanted) = match edit {
+                Edit::Set { selector, value } if value.target().is_none() => {
+                    (selector, Some(value))
+                }
+                Edit::Unset { selector } => (selector, None),
+                _ => {
+                    catalog = true;
+                    continue;
+                }
+            };
+            let Some(field) = self.0.fields.iter().find(|f| f.selector() == selector) else {
+                return ConfigReadback::UnverifiedSource;
+            };
+            if !field.availability().available {
+                return ConfigReadback::UnverifiedSource;
+            }
+            let matches = match (field.value(), wanted) {
+                (None, None) => true,
+                (Some(observed), Some(wanted)) => {
+                    super::private_json::same(&observed.private_value(), &wanted.private_value())
+                }
+                _ => false,
+            };
+            if !matches {
+                return ConfigReadback::Mismatch;
+            }
+        }
+        if catalog {
+            ConfigReadback::UnverifiedCatalog
+        } else {
+            ConfigReadback::VerifiedScalar
+        }
     }
     pub fn revalidate(&self, batch: &ConfigBatch) -> bool {
         if !self.0.availability.available

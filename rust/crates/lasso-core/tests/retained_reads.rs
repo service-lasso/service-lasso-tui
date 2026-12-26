@@ -265,3 +265,125 @@ fn follow_rejects_other_metadata_or_endpoint_without_request() {
         });
     });
 }
+
+fn legacy() -> SavedOperation {
+    let cases: Value = serde_json::from_str(include_str!(
+        "../../../../.governance/project/evidence/374/legacy-context-cases.json"
+    ))
+    .unwrap();
+    let record = json!({"version":2,"operationId":"root","connectionName":"local","reconciliationContext":cases[0]["digest"]});
+    SavedOperation::decode(&serde_json::to_vec(&record).unwrap()).unwrap()
+}
+#[test]
+fn legacy_exact_root_brackets_context_and_returns_only_readonly_migration_proposal() {
+    for runtime in [false, true] {
+        let saved = legacy();
+        let original = saved.original_record_bytes().to_vec();
+        let body = operation(runtime);
+        run(
+            steps(body.clone()).into_iter().chain(steps(body)).collect(),
+            |client| {
+                let recovered = client.saved_legacy_operation(&saved, "local").unwrap();
+                let proposal = recovered.migration_proposal();
+                assert_eq!(proposal.operation_id(), "root");
+                assert_eq!(
+                    proposal.scope(),
+                    if runtime {
+                        SavedScope::Runtime
+                    } else {
+                        SavedScope::Service
+                    }
+                );
+                assert_eq!(recovered.observation().scope(), proposal.scope());
+                assert!(!saved.same_owner(proposal));
+                assert_eq!(saved.original_record_bytes(), original);
+                let followed = client
+                    .saved_operation_follow(proposal, recovered.observation())
+                    .unwrap();
+                assert_eq!(followed.operation_id(), "root");
+                assert!(followed.settled());
+            },
+        )
+    }
+}
+#[test]
+fn legacy_wrong_profile_digest_or_rotated_context_never_returns_proposal() {
+    let saved = legacy();
+    let original = saved.original_record_bytes().to_vec();
+    run(vec![], |client| {
+        assert!(matches!(
+            client.saved_legacy_operation(&saved, "other"),
+            Err(Error::Incomplete)
+        ))
+    });
+    let mut changed = context();
+    changed["context"]["actorBinding"] = json!(format!("slrc_{}", "a".repeat(64)));
+    run(
+        vec![("reconciliation-context".into(), changed.clone())],
+        |client| {
+            assert!(matches!(
+                client.saved_legacy_operation(&saved, "local"),
+                Err(Error::Incomplete)
+            ))
+        },
+    );
+    let mut after = steps(operation(false));
+    after[2].1 = changed;
+    run(after, |client| {
+        assert!(matches!(
+            client.saved_legacy_operation(&saved, "local"),
+            Err(Error::Incomplete)
+        ))
+    });
+    assert_eq!(saved.original_record_bytes(), original);
+    run(vec![], |client| {
+        assert!(matches!(
+            client.saved_legacy_operation(&record(false, "root"), "local"),
+            Err(Error::Unsupported)
+        ))
+    });
+}
+#[test]
+fn legacy_foreign_root_unknown_action_and_wrong_scope_refuse_without_rewriting_v2() {
+    let saved = legacy();
+    let original = saved.original_record_bytes().to_vec();
+    for runtime in [false, true] {
+        for field in ["operationId", "actionId", "scope"] {
+            let mut body = operation(runtime);
+            body["operation"][field] = json!(match field {
+                "operationId" => "foreign",
+                "actionId" => "unknown_action",
+                _ => "workspace",
+            });
+            run(steps(body), |client| {
+                assert!(matches!(
+                    client.saved_legacy_operation(&saved, "local"),
+                    Err(Error::InvalidResponse)
+                ))
+            })
+        }
+    }
+    assert_eq!(saved.original_record_bytes(), original);
+}
+#[test]
+fn legacy_unknown_and_interrupted_stay_unsettled_without_cleanup_authority() {
+    let saved = legacy();
+    for (status, phase) in [
+        ("unknown_after_crash", "unknown_after_crash"),
+        ("failed", "interrupted"),
+    ] {
+        let mut body = operation(false);
+        body["operation"]["status"] = json!(status);
+        body["operation"]["phase"] = json!(phase);
+        body["operation"]["outcome"] = json!(status);
+        run(steps(body), |client| {
+            assert!(
+                !client
+                    .saved_legacy_operation(&saved, "local")
+                    .unwrap()
+                    .observation()
+                    .settled()
+            )
+        })
+    }
+}

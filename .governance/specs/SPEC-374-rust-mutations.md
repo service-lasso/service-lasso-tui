@@ -138,3 +138,10 @@ include scope=runtime and omit serviceId. No endpoint, credential, request body,
 confirmation, idempotency key, private plan or postcondition intent is serialized.
 Emission and same-owner comparison confer no clear or execution authority; an
 identical decoded owner preserves existing byte spelling instead of rewriting it.
+
+Legacy V2 restoration requires the exact connection name and unchanged canonical
+Go context digest around an exact-own-ID operation read. It may return a closed
+V3 proposal from that authoritative root; no list lookup, submission, clearing or
+filesystem mutation occurs. Only a current UI/reducer epoch with fresh context
+and exact original-byte custody may later publish it. Failed legacy reads keep
+V2 bytes intact; settled metadata never reconstructs lost private postconditions.

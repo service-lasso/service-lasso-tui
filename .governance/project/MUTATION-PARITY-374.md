@@ -1054,3 +1054,16 @@ suites cover all sixteen service actions and five runtime choices, private
 sentinels, numeric spelling, changed roots/actions/services/actors and legacy
 separation. Locked workspace, strict all-target Clippy and fmt pass. This is SDK
 projection only; UI durability and recovered semantic postconditions remain open.
+
+Stage-53 read-only legacy recovery: exact connection name and canonical unchanged
+Go context digest bracket an exact own-ID read. The existing closed service or
+runtime root decoder validates authoritative action/scope/service/result before
+emitting a V3 migration proposal and readonly observation. No file write, list
+lookup, submission, cancellation or clear occurs; only a later current UI epoch
+with exact original-byte custody can publish it. Generic V3 read still refuses
+V2 implicitly. Eleven synthetic context cases match actual unchanged-Go digest,
+including invalid binding refusals. Four new loopback suites prove service and
+runtime proposal/follow, no-request wrong profile, wrong/rotated context, foreign
+root/action/scope refusal, byte preservation and unknown/interrupted unsettled.
+Existing V3 immutable-root tests remain green. Locked workspace, strict all-target
+Clippy and fmt pass. No real native legacy UI adoption or cleanup claim yet.

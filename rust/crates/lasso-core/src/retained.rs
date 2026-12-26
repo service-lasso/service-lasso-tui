@@ -333,12 +333,19 @@ impl crate::Client {
             }
             Ok(bytes)
         })?;
+        self.saved_observation_bytes(saved, &bytes)
+    }
+    fn saved_observation_bytes(
+        &self,
+        saved: &SavedOperation,
+        bytes: &[u8],
+    ) -> Result<SavedObservation, crate::Error> {
+        use crate::Error;
+        let Record::Current(record) = &saved.record else {
+            return Err(Error::Unsupported);
+        };
         let (status, phase, settled, identity) = if saved.scope() == SavedScope::Runtime {
-            crate::forms::saved_runtime_observation(
-                &bytes,
-                &record.operation_id,
-                &record.action_id,
-            )?
+            crate::forms::saved_runtime_observation(bytes, &record.operation_id, &record.action_id)?
         } else {
             use super::LifecycleAction::*;
             let actions = [
@@ -363,7 +370,7 @@ impl crate::Client {
                 .into_iter()
                 .find(|a| a.id() == record.action_id)
                 .ok_or(Error::InvalidResponse)?;
-            let r = crate::wire::envelope::<super::Readback>(&bytes)?.0;
+            let r = crate::wire::envelope::<super::Readback>(bytes)?.0;
             let op = r.operation;
             if op.operation_id != record.operation_id
                 || !op.valid(&record.service_id, action)
@@ -445,6 +452,81 @@ impl super::LifecycleReceipt {
             Some(&self.operation.service_id),
             &self.context,
         )
+    }
+}
+
+/// Read-only legacy recovery and a proposal; no local migration or clear authority.
+pub struct SavedLegacyObservation {
+    metadata: SavedOperation,
+    observation: SavedObservation,
+}
+impl fmt::Debug for SavedLegacyObservation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("[private legacy recovery proposal]")
+    }
+}
+impl SavedLegacyObservation {
+    pub fn into_parts(self) -> (SavedOperation, SavedObservation) {
+        (self.metadata, self.observation)
+    }
+    pub fn migration_proposal(&self) -> &SavedOperation {
+        &self.metadata
+    }
+    pub fn observation(&self) -> &SavedObservation {
+        &self.observation
+    }
+}
+impl crate::Client {
+    pub fn saved_legacy_operation(
+        &self,
+        saved: &SavedOperation,
+        connection_name: &str,
+    ) -> Result<SavedLegacyObservation, crate::Error> {
+        use crate::Error;
+        let Record::Legacy(legacy) = &saved.record else {
+            return Err(Error::Unsupported);
+        };
+        if connection_name != legacy.connection_name {
+            return Err(Error::Incomplete);
+        }
+        let path = format!("/operations/{}", path_segment(&legacy.operation_id)?);
+        let (bytes, context) = self.bounded(async {
+            let context = self.reconciliation_context().await?;
+            if context.legacy_digest()? != legacy.reconciliation_context {
+                return Err(Error::Incomplete);
+            }
+            let bytes = self.fetch(self.get(&path)).await?;
+            if self.reconciliation_context().await? != context {
+                return Err(Error::Incomplete);
+            }
+            Ok((bytes, context))
+        })?;
+        let envelope = crate::wire::envelope::<Value>(&bytes)?.0;
+        let operation = envelope
+            .get("operation")
+            .and_then(Value::as_object)
+            .ok_or(Error::InvalidResponse)?;
+        let action = operation
+            .get("actionId")
+            .and_then(Value::as_str)
+            .ok_or(Error::InvalidResponse)?;
+        let service = match operation.get("scope") {
+            Some(Value::String(scope)) if scope == "runtime" => None,
+            None => Some(
+                operation
+                    .get("serviceId")
+                    .and_then(Value::as_str)
+                    .ok_or(Error::InvalidResponse)?,
+            ),
+            _ => return Err(Error::InvalidResponse),
+        };
+        let metadata = SavedOperation::emitted(&legacy.operation_id, action, service, &context)
+            .map_err(|_| Error::InvalidResponse)?;
+        let observation = self.saved_observation_bytes(&metadata, &bytes)?;
+        Ok(SavedLegacyObservation {
+            metadata,
+            observation,
+        })
     }
 }
 

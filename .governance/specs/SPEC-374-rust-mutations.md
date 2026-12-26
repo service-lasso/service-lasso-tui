@@ -334,3 +334,12 @@ Replacement application methods must refuse this intent before consulting caches
 Preparation alone never captures/deletes metadata; unchanged settlement preserves
 exact V2/V3 bytes. Native clear, fresh SDK permit at capture and final cleanup
 remain separately required before UI use.
+
+The dormant Windows guarded clear consumes the original nonconstructible SDK
+SavedCleanup, checks same-owner metadata/session/TTL on entry and again after
+test hooks immediately before actual native record capture. The original owner
+retains this permit and private check observations. Only positive capture, exact
+absence, original-handle disposal, prepared/settled/ReadyToRelease readback and
+positive final release may report success. Expired/retired/wrong-owner grants,
+unknown capture/disposal/release and restored records without authority cannot
+clear. No Windows UI enablement follows from compiling these methods.

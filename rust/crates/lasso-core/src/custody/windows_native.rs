@@ -213,6 +213,8 @@ struct Owner {
     deletes: Vec<Arc<preparation::DeleteAttempt>>,
     temporaries: Vec<Arc<TemporaryAttempt>>,
     renames: Vec<Arc<RenameAttempt>>,
+    cleanup_permit: Option<Box<crate::SavedCleanup>>,
+    cleanup_checks: Vec<(bool, Option<bool>, std::time::Instant)>,
     failure: Option<WindowsOwnerError>,
     uncertain_native: bool,
     #[cfg(test)]
@@ -301,6 +303,8 @@ impl Owner {
             deletes: vec![],
             temporaries: vec![],
             renames: vec![],
+            cleanup_permit: None,
+            cleanup_checks: vec![],
             failure: None,
             uncertain_native: false,
             #[cfg(test)]

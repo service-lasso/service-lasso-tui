@@ -1368,3 +1368,14 @@ for preserved bytes/no rename or delete, malformed refusal and shared journal/
 record reopen compile/link with Windows GNU strict Clippy/fmt and Linux Clippy;
 they have not executed. Evidence windows-clear-preparation.json leaves native
 clear, fresh semantic permit integration and UI activation outstanding.
+
+Stage-78 stages dormant guarded Windows clear. The actual SDK SavedCleanup is
+retained by the original owner and rechecked for fresh session/same metadata
+after hooks immediately before native capture. Positive absence, pinned original
+disposal, journal settlement and final release are all required for success.
+Seven native child modes compile/link: success, wrong owner, early/at-capture
+retirement and capture/original-close/final-release reported ambiguity. Original
+owner/grant/call buffers and cached errors remain held on uncertainty. Windows
+GNU/Linux strict Clippy and fmt pass; these native tests have not run. Evidence
+windows-guarded-clear.json preserves shared SDK TTL-proof provenance and keeps
+Windows UI enablement pending native/interop/terminal qualification.

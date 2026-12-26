@@ -124,3 +124,5 @@ Parent tracker: #159.
 - #372 · Merged 364d672 · SPEC-372 LAUNCH-1, IDENTITY-1, HELP-1, PROOF-1 · standalone Rust entrypoint; BACKLOG-372.md.
 
 - #373 · Active · SPEC-373 PROFILE-1, AUTH-1, SESSION-1, PROOF-1–2 · Rust profiles and authenticated remote sessions; BACKLOG-373.md.
+
+- #375 · Active · SPEC-375 TERM-1..3, PROOF-1..2 · Rust managed terminal; BACKLOG-375.md. Core #2551 HTTP prerequisite, #280 SSH host proof, no adoption claim.

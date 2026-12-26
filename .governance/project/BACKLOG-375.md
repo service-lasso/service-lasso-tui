@@ -147,3 +147,15 @@ The receipt now names capturedActorsDrained precisely. Independent effect count
 from the first lifetime remains before the later burst/finish input; no expanded
 exactly-once claim covers those distinct actions. No other-host/catalog/expiry/
 observer/source-change UI evidence inferred. Controller remains generated-only.
+
+Checkpoint19: both actual native sizes now include real stop/start during a
+read-only attachment: old launch pidfd exits, fresh session differs, original
+attachment refuses and clears private cells. Only explicit exit/reopen attaches
+the new launch. A third App lifetime uses the actual Observer credential and is
+denied terminal entry; F2/Enter/typing do not reach the child, independently read
+by Admin after Observer exits. All three App lifetimes restore termios and the
+captured roster drains. Repeated proof also found a test-only PID-reuse guard
+misclassifying a still-listed same-birth zombie; it now compares birth, with a
+real unreaped-child regression and duplicate-root refusal. Failed intermediate
+roots retained. Exact07e7505/bfc0dc5e binary pins unchanged; no broader host or
+catalog/expiry UI claim. Observer4 is the corrected positive receipt.

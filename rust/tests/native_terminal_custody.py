@@ -76,6 +76,7 @@ class Custody:
         self.roots = []
 
     def root(self, pid):
+        require(pid not in self.held, 'owned process number reused within retained roster')
         handle = Held(pid, self.images)
         self.held[pid] = handle
         self.roots.append(pid)
@@ -96,6 +97,16 @@ class Custody:
                 if child not in self.held:
                     require(len(self.held) < 32, 'generated process roster overflow')
                     self.held[child] = Held(child, self.images, parent.pid)
+                elif self.held[child].exited():
+                    # A reaped-status pidfd can coexist with the same zombie in
+                    # its parent's children list. Compare birth before treating
+                    # a still-listed number as a different process.
+                    try:
+                        _, birth = stat_fields(Path('/proc') / str(child))
+                    except FileNotFoundError:
+                        continue
+                    require(birth == self.held[child].birth,
+                            'owned descendant number reused within retained roster')
                 todo.append(child)
 
     def drained(self, seconds=5):

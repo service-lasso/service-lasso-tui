@@ -183,11 +183,38 @@ def run(a):
             send(b'\r'); wait_for('Read-only','Esc or Ctrl+]')
             require(request(terminal)['sessionId']==before['sessionId'], 'reattach changed launch')
             service.valid()
+            stage='old generation refusal and explicit fresh attachment'
+            request('/api/services/demo/stop', {'confirm':True})
+            end=time.monotonic()+5
+            while not service.exited() and time.monotonic()<end: time.sleep(.01)
+            require(service.exited(), 'stopped native process did not exit')
+            request('/api/services/demo/start', {'confirm':True})
+            custody.capture()
+            fresh=request(terminal)
+            require(fresh['availability']['available'] and fresh['sessionId']!=before['sessionId'],
+                'restart did not produce a distinct native session')
+            current=[h for h in custody.held.values() if h.role=='lasso-process-fixture' and not h.exited()]
+            require(len(current)==1, 'exactly one replacement native process required')
+            service=current[0]
+            service.valid()
+            refused=wait_for('Unavailable','Esc or Ctrl+]')
+            require(witness not in refused, 'old private cells survived generation refusal')
+            send(b'\x1b'); wait_for('Read-only attachment')
+            # Retry only read-only entry during the fresh detail read. No F2,
+            # enable or input is issued before positive fresh attachment.
+            end=time.monotonic()+8
+            while time.monotonic()<end:
+                screen=read_screen()
+                if screen.splitlines()[2].strip()=='Read-only' and 'Esc or Ctrl+]' in screen: break
+                if 'Read-only attachment' in screen: send(b'\r')
+            else: raise RuntimeError('fresh terminal entry unavailable')
+            require(request(terminal)['sessionId']==fresh['sessionId'], 'fresh attachment selected wrong launch')
             send(b'\x1bOQ'); wait_for('Confirm terminal input','Enter enable input')
             send(b'\r'); wait_for('Input enabled','Typing/paste')
-            stage='explicit output gap and final drain'
+            stage='explicit output gap'
             send(b'burst\r')
             wait_for('Some earlier output was discarded by Core','end-burst')
+            stage='final output drain'
             send(b'finish\r')
             wait_for('Closed · final output','private-final-tail-witness')
             require(service.exited(), 'final output did not retain ended native launch')
@@ -197,6 +224,36 @@ def run(a):
             while child.poll() is None and time.monotonic()<end: read_screen()
             require(child.wait(timeout=1)==0,'reattached TUI unsuccessful exit')
             require(termios.tcgetattr(slave)==original,'reattached terminal settings not restored')
+            stage='observer terminal refusal'
+            request('/api/services/demo/start', {'confirm':True})
+            custody.capture()
+            observer_session=request(terminal)
+            require(observer_session['availability']['available'], 'observer negative requires live terminal')
+            transcript.clear()
+            child=subprocess.Popen([str(binary),'--api',origin,'--token-env','TUI_NATIVE_TOKEN','--no-mouse'],
+                stdin=slave,stdout=slave,stderr=slave,env={**tui_env,'TUI_NATIVE_TOKEN':observer},start_new_session=True)
+            custody.root(child.pid)
+            wait_for('Demo','Stack')
+            send(b'\r'); wait_for('Overview')
+            send(b'P'); wait_for('Lifecycle')
+            send(b't'); wait_for('Read-only attachment')
+            send(b'\r'); wait_for('Unavailable','Esc or Ctrl+]')
+            observer_witness='observer-must-not-reach-native'
+            send(b'\x1bOQ\r'+observer_witness.encode()+b'\r')
+            send(b'\x1b'); wait_for('Read-only attachment')
+            send(b'q')
+            end=time.monotonic()+8
+            while child.poll() is None and time.monotonic()<end: read_screen()
+            require(child.wait(timeout=1)==0,'observer TUI unsuccessful exit')
+            require(termios.tcgetattr(slave)==original,'observer terminal settings not restored')
+            viewer=request(terminal+'/attach',{})
+            headers={'x-service-lasso-terminal-viewer':viewer['leaseToken']}
+            page=request(terminal+'/output?after=0',headers=headers)
+            require(not page['gap'] and page['sequence']==page['latestSequence'],'observer output incomplete')
+            observed=b''.join(base64.b64decode(part,validate=True) for frame in page['frames'] for part in frame['dataBase64Parts'])
+            require(observer_witness.encode() not in observed,'observer typing reached native process')
+            request(terminal+'/detach',{},headers)
+            require(request(terminal)['sessionId']==observer_session['sessionId'], 'observer changed native launch')
             stage='clean owner shutdown'
             gateway.stdin.close()
             require(gateway.wait(timeout=10)==0,'gateway unsuccessful shutdown')
@@ -206,7 +263,7 @@ def run(a):
             outcomes.append(dict(cols=cols,rows=rows,readOnly=True,explicitEnable=True,inputEffectCount=1,
                 nativeResizeObserved=True,sameLiveSessionAfterDetach=True,processIdentityHeld=True,
                 terminalRestored=True,cleanExit=True,capturedActorsDrained=True,
-                reattachedSameSession=True,outputGapDisplayed=True,finalOutputDrained=True,nativeProcessExitedAfterFinish=True))
+                reattachedSameSession=True,oldGenerationRefused=True,freshAttachmentExplicit=True,observerDenied=True,observerInputSuppressed=True,outputGapDisplayed=True,finalOutputDrained=True,nativeProcessExitedAfterFinish=True))
             (evidence/f'{cols}x{rows}-receipt.json').write_text(json.dumps(outcomes[-1],indent=2)+'\n')
             shutil.rmtree(root)
         except BaseException as error:

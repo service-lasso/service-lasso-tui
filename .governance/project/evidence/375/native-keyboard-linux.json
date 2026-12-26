@@ -24,6 +24,10 @@
       "cleanExit": true,
       "capturedActorsDrained": true,
       "reattachedSameSession": true,
+      "oldGenerationRefused": true,
+      "freshAttachmentExplicit": true,
+      "observerDenied": true,
+      "observerInputSuppressed": true,
       "outputGapDisplayed": true,
       "finalOutputDrained": true,
       "nativeProcessExitedAfterFinish": true
@@ -41,6 +45,10 @@
       "cleanExit": true,
       "capturedActorsDrained": true,
       "reattachedSameSession": true,
+      "oldGenerationRefused": true,
+      "freshAttachmentExplicit": true,
+      "observerDenied": true,
+      "observerInputSuppressed": true,
       "outputGapDisplayed": true,
       "finalOutputDrained": true,
       "nativeProcessExitedAfterFinish": true

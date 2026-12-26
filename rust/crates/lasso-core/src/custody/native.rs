@@ -143,6 +143,12 @@ pub enum NativePublicationEffect {
     ClearApplied,
     Unresolved,
 }
+#[derive(Clone)]
+struct CleanupCheck {
+    _fresh: bool,
+    _same_owner: Option<bool>,
+    _checked: std::time::Instant,
+}
 struct Owner {
     // Each original native File allocation remains stable as later handles arrive.
     #[allow(clippy::vec_box)]
@@ -157,6 +163,8 @@ struct Owner {
     record_absence: Option<SavedCustodyError>,
     journal_attempts: Vec<Arc<prepare::JournalAttempt>>,
     publication_effect: NativePublicationEffect,
+    cleanup_permit: Option<Box<crate::SavedCleanup>>,
+    cleanup_checks: Vec<CleanupCheck>,
     marker_observations: Vec<MarkerObservation>,
     failure: Option<NativeOwnerError>,
     mismatches: Vec<(ObjectId, ObjectId)>,
@@ -179,6 +187,7 @@ struct Report {
     _record_absence: Option<SavedCustodyError>,
     _journal_attempts: Vec<Arc<prepare::JournalAttempt>>,
     publication_effect: NativePublicationEffect,
+    _cleanup_checks: Vec<CleanupCheck>,
     _markers: Vec<MarkerObservation>,
 }
 #[derive(Clone)]
@@ -219,6 +228,7 @@ fn report(primary: SavedCustodyError, cleanup: Option<SavedCustodyError>) -> Nat
         _record_absence: None,
         _journal_attempts: vec![],
         publication_effect: NativePublicationEffect::Unchanged,
+        _cleanup_checks: vec![],
         _markers: vec![],
     }))
 }
@@ -315,6 +325,8 @@ impl Owner {
             record_absence: None,
             journal_attempts: vec![],
             publication_effect: NativePublicationEffect::Unchanged,
+            cleanup_permit: None,
+            cleanup_checks: vec![],
             marker_observations: vec![],
             failure: None,
             mismatches: vec![],
@@ -617,6 +629,7 @@ impl NativeCustodyOwner {
                 _record_absence: owner.record_absence.clone(),
                 _journal_attempts: owner.journal_attempts.clone(),
                 publication_effect: owner.publication_effect,
+                _cleanup_checks: owner.cleanup_checks.clone(),
                 _markers: owner.marker_observations.clone(),
             }));
             if keep {
@@ -648,6 +661,7 @@ impl NativeCustodyOwner {
                 _record_absence: owner.record_absence.clone(),
                 _journal_attempts: owner.journal_attempts.clone(),
                 publication_effect: owner.publication_effect,
+                _cleanup_checks: owner.cleanup_checks.clone(),
                 _markers: owner.marker_observations.clone(),
             }))
         })
@@ -671,6 +685,7 @@ impl NativeCustodyOwner {
                 _record_absence: owner.record_absence.clone(),
                 _journal_attempts: owner.journal_attempts.clone(),
                 publication_effect: owner.publication_effect,
+                _cleanup_checks: owner.cleanup_checks.clone(),
                 _markers: owner.marker_observations.clone(),
             }))
         })
@@ -695,6 +710,7 @@ impl NativeCustodyOwner {
                     _record_absence: owner.record_absence.clone(),
                     _journal_attempts: owner.journal_attempts.clone(),
                     publication_effect: owner.publication_effect,
+                    _cleanup_checks: owner.cleanup_checks.clone(),
                     _markers: owner.marker_observations.clone(),
                 }));
                 owner.failure = Some(error.clone());

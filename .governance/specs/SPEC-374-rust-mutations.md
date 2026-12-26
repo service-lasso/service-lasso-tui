@@ -164,3 +164,11 @@ seconds. Wrong phrase, stale actor/session/root or unknown/interrupted denies
 retirement. This retires local metadata only: it submits no backend action,
 infers no lost private postcondition, and grants no replay/cancel capability.
 Legacy requires a separately accepted current migration proposal first.
+
+The guarded native clear consumes the original typed cleanup permit, compares
+its decoded owner to the exact prepared original, and rechecks freshness/session
+at the final capture boundary after staging. The actual permit and check facts
+stay with original native ownership on refusal; no retry or substitute permit is
+inferred. UI must also precheck freshness before preparation to avoid starting a
+known-expired transaction. The lower raw file primitive remains explicit and is
+not automatic cleanup authority.

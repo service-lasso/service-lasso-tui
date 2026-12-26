@@ -1106,3 +1106,17 @@ response delay crossing the original deadline denies a new permit. No test-only
 expiry controls remain. Full locked workspace and strict Clippy/fmt pass on this
 correction independently of preserved native-guard WIP. Evidence appended to
 reviewed-retirement.json; no storage/UI adoption claim changes.
+
+Stage-56 guarded native clear consumes and retains the actual typed permit.
+Decoded owner equality and metadata_if_fresh are checked under original custody
+at entry and again at the final capture boundary after staging. A retirement at
+that boundary refuses product mutation, preserving the original record, private
+recovery marker, actual permit/input allocation and native owner. Check facts
+record absence of freshness separately from a false owner comparison. Repeated
+failure returns the same cached result without replacing its permit or retrying;
+a completed no-apply transaction is never relabelled ClearApplied. Two Linux
+native suites cover valid clear, wrong actor, already-retired, retirement during
+staging, cached refusal and truthful no-apply result; higher SDK issuance remains
+separately qualified. Full workspace, strict Clippy/fmt pass. No UI clearing is
+wired yet. The caller must also precheck freshness before preparation. Evidence:
+guarded-clear.json; actual negative fixture paths are retained in its log.

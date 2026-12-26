@@ -1,6 +1,49 @@
 //! Explicit exact-byte removal, without semantic cleanup authority.
 use super::*;
 impl NativePreparedRecord {
+    fn check_cleanup_permit(&mut self) -> Result<(), SavedCustodyError> {
+        let expected =
+            crate::SavedOperation::decode(self.original.as_deref().ok_or_else(unresolved)?)
+                .map_err(cause)?;
+        let owner = self.owner()?;
+        let Some(permit) = owner.cleanup_permit.as_ref() else {
+            return Ok(());
+        };
+        let current = permit.metadata_if_fresh();
+        let fresh = current.is_some();
+        let same = current.map(|m| m.same_owner(&expected));
+        owner.cleanup_checks.push(CleanupCheck {
+            _fresh: fresh,
+            _same_owner: same,
+            _checked: std::time::Instant::now(),
+        });
+        if !fresh || same != Some(true) {
+            return Err(unresolved());
+        }
+        Ok(())
+    }
+    /// Consumes the actual semantic permit and checks it again at the final
+    /// guarded namespace mutation. A refusal retains ownership and evidence.
+    pub fn clear_record_with_permit(
+        &mut self,
+        permit: crate::SavedCleanup,
+    ) -> Result<NativePublicationEffect, NativeOwnerError> {
+        if self.result.is_some() {
+            return self.clear_record();
+        }
+        if let Some(owner) = self.reader.owner.inner.as_mut() {
+            if owner.cleanup_permit.is_some() {
+                return Err(self.fail(unresolved()));
+            }
+            owner.cleanup_permit = Some(Box::new(permit));
+        } else {
+            return Err(report(unresolved(), None));
+        }
+        if let Err(primary) = self.check_cleanup_permit() {
+            return Err(self.fail(primary));
+        }
+        self.clear_record()
+    }
     fn stage_clear(&mut self) -> Result<(), SavedCustodyError> {
         if !self.clearing || self.publication.is_some() || self.effect != "unchanged" {
             return Err(unresolved());
@@ -65,6 +108,7 @@ impl NativePreparedRecord {
         let target = self.target.ok_or_else(unresolved)?;
         strict_file(self.owner()?, target, RECORD)?;
         self.point("before-clear")?;
+        self.check_cleanup_permit()?;
         self.owner()?.publication_effect = NativePublicationEffect::Unresolved;
         let removed = self
             .publication
@@ -123,6 +167,149 @@ mod tests {
         fs,
         os::unix::fs::{DirBuilderExt, PermissionsExt},
     };
+    static RETIRE_AT_CAPTURE: Mutex<Option<crate::SessionRetirement>> = Mutex::new(None);
+    fn retire_at_capture(phase: &str) -> Result<(), SavedCustodyError> {
+        if phase == "before-clear" {
+            RETIRE_AT_CAPTURE.lock().unwrap().as_ref().unwrap().retire()
+        }
+        Ok(())
+    }
+    #[test]
+    fn guarded_clear_consumes_original_permit_and_rechecks_session_at_actual_capture() {
+        let _isolation = NATIVE_TESTS.lock().unwrap();
+        for mode in [
+            "fresh",
+            "wrong-owner",
+            "already-retired",
+            "retire-before-capture",
+        ] {
+            let (dir, _legacy) = fixture();
+            let cases: Value = serde_json::from_str(include_str!(
+                "../../../../../.governance/project/evidence/374/retained-cases.json"
+            ))
+            .unwrap();
+            let raw = cases[0]["raw"].as_str().unwrap().as_bytes().to_vec();
+            fs::write(dir.join(RECORD), &raw).unwrap();
+            let mut metadata: Value = serde_json::from_slice(&raw).unwrap();
+            if mode == "wrong-owner" {
+                metadata["context"]["actorBinding"] = json!(format!("slrc_{}", "0".repeat(64)))
+            }
+            let metadata =
+                crate::SavedOperation::decode(&serde_json::to_vec(&metadata).unwrap()).unwrap();
+            let client = crate::Client::new("http://127.0.0.1:1", "PRIVATE-CREDENTIAL").unwrap();
+            let permit = crate::SavedCleanup::issue(
+                metadata.clone(),
+                crate::CleanupBasis::ScalarPostcondition,
+                client.retirement(),
+            );
+            let original_bytes_pointer = permit
+                .metadata_if_fresh()
+                .unwrap()
+                .original_record_bytes()
+                .as_ptr() as usize;
+            let mut prepared = NativePreparedRecord::prepare_clear(&dir, &raw).unwrap();
+            if mode == "already-retired" {
+                client.retirement().retire()
+            }
+            if mode == "retire-before-capture" {
+                *RETIRE_AT_CAPTURE.lock().unwrap() = Some(client.retirement());
+                prepared.publication_hook = Some(retire_at_capture)
+            }
+            let result = prepared.clear_record_with_permit(permit);
+            if mode == "fresh" {
+                assert_eq!(result.unwrap(), NativePublicationEffect::ClearApplied);
+                assert!(!dir.join(RECORD).exists());
+                let mut reader = NativeSavedRecord::open(&dir).unwrap();
+                assert!(reader.record().is_none());
+                reader.close().unwrap();
+                fs::remove_dir_all(dir).unwrap();
+                continue;
+            }
+            let error = result.unwrap_err();
+            assert_eq!(
+                error.publication_effect(),
+                NativePublicationEffect::Unchanged
+            );
+            assert_eq!(fs::read(dir.join(RECORD)).unwrap(), raw);
+            assert!(dir.join(PUBLICATION).exists());
+            let checks = &error.0._cleanup_checks;
+            match mode {
+                "wrong-owner" => {
+                    assert_eq!(checks.len(), 1);
+                    assert!(checks[0]._fresh);
+                    assert_eq!(checks[0]._same_owner, Some(false))
+                }
+                "already-retired" => {
+                    assert_eq!(checks.len(), 1);
+                    assert!(!checks[0]._fresh);
+                    assert_eq!(checks[0]._same_owner, None)
+                }
+                _ => {
+                    assert_eq!(checks.len(), 2);
+                    assert!(checks[0]._fresh && checks[0]._same_owner == Some(true));
+                    assert!(!checks[1]._fresh);
+                    assert_eq!(checks[1]._same_owner, None)
+                }
+            }
+            let same = prepared
+                .clear_record_with_permit(crate::SavedCleanup::issue(
+                    metadata,
+                    crate::CleanupBasis::ScalarPostcondition,
+                    client.retirement(),
+                ))
+                .unwrap_err();
+            assert!(Arc::ptr_eq(&error.0, &same.0));
+            assert_eq!(same.0._cleanup_checks.len(), checks.len());
+            let retained = RETAINED.get().unwrap().lock().unwrap();
+            let owner = retained
+                .iter()
+                .find(|o| {
+                    o.failure
+                        .as_ref()
+                        .is_some_and(|f| Arc::ptr_eq(&f.0, &error.0))
+                })
+                .unwrap();
+            let original = owner.cleanup_permit.as_ref().unwrap();
+            if mode == "wrong-owner" {
+                assert_eq!(
+                    original
+                        .metadata_if_fresh()
+                        .unwrap()
+                        .original_record_bytes()
+                        .as_ptr() as usize,
+                    original_bytes_pointer
+                )
+            } else {
+                assert!(original.metadata_if_fresh().is_none())
+            }
+            println!("Retained owned guarded-clear fixture {}", dir.display());
+            *RETIRE_AT_CAPTURE.lock().unwrap() = None;
+        }
+    }
+    #[test]
+    fn guarded_clear_never_relabels_successful_no_apply_settlement_as_clear_applied() {
+        let _isolation = NATIVE_TESTS.lock().unwrap();
+        let (dir, raw) = fixture();
+        let metadata = crate::SavedOperation::decode(&raw).unwrap();
+        let client = crate::Client::new("http://127.0.0.1:1", "PRIVATE-CREDENTIAL").unwrap();
+        let mut prepared = NativePreparedRecord::prepare_clear(&dir, &raw).unwrap();
+        prepared.settle_without_applying().unwrap();
+        let custody = fs::read(dir.join(NAME)).unwrap();
+        let permit = crate::SavedCleanup::issue(
+            metadata,
+            crate::CleanupBasis::ReviewedLocalRetirement,
+            client.retirement(),
+        );
+        let error = prepared.clear_record_with_permit(permit).unwrap_err();
+        assert_eq!(
+            error.publication_effect(),
+            NativePublicationEffect::Unchanged
+        );
+        assert_eq!(fs::read(dir.join(RECORD)).unwrap(), raw);
+        assert_eq!(fs::read(dir.join(NAME)).unwrap(), custody);
+        assert!(!dir.join(PUBLICATION).exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
     static PHASE: Mutex<Option<&'static str>> = Mutex::new(None);
     fn fault(phase: &str) -> Result<(), SavedCustodyError> {
         if PHASE.lock().unwrap().is_some_and(|p| p == phase) {

@@ -51,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
   self.reply(200,envelope(data))
 def operation(action,status):return dict(operationId='mutation-op',actionId=action,serviceId='mutator',targets=['mutator'],status=status,phase='completed' if status=='succeeded' else 'preflight',outcome=status if status=='succeeded' else None,correlationId='correlation',createdAt='2026-01-01T00:00:00.000Z',updatedAt=stamp(),expiresAt=EXPIRY,cancellationSupported=False)
 class Session:
- def __init__(self,server,size,token=TOKEN,config_root=None,extra_args=(),demo=False):
+ def __init__(self,server,size,token=TOKEN,config_root=None,extra_args=(),demo=False,storage_unavailable=False):
   assert sys.platform in ['linux','darwin'], "owned native custody proof requires Linux or macOS"
   home=None
   if sys.platform=='darwin':
@@ -63,6 +63,8 @@ class Session:
   self.token=token;self.size=size;self.master,self.slave=pty.openpty();fcntl.ioctl(self.slave,termios.TIOCSWINSZ,struct.pack('HHHH',size[1],size[0],0,0));self.before=termios.tcgetattr(self.slave)
   env=dict(os.environ,PATH='',TERM='xterm-256color',SERVICE_LASSO_API_TOKEN=token,XDG_CONFIG_HOME=str(self.config_root),APPDATA=str(self.config_root))
   if home is not None:env['HOME']=str(home)
+  if storage_unavailable:
+   for name in ['HOME','XDG_CONFIG_HOME','APPDATA']:env.pop(name,None)
   for name in ['SERVICE_LASSO_API_URL','SERVICE_LASSO_API_PROFILE','SERVICE_LASSO_API_TOKEN_ENV','SERVICE_LASSO_CONNECTIONS_CONFIG']:env.pop(name,None)
   args=[BINARY,'--demo','--no-mouse',*extra_args] if demo else [BINARY,'--api',f'http://127.0.0.1:{server.server_port}','--no-mouse',*extra_args]
   self.proc=subprocess.Popen(args,stdin=self.slave,stdout=self.slave,stderr=self.slave,env=env);self.data=bytearray()
@@ -80,9 +82,11 @@ class Session:
   raise AssertionError('native mutation state not observed')
  def text(self,value):self.wait(lambda:value in "\n".join(rendered_screen(self.data,*self.size)))
  def send(self,value):os.write(self.master,value);self.pump(.12)
- def close(self):
+ def close(self,key=b'\x03'):
+  if getattr(self,'closed',False):return
+  self.closed=True
   try:
-   self.send(b'\x03');assert self.proc.wait(timeout=10)==0;self.pump();assert termios.tcgetattr(self.slave)==self.before;assert b'\x1b[?1049l' in self.data
+   self.send(key);assert self.proc.wait(timeout=10)==0;self.pump();assert termios.tcgetattr(self.slave)==self.before;assert b'\x1b[?1049l' in self.data
   finally:
    if self.proc.poll() is None:self.proc.kill();self.proc.wait()
    os.close(self.master);os.close(self.slave)

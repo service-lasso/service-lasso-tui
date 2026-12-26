@@ -1,0 +1,50 @@
+{
+  "scope": "normal quit with inactive storage refusal or recovered metadata; active session remains tracked",
+  "sourceParent": "537e36a74610351c053a2f8f95d6cd190b73d672",
+  "binary": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/quit-custody-candidate/service-lasso-tui-rs",
+    "sha256": "b31aff05e5ea39cf85384ebc560dbefe9d23828cad59e809ab242ac511c262cd"
+  },
+  "proof": [
+    "prior executable q times out with unavailable child HOME/XDG",
+    "eight Linux actual PTYs80/120 pass: unavailable, recovered V3, foreign path, active session",
+    "inactive cases zero backend POST and preserved bytes; active case exactly preview plus execute and q remains inside tracking, Ctrl+C restores terminal",
+    "locked workspace tests and Linux/Windows GNU strict Clippy pass",
+    "current isolated #374 full terminal controller passes setup, lifecycle, catalog, registration, runtime batches, pending exit and terminal restore"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/quit-custody-red2.log",
+      "sha256": "dd6a87e63d81c041f42a560f2c9a46603111f89db67180b9f869a771b2eb1e27"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/quit-custody-green1.log",
+      "sha256": "7a6c405de3e4f2b59fee01dd84eeb18f21f52f206206cfa37e8779e5f9f79b2a"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/quit-custody-tests.log",
+      "sha256": "b5d9be0ee919abd86fa12a2d9c3e7b83bb70609bac0a5516ea45242afa26b9a5"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/quit-custody-clippy.log",
+      "sha256": "05fabb8d4a0fdeaeb8daafc9e8a22b4536e74b86c0614d129c3e4737c41b3780"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/quit-custody-windows-clippy.log",
+      "sha256": "c9dbb6cbb29febdf755c405b1c6aa069e5605b34799b8b39e0052352d0827383"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/quit-custody-package-terminal.log",
+      "sha256": "ab9419d22b524738dff062f1328b5f115a5010b8b450b3ef9606daf001e76b93"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/quit-custody-terminal.log",
+      "sha256": "c9ea057e97aeb4688df7056b553b4f3e0a3e3dc95ebc79d5b4275a5d273ab62c"
+    }
+  ],
+  "limits": [
+    "old #382 terminal controller advances past quit but its mutation case has no HOME/XDG and is refused by current custody; no complete cross-source package pass",
+    "Windows GNU Clippy is cross-compilation, not actual Windows runtime proof",
+    "no change to mutation custody admission or semantic cleanup"
+  ]
+}

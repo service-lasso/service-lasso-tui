@@ -1104,7 +1104,7 @@ impl App {
                     self.ops.start(&id, action, self.demo)
                 }
             }
-            Some(Char('q')) if self.ops.locked() => self.ops.open = true,
+            Some(Char('q')) if self.ops.session_locked() => self.ops.open = true,
             Some(Char('q')) => return true,
             Some(Char('1')) => self.navigate(List, true),
             Some(Char('2')) => self.navigate(Dash, true),

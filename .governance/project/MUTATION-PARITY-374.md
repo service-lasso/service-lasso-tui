@@ -1314,3 +1314,13 @@ forms until separately resolved. Native tests for exact V2 bytes, sharing, late
 collision and reported ambiguity compile/link with strict Windows GNU Clippy/fmt;
 they have not executed. Evidence windows-original-capture.json keeps replacement,
 delete, rollback, native qualification and UI use explicitly outstanding.
+
+Stage-73 corrects normal quit to gate only active session ownership, while local
+storage refusal and recovered metadata continue blocking mutations. Eight actual
+Linux PTYs80/120 prove inactive quit/terminal restoration with zero POSTs and
+preserved pending/foreign bytes, plus active q tracking and explicit Ctrl+C. The
+prior executable reproduces q timeout. Locked workspace tests and Linux/Windows
+GNU strict Clippy pass; Windows runtime remains separately gated. Evidence
+quit-custody.json preserves the old packaging-controller incompatibility: its
+missing HOME/XDG correctly denies its later mutation; no complete cross-source
+package pass is claimed.

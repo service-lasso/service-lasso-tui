@@ -206,6 +206,10 @@ same explicit fresh metadata-only root read offered after reopening, without an
 application restart. That user choice discards private continuation state and
 cannot resume a batch. Failed resolved roots still require explicit reviewed
 retirement; unknown/interrupted roots keep their tracking and retained metadata.
+Local storage faults and recovered metadata block mutations, not ordinary quit.
+With no active/in-flight/uncertain session, q must exit and preserve stored bytes,
+including when configuration storage is unavailable. Active session custody keeps
+q in operation tracking; the existing explicit Ctrl+C exit remains unchanged.
 
 V2 UI restoration uses the actual selected metadata profile name (the established
 `default` launch identity, or `interactive` for an explicitly edited session),

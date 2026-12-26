@@ -432,3 +432,35 @@ SHA256 9372e9ceef51257f89138d5bedf5023c3aec338248bc17d78c1081da22629ae1.
 Owned success fixture drained and removed. Native Queue keyboard wiring remains
 pending; cancellation, persistence, fleet/doctor and external process editor
 remain explicit unfinished #374 requirements.
+
+Next Queue keyboard increment: Activity Queue opens a typed complete source
+reader; K reviews acknowledgement, Y stages an explicit defer timestamp, P
+requests the original row's guarded plan. Filter reloads retire prior choices.
+CAS reviews require explicit submit; guarded plans require Core's exact phrase.
+Known operation root, acknowledgement and runtime source postconditions remain
+separate; unknown/interrupted custody uses the existing common input lock.
+
+Stage-26 native Queue checkpoint: Activity Queue M opens typed complete rows.
+K reviews acknowledgement, Y accepts an explicit public RFC3339 timestamp, P
+requests the selected original open row's guarded plan. Tab status reloads retire
+old selection. A CAS review requires explicit Enter; a guarded plan requires
+Core's exact phrase after all review lines. Known accepted operation and Queue/
+runtime source readbacks stay distinct; unresolved custody uses the common lock.
+
+Actual #2431 generated native proof passed at 80×24 and120×36: 31 real actions,
+Observer refusal, wrong phrase causing no dispatch, exactly one blocked-start
+submission, real runtime start and independent Queue acknowledgement, explicit
+defer/acknowledge, no navigation replay and original terminal restoration.
+Unchanged Go client independently read the final31 rows/two acknowledged/none
+deferred through an external overlay. Inbox regression with unchanged Go readback
+and original terminal.py pass on the exact same native binary. Successful owned
+fixtures now require close()===true before removal; unconfirmed cleanup retains
+state and fails evidence. Full locked workspace (including protected Lab) and
+strict all-target Clippy pass. No protected Go/Lab assertions changed.
+
+Native SHA256 d6164c76263a811b0e3b425329374a7e58b195179f0d8add831afa1349f1220e.
+Evidence /tmp/sl-tui374-queue-keyboard-{80,120}.log,
+/tmp/sl-tui374-inbox-queue-regression.log, /tmp/sl-tui374-queue-terminal.log,
+/tmp/sl-tui374-queue-ui-{workspace,clippy}.log. Remaining fleet/doctor, external
+editor process, cancellation and persistent recovery remain explicit; this is
+not full #374 or installed/release qualification.

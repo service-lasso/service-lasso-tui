@@ -700,6 +700,15 @@ impl App {
             return false;
         }
         if self.view == Explore
+            && self.browse.page() == crate::browse::BrowsePage::Queue
+            && key == Some(Char('M'))
+        {
+            if self.loaded && self.error.is_none() && !self.paused {
+                self.ops.queue(self.demo);
+            }
+            return false;
+        }
+        if self.view == Explore
             && self.browse.page() == crate::browse::BrowsePage::Inbox
             && key == Some(Char('M'))
         {

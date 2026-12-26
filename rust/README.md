@@ -2,7 +2,7 @@
 
 The Rust TUI runs alongside the shipped Go client. It supports local Core
 connections, seven workspaces, guarded start/stop/restart, Catalog install, exact-release registration and service update check/download/install.
-Stored profiles and explicit OAuth bearer sessions work natively. Keep using Go for configuration writes, terminal sessions and other workflows outside this port.
+Stored profiles and explicit OAuth bearer sessions work natively. Guarded mutation flows are staged under #374 as described below. Terminal sessions and unfinished workflows still require Go.
 
 ## Connect
 
@@ -299,3 +299,17 @@ applies the source-bound CAS review; Core requires no phrase for this family.
 Observer credentials remain read-only. These Core values are independent of
 Stack `*` session pins and `F` local favourites. `tests/metadata_core.py` proves
 that separation against an explicitly supplied native Core fixture.
+
+
+Activity Inbox and Queue `M` open complete typed review readers in the staged
+#374 native client. The ordinary explorer rows grant no writes. Inbox uses `m`
+for mark-read, `H` for hide/unhide, and Tab to reload another filter. Queue uses
+`K` for acknowledgement, `Y` for an explicit RFC3339 defer timestamp, `P` for a
+server-guarded row plan, and Tab to reload another status. Both use arrows to
+select, `r` to reload and Esc to return. CAS changes require explicit Enter after
+review; guarded Queue plans require Core's exact phrase. Fresh source and actor
+checks precede dispatch. Unknown dispatch or interrupted operations retain the
+connection lock and never automatically retry an effect. Accepted replies and
+independent source postconditions are displayed separately. Actual generated
+Core fixtures cover these flows at 80×24 and 120×36; this does not qualify an
+installed or released Rust-only product.

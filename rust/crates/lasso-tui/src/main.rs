@@ -12,6 +12,7 @@ mod options;
 mod palette;
 mod panels;
 mod ports;
+mod queue_view;
 mod service_forms;
 mod setup;
 mod source;

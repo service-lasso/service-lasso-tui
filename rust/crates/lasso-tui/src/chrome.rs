@@ -300,6 +300,12 @@ impl App {
             }
         }
         let items: &[(&str, KeyCode)] = match self.view {
+            Explore if !self.demo && self.browse.page() == crate::browse::BrowsePage::Queue => &[
+                ("↓ Select", Down),
+                ("M Queue review", Char('M')),
+                ("/ Filter", Char('/')),
+                ("Esc Back", Esc),
+            ],
             Explore if !self.demo && self.browse.page() == crate::browse::BrowsePage::Inbox => &[
                 ("↓ Select", Down),
                 ("M Inbox review", Char('M')),

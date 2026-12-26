@@ -18,6 +18,7 @@ jobs:
           - {runner: ubuntu-latest, target: linux-amd64}
           - {runner: ubuntu-24.04-arm, target: linux-arm64}
           - {runner: windows-latest, target: win32-amd64}
+          - {runner: windows-11-arm, target: win32-arm64}
           - {runner: macos-15, target: darwin-arm64}
           - {runner: macos-15-intel, target: darwin-amd64}
     runs-on: ${{ matrix.runner }}
@@ -30,6 +31,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.13'
+      - name: Reject wrong Windows machine and modified ZIP
+        run: python -B rust/packaging/test_windows_image.py
       - name: Build and verify single native image
         run: >-
           python -B rust/packaging/native_archive.py

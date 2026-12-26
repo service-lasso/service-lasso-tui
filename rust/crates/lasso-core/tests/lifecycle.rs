@@ -512,12 +512,27 @@ fn update_install_refuses_a_different_installed_artifact_tag() {
     run(a, steps, |c| {
         let p = c.preview("app", a).unwrap();
         let r = c.execute(p, &phrase(a)).unwrap();
+        let known = c.operation(&r).unwrap();
+        assert_eq!(known.operation_id(), r.operation_id());
+        assert_eq!(known.status(), "succeeded");
         assert!(matches!(
-            c.operation(&r),
-            Err(LifecycleError::Denied(
+            known.postcondition_error(),
+            Some(LifecycleError::Denied(
                 "installed artifact tag differs from confirmed update candidate"
             ))
         ));
+        assert!(
+            known
+                .postconditions()
+                .iter()
+                .any(|v| v.contains("Postcondition mismatch") && v.contains("no retry"))
+        );
+        assert!(
+            !known
+                .postconditions()
+                .iter()
+                .any(|v| v.contains("exact confirmed artifact tag"))
+        );
     });
 }
 
@@ -589,12 +604,26 @@ fn configure_refuses_false_postcondition_and_wrong_effect_without_replay() {
     run(a, steps, |client| {
         let plan = client.preview("app", a).unwrap();
         let receipt = client.execute(plan, &phrase(a)).unwrap();
+        let known = client.operation(&receipt).unwrap();
+        assert_eq!(known.operation_id(), receipt.operation_id());
         assert!(matches!(
-            client.operation(&receipt),
-            Err(LifecycleError::Denied(
+            known.postcondition_error(),
+            Some(LifecycleError::Denied(
                 "configuration postcondition not observed"
             ))
         ));
+        assert!(
+            !known
+                .postconditions()
+                .iter()
+                .any(|v| v.contains("Fresh Core inventory"))
+        );
+        assert!(
+            known
+                .postconditions()
+                .iter()
+                .any(|v| v.contains("Postcondition mismatch") && v.contains("no retry"))
+        );
     });
     // Existing helper's generic configure_runtime is deliberately invalid here.
     run(a, plan(a), |client| {
@@ -621,4 +650,44 @@ fn configure_permission_refusal_never_previews_or_executes() {
             ));
         },
     );
+}
+
+#[test]
+fn immediately_terminal_update_keeps_root_when_readback_fails_and_can_read_it_again() {
+    let a = UpdateInstall;
+    let mut steps = submit(a);
+    steps.insert(2, ("GET /services/app/update-form", 200, update_form()));
+    steps.insert(7, ("GET /services/app/update-form", 200, update_form()));
+    let mut done = operation(a);
+    done["status"] = json!("succeeded");
+    done["phase"] = json!("completed");
+    done["outcome"] = json!("succeeded");
+    let execute = steps.iter_mut().find(|s| s.0 == EXECUTE).unwrap();
+    execute.2 = json!({"kind":"accepted","operation":done});
+    steps.extend([(CTX,200,context()),("GET /installed?limit=25",503,json!({"error":"private ignored fixture"})),(CTX,200,context()),(POLL,200,json!({"operation":done})),(CTX,200,context()),(CTX,200,context()),("GET /installed?limit=25",200,json!({"snapshotId":"snap","sourceRevision":"source","expiresAt":EXPIRY,"rows":[{"rowId":"app","serviceId":"app","name":"App","role":"service","declaredVersion":"old","installedVersion":"candidate","installed":true,"configured":false,"running":false}],"nextCursor":null,"truncated":false})),(CTX,200,context())]);
+    run(a, steps, |c| {
+        let p = c.preview("app", a).unwrap();
+        let known = c.execute(p, &phrase(a)).unwrap();
+        assert_eq!(known.operation_id(), "mcp-operation-001");
+        assert_eq!(known.status(), "succeeded");
+        assert_eq!(
+            known.postcondition_error(),
+            Some(LifecycleError::Core(Error::Unavailable))
+        );
+        assert!(
+            known
+                .postconditions()
+                .iter()
+                .any(|v| v.contains("Postcondition unverified") && v.contains("no retry"))
+        );
+        let fresh = c.operation(&known).unwrap();
+        assert_eq!(fresh.operation_id(), known.operation_id());
+        assert_eq!(fresh.postcondition_error(), None);
+        assert!(
+            fresh
+                .postconditions()
+                .iter()
+                .any(|v| v.contains("exact confirmed artifact tag candidate"))
+        );
+    });
 }

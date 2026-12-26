@@ -348,6 +348,23 @@ fn terminal_receipt_requires_matching_durable_postconditions() {
                 let r = result.unwrap();
                 assert!(r.terminal());
                 assert!(r.postconditions()[0].contains("installed true"));
+            } else if matches!(fault, 5 | 6) {
+                let known = result.unwrap();
+                assert_eq!(known.operation_id(), r.operation_id());
+                assert_eq!(known.status(), "succeeded");
+                assert!(known.postcondition_error().is_some());
+                assert!(
+                    !known
+                        .postconditions()
+                        .iter()
+                        .any(|v| v.contains("Core catalog readback"))
+                );
+                assert!(
+                    known
+                        .postconditions()
+                        .iter()
+                        .any(|v| v.contains("no retry"))
+                );
             } else {
                 assert!(result.is_err());
             }

@@ -517,3 +517,37 @@ fleet-strict-go-live.log and fleet-terminal.log; Clippy also passes in
 confirmed owner close before removal. Failed generated Fleet roots remain
 recorded by their controller output for later owned-state disposition. Fleet UI,
 doctor, external editor process, cancellation and durable recovery remain open.
+
+Next RECOVERY-1 / update integration increment (Core #2449): preserve the exact
+accepted terminal operation when independent postcondition reads fail. A typed
+postcondition error and explicit no-retry observation accompany the known root;
+missing source verification does not become dispatch uncertainty or a replacement
+grant. Existing mismatch assertions remain meaningful and also require root
+retention. Add an explicit consuming update probe for pinned initially-v1 service:
+Observer denial, fresh check/download/install-v2 grants, exact accepted receipt
+reads, installed tag readback, and explicit lack of independent download-artifact
+visibility. No force override, hidden runtime restart or write replay is added.
+
+Stage-28 consuming update probe / known-root checkpoint: contract_probe updates
+accepts explicit private UPDATE_TEST_ORIGIN/ADMIN_TOKEN/OBSERVER_TOKEN for service
+pinned, requires installedv1, then consumes fresh check/download/install-v2 plans.
+Each Observer must be authenticated for reads and receive an actual permission
+refusal. Every accepted operation is followed and re-read by original root; final
+installedv2 is read independently. Download artifact bytes remain explicitly not
+independently verified. No force field, runtime restart or execute replay is added.
+Known receipts are printed on a later probe failure, which exits nonzero.
+
+Shared complete_receipt now retains the exact valid accepted operation when a
+postcondition source read fails. postcondition_error is a closed typed observation
+failure; None is not itself a verification claim. Wrong installed tags/config
+state still fail observation, never receive a verified label, and now also retain
+the original root. Invalid operation/result identity still fails admission.
+Updated negative assertions preserve those refusals and additionally require
+known-root retention/no verified source claim. An immediately terminal update
+followed by503 source then a successful same-root read requires only one execute.
+Full locked workspace, strict all-target Clippy and probe build pass, with disk
+TMPDIR. Evidence _verification/tui374/logs/update-{root-tests,probe-workspace,
+probe-clippy,probe-build}.log. Probe SHA256
+c891d50b9b448f5de82475805dc81d46f966e4c61eeb9a8906b94a6c3c752eb1.
+Actual Core #2449 integration is pending the backend owner's pinned harness run;
+this checkpoint does not claim actual update or full #374 qualification.

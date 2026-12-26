@@ -662,6 +662,7 @@ pub struct LifecycleReceipt {
     pub(crate) config_batch: Option<crate::forms::ConfigBatch>,
     pub(crate) config_readback: Option<crate::forms::ConfigReadback>,
     pub(crate) observed: Vec<String>,
+    pub(crate) postcondition_error: Option<LifecycleError>,
 }
 impl fmt::Debug for LifecycleReceipt {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -672,6 +673,11 @@ impl fmt::Debug for LifecycleReceipt {
     }
 }
 impl LifecycleReceipt {
+    /// A source observation failed after this exact operation was accepted.
+    /// None is not a verification claim; action-specific readback still applies.
+    pub fn postcondition_error(&self) -> Option<LifecycleError> {
+        self.postcondition_error
+    }
     pub fn config_readback(&self) -> Option<crate::forms::ConfigReadback> {
         self.config_readback
     }
@@ -759,10 +765,30 @@ impl UpdateForm {
     }
 }
 impl Client {
-    pub(crate) fn complete_receipt(
-        &self,
-        mut receipt: LifecycleReceipt,
-    ) -> Result<LifecycleReceipt> {
+    pub(crate) fn complete_receipt(&self, receipt: LifecycleReceipt) -> Result<LifecycleReceipt> {
+        let known = receipt.clone();
+        match self.observe_receipt(receipt) {
+            Ok(mut r) => {
+                r.postcondition_error = None;
+                Ok(r)
+            }
+            Err(error) => {
+                let mut r = known;
+                r.postcondition_error = Some(error);
+                r.observed.clear();
+                r.observed.push(match error {
+                    LifecycleError::Denied(_) => {
+                        format!("Postcondition mismatch · {error} · no retry")
+                    }
+                    _ => {
+                        "Postcondition unverified · source unavailable or changed · no retry".into()
+                    }
+                });
+                Ok(r)
+            }
+        }
+    }
+    fn observe_receipt(&self, mut receipt: LifecycleReceipt) -> Result<LifecycleReceipt> {
         if receipt.status() != "succeeded" {
             return Ok(receipt);
         }
@@ -1288,6 +1314,7 @@ impl Client {
                 .and_then(Value::as_str)
                 .map(str::to_owned),
             observed: vec![],
+            postcondition_error: None,
         })
     }
 
@@ -1357,6 +1384,7 @@ mod receipt_custody_tests {
                 config_batch: None,
                 config_readback: None,
                 observed: vec![],
+                postcondition_error: None,
             };
             assert_eq!(receipt.terminal(), status != "running");
             assert_eq!(receipt.settled(), clear, "{status}/{phase}");

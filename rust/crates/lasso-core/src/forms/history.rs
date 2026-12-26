@@ -492,6 +492,7 @@ impl Client {
                 config_batch: None,
                 config_readback: None,
                 observed: vec![],
+                postcondition_error: None,
             },
             backup_hash: plan.preview.backup_hash,
             verified: None,

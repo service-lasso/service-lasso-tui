@@ -206,6 +206,7 @@ impl Client {
                 config_batch: None,
                 config_readback: None,
                 observed: vec![],
+                postcondition_error: None,
             },
             row: plan.choice.row.row_id,
             scope: plan.choice.binding.service,

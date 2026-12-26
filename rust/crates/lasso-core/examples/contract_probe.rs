@@ -14,6 +14,141 @@ fn run() -> Result<(), Box<dyn Error>> {
         .collect::<Vec<_>>()
         .as_slice()
     {
+        ["updates"] => {
+            use lasso_core::{Collection, LifecycleAction as Action, LifecycleReceipt};
+            let origin = env::var("UPDATE_TEST_ORIGIN")?;
+            let client = Client::new(&origin, &env::var("UPDATE_TEST_ADMIN_TOKEN")?)?;
+            let observer = Client::new(&origin, &env::var("UPDATE_TEST_OBSERVER_TOKEN")?)?;
+            let service = "pinned";
+            observer.connect()?;
+            let installed = |version: &str| -> Result<bool, lasso_core::Error> {
+                Ok(client.records(Collection::Installed)?.iter().any(|r| {
+                    r.service.as_deref() == Some(service)
+                        && r.fields.iter().any(|(k, v)| k == "installed" && v == "yes")
+                        && r.fields
+                            .iter()
+                            .any(|(k, v)| k == "installedVersion" && v == version)
+                }))
+            };
+            if !installed("v1")? {
+                return Err(std::io::Error::other(
+                    "owned update fixture must start installed at v1",
+                )
+                .into());
+            }
+            let capture = |r: &LifecycleReceipt| json!({"operationId":r.operation_id(),"status":r.status(),"phase":r.phase(),"sourceObservationFailed":r.postcondition_error().is_some()});
+            let mut receipts = vec![];
+            for action in [
+                Action::UpdateCheck,
+                Action::UpdateDownload,
+                Action::UpdateInstall,
+            ] {
+                if !matches!(
+                    observer.preview(service, action),
+                    Err(lasso_core::LifecycleError::Denied("permission denied")
+                        | lasso_core::LifecycleError::Core(lasso_core::Error::PermissionDenied))
+                ) {
+                    println!("{}", json!({"updates":false,"receipts":receipts}));
+                    return Err(std::io::Error::other(
+                        "Observer update permission refusal missing",
+                    )
+                    .into());
+                }
+                let plan = match client.preview(service, action) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        println!("{}", json!({"updates":false,"receipts":receipts}));
+                        return Err(e.into());
+                    }
+                };
+                let phrase = plan.phrase().to_owned();
+                let mut receipt = match client.execute(plan, &phrase) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        println!(
+                            "{}",
+                            json!({"updates":false,"receipts":receipts,"dispatchOutcomeUnresolved":matches!(e,lasso_core::LifecycleError::Uncertain)})
+                        );
+                        return Err(e.into());
+                    }
+                };
+                let root = receipt.operation_id().to_owned();
+                let end = Instant::now() + Duration::from_secs(30);
+                while !receipt.terminal() {
+                    if Instant::now() >= end {
+                        println!(
+                            "{}",
+                            json!({"updates":false,"receipts":receipts,"retained":capture(&receipt)})
+                        );
+                        return Err(
+                            std::io::Error::other("known update operation did not settle").into(),
+                        );
+                    }
+                    std::thread::sleep(Duration::from_millis(30));
+                    receipt = match client.operation(&receipt) {
+                        Ok(r) => r,
+                        Err(e) => {
+                            println!(
+                                "{}",
+                                json!({"updates":false,"receipts":receipts,"retained":capture(&receipt)})
+                            );
+                            return Err(e.into());
+                        }
+                    };
+                }
+                receipts.push(json!({"actionId":match action{Action::UpdateCheck=>"update_check",Action::UpdateDownload=>"update_download",Action::UpdateInstall=>"update_install",_=>unreachable!()},"receipt":capture(&receipt)}));
+                if receipt.operation_id() != root
+                    || receipt.status() != "succeeded"
+                    || receipt.postcondition_error().is_some()
+                {
+                    println!(
+                        "{}",
+                        json!({"updates":false,"receipts":receipts,"retained":capture(&receipt)})
+                    );
+                    return Err(std::io::Error::other(
+                        "known update result or source observation differs",
+                    )
+                    .into());
+                }
+                let reread = match client.operation(&receipt) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        println!(
+                            "{}",
+                            json!({"updates":false,"receipts":receipts,"retained":capture(&receipt)})
+                        );
+                        return Err(e.into());
+                    }
+                };
+                if reread.operation_id() != root
+                    || reread.status() != "succeeded"
+                    || reread.postcondition_error().is_some()
+                {
+                    println!(
+                        "{}",
+                        json!({"updates":false,"receipts":receipts,"retained":capture(&reread)})
+                    );
+                    return Err(
+                        std::io::Error::other("original update receipt read differs").into(),
+                    );
+                }
+            }
+            let final_installed = match installed("v2") {
+                Ok(v) => v,
+                Err(e) => {
+                    println!("{}", json!({"updates":false,"receipts":receipts}));
+                    return Err(e.into());
+                }
+            };
+            if !final_installed {
+                println!("{}", json!({"updates":false,"receipts":receipts}));
+                return Err(std::io::Error::other("installed v2 source readback missing").into());
+            }
+            println!(
+                "{}",
+                json!({"updates":true,"initialInstalledVersion":"v1","installedVersion":"v2","observerRefused":true,"downloadArtifactIndependentlyVerified":false,"sameRootReads":true,"receipts":receipts})
+            );
+        }
         ["fleet-execute"] => {
             use lasso_core::forms::{FleetAction, FleetReadback};
             let origin = env::var("FLEET_TEST_ORIGIN")?;

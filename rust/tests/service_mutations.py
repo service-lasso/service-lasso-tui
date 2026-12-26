@@ -5,7 +5,7 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit
 BINARY=str(Path(sys.argv[1]).resolve(strict=True))
-TOKEN='private-mutation-fixture-token'
+TOKEN='private-mutation-fixture-token-00000000'
 ERROR='private-mutation-server-canary'
 AVAILABLE=dict(supported=True,available=True,reasonCode=None)
 EXPIRY='2099-01-01T00:00:00.000Z'
@@ -74,13 +74,16 @@ class Session:
   finally:
    if self.proc.poll() is None:self.proc.kill();self.proc.wait()
    os.close(self.master);os.close(self.slave)
-for size in [(80,24),(120,36)]:
- for action,key in [('service_configure',b'c'),('service_reload',b'R')]:
-  server=ThreadingHTTPServer(('127.0.0.1',0),Handler);server.daemon_threads=True;server.action=action;server.posts=[];server.gets=[];server.polled=False;server.fresh_reads=0;server.configured=action!='service_configure'
-  thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start();session=Session(server,size)
-  try:
-   session.text('mutator');session.send(b'\x1b[19~');session.text('Configure');session.text('Reload');session.send(key);session.wait(lambda:len(server.posts)==1);session.text(phrase(action));session.send(b'\r');session.text('Type the exact');assert len(server.posts)==1
-   session.send(b'\x1b[200~'+phrase(action).encode()+b'\x1b[201~\r');session.wait(lambda:server.polled and server.fresh_reads>0);session.text('succeeded');assert len(server.posts)==2
-   session.send(b'\x1b');session.pump(.3);assert len(server.posts)==2,'completed effect replayed on navigation'
-  finally:session.close();server.shutdown();thread.join();server.server_close()
-print('PASS native configure/reload exact confirmation, fresh readback, no replay, private canaries and PTY restoration at80x24/120x36')
+def fixture_proof():
+ for size in [(80,24),(120,36)]:
+  for action,key in [('service_configure',b'c'),('service_reload',b'R')]:
+   server=ThreadingHTTPServer(('127.0.0.1',0),Handler);server.daemon_threads=True;server.action=action;server.posts=[];server.gets=[];server.polled=False;server.fresh_reads=0;server.configured=action!='service_configure'
+   thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start();session=Session(server,size)
+   try:
+    session.text('mutator');session.send(b'\x1b[19~');session.text('Configure');session.text('Reload');session.send(key);session.wait(lambda:len(server.posts)==1);session.text(phrase(action));session.send(b'\r');session.text('Type the exact');assert len(server.posts)==1
+    session.send(b'\x1b[200~'+phrase(action).encode()+b'\x1b[201~\r');session.wait(lambda:server.polled and server.fresh_reads>0);session.text('succeeded');assert len(server.posts)==2
+    session.send(b'\x1b');session.pump(.3);assert len(server.posts)==2,'completed effect replayed on navigation'
+   finally:session.close();server.shutdown();thread.join();server.server_close()
+ print('PASS native configure/reload exact confirmation, fresh readback, no replay, private canaries and PTY restoration at80x24/120x36')
+
+if __name__=='__main__':fixture_proof()

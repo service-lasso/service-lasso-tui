@@ -90,3 +90,12 @@ fresh inventory and false configuration postcondition refusal. Native empty-PATH
 HTTP/PTy proof passes at 80×24/120×36 with no replay, private canaries and terminal
 restoration. Actual Core/hosted qualification pending; missing families are owned
 by Core #2411–#2415 and remain explicitly unavailable until backend evidence.
+
+Exact actual Core checkpoint: explicit normally landed Rust Core b7f4070d2c35ec
+8107931673bc6ba4fd60f4bfda plus native TUI f5b25fe passed isolated Configure
+through F8, exact confirmation, exactly one execute, actual owned materialized
+file and fresh configured inventory. Gateway shutdown confirmed; owned root
+removed. Reload is truthfully refused by actual Core source_unavailable before
+preview/execute: operator.rs::verb omits reload. Fixture reload behavior remains
+separate from unsupported current native backend behavior. The explicit-binary
+script service_mutations_core.py is manual proof, not implicit CI acquisition.

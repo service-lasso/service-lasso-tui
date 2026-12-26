@@ -258,3 +258,10 @@ dispatch. Linux fixture proof: `python3 tests/service_mutations.py /absolute/bin
 uses an empty PATH at 80×24 and 120×36. This is fixture qualification; actual Core
 and hosted native evidence remain separate. Remaining #374 form/history/fleet/
 review controllers are not delivered merely because typed sources exist.
+
+Actual Core integration requires explicit normally landed binaries and a matching
+parent `revision` file: `python3 tests/service_mutations_core.py /absolute/tui
+/absolute/core/debug <exact-core-sha>`. On Core b7f4070d, configure materialized
+the owned fixture file and fresh readback passed; reload is explicitly refused
+(source_unavailable) before preview/execute. The test creates/drains/removes only
+its disposable workspace. This is not live user data or reload qualification.

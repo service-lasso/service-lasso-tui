@@ -27,6 +27,48 @@ fn run() -> Result<(), Box<dyn Error>> {
                 json!({"defaultActions":basic.capabilities().count(),"extendedActions":extended.capabilities().count(),"extended":extended.is_extended(),"startup":extended.startup(),"recoveryService":recovery.service_id(),"doctorAvailable":recovery.doctor_availability().available,"historyRows":recovery.history().rows.len()})
             );
         }
+        ["history-restore"] => {
+            let client = Client::new(
+                &env::var("CONFIG_TEST_ORIGIN")?,
+                &env::var("CONFIG_TEST_ADMIN_TOKEN")?,
+            )?;
+            let service = env::var("CONFIG_TEST_SERVICE")?;
+            let _fresh_form = client.config_form(&service)?;
+            let backups = client.config_backups(&service, None)?;
+            if backups.next_cursor().is_some() || backups.revisions().len() != 2 {
+                return Err(
+                    std::io::Error::other("expected exactly two owned fixture backups").into(),
+                );
+            }
+            let selected = backups.revisions().last().unwrap();
+            let diff = client.config_diff(&service, &selected.revision_id)?;
+            if diff.current_hash() != backups.current_hash()
+                || diff.backup_hash() != selected.previous_hash
+            {
+                return Err(std::io::Error::other("fixture diff identity mismatch").into());
+            }
+            let drift = client.config_drift(&service)?;
+            let plan = client.config_restore_preview(&service, &selected.revision_id)?;
+            let phrase = plan.phrase().to_owned();
+            let mut receipt = client.config_restore_execute(plan, &phrase)?;
+            let end = Instant::now() + Duration::from_secs(10);
+            while !receipt.terminal() {
+                if Instant::now() >= end {
+                    return Err(
+                        std::io::Error::other("fixture restore did not become terminal").into(),
+                    );
+                }
+                std::thread::sleep(Duration::from_millis(30));
+                receipt = client.config_restore_operation(&receipt)?;
+            }
+            if receipt.status() != "succeeded" || receipt.hash_verified() != Some(true) {
+                return Err(std::io::Error::other("fixture restore hash not verified").into());
+            }
+            println!(
+                "{}",
+                json!({"action":"config_restore","status":receipt.status(),"hashVerified":true,"backupRows":backups.revisions().len(),"driftFiles":drift.files.len()})
+            );
+        }
         ["config-patch"] => {
             let client = Client::new(
                 &env::var("CONFIG_TEST_ORIGIN")?,
@@ -63,7 +105,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         }
         _ => {
             return Err(std::io::Error::other(
-                "expected explicit fixture probe: fleet or config-patch",
+                "expected explicit fixture probe: fleet, config-patch or history-restore",
             )
             .into());
         }

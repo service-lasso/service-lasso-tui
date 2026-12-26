@@ -57,3 +57,9 @@ pub(crate) fn validate_private_wire(bytes: &[u8]) -> Result<(), crate::Error> {
 
 mod fleet;
 pub use fleet::{FleetAvailability, Recovery, RecoveryRow};
+
+mod history;
+pub use history::{
+    ConfigBackups, ConfigDiff, ConfigDiffLine, ConfigDrift, ConfigRestorePlan,
+    ConfigRestoreReceipt, ConfigRevision, DriftFile, DriftSummary,
+};

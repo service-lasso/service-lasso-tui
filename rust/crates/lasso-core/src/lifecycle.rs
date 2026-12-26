@@ -1038,6 +1038,9 @@ impl Client {
     }
 
     pub fn operation(&self, previous: &LifecycleReceipt) -> Result<LifecycleReceipt> {
+        self.complete_receipt(self.poll_receipt(previous)?)
+    }
+    pub(crate) fn poll_receipt(&self, previous: &LifecycleReceipt) -> Result<LifecycleReceipt> {
         if previous.endpoint != self.endpoint {
             return Err(LifecycleError::Stale);
         }
@@ -1064,7 +1067,7 @@ impl Client {
         {
             return Err(Error::InvalidResponse.into());
         }
-        self.complete_receipt(LifecycleReceipt {
+        Ok(LifecycleReceipt {
             operation: op,
             result: response.result,
             ..previous.clone()

@@ -113,3 +113,17 @@ known scopes and binding names, conditional grant agreement and redacted doctor
 history coherence. Rust transport tests assert exact authenticated GET routes.
 Actual Core reader/probe proof is separate, and no fleet execution/UI claim is
 made by these models.
+
+## Configuration history and restore checkpoint
+
+`history-go.json` records 45 actual observations (5 admitted) through unchanged
+Go backup/diff/drift readers at TUI25f7e699. `history-reference.go.txt` is the exact
+loopback helper. It includes closed/null/positional shapes, service/backup binding,
+revision/hash/time/text bounds, duplicate rows and drift count coherence.
+Five independent consuming-restore transport tests additionally assert exact
+authenticated requests, wrong phrase/source drift no dispatch, malformed plan
+refusal, unknown dispatch custody and fresh hash mismatch without retry.
+The actual combined Core candidate proof is retained in
+`_verification/tui374/history-client-2412.mjs` and its external log; no UI adoption
+is inferred. Prior-reader comparison uses only native editor/history/restore
+writes, preserving the separate scalar-ledger support boundary.

@@ -147,3 +147,23 @@ recorded in the external proof logs; this is not a normally landed Core or
 release qualification. Workspace tests, strict Clippy, original terminal.py and
 configure/reload fixture journeys pass. History/restore, external editing and
 other mutation controllers remain pending.
+
+Next CONFIG-1 increment: closed paged backup/diff/drift readers and consuming
+restore plans preserve original revision, backup/current hash and four-part actor
+context. Execution brackets fresh source admission, never retries dispatch, and
+checks durable operation plus fresh current hash. Actual combined #2411/#2412
+fixture qualification stays separate from previous-reader compatibility: the
+latter uses only native editor/history/restore writes.
+
+Stage-12 checkpoint: closed backup/diff/drift reads match 45 further actual
+unchanged-Go observations (5 admitted), bringing the reference total to 313.
+Restore plans are single-consumption, actor/endpoint/revision/hash bound, expiring
+and rechecked against fresh detail/diff/context before one dispatch. Durable
+readback preserves custody and distinguishes verified hash, mismatch and source
+unavailable without replay. Seven focused tests cover malformed source/plan,
+wrong phrase, source drift, uncertain dispatch and terminal hash mismatch.
+An actual combined Core #2411/#2412 candidate client proof reads a fresh config
+form, history/diff/drift, restores the oldest backup, verifies its hash, then
+reopens the history-only/native-editor catalog under prior b7f4070d and combined
+readers (same hash, three backups). Original source remains unchanged and owners
+drain. This model/probe checkpoint does not claim history UI or release adoption.

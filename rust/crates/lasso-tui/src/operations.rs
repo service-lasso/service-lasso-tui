@@ -71,6 +71,13 @@ impl Receipt {
             Self::Meta(_) => true,
         }
     }
+    fn settled(&self) -> bool {
+        match self {
+            Self::Service(v) => v.settled(),
+            Self::Restore(v) => v.settled(),
+            Self::Meta(_) => true,
+        }
+    }
     fn targets(&self) -> &[String] {
         match self {
             Self::Service(v) => v.targets(),
@@ -421,7 +428,7 @@ impl Operations {
         self.uncertain
             || self.busy
             || self.queued.is_some()
-            || self.last.as_ref().is_some_and(|r| !r.terminal())
+            || self.last.as_ref().is_some_and(|r| !r.settled())
     }
     pub fn take(&mut self) -> Option<Command> {
         if self.next.is_some_and(|t| Instant::now() >= t) {
@@ -484,6 +491,14 @@ impl Operations {
     }
     pub fn input(&mut self, key: Option<KeyCode>, e: Event) -> bool {
         if self.busy || self.queued.is_some() {
+            return false;
+        }
+        if self.uncertain {
+            if key == Some(Esc) {
+                self.cancel_batch();
+                self.open = false;
+                return true;
+            }
             return false;
         }
         if self.plan.is_none()
@@ -619,7 +634,7 @@ impl Operations {
             Some(PageUp | Up) => self.offset = self.offset.saturating_sub(4),
             Some(PageDown | Down) => self.offset = (self.offset + 4).min(self.limit),
             Some(F(5))
-                if self.plan.is_none() && self.last.as_ref().is_some_and(|r| !r.terminal()) =>
+                if self.plan.is_none() && self.last.as_ref().is_some_and(|r| !r.settled()) =>
             {
                 self.next = Some(Instant::now())
             }
@@ -683,7 +698,8 @@ impl Operations {
             box_area,
             format!(" F3  /  Operations  ·  {} ", safe(endpoint)),
         );
-        if self.plan.is_none()
+        if !self.uncertain
+            && self.plan.is_none()
             && self.last.is_none()
             && !self.busy
             && self.queued.is_none()
@@ -692,7 +708,8 @@ impl Operations {
             editor.draw(f, area, self.error.as_deref());
             return;
         }
-        if self.plan.is_none()
+        if !self.uncertain
+            && self.plan.is_none()
             && self.last.is_none()
             && !self.busy
             && self.queued.is_none()
@@ -701,7 +718,8 @@ impl Operations {
             history.draw(f, area, self.error.as_deref());
             return;
         }
-        if self.plan.is_none()
+        if !self.uncertain
+            && self.plan.is_none()
             && self.last.is_none()
             && !self.busy
             && self.queued.is_none()
@@ -710,7 +728,8 @@ impl Operations {
             editor.draw(f, area, self.error.as_deref());
             return;
         }
-        if self.plan.is_none()
+        if !self.uncertain
+            && self.plan.is_none()
             && self.last.is_none()
             && !self.busy
             && self.queued.is_none()
@@ -742,7 +761,13 @@ impl Operations {
                 LAV,
             )
         }
-        if let Some(fields) = &self.registration {
+        if self.uncertain {
+            add(
+                "Unresolved dispatch · original connection retained".into(),
+                AMBER,
+            );
+            add("No replacement preview or retry is available".into(), DIM);
+        } else if let Some(fields) = &self.registration {
             add(
                 "Register an approved released service · Tab fields · Enter review · Esc cancel"
                     .into(),
@@ -863,6 +888,11 @@ impl Operations {
             }
             if !r.terminal() {
                 add("Tracking Core receipt · F5 reads status again".into(), LAV)
+            } else if !r.settled() {
+                add(
+                    "Unresolved Core receipt · F5 reads original status".into(),
+                    AMBER,
+                )
             }
         } else if self.error.is_none() {
             add("No operations this session".into(), DIM);
@@ -873,7 +903,12 @@ impl Operations {
         }
         if self.locked() && !self.busy && self.queued.is_none() {
             add(
-                "F3 keeps the latest receipt in this session · Ctrl+C exits".into(),
+                if self.uncertain {
+                    "F3 keeps this unresolved submission in this session · Ctrl+C exits"
+                } else {
+                    "F3 keeps the latest receipt in this session · Ctrl+C exits"
+                }
+                .into(),
                 DIM,
             );
         }
@@ -1004,4 +1039,36 @@ mod catalog_tests {
             .join("\n");
         assert!(text.contains("Manifest SHA256") && text.contains("Repository"));
     }
+}
+#[test]
+fn uncertain_submission_cannot_reenter_a_retained_action_form() {
+    let available = serde_json::json!({"supported":true,"available":true,"reasonCode":null});
+    let form = serde_json::json!({"contractVersion":"service-lasso-operator.v2","requestId":"fixture","generatedAt":"2026-12-26T00:00:00.000Z","data":{"serviceId":"app","definitionRevision":"definition","availability":available,"actions":[{"actionId":"run","description":"Run","definitionRevision":"definition","payloadPolicy":{"inline":false,"references":false,"allowMixed":false,"required":false},"inputFields":null,"payloadReferences":[],"requiredProfile":"operator","requiredScopes":["service-lasso:read","service-lasso:lifecycle:write"],"declaredPermission":"execute","availability":available,"expectedRevision":"conditional"}]}});
+    let form = lasso_core::forms::ActionForm::decode(form.to_string().as_bytes(), "app").unwrap();
+    let mut o = Operations {
+        open: true,
+        service_form: Some(crate::service_forms::ServiceForm::new(
+            crate::service_forms::Form::Actions(form),
+        )),
+        ..Default::default()
+    };
+    o.receive(Err(Failure::Uncertain));
+    o.input(
+        Some(Char('p')),
+        Event::Key(crossterm::event::KeyEvent::new(
+            Char('p'),
+            KeyModifiers::NONE,
+        )),
+    );
+    assert!(
+        o.queued.is_none(),
+        "an unknown dispatch cannot create a replacement preview"
+    );
+    assert!(o.locked());
+    assert!(o.input(
+        Some(Esc),
+        Event::Key(crossterm::event::KeyEvent::new(Esc, KeyModifiers::NONE))
+    ));
+    o.start("other", Action::Start, false);
+    assert!(o.queued.is_none() && o.locked());
 }

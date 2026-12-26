@@ -684,6 +684,10 @@ impl LifecycleReceipt {
         states.extend(self.observed.clone());
         states
     }
+    /// A terminal record can still have an unresolved effect. Retain its custody.
+    pub fn settled(&self) -> bool {
+        self.terminal() && self.status() != "unknown_after_crash" && self.phase() != "interrupted"
+    }
     pub fn terminal(&self) -> bool {
         self.operation.outcome.is_some()
     }
@@ -1295,5 +1299,40 @@ impl Client {
             result: response.result,
             ..previous.clone()
         })
+    }
+}
+#[cfg(test)]
+mod receipt_custody_tests {
+    use super::*;
+    #[test]
+    fn published_terminal_record_does_not_erase_unknown_or_interrupted_custody() {
+        for (status, phase, clear) in [
+            ("succeeded", "completed", true),
+            ("failed", "failed", true),
+            ("cancelled", "cancelled", true),
+            ("unknown_after_crash", "unknown_after_crash", false),
+            ("failed", "interrupted", false),
+            ("running", "executing", false),
+        ] {
+            let operation:Operation=serde_json::from_value(json!({"operationId":"mcp-operation-fixture","actionId":"service_start","serviceId":"app","targets":["app"],"status":status,"phase":phase,"outcome":if status=="running"{Value::Null}else{json!(status)},"correlationId":"correlation","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","expiresAt":"2099-01-01T00:00:00.000Z","cancellationSupported":false})).unwrap();
+            assert!(operation.valid("app", LifecycleAction::Start));
+            let binding = format!("slrc_{}", "a".repeat(64));
+            let context:Context=serde_json::from_value(json!({"instanceBinding":binding,"workspaceBinding":binding,"actorBinding":binding,"clientBinding":binding})).unwrap();
+            let receipt = LifecycleReceipt {
+                endpoint: "fixture".into(),
+                context,
+                action: LifecycleAction::Start,
+                operation,
+                result: None,
+                catalog_identity: None,
+                registration_repo: None,
+                update_candidate: None,
+                config_batch: None,
+                config_readback: None,
+                observed: vec![],
+            };
+            assert_eq!(receipt.terminal(), status != "running");
+            assert_eq!(receipt.settled(), clear, "{status}/{phase}");
+        }
     }
 }

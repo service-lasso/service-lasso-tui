@@ -304,3 +304,25 @@ with fresh verification, then proves the local pin survives Core favorite=false
 and local unpin changes no Core revision. Actual unchanged Go API reads the
 result through an overlay. Both80×24/120×36 pass; full locked workspace/strict Clippy and original
 terminal/configure/reload tests pass, with source-bound metadata drift checks.
+
+RECOVERY-1 corrective increment: an unknown dispatch must not reenter retained
+form reducers or queue a replacement preview, even when no operation ID was
+admitted. Closing the modal retains custody and connection/logout lock. Match
+unchanged-Go CanClear semantics: terminal unknown_after_crash/interrupted
+records are still unresolved; only reads of the original admitted receipt may
+continue. A red action-form regression demonstrates the prior reducer gap.
+
+Stage-21 correction and custody checkpoint: the earlier Stage-20 aggregate
+workspace PASS report was incorrect: three protected frozen Lab glyph/style
+checks failed because a live Core preference hint also appeared in offline
+demo. The hint is now live-only; all original Lab records/assertions remain
+unchanged and the full locked workspace and strict Clippy pass. Native Graph/
+unchanged-Go80×24 and the original terminal suite pass after correction.
+
+The unknown-dispatch form reducer regression was red before the common input
+guard and is now green: retained forms cannot queue a replacement preview, and
+closing the modal preserves the actor/connection lock. A terminal Core record
+is not clearable when unknown_after_crash or interrupted; it retains custody
+and only the original admitted receipt can be read. Six legal status/phase
+cases preserve unchanged-Go CanClear semantics. No live unknown dispatch was
+replayed and no original protected assertion was weakened.

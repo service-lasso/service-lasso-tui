@@ -352,6 +352,17 @@ impl App {
                 ("↵ Open", Enter),
                 ("Esc Back", Esc),
             ],
+            Map if self.demo => &[
+                ("e Edges", Char('e')),
+                ("w Warnings", Char('w')),
+                ("f Fit", Char('f')),
+                ("0 Reset", Char('0')),
+                ("i Scope", Char('i')),
+                ("+ Zoom", Char('+')),
+                ("− Out", Char('-')),
+                ("↵ Stack", Enter),
+                ("Esc Back", Esc),
+            ],
             Map => &[
                 ("e Edges", Char('e')),
                 ("M Core prefs", Char('M')),

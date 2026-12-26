@@ -316,6 +316,9 @@ impl ConfigRestoreReceipt {
     pub fn terminal(&self) -> bool {
         self.receipt.terminal()
     }
+    pub fn settled(&self) -> bool {
+        self.receipt.settled()
+    }
     pub fn hash_verified(&self) -> Option<bool> {
         self.verified
     }

@@ -1,8 +1,10 @@
 //! Transient managed-terminal ownership. No frames or credentials enter generic
 //! observation or durable-operation lifetimes.
+mod session;
 mod transport;
 mod wire;
 use crate::{Availability, Client, Error, SessionRetirement};
+pub use session::{TerminalCleanup, TerminalOutput, TerminalSession, TerminalViewer};
 use std::fmt;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
@@ -84,20 +86,34 @@ impl TerminalMetadata {
         !*self.actor.0.borrow()
     }
 }
+/// Attachment-local cancellation. It never retires the shared actor or grants
+/// remote revocation; private cleanup still obeys the original actor retirement.
+#[derive(Clone)]
+pub struct TerminalRetirement(tokio::sync::watch::Sender<bool>);
+impl TerminalRetirement {
+    pub fn retire(&self) {
+        self.0.send_replace(true);
+    }
+    pub fn retired(&self) -> bool {
+        *self.0.borrow()
+    }
+}
+impl fmt::Debug for TerminalRetirement {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("[terminal local retirement]")
+    }
+}
 impl Client {
-    pub fn terminal_metadata(&self, service: &str) -> Result<TerminalMetadata> {
+    pub fn terminal_session(&self, service: &str) -> Result<TerminalSession> {
         if !crate::wire::service_id(service) {
             return Err(Error::Configuration.into());
         }
-        let transport = transport::Transport::new(self)?;
-        let value: wire::Metadata = transport.get(&format!("/services/{service}/terminal"))?;
-        value.validate(service)?;
-        if *self.retirement.0.borrow() {
-            return Err(Error::Authentication.into());
-        }
-        Ok(TerminalMetadata {
-            value,
-            actor: self.retirement.clone(),
+        Ok(TerminalSession {
+            transport: transport::Transport::new(self)?,
+            service: service.to_owned(),
         })
+    }
+    pub fn terminal_metadata(&self, service: &str) -> Result<TerminalMetadata> {
+        self.terminal_session(service)?.metadata()
     }
 }

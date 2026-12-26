@@ -117,3 +117,20 @@ TERMINAL_TEST_ADMIN_TOKEN and TERMINAL_TEST_SERVICE (demo or echo-tui), and emit
 only bounded metadata plus effectsVerified=false/uiVerified=false. Immutable
 helper pin and local proof limits: evidence/375/metadata-transport.json. Actual
 Core #2551 HTTP, viewer protocol, UI and native-host proof remain pending.
+
+## Read-only viewer checkpoint
+
+`Client::terminal_session(service)` creates a private cancellable owner before
+network work; its metadata is bound to the original actor watch. `attach` consumes
+that metadata, returns a noncloneable private viewer and rejects another Client
+even at the identical endpoint/credential. Output callbacks receive only whole-
+page-admitted borrowed bytes; returned output is metadata only. `detach` clears
+local authority first and distinguishes confirmed acknowledgement from local-only
+closure; actor retirement never sends an old credential for cleanup.
+
+Probe mode `viewer` uses the same private environment plus
+TERMINAL_TEST_EXPECT_TEXT (bounded known fixture witness), reads without printing
+frames and requires confirmed detach. It reports effectsVerified=false and
+uiVerified=false. Immutable helper/evidence: evidence/375/readonly-viewer.json.
+No controller, process resize, ANSI renderer, actual HTTP/native UI qualification
+or automatic retry is supplied by this checkpoint.

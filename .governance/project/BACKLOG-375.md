@@ -18,3 +18,9 @@ Checkpoint1: metadata-only Client transport/closed DTOs and immutable consuming
 probe; 58 locked SDK tests incl6 terminal cases and strict workspace Clippy/fmt
 pass on Linux. No viewer/input/UI/native adapter adoption. See
 evidence/375/metadata-transport.json.
+
+Checkpoint2: private cancellable read-only session/viewer, whole-page output
+admission, gap/final-output continuity and once-only confirmed/local-only detach.
+66 locked SDK tests incl8 viewer and6 metadata cases plus strict Clippy/fmt/build
+pass on Linux. No input/controller/UI or actual Core adoption; see
+evidence/375/readonly-viewer.json.

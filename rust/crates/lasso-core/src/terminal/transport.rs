@@ -1,5 +1,5 @@
 //! Terminal requests bypass generic observation/custody entirely.
-use super::{Result, TerminalError};
+use super::{Result, TerminalError, TerminalRetirement, wire::Secret};
 use crate::{Client, Error, SessionRetirement, wire as codec};
 use reqwest::{RequestBuilder, header::HeaderValue};
 use serde::Deserialize;
@@ -12,6 +12,7 @@ pub(super) struct Transport {
     credential: HeaderValue,
     header: &'static str,
     actor: SessionRetirement,
+    view: TerminalRetirement,
     runtime: tokio::runtime::Runtime,
 }
 impl fmt::Debug for Transport {
@@ -48,31 +49,110 @@ impl Transport {
             credential: client.credential.clone(),
             header: client.credential_header,
             actor: client.retirement.clone(),
+            view: TerminalRetirement(tokio::sync::watch::channel(false).0),
             runtime: tokio::runtime::Builder::new_current_thread()
                 .enable_all()
                 .build()
                 .map_err(|_| Error::Unavailable)?,
         })
     }
-    pub(super) fn get<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T> {
-        let mut request = self.http.get(format!("{}{path}", self.endpoint));
+    pub(super) fn actor(&self) -> SessionRetirement {
+        self.actor.clone()
+    }
+    pub(super) fn retirement(&self) -> TerminalRetirement {
+        self.view.clone()
+    }
+    pub(super) fn current(&self) -> bool {
+        !*self.actor.0.borrow() && !self.view.retired()
+    }
+    pub(super) fn actor_active(&self) -> bool {
+        !*self.actor.0.borrow()
+    }
+    fn request(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        viewer: Option<&Secret>,
+    ) -> Result<RequestBuilder> {
+        let mut request = self
+            .http
+            .request(method, format!("{}{path}", self.endpoint));
         if !self.credential.is_empty() {
             request = request.header(self.header, self.credential.clone());
         }
+        if let Some(token) = viewer {
+            let mut header =
+                HeaderValue::from_str(token.as_str()).map_err(|_| Error::InvalidResponse)?;
+            header.set_sensitive(true);
+            request = request.header("x-service-lasso-terminal-viewer", header);
+        }
+        Ok(request)
+    }
+    fn run<T: serde::de::DeserializeOwned>(
+        &self,
+        request: RequestBuilder,
+        cleanup: bool,
+    ) -> Result<T> {
         self.runtime.block_on(async {
-            tokio::time::timeout(crate::DEADLINE, self.exchange(request))
+            tokio::time::timeout(crate::DEADLINE, self.exchange(request, cleanup))
                 .await
                 .map_err(|_| TerminalError::Core(Error::Timeout))?
         })
     }
-    async fn exchange<T: serde::de::DeserializeOwned>(&self, request: RequestBuilder) -> Result<T> {
+    pub(super) fn get<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T> {
+        self.run(self.request(reqwest::Method::GET, path, None)?, false)
+    }
+    pub(super) fn get_viewer<T: serde::de::DeserializeOwned>(
+        &self,
+        path: &str,
+        viewer: &Secret,
+    ) -> Result<T> {
+        self.run(
+            self.request(reqwest::Method::GET, path, Some(viewer))?,
+            false,
+        )
+    }
+    pub(super) fn post<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T> {
+        self.run(
+            self.request(reqwest::Method::POST, path, None)?
+                .header("content-type", "application/json")
+                .body("{}"),
+            false,
+        )
+    }
+    pub(super) fn detach<T: serde::de::DeserializeOwned>(
+        &self,
+        base: &str,
+        viewer: &Secret,
+    ) -> Result<T> {
+        self.run(
+            self.request(
+                reqwest::Method::POST,
+                &format!("{base}/detach"),
+                Some(viewer),
+            )?
+            .header("content-type", "application/json")
+            .body("{}"),
+            true,
+        )
+    }
+    async fn exchange<T: serde::de::DeserializeOwned>(
+        &self,
+        request: RequestBuilder,
+        cleanup: bool,
+    ) -> Result<T> {
         let mut actor = self.actor.0.subscribe();
+        let mut view = self.view.0.subscribe();
+        if !cleanup && *view.borrow() {
+            return Err(TerminalError::Stale);
+        }
         if *actor.borrow() {
             return Err(Error::Authentication.into());
         }
         let response = tokio::select! {
             biased;
             _ = actor.changed() => return Err(Error::Authentication.into()),
+            _ = view.changed(), if !cleanup => return Err(TerminalError::Stale),
             response = request.send() => response,
         };
         let mut response = response.map_err(|error| {
@@ -89,6 +169,7 @@ impl Transport {
             let chunk = tokio::select! {
                 biased;
                 _ = actor.changed() => return Err(Error::Authentication.into()),
+            _ = view.changed(), if !cleanup => return Err(TerminalError::Stale),
                 chunk = response.chunk() => chunk.map_err(|_| Error::InvalidResponse)?,
             };
             let Some(chunk) = chunk else {
@@ -101,6 +182,9 @@ impl Transport {
         }
         if *actor.borrow() {
             return Err(Error::Authentication.into());
+        }
+        if !cleanup && *view.borrow() {
+            return Err(TerminalError::Stale);
         }
         if status != 200 {
             return Err(response_error(&raw, status));
@@ -185,4 +269,10 @@ fn response_error(raw: &[u8], status: u16) -> TerminalError {
         })
     };
     decode().unwrap_or_else(|| Error::InvalidResponse.into())
+}
+
+impl Drop for Transport {
+    fn drop(&mut self) {
+        self.view.retire();
+    }
 }

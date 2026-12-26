@@ -19,11 +19,17 @@ pub(super) struct Metadata {
     pub(super) input_allowed: bool,
 }
 pub(super) fn opaque(value: &str, bytes: usize) -> bool {
-    value.len() == (bytes * 8).div_ceil(6)
-        && URL_SAFE_NO_PAD
-            .decode(value)
-            .is_ok_and(|raw| raw.len() == bytes && URL_SAFE_NO_PAD.encode(raw) == value)
+    if value.len() != (bytes * 8).div_ceil(6) {
+        return false;
+    }
+    let Ok(raw) = URL_SAFE_NO_PAD.decode(value) else {
+        return false;
+    };
+    let raw = zeroize::Zeroizing::new(raw);
+    let canonical = zeroize::Zeroizing::new(URL_SAFE_NO_PAD.encode(raw.as_slice()));
+    raw.len() == bytes && canonical.as_str() == value
 }
+
 impl Metadata {
     pub(super) fn validate(&self, service: &str) -> Result<()> {
         if self.service_id != service
@@ -38,5 +44,165 @@ impl Metadata {
             return Err(Error::InvalidResponse.into());
         }
         Ok(())
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Secret(String);
+impl Secret {
+    pub(super) fn as_str(&self) -> &str {
+        &self.0
+    }
+    pub(super) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+impl<'de> Deserialize<'de> for Secret {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        String::deserialize(d).map(Self)
+    }
+}
+impl Drop for Secret {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.0);
+    }
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(super) struct Attach {
+    pub(super) service_id: String,
+    pub(super) session_id: String,
+    pub(super) generation: String,
+    pub(super) lease_token: Secret,
+    read_only: bool,
+    pub(super) expires_at: String,
+    pub(super) rows: u16,
+    pub(super) cols: u16,
+}
+impl Attach {
+    pub(super) fn validate(&self, service: &str) -> Result<TerminalSize> {
+        if self.service_id != service
+            || !opaque(&self.session_id, 24)
+            || !crate::wire::id(&self.generation)
+            || !opaque(self.lease_token.as_str(), 32)
+            || !self.read_only
+        {
+            return Err(Error::InvalidResponse.into());
+        }
+        TerminalSize::new(self.rows, self.cols).ok_or_else(|| Error::InvalidResponse.into())
+    }
+}
+pub(super) fn deadline(
+    raw: &str,
+    seconds: u64,
+) -> Result<(chrono::DateTime<chrono::Utc>, std::time::Instant)> {
+    let expires = crate::wire::timestamp(raw)?;
+    let now: chrono::DateTime<chrono::Utc> = std::time::SystemTime::now().into();
+    let remaining = (expires - now)
+        .to_std()
+        .map_err(|_| Error::InvalidResponse)?;
+    if remaining.is_zero() || remaining > std::time::Duration::from_secs(seconds) {
+        return Err(Error::InvalidResponse.into());
+    }
+    let until = std::time::Instant::now()
+        .checked_add(remaining)
+        .ok_or(Error::InvalidResponse)?;
+    Ok((expires, until))
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(super) struct Detached {
+    pub(super) service_id: String,
+    pub(super) detached: bool,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct Frame {
+    sequence: i64,
+    data_base64_parts: Vec<Secret>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(super) struct Output {
+    service_id: String,
+    session_id: String,
+    generation: String,
+    #[serde(deserialize_with = "crate::wire::rows")]
+    frames: Vec<Frame>,
+    pub(super) sequence: i64,
+    pub(super) latest_sequence: i64,
+    retained_start: i64,
+    pub(super) gap: bool,
+    pub(super) closed: bool,
+    pub(super) rows: u16,
+    pub(super) cols: u16,
+}
+impl Output {
+    pub(super) fn decode(
+        &self,
+        service: &str,
+        session: &str,
+        generation: &str,
+        after: i64,
+    ) -> Result<Vec<zeroize::Zeroizing<Vec<u8>>>> {
+        use base64::engine::general_purpose::STANDARD;
+        use zeroize::Zeroizing;
+        if self.service_id != service
+            || self.session_id != session
+            || self.generation != generation
+            || TerminalSize::new(self.rows, self.cols).is_none()
+            || self.frames.len() > 16
+            || self.latest_sequence < after
+            || self.retained_start < 1
+            || self.retained_start - 1 > self.latest_sequence
+            || self.gap != (after < self.retained_start - 1)
+            || self.sequence < after
+            || self.sequence > self.latest_sequence
+        {
+            return Err(Error::InvalidResponse.into());
+        }
+        let mut expected = after.max(self.retained_start - 1);
+        let mut total = 0;
+        let mut frames = Vec::new();
+        for frame in &self.frames {
+            expected = expected.checked_add(1).ok_or(Error::InvalidResponse)?;
+            if frame.sequence != expected
+                || frame.data_base64_parts.is_empty()
+                || frame.data_base64_parts.len() > 22
+            {
+                return Err(Error::InvalidResponse.into());
+            }
+            let mut decoded = Zeroizing::new(Vec::new());
+            for (index, part) in frame.data_base64_parts.iter().enumerate() {
+                let part = part.as_str();
+                if part.is_empty()
+                    || part.len() > 4096
+                    || !part.len().is_multiple_of(4)
+                    || part.contains(['\r', '\n'])
+                    || index + 1 < frame.data_base64_parts.len()
+                        && (part.len() != 4096 || part.contains('='))
+                {
+                    return Err(Error::InvalidResponse.into());
+                }
+                let raw =
+                    Zeroizing::new(STANDARD.decode(part).map_err(|_| Error::InvalidResponse)?);
+                let canonical = Zeroizing::new(STANDARD.encode(raw.as_slice()));
+                if canonical.as_str() != part || raw.len() > 65536 - total - decoded.len() {
+                    return Err(Error::InvalidResponse.into());
+                }
+                decoded.extend_from_slice(&raw);
+            }
+            if decoded.is_empty() {
+                return Err(Error::InvalidResponse.into());
+            }
+            total += decoded.len();
+            frames.push(decoded);
+        }
+        if expected != self.sequence
+            || self.frames.is_empty() && self.sequence != self.latest_sequence
+        {
+            return Err(Error::InvalidResponse.into());
+        }
+        Ok(frames)
     }
 }

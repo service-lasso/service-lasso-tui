@@ -1,6 +1,9 @@
 //! Local Core operator projections and guarded lifecycle requests.
 mod terminal;
-pub use terminal::{TerminalError, TerminalMetadata, TerminalSize};
+pub use terminal::{
+    TerminalCleanup, TerminalError, TerminalMetadata, TerminalOutput, TerminalRetirement,
+    TerminalSession, TerminalSize, TerminalViewer,
+};
 mod certificates;
 mod policy_reads;
 mod resources;

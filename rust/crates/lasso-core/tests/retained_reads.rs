@@ -196,3 +196,72 @@ fn metadata_id_is_one_escaped_path_segment_and_legacy_never_dispatches() {
         });
     }
 }
+#[test]
+fn follow_preserves_root_identity_timestamp_and_terminal_outcome() {
+    for runtime in [false, true] {
+        for field in [
+            "correlationId",
+            "createdAt",
+            "updatedAt",
+            "outcome",
+            "valid",
+        ] {
+            let mut first = operation(runtime);
+            first["operation"]["updatedAt"] = json!("2026-01-02T00:00:00.000Z");
+            let mut next = first.clone();
+            match field {
+                "correlationId" => next["operation"][field] = json!("foreign"),
+                "createdAt" => next["operation"][field] = json!("2025-12-31T00:00:00.000Z"),
+                "updatedAt" => next["operation"][field] = json!("2026-01-01T00:00:00.000Z"),
+                "outcome" => {
+                    next["operation"]["outcome"] = json!("failed");
+                    next["operation"]["status"] = json!("failed");
+                    next["operation"]["phase"] = json!("failed");
+                }
+                _ => next["operation"]["updatedAt"] = json!("2026-01-03T00:00:00.000Z"),
+            }
+            let mut sequence = steps(first);
+            sequence.extend(steps(next));
+            run(sequence, |client| {
+                let saved = record(runtime, "root");
+                let previous = client.saved_operation(&saved).unwrap();
+                let result = client.saved_operation_follow(&saved, &previous);
+                if field == "valid" {
+                    assert!(result.unwrap().settled());
+                } else {
+                    assert_eq!(result.unwrap_err(), Error::InvalidResponse);
+                }
+            });
+        }
+    }
+}
+#[test]
+fn follow_rejects_other_metadata_or_endpoint_without_request() {
+    run(steps(operation(false)), |client| {
+        let saved = record(false, "root");
+        let previous = client.saved_operation(&saved).unwrap();
+        for other in [record(false, "other"), record(true, "root")] {
+            assert_eq!(
+                client
+                    .saved_operation_follow(&other, &previous)
+                    .unwrap_err(),
+                Error::Incomplete
+            );
+        }
+        let mut value: Value = serde_json::from_slice(saved.original_record_bytes()).unwrap();
+        value["context"]["actorBinding"] = json!(format!("slrc_{}", "5".repeat(64)));
+        let changed = SavedOperation::decode(&serde_json::to_vec(&value).unwrap()).unwrap();
+        assert_eq!(
+            client
+                .saved_operation_follow(&changed, &previous)
+                .unwrap_err(),
+            Error::Incomplete
+        );
+        run(vec![], |other| {
+            assert_eq!(
+                other.saved_operation_follow(&saved, &previous).unwrap_err(),
+                Error::Incomplete
+            )
+        });
+    });
+}

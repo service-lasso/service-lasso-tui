@@ -863,3 +863,12 @@ loopback suites cover both scopes and interrupted/unknown/running states, actor
 changes on either side, mismatched identities/results and escaped IDs. Focused
 tests and strict workspace/all-target Clippy pass. Local storage, follow-state
 monotonicity, UI restoration and actual native restart proof remain pending.
+
+Stage-40 read-only follow custody: immutable observations retain endpoint/context,
+correlation and creation identity, last update and terminal outcome. Follow
+refuses changed saved scope/action/service/root/context/endpoint before HTTP,
+and rejects changed root identity, backward updates or terminal outcome after
+read. Unknown/interrupted stay unsettled; settled state is not clear authority
+or proof of private intent, runtime target roster or autostart choice. Six read
+suites plus three codec suites and strict workspace/all-target Clippy pass.
+Storage/publication/cleanup and UI/native restart remain pending.

@@ -211,7 +211,16 @@ impl SavedOperation {
 
 /// An authoritative root observation, without the original private intent.
 /// It grants no submission, cancellation, clearing or postcondition authority.
+pub(crate) struct SavedRootIdentity {
+    pub(crate) correlation_id: String,
+    pub(crate) created_at: String,
+    pub(crate) updated_at: String,
+    pub(crate) outcome: Option<String>,
+}
 pub struct SavedObservation {
+    endpoint: String,
+    context: Context,
+    identity: SavedRootIdentity,
     operation_id: String,
     scope: SavedScope,
     action_id: String,
@@ -287,7 +296,7 @@ impl crate::Client {
             }
             Ok(bytes)
         })?;
-        let (status, phase, settled) = if saved.scope() == SavedScope::Runtime {
+        let (status, phase, settled, identity) = if saved.scope() == SavedScope::Runtime {
             crate::forms::saved_runtime_observation(
                 &bytes,
                 &record.operation_id,
@@ -328,9 +337,22 @@ impl crate::Client {
             let settled = op.outcome.is_some()
                 && op.status != "unknown_after_crash"
                 && op.phase != "interrupted";
-            (op.status, op.phase, settled)
+            (
+                op.status,
+                op.phase,
+                settled,
+                SavedRootIdentity {
+                    correlation_id: op.correlation_id,
+                    created_at: op.created_at,
+                    updated_at: op.updated_at,
+                    outcome: op.outcome,
+                },
+            )
         };
         Ok(SavedObservation {
+            endpoint: self.endpoint.clone(),
+            context: record.context.clone(),
+            identity,
             operation_id: record.operation_id.clone(),
             scope: saved.scope(),
             action_id: record.action_id.clone(),
@@ -339,5 +361,40 @@ impl crate::Client {
             phase,
             settled,
         })
+    }
+}
+
+impl crate::Client {
+    /// Follows the same root while rejecting changes to its immutable identity
+    /// and regressions of the previously observed authoritative terminal outcome.
+    pub fn saved_operation_follow(
+        &self,
+        saved: &SavedOperation,
+        previous: &SavedObservation,
+    ) -> Result<SavedObservation, crate::Error> {
+        use crate::Error;
+        let Record::Current(record) = &saved.record else {
+            return Err(Error::Unsupported);
+        };
+        if previous.endpoint != self.endpoint
+            || previous.context != record.context
+            || previous.operation_id() != saved.operation_id()
+            || previous.scope() != saved.scope()
+            || Some(previous.action_id()) != saved.action_id()
+            || previous.service_id() != saved.service_id()
+        {
+            return Err(Error::Incomplete);
+        }
+        let fresh = self.saved_operation(saved)?;
+        let old = &previous.identity;
+        let new = &fresh.identity;
+        if new.correlation_id != old.correlation_id
+            || new.created_at != old.created_at
+            || new.updated_at < old.updated_at
+            || old.outcome.is_some() && new.outcome != old.outcome
+        {
+            return Err(Error::InvalidResponse);
+        }
+        Ok(fresh)
     }
 }

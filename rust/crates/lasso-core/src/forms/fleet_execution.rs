@@ -478,7 +478,7 @@ pub(crate) fn saved_runtime_observation(
     bytes: &[u8],
     id: &str,
     action_id: &str,
-) -> Result<(String, String, bool), Error> {
+) -> Result<(String, String, bool, crate::lifecycle::SavedRootIdentity), Error> {
     let action = match action_id {
         "runtime_start_all" => FleetAction::StartAll,
         "runtime_stop_all" => FleetAction::StopAll,
@@ -493,5 +493,15 @@ pub(crate) fn saved_runtime_observation(
     }
     let settled =
         op.outcome.is_some() && op.status != "unknown_after_crash" && op.phase != "interrupted";
-    Ok((op.status, op.phase, settled))
+    Ok((
+        op.status,
+        op.phase,
+        settled,
+        crate::lifecycle::SavedRootIdentity {
+            correlation_id: op.correlation_id,
+            created_at: op.created_at,
+            updated_at: op.updated_at,
+            outcome: op.outcome,
+        },
+    ))
 }

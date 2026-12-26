@@ -196,3 +196,12 @@ with positive release. Fresh absence, an expired grant or a failed attempt is
 unconfirmed; an unlocked/empty store never substitutes for observed clearing.
 External disappearance between review and submit performs no journal transition
 and must not render local-retirement success.
+
+V2 UI restoration uses the actual selected metadata profile name (the established
+`default` launch identity, or `interactive` for an explicitly edited session),
+never a label inferred from the endpoint, credential or saved file. The transport
+worker returns the typed legacy observation and V3 migration proposal only.
+Publication belongs to the current UI epoch and uses exact original V2 bytes
+under fresh native exclusions. A stale reducer epoch cannot publish a proposal;
+context/name denial, changed bytes or native failure preserves V2 and blocks
+further mutations. Migration is not cleanup or recovery of private intent.

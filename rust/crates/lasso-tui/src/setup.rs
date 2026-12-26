@@ -126,7 +126,20 @@ impl Setup {
         };
         let client = client.map_err(lasso_core::connection_hint)?;
         match &self.store {
-            Some(store) => Reader::live_with_store(client, Some(store.clone())),
+            Some(store) => {
+                let name = if !self.token.is_empty()
+                    || !self.allow_env
+                    || self.endpoint != self.bound_endpoint
+                {
+                    "interactive".to_owned()
+                } else {
+                    self.profiles
+                        .as_ref()
+                        .map_or("default", |p| p.current_name())
+                        .to_owned()
+                };
+                Reader::live_with_store(client, Some(store.clone()), Some(name))
+            }
             None => Reader::live(client),
         }
     }

@@ -334,6 +334,7 @@ impl Plan {
     }
 }
 pub enum Command {
+    SavedLegacyRead(lasso_core::SavedOperation),
     SavedRead(
         lasso_core::SavedOperation,
         Option<Box<lasso_core::SavedObservation>>,
@@ -372,6 +373,10 @@ pub enum Command {
     Poll(Box<Receipt>),
 }
 pub enum Update {
+    LegacyProposal(
+        lasso_core::SavedOperation,
+        Box<lasso_core::SavedLegacyObservation>,
+    ),
     Saved(Box<lasso_core::SavedObservation>),
     RetirementReview(Box<lasso_core::SavedRetirementReview>),
     Cleanup(lasso_core::SavedCleanup),
@@ -392,7 +397,19 @@ pub enum Update {
 }
 pub type Reply = Result<Update, Failure>;
 impl Command {
-    pub fn run_with_store(self, c: &Client, store: Option<&crate::durable::Shared>) -> Reply {
+    pub fn run_with_store(
+        self,
+        c: &Client,
+        store: Option<&crate::durable::Shared>,
+        connection_name: Option<&str>,
+    ) -> Reply {
+        if let Self::SavedLegacyRead(original) = self {
+            let name = connection_name.ok_or(Failure::Stale)?;
+            return c
+                .saved_legacy_operation(&original, name)
+                .map(|v| Update::LegacyProposal(original, Box::new(v)))
+                .map_err(Failure::Core);
+        }
         let submitting = matches!(&self, Self::Execute(..));
         if submitting && store.is_some_and(|s| s.admit().is_err()) {
             return Err(Failure::Stale);
@@ -430,6 +447,7 @@ impl Command {
     }
     fn run_inner(self, c: &Client) -> Reply {
         match self {
+            Self::SavedLegacyRead(_) => Err(Failure::Stale),
             Self::SavedRead(saved, previous) => match previous {
                 Some(previous) => c.saved_operation_follow(&saved, &previous),
                 None => c.saved_operation(&saved),
@@ -817,6 +835,9 @@ impl Operations {
                 self.last = Some(Box::new(Receipt::Service(v.into_receipt())));
                 self.next = Some(Instant::now());
             }
+            Ok(Update::LegacyProposal(_, _)) => {
+                self.error = Some("Legacy proposal requires the current UI epoch".into())
+            }
             Ok(Update::Saved(v)) => self.saved = Some(v),
             Ok(Update::RetirementReview(v)) => {
                 self.retirement_review = Some(v);
@@ -888,6 +909,27 @@ impl Operations {
             }
         }
     }
+    pub fn receive_legacy(
+        &mut self,
+        original: lasso_core::SavedOperation,
+        proposal: lasso_core::SavedLegacyObservation,
+        current_epoch: bool,
+    ) {
+        if !current_epoch {
+            self.receive(Err(Failure::Stale));
+            return;
+        }
+        if self
+            .store
+            .as_ref()
+            .is_some_and(|s| s.migrate(&original, &proposal))
+        {
+            let (_, observation) = proposal.into_parts();
+            self.receive(Ok(Update::Saved(Box::new(observation))));
+        } else {
+            self.receive(Err(Failure::Stale));
+        }
+    }
     pub fn input(&mut self, key: Option<KeyCode>, e: Event) -> bool {
         if self.busy || self.queued.is_some() || self.external.is_some() {
             return false;
@@ -924,7 +966,11 @@ impl Operations {
             if let Some(pending) = self.store.as_ref().and_then(|s| s.pending()) {
                 match key {
                     Some(F(5)) => {
-                        self.queued = Some(Command::SavedRead(pending, self.saved.take()));
+                        self.queued = Some(if pending.is_legacy() {
+                            Command::SavedLegacyRead(pending)
+                        } else {
+                            Command::SavedRead(pending, self.saved.take())
+                        });
                         return false;
                     }
                     Some(Char('t')) if self.saved.as_ref().is_some_and(|s| s.settled()) => {

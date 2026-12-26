@@ -1153,3 +1153,14 @@ proof showed the false-success message after an external deletion between review
 and submit; corrected PTYs80/120 report unconfirmed with zero backend POSTs and
 unchanged empty journal. The eight prior durability/positive/concurrency cases
 still pass. Evidence retirement-outcome.json. Separate V2 wiring remains pending.
+
+Stage-59 production V2 migration UI: worker returns a typed read/proposal only;
+current reducer epoch owns exact-byte V2→V3 publication. Stale prior epoch leaves
+V2 and journal untouched. Default, configured named-profile and explicit
+interactive identities are exercised at80/120; wrong name/context preserve V2
+without an own-root GET, changed original preserves foreign bytes. Twelve native
+PTY cases make zero backend POSTs; migration retains metadata until a separate
+resolved local-retirement review. V3 durability/concurrency/disappearance and
+profile/TLS proofs remain green. Evidence ui-legacy-migration.json. Missing config
+base, Windows custody, observed host matrices and broader integrated Core roster
+remain open; no full #374/Go-removal claim.

@@ -398,6 +398,11 @@ impl App {
                 }
                 return;
             }
+            Ok(Data::Op(Ok(crate::operations::Update::LegacyProposal(original, proposal)))) => {
+                self.ops
+                    .receive_legacy(original, *proposal, epoch == self.epoch);
+                return;
+            }
             Ok(Data::Op(reply)) => {
                 if !self.ops.open && matches!(self.view, List | Detail) {
                     self.pending = true
@@ -2646,4 +2651,114 @@ mod source_form_action_tests {
             assert!(a.ops.take().is_none());
         }
     }
+}
+
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+#[test]
+fn legacy_migration_requires_current_reducer_epoch_and_preserves_pending_root() {
+    use serde_json::json;
+    use std::{
+        io::{Read, Write},
+        os::unix::fs::{DirBuilderExt, PermissionsExt},
+    };
+    let mut nonce = [0; 16];
+    getrandom::fill(&mut nonce).unwrap();
+    let directory = std::env::temp_dir().join(format!(
+        "tui374-legacy-epoch-{}",
+        nonce.iter().map(|b| format!("{b:02x}")).collect::<String>()
+    ));
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&directory)
+        .unwrap();
+    let cases: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../.governance/project/evidence/374/legacy-context-cases.json"
+    ))
+    .unwrap();
+    let raw = serde_json::to_vec(&json!({"version":2,"operationId":"mutation-op","connectionName":"default","reconciliationContext":cases[0]["digest"]})).unwrap();
+    let path = directory.join("operation-reconciliation.json");
+    std::fs::write(&path, &raw).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let endpoint = format!("http://{}", listener.local_addr().unwrap());
+    let context = json!({"contractVersion":"service-lasso-durable-reconciliation-context.v1","context":cases[0]["context"]});
+    let server = std::thread::spawn(move || {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+        for _ in 0..6 {
+            let mut stream = loop {
+                match listener.accept() {
+                    Ok((stream, _)) => break stream,
+                    Err(e)
+                        if e.kind() == std::io::ErrorKind::WouldBlock
+                            && std::time::Instant::now() < deadline =>
+                    {
+                        std::thread::sleep(std::time::Duration::from_millis(5))
+                    }
+                    Err(e) => panic!("owned legacy HTTP accept: {e}"),
+                }
+            };
+            stream
+                .set_read_timeout(Some(std::time::Duration::from_secs(5)))
+                .unwrap();
+            let mut request = vec![];
+            let mut byte = [0];
+            while !request.ends_with(b"\r\n\r\n") {
+                assert!(request.len() < 8192);
+                stream.read_exact(&mut byte).unwrap();
+                request.push(byte[0]);
+            }
+            let request = String::from_utf8(request).unwrap();
+            let value = if request.starts_with("GET /api/operator/v2/reconciliation-context ") {
+                context.clone()
+            } else {
+                assert!(request.starts_with("GET /api/operator/v2/operations/mutation-op "));
+                json!({"contractVersion":"service-lasso-operator.v2","requestId":"owned","generatedAt":"2026-01-01T00:00:00.000Z","data":{"operation":{"operationId":"mutation-op","serviceId":"mutator","actionId":"service_configure","targets":["mutator"],"status":"succeeded","phase":"completed","outcome":"succeeded","correlationId":"owned","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","expiresAt":"2099-01-01T00:00:00.000Z","cancellationSupported":false}}})
+            };
+            let body = serde_json::to_vec(&value).unwrap();
+            write!(stream,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",body.len()).unwrap();
+            stream.write_all(&body).unwrap();
+        }
+    });
+    let client = lasso_core::Client::local(&endpoint).unwrap();
+    let saved = lasso_core::SavedOperation::decode(&raw).unwrap();
+    let store = crate::durable::Shared::owned_fixture(directory.clone());
+    let mut app = App::new(&endpoint, false);
+    app.ops.store = Some(store.clone());
+    let proposal = client.saved_legacy_operation(&saved, "default").unwrap();
+    let stale_epoch = app.epoch;
+    app.epoch += 1;
+    app.receive(
+        stale_epoch,
+        Ok(Data::Op(Ok(crate::operations::Update::LegacyProposal(
+            saved.clone(),
+            Box::new(proposal),
+        )))),
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), raw);
+    assert_eq!(
+        std::fs::read(directory.join("operation-reconciliation.json.custody")).unwrap(),
+        b""
+    );
+    let proposal = client.saved_legacy_operation(&saved, "default").unwrap();
+    app.receive(
+        app.epoch,
+        Ok(Data::Op(Ok(crate::operations::Update::LegacyProposal(
+            saved,
+            Box::new(proposal),
+        )))),
+    );
+    let current = store.pending().unwrap();
+    assert!(!current.is_legacy());
+    assert_eq!(current.operation_id(), "mutation-op");
+    assert!(path.exists(), "migration must not infer cleanup authority");
+    assert!(
+        !directory
+            .join("operation-reconciliation.json.publication")
+            .exists()
+    );
+    server.join().unwrap();
+    drop(app);
+    drop(store);
+    std::fs::remove_dir_all(directory).unwrap();
 }

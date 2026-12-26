@@ -28,7 +28,9 @@ struct Store {
 }
 impl Shared {
     pub fn open() -> Self {
-        let directory = config_directory();
+        Self::at(config_directory())
+    }
+    fn at(directory: Option<PathBuf>) -> Self {
         let mut store = Store {
             fault: directory.is_none(),
             #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -43,6 +45,10 @@ impl Shared {
         };
         store.refresh();
         Self(Arc::new(Mutex::new(store)))
+    }
+    #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+    pub fn owned_fixture(directory: PathBuf) -> Self {
+        Self::at(Some(directory))
     }
     pub fn unconfirmed(&self, error: lasso_core::SavedRecordError) {
         if let Ok(mut s) = self.0.lock() {
@@ -131,6 +137,64 @@ impl Shared {
             && let Err(e) = held.close()
         {
             s.fail(e);
+        }
+    }
+    /// Current reducer only: compare exact V2 bytes and publish the typed V3 proposal.
+    pub fn migrate(
+        &self,
+        original: &SavedOperation,
+        trusted: &lasso_core::SavedLegacyObservation,
+    ) -> bool {
+        let proposal = trusted.migration_proposal();
+        let Ok(mut s) = self.0.lock() else {
+            return false;
+        };
+        if s.fault || !original.is_legacy() || proposal.is_legacy() {
+            return false;
+        }
+        s.refresh();
+        if s.fault
+            || !s
+                .pending
+                .as_ref()
+                .is_some_and(|v| v.original_record_bytes() == original.original_record_bytes())
+        {
+            return false;
+        }
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        {
+            let Some(directory) = &s.directory else {
+                return false;
+            };
+            let result = lasso_core::NativePreparedRecord::prepare(
+                directory,
+                Some(original.original_record_bytes()),
+                proposal.original_record_bytes(),
+            )
+            .and_then(|mut p| p.publish_replacement());
+            match result {
+                Ok(lasso_core::NativePublicationEffect::ReplacementApplied) => {
+                    s.pending = Some(proposal.clone());
+                    true
+                }
+                Ok(_) => {
+                    s.fault = true;
+                    false
+                }
+                Err(e) => {
+                    if e.publication_effect()
+                        == lasso_core::NativePublicationEffect::ReplacementApplied
+                    {
+                        s.pending = Some(proposal.clone());
+                    }
+                    s.fail(e);
+                    false
+                }
+            }
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        {
+            false
         }
     }
     pub fn accepted(&self, metadata: SavedOperation) {

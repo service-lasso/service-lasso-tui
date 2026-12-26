@@ -27,6 +27,61 @@ fn run() -> Result<(), Box<dyn Error>> {
                 json!({"defaultActions":basic.capabilities().count(),"extendedActions":extended.capabilities().count(),"extended":extended.is_extended(),"startup":extended.startup(),"recoveryService":recovery.service_id(),"doctorAvailable":recovery.doctor_availability().available,"historyRows":recovery.history().rows.len()})
             );
         }
+        ["inbox"] => {
+            use lasso_core::forms::{InboxChange, InboxFilter, ReviewReadback, Visibility};
+            let origin = env::var("INBOX_TEST_ORIGIN")?;
+            let client = Client::new(&origin, &env::var("INBOX_TEST_ADMIN_TOKEN")?)?;
+            let observer = Client::new(&origin, &env::var("INBOX_TEST_OBSERVER_TOKEN")?)?;
+            let read = observer.inbox(Some("demo"), InboxFilter::All)?;
+            let id = read
+                .rows()
+                .first()
+                .ok_or_else(|| std::io::Error::other("missing real Inbox row"))?
+                .id()
+                .to_owned();
+            if read.select(&id, InboxChange::MarkRead).is_ok() {
+                return Err(std::io::Error::other("observer Inbox selection admitted").into());
+            }
+            let original = client.inbox(Some("demo"), InboxFilter::All)?;
+            let count = original.rows().len();
+            if count < 26 {
+                return Err(std::io::Error::other("Inbox pagination not exercised").into());
+            }
+            for (filter, change) in [
+                (InboxFilter::All, InboxChange::MarkRead),
+                (
+                    InboxFilter::All,
+                    InboxChange::Visibility(Visibility::Hidden),
+                ),
+                (
+                    InboxFilter::Hidden,
+                    InboxChange::Visibility(Visibility::Visible),
+                ),
+            ] {
+                let source = client.inbox(Some("demo"), filter)?;
+                let plan = client.inbox_preview(source.select(&id, change)?)?;
+                let receipt = client.inbox_execute(plan)?;
+                if receipt.readback() != ReviewReadback::Verified {
+                    return Err(std::io::Error::other("Inbox mutation readback unverified").into());
+                }
+            }
+            let fresh = client.inbox(Some("demo"), InboxFilter::All)?;
+            let row = fresh
+                .rows()
+                .iter()
+                .find(|r| r.id() == id)
+                .ok_or_else(|| std::io::Error::other("Inbox row lost"))?;
+            if row.status() != "read"
+                || row.visibility() != "visible"
+                || fresh.rows().len() != count
+            {
+                return Err(std::io::Error::other("Inbox final projection differs").into());
+            }
+            println!(
+                "{}",
+                json!({"inbox":true,"rows":count,"markRead":true,"hide":true,"unhide":true,"observerRefused":true,"verified":true})
+            );
+        }
         ["metadata"] => {
             use lasso_core::forms::{MetaReadback, Position};
             let origin = env::var("META_TEST_ORIGIN")?;

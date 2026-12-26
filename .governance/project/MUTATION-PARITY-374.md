@@ -326,3 +326,26 @@ is not clearable when unknown_after_crash or interrupted; it retains custody
 and only the original admitted receipt can be read. Six legal status/phase
 cases preserve unchanged-Go CanClear semantics. No live unknown dispatch was
 replayed and no original protected assertion was weakened.
+
+Next REVIEW-1 Inbox increment: read complete bounded pages with unchanged route/
+service/filter, unique rows/cursors and internally matching snapshot/revision/
+expiry. Mark-read/visibility selections retain original row, page revision,
+expiry and actor context; fresh full-page/capability admission precedes one CAS.
+Known mutation reply and independent fresh visibility/status readback remain
+distinct from durable operations. Core #2430 supplies generated native evidence.
+
+Stage-22 typed Inbox checkpoint: actual Core #2430 generated fixture supplied
+30 real failed-restart events, requiring two 25-row client pages. Observer
+selection was refused; Admin mark-read, hide and unhide each consumed the original
+scope/filter/row/revision/expiry/context through fresh admission and one PATCH,
+then independently verified visibility/status. No durable operation ID or server
+confirmation plan is fabricated for these CAS reviews. Native UI remains pending.
+
+Closed projection checks and transport custody tests cover foreign/oversized
+rows, unknown capabilities, actor/revision drift, discovery denial, expired or
+truncated paging, inconsistent snapshots/repeated cursors, failed/mismatched
+mutation replies and known acceptance with unavailable postcondition reads.
+Locked full Core tests and strict all-target Core Clippy pass. Actual evidence:
+/tmp/sl-tui374-inbox-live.log, probe SHA256
+085e000ada70ac6322be242c929d631e67b188142bd4d488a5d744c1bdd7c490;
+owned generated fixture drained and removed. No live user records changed.

@@ -68,3 +68,9 @@ mod projection;
 
 mod metadata;
 pub use metadata::{MetaEdit, MetaPlan, MetaReadback, MetaReceipt, Position, ServiceMeta};
+
+mod inbox;
+pub use inbox::{
+    InboxChange, InboxFilter, InboxPage, InboxPlan, InboxReceipt, InboxRow, InboxSelection,
+    InboxSnapshot, ReviewReadback, Visibility,
+};

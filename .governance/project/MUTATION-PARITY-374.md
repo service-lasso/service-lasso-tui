@@ -1212,3 +1212,15 @@ tests await actual Windows host execution. Hosted e497 Windows already executed
 all native owner tests successfully, but its whole job failed unrelated HTTP
 fixtures inheriting nonblocking sockets (fixed separately at254c90d8). Evidence
 windows-record-read.json preserves that distinction and exact logs.
+
+Stage-64 corrects a live update-download retirement mismatch discovered by the
+combined b20 keyboard journey: download has reference input{}; candidateId belongs
+to install, so requiring it for download kept successful metadata pending forever.
+A fresh successful same-root live receipt now issues the specified authoritative
+permit, retaining all session/context/outcome checks and the explicit lack of
+independent artifact verification. Red typed regression and actual80-column UI
+block are retained; green23 lifecycle tests and80/120 complete check/download/
+install journeys prove3 distinct accepted roots and installed v2. Metadata-only
+restoration and failed/unknown/interrupted cleanup rules are unchanged. Evidence
+download-custody.json binds executable, combined Core, archived helper receipt
+and red/green logs; this is Linux fixture proof, not complete host qualification.

@@ -441,6 +441,35 @@ fn update_check_has_an_explicit_review_but_no_fabricated_core_confirmation() {
 }
 
 #[test]
+fn successful_download_without_install_candidate_can_retire_live_metadata() {
+    let mut steps = submit(UpdateDownload);
+    let mut done = operation(UpdateDownload);
+    done["status"] = json!("succeeded");
+    done["phase"] = json!("completed");
+    done["outcome"] = json!("succeeded");
+    steps.extend([
+        (CTX, 200, context()),
+        (POLL, 200, json!({"operation":done})),
+        (CTX, 200, context()),
+    ]);
+    run(UpdateDownload, steps, |client| {
+        let plan = client.preview("app", UpdateDownload).unwrap();
+        assert_eq!(plan.candidate_id(), None);
+        let phrase = plan.phrase().to_owned();
+        let receipt = client.execute(plan, &phrase).unwrap();
+        let permit = client.saved_receipt_cleanup(&receipt).unwrap().unwrap();
+        assert_eq!(
+            permit.basis(),
+            lasso_core::CleanupBasis::AuthoritativeReceipt
+        );
+        assert_eq!(
+            permit.metadata_if_fresh().unwrap().operation_id(),
+            receipt.operation_id()
+        );
+    });
+}
+
+#[test]
 fn updates_read_typed_postconditions_and_accept_advertised_cancellation() {
     for a in [UpdateCheck, UpdateDownload, UpdateInstall] {
         let mut steps = submit(a);

@@ -108,15 +108,10 @@ impl Client {
                 }
                 CleanupBasis::BoundProjection
             }
-            Action::DeclaredAction | Action::SetupStep | Action::RecoveryDoctor => {
-                CleanupBasis::AuthoritativeReceipt
-            }
-            Action::UpdateDownload => {
-                if receipt.update_candidate.is_none() {
-                    return Ok(None);
-                }
-                CleanupBasis::AuthoritativeReceipt
-            }
+            Action::DeclaredAction
+            | Action::SetupStep
+            | Action::RecoveryDoctor
+            | Action::UpdateDownload => CleanupBasis::AuthoritativeReceipt,
             Action::QueuePlan => return Ok(None), // The dedicated wrapper retains effects and row binding.
             Action::Start
             | Action::Stop

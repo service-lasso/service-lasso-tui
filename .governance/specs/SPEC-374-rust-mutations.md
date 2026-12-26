@@ -343,3 +343,11 @@ absence, original-handle disposal, prepared/settled/ReadyToRelease readback and
 positive final release may report success. Expired/retired/wrong-owner grants,
 unknown capture/disposal/release and restored records without authority cannot
 clear. No Windows UI enablement follows from compiling these methods.
+
+Native Windows interoperability qualification uses generated owned fixtures and
+a test-only overlay compiling the unchanged Go storage implementation. Hold
+original Rust/Go owners concurrently to prove mutual exclusion, then positively
+release and cross-read exact V2/V3 bytes and ready journals in both directions.
+The native Rust helper is a test example, never an installed operator command.
+Go is required only for compiling the reference helper, never the product or
+its empty-PATH execution. Hosted native execution must be observed before credit.

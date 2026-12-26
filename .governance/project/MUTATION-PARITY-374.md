@@ -1379,3 +1379,14 @@ owner/grant/call buffers and cached errors remain held on uncertainty. Windows
 GNU/Linux strict Clippy and fmt pass; these native tests have not run. Evidence
 windows-guarded-clear.json preserves shared SDK TTL-proof provenance and keeps
 Windows UI enablement pending native/interop/terminal qualification.
+
+Stage-79 stages a real Windows Go/Rust interoperability gate with unchanged Go
+store code compiled through a test-only overlay. Generated cases cover absence,
+V2/V3, both directions of held exclusion, ready journal reads and SDK guarded
+clear followed by Go read. Native child environments use empty PATH/private
+homes; Go only builds the reference helper. Rust example/SDK and Go helper
+cross-link as PE x64, strict Windows GNU/Linux Clippy/fmt pass, and the controller
+refuses Linux before fixture creation. Initial local missing-target ELF selection
+was caught by its PE guard, preserved and corrected. No cases have run on native
+Windows; evidence windows-interop-gate.json keeps the CI gate and UI enablement
+explicitly pending.

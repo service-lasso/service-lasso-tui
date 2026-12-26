@@ -104,8 +104,80 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("{{\"released\":true}}");
     Ok(())
 }
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 fn main() {
     eprintln!("Native fixture is not qualified on this host");
     std::process::exit(2)
+}
+
+#[cfg(windows)]
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use std::{
+        io::{Read, Write},
+        path::PathBuf,
+    };
+    let dir = PathBuf::from(
+        std::env::args_os()
+            .nth(1)
+            .ok_or("owned fixture directory required")?,
+    );
+    if std::fs::read(dir.join(".owned-custody-fixture"))? != b"generated-tui374-native-owner-v1" {
+        return Err("not an owned fixture".into());
+    }
+    let mode = std::env::args().nth(2).ok_or("fixture mode required")?;
+    if mode == "busy" {
+        match lasso_core::WindowsSavedRecord::open(&dir) {
+            Err(_) => {
+                println!("{{\"busy\":true}}");
+                return Ok(());
+            }
+            Ok(mut reader) => {
+                reader.close()?;
+                return Err("foreign exclusion bypassed".into());
+            }
+        }
+    }
+    let reader = lasso_core::WindowsSavedRecord::open(&dir)?;
+    if mode == "record-read" {
+        let mut reader = reader;
+        println!(
+            "{}",
+            serde_json::json!({"recordPresent":reader.record().is_some(),"publicationQualified":false})
+        );
+        std::io::stdout().flush()?;
+        let mut stop = [0];
+        std::io::stdin().read_exact(&mut stop)?;
+        if stop[0] != b'x' {
+            return Err("owned read interrupted".into());
+        }
+        reader.close()?;
+        reader.close()?;
+    } else if mode == "prepare" || mode == "publish" {
+        let existing = reader.record().is_some();
+        let replacement = br#"{"version":3,"operationId":"planned-owned-root","serviceId":"app","actionId":"service_start","context":{"instanceBinding":"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","workspaceBinding":"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","actorBinding":"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","clientBinding":"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}}"#;
+        let mut prepared = lasso_core::WindowsPreparedRecord::prepare_held(reader, replacement)?;
+        println!("{{\"prepared\":true,\"recordApplied\":false}}");
+        std::io::stdout().flush()?;
+        let mut stop = [0];
+        std::io::stdin().read_exact(&mut stop)?;
+        if stop[0] != b'x' {
+            return Err("owned preparation interrupted".into());
+        }
+        if mode == "prepare" {
+            prepared.settle_without_applying()?;
+        } else {
+            if existing {
+                prepared.capture_existing_record()?;
+                prepared.apply_captured_replacement()?;
+                prepared.dispose_replaced_original()?;
+            } else {
+                prepared.apply_absent_replacement()?;
+            }
+            prepared.settle_applied_replacement()?;
+        }
+    } else {
+        return Err("unsupported owned Windows fixture mode".into());
+    }
+    println!("{{\"released\":true}}");
+    Ok(())
 }

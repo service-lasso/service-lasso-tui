@@ -52,3 +52,12 @@ selection and the closed six removal categories. Rust tests retain original
 service/definition/selected grant and removal generation through fresh admission.
 Removal input can only project `retainData: true`; arbitrary setup values and
 forced data removal have no API in these staged models.
+
+## Original decimal spelling
+
+The field reference corpus now has 40 cases. Seven additional unchanged-Go
+observations distinguish decimal magnitudes just beyond the safe-number bound
+from values that round onto it, including negative/exponent spellings and
+response constraint values. Staged Rust raw decoders validate numeric spelling
+before serde converts it to a binary float. This closes an observed admission
+mismatch in staged code; no released behavior or product route changed.

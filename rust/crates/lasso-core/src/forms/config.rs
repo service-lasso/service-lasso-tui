@@ -341,7 +341,7 @@ impl ConfigBatch {
 }
 impl ConfigForm {
     pub fn decode(bytes: &[u8], service: &str) -> Result<Self, Error> {
-        if bytes.len() > 262_144 {
+        if bytes.len() > 262_144 || !super::numbers::admitted(bytes) {
             return Err(Error::InvalidResponse);
         }
         let (form, _) = wire::envelope::<Self>(bytes)?;
@@ -366,7 +366,7 @@ impl ConfigForm {
         &self.0.fields
     }
     pub fn parse_batch(&self, bytes: &[u8]) -> Result<ConfigBatch, Error> {
-        if bytes.len() > 65_536 {
+        if bytes.len() > 65_536 || !super::numbers::admitted(bytes) {
             return Err(Error::Configuration);
         }
         let edits = serde_json::from_slice(bytes).map_err(|_| Error::Configuration)?;

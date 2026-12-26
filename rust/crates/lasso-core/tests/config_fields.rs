@@ -18,7 +18,7 @@ struct Case {
 fn scalar_and_private_entry_shapes_match_the_reference_go_contract() {
     let cases: Cases =
         serde_json::from_str(include_str!("fixtures/config-fields-go.json")).unwrap();
-    assert_eq!(cases.cases.len(), 33);
+    assert_eq!(cases.cases.len(), 40);
     for case in cases.cases {
         let result = ConfigField::decode(case.field.as_bytes());
         assert_eq!(

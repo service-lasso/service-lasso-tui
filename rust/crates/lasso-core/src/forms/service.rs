@@ -107,7 +107,7 @@ impl SetupSelection {
 }
 impl SetupForm {
     pub fn decode(bytes: &[u8], service: &str) -> Result<Self, Error> {
-        if bytes.len() > 262_144 {
+        if bytes.len() > 262_144 || !super::numbers::admitted(bytes) {
             return Err(Error::InvalidResponse);
         }
         let (form, _) = wire::envelope::<Self>(bytes)?;
@@ -245,7 +245,7 @@ impl RemovalSelection {
 }
 impl RemovalForm {
     pub fn decode(bytes: &[u8], service: &str) -> Result<Self, Error> {
-        if bytes.len() > 262_144 {
+        if bytes.len() > 262_144 || !super::numbers::admitted(bytes) {
             return Err(Error::InvalidResponse);
         }
         let (form, _) = wire::envelope::<Self>(bytes)?;

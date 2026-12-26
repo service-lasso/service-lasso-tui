@@ -8,3 +8,5 @@ mod service;
 pub use service::{
     RemovalCategory, RemovalForm, RemovalSelection, SetupForm, SetupSelection, SetupStep,
 };
+
+mod numbers;

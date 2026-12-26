@@ -265,6 +265,62 @@
       "accepted": false,
       "set": false,
       "unset": false
+    },
+    {
+      "name": "rounded-over-safe",
+      "field": "{\"selector\":\"serviceorder\",\"type\":\"integer\",\"value\":0,\"constraints\":{\"minimum\":-9007199254740991,\"maximum\":9007199254740991},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "9007199254740991.1",
+      "accepted": true,
+      "set": false,
+      "unset": true
+    },
+    {
+      "name": "rounded-under-safe",
+      "field": "{\"selector\":\"serviceorder\",\"type\":\"integer\",\"value\":0,\"constraints\":{\"minimum\":-9007199254740991,\"maximum\":9007199254740991},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "9007199254740990.9",
+      "accepted": true,
+      "set": true,
+      "unset": true
+    },
+    {
+      "name": "negative-rounded-over-safe",
+      "field": "{\"selector\":\"serviceorder\",\"type\":\"integer\",\"value\":0,\"constraints\":{\"minimum\":-9007199254740991,\"maximum\":9007199254740991},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "-9007199254740991.1",
+      "accepted": true,
+      "set": false,
+      "unset": true
+    },
+    {
+      "name": "safe-exponent",
+      "field": "{\"selector\":\"serviceorder\",\"type\":\"integer\",\"value\":0,\"constraints\":{\"minimum\":-9007199254740991,\"maximum\":9007199254740991},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "90071992547409910e-1",
+      "accepted": true,
+      "set": true,
+      "unset": true
+    },
+    {
+      "name": "unsafe-exponent",
+      "field": "{\"selector\":\"serviceorder\",\"type\":\"integer\",\"value\":0,\"constraints\":{\"minimum\":-9007199254740991,\"maximum\":9007199254740991},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "90071992547409911e-1",
+      "accepted": true,
+      "set": false,
+      "unset": true
+    },
+    {
+      "name": "response-rounded-over-safe",
+      "field": "{\"selector\":\"serviceorder\",\"type\":\"integer\",\"value\":9007199254740991.1,\"constraints\":{\"minimum\":-9007199254740991,\"maximum\":9007199254740991},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "0",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "constraint-rounded-over-safe",
+      "field": "{\"selector\":\"serviceorder\",\"type\":\"integer\",\"value\":0,\"constraints\":{\"minimum\":-9007199254740991,\"maximum\":9007199254740991.1},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "0",
+      "accepted": false,
+      "set": false,
+      "unset": false
     }
   ]
 }

@@ -421,7 +421,7 @@ fn source_value(selector: &str, value: &ConfigValue, minimum: f64) -> bool {
 }
 impl ConfigField {
     pub fn decode(bytes: &[u8]) -> Result<Self, Error> {
-        if bytes.len() > 262_144 {
+        if bytes.len() > 262_144 || !super::numbers::admitted(bytes) {
             return Err(Error::InvalidResponse);
         }
         serde_json::from_slice::<Self>(bytes).map_err(|_| Error::InvalidResponse)
@@ -476,7 +476,7 @@ impl ConfigField {
         }
     }
     pub fn parse_scalar(&self, bytes: &[u8]) -> Result<ConfigValue, Error> {
-        if bytes.len() > 65_536 {
+        if bytes.len() > 65_536 || !super::numbers::admitted(bytes) {
             return Err(Error::Configuration);
         }
         let value: ConfigValue = serde_json::from_slice(bytes).map_err(|_| Error::Configuration)?;

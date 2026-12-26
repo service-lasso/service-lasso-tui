@@ -52,3 +52,7 @@ step conditional grant. Removal always retains data and binds original generatio
 and expected revision. Fresh form identity/grant changes are refused. This is
 source admission only; dispatch, typed UI confirmation and actual Core durable
 postconditions remain pending.
+
+Numeric conformance follow-up: the field corpus now contains 40 actual-Go cases.
+Raw form/selection/batch input checks reject exact decimal magnitudes above the
+safe-number bound before float rounding, including response values and bounds.

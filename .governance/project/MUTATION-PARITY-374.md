@@ -612,3 +612,16 @@ original terminal.py pass. Evidence _verification/tui374/logs/fleet-keyboard-
 {80,120}.log and fleet-ui-{workspace,clippy,terminal}.log. Successful owned fixture
 shutdown was confirmed before removal. Restart-all two-phase custody, doctor,
 external editor process, cancellation and persistent recovery remain open.
+
+Next PROOF-1 increment: parameterized read-only Explorer fixture consumer for
+installed, network, routes, security, MCP metadata and Broker references through
+the existing bounded Client.records projection. Private explicit fixture origin
+and header token only; print projected public records, never raw server JSON.
+Backend owners supply exact fixture assertions independently. Successful reads
+do not qualify listening ports, proxy health, URLs, secret values or UI adoption.
+
+Stage-31 probe checkpoint: explorer <collection> is implemented for the six
+collections above. The three existing Explorer projection tests, locked example
+Clippy/build and formatting pass; logs explorer-{tests,clippy,build}.log under
+_verification/tui374/logs. Actual backend fixture/reference qualification remains
+pending the owning producer; no new UI or write qualification is claimed.

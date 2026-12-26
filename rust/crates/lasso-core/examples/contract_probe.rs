@@ -78,6 +78,38 @@ fn run() -> Result<(), Box<dyn Error>> {
         .collect::<Vec<_>>()
         .as_slice()
     {
+        ["explorer", collection] => {
+            use lasso_core::Collection;
+            let kind = match *collection {
+                "installed" => Collection::Installed,
+                "network" => Collection::Network,
+                "routes" => Collection::Routes,
+                "security" => Collection::Security,
+                "mcp" => Collection::Mcp,
+                "broker" => Collection::Broker,
+                _ => return Err(std::io::Error::other("unsupported Explorer collection").into()),
+            };
+            let client = Client::new(
+                &env::var("FLEET_TEST_ORIGIN")?,
+                &env::var("FLEET_TEST_ADMIN_TOKEN")?,
+            )?;
+            client.connect()?;
+            let rows = client.records(kind)?;
+            let rows = rows
+                .iter()
+                .map(|r| {
+                    json!({
+                        "id":r.id,"serviceId":r.service,"name":r.name,"state":r.state,
+                        "summary":r.summary,"fields":r.fields
+                    })
+                })
+                .collect::<Vec<_>>();
+            println!(
+                "{}",
+                json!({"explorer":collection,"count":rows.len(),"rows":rows,
+                "projectionOnly":true,"effectsVerified":false})
+            );
+        }
         ["catalog-install"] => {
             let origin = env::var("CATALOG_TEST_ORIGIN")?;
             let client = Client::new(&origin, &env::var("CATALOG_TEST_ADMIN_TOKEN")?)?;

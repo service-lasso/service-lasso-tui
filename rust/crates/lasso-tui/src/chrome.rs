@@ -319,10 +319,21 @@ impl App {
                 ("l Logs", Char('l')),
                 ("o Sort", Char('o')),
             ],
-            List => &[
+            List if self.stack_tab == 4 => &[
+                ("f Scope", Char('f')),
+                ("/ Filter", Char('/')),
                 ("↓ Select", Down),
-                ("S Services", Char('S')),
-                ("V Variables", Char('V')),
+                ("↵ Inspect", Enter),
+                ("PgDn Page", PageDown),
+                ("Esc Back", Esc),
+            ],
+            List if self.stack_tab == 3 => &[
+                ("↓ Select", Down),
+                ("/ Filter", Char('/')),
+                ("↵ Action", Enter),
+                ("v Read", Char('v')),
+                ("PgDn Page", PageDown),
+                ("Esc Back", Esc),
             ],
             Dash if matches!(
                 self.dash.tab_label(),
@@ -363,17 +374,48 @@ impl App {
                 ("↵ Stack", Enter),
                 ("Esc Back", Esc),
             ],
-            Explore if self.browse.section == 5 => &[
-                ("← Left", Left),
-                ("→ Right", Right),
-                ("↓ Row", Down),
-                ("/ Filter", Char('/')),
-                ("↵ Action", Enter),
-                ("v Details", Char('v')),
-                ("PgDn Page", PageDown),
-                ("Esc Back", Esc),
-            ],
-            Explore => &[
+            Explore if self.browse.page() == crate::browse::BrowsePage::Instances && self.demo => {
+                &[
+                    ("F6 Setup", F(6)),
+                    ("↓ Select", Down),
+                    ("↵ Connect", Enter),
+                    ("Esc Back", Esc),
+                ]
+            }
+            Explore
+                if matches!(
+                    self.browse.page(),
+                    crate::browse::BrowsePage::Security
+                        | crate::browse::BrowsePage::Access
+                        | crate::browse::BrowsePage::Broker
+                        | crate::browse::BrowsePage::Mcp
+                ) =>
+            {
+                &[
+                    ("e Explore", Char('e')),
+                    ("↓ Select", Down),
+                    ("↵ Action", Enter),
+                    ("v Read", Char('v')),
+                    ("Esc Back", Esc),
+                ]
+            }
+            List | Explore
+                if self.view == List
+                    || (self.browse.section == 5
+                        && self.browse.page() != crate::browse::BrowsePage::Sources) =>
+            {
+                &[
+                    ("← Left", Left),
+                    ("→ Right", Right),
+                    ("↓ Row", Down),
+                    ("/ Filter", Char('/')),
+                    ("↵ Action", Enter),
+                    ("v Details", Char('v')),
+                    ("PgDn Page", PageDown),
+                    ("Esc Back", Esc),
+                ]
+            }
+            List | Explore => &[
                 ("↓ Select", Down),
                 ("/ Filter", Char('/')),
                 ("↵ Action", Enter),

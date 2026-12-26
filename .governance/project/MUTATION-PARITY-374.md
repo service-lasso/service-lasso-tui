@@ -56,3 +56,10 @@ postconditions remain pending.
 Numeric conformance follow-up: the field corpus now contains 40 actual-Go cases.
 Raw form/selection/batch input checks reject exact decimal magnitudes above the
 safe-number bound before float rounding, including response values and bounds.
+
+Stage-4 checkpoint: declared payload flat topology and bounded private JSON now
+match 48 actual unchanged-Go schema/payload/overlay observations. Nullable values,
+closed objects, numeric enums and complete replacement subtrees are preserved;
+root overlays alone may omit required members and root enum. Depth/property/key/
+value budgets and private control character preservation are independently tested.
+Action-form permissions/reference grants, dispatch, UI and effects remain pending.

@@ -61,3 +61,19 @@ from values that round onto it, including negative/exponent spellings and
 response constraint values. Staged Rust raw decoders validate numeric spelling
 before serde converts it to a binary float. This closes an observed admission
 mismatch in staged code; no released behavior or product route changed.
+
+## Declared payload schema checkpoint
+
+`payload-schemas-go.json` contains 48 observations through the actual unchanged
+Go ActionForm HTTP decoder and source-owned schema methods: 23 admitted schemas,
+7 complete payloads and 9 reference overlays. `payload-reference.go.txt` retains
+the exact helper. Coverage includes preordered topology, orphan/cycle refusals,
+nullable/optional distinctions, numeric structural enum equality, ordered types,
+closed constraints and per-subtree requirements. Rust separately checks depth-8
+and 64-property boundaries, private control characters without display projection,
+duplicate/reserved JSON keys, invalid surrogates and request/response bounds.
+
+The schema carries no service, actor, reference grant or execution permission.
+A reference overlay admission is not a reference grant; the future action-form
+binding must independently admit the exact fetched reference and policy. No
+mutation HTTP route or UI action is exposed by this checkpoint.

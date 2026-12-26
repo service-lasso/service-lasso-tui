@@ -1,0 +1,389 @@
+{
+  "sourceRevision": "364d6728d4504dabd0fe4d33e9547267fac2896d",
+  "cases": [
+    {
+      "name": "valid",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"hello\",\"nested\":{\"x\":1},\"array\":[true,false],\"number\":1.5}",
+      "accepted": true,
+      "full": true,
+      "overlay": true
+    },
+    {
+      "name": "nullable",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":null,\"nested\":{\"x\":2}}",
+      "accepted": true,
+      "full": true,
+      "overlay": true
+    },
+    {
+      "name": "missing-root",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{}",
+      "accepted": true,
+      "full": false,
+      "overlay": true
+    },
+    {
+      "name": "missing-nested",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"nested\":{}}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "unknown-root",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"private\":\"value\"}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "unknown-nested",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"nested\":{\"y\":1}}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "wrong-bool",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"array\":[1]}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "too-many-items",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"array\":[true,true,true]}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "number-excess",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"number\":11}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "integer-fraction",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"nested\":{\"x\":1.5}}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "null-not-optional",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"nested\":null}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "literal-control",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\\u0000\\u001b\\n\",\"nested\":{\"x\":1}}",
+      "accepted": true,
+      "full": true,
+      "overlay": true
+    },
+    {
+      "name": "long-string",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"1234567\"}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "root-array",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "[]",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "dup-key",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"alpha\":\"b\",\"nested\":{\"x\":1}}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "reserved",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"constructor\":true}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "unsafe-number",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"number\":9007199254740991.1}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "numeric-exponent",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1e0}}",
+      "accepted": true,
+      "full": true,
+      "overlay": true
+    },
+    {
+      "name": "nonzero-root",
+      "schema": "{\"root\":1,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "wrong-id",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":9,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "cycle",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":0},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "orphan",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null},{\"id\":7,\"types\":[\"null\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "missing-items",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":null},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "foreign-items",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":3},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "unsorted-properties",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"number\",\"node\":6},{\"name\":\"nested\",\"node\":4},{\"name\":\"array\",\"node\":2},{\"name\":\"alpha\",\"node\":1}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "unsorted-types",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"null\",\"string\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "duplicate-types",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"string\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "unknown-type",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"secret\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "unknown-constraint",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6,\"pattern\":\"x\"},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "null-constraint",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":null},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "allow-additional",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":true},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "missing-additional",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "wrong-kind-constraint",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{\"maxLength\":2},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "fractional-integer-range",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0.5,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "unknown-required",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"missing\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "duplicate-required",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"alpha\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "fractional-node-id",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1.5,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "integral-node-id",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1.0,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": true,
+      "full": true,
+      "overlay": true
+    },
+    {
+      "name": "null-properties",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":null,\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "nullable-root",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\",\"null\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "enum-valid",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6,\"enum\":[\"a\",\"b\"]},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": true,
+      "full": true,
+      "overlay": true
+    },
+    {
+      "name": "enum-denied",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6,\"enum\":[\"a\",\"b\"]},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"c\",\"nested\":{\"x\":1}}",
+      "accepted": true,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "enum-null",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6,\"enum\":[\"a\",null]},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":null,\"nested\":{\"x\":1}}",
+      "accepted": true,
+      "full": true,
+      "overlay": true
+    },
+    {
+      "name": "enum-duplicate",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6,\"enum\":[\"a\",\"a\"]},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "enum-empty",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6,\"enum\":[]},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "enum-wrong-type",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6,\"enum\":[\"a\",false]},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "numeric-enum-duplicate",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5,\"enum\":[1,1.0]},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"alpha\":\"a\",\"nested\":{\"x\":1}}",
+      "accepted": false,
+      "full": false,
+      "overlay": false
+    },
+    {
+      "name": "root-enum-overlay",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false,\"enum\":[{\"alpha\":\"a\",\"nested\":{\"x\":1}}]},\"properties\":[{\"name\":\"alpha\",\"node\":1},{\"name\":\"array\",\"node\":2},{\"name\":\"nested\",\"node\":4},{\"name\":\"number\",\"node\":6}],\"required\":[\"alpha\",\"nested\"],\"items\":null},{\"id\":1,\"types\":[\"string\",\"null\"],\"constraints\":{\"maxLength\":6},\"properties\":[],\"required\":[],\"items\":null},{\"id\":2,\"types\":[\"array\"],\"constraints\":{\"maxItems\":2},\"properties\":[],\"required\":[],\"items\":3},{\"id\":3,\"types\":[\"boolean\"],\"constraints\":{},\"properties\":[],\"required\":[],\"items\":null},{\"id\":4,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"x\",\"node\":5}],\"required\":[\"x\"],\"items\":null},{\"id\":5,\"types\":[\"integer\"],\"constraints\":{\"minimum\":0,\"maximum\":5},\"properties\":[],\"required\":[],\"items\":null},{\"id\":6,\"types\":[\"integer\",\"number\"],\"constraints\":{\"minimum\":-10,\"maximum\":10},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"number\":2}",
+      "accepted": true,
+      "full": false,
+      "overlay": true
+    }
+  ]
+}

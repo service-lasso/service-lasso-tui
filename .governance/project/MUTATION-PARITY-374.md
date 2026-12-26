@@ -846,3 +846,8 @@ contents. Focused retained tests and strict workspace/all-target Clippy pass.
 No file access, restoration request, migration, publication or clearing is added.
 The independent #2469 sticky-quarantine correction review passed exact3c37288b;
 compatibility and integrated-host qualification remain separate gates.
+
+Stage-38 review correction: raw serde diagnostic text is retained only inside a
+private cause wrapper; every public Display/Debug/error-chain layer is static.
+A sentinel unknown-member/value regression walks the complete source chain.
+Three retained tests and strict workspace/all-target Clippy pass.

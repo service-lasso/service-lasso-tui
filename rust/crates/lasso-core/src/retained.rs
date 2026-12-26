@@ -62,8 +62,22 @@ pub struct SavedOperation {
     record: Record,
 }
 pub struct SavedRecordError {
-    cause: Option<serde_json::Error>,
+    cause: Option<PrivateDecodeCause>,
 }
+struct PrivateDecodeCause {
+    _cause: serde_json::Error,
+}
+impl fmt::Display for PrivateDecodeCause {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Retained metadata decoding failed")
+    }
+}
+impl fmt::Debug for PrivateDecodeCause {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("PrivateDecodeCause")
+    }
+}
+impl StdError for PrivateDecodeCause {}
 impl fmt::Debug for SavedRecordError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("InvalidRetainedRecord")
@@ -99,8 +113,9 @@ impl SavedOperation {
         if bytes.is_empty() || bytes.len() > 4096 {
             return Err(bad());
         }
-        let value: Value = serde_json::from_slice(bytes)
-            .map_err(|cause| SavedRecordError { cause: Some(cause) })?;
+        let value: Value = serde_json::from_slice(bytes).map_err(|cause| SavedRecordError {
+            cause: Some(PrivateDecodeCause { _cause: cause }),
+        })?;
         crate::forms::validate_private_wire(bytes).map_err(|_| bad())?;
         let object = value.as_object().ok_or_else(bad)?;
         let version = object
@@ -108,8 +123,9 @@ impl SavedOperation {
             .and_then(Value::as_f64)
             .ok_or_else(bad)?;
         let record = if version == 3.0 {
-            let raw: V3 = serde_json::from_slice(bytes)
-                .map_err(|cause| SavedRecordError { cause: Some(cause) })?;
+            let raw: V3 = serde_json::from_slice(bytes).map_err(|cause| SavedRecordError {
+                cause: Some(PrivateDecodeCause { _cause: cause }),
+            })?;
             let runtime = object.contains_key("scope");
             if raw.version.as_f64() != Some(3.0)
                 || !id(&raw.operation_id)
@@ -128,8 +144,9 @@ impl SavedOperation {
             }
             Record::Current(raw)
         } else if version == 2.0 {
-            let raw: V2 = serde_json::from_slice(bytes)
-                .map_err(|cause| SavedRecordError { cause: Some(cause) })?;
+            let raw: V2 = serde_json::from_slice(bytes).map_err(|cause| SavedRecordError {
+                cause: Some(PrivateDecodeCause { _cause: cause }),
+            })?;
             if raw.version.as_f64() != Some(2.0)
                 || !id(&raw.operation_id)
                 || !id(&raw.connection_name)

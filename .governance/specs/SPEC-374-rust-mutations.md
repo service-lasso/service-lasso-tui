@@ -61,6 +61,14 @@ completion. Cross-restart cancellation authority is not inferred from that flag.
 read failure, retry, navigation, profile switch or recovery. Preserve existing user
 records; no automatic live data migration or foreign-state deletion.
 
+Retained recovery uses the established configuration filename and compatible V3
+metadata plus native arbitration. V2 stays byte-preserved until its legacy
+connection/context binding is established. Read-only V3 reconciliation reads only
+the saved root, checks exact context before and after, and validates scope,
+action and service identity. It confers no dispatch, retry, cancellation or clear
+authority. A recovered root cannot reconstruct omitted private intent, so effect
+postconditions remain unverified; no list or timestamp inference is permitted.
+
 ## PROOF-1 · Contract, keyboard and native evidence
 
 Map every admitted flow in MUTATION-PARITY-374.md to a route, requirement and proof.

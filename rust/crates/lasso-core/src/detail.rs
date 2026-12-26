@@ -248,15 +248,16 @@ impl RawDetail {
 
 impl Client {
     pub fn detail(&self, service: &str) -> Result<Detail, Error> {
+        self.bounded(self.service_detail(service))
+    }
+    pub(crate) async fn service_detail(&self, service: &str) -> Result<Detail, Error> {
         if !service_id(service) {
             return Err(Error::InvalidResponse);
         }
-        self.bounded(async {
-            let body = self
-                .fetch(self.get(&format!("/services/{service}")))
-                .await?;
-            crate::forms::validate_private_wire(&body)?;
-            wire::envelope::<RawDetail>(&body)?.0.project(service)
-        })
+        let body = self
+            .fetch(self.get(&format!("/services/{service}")))
+            .await?;
+        crate::forms::validate_private_wire(&body)?;
+        wire::envelope::<RawDetail>(&body)?.0.project(service)
     }
 }

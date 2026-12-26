@@ -17,6 +17,7 @@ pub enum LifecycleAction {
     Restart,
     Configure,
     Reload,
+    ConfigPatch,
     Install,
     Registration,
     UpdateCheck,
@@ -32,6 +33,7 @@ impl LifecycleAction {
             Self::Restart => "restart",
             Self::Configure => "configure",
             Self::Reload => "reload",
+            Self::ConfigPatch => "config patch",
             Self::Install => "install",
             Self::Registration => "registration",
             Self::UpdateCheck => "check",
@@ -41,6 +43,7 @@ impl LifecycleAction {
     }
     fn id(self) -> String {
         match self {
+            Self::ConfigPatch => "config_patch".into(),
             Self::UpdateCheck | Self::UpdateDownload | Self::UpdateInstall => {
                 format!("update_{}", self.verb())
             }
@@ -235,6 +238,7 @@ pub struct LifecyclePlan {
     grant: Grant,
     preview: Preview,
     input: Value,
+    config: Option<crate::forms::ConfigBatch>,
 }
 impl fmt::Debug for LifecyclePlan {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -322,7 +326,9 @@ impl LifecyclePlan {
             || (self.action != LifecycleAction::Start && p.targets.len() != 1)
             || p.effects
                 != [match self.action {
-                    LifecycleAction::Configure => "materialize_config".into(),
+                    LifecycleAction::Configure | LifecycleAction::ConfigPatch => {
+                        "materialize_config".into()
+                    }
                     LifecycleAction::UpdateCheck => "check_update".into(),
                     LifecycleAction::UpdateDownload => "download_update".into(),
                     LifecycleAction::UpdateInstall => "install_update".into(),
@@ -452,7 +458,9 @@ pub(crate) struct OperationResult {
 impl OperationResult {
     fn valid(&self, op: &Operation, action: LifecycleAction) -> bool {
         let effect = match action {
-            LifecycleAction::Configure => "materialize_config".into(),
+            LifecycleAction::Configure | LifecycleAction::ConfigPatch => {
+                "materialize_config".into()
+            }
             LifecycleAction::Install => "catalog_install".into(),
             LifecycleAction::Registration => "service_registration".into(),
             LifecycleAction::UpdateCheck => "check_update".into(),
@@ -516,6 +524,8 @@ pub struct LifecycleReceipt {
     pub(crate) catalog_identity: Option<(String, String)>,
     pub(crate) registration_repo: Option<String>,
     pub(crate) update_candidate: Option<String>,
+    pub(crate) config_batch: Option<crate::forms::ConfigBatch>,
+    pub(crate) config_readback: Option<crate::forms::ConfigReadback>,
     pub(crate) observed: Vec<String>,
 }
 impl fmt::Debug for LifecycleReceipt {
@@ -527,6 +537,9 @@ impl fmt::Debug for LifecycleReceipt {
     }
 }
 impl LifecycleReceipt {
+    pub fn config_readback(&self) -> Option<crate::forms::ConfigReadback> {
+        self.config_readback
+    }
     pub fn service_id(&self) -> &str {
         &self.operation.service_id
     }
@@ -617,7 +630,8 @@ impl Client {
         let action = receipt.action();
         if !matches!(
             action,
-            LifecycleAction::Configure
+            LifecycleAction::ConfigPatch
+                | LifecycleAction::Configure
                 | LifecycleAction::Reload
                 | LifecycleAction::Install
                 | LifecycleAction::Registration
@@ -638,6 +652,35 @@ impl Client {
             return Err(LifecycleError::Stale);
         }
         match action {
+            LifecycleAction::ConfigPatch => {
+                use crate::forms::ConfigReadback;
+                let batch = receipt
+                    .config_batch
+                    .as_ref()
+                    .ok_or(Error::InvalidResponse)?;
+                let readback = self
+                    .config_form(receipt.service_id())
+                    .map(|f| f.readback(batch))
+                    .unwrap_or(ConfigReadback::UnverifiedSource);
+                receipt.config_readback = Some(readback);
+                receipt.observed.push(
+                    match readback {
+                        ConfigReadback::VerifiedScalar => {
+                            "Fresh scalar configuration postcondition verified"
+                        }
+                        ConfigReadback::UnverifiedCatalog => {
+                            "Catalog postcondition unverified · revision-bound handles · no retry"
+                        }
+                        ConfigReadback::UnverifiedSource => {
+                            "Configuration postcondition unverified · source unavailable · no retry"
+                        }
+                        ConfigReadback::Mismatch => {
+                            "Configuration postcondition mismatch · no retry"
+                        }
+                    }
+                    .into(),
+                );
+            }
             LifecycleAction::Configure | LifecycleAction::Reload => {
                 let row = self
                     .services()?
@@ -815,11 +858,67 @@ impl Client {
             .body(body.to_string());
         self.authorize(request)
     }
+    async fn config_grant(&self, batch: &crate::forms::ConfigBatch) -> Result<Grant> {
+        let service = batch.service_id();
+        let detail = self.service_detail(service).await?;
+        let form = self
+            .mutation_form(service, "config-form", crate::forms::ConfigForm::decode)
+            .await?;
+        available(form.availability())?;
+        if !form.revalidate(batch)
+            || detail.summary.definition_revision != batch.definition_revision()
+            || detail.summary.model_epoch != batch.model_epoch()
+        {
+            return Err(LifecycleError::Stale);
+        }
+        Ok(Grant {
+            definition: batch.definition_revision().into(),
+            expected: batch.definition_revision().into(),
+            generation: detail.summary.generation,
+            epoch: batch.model_epoch().into(),
+        })
+    }
+    pub fn config_preview(&self, batch: crate::forms::ConfigBatch) -> Result<LifecyclePlan> {
+        let service = batch.service_id();
+        if !service_id(service) {
+            return Err(Error::InvalidResponse.into());
+        }
+        let context = self.bounded(self.reconciliation_context())?;
+        let grant = self.runtime.block_on(async {
+            tokio::time::timeout(std::time::Duration::from_secs(8), self.config_grant(&batch))
+                .await
+                .map_err(|_| LifecycleError::Core(Error::Timeout))?
+        })?;
+        let (preview, generated) = self.bounded(async {
+            let value = wire::envelope::<Preview>(
+                &self
+                    .fetch(self.lifecycle_post(service, "config-preview", batch.private_body()))
+                    .await?,
+            )?;
+            if self.reconciliation_context().await? != context {
+                return Err(Error::Incomplete);
+            }
+            Ok(value)
+        })?;
+        let plan = LifecyclePlan {
+            endpoint: self.endpoint.clone(),
+            context,
+            action: LifecycleAction::ConfigPatch,
+            grant,
+            preview,
+            input: json!({}),
+            config: Some(batch),
+        };
+        plan.check(plan.service_id(), generated)?;
+        Ok(plan)
+    }
     pub fn preview(&self, service: &str, action: LifecycleAction) -> Result<LifecyclePlan> {
         if !service_id(service)
             || matches!(
                 action,
-                LifecycleAction::Install | LifecycleAction::Registration
+                LifecycleAction::Install
+                    | LifecycleAction::Registration
+                    | LifecycleAction::ConfigPatch
             )
         {
             return Err(Error::InvalidResponse.into());
@@ -848,6 +947,7 @@ impl Client {
             Ok(preview)
         })?;
         let plan = LifecyclePlan {
+            config: None,
             endpoint: self.endpoint.clone(),
             context,
             action,
@@ -873,7 +973,11 @@ impl Client {
                 if self.reconciliation_context().await? != plan.context {
                     return Err(LifecycleError::Stale);
                 }
-                let g = self.action_grant(service, plan.action).await?;
+                let g = if let Some(batch) = &plan.config {
+                    (self.config_grant(batch).await?, json!({}))
+                } else {
+                    self.action_grant(service, plan.action).await?
+                };
                 if self.reconciliation_context().await? != plan.context {
                     return Err(LifecycleError::Stale);
                 }
@@ -917,6 +1021,8 @@ impl Client {
             action: plan.action,
             operation: submission.operation,
             result: submission.result,
+            config_batch: plan.config,
+            config_readback: None,
             catalog_identity: None,
             registration_repo: None,
             update_candidate: plan

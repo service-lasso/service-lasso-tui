@@ -114,3 +114,13 @@ by the coordinator, catalog selectors/handles are revision-bound; same-looking
 fresh content is not proof of the old intended target. No path inference or
 retry is authorized. Core #2411 owns authoritative catalog receipt evidence.
 This pure model checkpoint adds no dispatch.
+
+Stage-9 checkpoint: typed config batches now produce immutable ConfigPatch
+previews through config-preview. Before one consuming execute, the client
+brackets fresh detail and form admission with the original four-part context;
+original definition/generation/epoch/grants and exact phrase/expiry must remain.
+Post-dispatch failure is uncertain and cannot replay. Durable scalar readback
+reports verified, mismatch or unverified source explicitly. Focused transport
+contracts assert exact bodies, no dispatch on drift/wrong phrase and no retry on
+terminal mismatch. UI and actual config_patch Core proof are still pending;
+service_configure evidence does not qualify this separate family.

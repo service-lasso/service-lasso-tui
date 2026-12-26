@@ -343,3 +343,45 @@ fn maximum_single_input_is_once_and_bad_resize_ack_removes_control() {
         },
     );
 }
+#[test]
+fn authoritative_authentication_refusal_retires_actor_before_any_cleanup_request() {
+    serve(
+        vec![
+            get(),
+            open(attach()),
+            input_preview(preview()),
+            control("input/enable", enable_body(), false, enabled()),
+            authentication_failure(control(
+                "input",
+                json!({"dataBase64":"eA=="}),
+                true,
+                json!({}),
+            )),
+        ],
+        |client| {
+            let session = client.terminal_session("demo").unwrap();
+            let meta = session.metadata().unwrap();
+            let mut viewer = session.attach(meta).unwrap();
+            viewer.preview_input().unwrap();
+            viewer.enable_input().unwrap();
+            assert_eq!(
+                viewer.input(b"x").unwrap_err(),
+                lasso_core::TerminalError::Core(lasso_core::Error::Authentication)
+            );
+            assert!(!viewer.input_enabled());
+            assert!(client.terminal_session("demo").is_err());
+            assert_eq!(
+                client.services().unwrap_err(),
+                lasso_core::Error::Authentication
+            );
+            assert_eq!(
+                viewer.disable_input().unwrap(),
+                lasso_core::TerminalCleanup::LocalOnly
+            );
+            assert_eq!(
+                viewer.detach().unwrap(),
+                lasso_core::TerminalCleanup::LocalOnly
+            );
+        },
+    );
+}

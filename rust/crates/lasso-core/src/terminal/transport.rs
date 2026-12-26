@@ -259,7 +259,11 @@ impl Transport {
             return Err(TerminalError::Stale);
         }
         if status != 200 {
-            return Err(response_error(&raw, status));
+            let error = response_error(&raw, status);
+            if matches!(error, TerminalError::Core(Error::Authentication)) {
+                self.actor.retire();
+            }
+            return Err(error);
         }
         decode(&raw)
     }

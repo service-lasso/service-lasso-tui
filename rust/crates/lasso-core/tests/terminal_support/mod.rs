@@ -42,9 +42,11 @@ pub struct Step {
     before_reply: Option<Box<dyn FnOnce() + Send>>,
     path: Option<&'static str>,
     raw: bool,
+    status: u16,
 }
 pub fn get() -> Step {
     Step {
+        status: 200,
         path: None,
         raw: false,
         body: None,
@@ -58,6 +60,7 @@ pub fn get() -> Step {
 }
 pub fn open(data: Value) -> Step {
     Step {
+        status: 200,
         path: None,
         raw: false,
         body: None,
@@ -71,6 +74,7 @@ pub fn open(data: Value) -> Step {
 }
 pub fn page(after: i64, data: Value) -> Step {
     Step {
+        status: 200,
         path: None,
         raw: false,
         body: None,
@@ -84,6 +88,7 @@ pub fn page(after: i64, data: Value) -> Step {
 }
 pub fn close() -> Step {
     Step {
+        status: 200,
         path: None,
         raw: false,
         body: None,
@@ -97,6 +102,7 @@ pub fn close() -> Step {
 }
 pub fn input_preview(data: Value) -> Step {
     Step {
+        status: 200,
         path: None,
         raw: false,
         body: None,
@@ -110,6 +116,7 @@ pub fn input_preview(data: Value) -> Step {
 }
 pub fn control(suffix: &str, body: Value, controller: bool, data: Value) -> Step {
     Step {
+        status: 200,
         path: None,
         raw: false,
         method: "POST",
@@ -238,7 +245,8 @@ pub fn serve_at<T>(steps: Vec<Step>, run: impl FnOnce(&Client, &str) -> T) -> T 
                 envelope(step.data).to_string()
             };
             let reply = format!(
-                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{data}",
+                "HTTP/1.1 {} Status\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{data}",
+                step.status,
                 data.len()
             );
             let _ = socket.write_all(reply.as_bytes());
@@ -276,6 +284,7 @@ pub fn context() -> Value {
 
 pub fn raw_get(path: &'static str, data: Value) -> Step {
     Step {
+        status: 200,
         path: Some(path),
         raw: true,
         method: "GET",
@@ -295,4 +304,11 @@ pub fn admitted() -> Vec<Step> {
         ),
         raw_get("/reconciliation-context", context()),
     ]
+}
+
+pub fn authentication_failure(mut step: Step) -> Step {
+    step.status = 401;
+    step.raw = true;
+    step.data = json!({"contractVersion":"service-lasso-operator.v2","requestId":"r1","generatedAt":time(0),"error":{"code":"authentication_required","messageKey":"operator.error.authentication_required","retryability":"never","fieldErrors":[]}});
+    step
 }

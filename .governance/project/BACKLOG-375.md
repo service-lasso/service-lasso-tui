@@ -86,3 +86,9 @@ through its actual ACK, blocks newer grants and discards earlier queued work;
 repeat disable is locally idempotent. Ten owner tests, full locked workspace
 and strict Clippy/fmt pass, including real output→preview→cancel barriers and
 fresh preview after confirmed disable. No UI/native HTTP qualification yet.
+
+Checkpoint12: an admitted closed authentication_required response locally
+retires the original actor before any automatic terminal cleanup. Actual HTTP
+input-refusal test proves later reads, enable/control and cleanup cannot send
+its previous credential. This is local retirement only, not issuer revocation.
+Full locked workspace and strict Clippy/fmt pass; native HTTP/UI gates remain.

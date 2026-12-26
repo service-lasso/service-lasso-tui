@@ -131,8 +131,15 @@ def exercise(binary, version, revision):
         if platform.system() != "Linux":
             return
         for test in ["launch.py", "terminal.py"]:
-            subprocess.run([sys.executable, "-B", ROOT / "rust/tests" / test, path],
-                           env=env, check=True, timeout=180, stdout=sys.stderr)
+            # Toolcache Python can need its shared library at interpreter
+            # startup. Drop the loader path again before spawning the TUI.
+            controller = env.copy()
+            if "LD_LIBRARY_PATH" in os.environ:
+                controller["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
+            entry = ("import os,runpy,sys; os.environ.pop('LD_LIBRARY_PATH',None); "
+                     "sys.argv.pop(0); runpy.run_path(sys.argv[0],run_name='__main__')")
+            subprocess.run([sys.executable, "-B", "-c", entry, ROOT / "rust/tests" / test, path],
+                           env=controller, check=True, timeout=180, stdout=sys.stderr)
 
 
 def clean_revision():

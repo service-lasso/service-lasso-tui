@@ -304,3 +304,9 @@ after the insert, and preserves the private original, marker and original owner.
 Collision or ambiguous insertion retains both original evidence and actual native
 call state without retry. Applied settlement must refuse while the pinned original
 still exists: cleanup/rollback and native execution remain separate obligations.
+
+Cached Windows application results remain bound to immutable original presence:
+the absent primitive always refuses an original existing record and the captured
+primitive always refuses original absence, even after successful application or
+settlement. Mixed calls must preserve cached outcomes and all bytes; they cannot
+convert a result into authority for another original-kind precondition.

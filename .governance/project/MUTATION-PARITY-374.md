@@ -1334,3 +1334,9 @@ success, collision, reported ambiguity and missing capture compile/link with ful
 Windows GNU strict Clippy/fmt; they have not executed. Linux Clippy passes.
 Evidence windows-captured-replacement.json leaves cleanup, rollback, clear and
 Windows UI enablement explicitly pending.
+
+Stage-74 review correction binds both application caches to immutable original
+presence before returning any cached result. Mixed opposite-kind calls refuse
+without modifying the valid cache or bytes, including after absent settlement.
+The three native mixed-call controls compile/link and Windows GNU strict Clippy
+passes; actual native execution remains outstanding.

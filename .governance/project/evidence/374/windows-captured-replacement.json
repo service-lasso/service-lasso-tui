@@ -34,11 +34,29 @@
     {
       "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-captured-replace-linux-clippy.log",
       "sha256": "fcce12e8e9a3743502ec98eb1888a43a32489c10219b715f931aa40675ed5311"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-apply-kind-clippy.log",
+      "sha256": "971adc9927eb2426ac60a5b2eac09b5bb2c54948dde47bb6213cd835b842c4ec"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-apply-kind-link.log",
+      "sha256": "39ea0c9a3cf31fa01b689e54692739957779d250c46b7e1e384338d7247b6989"
     }
   ],
   "limits": [
     "no native Windows execution credit",
     "pinned original remains, both settlement methods refuse",
     "no cleanup, rollback, clear, semantic cleanup grant or Windows UI enablement"
-  ]
+  ],
+  "correction": {
+    "reviewFinding": "opposite-kind entrypoint consulted shared cache before immutable original-presence validation",
+    "sourceParent": "b3ef849d02518ed9ce74f44f09a610e38dd0d974",
+    "fix": "validate original presence before cache access in both entrypoints",
+    "controlsCompiledNotExecuted": [
+      "absent apply success then captured call refuses, absent repeat preserves cache",
+      "absent positive settlement then captured call refuses, valid settlement remains cached",
+      "captured success then absent call refuses; pinned original and replacement unchanged and settlement remains refused"
+    ]
+  }
 }

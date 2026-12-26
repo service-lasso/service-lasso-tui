@@ -223,6 +223,9 @@ impl WindowsPreparedRecord {
     /// Applies only to original absence. Marker/journal settlement remains held;
     /// this primitive does not close exclusions or enable UI publication.
     pub fn apply_absent_replacement(&mut self) -> Result<(), WindowsOwnerError> {
+        if self.original.is_some() {
+            return Err(private_report(unresolved(), None));
+        }
         if let Some(result) = self.publication.as_ref().and_then(|p| p.result.as_ref()) {
             return result.clone();
         }
@@ -260,6 +263,9 @@ impl WindowsPreparedRecord {
     /// Inserts only after positive original capture. The pinned original remains
     /// held; cleanup, rollback and final settlement are separate operations.
     pub fn apply_captured_replacement(&mut self) -> Result<(), WindowsOwnerError> {
+        if self.original.is_none() {
+            return Err(private_report(unresolved(), None));
+        }
         if let Some(result) = self.publication.as_ref().and_then(|p| p.result.as_ref()) {
             return result.clone();
         }
@@ -460,6 +466,7 @@ mod tests {
         }
         if mode == "success" {
             intent.apply_absent_replacement().unwrap();
+            assert!(intent.apply_captured_replacement().is_err());
             intent.apply_absent_replacement().unwrap();
             let owner = intent.reader.owner.inner.as_ref().unwrap();
             assert_eq!(owner.renames.len(), 1);
@@ -559,6 +566,7 @@ mod tests {
         assert!(intent.settle_applied_replacement().is_err());
         intent.apply_absent_replacement().unwrap();
         intent.settle_applied_replacement().unwrap();
+        assert!(intent.apply_captured_replacement().is_err());
         intent.settle_applied_replacement().unwrap();
         assert!(intent.settle_without_applying().is_err());
         intent.apply_absent_replacement().unwrap();
@@ -817,6 +825,7 @@ mod tests {
         }
         if mode == "success" {
             intent.apply_captured_replacement().unwrap();
+            assert!(intent.apply_absent_replacement().is_err());
             intent.apply_captured_replacement().unwrap();
             intent.captured_matches().unwrap();
             assert_eq!(intent.effect, "replacement_applied");

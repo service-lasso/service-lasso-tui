@@ -7,7 +7,9 @@
     "catalogGateway": "071b4dd2fde9acaa25646e2f2adcaa035cc1e961ff0ea4947b294dd47ff6bb81",
     "brokerGateway": "c067ceb255529f99b6672068898afd3110796df46911aa1dfd4be821c1e4c7ac",
     "metadataGateway": "543cc4479bef19c89d539e820d95f9e08a7b656d38bd21a40ce3d7d5c7955b63",
-    "metadataReceiptSha256": "c50f6496b53ef0d117c737a0ea2c8411382eb399de8f3de0533a8e45a70fa10b"
+    "metadataReceiptSha256": "c50f6496b53ef0d117c737a0ea2c8411382eb399de8f3de0533a8e45a70fa10b",
+    "networkGatewaySha256": "c116a0ebe522ac099c067f691d81864ba249182cd8aacf1b28aabcb2f5f7e665",
+    "networkSource": "5d652c802afdff6f1cb957c495b35e5be7629871, preserved disposable composition a90bc3a83bc39921d2a4926b3af0d394ef414add; qualification hook9e05d1ed7eb0ccaba1112521e75ff0151855eedb"
   },
   "proofs": [
     "Catalog immutable873e903 typed client, fixed ZIP, v1 catalog and owned filesystem readback, same root after restart",
@@ -18,7 +20,9 @@
     "Installed immutablede74 metadata client and native d274 UI80/120: generated catalog-service installed yes, stopped, running no, no external-artifact installedVersion; two source rows",
     "Security32 and MCP1/26/44 actual immutablede74 and unchanged-Go consuming clients against frozen251c2343 under disabled/read-only/guarded profiles; full backend auth/browser/no-store/cursor/expiry and protected-state unchanged assertions retained",
     "Security/MCP native d274 UI80/120 in all3 profiles, complete source row counts rendered, read-only methods and PTY restoration; no new Go test invocation in the keyboard runs",
-    "Security Admin reference differential only: native Observer effective workspace-read role retained; MCP classified native descriptors only, not full MCP/SSO/onboarding or release qualification"
+    "Security Admin reference differential only: native Observer effective workspace-read role retained; MCP classified native descriptors only, not full MCP/SSO/onboarding or release qualification",
+    "Network/Routes native d274 keyboard80x24/120x36: thirty source rows per collection, allocated/active rendered. Network shows31 including separate existing Host traffic; Routes30. No UI mutation methods, PTY restored; retained helper asserts unchanged native process launch count and actor/source/stop/restart fences",
+    "Direct Network hook reports referenceCases0 and unchangedGoReadersfalse; separate prior26-case/Go proof is not represented as rerun. No listener/proxy-health/general-resolver or effects claim"
   ],
   "recipes": [
     {
@@ -41,6 +45,12 @@
       "copy": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-collections/operator-metadata-http.mjs",
       "copySha256": "5ba03eb265c5d9a42c63f072ae09a924c20e147a1ca310d0b23267c0eef48b65",
       "changes": "absolute http-fixtures import only"
+    },
+    {
+      "source": "/home/maxbarrass/projects/service-lasso/wt/core-2451/rust/acceptance/operator-network-http.mjs",
+      "sourceSha256": "1a6e637255e4b5588e601a9e0402c5e0483e7c908f2cd257bc4dfeba285008c8",
+      "copySha256": "342e51ec9bb14ea955df30c1563ba2430647728fd9804e1b2394f0815f6d0b2e",
+      "changes": "absolute imports only"
     }
   ],
   "keyboardRecipes": [
@@ -59,13 +69,18 @@
     {
       "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-collections/metadata-keyboard.mjs",
       "sha256": "1bd5dac426a37d82733e42b90d744ead4fa94cc43724cc6735a33d08d7b54134"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-collections/network-keyboard.mjs",
+      "sha256": "c7cf92a8ecc9696afa48ba6cddfd31252d064872c255d55f34a754ca7facccb4"
     }
   ],
   "failedEvidence": [
     "catalog-keyboard-80-label-failed.log; completed install but test expected nonexistent verified label",
     "broker-keyboard-80-first-failed.log; wrapper initially hid child diagnostics",
     "broker-keyboard-80-wrap-failed.log and broker-keyboard-child-wrap-failed.json; full reference split across visible detail cells, assertions now reconstruct exact full reference",
-    "installed-native-state-label-failed.log and catalog-native-PSCqBS: test initially expected installed state but existing projection correctly reports stopped with installed yes/running no; full assertions corrected to exact source meaning"
+    "installed-native-state-label-failed.log and catalog-native-PSCqBS: test initially expected installed state but existing projection correctly reports stopped with installed yes/running no; full assertions corrected to exact source meaning",
+    "network-keyboard-source-shape-failed.log and lasso-operator-network-mO1Uv8; test initially used Record state rather than raw Network allocated boolean, now checks exact admitted wire fields"
   ],
   "logs": [
     "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/catalog-native.log",
@@ -79,6 +94,7 @@
     "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/installed-keyboard-120.log",
     "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/metadata-native.log",
     "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/metadata-keyboard-80.log",
-    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/metadata-keyboard-120.log"
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/metadata-keyboard-120.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/network-keyboard.log"
   ]
 }

@@ -903,3 +903,23 @@ native-collections receipt (filename evidence/374/native-collections.json).
 Installed state-label test failure remains retained; no product relaxation.
 Persistent storage, remaining UI slices and integrated/supported host matrix
 remain open; #374 is not ready for PR/closure.
+
+Stage-43 native release UI and remaining Explorer qualification: immutable d274
+registration80/120 proves exact four-field input, reference-compatible Observer
+unavailable grant with no POST, wrong phrase refusal, one accepted original root,
+registered-row readback and no runtime install implication. Independent fixture
+restarts and reads the exact root/manifest. Updates80/120 proves fresh check/
+download/install plans, three distinct accepted roots, wrong-phrase guards,
+explicit download limitation and exact installed v2. Immediate terminal responses
+need no extra UI root GET (sameRootReads=false); independent fixture retains
+all3 original-root reads and v2 restart checks. No navigation replay, terminal
+restoration, fixed generated transports only; no current publisher readiness.
+Network/Routes keyboard80/120 independently consumes 30 rows each; Network's
+31st Host traffic row is separate from allocation metadata. Allocated/active
+rendering, no UI mutation methods, unchanged launch count and owner/source/actor
+fences pass. Direct hook reports referenceCases0/no Go rerun; prior evidence
+stays separate. No listener/proxy-health/general-resolver/effects inference.
+Test assumption failures and cleanup disposition are in native-releases.json
+and native-collections.json. All six requested Explorer collections now have
+scoped actual typed/native UI evidence. Persistence and integrated/supported-host
+matrix remain pending; #374 has no PR/closure claim.

@@ -78,6 +78,41 @@ fn run() -> Result<(), Box<dyn Error>> {
         .collect::<Vec<_>>()
         .as_slice()
     {
+        ["doctor-execute", service] => {
+            let client = Client::new(
+                &env::var("FLEET_TEST_ORIGIN")?,
+                &env::var("FLEET_TEST_ADMIN_TOKEN")?,
+            )?;
+            client.connect()?;
+            let before = client.recovery(service, None)?;
+            let plan = client.preview(service, lasso_core::LifecycleAction::RecoveryDoctor)?;
+            let phrase = plan.phrase().to_owned();
+            let receipt = match client.execute(plan, &phrase) {
+                Ok(r) => r,
+                Err(e) => {
+                    println!(
+                        "{}",
+                        json!({"doctor":false,"dispatchOutcomeUnresolved":matches!(e,lasso_core::LifecycleError::Uncertain)})
+                    );
+                    return Err(e.into());
+                }
+            };
+            let receipt = follow_fixture_receipt(&client, receipt, "doctor")?;
+            let after = match client.recovery(service, None) {
+                Ok(v) => v,
+                Err(e) => {
+                    println!("{}", json!({"doctor":false,"retained":retained(&receipt)}));
+                    return Err(e.into());
+                }
+            };
+            println!(
+                "{}",
+                json!({"doctor":true,"serviceId":service,"sameRootRead":true,
+                "receipt":retained(&receipt),"historyRowsBefore":before.history().rows.len(),
+                "historyRowsAfter":after.history().rows.len(),"historyCorrelatedToOperation":false,
+                "effectsIndependentlyVerified":false,"defaultCancellationAvailable":false})
+            );
+        }
         ["explorer", collection] => {
             use lasso_core::Collection;
             let kind = match *collection {

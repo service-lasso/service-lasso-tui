@@ -21,6 +21,7 @@ pub enum LifecycleAction {
     QueuePlan,
     DeclaredAction,
     SetupStep,
+    RecoveryDoctor,
     RemoveRetainData,
     Install,
     Registration,
@@ -41,6 +42,7 @@ impl LifecycleAction {
             Self::QueuePlan => "Queue plan",
             Self::DeclaredAction => "declared action",
             Self::SetupStep => "setup step",
+            Self::RecoveryDoctor => "recovery doctor",
             Self::RemoveRetainData => "remove retain data",
             Self::Install => "install",
             Self::Registration => "registration",
@@ -55,6 +57,7 @@ impl LifecycleAction {
             Self::QueuePlan => "queue_plan_execute".into(),
             Self::DeclaredAction => "declared_action_run".into(),
             Self::SetupStep => "setup_step_run".into(),
+            Self::RecoveryDoctor => "service_recovery_doctor".into(),
             Self::RemoveRetainData => "service_remove_retain_data".into(),
             Self::UpdateCheck | Self::UpdateDownload | Self::UpdateInstall => {
                 format!("update_{}", self.verb())
@@ -426,6 +429,7 @@ impl LifecyclePlan {
                     vec![match self.action {
                         LifecycleAction::DeclaredAction => "run_declared_action".into(),
                         LifecycleAction::SetupStep => "run_setup".into(),
+                        LifecycleAction::RecoveryDoctor => "run_recovery_doctor".into(),
                         LifecycleAction::Configure | LifecycleAction::ConfigPatch => {
                             "materialize_config".into()
                         }
@@ -469,6 +473,7 @@ impl Operation {
         if matches!(
             action,
             LifecycleAction::Configure
+                | LifecycleAction::RecoveryDoctor
                 | LifecycleAction::Reload
                 | LifecycleAction::RemoveRetainData
         ) && self.cancellation_supported
@@ -578,6 +583,7 @@ impl OperationResult {
         let effect = match action {
             LifecycleAction::DeclaredAction => "run_declared_action".into(),
             LifecycleAction::SetupStep => "run_setup".into(),
+            LifecycleAction::RecoveryDoctor => "run_recovery_doctor".into(),
             LifecycleAction::Configure | LifecycleAction::ConfigPatch => {
                 "materialize_config".into()
             }
@@ -999,6 +1005,27 @@ impl Client {
         Ok(receipt)
     }
     async fn action_grant(&self, service: &str, action: LifecycleAction) -> Result<(Grant, Value)> {
+        if action == LifecycleAction::RecoveryDoctor {
+            let recovery = crate::forms::Recovery::decode(
+                &self
+                    .fetch(
+                        self.get(&format!("/services/{service}/recovery"))
+                            .query(&[("limit", "25")]),
+                    )
+                    .await?,
+                service,
+            )?;
+            available(recovery.doctor_availability())?;
+            return Ok((
+                Grant {
+                    definition: recovery.definition_revision().into(),
+                    expected: recovery.definition_revision().into(),
+                    generation: recovery.generation().into(),
+                    epoch: recovery.model_epoch().into(),
+                },
+                json!({}),
+            ));
+        }
         let mut grant = self
             .lifecycle_grants(service)
             .await?
@@ -1208,12 +1235,15 @@ impl Client {
             .await
             .map_err(|_| LifecycleError::Core(Error::Timeout))?
         })?;
-        let body = json!({
+        let mut body = json!({
             "actionId":action.id(),
             "definitionRevision":grant.definition,
             "expectedRevision":grant.expected,
             "input":input
         });
+        if action == LifecycleAction::RecoveryDoctor {
+            body.as_object_mut().unwrap().remove("input");
+        }
         let (preview, generated) = self.bounded(async {
             let request = self.lifecycle_post(service, "preview", body);
             let preview = wire::envelope::<Preview>(&self.fetch(request).await?)?;

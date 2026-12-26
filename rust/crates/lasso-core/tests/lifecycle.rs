@@ -47,6 +47,9 @@ fn grants() -> Value {
         "availability":available()})
 }
 fn action_id(a: LifecycleAction) -> String {
+    if a == RecoveryDoctor {
+        return "service_recovery_doctor".into();
+    }
     format!(
         "{}_{}",
         if matches!(a, UpdateCheck | UpdateDownload | UpdateInstall) {
@@ -59,6 +62,7 @@ fn action_id(a: LifecycleAction) -> String {
 }
 fn effect(a: LifecycleAction) -> String {
     match a {
+        RecoveryDoctor => "run_recovery_doctor".into(),
         UpdateCheck => "check_update".into(),
         UpdateDownload => "download_update".into(),
         UpdateInstall => "install_update".into(),
@@ -180,10 +184,12 @@ fn run_as(a: LifecycleAction, steps: Vec<Step>, local: bool, test: impl FnOnce(&
                 reader.read_exact(&mut raw).unwrap();
                 let mut value: Value = serde_json::from_slice(&raw).unwrap();
                 if expected == PREVIEW {
-                    assert_eq!(
-                        value,
+                    let expected = if a == RecoveryDoctor {
+                        json!({"actionId":action_id(a),"definitionRevision":"definition","expectedRevision":"definition"})
+                    } else {
                         json!({"actionId":action_id(a),"definitionRevision":"definition","expectedRevision":"rev","input":if a==UpdateInstall {json!({"candidateId":"candidate"})}else{json!({})}})
-                    );
+                    };
+                    assert_eq!(value, expected);
                 } else {
                     let key = value
                         .as_object_mut()
@@ -197,7 +203,7 @@ fn run_as(a: LifecycleAction, steps: Vec<Step>, local: bool, test: impl FnOnce(&
                         if a == UpdateCheck {
                             json!({"planId":"plan-1","expectedRevision":"rev"})
                         } else {
-                            json!({"planId":"plan-1","expectedRevision":"rev","confirmationId":"confirmation","confirmationResponse":phrase(a)})
+                            json!({"planId":"plan-1","expectedRevision":if a==RecoveryDoctor {"definition"}else{"rev"},"confirmationId":"confirmation","confirmationResponse":phrase(a)})
                         }
                     );
                 }
@@ -689,5 +695,121 @@ fn immediately_terminal_update_keeps_root_when_readback_fails_and_can_read_it_ag
                 .iter()
                 .any(|v| v.contains("exact confirmed artifact tag candidate"))
         );
+    });
+}
+
+const RECOVERY: &str = "GET /services/app/recovery?limit=25";
+fn doctor_source() -> Value {
+    json!({"serviceId":"app","definitionRevision":"definition","generation":"gen","modelEpoch":"epoch",
+        "doctor":{"id":"service_recovery_doctor","availability":available(),"requiredProfile":"operator",
+        "requiredScopes":["service-lasso:read","service-lasso:logs:read","service-lasso:lifecycle:write"],
+        "confirmationPolicy":"required","bindingRequirements":["definition_revision","runtime_generation","artifact_revision"],"expectedRevision":"definition"},
+        "history":{"snapshotId":"snapshot","sourceRevision":"source","expiresAt":EXPIRY,"rows":[],"nextCursor":null,"truncated":false}})
+}
+fn doctor_steps() -> Vec<Step> {
+    let mut p = preview(RecoveryDoctor);
+    p["expectedRevision"] = json!("definition");
+    vec![
+        (CTX, 200, context()),
+        (RECOVERY, 200, doctor_source()),
+        (PREVIEW, 200, p),
+        (CTX, 200, context()),
+    ]
+}
+#[test]
+fn doctor_uses_recovery_grant_exact_three_field_preview_and_five_field_execute() {
+    let mut steps = doctor_steps();
+    steps.extend([
+        (CTX, 200, context()),
+        (RECOVERY, 200, doctor_source()),
+        (CTX, 200, context()),
+        (
+            EXECUTE,
+            200,
+            json!({"kind":"accepted","operation":operation(RecoveryDoctor)}),
+        ),
+        (CTX, 200, context()),
+        (POLL, 200, json!({"operation":operation(RecoveryDoctor)})),
+        (CTX, 200, context()),
+    ]);
+    run(RecoveryDoctor, steps, |client| {
+        let p = client.preview("app", RecoveryDoctor).unwrap();
+        assert_eq!(p.effects(), ["run_recovery_doctor"]);
+        let r = client.execute(p, &phrase(RecoveryDoctor)).unwrap();
+        assert_eq!(r.operation_id(), "mcp-operation-001");
+        assert_eq!(
+            client.operation(&r).unwrap().operation_id(),
+            r.operation_id()
+        );
+    });
+}
+#[test]
+fn doctor_refuses_changed_generation_before_dispatch() {
+    let mut steps = doctor_steps();
+    let mut changed = doctor_source();
+    changed["generation"] = json!("changed");
+    steps.extend([
+        (CTX, 200, context()),
+        (RECOVERY, 200, changed),
+        (CTX, 200, context()),
+    ]);
+    run(RecoveryDoctor, steps, |client| {
+        let p = client.preview("app", RecoveryDoctor).unwrap();
+        assert!(matches!(
+            client.execute(p, &phrase(RecoveryDoctor)),
+            Err(LifecycleError::Stale)
+        ));
+    });
+}
+#[test]
+fn doctor_refuses_permission_and_wrong_phrase_without_dispatch() {
+    let mut denied = doctor_source();
+    denied["doctor"]["availability"] =
+        json!({"supported":true,"available":false,"reasonCode":"permission_denied"});
+    denied["doctor"]["expectedRevision"] = Value::Null;
+    run(
+        RecoveryDoctor,
+        vec![(CTX, 200, context()), (RECOVERY, 200, denied)],
+        |client| {
+            assert!(matches!(
+                client.preview("app", RecoveryDoctor),
+                Err(LifecycleError::Denied(_))
+            ));
+        },
+    );
+    run(RecoveryDoctor, doctor_steps(), |client| {
+        let p = client.preview("app", RecoveryDoctor).unwrap();
+        assert!(matches!(
+            client.execute(p, "wrong"),
+            Err(LifecycleError::Confirmation)
+        ));
+    });
+}
+
+#[test]
+fn doctor_default_contract_refuses_cancellation_extension_and_wrong_effect() {
+    let mut steps = doctor_steps();
+    let mut op = operation(RecoveryDoctor);
+    op["cancellationSupported"] = json!(true);
+    steps.extend([
+        (CTX, 200, context()),
+        (RECOVERY, 200, doctor_source()),
+        (CTX, 200, context()),
+        (EXECUTE, 200, json!({"kind":"accepted","operation":op})),
+    ]);
+    run(RecoveryDoctor, steps, |client| {
+        let p = client.preview("app", RecoveryDoctor).unwrap();
+        assert!(matches!(
+            client.execute(p, &phrase(RecoveryDoctor)),
+            Err(LifecycleError::Uncertain)
+        ));
+    });
+    let mut steps = doctor_steps();
+    steps[2].2["effects"] = json!(["restart_runtime"]);
+    run(RecoveryDoctor, steps, |client| {
+        assert!(matches!(
+            client.preview("app", RecoveryDoctor),
+            Err(LifecycleError::Core(Error::InvalidResponse))
+        ));
     });
 }

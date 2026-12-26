@@ -625,3 +625,26 @@ collections above. The three existing Explorer projection tests, locked example
 Clippy/build and formatting pass; logs explorer-{tests,clippy,build}.log under
 _verification/tui374/logs. Actual backend fixture/reference qualification remains
 pending the owning producer; no new UI or write qualification is claimed.
+
+Next ADMIN-1 increment: standalone recovery Doctor uses the original validated
+recovery grant, generic service preview exact three fields (no input), consuming
+execute exact five fields, canonical service-recovery-doctor phrase and original
+operation custody. Revalidate recovery grant/generation/epoch before dispatch.
+Default public cancellation remains false. Observe recovery history separately;
+rows lack operation identity, so do not infer correlation from timestamps or
+claim doctor effects from history alone. Implicit restart hooks remain excluded.
+
+Stage-32 standalone Doctor client checkpoint: RecoveryDoctor now admits only the
+validated recovery source, preserving definition/generation/epoch/context through
+preview and consuming dispatch. Exact three-field preview omits input; exact
+five-field execute uses canonical phrase. Default cancellation extension is
+refused. Four focused cases cover exact requests/original root, generation drift,
+permission/wrong phrase and malformed effect/cancel flag. All19 lifecycle tests,
+full locked workspace, strict all-target Clippy and formatting pass; see
+_verification/tui374/logs/doctor-{lifecycle,workspace,clippy,build}.log.
+
+The doctor-execute <service> generated-fixture probe follows one accepted root and
+reads that root again, then separately reads recovery history. Counts are explicitly
+uncorrelated with the operation and effects independently unverified. Actual
+native program-count proof and UI adoption remain pending. No implicit restart
+hooks or negotiated cancellation are adopted.

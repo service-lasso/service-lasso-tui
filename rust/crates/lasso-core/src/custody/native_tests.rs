@@ -533,3 +533,32 @@ fn native_record_preimage_refusal_keeps_actual_separate_read_buffer() {
     );
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn admitted_absence_keeps_original_exclusions_through_held_publication() {
+    let _isolation = NATIVE_TESTS.lock().unwrap();
+    let dir = fixture("held-publication");
+    let mut reader = NativeSavedRecord::open(&dir).unwrap();
+    reader.admit_absent_write().unwrap();
+    probe(&dir, true);
+    let cases: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../.governance/project/evidence/374/retained-cases.json"
+    ))
+    .unwrap();
+    let replacement = cases[0]["raw"].as_str().unwrap().as_bytes();
+    let mut prepared = NativePreparedRecord::prepare_held(reader, replacement).unwrap();
+    probe(&dir, true);
+    assert_eq!(
+        prepared.publish_replacement().unwrap(),
+        NativePublicationEffect::ReplacementApplied
+    );
+    probe(&dir, false);
+    assert_eq!(
+        fs::read(dir.join("operation-reconciliation.json")).unwrap(),
+        replacement
+    );
+    let mut reopened = NativeSavedRecord::open(&dir).unwrap();
+    assert!(reopened.admit_absent_write().is_err());
+    reopened.close().unwrap();
+    fs::remove_dir_all(dir).unwrap();
+}

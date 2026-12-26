@@ -26,6 +26,27 @@ pub enum Receipt {
     Restore(lasso_core::forms::ConfigRestoreReceipt),
 }
 impl Receipt {
+    fn saved_metadata(
+        &self,
+    ) -> Result<Option<lasso_core::SavedOperation>, lasso_core::SavedRecordError> {
+        match self {
+            Self::Fleet(v) => v.saved_metadata().map(Some),
+            Self::Service(v) => v.saved_metadata().map(Some),
+            Self::Restore(v) => v.saved_metadata().map(Some),
+            Self::GuardedQueue(v) => v.saved_metadata().map(Some),
+            _ => Ok(None),
+        }
+    }
+    fn cleanup(&self, c: &Client) -> Result<Option<lasso_core::SavedCleanup>, Failure> {
+        match self {
+            Self::Fleet(v) => c.fleet_saved_cleanup(v),
+            Self::Service(v) => c.saved_receipt_cleanup(v),
+            Self::Restore(v) => c.restore_saved_cleanup(v),
+            Self::GuardedQueue(v) => c.queue_saved_cleanup(v),
+            _ => Ok(None),
+        }
+    }
+
     fn cancellable(&self) -> Option<&lasso_core::LifecycleReceipt> {
         match self {
             Self::Service(v) if v.can_request_cancellation() => Some(v),
@@ -313,6 +334,15 @@ impl Plan {
     }
 }
 pub enum Command {
+    SavedRead(
+        lasso_core::SavedOperation,
+        Option<Box<lasso_core::SavedObservation>>,
+    ),
+    RetirementReview(
+        lasso_core::SavedOperation,
+        Box<lasso_core::SavedObservation>,
+    ),
+    Retire(Box<lasso_core::SavedRetirementReview>, String),
     CancellationReview(Box<lasso_core::LifecycleReceipt>),
     Cancellation(Box<lasso_core::CancellationReview>),
     Fleet,
@@ -342,6 +372,10 @@ pub enum Command {
     Poll(Box<Receipt>),
 }
 pub enum Update {
+    Saved(Box<lasso_core::SavedObservation>),
+    RetirementReview(Box<lasso_core::SavedRetirementReview>),
+    Cleanup(lasso_core::SavedCleanup),
+    LocalRetired(bool),
     CancellationReview(Box<lasso_core::CancellationReview>),
     Cancellation(Box<lasso_core::CancellationOutcome>),
     Fleet(Box<lasso_core::forms::FleetSource>),
@@ -358,8 +392,54 @@ pub enum Update {
 }
 pub type Reply = Result<Update, Failure>;
 impl Command {
-    pub fn run(self, c: &Client) -> Reply {
+    pub fn run_with_store(self, c: &Client, store: Option<&crate::durable::Shared>) -> Reply {
+        let submitting = matches!(&self, Self::Execute(..));
+        if submitting && store.is_some_and(|s| s.admit().is_err()) {
+            return Err(Failure::Stale);
+        }
+        let mut reply = self.run_inner(c);
+        if let Ok(Update::Cleanup(permit)) = reply {
+            reply = match store {
+                Some(store) => {
+                    store.clear_live(permit);
+                    Ok(Update::LocalRetired(!store.blocked()))
+                }
+                None => Err(Failure::Stale),
+            };
+        }
+        if submitting && let (Some(store), Err(error)) = (store, &reply) {
+            store.finish_without_root(*error == Failure::Uncertain);
+        }
+        if let (Some(store), Ok(Update::Receipt(receipt))) = (store, &reply) {
+            if submitting {
+                match receipt.saved_metadata() {
+                    Ok(Some(metadata)) => store.accepted(metadata),
+                    Err(e) => store.unconfirmed(e),
+                    Ok(None) => store.finish_without_root(false),
+                }
+            }
+            if receipt.settled()
+                && let Ok(Some(permit)) = receipt.cleanup(c)
+            {
+                store.clear_live(permit);
+            }
+        }
+        reply
+    }
+    fn run_inner(self, c: &Client) -> Reply {
         match self {
+            Self::SavedRead(saved, previous) => match previous {
+                Some(previous) => c.saved_operation_follow(&saved, &previous),
+                None => c.saved_operation(&saved),
+            }
+            .map(|v| Update::Saved(Box::new(v)))
+            .map_err(Failure::Core),
+            Self::RetirementReview(saved, previous) => c
+                .saved_retirement_review(&saved, &previous)
+                .map(|v| Update::RetirementReview(Box::new(v))),
+            Self::Retire(review, phrase) => c
+                .confirm_saved_retirement(*review, &phrase)
+                .map(Update::Cleanup),
             Self::CancellationReview(v) => c
                 .cancellation_review(&v)
                 .map(|r| Update::CancellationReview(Box::new(r))),
@@ -480,6 +560,9 @@ impl Command {
 }
 #[derive(Default)]
 pub struct Operations {
+    pub store: Option<crate::durable::Shared>,
+    saved: Option<Box<lasso_core::SavedObservation>>,
+    retirement_review: Option<Box<lasso_core::SavedRetirementReview>>,
     pub open: bool,
     registration: Option<[String; 4]>,
     config: Option<crate::config_editor::ConfigEditor>,
@@ -676,6 +759,9 @@ impl Operations {
         self.queued = Some(Command::Preview(id.to_owned(), action));
     }
     pub fn locked(&self) -> bool {
+        self.store.as_ref().is_some_and(|s| s.blocked()) || self.session_locked()
+    }
+    pub fn session_locked(&self) -> bool {
         self.uncertain
             || self.busy
             || self.external.is_some()
@@ -728,6 +814,19 @@ impl Operations {
                 });
                 self.last = Some(Box::new(Receipt::Service(v.into_receipt())));
                 self.next = Some(Instant::now());
+            }
+            Ok(Update::Saved(v)) => self.saved = Some(v),
+            Ok(Update::RetirementReview(v)) => {
+                self.retirement_review = Some(v);
+                self.input.clear();
+            }
+            Ok(Update::LocalRetired(true)) => {
+                self.saved = None;
+                self.error =
+                    Some("Local metadata retired. No backend action was submitted.".into());
+            }
+            Ok(Update::LocalRetired(false) | Update::Cleanup(_)) => {
+                self.error = Some("Local retirement unconfirmed; preserve recovery evidence".into())
             }
             Ok(Update::Fleet(v)) => self.fleet = Some(crate::fleet_view::FleetView::new(*v)),
             Ok(Update::Queue(v)) => self.queue = Some(crate::queue_view::QueueView::new(*v)),
@@ -790,6 +889,52 @@ impl Operations {
     pub fn input(&mut self, key: Option<KeyCode>, e: Event) -> bool {
         if self.busy || self.queued.is_some() || self.external.is_some() {
             return false;
+        }
+        if self.last.is_none() && self.plan.is_none() {
+            if self.retirement_review.is_some() {
+                match (key, e) {
+                    (Some(Esc), _) => {
+                        self.retirement_review = None;
+                        self.input.clear();
+                    }
+                    (Some(Enter), _) => {
+                        self.queued = self
+                            .retirement_review
+                            .take()
+                            .map(|r| Command::Retire(r, std::mem::take(&mut self.input)));
+                    }
+                    (Some(Backspace), _) => {
+                        self.input.pop();
+                    }
+                    (_, Event::Paste(s))
+                        if s.len() + self.input.len() <= 256
+                            && !s.chars().any(char::is_control) =>
+                    {
+                        self.input.push_str(&s)
+                    }
+                    (Some(Char(c)), _) if !c.is_control() && self.input.len() < 256 => {
+                        self.input.push(c)
+                    }
+                    _ => {}
+                }
+                return false;
+            }
+            if let Some(pending) = self.store.as_ref().and_then(|s| s.pending()) {
+                match key {
+                    Some(F(5)) => {
+                        self.queued = Some(Command::SavedRead(pending, self.saved.take()));
+                        return false;
+                    }
+                    Some(Char('t')) if self.saved.as_ref().is_some_and(|s| s.settled()) => {
+                        self.queued = self
+                            .saved
+                            .take()
+                            .map(|s| Command::RetirementReview(pending, s));
+                        return false;
+                    }
+                    _ => {}
+                }
+            }
         }
         if self.uncertain {
             if key == Some(Esc) {
@@ -1235,6 +1380,42 @@ impl Operations {
                 AMBER,
             );
             add("No replacement preview or retry is available".into(), DIM);
+        } else if let Some(review) = &self.retirement_review {
+            add("Retire resolved local metadata only".into(), CYAN);
+            add(
+                "No backend effect, retry, cancellation or private postcondition is inferred."
+                    .into(),
+                DIM,
+            );
+            add(
+                format!("Type the exact local phrase: {}", safe(review.phrase())),
+                AMBER,
+            );
+            add(format!("> {}", safe(&self.input)), INK);
+            add("Enter confirms · Esc retains metadata".into(), DIM);
+        } else if let Some(saved) = &self.saved {
+            add(
+                format!(
+                    "Saved root {} · {} · {}",
+                    safe(saved.operation_id()),
+                    safe(saved.status()),
+                    safe(saved.phase())
+                ),
+                CYAN,
+            );
+            add(
+                "Metadata-only read · no execution or cancellation capability".into(),
+                DIM,
+            );
+            add(
+                if saved.settled() {
+                    "F5 fresh read · t review local retirement"
+                } else {
+                    "Unresolved · F5 reads original root · metadata retained"
+                }
+                .into(),
+                AMBER,
+            );
         } else if let Some(review) = &self.cancel_review {
             add("Review cancellation · explicit request only".into(), CYAN);
             add(format!("Original operation {}", review.operation_id()), INK);
@@ -1407,6 +1588,9 @@ impl Operations {
                 "Select a service in Stack · s start · x stop · r restart".into(),
                 INK,
             )
+        }
+        if let Some(notice) = self.store.as_ref().and_then(|s| s.notice()) {
+            add(notice.into(), AMBER);
         }
         if self.locked() && !self.busy && self.queued.is_none() {
             add(

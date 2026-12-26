@@ -172,3 +172,21 @@ stay with original native ownership on refusal; no retry or substitute permit is
 inferred. UI must also precheck freshness before preparation to avoid starting a
 known-expired transaction. The lower raw file primitive remains explicit and is
 not automatic cleanup authority.
+
+Production persistence wiring uses one shared metadata store across connection
+epochs. Admission checks the exact original local bytes before execute. Accepted
+roots remain visible if publication fails; failures block later mutations and
+retain local evidence. Only live typed cleanup permits reach guarded native
+clear, with a freshness precheck before preparation. Polling an already retired
+root cannot recreate its record. Native terminal fixtures use owned configuration
+roots, preserved for failure diagnosis; default user configuration is excluded.
+Linux/macOS use the shared platform config directory and filename; unsupported
+native custody backends remain explicitly unavailable rather than falling back
+to unchecked filesystem writes.
+
+Execute admission retains the original native parent and custody-file exclusions
+through the backend response and publication. Releasing and reacquiring between
+these phases is insufficient. Accepted metadata consumes that same original
+reader into prepared publication; no second local client can admit the same
+absence. Unknown dispatch retains its original exclusion in the live process
+without inventing a root, serialized request body or retry capability.

@@ -450,6 +450,12 @@ impl Reader {
         Self::spawn(fixture::load)
     }
     pub fn live(client: Client) -> Result<Self, &'static str> {
+        Self::live_with_store(client, None)
+    }
+    pub fn live_with_store(
+        client: Client,
+        store: Option<crate::durable::Shared>,
+    ) -> Result<Self, &'static str> {
         let retirement = client.retirement();
         let mut session: Option<Connection> = None;
         let mut host = crate::host::Counters::default();
@@ -463,7 +469,7 @@ impl Reader {
                         if !session.as_ref().is_some_and(|s| s.same_context(&now)) {
                             return Err(LifecycleError::Stale);
                         }
-                        command.run(&client)
+                        command.run_with_store(&client, store.as_ref())
                     });
                 if matches!(result, Err(LifecycleError::Core(Error::Authentication))) {
                     session = None;

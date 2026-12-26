@@ -9,6 +9,7 @@ use ratatui::{
 };
 
 pub struct Setup {
+    pub store: Option<crate::durable::Shared>,
     pub endpoint: String,
     token: String,
     auth: bool,
@@ -31,6 +32,7 @@ impl Setup {
         let p = o.profiles.as_ref().map(|p| p.current());
         let endpoint = p.map_or_else(|| o.api.clone(), |p| p.url.clone());
         Self {
+            store: None,
             endpoint: endpoint.clone(),
             bound_endpoint: endpoint,
             token_env: p.map_or_else(|| o.token_env.clone(), |p| p.token_env.clone()),
@@ -47,6 +49,7 @@ impl Setup {
     /// Copy connection metadata only; the credential buffer is never cloned.
     pub fn metadata(&self) -> Self {
         Self {
+            store: self.store.clone(),
             endpoint: self.endpoint.clone(),
             bound_endpoint: self.bound_endpoint.clone(),
             token_env: self.token_env.clone(),
@@ -121,7 +124,11 @@ impl Setup {
         } else {
             Client::local(&self.endpoint)
         };
-        Reader::live(client.map_err(lasso_core::connection_hint)?)
+        let client = client.map_err(lasso_core::connection_hint)?;
+        match &self.store {
+            Some(store) => Reader::live_with_store(client, Some(store.clone())),
+            None => Reader::live(client),
+        }
     }
     pub fn input(&mut self, e: Event) -> Decision {
         let k = match e {

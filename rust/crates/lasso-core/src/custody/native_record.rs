@@ -213,6 +213,40 @@ impl NativeSavedRecord {
             }
         }
     }
+    /// Validates an absent write slot while keeping both original exclusions held.
+    pub fn admit_absent_write(&mut self) -> Result<(), NativeOwnerError> {
+        let owner = self
+            .owner
+            .inner
+            .as_deref_mut()
+            .ok_or_else(|| report(unresolved(), None))?;
+        let check = (|| {
+            if self.record.is_some() {
+                return Err(unresolved());
+            }
+            owner.validate()?;
+            owner.writable_file()?;
+            owner.no_existing_markers()?;
+            let parent = owner.primary.ok_or_else(unresolved)?;
+            let name = CString::new(RECORD).map_err(cause)?;
+            match named(owner.fd(parent)?, &name) {
+                Err(e) if absent(&e) => {
+                    owner.record_absence = Some(e);
+                    Ok(())
+                }
+                Err(e) => Err(e),
+                Ok(found) => {
+                    owner.marker_observations.push(MarkerObservation {
+                        _name: RECORD,
+                        _present: Some(found),
+                        _absence: None,
+                    });
+                    Err(unresolved())
+                }
+            }
+        })();
+        check.map_err(|e| NativeOwnerError(Arc::new(owner_report(owner, e))))
+    }
     pub fn record(&self) -> Option<&SavedOperation> {
         self.record.as_ref()
     }

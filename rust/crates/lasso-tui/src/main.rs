@@ -1,6 +1,7 @@
 mod app;
 mod browse;
 mod config_editor;
+mod durable;
 mod external_editor;
 mod fixture;
 mod fleet_view;
@@ -82,7 +83,12 @@ fn interrupt(event: &Event) -> bool {
 }
 
 fn run(mut o: Options) -> Result<(), &'static str> {
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
+        return Err("An interactive terminal is required.");
+    }
+    let store = (!o.demo).then(durable::Shared::open);
     let mut setup = setup::Setup::new(&o);
+    setup.store = store.clone();
     let mut reader = if o.demo {
         Some(Reader::demo()?)
     } else if o.connect {
@@ -99,9 +105,6 @@ fn run(mut o: Options) -> Result<(), &'static str> {
     let mut connected_setup = setup.metadata();
     let mut connecting = reader.is_none();
     let mut login_pending = o.connect || o.profiles.as_ref().is_some_and(|p| p.stored());
-    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-        return Err("An interactive terminal is required.");
-    }
     let mut app = App::new(if o.demo { "local-dev" } else { &o.api }, o.demo);
     app.start_view(o.view, o.focus, o.still);
     let mut guard = Some(Screen::enter(o.mouse).map_err(|_| "Cannot initialize terminal.")?);
@@ -112,6 +115,7 @@ fn run(mut o: Options) -> Result<(), &'static str> {
     let mut animation = Instant::now();
     let mut phase = 0_u64;
     loop {
+        app.ops.store = store.clone();
         let mut authentication_refused = false;
         if let Some(reader) = &mut reader {
             if let Some((epoch, result)) = reader.poll()? {

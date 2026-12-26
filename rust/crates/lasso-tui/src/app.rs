@@ -1042,14 +1042,14 @@ impl App {
                     && self.view == Explore
                     && self.browse.page() == crate::browse::BrowsePage::Instances =>
             {
-                if self.ops.locked() {
+                if self.ops.session_locked() {
                     self.ops.open = true;
                 } else {
                     self.cycle_profile = true;
                 }
             }
             Some(F(10)) if !self.demo => {
-                if self.ops.locked() {
+                if self.ops.session_locked() {
                     self.ops.open = true;
                 } else {
                     self.logout = true;
@@ -1057,7 +1057,7 @@ impl App {
             }
             Some(F(6)) if self.demo => self.settings = true,
             Some(F(6)) => {
-                if self.ops.locked() {
+                if self.ops.session_locked() {
                     self.ops.open = true
                 } else {
                     self.setup = true

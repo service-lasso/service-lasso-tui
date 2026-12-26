@@ -1,0 +1,279 @@
+//! One metadata-only owner shared across connection epochs. Native errors remain private.
+use lasso_core::{SavedCleanup, SavedOperation};
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex},
+};
+
+#[derive(Clone)]
+pub struct Shared(Arc<Mutex<Store>>);
+struct Store {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    directory: Option<PathBuf>,
+    pending: Option<SavedOperation>,
+    fault: bool,
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    native_error: Option<lasso_core::NativeOwnerError>,
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    held: Option<lasso_core::NativeSavedRecord>,
+    // Preserve the accepted metadata even when another writer prevents publication.
+    accepted: Vec<SavedOperation>,
+    metadata_errors: Vec<lasso_core::SavedRecordError>,
+}
+impl Shared {
+    pub fn open() -> Self {
+        let directory = config_directory();
+        let mut store = Store {
+            fault: directory.is_none(),
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            directory,
+            pending: None,
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            native_error: None,
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            held: None,
+            accepted: vec![],
+            metadata_errors: vec![],
+        };
+        store.refresh();
+        Self(Arc::new(Mutex::new(store)))
+    }
+    pub fn unconfirmed(&self, error: lasso_core::SavedRecordError) {
+        if let Ok(mut s) = self.0.lock() {
+            s.metadata_errors.push(error);
+            s.fault = true;
+        }
+    }
+    pub fn pending(&self) -> Option<SavedOperation> {
+        self.0.lock().ok().and_then(|s| s.pending.clone())
+    }
+    pub fn blocked(&self) -> bool {
+        self.0
+            .lock()
+            .map_or(true, |s| s.fault || s.pending.is_some())
+    }
+    pub fn notice(&self) -> Option<&'static str> {
+        self.0.lock().map_or(
+            Some("Local custody unavailable; preserve recovery evidence"),
+            |s| {
+                if s.fault {
+                    Some(
+                        "Local custody unconfirmed; preserve recovery evidence. Mutations blocked.",
+                    )
+                } else if s.pending.is_some() {
+                    Some("Saved operation retained. F5 reads original root; new mutations blocked.")
+                } else {
+                    None
+                }
+            },
+        )
+    }
+    /// Read local custody again before consuming any backend execution grant.
+    pub fn admit(&self) -> Result<(), ()> {
+        let mut s = self.0.lock().map_err(|_| ())?;
+        if s.fault || s.pending.is_some() {
+            return Err(());
+        }
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        {
+            if s.held.is_some() {
+                return Err(());
+            }
+            let Some(directory) = &s.directory else {
+                return Err(());
+            };
+            match lasso_core::NativeSavedRecord::open(directory) {
+                Ok(mut reader) => {
+                    s.pending = reader.record().cloned();
+                    if s.pending.is_some() {
+                        if let Err(e) = reader.close() {
+                            s.fail(e);
+                        }
+                        return Err(());
+                    }
+                    if let Err(e) = reader.admit_absent_write() {
+                        s.held = Some(reader);
+                        s.fail(e);
+                        return Err(());
+                    }
+                    s.held = Some(reader);
+                    Ok(())
+                }
+                Err(e) => {
+                    s.fail(e);
+                    Err(())
+                }
+            }
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        {
+            s.fault = true;
+            Err(())
+        }
+    }
+    /// No root can be invented for a lost acknowledgement. Keep live exclusions.
+    pub fn finish_without_root(&self, uncertain: bool) {
+        let Ok(mut s) = self.0.lock() else {
+            return;
+        };
+        if uncertain {
+            s.fault = true;
+            return;
+        }
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        if let Some(mut held) = s.held.take()
+            && let Err(e) = held.close()
+        {
+            s.fail(e);
+        }
+    }
+    pub fn accepted(&self, metadata: SavedOperation) {
+        let Ok(mut s) = self.0.lock() else { return };
+        s.accepted.push(metadata.clone());
+        if s.fault {
+            return;
+        }
+        if let Some(current) = &s.pending {
+            if current.same_owner(&metadata) {
+                return;
+            }
+            s.fault = true;
+            return;
+        }
+        s.publish(metadata);
+    }
+    /// Never resurrect a root whose local record was already retired.
+    pub fn clear_live(&self, permit: SavedCleanup) {
+        let Ok(mut s) = self.0.lock() else { return };
+        if s.fault {
+            return;
+        }
+        s.refresh();
+        if s.fault {
+            return;
+        }
+        let Some(current) = &s.pending else { return };
+        let Some(metadata) = permit.metadata_if_fresh() else {
+            return;
+        };
+        if !current.same_owner(metadata) {
+            s.fault = true;
+            return;
+        }
+        s.clear(permit);
+    }
+}
+fn config_directory() -> Option<PathBuf> {
+    #[cfg(target_os = "linux")]
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .filter(|p| !p.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".config")));
+    #[cfg(target_os = "macos")]
+    let base =
+        std::env::var_os("HOME").map(|p| PathBuf::from(p).join("Library/Application Support"));
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    let base: Option<PathBuf> = None;
+    base.filter(|p| p.is_absolute())
+        .map(|p| p.join("service-lasso-tui"))
+}
+impl Store {
+    fn refresh(&mut self) {
+        if self.fault {
+            return;
+        }
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        {
+            let Some(directory) = &self.directory else {
+                self.fault = true;
+                return;
+            };
+            match lasso_core::NativeSavedRecord::open(directory) {
+                Ok(mut reader) => {
+                    self.pending = reader.record().cloned();
+                    if let Err(e) = reader.close() {
+                        self.fail(e);
+                    }
+                }
+                Err(e) => self.fail(e),
+            }
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        {
+            self.fault = true;
+        }
+    }
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    fn fail(&mut self, error: lasso_core::NativeOwnerError) {
+        self.fault = true;
+        self.native_error = Some(error);
+    }
+    fn publish(&mut self, metadata: SavedOperation) {
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        {
+            let Some(held) = self.held.take() else {
+                self.fault = true;
+                return;
+            };
+            let result = lasso_core::NativePreparedRecord::prepare_held(
+                held,
+                metadata.original_record_bytes(),
+            )
+            .and_then(|mut prepared| prepared.publish_replacement());
+            match result {
+                Ok(lasso_core::NativePublicationEffect::ReplacementApplied) => {
+                    self.pending = Some(metadata)
+                }
+                Ok(_) => self.fault = true,
+                Err(e) => {
+                    if e.publication_effect()
+                        == lasso_core::NativePublicationEffect::ReplacementApplied
+                    {
+                        self.pending = Some(metadata);
+                    }
+                    self.fail(e);
+                }
+            }
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        {
+            let _ = metadata;
+            self.fault = true;
+        }
+    }
+    fn clear(&mut self, permit: SavedCleanup) {
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        {
+            let Some(directory) = &self.directory else {
+                self.fault = true;
+                return;
+            };
+            let Some(original) = &self.pending else {
+                return;
+            };
+            let result = lasso_core::NativePreparedRecord::prepare_clear(
+                directory,
+                original.original_record_bytes(),
+            )
+            .and_then(|mut prepared| prepared.clear_record_with_permit(permit));
+            match result {
+                Ok(lasso_core::NativePublicationEffect::ClearApplied) => {
+                    self.accepted.retain(|saved| !saved.same_owner(original));
+                    self.pending = None;
+                }
+                Ok(_) => self.fault = true,
+                Err(e) => {
+                    if e.publication_effect() == lasso_core::NativePublicationEffect::ClearApplied {
+                        self.pending = None;
+                    }
+                    self.fail(e);
+                }
+            }
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        {
+            let _ = permit;
+            self.fault = true;
+        }
+    }
+}

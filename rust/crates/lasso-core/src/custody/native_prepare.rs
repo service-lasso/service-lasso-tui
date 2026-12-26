@@ -180,6 +180,31 @@ impl NativePreparedRecord {
         clearing: bool,
     ) -> Result<Self, NativeOwnerError> {
         let reader = NativeSavedRecord::open(directory)?;
+        Self::from_reader(reader, expected, replacement, clearing)
+    }
+    /// Continues under the exact original exclusions held across a backend call.
+    pub fn prepare_held(
+        mut reader: NativeSavedRecord,
+        replacement: &[u8],
+    ) -> Result<Self, NativeOwnerError> {
+        let invalid = match SavedOperation::decode(replacement) {
+            Ok(value) if !value.is_legacy() => None,
+            Ok(_) => Some(unresolved()),
+            Err(e) => Some(cause(e)),
+        };
+        if let Some(primary) = invalid {
+            let cleanup = reader.close().err().map(cause);
+            return Err(report(primary, cleanup));
+        }
+        let original = reader.record().map(|r| r.original_record_bytes().to_vec());
+        Self::from_reader(reader, original.as_deref(), replacement, false)
+    }
+    fn from_reader(
+        reader: NativeSavedRecord,
+        expected: Option<&[u8]>,
+        replacement: &[u8],
+        clearing: bool,
+    ) -> Result<Self, NativeOwnerError> {
         let original = reader.record().map(|r| r.original_record_bytes().to_vec());
         let target = original.as_ref().map(|_| {
             reader

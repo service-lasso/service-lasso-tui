@@ -1120,3 +1120,28 @@ staging, cached refusal and truthful no-apply result; higher SDK issuance remain
 separately qualified. Full workspace, strict Clippy/fmt pass. No UI clearing is
 wired yet. The caller must also precheck freshness before preparation. Evidence:
 guarded-clear.json; actual negative fixture paths are retained in its log.
+
+Stage-57 production UI custody wiring (bounded Linux checkpoint): one shared
+metadata store survives connection epochs. Execute retains the original native
+exclusions across the backend call and consumes that same owner into publication.
+Accepted roots remain visible if a noncooperating writer prevents publication;
+foreign bytes and native failure evidence remain retained and further writes stop.
+Live typed evidence reaches only guarded clear, with pre-staging freshness check.
+F5 cannot recreate retired metadata. Reopened V3 roots support metadata-only F5,
+then resolved-only typed local retirement; unknown-after-crash remains saved.
+
+Observed production executable/PTys at 80x24 and120x36: publish→exit→reopen→read→
+explicit local retirement, unknown retention, accepted-root/foreign-file conflict
+and simultaneous second-client denial while execute awaits its reply. Ordinary
+configure/reload and OAuth/profile/TLS sessions pass. Actual generated native Core
+scalar config journeys at both sizes bind the ready-to-release/clear-applied
+journal original to the exact accepted Core root; scalar readback and original
+source preservation remain asserted. These fixture bins are the earlier private
+#2411 composition, identified by hashes, not current develop/host qualification.
+
+Pending: production V2 migration UI, interrupted dispatch without a known root
+(durable replay capability is deliberately absent), missing config-base creation,
+Windows native custody, macOS/Windows observed host matrices and integrated Core
+journeys for the wider mutation roster. No complete #374/Go-removal claim. Evidence
+manifest: ui-custody.json. Owned test config roots are isolated from user config;
+negative roots and initial failed build observations remain retained.

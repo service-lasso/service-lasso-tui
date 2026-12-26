@@ -1,5 +1,5 @@
 """Actual native scalar editor against an explicitly supplied owned Core fixture."""
-import http.client,json,os,threading,sys
+import base64,http.client,json,os,struct,threading,sys
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit
 from service_mutations import Session
@@ -8,7 +8,7 @@ origin=os.environ.pop('CONFIG_TEST_ORIGIN');token=os.environ.pop('CONFIG_TEST_AD
 url=urlsplit(origin);assert url.scheme=='http' and url.hostname=='127.0.0.1' and url.port and not url.path
 assert service=='demo','only the generated editor fixture is admitted'
 base=f'/api/operator/v2/services/{service}'
-calls=[];plans=[]
+calls=[];plans=[];roots=[]
 class Relay(BaseHTTPRequestHandler):
  def log_message(self,*_):pass
  def forward(self):
@@ -24,6 +24,7 @@ class Relay(BaseHTTPRequestHandler):
    if self.command=='POST' and self.path.endswith('/config-preview') and response.status==200:
     assert json.loads(body)['operations']==[dict(op='set',selector='monitoring.enabled',value=True)]
     plans.append(json.loads(raw)['data'])
+   if self.command=='POST' and self.path.endswith('/execute') and response.status==200:roots.append(json.loads(raw)['data']['operation']['operationId'])
    self.send_response(response.status);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
   finally:connection.close()
  do_GET=forward
@@ -47,9 +48,19 @@ try:
  session.send(b'\x1b[200~'+phrase.encode()+b'\x1b[201~\r');session.text('succeeded');session.text('scalar configuration postcondition verified');assert monitoring() is True
  count=lambda suffix:sum(m=='POST' and p.endswith(suffix) for m,p,_ in calls)
  assert count('/config-preview')==2 and count('/execute')==1
+ custody=session.config_root/'service-lasso-tui'
+ journal=(custody/'operation-reconciliation.json.custody').read_bytes();slots=[]
+ for offset in [0,65536]:
+  slot=journal[offset:offset+65536];length=struct.unpack('<I',slot[8:12])[0];slots.append(json.loads(slot[48:48+length]))
+ selected=max(slots,key=lambda s:s['generation']);assert selected['phase']=='ready_to_release' and selected['effect']=='clear_applied'
+ assert json.loads(base64.b64decode(selected['original']))['operationId']==roots[0]
+ assert len(roots)==1
+ assert not (custody/'operation-reconciliation.json').exists()
+ assert not (custody/'operation-reconciliation.json.publication').exists()
+ assert not (custody/'operation-reconciliation.json.publication-recovery.json').exists()
  session.send(b'\x1b');session.pump(.3);assert count('/execute')==1
  session.close();session=None
- print(json.dumps(dict(action='config_patch',status='succeeded',scalarVerified=True,previewPosts=2,executePosts=1,nativeKeyboard=True,terminalRestored=True,readonlyRefused=True,launchPolicyRefused=True,columns=columns,rows=rows)))
+ print(json.dumps(dict(action='config_patch',status='succeeded',scalarVerified=True,guardedLocalRetirement=True,previewPosts=2,executePosts=1,nativeKeyboard=True,terminalRestored=True,readonlyRefused=True,launchPolicyRefused=True,columns=columns,rows=rows)))
 except BaseException:
  if session is not None:
   assert token.encode() not in session.data

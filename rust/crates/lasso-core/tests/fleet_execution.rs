@@ -15,6 +15,10 @@ use std::{
 };
 #[derive(Clone, Copy)]
 enum Mode {
+    Restart,
+    RestartUnknown,
+    RestartUnavailable,
+    RestartActorChange,
     Good,
     Legacy,
     OtherRefusal,
@@ -33,12 +37,26 @@ enum Mode {
     WrongReceipt,
     ReadbackFailure,
 }
+impl Mode {
+    fn restart(self) -> bool {
+        matches!(
+            self,
+            Self::Restart
+                | Self::RestartUnknown
+                | Self::RestartUnavailable
+                | Self::RestartActorChange
+        )
+    }
+}
 #[derive(Default)]
 struct State {
     reads: usize,
     defaults: usize,
     executes: usize,
     running: bool,
+    last_action: String,
+    inventory_reads: usize,
+    stop_contexts: usize,
 }
 fn available() -> Value {
     json!({"supported":true,"available":true,"reasonCode":null})
@@ -154,7 +172,14 @@ fn run(mode: Mode, test: impl FnOnce(&Client), expected: usize, defaults: usize)
                     envelope(discovery())
                 }
                 ("GET", "/api/operator/v2/reconciliation-context") => {
-                    context(matches!(mode, Mode::ActorDrift) && s.reads >= 3)
+                    let changed =
+                        if matches!(mode, Mode::RestartActorChange) && s.inventory_reads > 0 {
+                            s.stop_contexts += 1;
+                            s.stop_contexts > 1
+                        } else {
+                            false
+                        };
+                    context(changed || matches!(mode, Mode::ActorDrift) && s.reads >= 3)
                 }
                 ("GET", "/api/operator/v2/runtime/availability?actions=extended") => {
                     s.reads += 1;
@@ -182,10 +207,22 @@ fn run(mode: Mode, test: impl FnOnce(&Client), expected: usize, defaults: usize)
                     envelope(availability(mode, s.reads, true))
                 }
                 ("POST", "/api/operator/v2/runtime/preview") => {
+                    let action = if mode.restart() && s.executes == 0 {
+                        "runtime_stop_all"
+                    } else {
+                        "runtime_start_all"
+                    };
                     assert_eq!(
                         body,
-                        json!({"actionId":"runtime_start_all","expectedRevision":"revision"})
+                        json!({"actionId":action,"expectedRevision":"revision"})
                     );
+                    if mode.restart() {
+                        let stop = action == "runtime_stop_all";
+                        let data = json!({"scope":"runtime","actionId":action,"planId":if stop{"stop-plan"}else{"start-plan"},"expectedRevision":"revision","generation":"generation","modelEpoch":"epoch","targets":["db","api"],"effects":[if stop{"stop_runtime"}else{"start_runtime"}],"availability":available(),"confirmation":{"required":true,"id":"confirmation","phraseKey":format!("confirm {} {}",action.replace('_',"-"),"a".repeat(32)),"expiresAt":"2099-01-01T00:00:00.000Z"},"expiresAt":"2099-01-01T00:00:00.000Z"});
+                        let raw = envelope(data).to_string();
+                        write!(socket,"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{raw}",raw.len()).unwrap();
+                        continue;
+                    }
                     envelope(
                         json!({"scope":"runtime","actionId":"runtime_start_all","planId":"plan","expectedRevision":"revision","generation":"generation","modelEpoch":"epoch","targets":if matches!(mode,Mode::WrongTargets){vec!["db","db"]}else if matches!(mode,Mode::EmptyTargets){vec![]}else{vec!["db","api"]},"effects":["start_runtime"],"availability":available(),"confirmation":{"required":true,"id":"confirmation","phraseKey":if matches!(mode,Mode::PriorPhrase){"confirm service-runtime_start_all aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}else{"confirm runtime-start-all aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"expiresAt":"2099-01-01T00:00:00.000Z"},"expiresAt":"2099-01-01T00:00:00.000Z"}),
                     )
@@ -193,6 +230,40 @@ fn run(mode: Mode, test: impl FnOnce(&Client), expected: usize, defaults: usize)
                 ("POST", "/api/operator/v2/runtime/execute") => {
                     s.executes += 1;
                     assert_eq!(body.as_object().unwrap().len(), 6);
+                    if mode.restart() {
+                        let stop = s.executes == 1;
+                        let action = if stop {
+                            "runtime_stop_all"
+                        } else {
+                            "runtime_start_all"
+                        };
+                        assert_eq!(body["actionId"], action);
+                        assert_eq!(
+                            body["planId"],
+                            if stop { "stop-plan" } else { "start-plan" }
+                        );
+                        assert_eq!(
+                            body["confirmationResponse"],
+                            format!("confirm {} {}", action.replace('_', "-"), "a".repeat(32))
+                        );
+                        s.last_action = action.into();
+                        s.running = !stop;
+                        let mut op = operation(false);
+                        op["actionId"] = json!(action);
+                        op["operationId"] = json!(if stop {
+                            "stop-operation"
+                        } else {
+                            "start-operation"
+                        });
+                        if matches!(mode, Mode::RestartUnknown) {
+                            op["status"] = json!("unknown_after_crash");
+                            op["phase"] = json!("unknown_after_crash");
+                            op["outcome"] = json!("unknown_after_crash");
+                        }
+                        let raw = envelope(json!({"kind":"accepted","operation":op})).to_string();
+                        write!(socket,"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{raw}",raw.len()).unwrap();
+                        continue;
+                    }
                     assert_eq!(body["actionId"], "runtime_start_all");
                     assert_eq!(body["planId"], "plan");
                     assert_eq!(body["expectedRevision"], "revision");
@@ -211,13 +282,28 @@ fn run(mode: Mode, test: impl FnOnce(&Client), expected: usize, defaults: usize)
                     )
                 }
                 ("GET", "/api/operator/v2/services?filter=all&limit=25") => {
-                    if matches!(mode, Mode::ReadbackFailure) {
+                    s.inventory_reads += 1;
+                    if matches!(mode, Mode::ReadbackFailure | Mode::RestartUnavailable) {
                         status = 503;
                     }
                     let rows:Vec<_>=["db","api"].iter().map(|id|json!({"serviceId":id,"displayName":id,"description":"Owned fixture","definitionRevision":"definition","generation":"generation","modelEpoch":"epoch","installed":"yes","configured":"yes","running":if s.running{"yes"}else{"no"},"healthStatus":"unknown","updateStatus":"not_checked","inboxUnread":null,"queuePending":null,"capabilityIds":[]})).collect();
                     envelope(
                         json!({"snapshotId":"snapshot","sourceRevision":"source","expiresAt":"2099-01-01T00:00:00.000Z","truncated":false,"nextCursor":null,"rows":rows}),
                     )
+                }
+                (
+                    "GET",
+                    "/api/operator/v2/operations/stop-operation"
+                    | "/api/operator/v2/operations/start-operation",
+                ) if mode.restart() => {
+                    let mut op = operation(false);
+                    op["actionId"] = json!(s.last_action);
+                    op["operationId"] = json!(if s.last_action == "runtime_stop_all" {
+                        "stop-operation"
+                    } else {
+                        "start-operation"
+                    });
+                    envelope(json!({"operation":op}))
                 }
                 ("GET", "/api/operator/v2/operations/runtime-operation-fixture") => {
                     envelope(json!({"operation":operation(false)}))
@@ -412,4 +498,67 @@ fn accepted_runtime_operation_survives_unavailable_inventory() {
         1,
         0,
     );
+}
+
+#[test]
+fn restart_requires_successful_stop_read_then_separately_confirmed_start() {
+    run(
+        Mode::Restart,
+        |c| {
+            let stop = c
+                .fleet_preview(
+                    c.fleet_source(true)
+                        .unwrap()
+                        .select(FleetAction::StopAll)
+                        .unwrap(),
+                )
+                .unwrap();
+            let phrase = stop.phrase().to_owned();
+            let stopped = c.fleet_execute(stop, &phrase).unwrap();
+            assert_eq!(stopped.readback(), FleetReadback::Verified);
+            let start = c.fleet_restart_start(&stopped).unwrap();
+            assert!(start.action() == FleetAction::StartAll);
+            assert_eq!(stopped.operation_id(), "stop-operation");
+            let phrase = start.phrase().to_owned();
+            let started = c.fleet_execute(start, &phrase).unwrap();
+            assert_eq!(started.operation_id(), "start-operation");
+            assert_ne!(started.operation_id(), stopped.operation_id());
+            assert_eq!(started.readback(), FleetReadback::Verified);
+            assert!(matches!(
+                c.fleet_restart_start(&started),
+                Err(LifecycleError::Stale)
+            ));
+        },
+        2,
+        0,
+    );
+}
+
+#[test]
+fn restart_never_advances_uncertain_unverified_or_changed_actor_stop() {
+    for mode in [
+        Mode::RestartUnknown,
+        Mode::RestartUnavailable,
+        Mode::RestartActorChange,
+    ] {
+        run(
+            mode,
+            |c| {
+                let stop = c
+                    .fleet_preview(
+                        c.fleet_source(true)
+                            .unwrap()
+                            .select(FleetAction::StopAll)
+                            .unwrap(),
+                    )
+                    .unwrap();
+                let phrase = stop.phrase().to_owned();
+                let stopped = c.fleet_execute(stop, &phrase).unwrap();
+                assert_eq!(stopped.operation_id(), "stop-operation");
+                assert!(c.fleet_restart_start(&stopped).is_err());
+            },
+            1,
+            0,
+        );
+    }
 }

@@ -416,6 +416,26 @@ impl Client {
         }
         r
     }
+    /// A fresh preview only. Starting requires another explicit confirmation.
+    pub fn fleet_restart_start(&self, stopped: &FleetReceipt) -> Outcome<FleetPlan> {
+        if stopped.endpoint != self.endpoint
+            || stopped.action != FleetAction::StopAll
+            || !stopped.settled()
+            || stopped.status() != "succeeded"
+            || stopped.readback() != FleetReadback::Verified
+        {
+            return Err(LifecycleError::Stale);
+        }
+        let read = self.fleet_operation(stopped)?;
+        if read.status() != "succeeded" || read.readback() != FleetReadback::Verified {
+            return Err(LifecycleError::Stale);
+        }
+        let fresh = self.fleet_source(true)?;
+        if fresh.context.custody_context() != &stopped.context {
+            return Err(LifecycleError::Stale);
+        }
+        self.fleet_preview(fresh.select(FleetAction::StartAll)?)
+    }
     pub fn fleet_operation(&self, previous: &FleetReceipt) -> Outcome<FleetReceipt> {
         if previous.endpoint != self.endpoint {
             return Err(LifecycleError::Stale);

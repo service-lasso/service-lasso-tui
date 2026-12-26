@@ -8,6 +8,7 @@ pub enum Edit {
     Close,
     Reload,
     Preview(Box<FleetChoice>),
+    Restart(Box<FleetChoice>),
 }
 pub struct FleetView {
     source: FleetSource,
@@ -60,6 +61,10 @@ impl FleetView {
         match key {
             Some(Esc) => return Edit::Close,
             Some(Char('r')) => return Edit::Reload,
+            Some(Char('W')) => match self.source.select(FleetAction::StopAll) {
+                Ok(c) => return Edit::Restart(Box::new(c)),
+                Err(_) => self.error = Some("Stop all unavailable · restart cannot begin"),
+            },
             Some(Up) => self.cursor = self.cursor.saturating_sub(1),
             Some(Down) => self.cursor = (self.cursor + 1).min(rows.len() - 1),
             Some(Home) => self.cursor = 0,
@@ -112,6 +117,7 @@ impl FleetView {
         if self.source.availability().is_extended() {
             lines.push(Line::raw(" O Reload · U Automatic startup").fg(DIM));
         }
+        lines.push(Line::raw(" W Restart all · separate Stop and Start confirmations").fg(DIM));
         lines.push(Line::raw(" r Reload source · Esc Back · no automatic phase execution").fg(DIM));
         if let Some(e) = self.error.or(external) {
             lines.push(Line::raw(format!(" {}", safe(e))).fg(AMBER));

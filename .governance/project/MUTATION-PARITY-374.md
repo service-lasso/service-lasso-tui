@@ -674,3 +674,29 @@ showing Offline demo instead. Focused doctor-menu test passes; source product
 behavior unchanged from Stage33. Independent backend owner also ran immutable
 e0305ec consuming probe successfully, matching exact operation to committed claim
 and program count1; log /tmp/sl-2416-consuming-client.log, Core2c6067b8.
+
+Next ADMIN-1 restart composition increment: W remembers operator sequence intent
+and first reviews Stop all. Only a succeeded, settled Stop all with independently
+verified stopped inventory and an additional original-root read may offer Enter
+for a fresh Start all preview. Require original actor/workspace/client context
+through that transition. Start gets its own fresh grant, complete target review,
+phrase and operation; never execute or resume a phase automatically. Declining
+after Stop all leaves an explicitly partial sequence. Preserve both root IDs;
+uncertainty never advances. No runtime_restart_all endpoint is invented.
+
+Stage-34 restart sequence checkpoint: Fleet W reviews Stop all first. A succeeded,
+verified stop offers Enter for a fresh Start all preview; the client rereads that
+exact stop root, checks original context and fresh source, and still requires a
+separate phrase/execute. Both roots stay visible through the sequence. Unknown
+result, unavailable verification and changed actor tests refuse advancement.
+
+Actual immutable Core2416-af native80×24/120×36 proofs pass: initial Start,
+separate Stop/Start roots and phrases, original stop-root GET, wrong phrases with
+no execute, idle with no phase advance, and a second stopped sequence declined
+without resuming. A separate final complete inventory independently confirms
+api/db remain stopped. Each run has exactly4 previews/executes including setup and
+the declined sequence's Stop. PTY restored and owned shutdown confirmed. Binary
+SHA256 f0dacb9c30d83530c13e68252f8a618bb23f376c7f4df6d198b8ad4e956eeabd;
+logs restart-keyboard-{80,120}.log. Full locked workspace/protectedLab, strict
+all-target Clippy and unchanged terminal.py pass (restart-{workspace,clippy,terminal}.log).
+No new backend action, automatic phase execute or resume is introduced.

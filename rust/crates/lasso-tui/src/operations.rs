@@ -309,6 +309,7 @@ impl Plan {
 pub enum Command {
     Fleet,
     FleetPreview(Box<lasso_core::forms::FleetChoice>),
+    FleetRestartStart(Box<lasso_core::forms::FleetReceipt>),
     Queue(lasso_core::forms::QueueFilter),
     QueuePreview(Box<lasso_core::forms::QueueSelection>),
     QueuePlanPreview(Box<lasso_core::forms::QueuePlanChoice>),
@@ -355,6 +356,9 @@ impl Command {
                 .map_err(Into::into),
             Self::FleetPreview(v) => c
                 .fleet_preview(*v)
+                .map(|p| Update::Review(Box::new(Plan::Fleet(p)))),
+            Self::FleetRestartStart(v) => c
+                .fleet_restart_start(&v)
                 .map(|p| Update::Review(Box::new(Plan::Fleet(p)))),
             Self::Queue(filter) => c
                 .queue(None, filter)
@@ -469,6 +473,8 @@ pub struct Operations {
     inbox: Option<crate::inbox_view::InboxView>,
     queue: Option<crate::queue_view::QueueView>,
     fleet: Option<crate::fleet_view::FleetView>,
+    restart_intent: bool,
+    restart_stop: Option<lasso_core::forms::FleetReceipt>,
     field: usize,
     pub queued: Option<Command>,
     busy: bool,
@@ -607,6 +613,21 @@ impl Operations {
             })
             .map(|r| r.action())
     }
+    fn restart_ready(&self) -> bool {
+        self.restart_intent
+            && self.plan.is_none()
+            && !self.locked()
+            && self.error.is_none()
+            && self.restart_stop.as_ref().is_some_and(|stop| {
+                stop.status() == "succeeded"
+                    && stop.settled()
+                    && stop.readback() == lasso_core::forms::FleetReadback::Verified
+                    && self
+                        .last
+                        .as_ref()
+                        .is_some_and(|r| r.operation_id() == stop.operation_id())
+            })
+    }
     pub fn start(&mut self, id: &str, action: Action, demo: bool) {
         self.open = true;
         if self.locked() {
@@ -625,6 +646,8 @@ impl Operations {
         self.inbox = None;
         self.queue = None;
         self.fleet = None;
+        self.restart_intent = false;
+        self.restart_stop = None;
         if demo {
             self.error = Some("Offline demo · lifecycle requests require live Core".into());
             return;
@@ -687,6 +710,16 @@ impl Operations {
                 self.input.clear()
             }
             Ok(Update::Receipt(r)) => {
+                if self.restart_intent
+                    && let Receipt::Fleet(v) = r.as_ref()
+                {
+                    if v.action() == lasso_core::forms::FleetAction::StopAll {
+                        self.restart_stop = Some(v.clone());
+                    } else if v.action() == lasso_core::forms::FleetAction::StartAll && v.settled()
+                    {
+                        self.restart_intent = false;
+                    }
+                }
                 if !r.terminal() {
                     self.next = Some(Instant::now() + Duration::from_secs(1))
                 }
@@ -728,6 +761,11 @@ impl Operations {
                     self.queued = Some(Command::Fleet);
                 }
                 Edit::Preview(v) => self.queued = Some(Command::FleetPreview(v)),
+                Edit::Restart(v) => {
+                    self.restart_intent = true;
+                    self.restart_stop = None;
+                    self.queued = Some(Command::FleetPreview(v));
+                }
             }
             return false;
         }
@@ -899,6 +937,14 @@ impl Operations {
             return false;
         }
         match key {
+            Some(Enter) if self.restart_ready() => {
+                self.queued = self
+                    .restart_stop
+                    .clone()
+                    .map(|r| Command::FleetRestartStart(Box::new(r)));
+                self.last = None;
+                self.fleet = None;
+            }
             Some(Enter) if self.advance().is_some() => {
                 let action = self.advance().unwrap();
                 let id = self.remaining.pop_front().unwrap();
@@ -907,6 +953,7 @@ impl Operations {
             }
             Some(Esc) => {
                 self.cancel_batch();
+                self.restart_intent = false;
                 self.plan = None;
                 self.config = None;
                 self.service_form = None;
@@ -1073,6 +1120,29 @@ impl Operations {
                 ),
                 LAV,
             )
+        }
+        if let Some(stop) = &self.restart_stop {
+            add(
+                format!(
+                    "Restart sequence · Stop root {} · {}",
+                    stop.operation_id(),
+                    stop.status()
+                ),
+                LAV,
+            );
+            if self.restart_ready() {
+                add(
+                    "Stop all verified · Enter reviews a fresh Start all · Esc leaves stopped"
+                        .into(),
+                    AMBER,
+                );
+            } else if self.plan.is_some() {
+                add(
+                    "Start all requires its own confirmation · Esc leaves a partial sequence"
+                        .into(),
+                    AMBER,
+                );
+            }
         }
         if self.uncertain {
             add(

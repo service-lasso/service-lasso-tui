@@ -211,6 +211,17 @@ pub struct FleetReceipt {
     readback: FleetReadback,
 }
 impl FleetReceipt {
+    /// Runtime metadata omits service identity and all approved-target/autostart intent.
+    pub fn saved_metadata(
+        &self,
+    ) -> std::result::Result<crate::SavedOperation, crate::SavedRecordError> {
+        crate::SavedOperation::emitted(
+            &self.operation.operation_id,
+            self.action.id(),
+            None,
+            &self.context,
+        )
+    }
     pub fn action(&self) -> FleetAction {
         self.action
     }
@@ -504,4 +515,52 @@ pub(crate) fn saved_runtime_observation(
             outcome: op.outcome,
         },
     ))
+}
+
+#[cfg(test)]
+mod metadata_emission_tests {
+    use super::*;
+    #[test]
+    fn runtime_metadata_omits_roster_and_autostart_choice_and_cannot_gain_service_scope() {
+        for action in [
+            FleetAction::StartAll,
+            FleetAction::StopAll,
+            FleetAction::Reload,
+            FleetAction::SetAutostart(false),
+            FleetAction::SetAutostart(true),
+        ] {
+            let binding = format!("slrc_{}", "a".repeat(64));
+            let context:Context=serde_json::from_value(json!({"instanceBinding":binding,"workspaceBinding":binding,"actorBinding":binding,"clientBinding":binding})).unwrap();
+            let targets = vec!["private-roster".to_owned()];
+            let operation:Operation=serde_json::from_value(json!({"scope":"runtime","operationId":"runtime-root","actionId":action.id(),"targets":targets,"status":"running","phase":"executing","outcome":null,"correlationId":"PRIVATE-CORRELATION","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","expiresAt":"2099-01-01T00:00:00.000Z","cancellationSupported":false})).unwrap();
+            assert!(operation.valid(action, &targets));
+            let receipt = FleetReceipt {
+                endpoint: "PRIVATE-ENDPOINT".into(),
+                context,
+                action,
+                operation,
+                readback: FleetReadback::Unavailable,
+            };
+            let saved = receipt.saved_metadata().unwrap();
+            let raw = saved.original_record_bytes();
+            let value: serde_json::Value = serde_json::from_slice(raw).unwrap();
+            let keys: std::collections::BTreeSet<_> = value
+                .as_object()
+                .unwrap()
+                .keys()
+                .map(String::as_str)
+                .collect();
+            assert_eq!(
+                keys,
+                ["version", "operationId", "scope", "actionId", "context"]
+                    .into_iter()
+                    .collect()
+            );
+            assert_eq!(saved.scope(), crate::SavedScope::Runtime);
+            assert_eq!(saved.service_id(), None);
+            assert_eq!(saved.action_id(), Some(action.id()));
+            assert!(!String::from_utf8_lossy(raw).contains("PRIVATE-"));
+            assert!(!String::from_utf8_lossy(raw).contains("private-roster"));
+        }
+    }
 }

@@ -297,6 +297,11 @@ pub struct ConfigRestoreReceipt {
     verified: Option<bool>,
 }
 impl ConfigRestoreReceipt {
+    pub fn saved_metadata(
+        &self,
+    ) -> std::result::Result<crate::SavedOperation, crate::SavedRecordError> {
+        self.receipt.saved_metadata()
+    }
     pub fn service_id(&self) -> &str {
         self.receipt.service_id()
     }

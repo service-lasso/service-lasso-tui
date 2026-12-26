@@ -1042,3 +1042,15 @@ post-capture keeps two original copies and refuses automatic completion. This
 primitive is not semantic root-cleanup authority; unknown/interrupted and runtime
 roster/autostart postconditions remain requirements for future UI wiring. No UI
 persistence/adoption or supported-host qualification. Evidence: native-clear.json.
+
+Stage-52 receipt metadata projection: accepted lifecycle, restore, guarded Queue
+and runtime receipts can emit closed V3 metadata using their immutable actual
+root/context. Exact scope excludes service identity for runtime, and all private
+endpoint, request/plan, correlation, postcondition intent, roster and autostart
+choice stay out. No HTTP request or storage side effect occurs. Same-owner checks
+compare decoded identity/context but preserve original byte spelling and refuse
+cross-V2/V3 equivalence; they confer no cleanup or migration grant. Three focused
+suites cover all sixteen service actions and five runtime choices, private
+sentinels, numeric spelling, changed roots/actions/services/actors and legacy
+separation. Locked workspace, strict all-target Clippy and fmt pass. This is SDK
+projection only; UI durability and recovered semantic postconditions remain open.

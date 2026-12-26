@@ -131,3 +131,10 @@ uncertain cleanup remain distinct, with no automatic retry. This local primitive
 is not semantic cleanup authority: UI may clear only after exact accepted-root,
 actor, endpoint and operation-specific postconditions, including runtime target
 roster and autostart choice; unknown/interrupted remains pending.
+
+Receipt metadata emission takes immutable accepted receipt identity/context only,
+through the closed V3 codec. Service receipts include serviceId; runtime receipts
+include scope=runtime and omit serviceId. No endpoint, credential, request body,
+confirmation, idempotency key, private plan or postcondition intent is serialized.
+Emission and same-owner comparison confer no clear or execution authority; an
+identical decoded owner preserves existing byte spelling instead of rewriting it.

@@ -27,7 +27,7 @@ const RUNTIME: &[&str] = &[
     "runtime_reload",
     "runtime_set_autostart",
 ];
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct V3 {
     version: Number,
@@ -39,7 +39,7 @@ struct V3 {
     action_id: String,
     context: Context,
 }
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct V2 {
     version: Number,
@@ -47,6 +47,7 @@ struct V2 {
     connection_name: String,
     reconciliation_context: String,
 }
+#[derive(Clone)]
 enum Record {
     Current(V3),
     Legacy(V2),
@@ -57,6 +58,7 @@ pub enum SavedScope {
     Service,
     Runtime,
 }
+#[derive(Clone)]
 pub struct SavedOperation {
     original: Vec<u8>,
     record: Record,
@@ -109,6 +111,41 @@ fn id(s: &str) -> bool {
     !s.is_empty() && display(s)
 }
 impl SavedOperation {
+    pub(crate) fn emitted(
+        operation: &str,
+        action: &str,
+        service: Option<&str>,
+        context: &Context,
+    ) -> Result<Self, SavedRecordError> {
+        let mut raw = serde_json::json!({"version":3,"operationId":operation,"actionId":action,"context":context});
+        if let Some(service) = service {
+            raw["serviceId"] = serde_json::json!(service)
+        } else {
+            raw["scope"] = serde_json::json!("runtime")
+        }
+        let bytes = serde_json::to_vec(&raw).map_err(|cause| SavedRecordError {
+            cause: Some(PrivateDecodeCause { _cause: cause }),
+        })?;
+        Self::decode(&bytes)
+    }
+    /// Identity equality only. Existing byte spelling is not a migration grant.
+    pub fn same_owner(&self, other: &Self) -> bool {
+        match (&self.record, &other.record) {
+            (Record::Current(a), Record::Current(b)) => {
+                a.operation_id == b.operation_id
+                    && a.service_id == b.service_id
+                    && a.scope == b.scope
+                    && a.action_id == b.action_id
+                    && a.context == b.context
+            }
+            (Record::Legacy(a), Record::Legacy(b)) => {
+                a.operation_id == b.operation_id
+                    && a.connection_name == b.connection_name
+                    && a.reconciliation_context == b.reconciliation_context
+            }
+            _ => false,
+        }
+    }
     pub fn decode(bytes: &[u8]) -> Result<Self, SavedRecordError> {
         if bytes.is_empty() || bytes.len() > 4096 {
             return Err(bad());
@@ -396,5 +433,120 @@ impl crate::Client {
             return Err(Error::InvalidResponse);
         }
         Ok(fresh)
+    }
+}
+
+impl super::LifecycleReceipt {
+    /// Metadata only; acceptance does not authorize automatic local cleanup.
+    pub fn saved_metadata(&self) -> Result<SavedOperation, SavedRecordError> {
+        SavedOperation::emitted(
+            &self.operation.operation_id,
+            &self.action.id(),
+            Some(&self.operation.service_id),
+            &self.context,
+        )
+    }
+}
+
+#[cfg(test)]
+mod metadata_emission_tests {
+    use super::*;
+    use crate::lifecycle::{LifecycleAction as Action, LifecycleReceipt, Operation};
+    fn context() -> Context {
+        let binding = format!("slrc_{}", "a".repeat(64));
+        serde_json::from_value(serde_json::json!({"instanceBinding":binding,"workspaceBinding":binding,"actorBinding":binding,"clientBinding":binding})).unwrap()
+    }
+    #[test]
+    fn accepted_service_receipts_emit_only_closed_identity_and_context_for_all_actions() {
+        for action in [
+            Action::Start,
+            Action::Stop,
+            Action::Restart,
+            Action::Configure,
+            Action::Reload,
+            Action::ConfigPatch,
+            Action::QueuePlan,
+            Action::DeclaredAction,
+            Action::SetupStep,
+            Action::RecoveryDoctor,
+            Action::RemoveRetainData,
+            Action::Install,
+            Action::Registration,
+            Action::UpdateCheck,
+            Action::UpdateDownload,
+            Action::UpdateInstall,
+        ] {
+            let operation:Operation=serde_json::from_value(serde_json::json!({"operationId":"accepted-root","actionId":action.id(),"serviceId":"app","targets":["app"],"status":"running","phase":"executing","outcome":null,"correlationId":"PRIVATE-CORRELATION","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","expiresAt":"2099-01-01T00:00:00.000Z","cancellationSupported":false})).unwrap();
+            assert!(operation.valid("app", action));
+            let receipt = LifecycleReceipt {
+                cancel_attempted: Default::default(),
+                endpoint: "PRIVATE-ENDPOINT".into(),
+                context: context(),
+                action,
+                operation,
+                result: None,
+                catalog_identity: Some(("PRIVATE-CATALOG".into(), "PRIVATE-REVISION".into())),
+                registration_repo: Some("PRIVATE-REPOSITORY".into()),
+                update_candidate: Some("PRIVATE-CANDIDATE".into()),
+                config_batch: None,
+                config_readback: None,
+                observed: vec!["PRIVATE-POSTCONDITION".into()],
+                postcondition_error: None,
+            };
+            let saved = receipt.saved_metadata().unwrap();
+            let raw = saved.original_record_bytes();
+            let value: Value = serde_json::from_slice(raw).unwrap();
+            let keys: std::collections::BTreeSet<_> = value
+                .as_object()
+                .unwrap()
+                .keys()
+                .map(String::as_str)
+                .collect();
+            assert_eq!(
+                keys,
+                ["actionId", "context", "operationId", "serviceId", "version"]
+                    .into_iter()
+                    .collect()
+            );
+            assert!(!String::from_utf8_lossy(raw).contains("PRIVATE-"));
+            assert_eq!(saved.scope(), SavedScope::Service);
+            assert_eq!(saved.action_id(), Some(action.id().as_str()));
+            assert_eq!(saved.service_id(), Some("app"));
+            assert!(saved.same_owner(&saved.clone()));
+        }
+    }
+    #[test]
+    fn same_decoded_owner_preserves_spelling_but_never_upgrades_legacy_or_other_context() {
+        let saved =
+            SavedOperation::emitted("root", "service_start", Some("app"), &context()).unwrap();
+        let raw = String::from_utf8(saved.original_record_bytes().to_vec())
+            .unwrap()
+            .replace("\"version\":3", "\"version\":3.0");
+        let spelled = SavedOperation::decode(raw.as_bytes()).unwrap();
+        assert!(saved.same_owner(&spelled));
+        assert_eq!(spelled.original_record_bytes(), raw.as_bytes());
+        let mut value: Value = serde_json::from_slice(saved.original_record_bytes()).unwrap();
+        for field in ["operationId", "serviceId", "actionId"] {
+            let mut other = value.clone();
+            other[field] = serde_json::json!(match field {
+                "operationId" => "other-root",
+                "serviceId" => "other",
+                _ => "service_stop",
+            });
+            assert!(
+                !saved.same_owner(
+                    &SavedOperation::decode(&serde_json::to_vec(&other).unwrap()).unwrap()
+                )
+            )
+        }
+        value["context"]["actorBinding"] = serde_json::json!(format!("slrc_{}", "b".repeat(64)));
+        assert!(
+            !saved
+                .same_owner(&SavedOperation::decode(&serde_json::to_vec(&value).unwrap()).unwrap())
+        );
+        let legacy = serde_json::json!({"version":2,"operationId":"root","connectionName":"local","reconciliationContext":format!("slrc1_{}","a".repeat(64))});
+        let legacy = SavedOperation::decode(&serde_json::to_vec(&legacy).unwrap()).unwrap();
+        assert!(!saved.same_owner(&legacy));
+        assert!(legacy.same_owner(&legacy.clone()));
     }
 }

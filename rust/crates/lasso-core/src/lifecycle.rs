@@ -20,6 +20,7 @@ pub enum LifecycleAction {
     ConfigPatch,
     DeclaredAction,
     SetupStep,
+    RemoveRetainData,
     Install,
     Registration,
     UpdateCheck,
@@ -38,6 +39,7 @@ impl LifecycleAction {
             Self::ConfigPatch => "config patch",
             Self::DeclaredAction => "declared action",
             Self::SetupStep => "setup step",
+            Self::RemoveRetainData => "remove retain data",
             Self::Install => "install",
             Self::Registration => "registration",
             Self::UpdateCheck => "check",
@@ -50,6 +52,7 @@ impl LifecycleAction {
             Self::ConfigPatch => "config_patch".into(),
             Self::DeclaredAction => "declared_action_run".into(),
             Self::SetupStep => "setup_step_run".into(),
+            Self::RemoveRetainData => "service_remove_retain_data".into(),
             Self::UpdateCheck | Self::UpdateDownload | Self::UpdateInstall => {
                 format!("update_{}", self.verb())
             }
@@ -236,40 +239,57 @@ struct Preview {
     confirmation: Confirmation,
     expires_at: String,
 }
+fn removal_effects() -> Vec<String> {
+    [
+        "detach_registration",
+        "remove_eligible_artifact",
+        "retain_data",
+        "retain_recovery",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect()
+}
 #[derive(Clone)]
 enum SelectedInput {
     Action(Box<crate::forms::ActionSelection>),
     Setup(Box<crate::forms::SetupSelection>),
+    Removal(Box<crate::forms::RemovalSelection>),
 }
 impl SelectedInput {
     fn service(&self) -> &str {
         match self {
             Self::Action(s) => s.service_id(),
             Self::Setup(s) => s.service_id(),
+            Self::Removal(s) => s.service_id(),
         }
     }
     fn definition(&self) -> &str {
         match self {
             Self::Action(s) => s.definition_revision(),
             Self::Setup(s) => s.definition_revision(),
+            Self::Removal(s) => s.definition_revision(),
         }
     }
     fn expected(&self) -> &str {
         match self {
             Self::Action(s) => s.expected_revision(),
             Self::Setup(s) => s.expected_revision(),
+            Self::Removal(s) => s.expected_revision(),
         }
     }
     fn input(&self) -> Value {
         match self {
             Self::Action(s) => s.private_input(),
             Self::Setup(s) => s.private_input(),
+            Self::Removal(s) => s.private_input(),
         }
     }
     fn action(&self) -> LifecycleAction {
         match self {
             Self::Action(_) => LifecycleAction::DeclaredAction,
             Self::Setup(_) => LifecycleAction::SetupStep,
+            Self::Removal(_) => LifecycleAction::RemoveRetainData,
         }
     }
 }
@@ -372,17 +392,21 @@ impl LifecyclePlan {
             || !seen.contains(service)
             || (self.action != LifecycleAction::Start && p.targets.len() != 1)
             || p.effects
-                != [match self.action {
-                    LifecycleAction::DeclaredAction => "run_declared_action".into(),
-                    LifecycleAction::SetupStep => "run_setup".into(),
-                    LifecycleAction::Configure | LifecycleAction::ConfigPatch => {
-                        "materialize_config".into()
-                    }
-                    LifecycleAction::UpdateCheck => "check_update".into(),
-                    LifecycleAction::UpdateDownload => "download_update".into(),
-                    LifecycleAction::UpdateInstall => "install_update".into(),
-                    _ => format!("{verb}_runtime"),
-                }]
+                != if self.action == LifecycleAction::RemoveRetainData {
+                    removal_effects()
+                } else {
+                    vec![match self.action {
+                        LifecycleAction::DeclaredAction => "run_declared_action".into(),
+                        LifecycleAction::SetupStep => "run_setup".into(),
+                        LifecycleAction::Configure | LifecycleAction::ConfigPatch => {
+                            "materialize_config".into()
+                        }
+                        LifecycleAction::UpdateCheck => "check_update".into(),
+                        LifecycleAction::UpdateDownload => "download_update".into(),
+                        LifecycleAction::UpdateInstall => "install_update".into(),
+                        _ => format!("{verb}_runtime"),
+                    }]
+                }
             || !confirmation_valid
         {
             return Err(Error::InvalidResponse.into());
@@ -414,8 +438,12 @@ pub(crate) struct Operation {
 }
 impl Operation {
     pub(crate) fn valid(&self, service: &str, action: LifecycleAction) -> bool {
-        if matches!(action, LifecycleAction::Configure | LifecycleAction::Reload)
-            && self.cancellation_supported
+        if matches!(
+            action,
+            LifecycleAction::Configure
+                | LifecycleAction::Reload
+                | LifecycleAction::RemoveRetainData
+        ) && self.cancellation_supported
             || self.service_id != service
             || self.action_id != action.id()
             || self.targets != [service]
@@ -524,7 +552,12 @@ impl OperationResult {
             && self.action_id == op.action_id
             && self.service_id == op.service_id
             && self.targets == op.targets
-            && self.effects == [effect]
+            && self.effects
+                == if action == LifecycleAction::RemoveRetainData {
+                    removal_effects()
+                } else {
+                    vec![effect]
+                }
             && self.summary.len() <= 512
             && !self.summary.chars().any(char::is_control)
             && !self.resulting_state.is_empty()
@@ -689,10 +722,32 @@ impl Client {
                 | LifecycleAction::UpdateCheck
                 | LifecycleAction::UpdateDownload
                 | LifecycleAction::UpdateInstall
+                | LifecycleAction::RemoveRetainData
         ) {
             return Ok(receipt);
         }
         receipt.observed.clear();
+        if action == LifecycleAction::RemoveRetainData {
+            let observed = if self.bounded(self.reconciliation_context()).ok().as_ref()
+                == Some(&receipt.context)
+            {
+                self.services()
+                    .ok()
+                    .filter(|_| {
+                        self.bounded(self.reconciliation_context()).ok().as_ref()
+                            == Some(&receipt.context)
+                    })
+                    .map(|rows| !rows.iter().any(|s| s.service_id == receipt.service_id()))
+            } else {
+                None
+            };
+            receipt.observed.push(match observed {
+                Some(true)=>"Fresh Core inventory no longer contains the service · retained data not independently verified",
+                Some(false)=>"Removal postcondition mismatch · service still present · no retry",
+                None=>"Removal postcondition unverified · source unavailable · no retry",
+            }.into());
+            return Ok(receipt);
+        }
         if action == LifecycleAction::UpdateDownload {
             receipt.observed.push(
                 "Core operation succeeded · download artifact not independently verified".into(),
@@ -927,9 +982,20 @@ impl Client {
                 )
                 .await?
                 .revalidate(v),
+            SelectedInput::Removal(v) => self
+                .mutation_form(
+                    v.service_id(),
+                    "removal-form",
+                    crate::forms::RemovalForm::decode,
+                )
+                .await?
+                .revalidate(v),
         };
         let detail = self.service_detail(selected.service()).await?;
-        if !valid || detail.summary.definition_revision != selected.definition() {
+        if !valid
+            || detail.summary.definition_revision != selected.definition()
+            || matches!(selected,SelectedInput::Removal(v) if v.generation()!=detail.summary.generation)
+        {
             return Err(Error::Incomplete);
         }
         Ok(Grant {
@@ -950,6 +1016,12 @@ impl Client {
         selection: crate::forms::SetupSelection,
     ) -> Result<LifecyclePlan> {
         self.selected_preview(SelectedInput::Setup(Box::new(selection)))
+    }
+    pub fn removal_preview(
+        &self,
+        selection: crate::forms::RemovalSelection,
+    ) -> Result<LifecyclePlan> {
+        self.selected_preview(SelectedInput::Removal(Box::new(selection)))
     }
     fn selected_preview(&self, selection: SelectedInput) -> Result<LifecyclePlan> {
         let context = self.bounded(self.reconciliation_context())?;
@@ -1040,6 +1112,7 @@ impl Client {
                     | LifecycleAction::ConfigPatch
                     | LifecycleAction::DeclaredAction
                     | LifecycleAction::SetupStep
+                    | LifecycleAction::RemoveRetainData
             )
         {
             return Err(Error::InvalidResponse.into());
@@ -1119,6 +1192,10 @@ impl Client {
         if plan.preview.confirmation.required {
             body["confirmationId"] = json!(plan.preview.confirmation.id);
             body["confirmationResponse"] = json!(response);
+        }
+        if plan.action == LifecycleAction::RemoveRetainData {
+            body["actionId"] = json!(plan.action.id());
+            body["confirm"] = json!(true);
         }
         let request = self.lifecycle_post(service, "execute", body);
         plan.fresh()?;

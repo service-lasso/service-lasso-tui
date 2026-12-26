@@ -185,3 +185,20 @@ refusal and uncertain submission. An actual Core #2413 composed-candidate client
 journey proves declared write + failed outcome and setup prepare/finish, with
 isolated expected filesystem markers and confirmed owner drain. UI, cancellation
 review and broader operation recovery are still pending.
+
+Next SERVICE-1 increment: retain-data removal consumes the original form
+selection, rechecks definition/generation/conditional grant and all four plan
+effects, sends the required actionId+confirm fields only after exact phrase,
+and verifies fresh inventory absence without inferring retained file contents.
+Actual #2414 proof must check retained source/recovery in its owned fixture.
+
+Stage-14 checkpoint: typed retain-data removal uses the original immutable
+selection, definition/generation/conditional admission, four exact effects and
+the additional actionId/confirm fields. Five transport tests cover exact body,
+wrong phrase/generation drift, missing retention effect, uncertain dispatch,
+pending follow and unavailable postcondition source. A known accepted receipt
+is retained when fresh source readback fails; inventory absence/mismatch/unknown
+never substitutes for retained-file proof or authorizes retry. Actual Core #2414
+candidate client proof passes Observer refusal, removal success/inventory absence,
+original source preservation and exact retained recovery manifest with owner drain.
+No removal UI or release adoption is claimed by this checkpoint.

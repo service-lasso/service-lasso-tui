@@ -27,6 +27,39 @@ fn run() -> Result<(), Box<dyn Error>> {
                 json!({"defaultActions":basic.capabilities().count(),"extendedActions":extended.capabilities().count(),"extended":extended.is_extended(),"startup":extended.startup(),"recoveryService":recovery.service_id(),"doctorAvailable":recovery.doctor_availability().available,"historyRows":recovery.history().rows.len()})
             );
         }
+        ["removal"] => {
+            let origin = env::var("CONFIG_TEST_ORIGIN")?;
+            let service = env::var("CONFIG_TEST_SERVICE")?;
+            let observer = Client::new(&origin, &env::var("CONFIG_TEST_OBSERVER_TOKEN")?)?;
+            let denied = observer.removal_form(&service)?;
+            if denied.availability().available || denied.select().is_ok() {
+                return Err(std::io::Error::other("observer removal not refused").into());
+            }
+            let client = Client::new(&origin, &env::var("CONFIG_TEST_ADMIN_TOKEN")?)?;
+            let form = client.removal_form(&service)?;
+            let plan = client.removal_preview(form.select()?)?;
+            let phrase = plan.phrase().to_owned();
+            let mut receipt = client.execute(plan, &phrase)?;
+            let end = Instant::now() + Duration::from_secs(10);
+            while !receipt.terminal() {
+                if Instant::now() >= end {
+                    return Err(std::io::Error::other("removal fixture did not settle").into());
+                }
+                std::thread::sleep(Duration::from_millis(30));
+                receipt = client.operation(&receipt)?;
+            }
+            if receipt.status() != "succeeded"
+                || client.services()?.iter().any(|s| s.service_id == service)
+            {
+                return Err(
+                    std::io::Error::other("removal inventory postcondition missing").into(),
+                );
+            }
+            println!(
+                "{}",
+                json!({"action":"service_remove_retain_data","status":receipt.status(),"observerRefused":true,"inventoryAbsent":true})
+            );
+        }
         [mode @ ("selected-action" | "selected-setup")] => {
             let client = Client::new(
                 &env::var("SELECTED_TEST_ORIGIN")?,

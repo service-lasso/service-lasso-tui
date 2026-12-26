@@ -12,6 +12,7 @@ pub(super) struct Captured {
 pub(super) struct Capture {
     pub(super) target: Option<Captured>,
     result: Option<Result<(), WindowsOwnerError>>,
+    cleanup: Option<Result<(), WindowsOwnerError>>,
 }
 #[repr(C)]
 struct RenameHeader {
@@ -307,6 +308,82 @@ impl WindowsPreparedRecord {
             .result = Some(result.clone());
         result
     }
+    /// Disposes only the positively captured original after positive insertion.
+    /// Keeps the marker/journal held until separately requested settlement.
+    pub fn dispose_replaced_original(&mut self) -> Result<(), WindowsOwnerError> {
+        if let Some(result) = self.capture.as_ref().and_then(|c| c.cleanup.as_ref()) {
+            return result.clone();
+        }
+        let admitted = self
+            .capture
+            .as_ref()
+            .is_some_and(|c| c.target.is_some() && matches!(c.result, Some(Ok(()))))
+            && self
+                .publication
+                .as_ref()
+                .is_some_and(|p| p.applied && matches!(p.result, Some(Ok(()))))
+            && self.effect == "replacement_applied";
+        if !admitted {
+            return Err(private_report(unresolved(), None));
+        }
+        let result = if let Some(Err(error)) = &self.result {
+            Err(error.clone())
+        } else if !self.dirty || self.result.is_some() {
+            Err(private_report(unresolved(), None))
+        } else {
+            let outcome = (|| {
+                self.original_matches()?;
+                self.captured_matches()?;
+                self.write_guard()?;
+                let captured = self
+                    .capture
+                    .as_ref()
+                    .and_then(|c| c.target.as_ref())
+                    .ok_or_else(unresolved)?;
+                let (index, name) = (captured.index, captured.name.clone());
+                let owner = self.owner()?;
+                owner.deletes.push(Arc::new(DeleteAttempt {
+                    _file: index,
+                    _flags: Box::new(
+                        FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_POSIX_SEMANTICS,
+                    ),
+                    _returned: None,
+                    _cause: None,
+                }));
+                let attempt = owner.deletes.len() - 1;
+                let handle = owner.handle(index)?;
+                let actual = Arc::get_mut(&mut owner.deletes[attempt]).ok_or_else(unresolved)?;
+                let returned = unsafe {
+                    SetFileInformationByHandle(
+                        handle,
+                        FileDispositionInfoEx,
+                        (&*actual._flags as *const u32).cast(),
+                        4,
+                    )
+                };
+                actual._returned = Some(returned);
+                if returned == 0 {
+                    let error = cause(io::Error::last_os_error());
+                    actual._cause = Some(error.clone());
+                    return Err(error);
+                }
+                owner.close_one(index)?;
+                let parent = owner.parent.ok_or_else(unresolved)?;
+                if owner.named(parent, OsStr::new(&name), false)?.is_some() {
+                    return Err(unresolved());
+                }
+                self.original_matches()?;
+                self.write_guard()?;
+                self.capture.as_mut().expect("current capture").target = None;
+                Ok(())
+            })();
+            outcome.map_err(|e| self.fail(e))
+        };
+        if let Some(capture) = self.capture.as_mut() {
+            capture.cleanup = Some(result.clone());
+        }
+        result
+    }
     fn captured_matches(&mut self) -> Result<(), SavedCustodyError> {
         let captured = self
             .capture
@@ -364,6 +441,7 @@ impl WindowsPreparedRecord {
         self.capture = Some(Capture {
             target: None,
             result: None,
+            cleanup: None,
         });
         let result = if let Some(Err(error)) = &self.result {
             Err(error.clone())
@@ -918,5 +996,133 @@ mod tests {
             }
             fs::remove_dir_all(root).unwrap();
         }
+    }
+    #[test]
+    fn native_existing_replacement_disposal_then_settlement_reopens_exact_v3() {
+        let root = fixture();
+        let directory = root.join("service-lasso-tui");
+        fs::create_dir(&directory).unwrap();
+        let original = legacy();
+        let replacement = replacement();
+        fs::write(directory.join(RECORD), &original).unwrap();
+        let mut intent =
+            WindowsPreparedRecord::prepare(&directory, Some(&original), &replacement).unwrap();
+        assert!(intent.dispose_replaced_original().is_err());
+        intent.capture_existing_record().unwrap();
+        assert!(intent.dispose_replaced_original().is_err());
+        assert!(intent.owner().unwrap().deletes.is_empty());
+        let pinned = intent
+            .capture
+            .as_ref()
+            .unwrap()
+            .target
+            .as_ref()
+            .unwrap()
+            .name
+            .clone();
+        intent.apply_captured_replacement().unwrap();
+        assert!(intent.settle_applied_replacement().is_err());
+        intent.dispose_replaced_original().unwrap();
+        intent.dispose_replaced_original().unwrap();
+        assert_eq!(intent.owner().unwrap().deletes.len(), 1);
+        assert!(intent.capture.as_ref().unwrap().target.is_none());
+        assert!(!directory.join(&pinned).exists());
+        assert_eq!(fs::read(directory.join(RECORD)).unwrap(), replacement);
+        assert!(intent.settle_without_applying().is_err());
+        intent.settle_applied_replacement().unwrap();
+        intent.dispose_replaced_original().unwrap();
+        intent.settle_applied_replacement().unwrap();
+        assert!(!directory.join(MARKER).exists());
+        assert_eq!(fs::read_dir(&directory).unwrap().count(), 2);
+        let journal = SavedCustody::decode(&fs::read(directory.join(CUSTODY)).unwrap()).unwrap();
+        assert_eq!(journal.generation(), Some(3));
+        assert!(journal.current_record_matches(Some(&replacement)));
+        let mut reader = WindowsSavedRecord::open(&directory).unwrap();
+        assert_eq!(
+            reader.record().unwrap().original_record_bytes(),
+            replacement
+        );
+        reader.close().unwrap();
+        fs::remove_dir_all(root).unwrap();
+    }
+    static ORIGINAL_CLOSES: AtomicUsize = AtomicUsize::new(0);
+    fn ambiguous_original_close(handle: HANDLE, custody: bool) -> io::Result<()> {
+        close_native(handle)?;
+        assert!(!custody);
+        ORIGINAL_CLOSES.fetch_add(1, Ordering::SeqCst);
+        Err(io::Error::new(
+            io::ErrorKind::Interrupted,
+            "controlled original close ambiguity",
+        ))
+    }
+    const DISPOSE_CHILD: &str =
+        "custody::windows_native::preparation::publication::tests::child_disposal_close";
+    #[test]
+    fn child_disposal_close() {
+        let Some(root) = std::env::var_os("TUI374_WINDOWS_DISPOSAL_ROOT") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        assert_eq!(
+            fs::read(root.join(".owned-publication")).unwrap(),
+            b"generated-publication-v1"
+        );
+        let directory = root.join("service-lasso-tui");
+        fs::create_dir(&directory).unwrap();
+        let raw = legacy();
+        fs::write(directory.join(RECORD), &raw).unwrap();
+        let mut intent =
+            WindowsPreparedRecord::prepare(&directory, Some(&raw), &replacement()).unwrap();
+        intent.capture_existing_record().unwrap();
+        intent.apply_captured_replacement().unwrap();
+        let owner = intent.owner().unwrap();
+        let address = owner as *const Owner as usize;
+        owner.close_hook = Some(ambiguous_original_close);
+        let a = intent.dispose_replaced_original().unwrap_err();
+        let b = intent.dispose_replaced_original().unwrap_err();
+        assert!(Arc::ptr_eq(&a.0, &b.0));
+        assert_eq!(ORIGINAL_CLOSES.load(Ordering::SeqCst), 1);
+        assert_eq!(a.0._deletes.len(), 1);
+        assert!(a.0._deletes[0]._returned.is_some_and(|v| v != 0));
+        assert!(intent.settle_applied_replacement().is_err());
+        drop(intent);
+        let retained = RETAINED.get().unwrap().lock().unwrap();
+        let owner = retained
+            .iter()
+            .find(|o| &***o as *const Owner as usize == address)
+            .unwrap();
+        assert_eq!(owner.deletes.len(), 1);
+        assert!(Arc::ptr_eq(&owner.deletes[0], &a.0._deletes[0]));
+        assert!(matches!(
+            owner.handles[owner.deletes[0]._file].closed,
+            Closed::Unknown
+        ));
+        assert!(matches!(
+            owner.handles[owner.parent.unwrap()].closed,
+            Closed::Open
+        ));
+        assert_eq!(fs::read(directory.join(RECORD)).unwrap(), replacement());
+        assert!(directory.join(MARKER).is_dir());
+    }
+    #[test]
+    fn original_disposal_actual_close_ambiguity_retains_evidence_and_never_retries() {
+        let root = fixture();
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", DISPOSE_CHILD, "--nocapture", "--test-threads=1"])
+            .env("TUI374_WINDOWS_DISPOSAL_ROOT", &root)
+            .env("PATH", "")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "owned disposal child failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let directory = root.join("service-lasso-tui");
+        assert!(directory.join(MARKER).is_dir());
+        assert_eq!(fs::read(directory.join(RECORD)).unwrap(), replacement());
+        assert!(SavedCustody::decode(&fs::read(directory.join(CUSTODY)).unwrap()).is_err());
+        assert!(WindowsSavedRecord::open(&directory).is_err());
+        fs::remove_dir_all(root).unwrap();
     }
 }

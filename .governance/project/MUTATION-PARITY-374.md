@@ -1340,3 +1340,13 @@ presence before returning any cached result. Mixed opposite-kind calls refuse
 without modifying the valid cache or bytes, including after absent settlement.
 The three native mixed-call controls compile/link and Windows GNU strict Clippy
 passes; actual native execution remains outstanding.
+
+Stage-75 stages explicit original-handle disposal only after positive captured
+replacement. Current replacement and pinned original identities/bytes plus held
+exclusions precede native original deletion; positive once-only close and named
+absence permit separate applied settlement. Invalid early disposal cannot poison
+later valid use. Tests compile/link full V2→V3 generation3 reopen and actual-close
+reported ambiguity with retained owner/delete buffers and no retry; they have
+not executed. Windows GNU/Linux strict Clippy and fmt pass. Evidence
+windows-original-disposal.json retains native execution, rollback, clear and UI
+enablement as outstanding gates.

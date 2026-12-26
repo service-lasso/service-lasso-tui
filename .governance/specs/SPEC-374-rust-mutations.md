@@ -310,3 +310,12 @@ the absent primitive always refuses an original existing record and the captured
 primitive always refuses original absence, even after successful application or
 settlement. Mixed calls must preserve cached outcomes and all bytes; they cannot
 convert a result into authority for another original-kind precondition.
+
+Explicit pinned-original disposal after positive existing replacement requires
+both successful cached capture/insertion, exact current replacement and original
+identity/bytes, and the same held exclusions. Delete only the pinned original
+through its original native handle; verify private-name absence and a positive
+once-only original close before permitting applied settlement. Failure retains
+marker/journal and original call buffers; no retry, rollback or UI adoption is
+inferred. Native Windows success and controlled actual-close ambiguity must run
+before the path can be enabled.

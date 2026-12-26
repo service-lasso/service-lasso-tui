@@ -262,3 +262,73 @@ fn pending_shares_only_private_owner_and_cannot_restart_after_close() {
         assert_eq!(stale.close().cleanup, Some(TerminalCleanup::Confirmed));
     });
 }
+#[test]
+fn unrelated_output_cannot_complete_preview_and_cancel_waits_for_disable_ack() {
+    use serde_json::json;
+    let expires = time(40);
+    let preview = json!({"serviceId":"demo","sessionId":key(7,24),"generation":"g1","actionId":"terminal_input_enable","planId":format!("terminal-plan-{}",key(1,32)),"effects":["enable_terminal_input"],"expiresAt":expires,"confirmation":{"required":true,"id":format!("terminal-confirm-{}",key(2,32)),"phraseKey":"ENABLE TERMINAL INPUT 0123456789abcdef","expiresAt":expires}});
+    let (read_seen, read_wait) = mpsc::sync_channel(1);
+    let (read_release, read_gate) = mpsc::sync_channel(1);
+    let (preview_seen, preview_wait) = mpsc::sync_channel(1);
+    let (preview_release, preview_gate) = mpsc::sync_channel(1);
+    let (disable_seen, disable_wait) = mpsc::sync_channel(1);
+    let (disable_release, disable_gate) = mpsc::sync_channel(1);
+    serve(
+        vec![
+            get(),
+            open(attach()),
+            delayed(
+                page(0, output(0, b"PRIVATE INTERVENING OUTPUT")),
+                move || {
+                    read_seen.send(()).unwrap();
+                    read_gate.recv().unwrap();
+                },
+            ),
+            delayed(input_preview(preview.clone()), move || {
+                preview_seen.send(()).unwrap();
+                preview_gate.recv().unwrap();
+            }),
+            delayed(
+                control(
+                    "input/disable",
+                    json!({}),
+                    false,
+                    json!({"serviceId":"demo","readOnly":true}),
+                ),
+                move || {
+                    disable_seen.send(()).unwrap();
+                    disable_gate.recv().unwrap();
+                },
+            ),
+            input_preview(preview),
+            close(),
+        ],
+        |client| {
+            let mut owner = Owner::spawn(client.terminal_session("demo").unwrap(), 34).unwrap();
+            read_wait.recv_timeout(Duration::from_secs(2)).unwrap();
+            assert!(owner.command(Action::Preview));
+            assert_eq!(owner.snapshot().issued, 1);
+            assert_eq!(owner.snapshot().completed, 0);
+            read_release.send(()).unwrap();
+            preview_wait.recv_timeout(Duration::from_secs(2)).unwrap();
+            assert_eq!(owner.snapshot().completed, 0);
+            assert!(!owner.command(Action::Preview));
+            assert!(owner.command(Action::Disable));
+            assert_eq!(owner.snapshot().issued, 2);
+            preview_release.send(()).unwrap();
+            disable_wait.recv_timeout(Duration::from_secs(2)).unwrap();
+            assert_eq!(owner.snapshot().completed, 0);
+            assert!(!owner.command(Action::Preview));
+            assert!(!owner.command(Action::Enable));
+            assert!(owner.command(Action::Disable));
+            assert_eq!(owner.snapshot().issued, 2);
+            disable_release.send(()).unwrap();
+            until(|| owner.snapshot().completed == 2);
+            assert!(owner.snapshot().phase == Phase::ReadOnly);
+            assert!(owner.command(Action::Preview));
+            until(|| owner.snapshot().completed == 3);
+            assert!(owner.snapshot().phase == Phase::Preview);
+            assert!(owner.join());
+        },
+    );
+}

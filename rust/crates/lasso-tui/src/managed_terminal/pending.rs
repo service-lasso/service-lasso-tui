@@ -45,6 +45,8 @@ impl Pending {
                 last: Snapshot {
                     epoch,
                     version: 0,
+                    issued: 0,
+                    completed: 0,
                     phase: Phase::Opening,
                     input_allowed: false,
                     gap: false,

@@ -79,3 +79,10 @@ cannot mark login successful or postpone inventory refresh. Four generated HTTP
 Reader tests, full locked workspace, strict Clippy/fmt/build and the existing
 normal-client PTY regression pass. UI opening remains the next checkpoint; no
 managed-terminal keyboard/native Core/host qualification inferred.
+
+Checkpoint11: private control requests have issued/completed metadata serials,
+so unrelated output cannot complete a pending preview. Disable remains pending
+through its actual ACK, blocks newer grants and discards earlier queued work;
+repeat disable is locally idempotent. Ten owner tests, full locked workspace
+and strict Clippy/fmt pass, including real output→preview→cancel barriers and
+fresh preview after confirmed disable. No UI/native HTTP qualification yet.

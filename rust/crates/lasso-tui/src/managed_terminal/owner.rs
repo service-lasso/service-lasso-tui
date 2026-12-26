@@ -32,6 +32,8 @@ pub(super) enum Phase {
 pub(super) struct Snapshot {
     pub epoch: u64,
     pub version: u64,
+    pub issued: u64,
+    pub completed: u64,
     pub phase: Phase,
     pub input_allowed: bool,
     pub gap: bool,
@@ -41,7 +43,7 @@ pub(super) struct Snapshot {
     pub error: Option<TerminalError>,
 }
 struct State {
-    disable_requested: bool,
+    disable_requested: Option<u64>,
     retired: bool,
     screen: Option<Screen>,
     input: keys::Queue,
@@ -80,10 +82,15 @@ pub(super) enum Action {
     Input,
     Resize,
 }
+#[derive(Clone, Copy)]
+struct Command {
+    id: u64,
+    action: Action,
+}
 pub(super) struct Owner {
     state: Arc<Mutex<State>>,
     retirement: TerminalRetirement,
-    commands: SyncSender<Action>,
+    commands: SyncSender<Command>,
     worker: Option<JoinHandle<()>>,
 }
 impl Owner {
@@ -107,7 +114,7 @@ impl Owner {
         let retirement = session.retirement();
         let (commands, receiver) = mpsc::sync_channel(1);
         let state = Arc::new(Mutex::new(State {
-            disable_requested: false,
+            disable_requested: None,
             retired: false,
             screen: None,
             input: keys::Queue::default(),
@@ -115,6 +122,8 @@ impl Owner {
             snapshot: Snapshot {
                 epoch,
                 version: 0,
+                issued: 0,
+                completed: 0,
                 phase: Phase::Opening,
                 input_allowed: false,
                 gap: false,
@@ -165,8 +174,12 @@ impl Owner {
                         } else {
                             Duration::from_millis(200)
                         };
-                        let action = if lock(&shared).disable_requested {
-                            Some(Action::Disable)
+                        let requested_disable = lock(&shared).disable_requested;
+                        let action = if let Some(id) = requested_disable {
+                            Some(Command {
+                                id,
+                                action: Action::Disable,
+                            })
                         } else {
                             match receiver.recv_timeout(timeout) {
                                 Ok(a) => Some(a),
@@ -177,7 +190,8 @@ impl Owner {
                         if lock(&shared).retired {
                             break;
                         }
-                        let result = match action {
+                        let mut completed = action.map_or(0, |c| c.id);
+                        let result = match action.map(|c| c.action) {
                             Some(Action::Preview) => viewer.preview_input().map(|expires| {
                                 let mut s = lock(&shared);
                                 if !s.retired {
@@ -191,10 +205,11 @@ impl Owner {
                                 s.input.clear();
                                 s.snapshot.preview_expires = None;
                                 s.snapshot.phase = Phase::ReadOnly;
-                                s.disable_requested = false;
                                 drop(s);
                                 while receiver.try_recv().is_ok() {}
-                                viewer.disable_input().map(|_| ())
+                                let result = viewer.disable_input().map(|_| ());
+                                lock(&shared).disable_requested = None;
+                                result
                             }
                             Some(Action::Resize) => {
                                 let size = lock(&shared).size;
@@ -249,16 +264,18 @@ impl Owner {
                                 }
                             }
                         };
-                        let result = if lock(&shared).disable_requested {
+                        let requested_disable = lock(&shared).disable_requested;
+                        let result = if let Some(id) = requested_disable {
+                            completed = completed.max(id);
                             {
                                 let mut s = lock(&shared);
-                                s.disable_requested = false;
                                 s.input.clear();
                                 s.snapshot.preview_expires = None;
                                 s.snapshot.phase = Phase::ReadOnly;
                             }
                             while receiver.try_recv().is_ok() {}
                             let disabled = viewer.disable_input().map(|_| ());
+                            lock(&shared).disable_requested = None;
                             result.and(disabled)
                         } else {
                             result
@@ -266,6 +283,7 @@ impl Owner {
                         {
                             let mut s = lock(&shared);
                             if !s.retired {
+                                s.snapshot.completed = s.snapshot.completed.max(completed);
                                 if let Err(e) = result {
                                     s.input.clear();
                                     s.snapshot.preview_expires = None;
@@ -339,31 +357,50 @@ impl Owner {
         if s.retired {
             return false;
         }
+        if s.disable_requested.is_some() {
+            return matches!(action, Action::Disable);
+        }
+        if s.snapshot.issued > s.snapshot.completed && !matches!(action, Action::Disable) {
+            return false;
+        }
         let allowed = match action {
             Action::Preview => s.snapshot.input_allowed && s.snapshot.phase == Phase::ReadOnly,
             Action::Enable => s.snapshot.phase == Phase::Preview,
-            Action::Disable => matches!(s.snapshot.phase, Phase::Preview | Phase::Control),
+            Action::Disable => matches!(
+                s.snapshot.phase,
+                Phase::ReadOnly | Phase::Preview | Phase::Control
+            ),
             Action::Input | Action::Resize => s.snapshot.phase == Phase::Control,
         };
         if !allowed {
             return false;
         }
+        let Some(id) = s.snapshot.issued.checked_add(1) else {
+            return false;
+        };
+        let sent = self.commands.try_send(Command { id, action }).is_ok();
+        if !sent && !matches!(action, Action::Disable) {
+            return false;
+        }
+        s.snapshot.issued = id;
         if matches!(action, Action::Disable) {
             s.input.clear();
             s.snapshot.preview_expires = None;
             s.snapshot.phase = Phase::ReadOnly;
-            s.disable_requested = true;
-            s.changed();
+            s.disable_requested = Some(id);
         }
-        let sent = self.commands.try_send(action).is_ok();
-        sent || matches!(action, Action::Disable)
+        s.changed();
+        true
     }
     pub fn input(&self, event: &Event) -> bool {
         let mut s = lock(&self.state);
         if s.retired || s.snapshot.phase != Phase::Control || !s.input.push(event) {
             return false;
         }
-        let _ = self.commands.try_send(Action::Input);
+        let _ = self.commands.try_send(Command {
+            id: 0,
+            action: Action::Input,
+        });
         true
     }
     pub fn resize(&self, size: TerminalSize) -> bool {

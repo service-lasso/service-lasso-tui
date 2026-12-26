@@ -648,3 +648,21 @@ reads that root again, then separately reads recovery history. Counts are explic
 uncorrelated with the operation and effects independently unverified. Actual
 native program-count proof and UI adoption remain pending. No implicit restart
 hooks or negotiated cancellation are adopted.
+
+Next ADMIN-1 keyboard increment: live selected-service F8 menu adds o Recovery
+Doctor through the same guarded lifecycle preview/phrase/receipt controller.
+Preserve demo menu geometry and all existing navigation keys. Source refusal
+remains explicit; no raw history row or display state grants execution. Actual
+keyboard proof waits for standalone Doctor fixture admission/program evidence.
+
+Stage-33 Doctor keyboard checkpoint: live F8/o uses the common guarded lifecycle
+controller; demo menu remains unchanged. Actual immutable Core2416-af fixture
+passes at80×24/120×36: Observer403 with no POST, wrong phrase with no execute,
+exact3 preview/exact5 execute, one successful operation and independently counted
+one doctor program invocation, no navigation replay, private-token exclusion and
+PTY restoration. Successful fixture shutdown confirmed before removal. Binary
+SHA256 f187e70fa64a0b52bcfe63fc971fa65bab624e8419e34e47086d04b92a26d43c.
+Evidence _verification/tui374/logs/doctor-keyboard-{80,120}.log. Full locked
+workspace including protected Lab, strict all-target Clippy and unchanged
+terminal.py pass (doctor-ui-{workspace,clippy,terminal}.log). Default Doctor
+cancellation remains false; no implicit restart/hook or history correlation claim.

@@ -735,14 +735,17 @@ impl App {
             return false;
         }
         if let Some(id) = self.menu.clone() {
-            if let Some(Char(code @ ('c' | 'R' | 'e' | 'a' | 't' | 'D' | 'h'))) = key {
+            if let Some(Char(code @ ('c' | 'R' | 'e' | 'a' | 't' | 'D' | 'h' | 'o'))) = key {
                 self.menu = None;
                 if self.loaded
                     && self.error.is_none()
                     && !self.paused
                     && self.selected() == Some(&id)
                 {
-                    if code == 'h' {
+                    if code == 'o' {
+                        self.ops
+                            .start(&id, LifecycleAction::RecoveryDoctor, self.demo);
+                    } else if code == 'h' {
                         self.ops.history(&id, self.demo);
                     } else if matches!(code, 'a' | 't' | 'D') {
                         self.ops.service_form(
@@ -1730,7 +1733,7 @@ impl App {
             let area = Rect::new((r.width - 54) / 2, (r.height - 17) / 2, 54, 17);
             f.render_widget(Clear, area);
             let a = pane(f, area, format!(" {} · Actions ", safe(id)));
-            for (index, (label, code)) in [
+            let mut entries = vec![
                 ("d  Service details", Char('d')),
                 ("l  Logs", Char('l')),
                 ("m  Toggle mark", Char('m')),
@@ -1745,10 +1748,11 @@ impl App {
                 ("D  Remove · retain data…", Char('D')),
                 ("h  Configuration history…", Char('h')),
                 ("Esc  Close", Esc),
-            ]
-            .iter()
-            .enumerate()
-            {
+            ];
+            if !self.demo {
+                entries.insert(entries.len() - 1, ("o  Recovery Doctor…", Char('o')));
+            }
+            for (index, (label, code)) in entries.iter().enumerate() {
                 buttons(
                     f,
                     &mut self.hits,
@@ -2488,6 +2492,7 @@ mod tests {
         for (code, action) in [
             ('c', LifecycleAction::Configure),
             ('R', LifecycleAction::Reload),
+            ('o', LifecycleAction::RecoveryDoctor),
         ] {
             let mut app = App::new("fixture", true);
             load(&mut app);

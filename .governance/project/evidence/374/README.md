@@ -77,3 +77,20 @@ The schema carries no service, actor, reference grant or execution permission.
 A reference overlay admission is not a reference grant; the future action-form
 binding must independently admit the exact fetched reference and policy. No
 mutation HTTP route or UI action is exposed by this checkpoint.
+
+## Action form and selected input checkpoint
+
+`action-forms-go.json` contains 32 further unchanged-Go ActionForm HTTP decoder
+and `OperatorDeclaredInputValid` observations: 15 admitted forms and 5 selected
+inputs. `action-reference.go.txt` retains the helper. Exact action-local issued
+references, mixed/required/inline policy, closed permission profiles/scopes,
+cross-action global token uniqueness, null/denied grants and malformed schemas
+are included. Rust additionally invalidates selected input after source revision,
+used reference, declared permission/profile, payload policy or schema changes;
+private literal controls survive only the explicit request projection.
+
+A loopback test calls the four actual Rust Client form read methods and asserts
+exact GET routes plus authenticated recipient headers, using the same admitted
+reference shapes. Invalid service identifiers are refused before network work.
+This is form-read qualification only: no UI or preview/execute HTTP write is
+exposed and no durable effect is claimed.

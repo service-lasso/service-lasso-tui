@@ -280,3 +280,79 @@ fn broker_and_instance_reads_use_the_real_metadata_routes_and_fail_closed() {
         assert!(!format!("{denied:?}").contains("PRIVATE"));
     }
 }
+
+mod form_sources {
+    use super::common;
+    use common::{response, serve};
+    use serde_json::{Value, json};
+    fn body(fixture: &str, case: &str) -> String {
+        let fixture: Value = serde_json::from_str(fixture).unwrap();
+        let case = fixture["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == case)
+            .unwrap();
+        let data: Value = serde_json::from_str(case["form"].as_str().unwrap()).unwrap();
+        json!({"contractVersion":"service-lasso-operator.v2","requestId":"reference","generatedAt":"2026-12-26T00:00:00.000Z","data":data}).to_string()
+    }
+    #[test]
+    fn form_sources_use_bounded_authenticated_read_routes_only() {
+        // Use real-reference admitted shapes; server asserts each exact GET and header.
+        let config = body(
+            include_str!("fixtures/config-forms-go.json"),
+            "template_entry-set",
+        );
+        let setup = body(
+            include_str!("fixtures/service-forms-go.json"),
+            "setup-valid",
+        );
+        let removal = body(
+            include_str!("fixtures/service-forms-go.json"),
+            "removal-valid",
+        );
+        let action = body(
+            include_str!("fixtures/action-forms-go.json"),
+            "inline-valid",
+        );
+        serve(
+            vec![
+                (
+                    "/services/fixture/config-form".into(),
+                    response(200, config),
+                ),
+                ("/services/fixture/setup-form".into(), response(200, setup)),
+                (
+                    "/services/fixture/removal-form".into(),
+                    response(200, removal),
+                ),
+                (
+                    "/services/fixture/action-form".into(),
+                    response(200, action),
+                ),
+            ],
+            |client| {
+                assert_eq!(
+                    client.config_form("fixture").unwrap().service_id(),
+                    "fixture"
+                );
+                assert_eq!(
+                    client.setup_form("fixture").unwrap().steps()[0].id(),
+                    "step"
+                );
+                assert_eq!(
+                    client.removal_form("fixture").unwrap().categories().len(),
+                    6
+                );
+                assert_eq!(
+                    client.action_form("fixture").unwrap().actions()[0].id(),
+                    "run"
+                );
+                assert!(client.config_form("../foreign").is_err());
+                assert!(client.setup_form("../foreign").is_err());
+                assert!(client.removal_form("../foreign").is_err());
+                assert!(client.action_form("../foreign").is_err());
+            },
+        );
+    }
+}

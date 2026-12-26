@@ -63,3 +63,10 @@ closed objects, numeric enums and complete replacement subtrees are preserved;
 root overlays alone may omit required members and root enum. Depth/property/key/
 value budgets and private control character preservation are independently tested.
 Action-form permissions/reference grants, dispatch, UI and effects remain pending.
+
+Stage-5 checkpoint: action forms and immutable selected inputs match 32 actual-Go
+form/input observations (15 forms, 5 selections admitted). Used references must be
+issued for that exact action. Fresh permission/schema/policy or used-reference
+changes invalidate selection. Authenticated GETs now retrieve all four closed
+config/setup/removal/action sources; loopback proves routes and no write. Reader
+and UI integration, preview/execute and durable postconditions remain pending.

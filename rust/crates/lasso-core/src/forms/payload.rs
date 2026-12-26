@@ -167,6 +167,9 @@ pub struct PayloadSchema {
 impl PayloadSchema {
     pub fn decode(bytes: &[u8]) -> Result<Self, Error> {
         let value = parse(bytes, 262_144)?;
+        if !value.is_object() {
+            return Err(Error::Configuration);
+        }
         let table: Table = serde_json::from_value(value).map_err(|_| Error::Configuration)?;
         if table.root.0 != 0 || table.nodes.is_empty() || table.nodes.len() > 512 {
             return Err(Error::Configuration);

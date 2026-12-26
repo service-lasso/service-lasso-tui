@@ -15,3 +15,35 @@ mod private_json;
 
 mod payload;
 pub use payload::{DeclaredPayload, PayloadSchema};
+
+mod actions;
+pub use actions::{ActionForm, ActionSelection, DeclaredAction, PayloadReference};
+
+impl crate::Client {
+    pub(crate) async fn mutation_form<T>(
+        &self,
+        service: &str,
+        route: &str,
+        decode: fn(&[u8], &str) -> Result<T, crate::Error>,
+    ) -> Result<T, crate::Error> {
+        if !crate::wire::service_id(service) {
+            return Err(crate::Error::InvalidResponse);
+        }
+        let raw = self
+            .fetch(self.get(&format!("/services/{service}/{route}")))
+            .await?;
+        decode(&raw, service)
+    }
+    pub fn config_form(&self, service: &str) -> Result<ConfigForm, crate::Error> {
+        self.bounded(self.mutation_form(service, "config-form", ConfigForm::decode))
+    }
+    pub fn setup_form(&self, service: &str) -> Result<SetupForm, crate::Error> {
+        self.bounded(self.mutation_form(service, "setup-form", SetupForm::decode))
+    }
+    pub fn removal_form(&self, service: &str) -> Result<RemovalForm, crate::Error> {
+        self.bounded(self.mutation_form(service, "removal-form", RemovalForm::decode))
+    }
+    pub fn action_form(&self, service: &str) -> Result<ActionForm, crate::Error> {
+        self.bounded(self.mutation_form(service, "action-form", ActionForm::decode))
+    }
+}

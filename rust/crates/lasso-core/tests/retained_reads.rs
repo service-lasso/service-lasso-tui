@@ -387,3 +387,116 @@ fn legacy_unknown_and_interrupted_stay_unsettled_without_cleanup_authority() {
         })
     }
 }
+
+#[test]
+fn reviewed_local_retirement_is_explicit_readonly_and_works_without_reconstructed_intent() {
+    for runtime in [false, true] {
+        for (status, phase) in [
+            ("succeeded", "completed"),
+            ("failed", "failed"),
+            ("cancelled", "cancelled"),
+        ] {
+            let saved = record(runtime, "root");
+            let original = saved.original_record_bytes().to_vec();
+            let mut body = operation(runtime);
+            body["operation"]["status"] = json!(status);
+            body["operation"]["phase"] = json!(phase);
+            body["operation"]["outcome"] = json!(status);
+            run(
+                steps(body.clone())
+                    .into_iter()
+                    .chain(steps(body.clone()))
+                    .chain(steps(body))
+                    .collect(),
+                |client| {
+                    let observed = client.saved_operation(&saved).unwrap();
+                    let review = client.saved_retirement_review(&saved, &observed).unwrap();
+                    assert_eq!(review.phrase(), "retire local record root");
+                    let response = review.phrase().to_owned();
+                    let permit = client.confirm_saved_retirement(review, &response).unwrap();
+                    assert_eq!(
+                        permit.basis(),
+                        lasso_core::CleanupBasis::ReviewedLocalRetirement
+                    );
+                    assert!(permit.metadata_if_fresh().unwrap().same_owner(&saved));
+                    assert_eq!(saved.original_record_bytes(), original)
+                },
+            )
+        }
+    }
+}
+#[test]
+fn wrong_phrase_retired_session_and_unknown_root_never_provide_reviewed_local_clear() {
+    let saved = record(false, "root");
+    let body = operation(false);
+    run(
+        steps(body.clone())
+            .into_iter()
+            .chain(steps(body.clone()))
+            .collect(),
+        |client| {
+            let observed = client.saved_operation(&saved).unwrap();
+            let review = client.saved_retirement_review(&saved, &observed).unwrap();
+            assert!(matches!(
+                client.confirm_saved_retirement(review, "wrong"),
+                Err(lasso_core::LifecycleError::Confirmation)
+            ))
+        },
+    );
+    run(
+        steps(body.clone()).into_iter().chain(steps(body)).collect(),
+        |client| {
+            let observed = client.saved_operation(&saved).unwrap();
+            let review = client.saved_retirement_review(&saved, &observed).unwrap();
+            let response = review.phrase().to_owned();
+            client.retirement().retire();
+            assert!(matches!(
+                client.confirm_saved_retirement(review, &response),
+                Err(lasso_core::LifecycleError::Stale)
+            ))
+        },
+    );
+    for (status, phase) in [
+        ("unknown_after_crash", "unknown_after_crash"),
+        ("failed", "interrupted"),
+    ] {
+        let mut body = operation(false);
+        body["operation"]["status"] = json!(status);
+        body["operation"]["phase"] = json!(phase);
+        body["operation"]["outcome"] = json!(status);
+        run(steps(body), |client| {
+            let observed = client.saved_operation(&saved).unwrap();
+            assert!(matches!(
+                client.saved_retirement_review(&saved, &observed),
+                Err(lasso_core::LifecycleError::Denied(_))
+            ))
+        })
+    }
+}
+#[test]
+fn changed_actor_or_root_at_local_retirement_confirmation_preserves_record() {
+    let saved = record(false, "root");
+    for actor in [false, true] {
+        let body = operation(false);
+        let mut confirm = steps(body.clone());
+        if actor {
+            confirm.last_mut().unwrap().1["context"]["actorBinding"] =
+                json!(format!("slrc_{}", "a".repeat(64)))
+        } else {
+            confirm[1].1["operation"]["correlationId"] = json!("foreign")
+        }
+        run(
+            steps(body.clone())
+                .into_iter()
+                .chain(steps(body))
+                .chain(confirm)
+                .collect(),
+            |client| {
+                let observed = client.saved_operation(&saved).unwrap();
+                let review = client.saved_retirement_review(&saved, &observed).unwrap();
+                let response = review.phrase().to_owned();
+                assert!(client.confirm_saved_retirement(review, &response).is_err())
+            },
+        )
+    }
+}

@@ -1,4 +1,4 @@
-//! Live-intent cleanup only. Restored metadata does not reconstruct this permit.
+//! Distinct live automatic evidence and explicitly reviewed local retirement.
 use crate::{
     Client, Error, LifecycleAction as Action, LifecycleError, LifecycleReceipt, SavedOperation,
     SessionRetirement,
@@ -12,6 +12,7 @@ pub enum CleanupBasis {
     ScalarPostcondition,
     BoundProjection,
     AuthoritativeReceipt,
+    ReviewedLocalRetirement,
 }
 /// Short-lived local retirement evidence. It is not a backend execution grant.
 /// ```compile_fail
@@ -160,6 +161,78 @@ impl Client {
         )
     }
 }
+/// A local metadata retirement review; no backend execution or postcondition proof.
+pub struct SavedRetirementReview {
+    metadata: SavedOperation,
+    observation: crate::SavedObservation,
+    phrase: String,
+    issued: Instant,
+    retirement: SessionRetirement,
+}
+impl fmt::Debug for SavedRetirementReview {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("[private local retirement review]")
+    }
+}
+impl SavedRetirementReview {
+    pub fn phrase(&self) -> &str {
+        &self.phrase
+    }
+    pub fn observation(&self) -> &crate::SavedObservation {
+        &self.observation
+    }
+}
+fn review_current(issued: Instant, retirement: &SessionRetirement) -> bool {
+    issued.elapsed() <= Duration::from_secs(60) && retirement.active()
+}
+impl Client {
+    pub fn saved_retirement_review(
+        &self,
+        saved: &SavedOperation,
+        previous: &crate::SavedObservation,
+    ) -> Result<SavedRetirementReview, LifecycleError> {
+        if saved.is_legacy() {
+            return Err(LifecycleError::Core(Error::Unsupported));
+        }
+        if !previous.settled() {
+            return Err(LifecycleError::Denied("unresolved operation stays pending"));
+        }
+        let observation = self.saved_operation_follow(saved, previous)?;
+        if !observation.settled() {
+            return Err(LifecycleError::Denied("unresolved operation stays pending"));
+        }
+        if !self.retirement().active() {
+            return Err(LifecycleError::Stale);
+        }
+        Ok(SavedRetirementReview {
+            metadata: saved.clone(),
+            observation,
+            phrase: format!("retire local record {}", saved.operation_id()),
+            issued: Instant::now(),
+            retirement: self.retirement(),
+        })
+    }
+    /// Consumes an explicit review and performs only exact-root reads. The caller
+    /// still needs fresh local custody before removing the expected metadata.
+    pub fn confirm_saved_retirement(
+        &self,
+        review: SavedRetirementReview,
+        response: &str,
+    ) -> Result<SavedCleanup, LifecycleError> {
+        if response != review.phrase {
+            return Err(LifecycleError::Confirmation);
+        }
+        if !review_current(review.issued, &review.retirement) || !self.retirement().active() {
+            return Err(LifecycleError::Stale);
+        }
+        let observed = self.saved_operation_follow(&review.metadata, &review.observation)?;
+        if !observed.settled() {
+            return Err(LifecycleError::Denied("unresolved operation stays pending"));
+        }
+        self.cleanup_permit(review.metadata, CleanupBasis::ReviewedLocalRetirement)?
+            .ok_or(LifecycleError::Stale)
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -274,6 +347,11 @@ mod tests {
             client.retirement(),
         );
         assert!(permit.metadata_if_fresh().is_some());
+        assert!(review_current(Instant::now(), &client.retirement()));
+        assert!(!review_current(
+            Instant::now() - Duration::from_secs(61),
+            &client.retirement()
+        ));
         permit.issued -= Duration::from_secs(11);
         assert!(permit.metadata_if_fresh().is_none());
         let permit = SavedCleanup::issue(

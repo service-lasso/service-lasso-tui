@@ -155,3 +155,12 @@ configuration, restore hash, Queue projection/runtime and applicable service
 readbacks must match. Authoritative successful command/doctor/download/reload
 receipts may retire local metadata without claiming independent external effect
 verification. Permit expiry or local session retirement refuses later clearing.
+
+Reviewed local retirement is separate from automatic cleanup. A resolved V3 root
+may be reviewed and retired only through a fresh same-root/context read, an exact
+local typed phrase, another fresh same-root/context read and current session.
+The proposal expires after one minute and the resulting local permit after ten
+seconds. Wrong phrase, stale actor/session/root or unknown/interrupted denies
+retirement. This retires local metadata only: it submits no backend action,
+infers no lost private postcondition, and grants no replay/cancel capability.
+Legacy requires a separately accepted current migration proposal first.

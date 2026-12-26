@@ -1083,3 +1083,17 @@ scalar match/mismatch, two state/lifetime suites cover outcomes/expiry/retiremen
 and a compile-fail case excludes recovered metadata. Locked workspace, strict
 all-target Clippy and fmt pass. Evidence: cleanup-permits.json. Reviewed local
 retirement, durable UI arbitration and actual native flows remain open.
+
+Stage-55 reviewed local retirement is distinct from automatic cleanup. Resolved
+V3 metadata can enter a one-minute readonly review, show an exact local phrase,
+and after correct response perform another fresh immutable-root/context read.
+The resulting ten-second permit has ReviewedLocalRetirement basis, no inferred
+private postcondition, and no backend execution/cancel/replay capability. Wrong
+phrase or retired/stale context/root denies; unknown/interrupted never enters
+review. Service/runtime succeeded/failed/cancelled cases pass with exact GET-only
+harness assertions and unchanged bytes; three new suites cover wrong response,
+retirement, unknown/interrupted and confirmation-time actor/correlation drift.
+Lifetime checks reject expired review/permit. Full locked workspace, strict
+all-target Clippy/fmt pass. No filesystem clearing or UI wiring occurs from this
+SDK stage. Evidence: reviewed-retirement.json. Actual guarded clear must recheck
+metadata_if_fresh and exact current bytes under original exclusions.

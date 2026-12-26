@@ -1,0 +1,29 @@
+{
+  "scope": "explicit reviewed local retirement SDK proposal and permit; no filesystem effects",
+  "positiveCases": "service/runtime times succeeded/failed/cancelled, original bytes unchanged",
+  "negativeCases": [
+    "wrong phrase before further requests",
+    "retired session before further requests",
+    "unknown/interrupted cannot review",
+    "actor/correlation drift at confirmation",
+    "one-minute review and ten-second permit lifetime"
+  ],
+  "protocol": "all expected requests are exact-root/context GETs; no backend writes or list lookup",
+  "basis": "ReviewedLocalRetirement, explicitly not automatic postcondition evidence",
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/reviewed-retirement-tests1.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/reviewed-retirement-workspace.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/reviewed-retirement-clippy2.log"
+  ],
+  "gates": [
+    "locked workspace passed",
+    "strict all-target workspace Clippy passed",
+    "fmt passed"
+  ],
+  "limits": [
+    "guarded local clear not wired",
+    "no automatic restored metadata cleanup",
+    "V2 requires separate current migration proposal",
+    "no real native UI claim"
+  ]
+}

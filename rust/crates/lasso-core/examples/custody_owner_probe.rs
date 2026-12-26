@@ -13,6 +13,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if std::fs::read(dir.join(".owned-custody-fixture"))? != b"generated-tui374-native-owner-v1" {
         return Err("not an owned fixture".into());
     }
+    if std::env::args().nth(2).as_deref() == Some("prepare") {
+        let expected = match std::fs::read(dir.join("operation-reconciliation.json")) {
+            Ok(raw) => Some(raw),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(e.into()),
+        };
+        let replacement = br#"{"version":3,"operationId":"planned-owned-root","serviceId":"app","actionId":"service_start","context":{"instanceBinding":"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","workspaceBinding":"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","actorBinding":"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","clientBinding":"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}}"#;
+        let mut preparation =
+            lasso_core::NativePreparedRecord::prepare(&dir, expected.as_deref(), replacement)?;
+        println!("{{\"prepared\":true,\"recordApplied\":false}}");
+        std::io::stdout().flush()?;
+        let mut stop = [0];
+        std::io::stdin().read_exact(&mut stop)?;
+        if stop[0] != b'x' {
+            return Err("owned preparation interrupted".into());
+        }
+        preparation.settle_without_applying()?;
+        preparation.settle_without_applying()?;
+        println!("{{\"released\":true}}");
+        return Ok(());
+    }
     if std::env::args().nth(2).as_deref() == Some("record-read") {
         let mut reader = lasso_core::NativeSavedRecord::open(&dir)?;
         println!(

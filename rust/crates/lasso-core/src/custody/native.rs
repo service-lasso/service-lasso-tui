@@ -146,6 +146,7 @@ struct Owner {
     raw_observation: Option<Arc<ReadObservation>>,
     record_observation: Option<Arc<ReadObservation>>,
     record_absence: Option<SavedCustodyError>,
+    journal_attempts: Vec<Arc<prepare::JournalAttempt>>,
     marker_observations: Vec<MarkerObservation>,
     failure: Option<NativeOwnerError>,
     mismatches: Vec<(ObjectId, ObjectId)>,
@@ -165,6 +166,7 @@ struct Report {
     _opened_facts: Vec<Option<Identity>>,
     _record_observation: Option<Arc<ReadObservation>>,
     _record_absence: Option<SavedCustodyError>,
+    _journal_attempts: Vec<Arc<prepare::JournalAttempt>>,
     _markers: Vec<MarkerObservation>,
 }
 #[derive(Clone)]
@@ -193,6 +195,7 @@ fn report(primary: SavedCustodyError, cleanup: Option<SavedCustodyError>) -> Nat
         _opened_facts: vec![],
         _record_observation: None,
         _record_absence: None,
+        _journal_attempts: vec![],
         _markers: vec![],
     }))
 }
@@ -287,6 +290,7 @@ impl Owner {
             raw_observation: None,
             record_observation: None,
             record_absence: None,
+            journal_attempts: vec![],
             marker_observations: vec![],
             failure: None,
             mismatches: vec![],
@@ -587,6 +591,7 @@ impl NativeCustodyOwner {
                 _opened_facts: owner.handles.iter().map(|h| h.identity).collect(),
                 _record_observation: owner.record_observation.clone(),
                 _record_absence: owner.record_absence.clone(),
+                _journal_attempts: owner.journal_attempts.clone(),
                 _markers: owner.marker_observations.clone(),
             }));
             if keep {
@@ -616,6 +621,7 @@ impl NativeCustodyOwner {
                 _opened_facts: owner.handles.iter().map(|h| h.identity).collect(),
                 _record_observation: owner.record_observation.clone(),
                 _record_absence: owner.record_absence.clone(),
+                _journal_attempts: owner.journal_attempts.clone(),
                 _markers: owner.marker_observations.clone(),
             }))
         })
@@ -637,6 +643,7 @@ impl NativeCustodyOwner {
                 _opened_facts: owner.handles.iter().map(|h| h.identity).collect(),
                 _record_observation: owner.record_observation.clone(),
                 _record_absence: owner.record_absence.clone(),
+                _journal_attempts: owner.journal_attempts.clone(),
                 _markers: owner.marker_observations.clone(),
             }))
         })
@@ -659,6 +666,7 @@ impl NativeCustodyOwner {
                     _opened_facts: owner.handles.iter().map(|h| h.identity).collect(),
                     _record_observation: owner.record_observation.clone(),
                     _record_absence: owner.record_absence.clone(),
+                    _journal_attempts: owner.journal_attempts.clone(),
                     _markers: owner.marker_observations.clone(),
                 }));
                 owner.failure = Some(error.clone());
@@ -683,3 +691,13 @@ mod tests;
 #[path = "native_record.rs"]
 mod record;
 pub use record::NativeSavedRecord;
+
+#[path = "native_prepare.rs"]
+mod prepare;
+pub use prepare::NativePreparedRecord;
+
+#[cfg(test)]
+// Process creation can inherit another test's flock description until exec even
+// with CLOEXEC. Isolate native fixtures so unrelated fork/exec windows cannot
+// make a confirmed last-close test transiently appear busy.
+static NATIVE_TESTS: Mutex<()> = Mutex::new(());

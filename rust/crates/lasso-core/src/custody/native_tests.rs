@@ -6,10 +6,6 @@ use std::{
     process::{Command, Stdio},
     time::{Duration, Instant},
 };
-// Process creation can inherit another test's flock description until exec even
-// with CLOEXEC. Isolate native fixtures so unrelated fork/exec windows cannot
-// make a confirmed last-close test transiently appear busy.
-static NATIVE_TESTS: Mutex<()> = Mutex::new(());
 const CHILD: &str = "custody::native::tests::native_owner_child";
 const MARKER: &[u8] = b"generated-tui374-native-owner-v1";
 fn fixture(label: &str) -> PathBuf {

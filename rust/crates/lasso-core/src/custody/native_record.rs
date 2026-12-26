@@ -2,19 +2,20 @@
 use super::*;
 use crate::SavedOperation;
 const RECORD: &str = "operation-reconciliation.json";
-fn owner_report(owner: &Owner, primary: SavedCustodyError) -> Report {
+pub(super) fn owner_report(owner: &Owner, primary: SavedCustodyError) -> Report {
     Report {
         primary,
         _cleanup: None,
         _observation: owner.raw_observation.clone(),
         _record_observation: owner.record_observation.clone(),
         _record_absence: owner.record_absence.clone(),
+        _journal_attempts: owner.journal_attempts.clone(),
         _markers: owner.marker_observations.clone(),
         _mismatches: owner.mismatches.clone(),
         _opened_facts: owner.handles.iter().map(|h| h.identity).collect(),
     }
 }
-fn absent(error: &SavedCustodyError) -> bool {
+pub(super) fn absent(error: &SavedCustodyError) -> bool {
     error
         .cause
         .as_ref()
@@ -22,7 +23,7 @@ fn absent(error: &SavedCustodyError) -> bool {
         .is_some_and(|e| e.raw_os_error() == Some(libc::ENOENT))
 }
 impl Owner {
-    fn no_existing_markers(&mut self) -> Result<(), SavedCustodyError> {
+    pub(super) fn no_existing_markers(&mut self) -> Result<(), SavedCustodyError> {
         self.validate()?;
         let parent = self.primary.ok_or_else(unresolved)?;
         for label in [

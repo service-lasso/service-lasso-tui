@@ -6,7 +6,7 @@ func TestRust374NativeOwnerInterop(t *testing.T){
  if os.Getenv("SL_TUI374_NATIVE_OWNER_ELIGIBILITY")=="1"{
   held,failure:=acquireOperationStore(path);if failure!=nil{t.Fatal("unchanged Go refused initial file eligibility")};cleanup:=held.close();result,_:=json.Marshal(map[string]bool{"admitted":true,"cleanupConfirmed":cleanup==nil});if err:=os.WriteFile(filepath.Join(dir,"go-eligibility.json"),result,0600);err!=nil{t.Fatal(err)};return
  }
- before,err:=os.ReadFile(path);if err!=nil{t.Fatal(err)};store:=fileOperationStore{path:path};raw,failure:=store.readRaw()
+ before,err:=os.ReadFile(path);absent:=os.IsNotExist(err);if err!=nil&&!absent{t.Fatal(err)};store:=fileOperationStore{path:path};raw,failure:=store.readRaw()
  if os.Getenv("SL_TUI374_NATIVE_OWNER_BUSY")=="1"{if failure==nil{t.Fatal("Go bypassed original native parent exclusion")};return}
- if failure!=nil||!bytes.Equal(raw,before){t.Fatal("actual unchanged-Go read failed")};after,err:=os.ReadFile(path);if err!=nil||!bytes.Equal(before,after){t.Fatal("legacy record bytes changed")}
+ if failure!=nil||!bytes.Equal(raw,before){t.Fatal("actual unchanged-Go read failed")};after,err:=os.ReadFile(path);if (absent&&!os.IsNotExist(err))||(!absent&&err!=nil)||!bytes.Equal(before,after){t.Fatal("legacy record bytes changed")}
 }

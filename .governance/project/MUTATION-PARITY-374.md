@@ -982,3 +982,24 @@ Full locked workspace and strict all-target Clippy pass. Pins, reference results
 and stricter-refusal rationale are in evidence/374/native-write-file.json.
 Actual record transaction/read/write/marker/CAS/UI recovery and host gates remain
 open; no publication or clear claim is made.
+
+Stage-48 native read-only inspection: original lock owner now admits the closed
+V2/V3 record through bounded no-follow native reads and fresh named identity,
+ready-journal/preimage checks. Existing publication and recovery markers are
+preserved and refused before target IO. Missing record and separate actual read
+buffers/causes remain private. Actual unchanged-Go exclusion/release interop,
+closed codec corpus through files and negative native fixtures pass. No journal
+advance, migration, clear or UI adoption. Evidence: native-record-read.json.
+
+Stage-49 private preparation only: strict fresh target preimage, UID, single link
+and exact mode checks precede exclusive publication-marker creation and native
+journal preparation. Each private slot write/sync/readback rechecks custody and
+marker identities; actual buffers, confirmed counts and original failures are
+retained. Explicit no-apply settlement writes settled/ready phases and removes
+only the original marker identity before final owner close. Drop, crash, native
+write refusal/partial write and replaced/aliased/special target/custody retain
+exclusion and recovery evidence; actual unchanged Go cannot admit them. Both
+present and absent records survive byte-for-byte and unchanged Go reads after
+positive settlement/release. This type has no apply/clear API. Product replacement,
+clear, rollback, UI persistence and supported-host integration remain pending.
+Evidence: native-preparation.json. No production adoption or platform claim.

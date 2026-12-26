@@ -100,3 +100,11 @@ actual native binary with empty PATH, controlled HTTP/Core fixtures, keyboard an
 80×24/120×36 bounds. Keep fixture, actual Core, hosted/native platform and release
 qualification claims separate. Preserve protected existing tests. No live user
 writes, release or publication. Spec/backlog precede each capability expansion.
+
+Private preparation staging may durably write the established custody phases and
+create the exclusive publication directory only after fresh preimage and strict
+file checks. Preparation alone never changes the product record. Explicit
+no-apply settlement must read back each journal slot, preserve original record
+bytes, remove only the held marker identity, and prove normal final release;
+unsettled/drop/error retains original objects, marker and prepared evidence.
+This staging does not qualify replacement, clear, rollback or UI persistence.

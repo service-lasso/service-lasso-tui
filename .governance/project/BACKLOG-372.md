@@ -16,3 +16,5 @@ rebuilds to dev unknown. This is metadata transport proof, not release provenanc
 Initial test compile failure from a stale parser-test unwrap was corrected before
 the passing full suite. Hosted checks, distinct review and postmerge pending.
 No release, deployment or active Core writes.
+
+Closure: normal PR #377 merged at 364d6728d4504dabd0fe4d33e9547267fac2896d; all 13 hosted checks pass (original Windows ConPTY failure retained, unchanged retry passes). Exact merged source passes workspace fmt/tests/strict Clippy/build, launch.py and existing terminal.py. Issue #372 closed; owned worktree/branch and build outputs removed. Evidence and shared-primary disposition are recorded in issuecomment-8086578564; coordinator owns board closure.

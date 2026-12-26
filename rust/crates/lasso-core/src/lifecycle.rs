@@ -787,11 +787,7 @@ impl Client {
             .post(format!("{}/services/{service}/{route}", self.endpoint))
             .header("content-type", "application/json")
             .body(body.to_string());
-        if self.credential.is_empty() {
-            request
-        } else {
-            request.header("x-service-lasso-admin-token", self.credential.clone())
-        }
+        self.authorize(request)
     }
     pub fn preview(&self, service: &str, action: LifecycleAction) -> Result<LifecyclePlan> {
         if !service_id(service)

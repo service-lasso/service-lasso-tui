@@ -73,7 +73,7 @@ fn interrupt(event: &Event) -> bool {
     matches!(event, Event::Key(k) if k.kind!=KeyEventKind::Release && k.modifiers.contains(KeyModifiers::CONTROL) && matches!(k.code,KeyCode::Char('c'|'C')))
 }
 
-fn run(o: Options) -> Result<(), &'static str> {
+fn run(mut o: Options) -> Result<(), &'static str> {
     let mut setup = setup::Setup::new(&o);
     let mut reader = if o.demo {
         Some(Reader::demo()?)
@@ -88,7 +88,9 @@ fn run(o: Options) -> Result<(), &'static str> {
             }
         }
     };
+    let mut connected_setup = setup.metadata();
     let mut connecting = reader.is_none();
+    let mut login_pending = o.connect || o.profiles.as_ref().is_some_and(|p| p.stored());
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return Err("An interactive terminal is required.");
     }
@@ -102,8 +104,17 @@ fn run(o: Options) -> Result<(), &'static str> {
     let mut animation = Instant::now();
     let mut phase = 0_u64;
     loop {
+        let mut authentication_refused = false;
         if let Some(reader) = &mut reader {
             if let Some((epoch, result)) = reader.poll()? {
+                authentication_refused =
+                    login_pending && matches!(result, Err(lasso_core::Error::Authentication));
+                if authentication_refused {
+                    reader.retire();
+                }
+                if result.is_ok() {
+                    login_pending = false;
+                }
                 // Background dock and receipt reads must not postpone inventory refresh.
                 if !matches!(
                     result,
@@ -142,6 +153,20 @@ fn run(o: Options) -> Result<(), &'static str> {
             {
                 reader.request(app.epoch, query)?;
             }
+        }
+        if authentication_refused {
+            let endpoint = app.endpoint.clone();
+            reader = None;
+            next = None;
+            app = App::new(&endpoint, false);
+            setup = connected_setup.metadata();
+            setup.endpoint = endpoint;
+            setup.retire();
+            connected_setup = setup.metadata();
+            setup.error =
+                Some("Authentication refused. Enter a fresh credential or choose local access.");
+            connecting = true;
+            redraw = true;
         }
         if !connecting && app.animated() && Instant::now() >= animation {
             redraw = true;
@@ -184,17 +209,20 @@ fn run(o: Options) -> Result<(), &'static str> {
                                 break;
                             }
                             connecting = false;
-                            setup = setup::Setup::new(&o)
+                            setup = connected_setup.metadata()
                         }
                         setup::Decision::Stay => {}
                         setup::Decision::Submit => match setup.open(&o) {
                             Ok(r) => {
+                                o.profiles = setup.profiles.clone();
+                                login_pending = true;
                                 reader = Some(r);
                                 app = App::new(&setup.endpoint, false);
                                 app.start_view(o.view, o.focus, o.still);
                                 next = None;
                                 connecting = false;
-                                setup = setup::Setup::new(&o)
+                                setup.connected();
+                                connected_setup = setup.metadata()
                             }
                             Err(e) => setup.error = Some(e),
                         },
@@ -204,13 +232,41 @@ fn run(o: Options) -> Result<(), &'static str> {
                 if app.input(input) {
                     break;
                 }
-                if app.setup {
+                if app.logout {
+                    let endpoint = app.endpoint.clone();
+                    reader = None;
+                    next = None;
+                    setup = connected_setup.metadata();
+                    setup.endpoint = endpoint.clone();
+                    setup.retire();
+                    connected_setup = setup.metadata();
+                    app = App::new(&endpoint, false);
+                    connecting = true;
+                } else if app.cycle_profile {
+                    app.cycle_profile = false;
+                    setup = connected_setup.metadata();
+                    setup.next_profile();
+                    match setup.error.map_or_else(|| setup.open(&o), Err) {
+                        Ok(r) => {
+                            o.profiles = setup.profiles.clone();
+                            login_pending = true;
+                            reader = Some(r);
+                            next = None;
+                            app = App::new(&setup.endpoint, false);
+                            app.start_view('1', false, o.still);
+                            setup.connected();
+                            connected_setup = setup.metadata();
+                        }
+                        Err(e) => {
+                            setup.error = Some(e);
+                            connecting = true;
+                        }
+                    }
+                } else if app.setup {
                     app.setup = false;
                     connecting = true;
-                    setup = setup::Setup::new(&o);
-                    if !o.demo && app.endpoint != o.api {
-                        setup.endpoint = app.endpoint.clone()
-                    }
+                    setup = connected_setup.metadata();
+                    setup.endpoint = app.endpoint.clone();
                 }
             }
             redraw = true;

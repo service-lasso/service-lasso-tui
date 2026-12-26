@@ -36,3 +36,5 @@ jobs:
         run: python3 tests/terminal.py target/debug/service-lasso-tui-rs
       - if: runner.os == 'Linux'
         run: python3 tests/launch.py target/debug/service-lasso-tui-rs
+      - if: runner.os == 'Linux'
+        run: python3 tests/profiles.py target/debug/service-lasso-tui-rs

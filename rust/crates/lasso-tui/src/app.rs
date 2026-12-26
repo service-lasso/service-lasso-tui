@@ -102,6 +102,8 @@ pub struct App {
     group_edit: Option<String>,
     pub endpoint: String,
     pub setup: bool,
+    pub logout: bool,
+    pub cycle_profile: bool,
     pub ops: Operations,
     browse: Browse,
     palette: crate::palette::Palette,
@@ -155,6 +157,8 @@ impl App {
             graph,
             endpoint: endpoint.into(),
             setup: false,
+            logout: false,
+            cycle_profile: false,
             ops: Operations::default(),
             browse: Browse::default(),
             palette: Default::default(),
@@ -659,6 +663,7 @@ impl App {
             return false;
         }
         let key = match event {
+            Event::Key(k) if k.modifiers == KeyModifiers::ALT && k.code == Char('c') => Some(Null),
             Event::Key(k) if k.modifiers == KeyModifiers::CONTROL && k.code == Char('k') => {
                 Some(Char(':'))
             }
@@ -959,6 +964,24 @@ impl App {
                 self.palette.open = true
             }
 
+            Some(Null)
+                if !self.demo
+                    && self.view == Explore
+                    && self.browse.page() == crate::browse::BrowsePage::Instances =>
+            {
+                if self.ops.locked() {
+                    self.ops.open = true;
+                } else {
+                    self.cycle_profile = true;
+                }
+            }
+            Some(F(10)) if !self.demo => {
+                if self.ops.locked() {
+                    self.ops.open = true;
+                } else {
+                    self.logout = true;
+                }
+            }
             Some(F(6)) if self.demo => self.settings = true,
             Some(F(6)) => {
                 if self.ops.locked() {
@@ -1668,7 +1691,7 @@ impl App {
             self.hits.clear();
             let area = Rect::new((r.width - 76) / 2, (r.height - 16) / 2, 76, 16);
             f.render_widget(Clear, area);
-            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   t range · c compare · a alert · ← → inspect · o sort\n  Graph     e edges · +/- zoom · i scope · w warnings · z focus · m motion\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
+            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   t range · c compare · a alert · ← → inspect · o sort\n  Graph     e edges · +/- zoom · i scope · w warnings · z focus · m motion\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n  F6 Core · F10 Logout · Instances Alt+C profiles\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
             buttons(
                 f,
                 &mut self.hits,
@@ -2030,6 +2053,31 @@ mod tests {
         assert!(render(&mut a, 80, 24).contains("Navigation"));
         key(&mut a, Esc);
         assert!(render(&mut a, 80, 24).contains("Core inventory unavailable"));
+    }
+
+    #[test]
+    fn profile_cycle_is_instances_scoped_and_logout_respects_operations() {
+        let mut app = App::new("fixture", false);
+        load(&mut app);
+        let cycle = Event::Key(crossterm::event::KeyEvent::new(
+            Char('c'),
+            KeyModifiers::ALT,
+        ));
+        app.input(cycle.clone());
+        assert!(!app.cycle_profile);
+        key(&mut app, F(2));
+        app.input(cycle);
+        assert!(app.cycle_profile);
+        app.cycle_profile = false;
+        app.ops.start("fixture", LifecycleAction::Start, false);
+        app.ops.open = false;
+        key(&mut app, F(10));
+        assert!(!app.logout && app.ops.open);
+        let mut app = App::new("fixture", false);
+        load(&mut app);
+        key(&mut app, F(10));
+        assert!(app.logout);
+        assert!(render(&mut app, 80, 24).contains("Stack"));
     }
 
     #[test]

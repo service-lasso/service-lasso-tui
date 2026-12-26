@@ -443,16 +443,18 @@ pub struct Reader {
     request: SyncSender<Query>,
     result: Receiver<ResultSet>,
     active: Option<u64>,
+    retirement: Option<lasso_core::SessionRetirement>,
 }
 impl Reader {
     pub fn demo() -> Result<Self, &'static str> {
         Self::spawn(fixture::load)
     }
     pub fn live(client: Client) -> Result<Self, &'static str> {
+        let retirement = client.retirement();
         let mut session: Option<Connection> = None;
         let mut host = crate::host::Counters::default();
         let mut traffic = observed::Traffic::default();
-        Self::spawn(move |q| {
+        let mut reader = Self::spawn(move |q| {
             if let Query::Op(command) = q {
                 let result = client
                     .connect()
@@ -526,7 +528,14 @@ impl Reader {
                 traffic = Default::default();
             }
             result
-        })
+        })?;
+        reader.retirement = Some(retirement);
+        Ok(reader)
+    }
+    pub fn retire(&self) {
+        if let Some(retirement) = &self.retirement {
+            retirement.retire();
+        }
     }
     pub fn idle(&self) -> bool {
         self.active.is_none()
@@ -550,6 +559,7 @@ impl Reader {
             request,
             result,
             active: None,
+            retirement: None,
         })
     }
     pub fn request(&mut self, epoch: u64, q: Query) -> Result<bool, &'static str> {
@@ -571,6 +581,11 @@ impl Reader {
             Err(TryRecvError::Empty) => Ok(None),
             Err(TryRecvError::Disconnected) => Err("Operator worker stopped."),
         }
+    }
+}
+impl Drop for Reader {
+    fn drop(&mut self) {
+        self.retire();
     }
 }
 pub fn retain(e: Error) -> bool {

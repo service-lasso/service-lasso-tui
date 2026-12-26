@@ -110,3 +110,5 @@ remain separate and are never used to fill missing live data.
 Track public local provider validity in Infrastructure under SPEC-365-certificates CV1–CV2.
 
 TUI #372 gives the native Rust operator standalone help/version and explicit local launcher compatibility under SPEC-372, preserving Go packaging until the migration gates close.
+
+TUI #373 ports metadata-only profiles, verified TLS and in-memory OAuth bearer sessions under SPEC-373; credentials stay out of profile files and logout retires local sessions only.

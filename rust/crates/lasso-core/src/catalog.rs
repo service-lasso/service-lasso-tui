@@ -254,11 +254,7 @@ impl Client {
             .post(format!("{}{path}", self.endpoint))
             .header("content-type", "application/json")
             .body(body.to_string());
-        if self.credential.is_empty() {
-            r
-        } else {
-            r.header("x-service-lasso-admin-token", self.credential.clone())
-        }
+        self.authorize(r)
     }
     async fn install_grant(&self, pkg: &str) -> Result<InstallGrant> {
         let g = wire::envelope::<InstallGrant>(
@@ -383,5 +379,35 @@ impl Client {
             Ok(LifecycleReceipt{endpoint:plan.endpoint.clone(),context:plan.context.clone(),action:plan.action(),operation:s.operation,result:s.result,catalog_identity:match &plan.admission {Admission::Install(s)=>Some((s.package_id.clone(),s.service_version.clone())),_=>None},registration_repo:match &plan.admission {Admission::Register(i,_)=>Some(i.repo.clone()),_=>None},update_candidate:None,observed:vec![]})
         }).await.map_err(|_|LifecycleError::Uncertain)? })?;
         self.complete_receipt(receipt)
+    }
+}
+
+#[cfg(test)]
+mod auth_tests {
+    use super::*;
+    use crate::AuthMode;
+    #[test]
+    fn bearer_mode_applies_to_reads_catalog_and_lifecycle_writes() {
+        let client = Client::authenticated(
+            "http://127.0.0.1:17883",
+            "private-bearer",
+            AuthMode::OauthBearer,
+            &[],
+        )
+        .unwrap();
+        for request in [
+            client.get("/services"),
+            client.catalog_post("/catalog/install", serde_json::json!({})),
+            client.lifecycle_post("fixture", "lifecycle-preview", serde_json::json!({})),
+        ] {
+            let request = request.build().unwrap();
+            assert_eq!(request.headers()["authorization"], "Bearer private-bearer");
+            assert!(request.headers()["authorization"].is_sensitive());
+            assert!(
+                !request
+                    .headers()
+                    .contains_key("x-service-lasso-admin-token")
+            );
+        }
     }
 }

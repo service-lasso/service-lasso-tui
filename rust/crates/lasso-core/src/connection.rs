@@ -75,14 +75,14 @@ impl Connection {
 pub fn connection_hint(error: Error) -> &'static str {
     match error {
         Error::Configuration => {
-            "Use numeric HTTP loopback with a port, e.g. http://127.0.0.1:17883."
+            "Use HTTP loopback for local access or explicit OAuth with verified HTTPS."
         }
-        Error::Authentication => "Check the local admin token or select its environment variable.",
+        Error::Authentication => "Check the selected credential or sign in again.",
         Error::PermissionDenied => {
             "Core denied access. Check the identity and workspace read permission."
         }
         Error::Unavailable => {
-            "Check the local Core listener, port and reconciliation context. Retry."
+            "Check the Core listener, TLS trust and reconciliation context. Retry."
         }
         Error::Timeout => "Core timed out. Check the listener and retry.",
         Error::Unsupported => {

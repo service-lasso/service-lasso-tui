@@ -1,5 +1,5 @@
 {
-  "sourceRevision": "364d6728d4504dabd0fe4d33e9547267fac2896d",
+  "sourceRevision": "b3417c175ef28fb961f21e1c7fe0c9ed8749fb63",
   "cases": [
     {
       "name": "valid",
@@ -383,6 +383,22 @@
       "input": "{\"number\":2}",
       "accepted": true,
       "full": false,
+      "overlay": true
+    },
+    {
+      "name": "long-numeric-equivalent-enum",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"n\",\"node\":1}],\"required\":[\"n\"],\"items\":null},{\"id\":1,\"types\":[\"number\"],\"constraints\":{\"minimum\":-1,\"maximum\":1,\"enum\":[0.4162317740033691]},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"n\":0.4162317740033691008545398}",
+      "accepted": true,
+      "full": true,
+      "overlay": true
+    },
+    {
+      "name": "long-numeric-private-projection",
+      "schema": "{\"root\":0,\"nodes\":[{\"id\":0,\"types\":[\"object\"],\"constraints\":{\"additionalProperties\":false},\"properties\":[{\"name\":\"n\",\"node\":1}],\"required\":[\"n\"],\"items\":null},{\"id\":1,\"types\":[\"number\"],\"constraints\":{\"minimum\":-1,\"maximum\":1},\"properties\":[],\"required\":[],\"items\":null}]}",
+      "input": "{\"n\":0.4162317740033691008545398}",
+      "accepted": true,
+      "full": true,
       "overlay": true
     }
   ]

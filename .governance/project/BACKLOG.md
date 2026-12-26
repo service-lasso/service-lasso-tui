@@ -123,7 +123,7 @@ Parent tracker: #159.
 
 - #372 · Merged 364d672 · SPEC-372 LAUNCH-1, IDENTITY-1, HELP-1, PROOF-1 · standalone Rust entrypoint; BACKLOG-372.md.
 
-- #373 · Active · SPEC-373 PROFILE-1, AUTH-1, SESSION-1, PROOF-1–2 · Rust profiles and authenticated remote sessions; BACKLOG-373.md.
+- #373 · Merged b3417c1 · SPEC-373 PROFILE-1, AUTH-1, SESSION-1, PROOF-1–2 · Rust profiles and authenticated remote sessions; BACKLOG-373.md.
 
 
 - #374 · Active staging · SPEC-374 FORM-1, SERVICE-1, CONFIG-1, ADMIN-1, REVIEW-1, RECOVERY-1, PROOF-1 · MUTATION-PARITY-374.md.

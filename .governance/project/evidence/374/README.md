@@ -94,3 +94,11 @@ exact GET routes plus authenticated recipient headers, using the same admitted
 reference shapes. Invalid service identifiers are refused before network work.
 This is form-read qualification only: no UI or preview/execute HTTP write is
 exposed and no durable effect is claimed.
+
+The payload-schema corpus was rerun with two long-decimal cases against exact
+TUI b3417c175ef28fb961f21e1c7fe0c9ed8749fb63; its Go API implementation is
+unchanged from 364d672. All 50 cases retain actual Go observations. Independent
+review and a real red test showed default serde float parsing changed raw
+0.4162317740033691008545398 by one ULP and refused a numerically equal enum.
+The explicit private projection and enum admission regressions now require
+float_roundtrip. Red evidence: /tmp/sl-tui374-float-red.log.

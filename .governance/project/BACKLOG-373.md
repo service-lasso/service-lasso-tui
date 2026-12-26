@@ -19,3 +19,11 @@ Literal Go environment references deliberately expand the old shell-only grammar
 its invalid-reference privacy case now uses an actual invalid OS key, preserving
 its assertion. Hosted gates, launcher integration, distinct review and postmerge
 proof remain pending.
+
+Normally merged through #378 at b3417c175ef28fb961f21e1c7fe0c9ed8749fb63 after
+distinct exact review and required checks. Exact postmerge Linux fmt, workspace
+tests, strict Clippy/build, native launch/profiles/original terminal proofs pass.
+All three hosted Rust platforms and Go builds passed. Issue #373 closed; owned
+worktree/local branch removed. Extra ordinary Go E2Es remain actively monitored;
+no additional native-platform UI or issuer revocation claim is inferred. Logs
+/tmp/sl-tui373-postmerge-*.log remain owned until coordinator evidence archival.

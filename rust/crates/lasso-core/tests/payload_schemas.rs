@@ -18,7 +18,7 @@ struct Case {
 fn topology_constraints_and_reference_overlays_match_the_real_go_decoder() {
     let cases: Cases =
         serde_json::from_str(include_str!("fixtures/payload-schemas-go.json")).unwrap();
-    assert_eq!(cases.cases.len(), 48);
+    assert_eq!(cases.cases.len(), 50);
     for c in cases.cases {
         let schema = PayloadSchema::decode(c.schema.as_bytes());
         assert_eq!(schema.is_ok(), c.accepted, "schema: {}", c.name);
@@ -79,4 +79,25 @@ fn private_input_limits_duplicate_keys_and_literal_controls_are_preserved() {
     }
     assert!(schema.parse_payload(&vec![b' '; 65_537], false).is_err());
     assert!(PayloadSchema::decode(&vec![b' '; 262_145]).is_err());
+}
+
+#[test]
+fn long_decimal_projection_matches_go_and_node_rounding() {
+    let cases: Cases =
+        serde_json::from_str(include_str!("fixtures/payload-schemas-go.json")).unwrap();
+    let case = cases
+        .cases
+        .into_iter()
+        .find(|c| c.name == "long-numeric-private-projection")
+        .unwrap();
+    let schema = PayloadSchema::decode(case.schema.as_bytes()).unwrap();
+    let payload = schema.parse_payload(case.input.as_bytes(), false).unwrap();
+    assert_eq!(
+        payload.private_value()["n"].as_f64(),
+        Some(0.4162317740033691)
+    );
+    assert_eq!(
+        payload.private_value().to_string(),
+        r#"{"n":0.4162317740033691}"#
+    );
 }

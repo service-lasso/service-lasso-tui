@@ -70,3 +70,15 @@ issued for that exact action. Fresh permission/schema/policy or used-reference
 changes invalidate selection. Authenticated GETs now retrieve all four closed
 config/setup/removal/action sources; loopback proves routes and no write. Reader
 and UI integration, preview/execute and durable postconditions remain pending.
+
+Integration checkpoint: normally merged #373 b3417c1 is integrated at 66f552b.
+Only three append conflicts were resolved, preserving both requirement mappings.
+Combined workspace tests and strict Clippy pass. Postmerge #373 launch/profile/
+original-terminal proofs pass. Build cache quota was resolved by removing owned
+disposable targets and using no-debug, nonincremental local proof builds.
+
+Independent review caught long-decimal float parsing parity. Exact raw spelling
+0.4162317740033691008545398 previously projected one ULP differently and refused
+a Go-equivalent enum. Observed red tests are retained; float_roundtrip now owns
+correct Go/Node parsing. Two new source-reference cases increase schema corpus
+to 50 and total reference cases to 239.

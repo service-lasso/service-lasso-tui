@@ -452,6 +452,7 @@ impl WindowsPreparedRecord {
         }
         if !self.publication.as_ref().is_some_and(|p| p.applied)
             || self.effect != "replacement_applied"
+            || self.capture.as_ref().is_some_and(|c| c.target.is_some())
         {
             return Err(private_report(unresolved(), None));
         }

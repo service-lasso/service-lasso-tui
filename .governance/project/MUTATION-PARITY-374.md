@@ -1324,3 +1324,13 @@ GNU strict Clippy pass; Windows runtime remains separately gated. Evidence
 quit-custody.json preserves the old packaging-controller incompatibility: its
 missing HOME/XDG correctly denies its later mutation; no complete cross-source
 package pass is claimed.
+
+Stage-74 stages V3 insertion after positively completed Windows original capture.
+The same original exclusions and native no-replace rename preserve the pinned V2
+original and any foreign destination. Exact original/inserted bytes and identity
+are rechecked; repeated outcomes are cached and ambiguity retains real native
+call state. Both settlements refuse while the original remains pinned. Tests for
+success, collision, reported ambiguity and missing capture compile/link with full
+Windows GNU strict Clippy/fmt; they have not executed. Linux Clippy passes.
+Evidence windows-captured-replacement.json leaves cleanup, rollback, clear and
+Windows UI enablement explicitly pending.

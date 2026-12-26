@@ -1,0 +1,44 @@
+{
+  "scope": "dormant Windows no-replace insertion after positive original capture; original preserved and settlement refused",
+  "sourceParent": "0386739c4d0991aedd6d95232331f7e4864fdd39",
+  "sources": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_publish.rs",
+      "sha256": "563782fa935595b942b889158e25edaf4b2d83906725ed55ed68dad05554eca0"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_prepare.rs",
+      "sha256": "aba08672b048971fefc58e4b8d5b72a8ae165da5679b25a85fd1a212a4207fd2"
+    }
+  ],
+  "compileProof": [
+    "Windows GNU all-target strict Clippy",
+    "Windows GNU full workspace tests compile/link only",
+    "Linux all-target strict Clippy; fmt"
+  ],
+  "nativeTestsNotExecuted": [
+    "exact V2 original captured and preserved plus V3 insertion, two once-only renames and no deletes",
+    "actual native destination collision preserves foreign bytes and pinned original",
+    "actual rename succeeds then controlled reported ambiguity retains native calls/status/buffers and original",
+    "uncaptured existing and original absence refuse without native mutations"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-captured-replace-clippy.log",
+      "sha256": "da5554a02ab03736e655013c2a4db056baf19f201a027502c15af52c3c49d889"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-captured-replace-link.log",
+      "sha256": "309573e2a49ec4d2a6ee496ec1bee39d92a0a9030c54a55e1f70fe2ee91acdaf"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-captured-replace-linux-clippy.log",
+      "sha256": "fcce12e8e9a3743502ec98eb1888a43a32489c10219b715f931aa40675ed5311"
+    }
+  ],
+  "limits": [
+    "no native Windows execution credit",
+    "pinned original remains, both settlement methods refuse",
+    "no cleanup, rollback, clear, semantic cleanup grant or Windows UI enablement"
+  ]
+}

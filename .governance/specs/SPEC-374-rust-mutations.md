@@ -296,3 +296,11 @@ reparse targets, empty/oversized/changed metadata and journal/preimage mismatch.
 V2/V3 decode does not migrate, clear or advance the journal. Actual failed/read
 prefixes and native information calls stay private with the original owner.
 Native execution/interop and write-layer proofs are still separate gates.
+
+A captured-existing replacement primitive may insert only a validated V3 body at
+the now-absent original name with replacement disabled. It requires the positively
+completed original capture, rechecks pinned original bytes/identity before and
+after the insert, and preserves the private original, marker and original owner.
+Collision or ambiguous insertion retains both original evidence and actual native
+call state without retry. Applied settlement must refuse while the pinned original
+still exists: cleanup/rollback and native execution remain separate obligations.

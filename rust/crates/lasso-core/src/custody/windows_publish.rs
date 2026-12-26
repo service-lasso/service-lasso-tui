@@ -257,6 +257,50 @@ impl WindowsPreparedRecord {
             .result = Some(result.clone());
         result
     }
+    /// Inserts only after positive original capture. The pinned original remains
+    /// held; cleanup, rollback and final settlement are separate operations.
+    pub fn apply_captured_replacement(&mut self) -> Result<(), WindowsOwnerError> {
+        if let Some(result) = self.publication.as_ref().and_then(|p| p.result.as_ref()) {
+            return result.clone();
+        }
+        self.publication = Some(Publication {
+            applied: false,
+            result: None,
+        });
+        let captured = self
+            .capture
+            .as_ref()
+            .is_some_and(|c| c.target.is_some() && matches!(c.result, Some(Ok(()))));
+        let result = if let Some(Err(error)) = &self.result {
+            Err(error.clone())
+        } else if self.original.is_none() || !captured || !self.dirty || self.result.is_some() {
+            Err(private_report(unresolved(), None))
+        } else {
+            let outcome = (|| {
+                self.captured_matches()?;
+                let (index, name, identity) = self.temporary()?;
+                self.captured_matches()?;
+                let actual = self.rename_no_replace(index, &name, identity, RECORD)?;
+                self.target = Some(index);
+                self.current_identity = Some(actual);
+                self.current = Some(self.replacement.clone());
+                self.original_matches()?;
+                self.captured_matches()?;
+                self.effect = "replacement_applied";
+                self.publication
+                    .as_mut()
+                    .expect("current publication")
+                    .applied = true;
+                Ok(())
+            })();
+            outcome.map_err(|e| self.fail(e))
+        };
+        self.publication
+            .as_mut()
+            .expect("current publication")
+            .result = Some(result.clone());
+        result
+    }
     fn captured_matches(&mut self) -> Result<(), SavedCustodyError> {
         let captured = self
             .capture
@@ -732,6 +776,137 @@ mod tests {
             }
             assert!(SavedCustody::decode(&fs::read(directory.join(CUSTODY)).unwrap()).is_err());
             assert!(WindowsSavedRecord::open(&directory).is_err());
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+    const REPLACE_CHILD: &str =
+        "custody::windows_native::preparation::publication::tests::child_captured_replace";
+    #[test]
+    fn child_captured_replace() {
+        let Some(root) = std::env::var_os("TUI374_WINDOWS_REPLACE_ROOT") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        assert_eq!(
+            fs::read(root.join(".owned-publication")).unwrap(),
+            b"generated-publication-v1"
+        );
+        let mode = std::env::var("TUI374_WINDOWS_REPLACE_MODE").unwrap();
+        let directory = root.join("service-lasso-tui");
+        fs::create_dir(&directory).unwrap();
+        let raw = legacy();
+        fs::write(directory.join(RECORD), &raw).unwrap();
+        let replacement = replacement();
+        let mut intent =
+            WindowsPreparedRecord::prepare(&directory, Some(&raw), &replacement).unwrap();
+        intent.capture_existing_record().unwrap();
+        let name = intent
+            .capture
+            .as_ref()
+            .unwrap()
+            .target
+            .as_ref()
+            .unwrap()
+            .name
+            .clone();
+        if mode == "collision" {
+            intent.owner().unwrap().rename_before_hook = Some(collision);
+        }
+        if mode == "reported-error" {
+            intent.owner().unwrap().rename_after_hook = Some(|| Err(unresolved()));
+        }
+        if mode == "success" {
+            intent.apply_captured_replacement().unwrap();
+            intent.apply_captured_replacement().unwrap();
+            intent.captured_matches().unwrap();
+            assert_eq!(intent.effect, "replacement_applied");
+            assert_eq!(intent.owner().unwrap().renames.len(), 2);
+            assert_eq!(intent.owner().unwrap().temporaries.len(), 1);
+            assert!(intent.settle_without_applying().is_err());
+            assert!(intent.settle_applied_replacement().is_err());
+            assert!(intent.owner().unwrap().deletes.is_empty());
+        } else {
+            assert!(matches!(mode.as_str(), "collision" | "reported-error"));
+            let a = intent.apply_captured_replacement().unwrap_err();
+            let b = intent.apply_captured_replacement().unwrap_err();
+            assert!(Arc::ptr_eq(&a.0, &b.0));
+            assert_eq!(a.0._renames.len(), 2);
+            assert_eq!(a.0._temporaries.len(), 1);
+            if mode == "collision" {
+                assert!(a.0._renames[1]._status.is_some_and(|s| s < 0));
+            } else {
+                assert_eq!(a.0._renames[1]._status, Some(0));
+            }
+            assert!(a.0._deletes.is_empty());
+        }
+        assert_eq!(fs::read(directory.join(&name)).unwrap(), raw);
+        let expected = if mode == "collision" {
+            b"foreign-collision-preserved".to_vec()
+        } else {
+            replacement
+        };
+        assert_eq!(fs::read(directory.join(RECORD)).unwrap(), expected);
+        drop(intent);
+        assert!(directory.join(MARKER).is_dir());
+        assert!(WindowsSavedRecord::open(&directory).is_err());
+    }
+    #[test]
+    fn captured_replacement_preserves_original_and_refuses_settlement_until_cleanup() {
+        for mode in ["success", "collision", "reported-error"] {
+            let root = fixture();
+            let output = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", REPLACE_CHILD, "--nocapture", "--test-threads=1"])
+                .env("TUI374_WINDOWS_REPLACE_ROOT", &root)
+                .env("TUI374_WINDOWS_REPLACE_MODE", mode)
+                .env("PATH", "")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "owned replacement child failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let directory = root.join("service-lasso-tui");
+            assert!(directory.join(MARKER).is_dir());
+            assert!(fs::read_dir(&directory).unwrap().any(|e| {
+                let path = e.unwrap().path();
+                path.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with(".operation-reconciliation-")
+                    && fs::read(path).is_ok_and(|b| b == legacy())
+            }));
+            assert!(SavedCustody::decode(&fs::read(directory.join(CUSTODY)).unwrap()).is_err());
+            assert!(WindowsSavedRecord::open(&directory).is_err());
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+    #[test]
+    fn uncaptured_existing_or_absent_refuses_captured_application_without_mutation() {
+        for existing in [false, true] {
+            let root = fixture();
+            let directory = root.join("service-lasso-tui");
+            fs::create_dir(&directory).unwrap();
+            let raw = legacy();
+            if existing {
+                fs::write(directory.join(RECORD), &raw).unwrap();
+            }
+            let mut intent = WindowsPreparedRecord::prepare(
+                &directory,
+                existing.then_some(raw.as_slice()),
+                &replacement(),
+            )
+            .unwrap();
+            assert!(intent.apply_captured_replacement().is_err());
+            assert!(intent.owner().unwrap().renames.is_empty());
+            assert!(intent.owner().unwrap().temporaries.is_empty());
+            intent.settle_without_applying().unwrap();
+            assert!(!directory.join(MARKER).exists());
+            if existing {
+                assert_eq!(fs::read(directory.join(RECORD)).unwrap(), raw);
+            } else {
+                assert!(!directory.join(RECORD).exists());
+            }
             fs::remove_dir_all(root).unwrap();
         }
     }

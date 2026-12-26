@@ -400,8 +400,23 @@ impl App {
             }
             Ok(Data::Op(Ok(crate::operations::Update::LegacyProposal(original, proposal)))) => {
                 self.ops
-                    .receive_legacy(original, *proposal, epoch == self.epoch);
+                    .receive_legacy(original, *proposal, epoch, self.epoch);
                 return;
+            }
+            Ok(Data::Op(Ok(crate::operations::Update::LegacyFailure(error)))) => {
+                if !self.ops.finish_legacy_epoch(epoch, self.epoch) {
+                    return;
+                }
+                let revoked = matches!(
+                    error,
+                    lasso_core::LifecycleError::Core(Error::Authentication)
+                );
+                self.ops.receive(Err(error));
+                if revoked {
+                    Err(Error::Authentication)
+                } else {
+                    return;
+                }
             }
             Ok(Data::Op(reply)) => {
                 if !self.ops.open && matches!(self.view, List | Detail) {
@@ -2685,7 +2700,7 @@ fn legacy_migration_requires_current_reducer_epoch_and_preserves_pending_root() 
     let context = json!({"contractVersion":"service-lasso-durable-reconciliation-context.v1","context":cases[0]["context"]});
     let server = std::thread::spawn(move || {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
-        for _ in 0..6 {
+        for _ in 0..9 {
             let mut stream = loop {
                 match listener.accept() {
                     Ok((stream, _)) => break stream,
@@ -2725,6 +2740,8 @@ fn legacy_migration_requires_current_reducer_epoch_and_preserves_pending_root() 
     let store = crate::durable::Shared::owned_fixture(directory.clone());
     let mut app = App::new(&endpoint, false);
     app.ops.store = Some(store.clone());
+    app.ops.queued = Some(crate::operations::Command::SavedLegacyRead(saved.clone()));
+    assert!(app.ops.take_for_epoch(app.epoch).is_some());
     let proposal = client.saved_legacy_operation(&saved, "default").unwrap();
     let stale_epoch = app.epoch;
     app.epoch += 1;
@@ -2739,6 +2756,62 @@ fn legacy_migration_requires_current_reducer_epoch_and_preserves_pending_root() 
     assert_eq!(
         std::fs::read(directory.join("operation-reconciliation.json.custody")).unwrap(),
         b""
+    );
+    assert!(
+        !app.ops.legacy_test_state().0,
+        "own stale read should drain"
+    );
+    app.ops.queued = Some(crate::operations::Command::SavedLegacyRead(saved.clone()));
+    assert!(app.ops.take_for_epoch(app.epoch).is_some());
+    let proposal = client.saved_legacy_operation(&saved, "default").unwrap();
+    let older_epoch = app.epoch;
+    app.epoch += 1;
+    app.ops.queued = Some(crate::operations::Command::Fleet);
+    assert!(app.ops.take_for_epoch(app.epoch).is_some());
+    let newer_state = app.ops.legacy_test_state();
+    assert!(newer_state.0);
+    app.receive(
+        older_epoch,
+        Ok(Data::Op(Ok(crate::operations::Update::LegacyProposal(
+            saved.clone(),
+            Box::new(proposal),
+        )))),
+    );
+    assert_eq!(
+        app.ops.legacy_test_state(),
+        newer_state,
+        "stale proposal invalidated newer operation"
+    );
+    app.receive(
+        older_epoch,
+        Ok(Data::Op(Ok(crate::operations::Update::LegacyFailure(
+            lasso_core::LifecycleError::Core(Error::Authentication),
+        )))),
+    );
+    assert_eq!(
+        app.ops.legacy_test_state(),
+        newer_state,
+        "stale failure invalidated newer operation"
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), raw);
+    app.ops.receive(Err(lasso_core::LifecycleError::Stale));
+    app.ops.queued = Some(crate::operations::Command::SavedLegacyRead(saved.clone()));
+    assert!(app.ops.take_for_epoch(app.epoch).is_some());
+    let newer_legacy_state = app.ops.legacy_test_state();
+    app.receive(
+        older_epoch,
+        Ok(Data::Op(Ok(crate::operations::Update::LegacyFailure(
+            lasso_core::LifecycleError::Core(Error::Authentication),
+        )))),
+    );
+    assert_eq!(
+        app.ops.legacy_test_state(),
+        newer_legacy_state,
+        "stale failure invalidated newer legacy read"
+    );
+    assert!(
+        app.error.is_none(),
+        "stale authentication failure changed current session"
     );
     let proposal = client.saved_legacy_operation(&saved, "default").unwrap();
     app.receive(

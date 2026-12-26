@@ -373,6 +373,7 @@ pub enum Command {
     Poll(Box<Receipt>),
 }
 pub enum Update {
+    LegacyFailure(Failure),
     LegacyProposal(
         lasso_core::SavedOperation,
         Box<lasso_core::SavedLegacyObservation>,
@@ -397,6 +398,9 @@ pub enum Update {
 }
 pub type Reply = Result<Update, Failure>;
 impl Command {
+    pub fn legacy_read(&self) -> bool {
+        matches!(self, Self::SavedLegacyRead(_))
+    }
     pub fn run_with_store(
         self,
         c: &Client,
@@ -600,6 +604,7 @@ pub struct Operations {
     field: usize,
     pub queued: Option<Command>,
     busy: bool,
+    legacy_epoch: Option<u64>,
     plan: Option<Box<Plan>>,
     last: Option<Box<Receipt>>,
     error: Option<String>,
@@ -802,6 +807,26 @@ impl Operations {
             editor.external_result(result);
         }
     }
+    pub fn take_for_epoch(&mut self, epoch: u64) -> Option<Command> {
+        let command = self.take()?;
+        self.legacy_epoch = command.legacy_read().then_some(epoch);
+        Some(command)
+    }
+    pub fn finish_legacy_epoch(&mut self, reply_epoch: u64, current_epoch: u64) -> bool {
+        if self.legacy_epoch != Some(reply_epoch) {
+            return false;
+        }
+        self.legacy_epoch = None;
+        if reply_epoch != current_epoch {
+            self.receive(Err(Failure::Stale));
+            return false;
+        }
+        true
+    }
+    #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+    pub fn legacy_test_state(&self) -> (bool, Option<String>) {
+        (self.busy, self.error.clone())
+    }
     pub fn take(&mut self) -> Option<Command> {
         if self.queued.is_none()
             && self.cancel_review.is_none()
@@ -815,6 +840,7 @@ impl Operations {
         Some(cmd)
     }
     pub fn receive(&mut self, reply: Reply) {
+        self.legacy_epoch = None;
         self.busy = false;
         self.offset = 0;
         self.error = None;
@@ -835,7 +861,7 @@ impl Operations {
                 self.last = Some(Box::new(Receipt::Service(v.into_receipt())));
                 self.next = Some(Instant::now());
             }
-            Ok(Update::LegacyProposal(_, _)) => {
+            Ok(Update::LegacyProposal(_, _) | Update::LegacyFailure(_)) => {
                 self.error = Some("Legacy proposal requires the current UI epoch".into())
             }
             Ok(Update::Saved(v)) => self.saved = Some(v),
@@ -913,10 +939,10 @@ impl Operations {
         &mut self,
         original: lasso_core::SavedOperation,
         proposal: lasso_core::SavedLegacyObservation,
-        current_epoch: bool,
+        reply_epoch: u64,
+        current_epoch: u64,
     ) {
-        if !current_epoch {
-            self.receive(Err(Failure::Stale));
+        if !self.finish_legacy_epoch(reply_epoch, current_epoch) {
             return;
         }
         if self

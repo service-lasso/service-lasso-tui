@@ -205,3 +205,8 @@ Publication belongs to the current UI epoch and uses exact original V2 bytes
 under fresh native exclusions. A stale reducer epoch cannot publish a proposal;
 context/name denial, changed bytes or native failure preserves V2 and blocks
 further mutations. Migration is not cleanup or recovery of private intent.
+
+A legacy restore callback may finish only its matching in-flight read epoch.
+Stale callbacks release their own obsolete read, but cannot reset a newer busy
+command or its error state. Legacy transport failures follow the same fence;
+only a current failure may affect current session/authentication presentation.

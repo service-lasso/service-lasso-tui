@@ -155,7 +155,7 @@ fn run(mut o: Options) -> Result<(), &'static str> {
                 redraw = true;
             }
             if reader.idle()
-                && let Some(command) = app.ops.take()
+                && let Some(command) = app.ops.take_for_epoch(app.epoch)
             {
                 reader.request(app.epoch, source::Query::Op(command))?;
                 redraw = true

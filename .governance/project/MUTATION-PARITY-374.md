@@ -1164,3 +1164,14 @@ resolved local-retirement review. V3 durability/concurrency/disappearance and
 profile/TLS proofs remain green. Evidence ui-legacy-migration.json. Missing config
 base, Windows custody, observed host matrices and broader integrated Core roster
 remain open; no full #374/Go-removal claim.
+
+Stage-60 legacy callback fence: only the matching in-flight read epoch may finish
+its state. Real SDK9GET reducer regression exercises stale proposal/auth failure
+against newer busy normal and legacy commands; busy/errors/current session stay
+unchanged. Its own obsolete read drains safely and the fresh current read still
+migrates. Twelve legacy PTYs, disappearance2, ordinary terminal and full locked
+workspace/Clippy/fmt pass. The same immutable production UI also passes actual
+combined Core b20b66ea scalar journeys80/120: all five Core checksums verified,
+exact accepted root in clear-applied/ready journal, authoritative scalar readback,
+source preservation and owner shutdown. This adds one integrated fixture journey,
+not broader mutation/host or release qualification. Evidence ui-legacy-ticket.json.

@@ -1,0 +1,108 @@
+{
+  "scope": "matching in-flight epoch fence for legacy proposals and failures; actual combined Core scalar UI consumption",
+  "sourceParent": "1ccf5a79da37d8a376ca1d22c83612126a5e75aa",
+  "binary": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/ui-legacy-ticket-candidate/service-lasso-tui-rs",
+    "sha256": "fc5e89845413bb0a9f87a8365ab423a67793651a34c6804b4b519e3c6918e02f"
+  },
+  "cases": [
+    "own obsolete legacy read drains without publishing",
+    "stale proposal cannot reset newer busy non-legacy command or its error",
+    "stale auth failure cannot reset newer command/current session",
+    "stale failure cannot reset newer legacy read",
+    "fresh matching current legacy read still migrates and retains metadata"
+  ],
+  "gates": [
+    "locked full workspace tests passed including9GET actual SDK reducer fixture",
+    "strict locked all-target Clippy passed",
+    "fmt/build passed",
+    "12 native legacy PTYs, disappearance2 and ordinary terminal proof passed"
+  ],
+  "coreSource": "b20b66eaea3efa16b9dd917503562add6af1cae5",
+  "coreChecksums": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/rust-ga-2379/tui-b20b66ea/SHA256SUMS",
+    "sha256": "0146530bd3d7daa86dfa56be9c7ddab2ecfaced39d4f4e7cb7e2d23626bbedac"
+  },
+  "coreChecksumVerification": "all five frozen binaries passed sha256sum -c SHA256SUMS",
+  "coreScalarJourneys": [
+    {
+      "actualRustClient": true,
+      "nativeKeyboard": true,
+      "mode": "config_patch",
+      "scalarVerified": true,
+      "monitoringEnabled": true,
+      "sourcePreserved": true,
+      "ownerShutdown": true,
+      "probeSHA256": "fc5e89845413bb0a9f87a8365ab423a67793651a34c6804b4b519e3c6918e02f",
+      "coreGatewaySHA256": "2891ab2a423e9287b762bbaa866cc70e306e3275f924598131cde74cf094c19a",
+      "coreApiSHA256": "3eb448e95871b3d77fac174c256469b7d215075442ee52b90f8a9a0ff2e373e7",
+      "liveUserWrites": false
+    },
+    {
+      "actualRustClient": true,
+      "nativeKeyboard": true,
+      "mode": "config_patch",
+      "scalarVerified": true,
+      "monitoringEnabled": true,
+      "sourcePreserved": true,
+      "ownerShutdown": true,
+      "probeSHA256": "fc5e89845413bb0a9f87a8365ab423a67793651a34c6804b4b519e3c6918e02f",
+      "coreGatewaySHA256": "2891ab2a423e9287b762bbaa866cc70e306e3275f924598131cde74cf094c19a",
+      "coreApiSHA256": "3eb448e95871b3d77fac174c256469b7d215075442ee52b90f8a9a0ff2e373e7",
+      "liveUserWrites": false
+    }
+  ],
+  "recipe": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/config-keyboard.mjs",
+    "sha256": "ed9d9b9c695cb0cd3da3e8ec15f4ee9cdc64ad20fa892120e77ddea1d9216a63"
+  },
+  "recipeChanges": "owned earlier config-keyboard helper copy changed only Core binary path, fixture import and immutable TUI executable path; parent core-2379 fixture sources remained read-only",
+  "fixtureHelper": {
+    "path": "/home/maxbarrass/projects/service-lasso/wt/core-2379/rust/acceptance/http-fixtures.mjs",
+    "sha256": "16437a88ea35771b1a80ea834cfda634e40460d451d2149796da5995882d4eb0"
+  },
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-ticket-tests1.log",
+      "sha256": "dc2145904cfe16fdff41fddf103a1e22e7af9c1bdcbc986a02940600febb88fe"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-ticket-clippy1.log",
+      "sha256": "3cc43e5969ba9b96d109f295604a88cbfcfbce3e42082f44f0cba4c4f0ce1219"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-ticket-workspace1.log",
+      "sha256": "12ba2c0f14a6928b180acecc22c17b0180938417b1387c483088d8eff0d34a8c"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-ticket-build1.log",
+      "sha256": "9ddcb7a97f3589835ba8f354c41d25b0a805bd5f85ddbccaff009e6f6dc7236c"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-ticket-pty1.log",
+      "sha256": "4dd56835c102af01ff44178179918be411f2a746fa509f089da97439f33e360d"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-ticket-disappearance1.log",
+      "sha256": "8a765134737f12e64ff94d35e1e7b0dcdf9b07c27fe85cd5f534b897e022dd46"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-ticket-terminal1.log",
+      "sha256": "c9ea057e97aeb4688df7056b553b4f3e0a3e3dc95ebc79d5b4275a5d273ab62c"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-config80-1.log",
+      "sha256": "7255490c9ffa7f25f88afa6087696f1d73abbac7584f008eb35da318b3e68ddd"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-config120-1.log",
+      "sha256": "7255490c9ffa7f25f88afa6087696f1d73abbac7584f008eb35da318b3e68ddd"
+    }
+  ],
+  "limits": [
+    "only scalar configuration UI journey against combined Core here; broader roster remains pending",
+    "combined Core predates #2513 launcher and is not a release/GA claim",
+    "first-run missing config base and Windows native custody/observed host gates pending"
+  ],
+  "retention": "immutable UI and receipts retained in _verification/tui374; parent-owned frozen Core untouched; generated Core workspaces cleaned only after confirmed owner shutdown"
+}

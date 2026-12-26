@@ -463,6 +463,7 @@ impl Reader {
         let mut traffic = observed::Traffic::default();
         let mut reader = Self::spawn(move |q| {
             if let Query::Op(command) = q {
+                let legacy = command.legacy_read();
                 let result = client
                     .connect()
                     .map_err(LifecycleError::Core)
@@ -475,6 +476,10 @@ impl Reader {
                 if matches!(result, Err(LifecycleError::Core(Error::Authentication))) {
                     session = None;
                 }
+                let result = match result {
+                    Err(e) if legacy => Ok(crate::operations::Update::LegacyFailure(e)),
+                    other => other,
+                };
                 return Ok(Data::Op(result));
             }
             if session.is_none() {

@@ -39,3 +39,16 @@ forms, withdrawn source grants, wrong-service envelopes, request/response bounds
 map-only records and extra operation fields. These tests do not dispatch HTTP
 mutations or qualify UI/durable effects. Private batch body projection is explicit;
 forms and batches provide neither Debug nor Serialize.
+
+## Setup and retain-data removal checkpoint
+
+`service-forms-go.json` contains 37 unchanged-Go HTTP form observations (14
+accepted forms, 10 selected actions) from the same exact source revision. The
+retained helper `service-reference.go.txt` invokes `OperatorSetupForm`,
+`OperatorSetupInputValid` and `OperatorRemovalForm`; it never previews or
+executes a mutation. Cases cover empty declared setup inputs, rerun/status
+policies, duplicate steps, missing/null/denied conditional grants, force/manual
+selection and the closed six removal categories. Rust tests retain original
+service/definition/selected grant and removal generation through fresh admission.
+Removal input can only project `retainData: true`; arbitrary setup values and
+forced data removal have no API in these staged models.

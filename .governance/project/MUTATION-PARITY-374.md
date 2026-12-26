@@ -44,3 +44,11 @@ cannot be substituted with insertion authority; duplicate edits and handle
 reuse are refused; ordered catalog capacity is preserved. Tests cover malformed
 operation fields and response/request bounds. No HTTP dispatch, UI review or
 Core postcondition claim is made by this staged library checkpoint.
+
+Stage-3 checkpoint: selected setup and retain-data removal models now match 37
+unchanged-Go form/reference observations (14 forms and 10 selections admitted).
+Setup carries empty values and explicit manual/force options with its original
+step conditional grant. Removal always retains data and binds original generation
+and expected revision. Fresh form identity/grant changes are refused. This is
+source admission only; dispatch, typed UI confirmation and actual Core durable
+postconditions remain pending.

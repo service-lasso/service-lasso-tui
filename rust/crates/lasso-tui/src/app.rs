@@ -699,6 +699,17 @@ impl App {
             self.browse.input(key, event);
             return false;
         }
+        if self.view == Map && key == Some(Char('M')) {
+            if self.loaded
+                && self.error.is_none()
+                && !self.paused
+                && self.graph.can_open()
+                && let Some(id) = self.graph.selected().map(str::to_owned)
+            {
+                self.ops.metadata(&id, self.demo);
+            }
+            return false;
+        }
         if let Some(id) = self.menu.clone() {
             if let Some(Char(code @ ('c' | 'R' | 'e' | 'a' | 't' | 'D' | 'h'))) = key {
                 self.menu = None;
@@ -1741,7 +1752,7 @@ impl App {
             self.hits.clear();
             let area = Rect::new((r.width - 76) / 2, (r.height - 16) / 2, 76, 16);
             f.render_widget(Clear, area);
-            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   t range · c compare · a alert · ← → inspect · o sort\n  Graph     e edges · +/- zoom · i scope · w warnings · z focus · m motion\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n  F6 Core · F10 Logout · Instances Alt+C profiles\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
+            f.render_widget(Paragraph::new("\n  1 Stack   2 Dashboard   3 Graph   4 Activity   l Logs   d Details\n  ↑ ↓ or j k · wheel · click rows and tabs · Home / End · PgUp/Dn\n\n  5 Catalog · 6 Infrastructure · 7 Admin · Tab sections · / filter\n  Dashboard   t range · c compare · a alert · ← → inspect · o sort\n  Graph     e edges · +/- zoom · i scope · w warnings · z focus · m motion\n  Core prefs  Graph M · Stack * pins remain local\n  Details     ← → or Tab sections · l logs\n  Logs        ← → streams · / search · n older · p newer · t latest\n              [ ] scroll message · selecting a row holds history\n  F6 Core · F10 Logout · Instances Alt+C profiles\n  F5 or Ctrl+R refresh latest · Space pause · Esc back · q quit").block(Block::bordered().title(" Navigation ").border_style(CYAN)).bg(PANEL).fg(INK),area);
             buttons(
                 f,
                 &mut self.hits,

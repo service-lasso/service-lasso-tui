@@ -354,6 +354,7 @@ impl App {
             ],
             Map => &[
                 ("e Edges", Char('e')),
+                ("M Core prefs", Char('M')),
                 ("w Warnings", Char('w')),
                 ("f Fit", Char('f')),
                 ("0 Reset", Char('0')),

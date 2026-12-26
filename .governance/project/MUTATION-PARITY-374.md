@@ -287,3 +287,20 @@ bring total reference observations to397; six tests cover closed source and
 mutation drift/uncertainty/readback. Actual native #2429 Rust Client + unchanged
 Go API overlay proof passes favorite/layout/clear, Observer refusal and owner
 drain. Graph UI/local pin independence is next and not yet inferred.
+
+Next REVIEW-1 UI increment: Graph M opens explicit Core preference review; f/l/c
+are staged only in that modal, while Stack * and F remain local session pins.
+CAS requires explicit Enter after review and no manufactured server phrase.
+Show native response separately from durable operation receipts and never invent
+an operation ID. Actual same-session pin independence and unchanged Go readback
+will qualify the UI against #2429 before adoption.
+
+Stage-20 UI checkpoint: Graph M opens Core favorite/layout preferences in a
+separate modal. Values stage locally, validated integer layout or explicit clear
+is reviewed before one unconfirmed CAS Enter; no server phrase or operation ID
+is fabricated. Observer source is read-only. Native same-session proof pins
+Stack locally without changing Core, updates and clears Core favorite/layout
+with fresh verification, then proves the local pin survives Core favorite=false
+and local unpin changes no Core revision. Actual unchanged Go API reads the
+result through an overlay. Both80×24/120×36 pass; full locked workspace/strict Clippy and original
+terminal/configure/reload tests pass, with source-bound metadata drift checks.

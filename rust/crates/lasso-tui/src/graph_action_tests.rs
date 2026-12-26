@@ -118,3 +118,21 @@ fn api_inspector_matches_lab_without_leaking_simulation_into_live_nodes() {
         assert!(cleared.contains("Health: unreported") && !cleared.contains("429 MiB"));
     }
 }
+#[test]
+fn graph_core_preferences_bind_selected_identity_and_refuse_paused_or_denied_source() {
+    let mut app = graph(false);
+    let id = app.graph.selected().unwrap().to_owned();
+    key(&mut app, 'M');
+    assert!(matches!(app.ops.take(),Some(Command::Meta(actual)) if actual==id));
+    let mut app = graph(false);
+    app.paused = true;
+    key(&mut app, 'M');
+    assert!(app.ops.take().is_none());
+    let mut app = graph(false);
+    app.error = Some("unavailable".into());
+    key(&mut app, 'M');
+    assert!(app.ops.take().is_none());
+    let mut app = graph(true);
+    key(&mut app, 'M');
+    assert!(app.ops.open && app.ops.take().is_none());
+}

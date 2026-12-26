@@ -292,3 +292,10 @@ restore consumes the exact displayed backup selection and verifies the resulting
 configuration hash after the durable operation. `tests/history_core.py` is an
 explicit-fixture native proof; previous-reader checks use history/native editor
 writes separately from scalar-ledger support.
+
+Graph `M` opens Core preferences. `f` stages favorite, `l` stages integer x,y
+layout (or null), `c` clears layout, `x` discards and `p` reviews. Enter explicitly
+applies the source-bound CAS review; Core requires no phrase for this family.
+Observer credentials remain read-only. These Core values are independent of
+Stack `*` session pins and `F` local favourites. `tests/metadata_core.py` proves
+that separation against an explicitly supplied native Core fixture.

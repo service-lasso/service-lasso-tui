@@ -5,6 +5,7 @@ mod fixture;
 mod history_view;
 mod host;
 mod logs;
+mod meta_editor;
 mod operations;
 mod options;
 mod palette;

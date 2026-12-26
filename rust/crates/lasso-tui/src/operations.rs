@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 
 #[derive(Clone)]
 pub enum Receipt {
+    Meta(lasso_core::forms::MetaReceipt),
     Service(lasso_core::LifecycleReceipt),
     Restore(lasso_core::forms::ConfigRestoreReceipt),
 }
@@ -25,53 +26,73 @@ impl Receipt {
         match self {
             Self::Service(v) => v.action(),
             Self::Restore(_) => Action::Configure,
+            Self::Meta(_) => Action::Configure,
         }
     }
     fn verb(&self) -> &str {
         match self {
             Self::Service(v) => v.action().verb(),
             Self::Restore(_) => "restore configuration",
+            Self::Meta(_) => "Core preferences",
         }
     }
     fn service_id(&self) -> &str {
         match self {
             Self::Service(v) => v.service_id(),
             Self::Restore(v) => v.service_id(),
+            Self::Meta(v) => v.service_id(),
         }
     }
     fn operation_id(&self) -> &str {
         match self {
             Self::Service(v) => v.operation_id(),
             Self::Restore(v) => v.operation_id(),
+            Self::Meta(_) => "",
         }
     }
     fn status(&self) -> &str {
         match self {
             Self::Service(v) => v.status(),
             Self::Restore(v) => v.status(),
+            Self::Meta(_) => "applied",
         }
     }
     fn phase(&self) -> &str {
         match self {
             Self::Service(v) => v.phase(),
             Self::Restore(v) => v.phase(),
+            Self::Meta(_) => "Core accepted",
         }
     }
     fn terminal(&self) -> bool {
         match self {
             Self::Service(v) => v.terminal(),
             Self::Restore(v) => v.terminal(),
+            Self::Meta(_) => true,
         }
     }
     fn targets(&self) -> &[String] {
         match self {
             Self::Service(v) => v.targets(),
             Self::Restore(v) => v.targets(),
+            Self::Meta(v) => v.targets(),
         }
     }
     fn postconditions(&self) -> Vec<String> {
         match self {
             Self::Service(v) => v.postconditions(),
+            Self::Meta(v) => vec![
+                match v.readback() {
+                    lasso_core::forms::MetaReadback::Verified => "Fresh Core preferences verified",
+                    lasso_core::forms::MetaReadback::Changed => {
+                        "Core preference postcondition changed · no retry"
+                    }
+                    lasso_core::forms::MetaReadback::Unavailable => {
+                        "Core preference postcondition unverified · no retry"
+                    }
+                }
+                .into(),
+            ],
             Self::Restore(v) => {
                 if v.status() == "succeeded" {
                     vec![
@@ -90,13 +111,16 @@ impl Receipt {
     }
 }
 pub enum Plan {
+    Meta(lasso_core::forms::MetaPlan),
     Restore(lasso_core::forms::ConfigRestorePlan),
     Service(LifecyclePlan),
     Catalog(CatalogPlan),
 }
 impl Plan {
     fn verb(&self) -> &str {
-        if matches!(self, Self::Restore(_)) {
+        if matches!(self, Self::Meta(_)) {
+            "Core preferences"
+        } else if matches!(self, Self::Restore(_)) {
             "restore configuration"
         } else {
             self.action().verb()
@@ -107,6 +131,7 @@ impl Plan {
             Self::Service(p) => p.service_id(),
             Self::Catalog(p) => p.service_id(),
             Self::Restore(p) => p.service_id(),
+            Self::Meta(p) => p.service_id(),
         }
     }
     fn action(&self) -> Action {
@@ -114,6 +139,7 @@ impl Plan {
             Self::Service(p) => p.action(),
             Self::Catalog(p) => p.action(),
             Self::Restore(_) => Action::Configure,
+            Self::Meta(_) => Action::Configure,
         }
     }
     fn phrase(&self) -> &str {
@@ -121,6 +147,7 @@ impl Plan {
             Self::Service(p) => p.phrase(),
             Self::Catalog(p) => p.phrase(),
             Self::Restore(p) => p.phrase(),
+            Self::Meta(_) => "",
         }
     }
     fn expires_at(&self) -> &str {
@@ -128,6 +155,7 @@ impl Plan {
             Self::Service(p) => p.expires_at(),
             Self::Catalog(p) => p.expires_at(),
             Self::Restore(p) => p.expires_at(),
+            Self::Meta(_) => "",
         }
     }
     fn targets(&self) -> &[String] {
@@ -135,6 +163,7 @@ impl Plan {
             Self::Service(p) => p.targets(),
             Self::Catalog(p) => p.targets(),
             Self::Restore(p) => p.targets(),
+            Self::Meta(p) => p.targets(),
         }
     }
     fn effects(&self) -> Vec<String> {
@@ -142,10 +171,13 @@ impl Plan {
             Self::Service(p) => p.effects().to_vec(),
             Self::Catalog(p) => p.effects().to_vec(),
             Self::Restore(_) => vec!["restore selected configuration backup".into()],
+            Self::Meta(_) => vec!["update reviewed Core preferences".into()],
         }
     }
 }
 pub enum Command {
+    Meta(String),
+    MetaPreview(Box<lasso_core::forms::MetaEdit>),
     History(String, Option<String>),
     HistoryDiff(String, String),
     HistoryDrift(String),
@@ -163,6 +195,7 @@ pub enum Command {
     Poll(Box<Receipt>),
 }
 pub enum Update {
+    Meta(Box<lasso_core::forms::ServiceMeta>, bool),
     History(String, bool, Box<lasso_core::forms::ConfigBackups>),
     HistoryDiff(Box<lasso_core::forms::ConfigDiff>),
     HistoryDrift(Box<lasso_core::forms::ConfigDrift>),
@@ -175,6 +208,14 @@ pub type Reply = Result<Update, Failure>;
 impl Command {
     pub fn run(self, c: &Client) -> Reply {
         match self {
+            Self::Meta(id) => {
+                let meta = c.service_meta(&id)?;
+                let allowed = c.connect()?.allows("service_meta_patch");
+                Ok(Update::Meta(Box::new(meta), allowed))
+            }
+            Self::MetaPreview(v) => c
+                .meta_preview(*v)
+                .map(|p| Update::Review(Box::new(Plan::Meta(p)))),
             Self::History(id, cursor) => c
                 .config_backups(&id, cursor.as_deref())
                 .map(|p| Update::History(id, cursor.is_some(), Box::new(p)))
@@ -227,12 +268,14 @@ impl Command {
                 .registration_preview(input)
                 .map(|p| Update::Review(Box::new(Plan::Catalog(p)))),
             Self::Execute(plan, response) => match *plan {
+                Plan::Meta(p) => c.meta_execute(p).map(Receipt::Meta),
                 Plan::Service(p) => c.execute(p, &response).map(Receipt::Service),
                 Plan::Catalog(p) => c.catalog_execute(p, &response).map(Receipt::Service),
                 Plan::Restore(p) => c.config_restore_execute(p, &response).map(Receipt::Restore),
             }
             .map(|r| Update::Receipt(Box::new(r))),
             Self::Poll(receipt) => match *receipt {
+                Receipt::Meta(v) => Ok(Receipt::Meta(v)),
                 Receipt::Service(v) => c.operation(&v).map(Receipt::Service),
                 Receipt::Restore(v) => c.config_restore_operation(&v).map(Receipt::Restore),
             }
@@ -247,6 +290,7 @@ pub struct Operations {
     config: Option<crate::config_editor::ConfigEditor>,
     service_form: Option<crate::service_forms::ServiceForm>,
     history: Option<crate::history_view::HistoryView>,
+    metadata: Option<crate::meta_editor::MetaEditor>,
     field: usize,
     pub queued: Option<Command>,
     busy: bool,
@@ -261,6 +305,16 @@ pub struct Operations {
     remaining: std::collections::VecDeque<String>,
 }
 impl Operations {
+    pub fn metadata(&mut self, id: &str, demo: bool) {
+        if self.locked() {
+            self.open = true;
+            return;
+        }
+        self.start(id, Action::Configure, demo);
+        if !demo && self.queued.is_some() {
+            self.queued = Some(Command::Meta(id.into()));
+        }
+    }
     pub fn history(&mut self, id: &str, demo: bool) {
         if self.locked() {
             self.open = true;
@@ -356,6 +410,7 @@ impl Operations {
         self.config = None;
         self.service_form = None;
         self.history = None;
+        self.metadata = None;
         if demo {
             self.error = Some("Offline demo · lifecycle requests require live Core".into());
             return;
@@ -382,6 +437,9 @@ impl Operations {
         self.offset = 0;
         self.error = None;
         match reply {
+            Ok(Update::Meta(v, writable)) => {
+                self.metadata = Some(crate::meta_editor::MetaEditor::new(*v, writable))
+            }
             Ok(Update::History(id, more, page)) => {
                 if more {
                     if let Some(h) = &mut self.history {
@@ -430,6 +488,22 @@ impl Operations {
         }
         if self.plan.is_none()
             && self.last.is_none()
+            && let Some(editor) = &mut self.metadata
+        {
+            use crate::meta_editor::Edit;
+            match editor.input(key, e) {
+                Edit::None => {}
+                Edit::Close => {
+                    self.metadata = None;
+                    self.open = false;
+                    return true;
+                }
+                Edit::Preview(v) => self.queued = Some(Command::MetaPreview(v)),
+            }
+            return false;
+        }
+        if self.plan.is_none()
+            && self.last.is_none()
             && let Some(history) = &mut self.history
         {
             use crate::history_view::Edit;
@@ -437,6 +511,7 @@ impl Operations {
                 Edit::None => {}
                 Edit::Close => {
                     self.history = None;
+                    self.metadata = None;
                     self.open = false;
                     return true;
                 }
@@ -612,6 +687,15 @@ impl Operations {
             && self.last.is_none()
             && !self.busy
             && self.queued.is_none()
+            && let Some(editor) = &self.metadata
+        {
+            editor.draw(f, area, self.error.as_deref());
+            return;
+        }
+        if self.plan.is_none()
+            && self.last.is_none()
+            && !self.busy
+            && self.queued.is_none()
             && let Some(history) = &mut self.history
         {
             history.draw(f, area, self.error.as_deref());
@@ -683,6 +767,11 @@ impl Operations {
                 );
             }
         } else if let Some(p) = &self.plan {
+            if let Plan::Meta(p) = p.as_ref() {
+                for line in p.review_lines() {
+                    add(line, INK);
+                }
+            }
             if let Plan::Restore(p) = p.as_ref() {
                 let (added, removed) = p.diff_summary();
                 add(
@@ -721,7 +810,11 @@ impl Operations {
                 add(format!("Core candidate release tag · {candidate}"), INK);
             }
             add(format!("Review {}  /  {}", p.verb(), p.service_id()), AMBER);
-            add(format!("Expires  {}", p.expires_at()), DIM);
+            if matches!(p.as_ref(), Plan::Meta(_)) {
+                add("Bound to the original Core preference revision".into(), DIM);
+            } else {
+                add(format!("Expires  {}", p.expires_at()), DIM);
+            }
             add(format!("Targets  ·  {}", p.targets().len()), CYAN);
             for t in p.targets() {
                 add(format!("  ◆ {t}"), INK)
@@ -753,13 +846,15 @@ impl Operations {
             add(format!("{}  /  {}", r.verb(), r.service_id()), CYAN);
             add(
                 format!("Status  {}   ·   Phase  {}", r.status(), r.phase()),
-                if r.status() == "succeeded" {
+                if matches!(r.status(), "succeeded" | "applied") {
                     GREEN
                 } else {
                     AMBER
                 },
             );
-            add(format!("Operation  {}", r.operation_id()), INK);
+            if !r.operation_id().is_empty() {
+                add(format!("Operation  {}", r.operation_id()), INK);
+            }
             for state in r.postconditions() {
                 add(state, INK);
             }

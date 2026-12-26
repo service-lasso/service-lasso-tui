@@ -374,3 +374,31 @@ Evidence: /tmp/sl-tui374-inbox-keyboard-{80,120}.log,
 /tmp/sl-tui374-inbox-ui-clippy.log, /tmp/sl-tui374-inbox-terminal.log. All owned
 successful generated fixtures drained and removed. Queue/doctor/fleet/external
 editor process and remaining recovery scope remain explicit unfinished work.
+
+Next REVIEW-1 Queue increment: retain complete original status/service projection
+for acknowledge/defer; preserve original row/revision/expiry/context and require
+fresh capability and full projection before one exact POST. Defer is an explicit
+public timestamp, not an inferred delay. Known CAS acceptance and independent
+readback remain separate from guarded Queue-plan durable operation custody.
+Plan preview/execute needs its own closed typed model and native proof before UI
+adoption; a nullable planId in a display record never supplies execution authority.
+
+Stage-24 typed Queue review checkpoint: complete status/service pages and original
+row/revision/expiry/context now bind acknowledge/defer through fresh discovery
+and full projection admission. Core #2431 generated 30 real manual actions; typed
+client paging, Observer denial, explicit defer then acknowledge and independent
+readbacks pass. Unchanged Go client independently read the final 30 rows, exactly
+one acknowledged and none deferred, using an external test overlay.
+
+Actual proof first caught a client path-encoding defect for colon-bearing opaque
+row IDs: over-escaping action-demo:manual:29 returned 404 and stayed uncertain.
+No uncertain submission was retried. Fresh generated fixtures then passed after
+matching Go PathEscape reserved-character semantics, with colon-bearing exact
+transport and segment regressions. The same correction applies to Inbox. Two
+owned failed Queue fixture roots remain for investigation (HJpgVf and xyaJFS
+under /tmp/sl-tui374-queue-*); each owner was closed in finally. Success fixtures
+were drained and removed. No live records changed. Full locked Core tests and
+strict all-target Core Clippy pass. Queue model is not yet wired to native UI;
+guarded Queue plan remains explicitly pending.
+Evidence: /tmp/sl-tui374-queue-{core,clippy,live,go-live}.log; probe SHA256
+1ff91e6c73bb30d1d9b6c005e56f9668af2e3c03137b9917c89934669a5b1626.

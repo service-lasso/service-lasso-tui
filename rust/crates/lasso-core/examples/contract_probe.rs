@@ -27,6 +27,46 @@ fn run() -> Result<(), Box<dyn Error>> {
                 json!({"defaultActions":basic.capabilities().count(),"extendedActions":extended.capabilities().count(),"extended":extended.is_extended(),"startup":extended.startup(),"recoveryService":recovery.service_id(),"doctorAvailable":recovery.doctor_availability().available,"historyRows":recovery.history().rows.len()})
             );
         }
+        ["queue-reviews"] => {
+            use lasso_core::forms::{QueueChange, QueueFilter, QueueReadback};
+            let origin = env::var("QUEUE_TEST_ORIGIN")?;
+            let client = Client::new(&origin, &env::var("QUEUE_TEST_ADMIN_TOKEN")?)?;
+            let observer = Client::new(&origin, &env::var("QUEUE_TEST_OBSERVER_TOKEN")?)?;
+            let source = client.queue(Some("demo"), QueueFilter::All)?;
+            let count = source.rows().len();
+            if count < 26 {
+                return Err(std::io::Error::other("Queue paging missing").into());
+            }
+            let id = source
+                .rows()
+                .iter()
+                .find(|r| r.kind() == "manual")
+                .ok_or_else(|| std::io::Error::other("manual Queue row missing"))?
+                .id()
+                .to_owned();
+            let denied = observer.queue(Some("demo"), QueueFilter::All)?;
+            if denied.select(&id, QueueChange::Acknowledge).is_ok() {
+                return Err(std::io::Error::other("Observer Queue edit admitted").into());
+            }
+            let until = (chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now())
+                + chrono::Duration::minutes(5))
+            .to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+            let plan = client.queue_preview(source.select(&id, QueueChange::Defer(until))?)?;
+            let receipt = client.queue_execute(plan)?;
+            if receipt.readback() != QueueReadback::Verified || receipt.status() != "deferred" {
+                return Err(std::io::Error::other("Queue defer readback unverified").into());
+            }
+            let source = client.queue(Some("demo"), QueueFilter::Deferred)?;
+            let plan = client.queue_preview(source.select(&id, QueueChange::Acknowledge)?)?;
+            let receipt = client.queue_execute(plan)?;
+            if receipt.readback() != QueueReadback::Verified || receipt.status() != "acknowledged" {
+                return Err(std::io::Error::other("Queue acknowledge readback unverified").into());
+            }
+            println!(
+                "{}",
+                json!({"queueReviews":true,"rows":count,"defer":true,"acknowledge":true,"observerRefused":true,"verified":true})
+            );
+        }
         ["inbox"] => {
             use lasso_core::forms::{InboxChange, InboxFilter, ReviewReadback, Visibility};
             let origin = env::var("INBOX_TEST_ORIGIN")?;

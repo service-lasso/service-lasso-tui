@@ -282,7 +282,7 @@ fn segment(id: &str) -> Result<String> {
     Ok(id
         .bytes()
         .map(|b| {
-            if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+            if b.is_ascii_alphanumeric() || b"-._~:$&+=@".contains(&b) {
                 char::from(b).to_string()
             } else {
                 format!("%{b:02X}")
@@ -458,5 +458,22 @@ impl Client {
             visibility: response.visibility,
             readback,
         })
+    }
+}
+
+#[cfg(test)]
+mod segment_tests {
+    use super::segment;
+    #[test]
+    fn opaque_segment_matches_go_path_escape_reserved_characters() {
+        assert_eq!(
+            segment("action-demo:manual:29").unwrap(),
+            "action-demo:manual:29"
+        );
+        assert_eq!(
+            segment("a:$&+=@/;,?% #").unwrap(),
+            "a:$&+=@%2F%3B%2C%3F%25%20%23"
+        );
+        assert!(segment("..").is_err());
     }
 }

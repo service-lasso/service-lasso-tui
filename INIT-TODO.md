@@ -6,3 +6,5 @@ Initialization is complete. Track ongoing work in
 - #358: Rust Lab browse card/table adoption mapped in SPEC-358; existing Core Broker and Instances metadata admitted, unsupported source gaps explicit; Linux Rust/terminal proofs pass.
 
 - #372: standalone Rust entrypoint maps SPEC-372; no bootstrap expansion or release packaging change.
+
+- #374: native mutation parity inventory/spec staged before implementation; preserve browser-only boundaries and actual Core grants.

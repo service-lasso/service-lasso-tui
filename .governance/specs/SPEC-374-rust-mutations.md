@@ -1,0 +1,68 @@
+# Active · #374 · Rust configuration, administration and service mutations
+
+Development under Core #2379; preserves the seven Rust Lab workspaces.
+Integration prerequisite: normally merged #373 authenticated session ownership.
+Managed terminal attachment/custody belongs to #375; publication belongs to #376.
+
+## FORM-1 · Typed admission
+
+Port Go's admitted operator/v2 form, capability, selector, constraint, catalog,
+payload/reference and source-revision semantics before exposing a write. Use
+bounded, closed object DTOs, not generic rendered records, as mutation authority.
+No arbitrary selector, path, command, provider field or raw secret is admitted.
+Missing/denied/unsupported data has an accessible truthful error path.
+
+## SERVICE-1 · Service and declaration parity
+
+Preserve existing start/stop/restart and Catalog install/register/update behavior.
+Add advertised configure/reload, retain-data removal, setup step force/manual
+selection and schema/payload-reference declared actions. Only current Core grants
+and server-issued plans authorize dispatch. An exact typed phrase consumes one
+immutable plan once. Recheck actor/workspace/client context, current definition,
+generation/model epoch, inputs, expected revision and expiry immediately before
+one execute. Refuse changes; never regenerate and silently submit another plan.
+
+## CONFIG-1 · Edits and history
+
+Implement admitted scalar and catalog configuration edits, add/remove/unset and
+batch review. Enforce closed selectors and Core constraints/handles. Review all
+staged changes before typed confirmation. External editor support is restricted
+to admitted public scalar fields and owned temporary files; no direct host/service
+engine or user file rewrite. Backups, redacted diffs and guarded restore retain
+Core's exact identity and conditional revision. No secret reveal or hash/prefix copy.
+
+## ADMIN-1 · Runtime and recovery
+
+Expose only advertised runtime start-all/stop-all/reload/autostart and service
+recovery doctor, with scoped typed confirmation, fresh conditional admission,
+ordered targets and durable result readback. Security/MCP authorization stay
+read-only. Broker reveal and KV writes remain browser-owned under #275/#277.
+Read-only views are not missing mutation buttons and grant no write permission.
+
+## REVIEW-1 · Metadata and Activity
+
+Port favorite/layout review and Inbox read/visibility, Queue acknowledge/defer,
+and Queue plan execute using their actual source revisions and route/filter/actor
+bindings. A UI review never substitutes for Core's result. Queue plan execution
+uses the server's typed phrase and a fresh complete matching page, never a
+rendered row or a manufactured grant.
+
+## RECOVERY-1 · Custody and postconditions
+
+Follow durable operations to their actual terminal results, re-read the relevant
+source and validate the requested postcondition. Advertised cancellation needs
+its own review and fresh eligibility; accepted cancellation is not completion.
+Pending/uncertain submissions remain bound to the original actor/target and block
+connection switching/logout. Never replay a submitted effect on refresh, reconnect,
+read failure, retry, navigation, profile switch or recovery. Preserve existing user
+records; no automatic live data migration or foreign-state deletion.
+
+## PROOF-1 · Contract, keyboard and native evidence
+
+Map every admitted flow in MUTATION-PARITY-374.md to a route, requirement and proof.
+Use positive/negative isolated contracts, source drift, denial, malformed data,
+wrong/expired phrase, failed postconditions and uncertain execution. Exercise the
+actual native binary with empty PATH, controlled HTTP/Core fixtures, keyboard and
+80×24/120×36 bounds. Keep fixture, actual Core, hosted/native platform and release
+qualification claims separate. Preserve protected existing tests. No live user
+writes, release or publication. Spec/backlog precede each capability expansion.

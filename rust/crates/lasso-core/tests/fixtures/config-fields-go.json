@@ -1,0 +1,270 @@
+{
+  "referenceRevision": "364d6728d4504dabd0fe4d33e9547267fac2896d",
+  "reference": "OperatorConfigForm + ValidateOperations, untouched Go API via isolated HTTP",
+  "cases": [
+    {
+      "name": "boolean",
+      "field": "{\"selector\":\"enabled\",\"type\":\"boolean\",\"value\":true,\"constraints\":{},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "false",
+      "accepted": true,
+      "set": true,
+      "unset": true
+    },
+    {
+      "name": "readonly",
+      "field": "{\"selector\":\"enabled\",\"type\":\"boolean\",\"value\":true,\"constraints\":{},\"readonly\":true,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "false",
+      "accepted": true,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "denied-null",
+      "field": "{\"selector\":\"enabled\",\"type\":\"boolean\",\"value\":null,\"constraints\":{},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}",
+      "input": "false",
+      "accepted": true,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "denied-private-value",
+      "field": "{\"selector\":\"enabled\",\"type\":\"boolean\",\"value\":true,\"constraints\":{},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}",
+      "input": "false",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "wrong-boolean",
+      "field": "{\"selector\":\"enabled\",\"type\":\"boolean\",\"value\":\"false\",\"constraints\":{},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "false",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "extra-field",
+      "field": "{\"selector\":\"enabled\",\"type\":\"boolean\",\"value\":true,\"constraints\":{},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"unsupported\":\"private-field\"}",
+      "input": "false",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "missing-value",
+      "field": "{\"selector\": \"enabled\", \"type\": \"boolean\", \"constraints\": {}, \"readonly\": false, \"availability\": {\"supported\": true, \"available\": true, \"reasonCode\": null}}",
+      "input": "false",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "array-field",
+      "field": "[\"enabled\",\"boolean\",true,{},false,{\"supported\":true,\"available\":true,\"reasonCode\":null}]",
+      "input": "false",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "integer",
+      "field": "{\"selector\":\"serviceorder\",\"type\":\"integer\",\"value\":1,\"constraints\":{\"minimum\":-9007199254740991,\"maximum\":9007199254740991},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "1.0",
+      "accepted": true,
+      "set": true,
+      "unset": true
+    },
+    {
+      "name": "integer-exponent",
+      "field": "{\"selector\":\"serviceorder\",\"type\":\"integer\",\"value\":1,\"constraints\":{\"minimum\":0,\"maximum\":10},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "1e0",
+      "accepted": true,
+      "set": true,
+      "unset": true
+    },
+    {
+      "name": "fractional-integer",
+      "field": "{\"selector\":\"serviceorder\",\"type\":\"integer\",\"value\":1.5,\"constraints\":{\"minimum\":0,\"maximum\":10},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "2",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "backward-range",
+      "field": "{\"selector\":\"serviceorder\",\"type\":\"integer\",\"value\":1,\"constraints\":{\"minimum\":10,\"maximum\":0},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "2",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "number-readonly-selector",
+      "field": "{\"selector\":\"custom.number\",\"type\":\"number\",\"value\":1.25,\"constraints\":{\"minimum\":0,\"maximum\":10},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "2.5",
+      "accepted": true,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "track",
+      "field": "{\"selector\":\"updates.track\",\"type\":\"string\",\"value\":\"stable\",\"constraints\":{\"maxBytes\":8},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "\"beta\"",
+      "accepted": true,
+      "set": true,
+      "unset": true
+    },
+    {
+      "name": "track-whitespace",
+      "field": "{\"selector\":\"updates.track\",\"type\":\"string\",\"value\":\"stable\",\"constraints\":{\"maxBytes\":8},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "\" \"",
+      "accepted": true,
+      "set": false,
+      "unset": true
+    },
+    {
+      "name": "long-string",
+      "field": "{\"selector\":\"updates.track\",\"type\":\"string\",\"value\":\"stable\",\"constraints\":{\"maxBytes\":3},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "\"next\"",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "enum",
+      "field": "{\"selector\":\"updates.mode\",\"type\":\"enum\",\"value\":\"notify\",\"constraints\":{\"values\":[\"disabled\",\"notify\",\"download\",\"install\"]},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "\"install\"",
+      "accepted": true,
+      "set": true,
+      "unset": true
+    },
+    {
+      "name": "enum-source-policy",
+      "field": "{\"selector\":\"updates.mode\",\"type\":\"enum\",\"value\":\"notify\",\"constraints\":{\"values\":[\"notify\",\"execute-command\"]},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "\"execute-command\"",
+      "accepted": true,
+      "set": false,
+      "unset": true
+    },
+    {
+      "name": "duplicate-enum",
+      "field": "{\"selector\":\"updates.mode\",\"type\":\"enum\",\"value\":\"notify\",\"constraints\":{\"values\":[\"notify\",\"notify\"]},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "\"notify\"",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "days",
+      "field": "{\"selector\":\"updates.installWindow.days\",\"type\":\"string_array\",\"value\":[\"mon\"],\"constraints\":{\"maxItems\":7,\"maxItemBytes\":3,\"unique\":true},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "[\"tue\",\"wed\"]",
+      "accepted": true,
+      "set": true,
+      "unset": true
+    },
+    {
+      "name": "days-duplicate",
+      "field": "{\"selector\":\"updates.installWindow.days\",\"type\":\"string_array\",\"value\":[\"mon\"],\"constraints\":{\"maxItems\":7,\"maxItemBytes\":3,\"unique\":true},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "[\"mon\",\"mon\"]",
+      "accepted": true,
+      "set": false,
+      "unset": true
+    },
+    {
+      "name": "days-source-policy",
+      "field": "{\"selector\":\"updates.installWindow.days\",\"type\":\"string_array\",\"value\":[\"mon\"],\"constraints\":{\"maxItems\":7,\"maxItemBytes\":32,\"unique\":false},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "[\"bad\"]",
+      "accepted": true,
+      "set": false,
+      "unset": true
+    },
+    {
+      "name": "clock",
+      "field": "{\"selector\":\"updates.installWindow.start\",\"type\":\"string\",\"value\":\"09:00\",\"constraints\":{\"maxBytes\":5},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "\"10:30\"",
+      "accepted": true,
+      "set": true,
+      "unset": false
+    },
+    {
+      "name": "clock-plus",
+      "field": "{\"selector\":\"updates.installWindow.start\",\"type\":\"string\",\"value\":\"09:00\",\"constraints\":{\"maxBytes\":5},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "\"+1:00\"",
+      "accepted": true,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "opaque-handle",
+      "field": "{\"selector\":\"opaque\",\"type\":\"logical_handle\",\"value\":\"handle-1\",\"constraints\":{\"catalogRevision\":\"rev\"},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "\"handle-2\"",
+      "accepted": true,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "file-entry",
+      "field": "{\"selector\":\"config.files[entry1]\",\"type\":\"file_entry\",\"value\":{\"targetHandle\":\"target1\",\"content\":\"public\\ntext\"},\"constraints\":{\"catalogRevision\":\"rev\",\"maxEntries\":2,\"maxContentBytes\":32768},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "{}",
+      "accepted": true,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "template-entry",
+      "field": "{\"selector\":\"config.templates[entry1]\",\"type\":\"template_entry\",\"value\":{\"sourceHandle\":\"source1\",\"targetHandle\":\"target1\"},\"constraints\":{\"catalogRevision\":\"rev\",\"maxEntries\":2},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "{}",
+      "accepted": true,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "root-entry",
+      "field": "{\"selector\":\"files.roots[entry1]\",\"type\":\"root_entry\",\"value\":{\"label\":\"Work\",\"mode\":\"read-only\",\"hidden\":true,\"protected\":true,\"pathHandle\":\"path1\"},\"constraints\":{\"catalogRevision\":\"rev\",\"maxEntries\":2},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "{}",
+      "accepted": true,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "extra-entry-key",
+      "field": "{\"selector\":\"config.files[entry1]\",\"type\":\"file_entry\",\"value\":{\"targetHandle\":\"target1\",\"content\":\"public\",\"path\":\"/private\"},\"constraints\":{\"catalogRevision\":\"rev\",\"maxEntries\":2},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "{}",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "unsafe-file-control",
+      "field": "{\"selector\":\"config.files[entry1]\",\"type\":\"file_entry\",\"value\":{\"targetHandle\":\"target1\",\"content\":\"\\u001b[31mprivate\"},\"constraints\":{\"catalogRevision\":\"rev\",\"maxEntries\":2},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "{}",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "null-catalog-count",
+      "field": "{\"selector\":\"config.files[entry1]\",\"type\":\"file_entry\",\"value\":{\"targetHandle\":\"target1\",\"content\":\"public\"},\"constraints\":{\"catalogRevision\":\"rev\",\"maxEntries\":2,\"maxContentBytes\":null},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "{}",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "duplicate-constraint",
+      "field": "{\"selector\":\"updates.track\",\"type\":\"string\",\"value\":\"stable\",\"constraints\":{\"maxBytes\":8,\"maxBytes\":1},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "false",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    },
+    {
+      "name": "duplicate-value",
+      "field": "{\"selector\":\"enabled\",\"type\":\"boolean\",\"value\":true,\"value\":false,\"constraints\":{},\"readonly\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "input": "false",
+      "accepted": false,
+      "set": false,
+      "unset": false
+    }
+  ]
+}

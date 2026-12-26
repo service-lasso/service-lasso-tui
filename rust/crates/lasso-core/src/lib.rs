@@ -4,6 +4,7 @@ mod policy_reads;
 mod resources;
 pub use resources::*;
 mod connection;
+pub mod forms;
 pub use connection::{Connection, connection_hint};
 mod detail;
 mod graph;

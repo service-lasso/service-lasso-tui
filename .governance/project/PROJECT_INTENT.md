@@ -110,3 +110,5 @@ remain separate and are never used to fill missing live data.
 Track public local provider validity in Infrastructure under SPEC-365-certificates CV1–CV2.
 
 TUI #372 gives the native Rust operator standalone help/version and explicit local launcher compatibility under SPEC-372, preserving Go packaging until the migration gates close.
+
+TUI #374 stages remaining native configuration, service and administration mutation parity under SPEC-374 and MUTATION-PARITY-374; browser-only secret/policy writes and #375 terminals remain separate.

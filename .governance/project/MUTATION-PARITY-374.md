@@ -1,0 +1,37 @@
+# #374 staged parity inventory
+
+All rows are pre-implementation inventory against current Go source; none claims
+native execution. Primary workspaces remain Stack, Dashboard, Graph, Activity,
+Catalog, Infrastructure and Administration.
+
+| Requirement | Admitted Go surface / source | Rust develop 364d672 | Boundary / planned proof |
+|---|---|---|---|
+| SERVICE-1 | lifecycle configure/reload: operator_execute.go, operator_validation.go | start/stop/restart present; configure/reload absent | Existing lifecycle availability, preview and one execute; stale/permission/receipt/readback |
+| SERVICE-1 | retain-data removal: operator_client.go removal-form, operator_execute.go | absent | Closed retain categories and independent form generation; no forced removal |
+| CONFIG-1 | config-form/config-preview: operator_config.go, operator_catalogs.go | read-only detail metadata | Typed scalar/catalog constraints, batches, opaque slot/entry/target/source handles, exact plan and readback |
+| CONFIG-1 | backups/diff/restore: operator_config_history.go | absent | Redacted content-only DTOs, bounded diff, restore plan and resulting config/history |
+| CONFIG-1 | external scalar editor: operator_config_external.go | absent | User-selected editor and owned temporary public-scalar document; no live user file mutation |
+| SERVICE-1 | setup-form/setup_step_run: operator_declarations.go | read-only detail setup metadata | Step revision, force/include-manual, stale refusal and completed step readback |
+| SERVICE-1 | action-form/declared_action_run: operator_payload_table.go, operator_payload_selectors.go | read-only action metadata | Closed input tree, references/mixed policy, input privacy, one exact action grant |
+| ADMIN-1 | runtime-availability/runtime preview: operator_fleet.go | unavailable controls / runtime reads | Ordered runtime targets, current startup value, exact administrator/maintainer scopes and conditional readback |
+| ADMIN-1 | recovery doctor/history: operator_fleet.go | absent | Typed doctor grant and durable redacted recovery history |
+| REVIEW-1 | favorite/layout metadata: operator_client.go /meta and operator_types.go | local pin only | Core metadata is separate from local pin; conditional source-revision review and readback |
+| REVIEW-1 | Inbox mark_read/set_visibility: operator_reviews.go | read-only | Selected page revision, review, one PATCH and fresh row state |
+| REVIEW-1 | Queue acknowledge/defer/plan: operator_reviews.go, operator_execute.go | read-only | Exact page/filter/actor binding, defer timestamp, one action; server plan/phrase for execution |
+| RECOVERY-1 | operation cancellation/uncertain record: operator_execute.go and saved/store modules | receipt polling; no advertised cancellation UI | Preserve original custody and metadata-only recovery; no effect replay or live data migration |
+| Existing | Catalog install/register/update: SPEC-364 | implemented | Existing exact-tag/readback and guarded operation tests must remain |
+| #375 | managed terminal attach/input/resize/recovery | absent | Separate owner; do not duplicate or claim delivery here |
+| Browser-owned | Broker reveal/KV write; Security/MCP policy writes: #275/#277 | read-only by design | No secret values/hashes/prefixes; not a Rust capability defect |
+
+Stage 1: typed form/constraint models and cross-contract fixtures, independent of
+unmerged auth implementation. Stage 2: normally integrate #373 and wire guarded
+reader/UI controllers in bounded groups. Later stages preserve real Core and
+supported platform proof; unavailable upstream contracts become owning Core gaps,
+never simulated success. Exact implementation/proof state will replace inventory.
+
+Stage-1 checkpoint: `forms::ConfigField` and private typed values/constraints now
+match 33 actual untouched-Go admission/set/unset vectors. Malformed/oversized
+private inputs are refused; values expose no Debug/Serialize. Strict Clippy and
+focused tests pass. This does not expose a mutation route or claim full catalog,
+UI, confirmation, Core execution or postcondition coverage. Reference helper and
+scope are retained under evidence/374; all remaining rows stay pending.

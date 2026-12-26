@@ -108,3 +108,5 @@ remain separate and are never used to fill missing live data.
 
 ### #365 · Certificate validity
 Track public local provider validity in Infrastructure under SPEC-365-certificates CV1–CV2.
+
+TUI #373 ports metadata-only profiles, verified TLS and in-memory OAuth bearer sessions under SPEC-373; credentials stay out of profile files and logout retires local sessions only.

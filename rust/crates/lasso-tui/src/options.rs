@@ -4,12 +4,16 @@ pub const USAGE: &str =
     "service-lasso-tui-rs [--connect] [--api http://127.0.0.1:17883] [--token-env NAME] [--no-mouse]
 service-lasso-tui-rs --demo [--no-mouse]
 Both modes accept --view NAME, --focus and --still.
+Live: --connections FILE --profile NAME read shared metadata-only profiles.
+Remote HTTPS requires explicit oauth-bearer and service-lasso:read.
 
 Live targets use --api, then SERVICE_LASSO_API_URL, then http://127.0.0.1:17883.
 Use --token-env or SERVICE_LASSO_API_TOKEN_ENV to require a token variable.
 Otherwise use SERVICE_LASSO_API_TOKEN if set, or Core's local identity.
 --connect (also --setup) requests interactive setup.
-Only numeric loopback HTTP endpoints with a port are accepted. No credentials in arguments.
+Local access uses HTTP loopback. Explicit OAuth bearer profiles admit remote HTTPS.
+Credentials remain in session memory; no credential values in arguments or profile files.
+F6 setup · F10 local logout · Setup F2 next profile · F7 authentication mode
 1 Stack · 2 Dashboard · 3 Graph · 4 Activity · 5 Catalog · 6 Infrastructure · 7 Admin
 d Details · l Logs · s Start · x Stop · r Restart · F3 Operations · F6 Core
 F5 refresh · Space pause · / filter · ? help · q quit";
@@ -24,6 +28,7 @@ pub struct Options {
     pub view: char,
     pub focus: bool,
     pub still: bool,
+    pub profiles: Option<lasso_core::ConnectionProfiles>,
 }
 
 impl Options {
@@ -38,6 +43,7 @@ impl Options {
         let mut api = None;
         let mut connect = false;
         let mut token_env = None;
+        let (mut config_path, mut profile) = (None, None);
         let mut demo = false;
         let mut mouse = true;
         let (mut view, mut focus, mut still) = (None, false, false);
@@ -69,6 +75,12 @@ impl Options {
                     .ok_or("Unknown workspace.")?;
                     view = Some((b'1' + index as u8) as char);
                 }
+                "--connections" if config_path.is_none() => {
+                    config_path = Some(args.next().ok_or("Missing connections file.")??)
+                }
+                "--profile" if profile.is_none() => {
+                    profile = Some(args.next().ok_or("Missing profile name.")??)
+                }
                 "--api" if api.is_none() => {
                     api = Some(args.next().ok_or("Missing API endpoint.")??)
                 }
@@ -78,24 +90,39 @@ impl Options {
                 _ => return Err("Unexpected or repeated argument. See --help."),
             }
         }
-        let setting = |key: &str| -> Result<Option<String>, &'static str> {
-            env(key)
-                .map(|v| {
-                    v.into_string()
-                        .map_err(|_| "Connection settings must be Unicode.")
-                })
-                .transpose()
-        };
-        if !demo {
-            if api.is_none() {
-                api = setting("SERVICE_LASSO_API_URL")?
-            }
-            if token_env.is_none() {
-                token_env = setting("SERVICE_LASSO_API_TOKEN_ENV")?
-            }
-        }
-        let require_token = token_env.is_some();
         let explicit_api = api.is_some();
+        let explicit_token = token_env.is_some();
+        if demo
+            && (explicit_api
+                || explicit_token
+                || connect
+                || config_path.is_some()
+                || profile.is_some())
+        {
+            return Err("Choose --demo or a live connection.");
+        }
+        let profiles = if demo {
+            None
+        } else {
+            Some(
+                lasso_core::ConnectionProfiles::resolve(
+                    lasso_core::ProfileOptions {
+                        interactive: connect,
+                        config_path,
+                        profile,
+                        api: api.clone(),
+                        token_env: token_env.clone(),
+                    },
+                    env,
+                )
+                .map_err(|_| "Invalid connection profiles or target. See --help.")?,
+            )
+        };
+        let require_token = profiles.as_ref().is_some_and(|p| p.require_token());
+        if let Some(p) = &profiles {
+            api = Some(p.current().url.clone());
+            token_env = Some(p.current().token_env.clone());
+        }
         let options = Self {
             api: api.unwrap_or_else(|| "http://127.0.0.1:17883".into()),
             token_env: token_env.unwrap_or_else(|| "SERVICE_LASSO_API_TOKEN".into()),
@@ -106,23 +133,8 @@ impl Options {
             view: view.unwrap_or('1'),
             focus,
             still,
+            profiles,
         };
-        if demo && (explicit_api || options.require_token || options.connect) {
-            return Err("Choose --demo or a live connection.");
-        }
-        if options.token_env.is_empty()
-            || !options
-                .token_env
-                .bytes()
-                .enumerate()
-                .all(|(i, b)| b == b'_' || b.is_ascii_alphabetic() || i > 0 && b.is_ascii_digit())
-        {
-            return Err("Invalid token variable name.");
-        }
-        // Keep malformed URLs and embedded credentials off the setup screen.
-        if !demo {
-            lasso_core::Client::local_address(&options.api).map_err(lasso_core::connection_hint)?;
-        }
         Ok(Some(options))
     }
 }
@@ -139,7 +151,7 @@ mod tests {
             Some(OsString::from(match s {
                 "SERVICE_LASSO_API_URL" => "http://127.0.0.1:17884",
                 "SERVICE_LASSO_API_TOKEN_ENV" => "MY_ENV",
-                _ => panic!("unexpected environment read"),
+                _ => return None,
             }))
         };
         let args = |v: Vec<&str>| {
@@ -162,7 +174,13 @@ mod tests {
                 "LOCAL",
                 "--setup",
             ]),
-            |_| panic!(),
+            |key| {
+                assert!(matches!(
+                    key,
+                    "SERVICE_LASSO_CONNECTIONS_CONFIG" | "SERVICE_LASSO_API_PROFILE"
+                ));
+                None
+            },
         )
         .unwrap()
         .unwrap();
@@ -185,7 +203,7 @@ mod tests {
         assert!(d.demo && !d.mouse);
         for args in [
             &["--demo", "--api", "raw-private"][..],
-            &["--token-env", "raw-private"],
+            &["--token-env", "raw-private=secret"],
             &["--token", "raw-private"],
             &["--api"],
             &["--api", "http://raw-private@127.0.0.1:8080"],

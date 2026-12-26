@@ -1,0 +1,56 @@
+{
+  "classification": "generated Linux native Core consumption and keyboard; not integrated host or release qualification",
+  "node": "22.24.0",
+  "uiSource": "abb089f6c38deb44816923730e9293f7f165097a",
+  "uiSha256": "d2745118b3c74773b17df00afde569440746b657c1ff5d254ed6600940d0bedf",
+  "fixtures": {
+    "catalogGateway": "071b4dd2fde9acaa25646e2f2adcaa035cc1e961ff0ea4947b294dd47ff6bb81",
+    "brokerGateway": "c067ceb255529f99b6672068898afd3110796df46911aa1dfd4be821c1e4c7ac"
+  },
+  "proofs": [
+    "Catalog immutable873e903 typed client, fixed ZIP, v1 catalog and owned filesystem readback, same root after restart",
+    "Broker immutablede74c86 typed metadata reader, present reference initial/reopen/Broker restart; unavailable503 and Observer403",
+    "Catalog native keyboard80x24/120x36, Observer refusal, wrong phrase, single execute, exact catalog version, no navigation replay and PTY restoration",
+    "Catalog immediate accepted terminal does not issue an extra UI root GET; independent fixture rereads exact root after Core restart",
+    "Broker keyboard80x24/120x36, exact wrapped reference reconstructed from rendered detail cells, present state, initial/reopen/Broker restart and terminal restoration; read-only metadata only"
+  ],
+  "recipes": [
+    {
+      "source": "/home/maxbarrass/projects/service-lasso/_verification/rust-ga-2379/ref-2447.kPl0vrSg/rust/acceptance/operator-catalog.mjs",
+      "originalSha256": "bef2743a706ed60207e7c3075701e5018c7a1963dae5bfefa0fe3b439e16463c",
+      "copy": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-collections/operator-catalog.mjs",
+      "copySha256": "a5c2db84f8a5cf93379ffde610c6c91d775cf011df83722e81478bd85ceea3ff",
+      "change": "import paths only"
+    },
+    {
+      "source": "/home/maxbarrass/projects/service-lasso/_verification/rust-ga-2379/ref-2452-real.eT1oDv4P/rust/acceptance/broker-live.mjs",
+      "originalSha256": "7c58d631826fb65a3bade2b64fb4964c6f62e4a0250f8dccf83b6f6a873b63fb",
+      "copy": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-collections/broker-live.mjs",
+      "copySha256": "2623c3a8fdd49525bebb5c32e5124c32525b8eba42d995ecb43e9c788d415713",
+      "change": "import paths only"
+    }
+  ],
+  "keyboardRecipes": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-collections/catalog-keyboard.mjs",
+      "sha256": "3ea3188abc4d047ed6f3539c903f8bcdfc316d8530b56d7fe75ee59fbb748758"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-collections/broker-keyboard.mjs",
+      "sha256": "cb07c1da10891c669af389fdf81761e468eefaeafafe2ed8de524e64a47d24f9"
+    }
+  ],
+  "failedEvidence": [
+    "catalog-keyboard-80-label-failed.log; completed install but test expected nonexistent verified label",
+    "broker-keyboard-80-first-failed.log; wrapper initially hid child diagnostics",
+    "broker-keyboard-80-wrap-failed.log and broker-keyboard-child-wrap-failed.json; full reference split across visible detail cells, assertions now reconstruct exact full reference"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/catalog-native.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/broker-native.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/catalog-keyboard-80.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/catalog-keyboard-120.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/broker-keyboard-80.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/broker-keyboard-120.log"
+  ]
+}

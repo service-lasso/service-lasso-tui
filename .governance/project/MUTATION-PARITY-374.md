@@ -1,6 +1,6 @@
 # #374 staged parity inventory
 
-Current signed checkpoint abb089f6: candidate Linux actual UI/client proof covers
+Current product checkpoint04fbcde7; immutable UI proofabb089f6: candidate Linux actual UI/client proof covers
 scalar config/history, selected action/setup, retain-data removal, reload,
 Graph/Inbox/Queue, runtime fleet/restart, standalone Doctor, external editor and
 original-operation cancellation. These are scoped generated-fixture proofs, not
@@ -872,3 +872,18 @@ read. Unknown/interrupted stay unsettled; settled state is not clear authority
 or proof of private intent, runtime target roster or autostart choice. Six read
 suites plus three codec suites and strict workspace/all-target Clippy pass.
 Storage/publication/cleanup and UI/native restart remain pending.
+
+Stage-41 additional actual native qualification: immutable873 catalog consuming
+probe passes #2447 fixed-ZIP install, v1 catalog/owned-file postconditions and
+original-root restart read. Native d274 UI passes Observer/wrong-phrase/single
+execute and catalog version readback at80/120, no navigation replay and PTY
+restoration. Immediate terminal acceptance needs no extra UI root GET; the
+independent fixture reads that exact root after Core restart. Immutablede74
+Broker reader and native d274 Broker keyboard pass populated-reference initial,
+reopen and actual Broker restart at80/120, exact full rendered wrapped reference
+and present state, with Observer403/unavailable503 source fences. Metadata only,
+no secret delivery/effect qualification. Node22, separate disk TMPDIRs, preserved
+original recipes and copied keyboard adaptations are bound in
+evidence/374/native-collections.json. Test-only label/wrapping failures and owned
+failed fixture roots remain retained. Broader host matrix and remaining native
+collection/UI slices remain open; persistence is still not implemented.

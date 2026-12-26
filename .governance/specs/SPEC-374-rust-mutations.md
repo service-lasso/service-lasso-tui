@@ -70,6 +70,17 @@ action and service identity. It confers no dispatch, retry, cancellation or clea
 authority. A recovered root cannot reconstruct omitted private intent, so effect
 postconditions remain unverified; no list or timestamp inference is permitted.
 
+The native local-store port preserves the existing two-slot SLARC001 custody
+format (65536 bytes per slot, 48-byte header, exact native integer facts),
+consecutive generations, full digest/reserved/padding checks and refusal of any
+torn nonempty slot. Public safe-number JSON parsing is not suitable for private
+native identities. A ready record alone never proves last kernel-owner release.
+Platform acquisition must hold original parent and same-file exclusion, verify
+all native identities/body preimages, honor publication/recovery markers and
+retain uncertain effects/releases without retrying close or reclaiming markers.
+Format/reference proof precedes local file access. No generic atomic-rename
+replacement, separate Rust store, stale-lock cleanup or inferred migration.
+
 ## PROOF-1 · Contract, keyboard and native evidence
 
 Map every admitted flow in MUTATION-PARITY-374.md to a route, requirement and proof.

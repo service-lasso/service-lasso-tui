@@ -1,4 +1,6 @@
 //! Local Core operator projections and guarded lifecycle requests.
+mod custody;
+pub use custody::{SavedCustody, SavedCustodyError};
 mod certificates;
 mod policy_reads;
 mod resources;

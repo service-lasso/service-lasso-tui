@@ -934,3 +934,19 @@ unbound and cannot produce a preview; early test assumptions about that source
 were corrected without relaxing SDK identity admission (retained failure logs).
 Existing actual metadata null-reset CAS route proof remains separate; no new
 backend or integrated-host qualification is claimed for this spelling change.
+
+Stage-45 private custody format only: opaque SavedCustody decodes the existing
+two65536-byte SLARC001 slots with SHA256/reserved/padding checks, consecutive
+generations, no torn nonempty-slot fallback and ready-only admission. Full native
+uint64/int64 facts use raw integer spelling and actual parse causes privately;
+public safe-number/floating JSON is not reused. Original bytes remain exact and
+all chained diagnostics are static/private. Ninety-nine actual unchanged-Go
+loader observations (21 accepted,3 unresolved) match Rust, including full-width
+integers, signed/unsigned negative zero, required closed fields, native facts,
+base64/null bounds, private observations and preimage agreement. The reference
+injects synthetic owner facts into owned temporary regular files: this is format
+proof, not native handle identity, exclusion, close/release or publication proof.
+Focused custody, full locked workspace and strict all-target Clippy pass; logs
+custody-{go,tests,workspace,clippy}.log. Existing SHA256/base64 libraries implement
+the established format. No user-config access, filesystem persistence, migration
+or clearing is wired; ready metadata alone never proves last native release.

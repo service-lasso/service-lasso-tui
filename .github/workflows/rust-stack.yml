@@ -51,6 +51,8 @@ jobs:
       - if: runner.os == 'Linux'
         run: python3 tests/retirement_live.py target/debug/service-lasso-tui-rs
       - if: runner.os == 'Linux'
+        run: python3 tests/quit_custody.py target/debug/service-lasso-tui-rs
+      - if: runner.os == 'Linux'
         run: python3 tests/legacy_ui.py target/debug/service-lasso-tui-rs
       - if: runner.os == 'Linux'
         run: python3 tests/first_run.py target/debug/service-lasso-tui-rs

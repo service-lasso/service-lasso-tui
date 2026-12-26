@@ -120,3 +120,5 @@ Parent tracker: #159.
 - #359 · SPEC-359 RL1–RL4 · Integrate all seven Rust Lab workspaces with real Core observations and verify the terminal.
 
 - #365 · SPEC-365-certificates CV1–CV2 · Verify bounded local certificate metadata across Core and Rust Infrastructure.
+
+- #372 · Active · SPEC-372 LAUNCH-1, IDENTITY-1, HELP-1, PROOF-1 · standalone Rust entrypoint; BACKLOG-372.md.

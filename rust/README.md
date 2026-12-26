@@ -185,3 +185,21 @@ For an isolated actual-Core integration proof with disposable catalog/registrati
 Core versions that return an unsupported update form cannot install updates through operator/v2; the Rust client reports that refusal and submits nothing. Update check and download use the live lifecycle grants. Update check state comes from the typed update form, and any installed artifact tag comes from installed metadata rather than service-list defaults.
 
 For a granted update installation, candidateId is the exact public release tag. The client preserves it and requires a fresh installed-artifact tag to match after success; a declared manifest version does not satisfy that check. The actual-Core probe exercises installation when supported, and asserts explicit unsupported refusal on older Core.
+
+## Standalone executable
+
+After `cargo build --locked --release`, run `target/release/service-lasso-tui-rs`
+directly (add `.exe` on Windows). It needs neither Go nor Cargo on PATH. An
+optional leading `--rust` preserves explicit local launch invocations; `--go`,
+profiles and unsupported options fail without starting a different client.
+`--help` and `--version` work without a terminal, Core or connection settings.
+Use either informational option alone, optionally preceded by `--rust`.
+
+Plain builds report `dev unknown`, independently of the internal Cargo package
+version. A controlled build can set both `SERVICE_LASSO_TUI_BUILD_VERSION` and
+`SERVICE_LASSO_TUI_BUILD_REVISION` (full lowercase 40-character Git SHA) to embed
+its exact product identity. Both are required together; invalid values fail the
+build. Date-based release tags must end in the matching seven-character revision. Build owners must bind these values to the actual source candidate.
+This entrypoint change does not alter the paired Go/Rust release archives or
+authorize a release. Linux direct executable proof:
+`python3 tests/launch.py /absolute/path/to/service-lasso-tui-rs`.

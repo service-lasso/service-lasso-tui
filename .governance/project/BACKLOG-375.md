@@ -101,3 +101,12 @@ unconfirmed detach; denied metadata retains its admitted static reason without
 POST. Full workspace/strict Clippy/fmt pass. Go fact generator is ignored by
 ordinary Go package builds and manually reproduces checked-in Rust facts.
 Native Core HTTP, production keyboard, other hosts/SSH remain unqualified.
+
+Checkpoint14: current loaded Service Details Terminal tab now owns the private
+View entrypoint, original Reader handoff and suspended ordinary inventory work.
+Selection/source/auth loss, reserved exits and App/View drop retire and join the
+original owner; demo keys produce no live request. Three App admission tests and
+one real generated-HTTP drop test join the existing 23 focused terminal tests.
+Full locked workspace (101 TUI tests), strict Clippy/fmt/build and normal-client
+PTY pass on Linux. Actual native Core keyboard and remaining host evidence are
+still outstanding; immutable Rust and unchanged-Go client HTTP proof is separate.

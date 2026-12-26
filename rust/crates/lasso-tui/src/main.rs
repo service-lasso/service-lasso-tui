@@ -106,11 +106,17 @@ fn run(mut o: Options) -> Result<(), &'static str> {
     let mut animation = Instant::now();
     let mut phase = 0_u64;
     loop {
-        let mut authentication_refused = false;
+        let (terminal_changed, terminal_auth) = app.poll_terminal();
+        redraw |= terminal_changed;
+        let mut authentication_refused = terminal_auth;
         if let Some(reader) = &mut reader {
             if let Some((epoch, result)) = reader.poll()? {
-                authentication_refused =
+                authentication_refused |=
                     login_pending && matches!(result, Err(lasso_core::Error::Authentication));
+                if app.terminal_active() && matches!(result, Err(lasso_core::Error::Authentication))
+                {
+                    authentication_refused = true;
+                }
                 if authentication_refused {
                     reader.retire();
                 }
@@ -131,16 +137,30 @@ fn run(mut o: Options) -> Result<(), &'static str> {
                 app.receive(epoch, result);
                 redraw = true;
             }
-            if reader.idle()
+            if !connecting
+                && reader.idle()
+                && let Some(pending) = app.terminal_request()
+            {
+                if reader.terminal(app.epoch, pending)? {
+                    app.terminal_requested();
+                }
+                redraw = true;
+            }
+            if !app.terminal_active()
+                && reader.idle()
                 && let Some(command) = app.ops.take()
             {
                 reader.request(app.epoch, source::Query::Op(command))?;
                 redraw = true
             }
-            if app.following() && next.is_some_and(|t| Instant::now() >= t) {
+            if !app.terminal_active()
+                && app.following()
+                && next.is_some_and(|t| Instant::now() >= t)
+            {
                 app.pending = true;
             }
             if !connecting
+                && !app.terminal_active()
                 && !app.ops.open
                 && app.pending
                 && reader.idle()
@@ -151,6 +171,7 @@ fn run(mut o: Options) -> Result<(), &'static str> {
                 redraw = true;
             }
             if !connecting
+                && !app.terminal_active()
                 && reader.idle()
                 && let Some(query) = app.dock_query()
             {
@@ -201,6 +222,7 @@ fn run(mut o: Options) -> Result<(), &'static str> {
         if event::poll(wait).map_err(|_| "Terminal input unavailable.")? {
             let input = event::read().map_err(|_| "Cannot read terminal input.")?;
             if interrupt(&input) {
+                app.close_terminal();
                 break;
             }
             if connecting {
@@ -275,6 +297,7 @@ fn run(mut o: Options) -> Result<(), &'static str> {
             redraw = true;
         }
     }
+    app.close_terminal();
     Ok(())
 }
 

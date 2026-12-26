@@ -587,7 +587,6 @@ impl Reader {
     pub fn request(&mut self, epoch: u64, q: Query) -> Result<bool, &'static str> {
         self.send(epoch, WorkerRequest::Read(q))
     }
-    #[allow(dead_code)] // UI opening is the next separately verified checkpoint.
     pub fn terminal(
         &mut self,
         epoch: u64,

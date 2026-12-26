@@ -88,6 +88,13 @@ impl View {
             return (false, false);
         };
         let snapshot = pending.snapshot();
+        if snapshot.epoch != self.epoch {
+            pending.retire();
+            return (true, false);
+        }
+        if snapshot.phase != Phase::Control {
+            self.sent_size = None;
+        }
         let changed = self.seen != snapshot.version;
         self.seen = snapshot.version;
         if self.waiting.is_some_and(|(_, id)| snapshot.completed >= id)
@@ -445,5 +452,43 @@ mod tests {
     }
     fn key_string() -> String {
         crate::terminal_fixtures::key(8, 32)
+    }
+}
+
+impl Drop for View {
+    fn drop(&mut self) {
+        self.close();
+    }
+}
+#[cfg(test)]
+mod drop_tests {
+    use super::*;
+    use crate::terminal_fixtures::*;
+    use std::{sync::mpsc, time::Duration};
+    #[test]
+    fn dropping_ui_joins_and_closes_even_with_a_stale_start_handle() {
+        let (seen, wait) = mpsc::sync_channel(1);
+        let mut steps = admitted();
+        steps.extend([
+            raw_get("/reconciliation-context", context()),
+            get(),
+            open(attach()),
+            raw_get("/reconciliation-context", context()),
+            delayed(page(0, output(0, b"PRIVATE DROP CELLS")), move || {
+                seen.send(()).unwrap();
+            }),
+            close(),
+        ]);
+        serve(steps, |client| {
+            let binding = client.connect().unwrap();
+            let mut view = View::new("demo", 102, false);
+            let pending = view.request().unwrap();
+            assert!(pending.start(client, &binding));
+            view.requested();
+            wait.recv_timeout(Duration::from_secs(3)).unwrap();
+            drop(view);
+            assert_eq!(pending.snapshot().cleanup, Some(TerminalCleanup::Confirmed));
+            assert!(!pending.start(client, &binding));
+        });
     }
 }

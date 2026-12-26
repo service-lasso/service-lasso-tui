@@ -41,3 +41,11 @@ Checkpoint5: test-only consuming probe adds control mode (one explicit preview,
 enable,36x120 resize and bounded input, then bounded witness and confirmed
 disable/detach). No raw bytes or private grants printed; effects/UI flags remain
 false. Built/linted locally; awaiting actual Core #2551 fixture qualification.
+
+Checkpoint6: staged private bounded cells, UTF-8/ANSI decoder and supported key
+allowlist/zeroizing queue. Seven focused tests pass; existing workspace suite,
+unchanged Go screen reference suite and strict workspace Clippy/fmt pass.
+Unicode15 printability is checked across all codepoints against unchanged Go;
+checked-in Rust facts need no Go at product build/runtime. Dependencies already
+locked are direct imports only. No private screen is wired to UI yet; actual
+Core, keyboard, native host and SSH qualification remain pending.

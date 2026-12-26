@@ -3,6 +3,8 @@ mod browse;
 mod fixture;
 mod host;
 mod logs;
+#[allow(dead_code)] // Staged private terminal owner; native adapter/UI gates remain.
+mod managed_terminal;
 mod operations;
 mod options;
 mod palette;

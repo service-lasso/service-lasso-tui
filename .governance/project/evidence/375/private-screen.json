@@ -1,0 +1,45 @@
+{
+  "scope": "dormant private screen/key components only",
+  "bounds": {
+    "rows": 80,
+    "cols": 240,
+    "cellBytes": 32,
+    "pasteBytes": 2048,
+    "queueBytes": 4096,
+    "utf8CarryBytes": 4,
+    "csiParams": 16,
+    "csiValue": 1000,
+    "stringPayloadRetainedBytes": 0
+  },
+  "tests": {
+    "focused": 7,
+    "workspace": "PASS before additional exhaustive classification test",
+    "unchangedGoScreenReference": "PASS",
+    "strictWorkspaceClippy": "PASS",
+    "fmt": "PASS",
+    "unicodeDomain": 1114112,
+    "printableCount": 148999,
+    "noncryptographicClassificationFingerprint": "4a35a2a34e7fedc2"
+  },
+  "proofs": [
+    "split Unicode/ZWJ/wide overwrite and bounded grapheme",
+    "OSC52/title/link/DCS/APC/PM/SOS and application-query discard",
+    "broken UTF8 cannot consume following ESC",
+    "bounded CSI/string hostile streams",
+    "scroll/cursor/erase/SGR/fixed viewport and reset",
+    "host reserved keys and pasted controls refused",
+    "bounded Unicode paste, CRLF normalization, queue overflow/discard"
+  ],
+  "limitations": [
+    "screen and keys not wired to UI",
+    "no native Core HTTP qualification",
+    "no keyboard/native host/SSH claim",
+    "Unicode grapheme algorithms not exhaustively differential qualified"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/screen-tests.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/screen-workspace.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/screen-go-reference.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/screen-clippy.log"
+  ]
+}

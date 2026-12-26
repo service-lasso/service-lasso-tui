@@ -6,6 +6,9 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
+zeroize = "=1.9.2"
+unicode-segmentation = "=1.13.3"
+unicode-width = "=0.2.0"
 chrono = { version = "0.4.45", default-features = false, features = ["std"] }
 lasso-core = { path = "../lasso-core" }
 lasso-ui = { path = "../lasso-ui" }

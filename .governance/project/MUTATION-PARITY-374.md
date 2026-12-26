@@ -1360,3 +1360,11 @@ actual-success-reported-error controls compile/link with Windows GNU strict
 Clippy/fmt and Linux Clippy, but have not executed. Evidence
 windows-capture-restoration.json leaves post-insertion rollback, clear, native
 qualification and UI adoption separate.
+
+Stage-77 stages immutable Windows clear preparation with validated exact V2/V3
+original and null journal replacement. Replacement entrypoints refuse clear
+intent before cache lookup, including after unchanged settlement. Native tests
+for preserved bytes/no rename or delete, malformed refusal and shared journal/
+record reopen compile/link with Windows GNU strict Clippy/fmt and Linux Clippy;
+they have not executed. Evidence windows-clear-preparation.json leaves native
+clear, fresh semantic permit integration and UI activation outstanding.

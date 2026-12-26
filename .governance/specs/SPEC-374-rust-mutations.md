@@ -327,3 +327,10 @@ identity, and permits unchanged settlement only after positive restored binding
 and private-name absence. Destination collision preserves foreign bytes; ambiguous
 restoration retains original exclusions and marker/journal without retry. This
 adds no rollback after inserted replacement, automatic recovery or UI authority.
+
+Windows exact-byte clear preparation must be a distinct immutable intent, with a
+validated original record and null replacement in the shared V1 custody journal.
+Replacement application methods must refuse this intent before consulting caches.
+Preparation alone never captures/deletes metadata; unchanged settlement preserves
+exact V2/V3 bytes. Native clear, fresh SDK permit at capture and final cleanup
+remain separately required before UI use.

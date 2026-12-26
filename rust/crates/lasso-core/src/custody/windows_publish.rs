@@ -225,7 +225,7 @@ impl WindowsPreparedRecord {
     /// Applies only to original absence. Marker/journal settlement remains held;
     /// this primitive does not close exclusions or enable UI publication.
     pub fn apply_absent_replacement(&mut self) -> Result<(), WindowsOwnerError> {
-        if self.original.is_some() {
+        if self.clearing || self.original.is_some() {
             return Err(private_report(unresolved(), None));
         }
         if let Some(result) = self.publication.as_ref().and_then(|p| p.result.as_ref()) {
@@ -265,7 +265,7 @@ impl WindowsPreparedRecord {
     /// Inserts only after positive original capture. The pinned original remains
     /// held; cleanup, rollback and final settlement are separate operations.
     pub fn apply_captured_replacement(&mut self) -> Result<(), WindowsOwnerError> {
-        if self.original.is_none() {
+        if self.clearing || self.original.is_none() {
             return Err(private_report(unresolved(), None));
         }
         if let Some(result) = self.publication.as_ref().and_then(|p| p.result.as_ref()) {
@@ -1275,6 +1275,37 @@ mod tests {
                 assert!(SavedCustody::decode(&fs::read(directory.join(CUSTODY)).unwrap()).is_err());
                 assert!(WindowsSavedRecord::open(&directory).is_err());
             }
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+    #[test]
+    fn native_clear_preparation_is_distinct_and_preserves_v2_v3_bytes() {
+        for raw in [legacy(), replacement()] {
+            let root = fixture();
+            let directory = root.join("service-lasso-tui");
+            fs::create_dir(&directory).unwrap();
+            fs::write(directory.join(RECORD), &raw).unwrap();
+            assert!(WindowsPreparedRecord::prepare_clear(&directory, b"malformed").is_err());
+            let mut intent = WindowsPreparedRecord::prepare_clear(&directory, &raw).unwrap();
+            assert!(intent.clearing && intent.replacement.is_empty());
+            assert_eq!(intent.effect, "unchanged");
+            assert!(intent.apply_absent_replacement().is_err());
+            assert!(intent.apply_captured_replacement().is_err());
+            assert!(intent.publication.is_none());
+            assert!(intent.owner().unwrap().renames.is_empty());
+            assert!(intent.owner().unwrap().deletes.is_empty());
+            assert_eq!(fs::read(directory.join(RECORD)).unwrap(), raw);
+            intent.settle_without_applying().unwrap();
+            assert!(intent.apply_absent_replacement().is_err());
+            assert!(intent.apply_captured_replacement().is_err());
+            let journal =
+                SavedCustody::decode(&fs::read(directory.join(CUSTODY)).unwrap()).unwrap();
+            assert!(journal.current_record_matches(Some(&raw)));
+            assert!(!directory.join(MARKER).exists());
+            assert_eq!(fs::read(directory.join(RECORD)).unwrap(), raw);
+            let mut reader = WindowsSavedRecord::open(&directory).unwrap();
+            assert_eq!(reader.record().unwrap().original_record_bytes(), raw);
+            reader.close().unwrap();
             fs::remove_dir_all(root).unwrap();
         }
     }

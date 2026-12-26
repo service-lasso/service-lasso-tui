@@ -389,3 +389,6 @@ pub use custody::{
 
 mod cleanup;
 pub use cleanup::{CleanupBasis, SavedCleanup, SavedRetirementReview};
+
+#[cfg(windows)]
+pub use custody::{WindowsCustodyOwner, WindowsOwnerError};

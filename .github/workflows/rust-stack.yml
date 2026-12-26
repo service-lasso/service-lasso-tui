@@ -48,3 +48,5 @@ jobs:
         run: python3 tests/legacy_ui.py target/debug/service-lasso-tui-rs
       - if: runner.os == 'Linux'
         run: python3 tests/first_run.py target/debug/service-lasso-tui-rs
+      - if: runner.os == 'Linux'
+        run: python3 tests/unknown_dispatch.py target/debug/service-lasso-tui-rs

@@ -221,3 +221,18 @@ silently bootstrap a vanished ancestor. Failure may leave owned empty directorie
 and preserves diagnostics; it grants no operation-record publication or cleanup
 authority and claims no atomic namespace rollback. Demo/help/version do not
 initialize configuration storage.
+
+Windows custody is staged separately from UI admission. Initial native ownership
+must follow the unchanged Go NtCreateFile contract: drive-letter NTFS only,
+original no-reparse directory chain, exclusive final directory and persistent
+custody file, native relative child opens, write-through/synchronous prerequisites,
+private owner/System creation ACL, bounded frozen journal read and once-only
+original-object release. The established Windows journal binds both identity
+and exclusionIdentity to the persistent custody file (POSIX uses the directory
+for exclusionIdentity); no cross-platform identity substitution is permitted.
+Failed returned handles are observations, never close authority. Unknown close
+retains the actual original owner and call buffers, with no numeric-handle retry.
+This stage grants no operation-record publication/clear or Windows UI writes.
+Reference: internal/app/operator_store_windows*.go; Microsoft NtCreateFile and
+GetVolumeInformationByHandleW documentation. Native Windows execution and full
+backend/host qualification remain mandatory before adoption.

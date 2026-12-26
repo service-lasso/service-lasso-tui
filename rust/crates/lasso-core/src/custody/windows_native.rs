@@ -1,0 +1,918 @@
+//! Windows original ownership only. No operation-record publication or UI admission.
+use super::{NativeIdentity, SavedCustody, SavedCustodyError, cause};
+use std::{
+    error::Error,
+    ffi::OsStr,
+    fmt,
+    fs::File,
+    io,
+    mem::ManuallyDrop,
+    os::windows::{
+        ffi::OsStrExt,
+        fs::FileExt,
+        io::{AsRawHandle, FromRawHandle},
+    },
+    path::{Component, Path, Prefix},
+    sync::{Arc, Mutex, OnceLock},
+};
+use windows_sys::{
+    Wdk::{Foundation::OBJECT_ATTRIBUTES, Storage::FileSystem::*},
+    Win32::{
+        Foundation::{
+            CloseHandle, GENERIC_READ, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE, LocalFree,
+            UNICODE_STRING,
+        },
+        Security::{
+            Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW,
+            PSECURITY_DESCRIPTOR, SECURITY_DESCRIPTOR,
+        },
+        Storage::FileSystem::*,
+        System::IO::IO_STATUS_BLOCK,
+    },
+};
+const CUSTODY: &str = "operation-reconciliation.json.custody";
+const WRITE_THROUGH: u32 = 2;
+const SYNCHRONIZE: u32 = 0x0010_0000;
+const OBJ_CASE_INSENSITIVE: u32 = 0x40;
+const NOT_FOUND: i32 = 0xc000_0034u32 as i32;
+const PATH_NOT_FOUND: i32 = 0xc000_003au32 as i32;
+fn unresolved() -> SavedCustodyError {
+    super::SavedCustodyError {
+        failure: super::Failure::Unresolved,
+        cause: None,
+    }
+}
+#[derive(Clone, Copy)]
+struct Info(BY_HANDLE_FILE_INFORMATION);
+impl Info {
+    fn same(self, other: Self) -> bool {
+        let (a, b) = (self.0, other.0);
+        a.dwVolumeSerialNumber == b.dwVolumeSerialNumber
+            && a.nFileIndexHigh == b.nFileIndexHigh
+            && a.nFileIndexLow == b.nFileIndexLow
+            && a.dwFileAttributes == b.dwFileAttributes
+    }
+    fn frozen(self, other: Self) -> bool {
+        self.same(other)
+            && self.0.nFileSizeHigh == other.0.nFileSizeHigh
+            && self.0.nFileSizeLow == other.0.nFileSizeLow
+            && self.0.ftLastWriteTime.dwHighDateTime == other.0.ftLastWriteTime.dwHighDateTime
+            && self.0.ftLastWriteTime.dwLowDateTime == other.0.ftLastWriteTime.dwLowDateTime
+            && self.0.nNumberOfLinks == other.0.nNumberOfLinks
+    }
+    fn matches(self, saved: &NativeIdentity) -> Result<bool, SavedCustodyError> {
+        Ok(saved.identity_known
+            && saved.platform == "windows"
+            && saved.volume.value()? == u64::from(self.0.dwVolumeSerialNumber)
+            && saved.file_index_high.value()? == u64::from(self.0.nFileIndexHigh)
+            && saved.file_index_low.value()? == u64::from(self.0.nFileIndexLow)
+            && saved.attributes.value()? == u64::from(self.0.dwFileAttributes))
+    }
+}
+#[derive(Clone, Copy, PartialEq)]
+enum Closed {
+    Open,
+    Positive,
+    Unknown,
+}
+struct Held {
+    file: ManuallyDrop<File>,
+    identity: Option<Info>,
+    closed: Closed,
+    close_error: Option<SavedCustodyError>,
+}
+impl Held {
+    fn handle(&self) -> Result<HANDLE, SavedCustodyError> {
+        if self.closed != Closed::Open {
+            return Err(unresolved());
+        }
+        Ok(self.file.as_raw_handle())
+    }
+}
+// Each Nt call owns separate stable boxed arguments and UTF-16/security buffers.
+// After completion these private observations are immutable; pointers are never
+// dereferenced through shared observations or used as ownership/close authority.
+struct NtCall {
+    _name: Box<[u16]>,
+    _unicode: Box<UNICODE_STRING>,
+    attributes: Box<OBJECT_ATTRIBUTES>,
+    _security: Option<Box<[usize]>>,
+    result: HANDLE,
+    io: IO_STATUS_BLOCK,
+    access: u32,
+    share: u32,
+    disposition: u32,
+    options: u32,
+    status: Option<i32>,
+}
+unsafe impl Send for NtCall {}
+unsafe impl Sync for NtCall {}
+struct InfoQuery {
+    _handle: usize,
+    _information: BY_HANDLE_FILE_INFORMATION,
+    _returned: i32,
+    _cause: Option<SavedCustodyError>,
+}
+#[derive(Clone)]
+struct ReadObservation {
+    _before: Info,
+    _after: Option<Info>,
+    _raw: Vec<u8>,
+    _prefix: usize,
+}
+#[derive(Clone)]
+struct Report {
+    primary: SavedCustodyError,
+    _cleanup: Option<SavedCustodyError>,
+    _calls: Vec<Arc<NtCall>>,
+    _infos: Vec<Arc<InfoQuery>>,
+    _facts: Vec<Option<Info>>,
+    _read: Option<Arc<ReadObservation>>,
+}
+#[derive(Clone)]
+pub struct WindowsOwnerError(Arc<Report>);
+impl fmt::Debug for WindowsOwnerError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("PrivateWindowsCustodyError")
+    }
+}
+impl fmt::Display for WindowsOwnerError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Local Windows custody is unconfirmed; preserve recovery evidence")
+    }
+}
+impl Error for WindowsOwnerError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        Some(&self.0.primary)
+    }
+}
+#[derive(Debug)]
+struct NtFailure(i32);
+impl fmt::Display for NtFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Private native file call failed")
+    }
+}
+impl Error for NtFailure {}
+struct Link {
+    parent: usize,
+    child: usize,
+    name: std::ffi::OsString,
+}
+#[allow(clippy::vec_box)]
+struct Owner {
+    handles: Vec<Box<Held>>,
+    links: Vec<Link>,
+    parent: Option<usize>,
+    custody: Option<usize>,
+    calls: Vec<Arc<NtCall>>,
+    infos: Vec<Arc<InfoQuery>>,
+    read: Option<Arc<ReadObservation>>,
+    failure: Option<WindowsOwnerError>,
+    uncertain_native: bool,
+    #[cfg(test)]
+    close_hook: Option<fn(HANDLE, bool) -> io::Result<()>>,
+}
+#[allow(clippy::vec_box)]
+static RETAINED: OnceLock<Mutex<Vec<Box<Owner>>>> = OnceLock::new();
+fn retain(owner: Box<Owner>) {
+    let mut owners = RETAINED
+        .get_or_init(|| Mutex::new(vec![]))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    owners.push(owner);
+}
+// An unsuccessful LocalFree is not retried or treated as release authority.
+static RETAINED_ALLOCATIONS: OnceLock<Mutex<Vec<usize>>> = OnceLock::new();
+fn security() -> Result<Box<[usize]>, SavedCustodyError> {
+    let sddl: Vec<u16> = "D:P(A;;FA;;;SY)(A;;FA;;;OW)"
+        .encode_utf16()
+        .chain(Some(0))
+        .collect();
+    let mut pointer: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
+    let mut length = 0;
+    if unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            sddl.as_ptr(),
+            1,
+            &mut pointer,
+            &mut length,
+        )
+    } == 0
+    {
+        return Err(cause(io::Error::last_os_error()));
+    }
+    if pointer.is_null() {
+        return Err(unresolved());
+    }
+    let mut bytes =
+        vec![0usize; (length as usize).div_ceil(std::mem::size_of::<usize>())].into_boxed_slice();
+    unsafe {
+        std::ptr::copy_nonoverlapping(
+            pointer.cast::<u8>(),
+            bytes.as_mut_ptr().cast::<u8>(),
+            length as usize,
+        )
+    };
+    if !unsafe { LocalFree(pointer.cast()) }.is_null() {
+        RETAINED_ALLOCATIONS
+            .get_or_init(|| Mutex::new(vec![]))
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(pointer as usize);
+        return Err(cause(io::Error::last_os_error()));
+    }
+    if length == 0 {
+        return Err(unresolved());
+    }
+    Ok(bytes)
+}
+fn close_native(handle: HANDLE) -> io::Result<()> {
+    if unsafe { CloseHandle(handle) } == 0 {
+        Err(io::Error::last_os_error())
+    } else {
+        Ok(())
+    }
+}
+impl Owner {
+    fn new() -> Self {
+        Self {
+            handles: vec![],
+            links: vec![],
+            parent: None,
+            custody: None,
+            calls: vec![],
+            infos: vec![],
+            read: None,
+            failure: None,
+            uncertain_native: false,
+            #[cfg(test)]
+            close_hook: None,
+        }
+    }
+    fn report(
+        &self,
+        primary: SavedCustodyError,
+        cleanup: Option<SavedCustodyError>,
+    ) -> WindowsOwnerError {
+        WindowsOwnerError(Arc::new(Report {
+            primary,
+            _cleanup: cleanup,
+            _calls: self.calls.clone(),
+            _infos: self.infos.clone(),
+            _facts: self.handles.iter().map(|h| h.identity).collect(),
+            _read: self.read.clone(),
+        }))
+    }
+    fn handle(&self, index: usize) -> Result<HANDLE, SavedCustodyError> {
+        self.handles[index].handle()
+    }
+    fn info(&mut self, index: usize) -> Result<Info, SavedCustodyError> {
+        let handle = self.handle(index)?;
+        let mut query = Arc::new(InfoQuery {
+            _handle: handle as usize,
+            _information: BY_HANDLE_FILE_INFORMATION::default(),
+            _returned: 0,
+            _cause: None,
+        });
+        let actual = Arc::get_mut(&mut query).ok_or_else(unresolved)?;
+        actual._returned = unsafe { GetFileInformationByHandle(handle, &mut actual._information) };
+        if actual._returned == 0 {
+            actual._cause = Some(cause(io::Error::last_os_error()));
+        }
+        let error = actual._cause.clone();
+        let info = actual._information;
+        self.infos.push(query);
+        if let Some(error) = error {
+            return Err(error);
+        }
+        if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            return Err(unresolved());
+        }
+        Ok(Info(info))
+    }
+    fn add(&mut self, handle: HANDLE) -> Result<usize, SavedCustodyError> {
+        let index = self.handles.len();
+        self.handles.push(Box::new(Held {
+            file: ManuallyDrop::new(unsafe { File::from_raw_handle(handle) }),
+            identity: None,
+            closed: Closed::Open,
+            close_error: None,
+        }));
+        let info = self.info(index)?;
+        self.handles[index].identity = Some(info);
+        Ok(index)
+    }
+    fn child(
+        &mut self,
+        parent: usize,
+        name: &OsStr,
+        directory: bool,
+        create: bool,
+        access: u32,
+        share: u32,
+    ) -> Result<usize, SavedCustodyError> {
+        let units: Vec<u16> = name.encode_wide().collect();
+        if units.is_empty()
+            || units == [46]
+            || units == [46, 46]
+            || units.iter().any(|v| [0, 47, 92, 58].contains(v))
+        {
+            return Err(unresolved());
+        }
+        let length =
+            u16::try_from(units.len().checked_mul(2).ok_or_else(unresolved)?).map_err(cause)?;
+        let mut name = units.into_boxed_slice();
+        let mut unicode = Box::new(UNICODE_STRING {
+            Length: length,
+            MaximumLength: length,
+            Buffer: name.as_mut_ptr(),
+        });
+        let descriptor = if create { Some(security()?) } else { None };
+        let attributes = Box::new(OBJECT_ATTRIBUTES {
+            Length: std::mem::size_of::<OBJECT_ATTRIBUTES>() as u32,
+            RootDirectory: self.handle(parent)?,
+            ObjectName: &*unicode,
+            Attributes: OBJ_CASE_INSENSITIVE,
+            SecurityDescriptor: descriptor.as_ref().map_or(std::ptr::null(), |s| {
+                s.as_ptr().cast::<SECURITY_DESCRIPTOR>()
+            }),
+            SecurityQualityOfService: std::ptr::null(),
+        });
+        // The boxes remain at their genuine call addresses after insertion/retention.
+        unicode.Buffer = name.as_mut_ptr();
+        let options = FILE_OPEN_REPARSE_POINT
+            | FILE_SYNCHRONOUS_IO_NONALERT
+            | WRITE_THROUGH
+            | if directory {
+                FILE_DIRECTORY_FILE
+            } else {
+                FILE_NON_DIRECTORY_FILE
+            };
+        let mut call = Arc::new(NtCall {
+            _name: name,
+            _unicode: unicode,
+            attributes,
+            _security: descriptor,
+            result: std::ptr::null_mut(),
+            io: IO_STATUS_BLOCK::default(),
+            access: access | SYNCHRONIZE,
+            share,
+            disposition: if create { FILE_CREATE } else { FILE_OPEN },
+            options,
+            status: None,
+        });
+        let actual = Arc::get_mut(&mut call).ok_or_else(unresolved)?;
+        let status = unsafe {
+            NtCreateFile(
+                &mut actual.result,
+                actual.access,
+                &*actual.attributes,
+                &mut actual.io,
+                std::ptr::null(),
+                FILE_ATTRIBUTE_NORMAL,
+                actual.share,
+                actual.disposition,
+                actual.options,
+                std::ptr::null(),
+                0,
+            )
+        };
+        actual.status = Some(status);
+        let handle = actual.result;
+        self.calls.push(call);
+        // Failed returned values remain observations; only a successful actual
+        // native creation transfers an original File object to this owner.
+        if status != 0 {
+            // Positive nonzero status cannot establish synchronous completion.
+            // Keep all genuine call buffers and original owners process-resident.
+            self.uncertain_native |= status > 0;
+            return Err(cause(NtFailure(status)));
+        }
+        if handle.is_null() || handle == INVALID_HANDLE_VALUE {
+            return Err(unresolved());
+        }
+        let index = self.add(handle)?;
+        if (self.handles[index]
+            .identity
+            .ok_or_else(unresolved)?
+            .0
+            .dwFileAttributes
+            & FILE_ATTRIBUTE_DIRECTORY
+            != 0)
+            != directory
+        {
+            return Err(unresolved());
+        }
+        Ok(index)
+    }
+    fn absent(error: &SavedCustodyError) -> bool {
+        error
+            .cause
+            .as_ref()
+            .and_then(|c| c._original.downcast_ref::<NtFailure>())
+            .is_some_and(|v| matches!(v.0, NOT_FOUND | PATH_NOT_FOUND))
+    }
+    fn named(
+        &mut self,
+        parent: usize,
+        name: &OsStr,
+        directory: bool,
+    ) -> Result<Option<Info>, SavedCustodyError> {
+        let index = match self.child(
+            parent,
+            name,
+            directory,
+            false,
+            FILE_READ_ATTRIBUTES,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        ) {
+            Ok(i) => i,
+            Err(e) if Self::absent(&e) => return Ok(None),
+            Err(e) => return Err(e),
+        };
+        let info = self.handles[index].identity.ok_or_else(unresolved)?;
+        self.close_one(index)?;
+        Ok(Some(info))
+    }
+    fn validate(&mut self) -> Result<(), SavedCustodyError> {
+        for i in 0..self.links.len() {
+            let link = &self.links[i];
+            let (parent, child, name) = (link.parent, link.child, link.name.clone());
+            let expected = self.handles[child].identity.ok_or_else(unresolved)?;
+            let named = self.named(parent, &name, true)?.ok_or_else(unresolved)?;
+            if !expected.same(named) || !expected.same(self.info(child)?) {
+                return Err(unresolved());
+            }
+        }
+        if let (Some(parent), Some(custody)) = (self.parent, self.custody) {
+            let expected = self.handles[custody].identity.ok_or_else(unresolved)?;
+            if !expected.same(
+                self.named(parent, OsStr::new(CUSTODY), false)?
+                    .ok_or_else(unresolved)?,
+            ) || !expected.same(self.info(custody)?)
+            {
+                return Err(unresolved());
+            }
+        }
+        Ok(())
+    }
+    fn acquire(&mut self, directory: &Path) -> Result<(), SavedCustodyError> {
+        if !directory.is_absolute() {
+            return Err(unresolved());
+        }
+        let mut components = directory.components();
+        let drive = match components.next() {
+            Some(Component::Prefix(p)) => match p.kind() {
+                Prefix::Disk(d) => d,
+                _ => return Err(unresolved()),
+            },
+            _ => return Err(unresolved()),
+        };
+        if !matches!(components.next(), Some(Component::RootDir)) {
+            return Err(unresolved());
+        }
+        let parts = components
+            .map(|c| match c {
+                Component::Normal(s) => Ok(s.to_os_string()),
+                _ => Err(unresolved()),
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        if parts.is_empty() {
+            return Err(unresolved());
+        }
+        let root = [u16::from(drive), 58, 92, 0];
+        let handle = unsafe {
+            CreateFileW(
+                root.as_ptr(),
+                FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                std::ptr::null(),
+                OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_WRITE_THROUGH,
+                std::ptr::null_mut(),
+            )
+        };
+        if handle == INVALID_HANDLE_VALUE {
+            return Err(cause(io::Error::last_os_error()));
+        }
+        let mut parent = self.add(handle)?;
+        if self.info(parent)?.0.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY == 0 {
+            return Err(unresolved());
+        }
+        let mut filesystem = [0u16; 32];
+        let mut serial = 0;
+        if unsafe {
+            GetVolumeInformationByHandleW(
+                self.handle(parent)?,
+                std::ptr::null_mut(),
+                0,
+                &mut serial,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                filesystem.as_mut_ptr(),
+                32,
+            )
+        } == 0
+        {
+            return Err(cause(io::Error::last_os_error()));
+        }
+        let length = filesystem
+            .iter()
+            .position(|v| *v == 0)
+            .ok_or_else(unresolved)?;
+        if filesystem[..length] != "NTFS".encode_utf16().collect::<Vec<_>>()
+            || serial != self.info(parent)?.0.dwVolumeSerialNumber
+        {
+            return Err(unresolved());
+        }
+        for (i, name) in parts.iter().enumerate() {
+            let last = i == parts.len() - 1;
+            let access = FILE_READ_ATTRIBUTES | if last { FILE_LIST_DIRECTORY } else { 0 };
+            let share = if last {
+                0
+            } else {
+                FILE_SHARE_READ | FILE_SHARE_WRITE
+            };
+            let child = match self.child(parent, name, true, false, access, share) {
+                Ok(v) => v,
+                Err(e) if last && Self::absent(&e) => {
+                    self.child(parent, name, true, true, access, share)?
+                }
+                Err(e) => return Err(e),
+            };
+            self.links.push(Link {
+                parent,
+                child,
+                name: name.clone(),
+            });
+            parent = child;
+        }
+        self.parent = Some(parent);
+        self.validate()?;
+        let custody = match self.child(
+            parent,
+            OsStr::new(CUSTODY),
+            false,
+            false,
+            GENERIC_READ | GENERIC_WRITE,
+            0,
+        ) {
+            Ok(i) => i,
+            Err(e) if Self::absent(&e) => self.child(
+                parent,
+                OsStr::new(CUSTODY),
+                false,
+                true,
+                GENERIC_READ | GENERIC_WRITE,
+                0,
+            )?,
+            Err(e) => return Err(e),
+        };
+        self.custody = Some(custody);
+        self.validate()
+    }
+    fn close_one(&mut self, index: usize) -> Result<(), SavedCustodyError> {
+        match self.handles[index].closed {
+            Closed::Positive => return Ok(()),
+            Closed::Unknown => {
+                return Err(self.handles[index]
+                    .close_error
+                    .clone()
+                    .unwrap_or_else(unresolved));
+            }
+            Closed::Open => {}
+        }
+        let handle = self.handle(index)?;
+        #[cfg(test)]
+        let outcome = match self.close_hook {
+            Some(hook) => hook(handle, self.custody == Some(index)),
+            None => close_native(handle),
+        };
+        #[cfg(not(test))]
+        let outcome = close_native(handle);
+        match outcome {
+            Err(error) => {
+                let error = cause(error);
+                self.handles[index].closed = Closed::Unknown;
+                self.handles[index].close_error = Some(error.clone());
+                Err(error)
+            }
+            Ok(()) => {
+                self.handles[index].closed = Closed::Positive;
+                Ok(())
+            }
+        }
+    }
+
+    fn snapshot(&mut self) -> Result<SavedCustody, SavedCustodyError> {
+        self.validate()?;
+        let parent = self.parent.ok_or_else(unresolved)?;
+        for marker in [
+            "operation-reconciliation.json.publication",
+            "operation-reconciliation.json.publication-recovery.json",
+        ] {
+            if self
+                .named(parent, OsStr::new(marker), marker.ends_with(".publication"))?
+                .is_some()
+            {
+                return Err(unresolved());
+            }
+        }
+        let custody = self.custody.ok_or_else(unresolved)?;
+        let before = self.info(custody)?;
+        if before.0.nFileSizeHigh != 0 || !matches!(before.0.nFileSizeLow, 0 | 131072) {
+            return Err(unresolved());
+        }
+        let mut raw = vec![0; before.0.nFileSizeLow as usize];
+        let mut prefix = 0;
+        while prefix < raw.len() {
+            match self.handles[custody]
+                .file
+                .seek_read(&mut raw[prefix..], prefix as u64)
+            {
+                Ok(0) => {
+                    self.read = Some(Arc::new(ReadObservation {
+                        _before: before,
+                        _after: None,
+                        _raw: raw,
+                        _prefix: prefix,
+                    }));
+                    return Err(unresolved());
+                }
+                Ok(n) => prefix += n,
+                Err(e) => {
+                    self.read = Some(Arc::new(ReadObservation {
+                        _before: before,
+                        _after: None,
+                        _raw: raw,
+                        _prefix: prefix,
+                    }));
+                    return Err(cause(e));
+                }
+            }
+        }
+        let after = self.info(custody);
+        let snapshot = if after.as_ref().is_ok_and(|a| before.frozen(*a)) {
+            SavedCustody::decode(&raw)
+        } else {
+            Err(unresolved())
+        };
+        self.read = Some(Arc::new(ReadObservation {
+            _before: before,
+            _after: after.as_ref().ok().copied(),
+            _raw: raw,
+            _prefix: prefix,
+        }));
+        after?;
+        let snapshot = snapshot?;
+        if let Some(record) = &snapshot.record
+            && (!before.matches(&record.identity)?
+                || !before.matches(&record.exclusion_identity)?)
+        {
+            return Err(unresolved());
+        }
+        self.validate()?;
+        Ok(snapshot)
+    }
+    fn finish(&mut self) -> Result<(), SavedCustodyError> {
+        if self.uncertain_native || self.handles.iter().any(|h| h.closed == Closed::Unknown) {
+            return Err(unresolved());
+        }
+        self.validate()?;
+        let protected = [self.parent, self.custody];
+        for index in (0..self.handles.len()).rev() {
+            if !protected.contains(&Some(index)) {
+                self.close_one(index)?
+            }
+        }
+        if let Some(index) = self.custody {
+            let parent = self.parent.ok_or_else(unresolved)?;
+            let expected = self.handles[index].identity.ok_or_else(unresolved)?;
+            if !expected.same(
+                self.named(parent, OsStr::new(CUSTODY), false)?
+                    .ok_or_else(unresolved)?,
+            ) || !expected.same(self.info(index)?)
+            {
+                return Err(unresolved());
+            }
+            self.close_one(index)?
+        }
+        if let Some(index) = self.parent {
+            self.close_one(index)?
+        }
+        Ok(())
+    }
+}
+/// Original NTFS parent and same-file sharing exclusions only. This can create
+/// the established empty custody file; it cannot publish or clear metadata.
+pub struct WindowsCustodyOwner {
+    inner: Option<Box<Owner>>,
+    result: Option<Result<(), WindowsOwnerError>>,
+}
+impl fmt::Debug for WindowsCustodyOwner {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("[private Windows original custody]")
+    }
+}
+impl WindowsCustodyOwner {
+    pub fn acquire(directory: &Path) -> Result<Self, WindowsOwnerError> {
+        let mut owner = Box::new(Owner::new());
+        if let Err(primary) = owner.acquire(directory) {
+            let cleanup = owner.finish().err();
+            let error = owner.report(primary, cleanup.clone());
+            if cleanup.is_some() {
+                owner.failure = Some(error.clone());
+                retain(owner)
+            }
+            return Err(error);
+        }
+        Ok(Self {
+            inner: Some(owner),
+            result: None,
+        })
+    }
+    pub fn snapshot(&mut self) -> Result<SavedCustody, WindowsOwnerError> {
+        let owner = self.inner.as_mut().ok_or_else(|| {
+            WindowsOwnerError(Arc::new(Report {
+                primary: unresolved(),
+                _cleanup: None,
+                _calls: vec![],
+                _infos: vec![],
+                _facts: vec![],
+                _read: None,
+            }))
+        })?;
+        owner.snapshot().map_err(|e| owner.report(e, None))
+    }
+    pub fn close(&mut self) -> Result<(), WindowsOwnerError> {
+        if let Some(result) = &self.result {
+            return result.clone();
+        }
+        let Some(mut owner) = self.inner.take() else {
+            return Err(WindowsOwnerError(Arc::new(Report {
+                primary: unresolved(),
+                _cleanup: None,
+                _calls: vec![],
+                _infos: vec![],
+                _facts: vec![],
+                _read: None,
+            })));
+        };
+        let result = owner.finish().map_err(|e| owner.report(e, None));
+        if let Err(e) = &result {
+            owner.failure = Some(e.clone());
+            retain(owner)
+        }
+        self.result = Some(result.clone());
+        result
+    }
+}
+impl Drop for WindowsCustodyOwner {
+    fn drop(&mut self) {
+        let _ = self.close();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        fs,
+        process::Command,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+    const CHILD: &str = "custody::windows_native::tests::child_owner";
+    fn fixture() -> std::path::PathBuf {
+        let mut nonce = [0; 16];
+        getrandom::fill(&mut nonce).unwrap();
+        let path = std::env::temp_dir().join(format!(
+            "tui374-windows-owner-{}",
+            nonce.iter().map(|b| format!("{b:02x}")).collect::<String>()
+        ));
+        fs::create_dir(&path).unwrap();
+        fs::write(
+            path.join(".owned-custody-fixture"),
+            b"generated-native-owner-v1",
+        )
+        .unwrap();
+        path
+    }
+    fn child(root: &Path, mode: &str) {
+        let result = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", CHILD, "--nocapture", "--test-threads=1"])
+            .env("TUI374_WIN_OWNER_ROOT", root)
+            .env("TUI374_WIN_OWNER_MODE", mode)
+            .env("PATH", "")
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "owned Windows child failed: {}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+    }
+    static UNKNOWN_CALLS: AtomicUsize = AtomicUsize::new(0);
+    fn unknown_after_actual_close(handle: HANDLE, custody: bool) -> io::Result<()> {
+        close_native(handle)?;
+        if custody {
+            UNKNOWN_CALLS.fetch_add(1, Ordering::SeqCst);
+            Err(io::Error::new(
+                io::ErrorKind::Interrupted,
+                "controlled native release ambiguity",
+            ))
+        } else {
+            Ok(())
+        }
+    }
+    #[test]
+    fn child_owner() {
+        let Ok(mode) = std::env::var("TUI374_WIN_OWNER_MODE") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(std::env::var_os("TUI374_WIN_OWNER_ROOT").unwrap());
+        assert_eq!(
+            fs::read(root.join(".owned-custody-fixture")).unwrap(),
+            b"generated-native-owner-v1"
+        );
+        let directory = root.join("service-lasso-tui");
+        if mode == "busy" {
+            assert!(WindowsCustodyOwner::acquire(&directory).is_err());
+            return;
+        }
+        let mut owner = WindowsCustodyOwner::acquire(&directory).unwrap();
+        assert!(owner.snapshot().unwrap().generation().is_none());
+        if mode == "unknown" {
+            let original = &**owner.inner.as_ref().unwrap() as *const Owner as usize;
+            let files: Vec<_> = owner
+                .inner
+                .as_ref()
+                .unwrap()
+                .handles
+                .iter()
+                .map(|h| &h.file as *const ManuallyDrop<File> as usize)
+                .collect();
+            owner.inner.as_mut().unwrap().close_hook = Some(unknown_after_actual_close);
+            let first = owner.close().unwrap_err();
+            let second = owner.close().unwrap_err();
+            assert!(Arc::ptr_eq(&first.0, &second.0));
+            drop(owner);
+            assert_eq!(UNKNOWN_CALLS.load(Ordering::SeqCst), 1);
+            let retained = RETAINED.get().unwrap().lock().unwrap();
+            let same = retained
+                .iter()
+                .find(|v| &***v as *const Owner as usize == original)
+                .unwrap();
+            assert_eq!(
+                same.handles
+                    .iter()
+                    .take(files.len())
+                    .map(|h| &h.file as *const ManuallyDrop<File> as usize)
+                    .collect::<Vec<_>>(),
+                files
+            );
+            assert!(same.handles.iter().any(|h| h.closed == Closed::Unknown));
+            return;
+        }
+        assert_eq!(mode, "free");
+        owner.close().unwrap();
+        owner.close().unwrap();
+        assert!(owner.snapshot().is_err());
+    }
+    #[test]
+    fn native_ntfs_exclusions_and_once_only_release() {
+        let root = fixture();
+        let directory = root.join("service-lasso-tui");
+        let mut owner = WindowsCustodyOwner::acquire(&directory).unwrap();
+        assert!(owner.snapshot().unwrap().generation().is_none());
+        child(&root, "busy");
+        owner.close().unwrap();
+        owner.close().unwrap();
+        child(&root, "free");
+        assert_eq!(fs::read(directory.join(CUSTODY)).unwrap(), b"");
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn unknown_release_preserves_actual_owner_without_retry() {
+        let root = fixture();
+        child(&root, "unknown");
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn native_reparse_and_regular_ancestor_refusals_preserve_foreign_data() {
+        let root = fixture();
+        let foreign = fixture();
+        fs::write(foreign.join("sentinel"), b"unchanged").unwrap();
+        std::os::windows::fs::symlink_dir(&foreign, root.join("linked"))
+            .expect("native reparse fixture requires Windows symlink privilege");
+        assert!(WindowsCustodyOwner::acquire(&root.join("linked/service-lasso-tui")).is_err());
+        assert!(!foreign.join("service-lasso-tui").exists());
+        fs::write(root.join("regular"), b"unchanged-file").unwrap();
+        assert!(WindowsCustodyOwner::acquire(&root.join("regular/service-lasso-tui")).is_err());
+        assert_eq!(fs::read(foreign.join("sentinel")).unwrap(), b"unchanged");
+        assert_eq!(fs::read(root.join("regular")).unwrap(), b"unchanged-file");
+        assert!(WindowsCustodyOwner::acquire(Path::new(r"\\server\share\custody")).is_err());
+        fs::remove_dir_all(root).unwrap();
+        fs::remove_dir_all(foreign).unwrap();
+    }
+}

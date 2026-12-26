@@ -412,3 +412,9 @@ pub use native::{
     NativeCustodyOwner, NativeOwnerError, NativePreparedRecord, NativePublicationEffect,
     NativeSavedRecord,
 };
+
+#[cfg(windows)]
+#[path = "custody/windows_native.rs"]
+mod windows_native;
+#[cfg(windows)]
+pub use windows_native::{WindowsCustodyOwner, WindowsOwnerError};

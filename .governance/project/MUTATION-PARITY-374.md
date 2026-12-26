@@ -1187,3 +1187,18 @@ UI journeys also pass80/120 with a missing owned config base, exact accepted roo
 in clear-applied journal and authoritative scalar/source readback. Evidence
 ui-first-run.json preserves old executable red and corrected invalid demo-harness
 observation. Windows custody, observed host matrices and wider roster remain open.
+
+Stage-62 Windows native owner is staged behind a separate API: original relative
+NtCreateFile directory chain, no reparse traversal, exclusive final parent and
+persistent custody, private creation ACL, NTFS/write-through prerequisites,
+bounded frozen journal read and cached once-only release. Genuine call/status/
+UTF16/security buffers and original file objects remain retained on uncertainty;
+Windows journal identity and exclusionIdentity match its persistent file per Go.
+Full locked Windows GNU workspace check, strict all-target Clippy and linked
+build pass using a private extracted MinGW toolchain; Linux workspace/Clippy pass.
+Native Windows child/exclusion/reparse/controlled-close tests compile but have
+not executed. Windows UI writes remain unavailable until the full backend/host
+gates. Linux lost execute-ack PTYs80/120 additionally prove live exclusions,
+second-client refusal and no invented root/private request persistence. Evidence
+windows-owner.json preserves initial cross-check/lint failures. No Windows native
+qualification, Go removal or completed #374 claim.

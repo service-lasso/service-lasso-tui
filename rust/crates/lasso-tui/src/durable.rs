@@ -134,10 +134,10 @@ impl Shared {
         };
         if uncertain {
             s.fault = true;
-            return;
         }
         #[cfg(any(target_os = "linux", target_os = "macos"))]
-        if let Some(mut held) = s.held.take()
+        if !uncertain
+            && let Some(mut held) = s.held.take()
             && let Err(e) = held.close()
         {
             s.fail(e);

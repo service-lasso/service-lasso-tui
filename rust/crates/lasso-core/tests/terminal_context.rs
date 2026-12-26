@@ -103,3 +103,97 @@ fn retired_terminal_context_check_sends_no_request() {
         );
     });
 }
+
+#[test]
+fn warmed_reader_connection_is_not_reused_by_terminal_runtime() {
+    use std::{
+        io::{BufRead, BufReader, Write},
+        net::TcpListener,
+        thread,
+        time::{Duration, Instant},
+    };
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = thread::spawn(move || {
+        let (mut reader_socket, _) = listener.accept().unwrap();
+        reader_socket
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut reader = BufReader::new(reader_socket.try_clone().unwrap());
+        for (path, value) in [(DISCOVERY, discovery()), (CONTEXT, context())] {
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            assert_eq!(line, format!("GET /api/operator/v2{path} HTTP/1.1\r\n"));
+            loop {
+                line.clear();
+                reader.read_line(&mut line).unwrap();
+                if line == "\r\n" {
+                    break;
+                }
+                assert!(!line.is_empty());
+            }
+            let body = value.to_string();
+            write!(
+                reader_socket,
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}",
+                body.len(),
+                body
+            )
+            .unwrap();
+        }
+        // Retain this live keep-alive socket while the Reader's current-thread
+        // runtime is idle. Terminal must establish its own runtime-owned socket.
+        listener.set_nonblocking(true).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            match listener.accept() {
+                Ok((mut socket, _)) => {
+                    socket
+                        .set_read_timeout(Some(Duration::from_secs(3)))
+                        .unwrap();
+                    let mut request = BufReader::new(socket.try_clone().unwrap());
+                    let mut line = String::new();
+                    request.read_line(&mut line).unwrap();
+                    assert_eq!(line, format!("GET /api/operator/v2{CONTEXT} HTTP/1.1\r\n"));
+                    loop {
+                        line.clear();
+                        request.read_line(&mut line).unwrap();
+                        if line == "\r\n" {
+                            break;
+                        }
+                        assert!(!line.is_empty());
+                    }
+                    let body = context().to_string();
+                    write!(
+                        socket,
+                        "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",
+                        body.len(),
+                        body
+                    )
+                    .unwrap();
+                    return true;
+                }
+                Err(e)
+                    if e.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < deadline =>
+                {
+                    thread::sleep(Duration::from_millis(5))
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => return false,
+                Err(e) => panic!("owned listener failed: {e}"),
+            }
+        }
+    });
+    let client = lasso_core::Client::new(&format!("http://{address}"), "PRIVATE-ACTOR").unwrap();
+    let binding = client.connect().unwrap();
+    let terminal = client.terminal_session("demo").unwrap();
+    let result = terminal.check_connection(&binding);
+    let independent = server.join().unwrap();
+    assert!(
+        independent,
+        "terminal reused an idle Reader runtime's connection pool"
+    );
+    assert!(
+        result.is_ok(),
+        "independent terminal context request failed"
+    );
+}

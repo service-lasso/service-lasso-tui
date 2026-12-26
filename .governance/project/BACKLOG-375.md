@@ -110,3 +110,11 @@ one real generated-HTTP drop test join the existing 23 focused terminal tests.
 Full locked workspace (101 TUI tests), strict Clippy/fmt/build and normal-client
 PTY pass on Linux. Actual native Core keyboard and remaining host evidence are
 still outstanding; immutable Rust and unchanged-Go client HTTP proof is separate.
+
+Checkpoint15: first actual generated native keyboard run exposed shared async
+HTTP pool affinity to the idle Reader current-thread runtime. A retained real
+keep-alive regression fails before correction and passes with an independent
+terminal pool built by the identical centralized no-proxy/no-redirect/no-retry
+policy. Original actor, credential recipient and cancellation fences remain.
+Four context tests, full locked workspace and strict Clippy/fmt pass; retrying
+actual keyboard proof remains required. Failed generated proof root retained.

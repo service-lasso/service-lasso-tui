@@ -44,7 +44,7 @@ impl Transport {
             return Err(Error::Authentication.into());
         }
         Ok(Self {
-            http: client.http.clone(),
+            http: Client::http_client()?,
             endpoint: client.endpoint.clone(),
             credential: client.credential.clone(),
             header: client.credential_header,

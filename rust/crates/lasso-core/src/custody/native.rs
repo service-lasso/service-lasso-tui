@@ -140,6 +140,7 @@ struct MarkerObservation {
 pub enum NativePublicationEffect {
     Unchanged,
     ReplacementApplied,
+    ClearApplied,
     Unresolved,
 }
 struct Owner {

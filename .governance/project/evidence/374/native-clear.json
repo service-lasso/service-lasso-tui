@@ -1,0 +1,121 @@
+{
+  "scope": "explicit native exact-byte clear primitive; no semantic cleanup or UI authority",
+  "probe": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-clear-candidate/custody_owner_probe",
+  "probeSha256": "0dba2a79de91faf6b3fc1ded1d6d8091a02acc03133e00a24d7e6d83ee76cd26",
+  "actualLinuxInterop": {
+    "nativeExactByteClear": true,
+    "cases": [
+      {
+        "case": "legacy",
+        "clearedExactlyOnce": true,
+        "previousGoReaderAcceptsAbsence": true,
+        "positiveFinalRelease": true,
+        "noPrivateOrphans": true,
+        "originalPreimagePreserved": true
+      },
+      {
+        "case": "v3",
+        "clearedExactlyOnce": true,
+        "previousGoReaderAcceptsAbsence": true,
+        "positiveFinalRelease": true,
+        "noPrivateOrphans": true,
+        "originalPreimagePreserved": true
+      },
+      {
+        "case": "replaced",
+        "clearRefused": true,
+        "unexpectedBytesPreserved": true,
+        "goRefusesUnsettled": true
+      },
+      {
+        "case": "aliased",
+        "clearRefused": true,
+        "unexpectedBytesPreserved": true,
+        "goRefusesUnsettled": true
+      },
+      {
+        "case": "special",
+        "clearRefused": true,
+        "unexpectedBytesPreserved": true,
+        "goRefusesUnsettled": true
+      },
+      {
+        "case": "custody-aliased",
+        "clearRefused": true,
+        "unexpectedBytesPreserved": true,
+        "goRefusesUnsettled": true
+      }
+    ],
+    "semanticPostconditionsQualified": false,
+    "uiAdoption": false,
+    "windowsQualified": false
+  },
+  "replacementRegression": {
+    "nativeReplacement": true,
+    "cases": [
+      {
+        "case": "present",
+        "publishedExactlyOnce": true,
+        "previousGoReaderAcceptsV3": true,
+        "positiveFinalRelease": true,
+        "noPrivateOrphans": true
+      },
+      {
+        "case": "absent",
+        "publishedExactlyOnce": true,
+        "previousGoReaderAcceptsV3": true,
+        "positiveFinalRelease": true,
+        "noPrivateOrphans": true
+      },
+      {
+        "case": "appeared",
+        "publicationRefused": true,
+        "unexpectedBytesPreserved": true,
+        "goRefusesUnsettled": true
+      },
+      {
+        "case": "replaced",
+        "publicationRefused": true,
+        "unexpectedBytesPreserved": true,
+        "goRefusesUnsettled": true
+      },
+      {
+        "case": "aliased",
+        "publicationRefused": true,
+        "unexpectedBytesPreserved": true,
+        "goRefusesUnsettled": true
+      },
+      {
+        "case": "special",
+        "publicationRefused": true,
+        "unexpectedBytesPreserved": true,
+        "goRefusesUnsettled": true
+      }
+    ],
+    "clearQualified": false,
+    "uiAdoption": false,
+    "windowsQualified": false
+  },
+  "unitLog": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/native-clear-tests4.log",
+  "unitCases": [
+    "known clear distinct from failed cleanup; duplicate clear cached",
+    "seven injected clear boundaries preserve unchanged/unresolved/clear-applied effect",
+    "actual process death post-capture keeps original backup/captured bytes and denies completion",
+    "observed namespace substitution captured and preserved without general atomic identity-CAS claim",
+    "failed no-replace restore preserves appeared target and both initial I/O and actual EEXIST errors",
+    "replacement rollback now verifies displaced object and preserves initial plus rollback failure"
+  ],
+  "formatNote": "clear records private captured original name in existing preparedName field; Go normally emits empty string for clear; unfinished marker always refused, no automatic recovery compatibility claim",
+  "gates": [
+    "locked full workspace passed",
+    "strict workspace all-target Clippy passed",
+    "fmt passed"
+  ],
+  "limitations": [
+    "no automatic semantic clearing",
+    "no UI durable arbitration/recovery",
+    "no V2 context migration",
+    "macOS and Windows runtime not qualified"
+  ],
+  "retainedFixtures": "exact negative/killed-owner paths printed in native-clear-tests4.log, deliberately preserved; positive generated process roots removed after confirmed process exit"
+}

@@ -8,7 +8,7 @@ struct Temporary {
 }
 pub(super) struct Publication {
     backup: Option<Temporary>,
-    new: Temporary,
+    new: Option<Temporary>,
     old: Option<Temporary>,
     recovery: Temporary,
 }
@@ -250,7 +250,7 @@ impl NativePreparedRecord {
         Ok(())
     }
     fn stage_publication(&mut self) -> Result<(), SavedCustodyError> {
-        if self.publication.is_some() || self.effect != "unchanged" {
+        if self.clearing || self.publication.is_some() || self.effect != "unchanged" {
             return Err(unresolved());
         }
         self.original_matches()?;
@@ -272,7 +272,7 @@ impl NativePreparedRecord {
         native(unsafe { libc::fsync(parent) })?;
         self.publication = Some(Publication {
             backup,
-            new,
+            new: Some(new),
             old: None,
             recovery,
         });
@@ -285,7 +285,8 @@ impl NativePreparedRecord {
             .as_ref()
             .ok_or_else(unresolved)?
             .new
-            .clone();
+            .clone()
+            .ok_or_else(unresolved)?;
         self.verify(&new)?;
         self.original_matches()?;
         self.marker_matches()?;
@@ -311,7 +312,7 @@ impl NativePreparedRecord {
             name: RECORD.to_owned(),
             raw: new.raw,
         };
-        self.publication.as_mut().ok_or_else(unresolved)?.new = named_new.clone();
+        self.publication.as_mut().ok_or_else(unresolved)?.new = Some(named_new.clone());
         self.point("after-publication")?;
         if let Some(old) = self.publication.as_ref().and_then(|p| p.old.clone()) {
             self.verify(&old)?
@@ -325,7 +326,9 @@ impl NativePreparedRecord {
         if let Err(primary) = synced {
             // Only exact held/read-back identities can authorize rollback. A
             // failed rollback preserves both versions and the recovery marker.
-            self.rollback()?;
+            if let Err(rollback) = self.rollback() {
+                return Err(combined(primary, rollback));
+            }
             return Err(primary);
         }
         self.effect = "replacement_applied";
@@ -335,7 +338,7 @@ impl NativePreparedRecord {
     }
     fn rollback(&mut self) -> Result<(), SavedCustodyError> {
         let publication = self.publication.as_ref().ok_or_else(unresolved)?;
-        let new = publication.new.clone();
+        let new = publication.new.clone().ok_or_else(unresolved)?;
         let old = publication.old.clone();
         self.verify(&new)?;
         if let Some(old) = &old {
@@ -343,6 +346,7 @@ impl NativePreparedRecord {
         }
         self.original_matches()?;
         self.marker_matches()?;
+        self.point("before-rollback")?;
         if let Some(old) = old {
             swap(parent(self.owner()?)?, &old.name, RECORD, true)?;
             let restored = Temporary {
@@ -351,11 +355,13 @@ impl NativePreparedRecord {
                 raw: old.raw.clone(),
             };
             self.verify(&restored)?;
-            self.publication.as_mut().ok_or_else(unresolved)?.old = Some(Temporary {
+            let displaced = Temporary {
                 index: new.index,
                 name: old.name,
                 raw: new.raw,
-            });
+            };
+            self.publication.as_mut().ok_or_else(unresolved)?.old = Some(displaced.clone());
+            self.verify(&displaced)?;
             self.current = Some(old.raw);
             self.target = Some(old.index);
         } else {
@@ -375,6 +381,9 @@ impl NativePreparedRecord {
     /// Publishes this prepared replacement once, then verifies and settles its
     /// local effect. Any failure retains the original accepted-root metadata.
     pub fn publish_replacement(&mut self) -> Result<NativePublicationEffect, NativeOwnerError> {
+        if self.clearing {
+            return Err(report(unresolved(), None));
+        }
         if let Some(result) = &self.result {
             return match result {
                 Err(e) => Err(e.clone()),
@@ -634,6 +643,72 @@ mod tests {
             *RACE_ROOT.lock().unwrap() = None;
         }
     }
+    fn replacement_restore_collision(phase: &str) -> Result<(), SavedCustodyError> {
+        if phase == "publication-sync" {
+            return Err(native_cause(io::Error::other(
+                "PRIVATE-REPLACEMENT-PRIMARY-SENTINEL",
+            )));
+        }
+        if phase == "before-rollback" {
+            let root = RACE_ROOT.lock().unwrap();
+            let root = root.as_ref().unwrap();
+            fs::rename(root.join(RECORD), root.join("retained-new")).unwrap();
+            fs::write(root.join(RECORD), b"FOREIGN-ROLLBACK-SENTINEL").unwrap();
+            fs::set_permissions(root.join(RECORD), fs::Permissions::from_mode(0o600)).unwrap()
+        }
+        Ok(())
+    }
+    #[test]
+    fn failed_replacement_rollback_retains_primary_and_displaced_identity_failure() {
+        let _isolation = NATIVE_TESTS.lock().unwrap();
+        let dir = fixture();
+        let original = initial(&dir, true).unwrap();
+        let mut p = NativePreparedRecord::prepare(&dir, Some(&original), &replacement()).unwrap();
+        *RACE_ROOT.lock().unwrap() = Some(dir.clone());
+        p.publication_hook = Some(replacement_restore_collision);
+        let error = p.publish_replacement().unwrap_err();
+        assert_eq!(
+            error.publication_effect(),
+            NativePublicationEffect::Unresolved
+        );
+        let pair = error
+            .0
+            .primary
+            .cause
+            .as_ref()
+            .unwrap()
+            ._original
+            .downcast_ref::<RollbackFailure>()
+            .unwrap();
+        assert!(
+            pair._primary
+                .cause
+                .as_ref()
+                .unwrap()
+                ._original
+                .downcast_ref::<io::Error>()
+                .unwrap()
+                .to_string()
+                .contains("PRIMARY-SENTINEL")
+        );
+        assert!(pair._rollback.unresolved());
+        assert!(!error.0._mismatches.is_empty());
+        let recovery: Value = serde_json::from_slice(
+            &fs::read(dir.join("operation-reconciliation.json.publication-recovery.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            fs::read(dir.join(recovery["preparedName"].as_str().unwrap())).unwrap(),
+            b"FOREIGN-ROLLBACK-SENTINEL"
+        );
+        assert_eq!(fs::read(dir.join(RECORD)).unwrap(), original);
+        assert!(NativeSavedRecord::open(&dir).is_err());
+        println!(
+            "Retained owned replacement restore-collision fixture {}",
+            dir.display()
+        );
+        *RACE_ROOT.lock().unwrap() = None;
+    }
     fn park_after_swap(phase: &str) -> Result<(), SavedCustodyError> {
         if phase == "after-publication" {
             println!("SL_PUBLISHED_BEFORE_READBACK");
@@ -731,3 +806,6 @@ mod tests {
         }
     }
 }
+
+#[path = "native_clear.rs"]
+mod clear;

@@ -1023,3 +1023,22 @@ negative evidence, not a generic namespace CAS claim. Source primitive does not
 supply accepted-root semantics, migration authority or UI arbitration. Clear,
 UI persistence/recovery, MacOS/Windows/integrated host proof remain open.
 Evidence: native-replacement.json; prior stage scopes remain historical.
+
+Stage-51 explicit native clear: exact expected existing bytes and strict held
+file facts precede a private original copy/recovery marker and no-replace move
+of the original entry to its recorded capture name. The existing private
+preparedName field identifies that capture for clear; default Go clear emits an
+empty field, but unfinished markers remain refused by both readers. No new wire
+field or automatic recovery interpretation is introduced. Known absence and
+parent durability precede ClearApplied; positive settlement removes only exact
+held private artifacts. Restore uses no-replace and cannot overwrite an appeared
+record. Unexpected captured data, interrupted clear, applied/cleanup failure and
+failed restore retain evidence and original exclusions. Shared rollback handling
+now retains both initial and rollback failures, and replacement rollback checks
+the displaced object before declaring restoration. Actual Linux V2/V3 clear and
+unchanged-Go absence readback pass; duplicate clear is cached, original bytes stay
+in custody, and stale/replaced/alias/special inputs refuse. Actual killed owner
+post-capture keeps two original copies and refuses automatic completion. This
+primitive is not semantic root-cleanup authority; unknown/interrupted and runtime
+roster/autostart postconditions remain requirements for future UI wiring. No UI
+persistence/adoption or supported-host qualification. Evidence: native-clear.json.

@@ -1,4 +1,4 @@
-//! Durable private preparation only. Product record publication is not exposed.
+//! Original private preparation and explicit local metadata transactions.
 use super::*;
 use crate::SavedOperation;
 use crate::custody::{HEADER, LIMIT, Record, SLOT, slot};
@@ -8,6 +8,36 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 #[cfg(test)]
 type PublicationHook = fn(&str) -> Result<(), SavedCustodyError>;
+struct RollbackFailure {
+    _primary: SavedCustodyError,
+    _rollback: SavedCustodyError,
+}
+impl fmt::Display for RollbackFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Private publication and rollback failed")
+    }
+}
+impl fmt::Debug for RollbackFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("PrivateRollbackFailure")
+    }
+}
+impl StdError for RollbackFailure {
+    fn source(&self) -> Option<&(dyn StdError + 'static)> {
+        Some(&self._primary)
+    }
+}
+fn combined(primary: SavedCustodyError, rollback: SavedCustodyError) -> SavedCustodyError {
+    SavedCustodyError {
+        failure: Failure::Unresolved,
+        cause: Some(Arc::new(PrivateCause {
+            _original: Box::new(RollbackFailure {
+                _primary: primary,
+                _rollback: rollback,
+            }),
+        })),
+    }
+}
 const PUBLICATION: &str = "operation-reconciliation.json.publication";
 const RECORD: &str = "operation-reconciliation.json";
 pub(super) struct JournalAttempt {
@@ -101,8 +131,8 @@ fn write_guard(owner: &mut Owner, marker: Option<usize>) -> Result<(), SavedCust
     }
 }
 
-/// An explicitly prepared local replacement intent. It has no apply/clear API.
-/// Drop before successful no-apply settlement preserves exclusion and evidence.
+/// An explicit local metadata intent, without accepted-root cleanup authority.
+/// Drop before successful settlement preserves exclusion and recovery evidence.
 pub struct NativePreparedRecord {
     reader: NativeSavedRecord,
     original: Option<Vec<u8>>,
@@ -112,6 +142,7 @@ pub struct NativePreparedRecord {
     #[cfg(test)]
     publication_hook: Option<PublicationHook>,
     replacement: Vec<u8>,
+    clearing: bool,
     target: Option<usize>,
     marker: Option<usize>,
     generation: u64,
@@ -135,6 +166,19 @@ impl NativePreparedRecord {
         if replacement_value.is_legacy() {
             return Err(report(unresolved(), None));
         }
+        Self::inspect_intent(directory, expected, replacement, false)
+    }
+    /// Prepares exact-byte removal only; semantic postconditions belong to the caller.
+    pub fn prepare_clear(directory: &Path, expected: &[u8]) -> Result<Self, NativeOwnerError> {
+        SavedOperation::decode(expected).map_err(|e| report(cause(e), None))?;
+        Self::inspect_intent(directory, Some(expected), &[], true)
+    }
+    fn inspect_intent(
+        directory: &Path,
+        expected: Option<&[u8]>,
+        replacement: &[u8],
+        clearing: bool,
+    ) -> Result<Self, NativeOwnerError> {
         let reader = NativeSavedRecord::open(directory)?;
         let original = reader.record().map(|r| r.original_record_bytes().to_vec());
         let target = original.as_ref().map(|_| {
@@ -156,6 +200,7 @@ impl NativePreparedRecord {
             #[cfg(test)]
             publication_hook: None,
             replacement: replacement.to_vec(),
+            clearing,
             target,
             marker: None,
             generation: 0,
@@ -305,7 +350,7 @@ impl NativePreparedRecord {
             self.marker_matches()?
         }
         let original = self.original.as_deref().map(|b| STANDARD.encode(b));
-        let replacement = STANDARD.encode(&self.replacement);
+        let replacement = (!self.clearing).then(|| STANDARD.encode(&self.replacement));
         let effect = self.effect;
         let generation = self.generation + 1;
         let next = 1 - self.slot;
@@ -447,7 +492,11 @@ impl NativePreparedRecord {
         }
         if self.effect != "unchanged" {
             return Err(
-                report(unresolved(), None).effect(NativePublicationEffect::ReplacementApplied)
+                report(unresolved(), None).effect(if self.effect == "clear_applied" {
+                    NativePublicationEffect::ClearApplied
+                } else {
+                    NativePublicationEffect::ReplacementApplied
+                }),
             );
         }
         self.finish_settlement()

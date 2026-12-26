@@ -118,3 +118,16 @@ noncooperating namespace mutation is refused when observed, never inferred away.
 Applied record effects and cleanup/release uncertainty remain distinct. Rollback
 may restore only the held verified preimage with exact named identities and
 readback/durability, otherwise preserve all evidence and retain ownership.
+
+Explicit native clear requires exact expected existing record bytes and fresh
+private-file/preimage checks; it preserves a verified original backup and clear
+recovery marker before removal. The original named entry is moved without
+replacement to a private capture name recorded in the existing preparedName
+recovery field; observed substitution preserves the captured foreign bytes.
+No target unlink is used to claim atomic identity CAS. Absence is freshly checked and directory sync
+must succeed before ClearApplied. Restore uses only the verified held backup and
+no-replace publication, never overwriting an appeared record. A known clear and
+uncertain cleanup remain distinct, with no automatic retry. This local primitive
+is not semantic cleanup authority: UI may clear only after exact accepted-root,
+actor, endpoint and operation-specific postconditions, including runtime target
+roster and autostart choice; unknown/interrupted remains pending.

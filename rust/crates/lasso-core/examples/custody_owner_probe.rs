@@ -15,7 +15,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if matches!(
         std::env::args().nth(2).as_deref(),
-        Some("prepare" | "publish")
+        Some("prepare" | "publish" | "clear")
     ) {
         let expected = match std::fs::read(dir.join("operation-reconciliation.json")) {
             Ok(raw) => Some(raw),
@@ -23,8 +23,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Err(e) => return Err(e.into()),
         };
         let replacement = br#"{"version":3,"operationId":"planned-owned-root","serviceId":"app","actionId":"service_start","context":{"instanceBinding":"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","workspaceBinding":"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","actorBinding":"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","clientBinding":"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}}"#;
-        let mut preparation =
-            lasso_core::NativePreparedRecord::prepare(&dir, expected.as_deref(), replacement)?;
+        let mut preparation = if std::env::args().nth(2).as_deref() == Some("clear") {
+            lasso_core::NativePreparedRecord::prepare_clear(
+                &dir,
+                expected
+                    .as_deref()
+                    .ok_or("owned existing record required")?,
+            )?
+        } else {
+            lasso_core::NativePreparedRecord::prepare(&dir, expected.as_deref(), replacement)?
+        };
         println!("{{\"prepared\":true,\"recordApplied\":false}}");
         std::io::stdout().flush()?;
         let mut stop = [0];
@@ -40,6 +48,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             assert_eq!(
                 preparation.publish_replacement()?,
                 lasso_core::NativePublicationEffect::ReplacementApplied
+            );
+        } else if std::env::args().nth(2).as_deref() == Some("clear") {
+            assert_eq!(
+                preparation.clear_record()?,
+                lasso_core::NativePublicationEffect::ClearApplied
+            );
+            assert_eq!(
+                preparation.clear_record()?,
+                lasso_core::NativePublicationEffect::ClearApplied
             );
         } else {
             preparation.settle_without_applying()?;

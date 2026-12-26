@@ -406,3 +406,49 @@ fn declared_action_detail_admits_source_schema_but_discards_private_grants() {
         .is_err()
     );
 }
+
+#[test]
+fn fleet_default_extended_and_recovery_use_exact_authenticated_read_paths() {
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/fleet-go.json")).unwrap();
+    let data = |name: &str| {
+        let case = fixture["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == name)
+            .unwrap();
+        envelope(serde_json::from_str(case["data"].as_str().unwrap()).unwrap())
+    };
+    serve(
+        vec![
+            (
+                "/runtime/availability".into(),
+                response(200, data("legacy")),
+            ),
+            (
+                "/runtime/availability?actions=extended".into(),
+                response(200, data("extended")),
+            ),
+            (
+                "/services/api/recovery?limit=25".into(),
+                response(200, data("doctor-denied")),
+            ),
+        ],
+        |client| {
+            assert!(
+                !client
+                    .fleet_availability_projection(false)
+                    .unwrap()
+                    .is_extended()
+            );
+            let extended = client.fleet_availability_projection(true).unwrap();
+            assert_eq!(extended.startup(), Some(false));
+            assert_eq!(extended.capabilities().count(), 4);
+            let recovery = client.recovery("api", None).unwrap();
+            assert!(!recovery.doctor_availability().available);
+            assert!(recovery.history().rows.is_empty());
+            assert!(client.recovery("../foreign", None).is_err());
+            assert!(client.recovery("api", Some("\nprivate")).is_err());
+        },
+    );
+}

@@ -54,3 +54,6 @@ pub(crate) fn validate_private_wire(bytes: &[u8]) -> Result<(), crate::Error> {
         .map(|_| ())
         .map_err(|_| crate::Error::InvalidResponse)
 }
+
+mod fleet;
+pub use fleet::{FleetAvailability, Recovery, RecoveryRow};

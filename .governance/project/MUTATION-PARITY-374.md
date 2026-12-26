@@ -124,3 +124,12 @@ reports verified, mismatch or unverified source explicitly. Focused transport
 contracts assert exact bodies, no dispatch on drift/wrong phrase and no retry on
 terminal mismatch. UI and actual config_patch Core proof are still pending;
 service_configure evidence does not qualify this separate family.
+
+Stage-10 checkpoint: explicit default/extended runtime availability and paged
+recovery readers match 29 further unchanged-Go observations (7 admitted).
+Profile/scope/binding/conditional-grant/startup and redacted doctor-history
+validation are closed; malformed/unknown authority is refused. Projection reads
+do not negotiate a fallback or grant execution. A test-only contract_probe
+example consumes explicit private child environment for actual fleet reads or
+config-patch fixture execution. No UI or fleet effect adoption is inferred.
+Total reference observations: 268.

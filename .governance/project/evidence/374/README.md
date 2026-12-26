@@ -102,3 +102,14 @@ review and a real red test showed default serde float parsing changed raw
 0.4162317740033691008545398 by one ULP and refused a numerically equal enum.
 The explicit private projection and enum admission regressions now require
 float_roundtrip. Red evidence: /tmp/sl-tui374-float-red.log.
+
+## Runtime and recovery read checkpoint
+
+`fleet-go.json` contains 29 observations through unchanged Go FleetAvailability/
+Recovery HTTP readers on TUI d02b39eb2a4780918def5bbb329db41eba44cbaf (Go API
+source unchanged by #374). Seven are admitted. `fleet-reference.go.txt` retains
+the exact helper. It covers default/extended authority, startup shape, unique
+known scopes and binding names, conditional grant agreement and redacted doctor
+history coherence. Rust transport tests assert exact authenticated GET routes.
+Actual Core reader/probe proof is separate, and no fleet execution/UI claim is
+made by these models.

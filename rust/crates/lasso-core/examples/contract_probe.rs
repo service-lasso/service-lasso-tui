@@ -1,0 +1,78 @@
+//! Explicit generated-fixture consumer. No ambient/default Core target or token.
+use lasso_core::{Client, forms::ConfigReadback};
+use serde_json::json;
+use std::{
+    env,
+    error::Error,
+    time::{Duration, Instant},
+};
+fn run() -> Result<(), Box<dyn Error>> {
+    let args = env::args().skip(1).collect::<Vec<_>>();
+    match args
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .as_slice()
+    {
+        ["fleet"] => {
+            let client = Client::new(
+                &env::var("FLEET_TEST_ORIGIN")?,
+                &env::var("FLEET_TEST_ADMIN_TOKEN")?,
+            )?;
+            let basic = client.fleet_availability_projection(false)?;
+            let extended = client.fleet_availability_projection(true)?;
+            let recovery = client.recovery("api", None)?;
+            println!(
+                "{}",
+                json!({"defaultActions":basic.capabilities().count(),"extendedActions":extended.capabilities().count(),"extended":extended.is_extended(),"startup":extended.startup(),"recoveryService":recovery.service_id(),"doctorAvailable":recovery.doctor_availability().available,"historyRows":recovery.history().rows.len()})
+            );
+        }
+        ["config-patch"] => {
+            let client = Client::new(
+                &env::var("CONFIG_TEST_ORIGIN")?,
+                &env::var("CONFIG_TEST_ADMIN_TOKEN")?,
+            )?;
+            let service = env::var("CONFIG_TEST_SERVICE")?;
+            let form = client.config_form(&service)?;
+            let batch = form
+                .parse_batch(br#"[{"op":"set","selector":"monitoring.enabled","value":true}]"#)?;
+            let plan = client.config_preview(batch)?;
+            let phrase = plan.phrase().to_owned();
+            let mut receipt = client.execute(plan, &phrase)?;
+            let end = Instant::now() + Duration::from_secs(10);
+            while !receipt.terminal() {
+                if Instant::now() >= end {
+                    return Err(
+                        std::io::Error::other("fixture operation did not become terminal").into(),
+                    );
+                }
+                std::thread::sleep(Duration::from_millis(30));
+                receipt = client.operation(&receipt)?;
+            }
+            if receipt.status() != "succeeded"
+                || receipt.config_readback() != Some(ConfigReadback::VerifiedScalar)
+            {
+                return Err(
+                    std::io::Error::other("fixture scalar postcondition not verified").into(),
+                );
+            }
+            println!(
+                "{}",
+                json!({"action":"config_patch","status":receipt.status(),"scalarVerified":true})
+            );
+        }
+        _ => {
+            return Err(std::io::Error::other(
+                "expected explicit fixture probe: fleet or config-patch",
+            )
+            .into());
+        }
+    }
+    Ok(())
+}
+fn main() {
+    if let Err(error) = run() {
+        eprintln!("{error}");
+        std::process::exit(1)
+    }
+}

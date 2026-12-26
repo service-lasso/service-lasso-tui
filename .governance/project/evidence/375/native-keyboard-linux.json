@@ -1,0 +1,44 @@
+{
+  "scope": "linux-generated-native-managed-terminal-keyboard",
+  "qualified": false,
+  "tuiSource": "07e75052543adc6c50afa51e7dff56582d7265d9",
+  "tuiSha256": "dc343883a1b8a7c260f5cc0a99ce54b247197e6e60d0965162bfaf57600dcb9b",
+  "coreSource": "bfc0dc5e8ecb70bf79f18ef4c7d8da1ed17a2627",
+  "participants": {
+    "lasso-api": "dc4bbe4f480b486a1150f16084ac494d9b0298f663c86571755e0208886497d3",
+    "lasso-gateway": "dc678a1bcb2263d7bfb6a2e05fd23b87f48bbc430a2e1b92c9df6070cc700caa",
+    "lasso-process-custodian": "dd8724a21fe5c5778b1f164aff86ee25358a58f3d256e7f580e7759a8045b322",
+    "lasso-process-fixture": "207fd642435cbfe4f7a88ac247ad997ff73c9b1d4b79c0638326a535e5b7abd2"
+  },
+  "cases": [
+    {
+      "cols": 80,
+      "rows": 24,
+      "readOnly": true,
+      "explicitEnable": true,
+      "inputEffectCount": 1,
+      "nativeResizeObserved": true,
+      "sameLiveSessionAfterDetach": true,
+      "processIdentityHeld": true,
+      "terminalRestored": true,
+      "cleanExit": true,
+      "actorsDrained": true
+    },
+    {
+      "cols": 120,
+      "rows": 36,
+      "readOnly": true,
+      "explicitEnable": true,
+      "inputEffectCount": 1,
+      "nativeResizeObserved": true,
+      "sameLiveSessionAfterDetach": true,
+      "processIdentityHeld": true,
+      "terminalRestored": true,
+      "cleanExit": true,
+      "actorsDrained": true
+    }
+  ],
+  "otherHostsVerified": false,
+  "sshVerified": false,
+  "catalogVerified": false
+}

@@ -125,3 +125,15 @@ at both sizes; 80x24 completed independent effect/readback and full drain. The
 alias alongside enhanced-protocol Ctrl+] (never forward either), including
 undersized exits; focused terminal tests and strict Clippy pass. Both-size full
 proof must be repeated and bound to the corrected source before qualification.
+
+Checkpoint17: real production keyboard at80x24 and120x36 against frozen native
+Core bfc0dc5e passes read-only entry (typing never forwarded), explicit F2/Enter
+input approval, one native accepted witness and actual child geometry, disable,
+Esc/legacy Ctrl+] detach, q/Ctrl+C clean exit and exact termios restoration.
+Independent second viewer confirms one input and unchanged session; retained
+pidfd/image/birth identity proves the same service survives detach. Clean owner
+shutdown drains gateway, worker, custodian, service and TUI. Generated-only proof
+controller pins binaries before/after; a real surviving-descendant negative
+control rejects leader-only cleanup. Receipt binds07e7505/native binary hash.
+Failed pre-fix roots remain private evidence. No other host/SSH/catalog credit;
+full gap/final-output/expiry/observer/source-change UI scopes remain outstanding.

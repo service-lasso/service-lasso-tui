@@ -19,6 +19,7 @@ const GRANT: &str = "GET /services/app/lifecycle-availability";
 const PREVIEW: &str = "POST /services/app/preview";
 const EXECUTE: &str = "POST /services/app/execute";
 const POLL: &str = "GET /operations/mcp-operation-001";
+const CANCEL: &str = "POST /operations/mcp-operation-001/cancel";
 
 fn context() -> Value {
     let binding = format!("slrc_{}", "4".repeat(64));
@@ -183,7 +184,9 @@ fn run_as(a: LifecycleAction, steps: Vec<Step>, local: bool, test: impl FnOnce(&
                 let mut raw = vec![0; n];
                 reader.read_exact(&mut raw).unwrap();
                 let mut value: Value = serde_json::from_slice(&raw).unwrap();
-                if expected == PREVIEW {
+                if expected == CANCEL {
+                    assert_eq!(value, json!({}));
+                } else if expected == PREVIEW {
                     let expected = if a == RecoveryDoctor {
                         json!({"actionId":action_id(a),"definitionRevision":"definition","expectedRevision":"definition"})
                     } else {
@@ -812,4 +815,174 @@ fn doctor_default_contract_refuses_cancellation_extension_and_wrong_effect() {
             Err(LifecycleError::Core(Error::InvalidResponse))
         ));
     });
+}
+
+fn cancellation_operation() -> Value {
+    let mut op = operation(UpdateCheck);
+    op["cancellationSupported"] = json!(true);
+    op
+}
+fn cancellable_submission() -> Vec<Step> {
+    let mut steps = submit(UpdateCheck);
+    steps[7].2["operation"] = cancellation_operation();
+    steps
+}
+fn cancellation_read() -> Vec<Step> {
+    vec![
+        (CTX, 200, context()),
+        (POLL, 200, json!({"operation":cancellation_operation()})),
+        (CTX, 200, context()),
+    ]
+}
+fn accepted_cancellable(client: &Client) -> lasso_core::LifecycleReceipt {
+    let p = client.preview("app", UpdateCheck).unwrap();
+    client.execute(p, "").unwrap()
+}
+#[test]
+fn cancel_acknowledgements_keep_original_root_and_share_single_attempt_across_clones() {
+    use lasso_core::CancellationStatus as S;
+    for (status, body, expected) in [
+        (
+            200,
+            json!({"operationId":"mcp-operation-001","actionId":"update_check","status":"requested"}),
+            S::Requested,
+        ),
+        (
+            200,
+            json!({"operationId":"mcp-operation-001","actionId":"update_check","status":"unsupported"}),
+            S::Unsupported,
+        ),
+        (
+            200,
+            json!({"operationId":"mcp-operation-001","actionId":"update_check","status":"too_late"}),
+            S::TooLate,
+        ),
+        (
+            200,
+            json!({"operationId":"foreign-root","actionId":"update_check","status":"requested"}),
+            S::Uncertain,
+        ),
+        (
+            200,
+            json!({"operationId":"mcp-operation-001","actionId":"service_stop","status":"requested"}),
+            S::Uncertain,
+        ),
+        (
+            200,
+            json!({"operationId":"mcp-operation-001","actionId":"update_check","status":"cancelled"}),
+            S::Uncertain,
+        ),
+        (
+            200,
+            json!({"operationId":"mcp-operation-001","actionId":"update_check","status":"requested","extra":true}),
+            S::Uncertain,
+        ),
+        (
+            503,
+            json!({"private":"must not be displayed"}),
+            S::Uncertain,
+        ),
+    ] {
+        let mut steps = cancellable_submission();
+        steps.extend(cancellation_read());
+        steps.extend(cancellation_read());
+        steps.extend(cancellation_read());
+        steps.push((CTX, 200, context()));
+        steps.push((CANCEL, status, body));
+        steps.extend(cancellation_read());
+        run(UpdateCheck, steps, |client| {
+            let original = accepted_cancellable(client);
+            let clone = original.clone();
+            let first = client.cancellation_review(&original).unwrap();
+            let second = client.cancellation_review(&clone).unwrap();
+            let outcome = client.request_cancellation(first).unwrap();
+            assert_eq!(outcome.status(), expected);
+            assert_eq!(outcome.receipt().operation_id(), original.operation_id());
+            assert!(!outcome.receipt().terminal());
+            assert!(original.cancellation_attempted() && clone.cancellation_attempted());
+            assert!(client.request_cancellation(second).is_err());
+            assert!(client.cancellation_review(&original).is_err());
+            let read = client.operation(outcome.receipt()).unwrap();
+            assert_eq!(read.operation_id(), original.operation_id());
+            assert!(!read.can_request_cancellation());
+        });
+    }
+}
+#[test]
+fn cancellation_rechecks_actor_root_and_current_eligibility_before_post() {
+    let mut foreign = context();
+    foreign["context"]["actorBinding"] = json!(format!("slrc_{}", "f".repeat(64)));
+    for point in 0..6 {
+        let mut steps = cancellable_submission();
+        steps.extend(cancellation_read());
+        match point {
+            0 => steps.push((CTX, 200, foreign.clone())),
+            1 => steps.extend([
+                (CTX, 200, context()),
+                (POLL, 200, json!({"operation":cancellation_operation()})),
+                (CTX, 200, foreign.clone()),
+            ]),
+            2 => {
+                steps.extend(cancellation_read());
+                steps.push((CTX, 200, foreign.clone()));
+            }
+            3 => {
+                let mut op = cancellation_operation();
+                op["correlationId"] = json!("foreign-correlation");
+                steps.extend([
+                    (CTX, 200, context()),
+                    (POLL, 200, json!({"operation":op})),
+                    (CTX, 200, context()),
+                ]);
+            }
+            4 => {
+                let mut op = cancellation_operation();
+                op["cancellationSupported"] = json!(false);
+                steps.extend([
+                    (CTX, 200, context()),
+                    (POLL, 200, json!({"operation":op})),
+                    (CTX, 200, context()),
+                ]);
+            }
+            _ => {
+                let mut op = cancellation_operation();
+                op["status"] = json!("cancelled");
+                op["phase"] = json!("cancelled");
+                op["outcome"] = json!("cancelled");
+                op["cancellationSupported"] = json!(false);
+                steps.extend([
+                    (CTX, 200, context()),
+                    (POLL, 200, json!({"operation":op})),
+                    (CTX, 200, context()),
+                ]);
+            }
+        }
+        run(UpdateCheck, steps, |client| {
+            let original = accepted_cancellable(client);
+            let review = client.cancellation_review(&original).unwrap();
+            assert!(client.request_cancellation(review).is_err());
+            assert!(!original.cancellation_attempted());
+        });
+    }
+    run(UpdateCheck, submit(UpdateCheck), |client| {
+        let p = client.preview("app", UpdateCheck).unwrap();
+        let original = client.execute(p, "").unwrap();
+        assert!(!original.can_request_cancellation());
+        assert!(client.cancellation_review(&original).is_err());
+    });
+}
+
+#[test]
+fn lifecycle_runtime_actions_do_not_admit_unnegotiated_cancellation_flags() {
+    for action in [Start, Stop, Restart] {
+        let mut steps = submit(action);
+        steps[7].2["operation"]["cancellationSupported"] = json!(true);
+        run(action, steps, |client| {
+            let p = client.preview("app", action).unwrap();
+            assert!(matches!(
+                client.execute(p, &phrase(action)),
+                Err(LifecycleError::Uncertain)
+            ));
+        });
+    }
 }

@@ -78,6 +78,70 @@ fn run() -> Result<(), Box<dyn Error>> {
         .collect::<Vec<_>>()
         .as_slice()
     {
+        ["cancel-action", service] => {
+            let client = Client::new(
+                &env::var("CANCEL_TEST_ORIGIN")?,
+                &env::var("CANCEL_TEST_ADMIN_TOKEN")?,
+            )?;
+            client.connect()?;
+            let form = client.action_form(service)?;
+            let plan = client.declared_action_preview(form.select("hold", None, None)?)?;
+            let phrase = plan.phrase().to_owned();
+            let mut receipt = client.execute(plan, &phrase)?;
+            let root = receipt.operation_id().to_owned();
+            let proof = (|| -> Result<(), Box<dyn Error>> {
+                let end = Instant::now() + Duration::from_secs(10);
+                while !receipt.can_request_cancellation() && !receipt.terminal() {
+                    if Instant::now() >= end {
+                        return Err(
+                            std::io::Error::other("cancellation capability not published").into(),
+                        );
+                    }
+                    std::thread::sleep(Duration::from_millis(30));
+                    receipt = client.operation(&receipt)?;
+                }
+                let review = client.cancellation_review(&receipt)?;
+                let outcome = client.request_cancellation(review)?;
+                if outcome.status() != lasso_core::CancellationStatus::Requested {
+                    return Err(std::io::Error::other(
+                        "cancellation was not acknowledged as requested",
+                    )
+                    .into());
+                }
+                receipt = outcome.into_receipt();
+                if !receipt.cancellation_attempted() || client.cancellation_review(&receipt).is_ok()
+                {
+                    return Err(std::io::Error::other("cancellation attempt was not fenced").into());
+                }
+                let end = Instant::now() + Duration::from_secs(30);
+                while !receipt.terminal() {
+                    if Instant::now() >= end {
+                        return Err(std::io::Error::other(
+                            "original cancellation root did not settle",
+                        )
+                        .into());
+                    }
+                    std::thread::sleep(Duration::from_millis(30));
+                    receipt = client.operation(&receipt)?;
+                }
+                receipt = client.operation(&receipt)?;
+                if receipt.operation_id() != root || receipt.status() != "cancelled" {
+                    return Err(std::io::Error::other("original cancellation root differs").into());
+                }
+                Ok(())
+            })();
+            if let Err(error) = proof {
+                println!(
+                    "{}",
+                    json!({"cancellation":false,"retained":retained(&receipt)})
+                );
+                return Err(error);
+            }
+            println!(
+                "{}",
+                json!({"cancellation":true,"receipt":retained(&receipt),"sameRootRead":true,"singleAttemptFenced":true,"processTeardownIndependentlyVerified":false})
+            );
+        }
         ["doctor-execute", service] => {
             let client = Client::new(
                 &env::var("FLEET_TEST_ORIGIN")?,

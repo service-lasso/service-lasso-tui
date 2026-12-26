@@ -53,7 +53,11 @@ Follow durable operations to their actual terminal results, re-read the relevant
 source and validate the requested postcondition. Advertised cancellation needs
 its own review and fresh eligibility; accepted cancellation is not completion.
 Pending/uncertain submissions remain bound to the original actor/target and block
-connection switching/logout. Never replay a submitted effect on refresh, reconnect,
+connection switching/logout. Cancellation review uses the original accepted root,
+fresh root/context checks and the exact shared empty request body. A possible
+cancel dispatch is retained once per session across receipt clones and reads;
+unknown acknowledgements never erase the root, authorize another POST or imply
+completion. Cross-restart cancellation authority is not inferred from that flag. Never replay a submitted effect on refresh, reconnect,
 read failure, retry, navigation, profile switch or recovery. Preserve existing user
 records; no automatic live data migration or foreign-state deletion.
 

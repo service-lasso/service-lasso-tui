@@ -473,6 +473,11 @@ impl Operation {
         if matches!(
             action,
             LifecycleAction::Configure
+                | LifecycleAction::Start
+                | LifecycleAction::Stop
+                | LifecycleAction::Restart
+                | LifecycleAction::Install
+                | LifecycleAction::Registration
                 | LifecycleAction::RecoveryDoctor
                 | LifecycleAction::Reload
                 | LifecycleAction::RemoveRetainData
@@ -657,6 +662,7 @@ struct Readback {
 }
 #[derive(Clone)]
 pub struct LifecycleReceipt {
+    pub(crate) cancel_attempted: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub(crate) endpoint: String,
     pub(crate) context: Context,
     pub(crate) action: LifecycleAction,
@@ -1345,6 +1351,7 @@ impl Client {
                 .map(str::to_owned),
             observed: vec![],
             postcondition_error: None,
+            cancel_attempted: Default::default(),
         })
     }
 
@@ -1415,9 +1422,40 @@ mod receipt_custody_tests {
                 config_readback: None,
                 observed: vec![],
                 postcondition_error: None,
+                cancel_attempted: Default::default(),
             };
             assert_eq!(receipt.terminal(), status != "running");
             assert_eq!(receipt.settled(), clear, "{status}/{phase}");
         }
     }
+    #[test]
+    fn synchronous_operation_cancellation_flags_match_reference_refusals() {
+        for action in [
+            LifecycleAction::Start,
+            LifecycleAction::Stop,
+            LifecycleAction::Restart,
+            LifecycleAction::Configure,
+            LifecycleAction::Reload,
+            LifecycleAction::Install,
+            LifecycleAction::Registration,
+            LifecycleAction::RecoveryDoctor,
+        ] {
+            let mut value = json!({"operationId":"operation","actionId":action.id(),"serviceId":"app","targets":["app"],"status":"queued","phase":"preflight","outcome":null,"correlationId":"correlation","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","expiresAt":"2099-01-01T00:00:00.000Z","cancellationSupported":true});
+            assert!(
+                !serde_json::from_value::<Operation>(value.clone())
+                    .unwrap()
+                    .valid("app", action)
+            );
+            value["cancellationSupported"] = json!(false);
+            assert!(
+                serde_json::from_value::<Operation>(value)
+                    .unwrap()
+                    .valid("app", action)
+            );
+        }
+    }
 }
+
+#[path = "cancellation.rs"]
+mod cancellation;
+pub use cancellation::{CancellationOutcome, CancellationReview, CancellationStatus};

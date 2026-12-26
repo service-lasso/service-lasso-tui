@@ -364,7 +364,10 @@ impl Client {
 }
 
 mod lifecycle;
-pub use lifecycle::{LifecycleAction, LifecycleError, LifecyclePlan, LifecycleReceipt};
+pub use lifecycle::{
+    CancellationOutcome, CancellationReview, CancellationStatus, LifecycleAction, LifecycleError,
+    LifecyclePlan, LifecycleReceipt,
+};
 
 mod catalog;
 pub use catalog::{CatalogPlan, RegisterInput};

@@ -775,3 +775,41 @@ private cleanup and confirmed save pass, plus original terminal.py and strict
 Windows standalone-module Clippy. Logs editor-cleanup-{tests,clippy,keyboard-80,
 keyboard-120,terminal,windows-module}.log. Corrected binary SHA256
 0286e5dbaf39232d158234acd742890d67c8d4e125c88e8ae96d21b480a419da.
+
+Stage-37 cancellation checkpoint: active advertised service receipts expose C
+review and explicit y request, with Esc declining before POST. Review and confirm
+each re-read the exact original root/context; confirm performs one additional
+context check, then POSTs exact {}. A clone-shared attempted flag fences any
+second POST after possible dispatch. Lost/malformed acknowledgement preserves
+the known root, publishes closed uncertainty and permits only original-root
+follow. Requested/unsupported/too_late never fabricate terminal completion.
+Original scope/context/correlation remain checked through polling. Existing Go
+forbidden cancellation flags on synchronous lifecycle/install/registration now
+fail closed in the Rust operation codec too. Doctor remains default false.
+Background polling pauses during cancellation review to avoid swallowing the
+explicit confirmation key; confirm still fetches fresh eligibility and context.
+
+Eight acknowledgement/error cases, six pre-POST actor/root/eligibility failures,
+clone ticket fencing, and synchronous-flag regressions pass; unchanged Go
+TestOperatorCancellationRetainsOriginalContextAndOwnOperation passes. Actual
+immutable #2413/#2340 consuming action probe reaches cancelled, rereads original
+root, and fences another attempt; its process teardown field stays unverified.
+Actual native action keyboard80×24/120×36 normal and lost-reply cases pass: one
+execute, one cancel, declined review no POST, original-root GET after cancellation,
+two independently held live process pidfds drained, no repeated cancel/navigation
+replay and PTY restoration. Failed cancel error canary never appears. Binary
+SHA256 d2745118b3c74773b17df00afde569440746b657c1ff5d254ed6600940d0bedf.
+Full locked workspace/protectedLab, strict all-target Clippy and original
+terminal.py pass. Logs cancellation-{tests,workspace,clippy,terminal,go,client}.log
+and cancellation-keyboard-{80,80-lost,120,120-lost}.log. This is same-session
+attempt custody, not durable server cancellation idempotency or restart authority.
+
+Setup cancellation actual proof remains unavailable on the historical composed
+Core: a long setup execute blocks before returning any accepted root, so the
+client correctly retains unknown submission without retry. Core #2469 owns that
+async-root gap; no frontend relaxation or inferred root is used. Failed generated
+roots are retained. Independent post-check of both recorded helper processes in
+all3 failed setup roots found no live process; this does not turn unconfirmed
+gateway shutdown into a pass. Parent is preparing the corrected composition.
+Persistent recovery and complete remaining native collection/UI qualification
+remain open; #374 is not ready for PR/closure yet.

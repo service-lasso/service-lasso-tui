@@ -26,6 +26,12 @@ pub enum Receipt {
     Restore(lasso_core::forms::ConfigRestoreReceipt),
 }
 impl Receipt {
+    fn cancellable(&self) -> Option<&lasso_core::LifecycleReceipt> {
+        match self {
+            Self::Service(v) if v.can_request_cancellation() => Some(v),
+            _ => None,
+        }
+    }
     fn action(&self) -> Action {
         match self {
             Self::Fleet(_) => Action::Configure,
@@ -307,6 +313,8 @@ impl Plan {
     }
 }
 pub enum Command {
+    CancellationReview(Box<lasso_core::LifecycleReceipt>),
+    Cancellation(Box<lasso_core::CancellationReview>),
     Fleet,
     FleetPreview(Box<lasso_core::forms::FleetChoice>),
     FleetRestartStart(Box<lasso_core::forms::FleetReceipt>),
@@ -334,6 +342,8 @@ pub enum Command {
     Poll(Box<Receipt>),
 }
 pub enum Update {
+    CancellationReview(Box<lasso_core::CancellationReview>),
+    Cancellation(Box<lasso_core::CancellationOutcome>),
     Fleet(Box<lasso_core::forms::FleetSource>),
     Queue(Box<lasso_core::forms::QueueSnapshot>),
     Inbox(Box<lasso_core::forms::InboxSnapshot>),
@@ -350,6 +360,12 @@ pub type Reply = Result<Update, Failure>;
 impl Command {
     pub fn run(self, c: &Client) -> Reply {
         match self {
+            Self::CancellationReview(v) => c
+                .cancellation_review(&v)
+                .map(|r| Update::CancellationReview(Box::new(r))),
+            Self::Cancellation(v) => c
+                .request_cancellation(*v)
+                .map(|r| Update::Cancellation(Box::new(r))),
             Self::Fleet => c
                 .fleet_source(true)
                 .map(|s| Update::Fleet(Box::new(s)))
@@ -474,6 +490,8 @@ pub struct Operations {
     inbox: Option<crate::inbox_view::InboxView>,
     queue: Option<crate::queue_view::QueueView>,
     fleet: Option<crate::fleet_view::FleetView>,
+    cancel_review: Option<Box<lasso_core::CancellationReview>>,
+    cancel_notice: Option<&'static str>,
     restart_intent: bool,
     restart_stop: Option<lasso_core::forms::FleetReceipt>,
     field: usize,
@@ -635,6 +653,8 @@ impl Operations {
             return;
         }
         self.cancel_batch();
+        self.cancel_review = None;
+        self.cancel_notice = None;
         self.offset = 0;
         self.error = None;
         self.last = None;
@@ -677,7 +697,10 @@ impl Operations {
         }
     }
     pub fn take(&mut self) -> Option<Command> {
-        if self.next.is_some_and(|t| Instant::now() >= t) {
+        if self.queued.is_none()
+            && self.cancel_review.is_none()
+            && self.next.is_some_and(|t| Instant::now() >= t)
+        {
             self.next = None;
             self.queued = self.last.clone().map(Command::Poll)
         }
@@ -690,6 +713,22 @@ impl Operations {
         self.offset = 0;
         self.error = None;
         match reply {
+            Ok(Update::CancellationReview(v)) => self.cancel_review = Some(v),
+            Ok(Update::Cancellation(v)) => {
+                use lasso_core::CancellationStatus::*;
+                self.cancel_notice = Some(match v.status() {
+                    Requested => "Cancellation requested · read original operation for completion",
+                    Unsupported => {
+                        "Core reports cancellation unsupported · original operation retained"
+                    }
+                    TooLate => "Core reports cancellation too late · read original operation",
+                    Uncertain => {
+                        "Cancellation outcome unknown · do not repeat · read original operation"
+                    }
+                });
+                self.last = Some(Box::new(Receipt::Service(v.into_receipt())));
+                self.next = Some(Instant::now());
+            }
             Ok(Update::Fleet(v)) => self.fleet = Some(crate::fleet_view::FleetView::new(*v)),
             Ok(Update::Queue(v)) => self.queue = Some(crate::queue_view::QueueView::new(*v)),
             Ok(Update::Inbox(v)) => self.inbox = Some(crate::inbox_view::InboxView::new(*v)),
@@ -758,6 +797,35 @@ impl Operations {
                 self.open = false;
                 return true;
             }
+            return false;
+        }
+        if self.cancel_review.is_some() {
+            match key {
+                Some(Esc) => self.cancel_review = None,
+                Some(Char('y')) => {
+                    let review = self.cancel_review.take().unwrap();
+                    if self
+                        .last
+                        .as_ref()
+                        .and_then(|r| r.cancellable())
+                        .is_some_and(|r| r.operation_id() == review.operation_id())
+                    {
+                        self.queued = Some(Command::Cancellation(review));
+                    } else {
+                        self.error = Some(
+                            "Original operation is no longer eligible for cancellation".into(),
+                        );
+                    }
+                }
+                _ => {}
+            }
+            return false;
+        }
+        if key == Some(Char('C'))
+            && self.plan.is_none()
+            && let Some(receipt) = self.last.as_ref().and_then(|r| r.cancellable())
+        {
+            self.queued = Some(Command::CancellationReview(Box::new(receipt.clone())));
             return false;
         }
         if self.plan.is_none()
@@ -1167,6 +1235,21 @@ impl Operations {
                 AMBER,
             );
             add("No replacement preview or retry is available".into(), DIM);
+        } else if let Some(review) = &self.cancel_review {
+            add("Review cancellation · explicit request only".into(), CYAN);
+            add(format!("Original operation {}", review.operation_id()), INK);
+            add(format!("Service {}", review.service_id()), INK);
+            for target in review.targets() {
+                add(format!("  ◆ {target}"), INK);
+            }
+            add(
+                "y requests cancellation · Esc keeps tracking · no execution retry".into(),
+                AMBER,
+            );
+            add(
+                "Only original operation readback can establish completion".into(),
+                DIM,
+            );
         } else if let Some(fields) = &self.registration {
             add(
                 "Register an approved released service · Tab fields · Enter review · Esc cancel"
@@ -1298,6 +1381,12 @@ impl Operations {
             if !r.operation_id().is_empty() {
                 add(format!("Operation  {}", r.operation_id()), INK);
             }
+            if r.cancellable().is_some() {
+                add("C Review cancellation".into(), AMBER);
+            }
+            if let Some(notice) = self.cancel_notice {
+                add(notice.into(), AMBER);
+            }
             for state in r.postconditions() {
                 add(state, INK);
             }
@@ -1353,7 +1442,9 @@ impl Operations {
                     (" Esc Back ", Esc),
                     (" PgUp ", PageUp),
                     (" PgDn ", PageDown),
-                    if self.plan.is_some() {
+                    if self.cancel_review.is_some() {
+                        (" y Request cancel ", Char('y'))
+                    } else if self.plan.is_some() {
                         (" Enter Confirm ", Enter)
                     } else if self.advance().is_some() {
                         (" Enter Next preview ", Enter)

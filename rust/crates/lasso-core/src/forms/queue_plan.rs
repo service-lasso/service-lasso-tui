@@ -207,6 +207,7 @@ impl Client {
                 config_readback: None,
                 observed: vec![],
                 postcondition_error: None,
+                cancel_attempted: Default::default(),
             },
             row: plan.choice.row.row_id,
             scope: plan.choice.binding.service,

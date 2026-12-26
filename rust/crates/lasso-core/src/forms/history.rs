@@ -493,6 +493,7 @@ impl Client {
                 config_readback: None,
                 observed: vec![],
                 postcondition_error: None,
+                cancel_attempted: Default::default(),
             },
             backup_hash: plan.preview.backup_hash,
             verified: None,

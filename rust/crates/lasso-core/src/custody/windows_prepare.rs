@@ -6,6 +6,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 const RECORD: &str = "operation-reconciliation.json";
 const MARKER: &str = "operation-reconciliation.json.publication";
+#[path = "windows_publish.rs"]
+mod publication;
 fn replacement_valid(raw: &[u8]) -> Result<(), SavedCustodyError> {
     let decoded = crate::SavedOperation::decode(raw).map_err(cause)?;
     if decoded.is_legacy() {
@@ -27,6 +29,8 @@ fn private_report(
         _record_read: None,
         _writes: vec![],
         _deletes: vec![],
+        _temporaries: vec![],
+        _renames: vec![],
     }))
 }
 pub(super) struct JournalAttempt {
@@ -74,10 +78,12 @@ fn identity(owner: &mut Owner, index: usize, kind: &str) -> Result<Value, SavedC
         "Size":0,"ModifiedSeconds":0,"ModifiedNanoseconds":0,"ChangedSeconds":0,"ChangedNanoseconds":0}),
     )
 }
-/// Proposed V3 bytes only. This stage cannot publish or clear operation metadata.
+/// Dormant native metadata transaction. No backend or semantic cleanup authority.
 pub struct WindowsPreparedRecord {
     reader: WindowsSavedRecord,
     original: Option<Vec<u8>>,
+    current: Option<Vec<u8>>,
+    current_identity: Option<Info>,
     replacement: Vec<u8>,
     target: Option<usize>,
     marker: Option<usize>,
@@ -85,6 +91,7 @@ pub struct WindowsPreparedRecord {
     slot: usize,
     dirty: bool,
     result: Option<Result<(), WindowsOwnerError>>,
+    publication: Option<publication::Publication>,
 }
 impl fmt::Debug for WindowsPreparedRecord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -115,9 +122,16 @@ impl WindowsPreparedRecord {
     ) -> Result<Self, WindowsOwnerError> {
         let original = reader.record().map(|v| v.original_record_bytes().to_vec());
         let target = reader.owner.inner.as_ref().and_then(|v| v.record_index);
+        let current_identity = reader
+            .owner
+            .inner
+            .as_ref()
+            .and_then(|o| target.and_then(|i| o.handles[i].identity));
         let valid = replacement_valid(replacement);
         let mut this = Self {
             reader,
+            current: original.clone(),
+            current_identity,
             original,
             replacement: if valid.is_ok() {
                 replacement.to_vec()
@@ -130,6 +144,7 @@ impl WindowsPreparedRecord {
             slot: 1,
             dirty: false,
             result: None,
+            publication: None,
         };
         let result = (|| {
             valid?;
@@ -193,7 +208,8 @@ impl WindowsPreparedRecord {
     }
     fn original_matches(&mut self) -> Result<(), SavedCustodyError> {
         let target = self.target;
-        let original = self.original.clone();
+        let original = self.current.clone();
+        let expected_identity = self.current_identity;
         let owner = self.owner()?;
         owner.validate()?;
         let parent = owner.parent.ok_or_else(unresolved)?;
@@ -205,11 +221,7 @@ impl WindowsPreparedRecord {
             };
         };
         let before = strict(owner, target, RECORD)?;
-        if !owner.handles[target]
-            .identity
-            .ok_or_else(unresolved)?
-            .frozen(before)
-        {
+        if !expected_identity.ok_or_else(unresolved)?.frozen(before) {
             return Err(unresolved());
         }
         let expected = original.ok_or_else(unresolved)?;
@@ -418,6 +430,9 @@ impl WindowsPreparedRecord {
     }
     /// Explicit settlement only. Dropping a dirty intent never performs it.
     pub fn settle_without_applying(&mut self) -> Result<(), WindowsOwnerError> {
+        if self.publication.as_ref().is_some_and(|p| p.applied) {
+            return Err(private_report(unresolved(), None));
+        }
         if let Some(result) = &self.result {
             return result.clone();
         }

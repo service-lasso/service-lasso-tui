@@ -258,6 +258,16 @@ absence before ReadyToRelease; only then may original exclusions close. Failed
 or dropped dirty preparations retain the original owner, native call arguments,
 written/readback buffers and marker/journal evidence; no automatic recovery,
 publication, clear, replay or completion on drop is authorized by this stage.
+A following dormant primitive may apply a closed replacement to an originally
+absent Windows metadata name only. It must write/sync/read back a create-only
+private temporary through its original handle, retain its same-directory parent
+tuple, deny third-party delete sharing and use native FileRenameInformationEx
+with replacement disabled. Fresh absence is rechecked immediately before rename;
+any later collision is refused without overwriting the new name. Genuine native
+status/IO and aligned UTF-16 input buffers survive uncertain results. Repeated
+calls use one cached outcome. Successful application keeps the publication marker
+and prepared journal unresolved until separately implemented settlement; no UI,
+existing-record replacement, clear, rollback or automatic recovery is enabled.
 Reference: internal/app/operator_store_windows*.go; Microsoft NtCreateFile and
 GetVolumeInformationByHandleW documentation. Native Windows execution and full
 backend/host qualification remain mandatory before adoption.

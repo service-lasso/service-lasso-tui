@@ -1280,3 +1280,16 @@ regression and a Linux-only fixture-layout branch exercise pass; neither is a
 macOS native claim. Exact confirmation, fresh source checks, duplicate-effect
 refusal, canaries and real termios restore remain unchanged. Evidence
 macos-pty-fixture.json keeps actual hosted macOS execution pending.
+
+Stage-70 stages only originally-absent Windows application through a genuine
+FileRenameInformationEx call with replacement disabled. A create-only private
+temporary denies delete sharing, retains its original parent tuple, and writes/
+syncs/reads back through original handles and actual retained buffers. Fresh
+absence and post-rename identity/body checks bracket the one native call; outcome
+is cached. Native tests compile/link success, late collision preservation, actual
+success followed by reported ambiguity, and existing-name refusal with no-apply
+settlement. Genuine status/IO/aligned UTF16 buffers remain retained on uncertainty.
+Application deliberately leaves marker/prepared journal and owner held; applied
+settlement, existing replacement, clear and UI adoption remain separate. Strict
+Windows GNU and Linux Clippy/fmt pass, not native execution. Evidence
+windows-absent-publication.json records ABI sources and limits.

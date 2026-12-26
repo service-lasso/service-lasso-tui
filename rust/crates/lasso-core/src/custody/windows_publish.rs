@@ -1,0 +1,401 @@
+//! Original-handle, no-replace application to an absent metadata name only.
+use super::*;
+pub(super) struct Publication {
+    pub(super) applied: bool,
+    result: Option<Result<(), WindowsOwnerError>>,
+}
+#[repr(C)]
+struct RenameHeader {
+    flags: u32,
+    root: HANDLE,
+    name_bytes: u32,
+    name: [u16; 1],
+}
+#[derive(Debug)]
+struct RandomFailure {
+    _original: getrandom::Error,
+}
+impl fmt::Display for RandomFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Private local record randomness failed")
+    }
+}
+impl Error for RandomFailure {}
+fn random_name() -> Result<String, SavedCustodyError> {
+    let mut nonce = [0; 16];
+    getrandom::fill(&mut nonce).map_err(|e| cause(RandomFailure { _original: e }))?;
+    Ok(format!(
+        ".operation-reconciliation-{}",
+        nonce.iter().map(|b| format!("{b:02x}")).collect::<String>()
+    ))
+}
+impl WindowsPreparedRecord {
+    fn temporary(&mut self) -> Result<(usize, String, Info), SavedCustodyError> {
+        self.original_matches()?;
+        self.write_guard()?;
+        let name = random_name()?;
+        let parent = self.owner()?.parent.ok_or_else(unresolved)?;
+        // No delete sharing: another opener cannot relocate this original file
+        // between the parent rejoin and our native same-directory rename.
+        let index = self.owner()?.child(
+            parent,
+            OsStr::new(&name),
+            false,
+            true,
+            GENERIC_READ | GENERIC_WRITE | DELETE,
+            FILE_SHARE_READ,
+        )?;
+        let before = strict(self.owner()?, index, &name)?;
+        if before.0.nFileSizeHigh != 0 || before.0.nFileSizeLow != 0 {
+            return Err(unresolved());
+        }
+        let raw = self.replacement.clone();
+        let length = raw.len();
+        let owner = self.owner()?;
+        owner.temporaries.push(Arc::new(TemporaryAttempt {
+            _file: index,
+            _parent: parent,
+            _name: name.clone(),
+            _raw: raw,
+            _written: 0,
+            _synced: false,
+            _before: before,
+            _after: None,
+            _readback: vec![0; length + 1],
+            _read: 0,
+        }));
+        let attempt = owner.temporaries.len() - 1;
+        loop {
+            self.write_guard()?;
+            strict(self.owner()?, index, &name)?;
+            let owner = self.owner()?;
+            let actual = &owner.temporaries[attempt];
+            if actual._written == length {
+                break;
+            }
+            let n = owner.handles[index]
+                .file
+                .seek_write(&actual._raw[actual._written..], actual._written as u64)
+                .map_err(cause)?;
+            if n == 0 {
+                return Err(unresolved());
+            }
+            Arc::get_mut(&mut owner.temporaries[attempt])
+                .ok_or_else(unresolved)?
+                ._written += n;
+        }
+        self.write_guard()?;
+        strict(self.owner()?, index, &name)?;
+        let owner = self.owner()?;
+        owner.handles[index].file.sync_all().map_err(cause)?;
+        Arc::get_mut(&mut owner.temporaries[attempt])
+            .ok_or_else(unresolved)?
+            ._synced = true;
+        let before = strict(self.owner()?, index, &name)?;
+        if before.0.nFileSizeHigh != 0 || before.0.nFileSizeLow as usize != length {
+            return Err(unresolved());
+        }
+        loop {
+            self.write_guard()?;
+            strict(self.owner()?, index, &name)?;
+            let owner = self.owner()?;
+            let actual = Arc::get_mut(&mut owner.temporaries[attempt]).ok_or_else(unresolved)?;
+            if actual._read == actual._readback.len() {
+                return Err(unresolved());
+            }
+            let n = owner.handles[index]
+                .file
+                .seek_read(&mut actual._readback[actual._read..], actual._read as u64)
+                .map_err(cause)?;
+            if n == 0 {
+                break;
+            }
+            actual._read += n;
+        }
+        let after = strict(self.owner()?, index, &name)?;
+        let actual =
+            Arc::get_mut(&mut self.owner()?.temporaries[attempt]).ok_or_else(unresolved)?;
+        actual._after = Some(after);
+        if !before.frozen(after)
+            || actual._read != length
+            || actual._raw != actual._readback[..length]
+        {
+            return Err(unresolved());
+        }
+        Ok((index, name, after))
+    }
+    fn rename_absent(
+        &mut self,
+        index: usize,
+        name: &str,
+        identity: Info,
+    ) -> Result<Info, SavedCustodyError> {
+        self.original_matches()?;
+        self.write_guard()?;
+        let parent = self.owner()?.parent.ok_or_else(unresolved)?;
+        if !identity.frozen(strict(self.owner()?, index, name)?) {
+            return Err(unresolved());
+        }
+        let units = OsStr::new(RECORD)
+            .encode_wide()
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
+        let offset = std::mem::offset_of!(RenameHeader, name);
+        let requested = offset.checked_add(units.len() * 2).ok_or_else(unresolved)?;
+        let mut buffer = vec![
+            0usize;
+            (std::mem::size_of::<RenameHeader>() + units.len() * 2)
+                .div_ceil(std::mem::size_of::<usize>())
+        ]
+        .into_boxed_slice();
+        // The aligned original allocation remains retained for the native call.
+        unsafe {
+            let header = buffer.as_mut_ptr().cast::<RenameHeader>();
+            (*header).flags = 0;
+            (*header).root = std::ptr::null_mut();
+            (*header).name_bytes = u32::try_from(units.len() * 2).map_err(cause)?;
+            std::ptr::copy_nonoverlapping(
+                units.as_ptr(),
+                buffer.as_mut_ptr().cast::<u8>().add(offset).cast::<u16>(),
+                units.len(),
+            );
+        }
+        let owner = self.owner()?;
+        owner.renames.push(Arc::new(RenameAttempt {
+            _source: index,
+            _parent: parent,
+            _name: units,
+            _buffer: buffer,
+            _requested: u32::try_from(requested).map_err(cause)?,
+            _status: None,
+            _io: IO_STATUS_BLOCK::default(),
+        }));
+        let attempt = owner.renames.len() - 1;
+        #[cfg(test)]
+        if let Some(hook) = owner.rename_before_hook {
+            hook(owner)?;
+        }
+        let handle = owner.handle(index)?;
+        let actual = Arc::get_mut(&mut owner.renames[attempt]).ok_or_else(unresolved)?;
+        let status = unsafe {
+            NtSetInformationFile(
+                handle,
+                &mut actual._io,
+                actual._buffer.as_mut_ptr().cast(),
+                actual._requested,
+                FileRenameInformationEx,
+            )
+        };
+        actual._status = Some(status);
+        if status != 0 {
+            if status > 0 {
+                owner.uncertain_native = true;
+            }
+            return Err(cause(NtFailure(status)));
+        }
+        #[cfg(test)]
+        if let Some(hook) = owner.rename_after_hook {
+            hook()?;
+        }
+        owner.validate()?;
+        let after = strict(owner, index, RECORD)?;
+        if !identity.frozen(after) || owner.named(parent, OsStr::new(name), false)?.is_some() {
+            return Err(unresolved());
+        }
+        Ok(after)
+    }
+    /// Applies only to original absence. Marker/journal settlement remains held;
+    /// this primitive does not close exclusions or enable UI publication.
+    pub fn apply_absent_replacement(&mut self) -> Result<(), WindowsOwnerError> {
+        if let Some(result) = self.publication.as_ref().and_then(|p| p.result.as_ref()) {
+            return result.clone();
+        }
+        self.publication = Some(Publication {
+            applied: false,
+            result: None,
+        });
+        let result = if let Some(Err(error)) = &self.result {
+            Err(error.clone())
+        } else if self.original.is_some() || !self.dirty || self.result.is_some() {
+            Err(private_report(unresolved(), None))
+        } else {
+            let applied = (|| {
+                let (index, name, identity) = self.temporary()?;
+                let actual = self.rename_absent(index, &name, identity)?;
+                self.target = Some(index);
+                self.current_identity = Some(actual);
+                self.current = Some(self.replacement.clone());
+                self.original_matches()?;
+                self.publication
+                    .as_mut()
+                    .expect("current publication")
+                    .applied = true;
+                Ok(())
+            })();
+            applied.map_err(|error| self.fail(error))
+        };
+        self.publication
+            .as_mut()
+            .expect("current publication")
+            .result = Some(result.clone());
+        result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{fs, process::Command};
+    fn replacement() -> Vec<u8> {
+        let cases: Value = serde_json::from_str(include_str!(
+            "../../../../../.governance/project/evidence/374/retained-cases.json"
+        ))
+        .unwrap();
+        cases[0]["raw"].as_str().unwrap().as_bytes().to_vec()
+    }
+    fn fixture() -> std::path::PathBuf {
+        let mut nonce = [0; 16];
+        getrandom::fill(&mut nonce).unwrap();
+        let root = std::env::temp_dir().join(format!(
+            "tui374-windows-publication-{}",
+            nonce.iter().map(|b| format!("{b:02x}")).collect::<String>()
+        ));
+        fs::create_dir(&root).unwrap();
+        fs::write(root.join(".owned-publication"), b"generated-publication-v1").unwrap();
+        root
+    }
+    fn collision(owner: &mut Owner) -> Result<(), SavedCustodyError> {
+        let parent = owner.parent.ok_or_else(unresolved)?;
+        let index = owner.child(
+            parent,
+            OsStr::new(RECORD),
+            false,
+            true,
+            GENERIC_READ | GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        )?;
+        let raw = b"foreign-collision-preserved";
+        assert_eq!(
+            owner.handles[index]
+                .file
+                .seek_write(raw, 0)
+                .map_err(cause)?,
+            raw.len()
+        );
+        owner.handles[index].file.sync_all().map_err(cause)
+    }
+    const CHILD: &str = "custody::windows_native::preparation::publication::tests::child_apply";
+    #[test]
+    fn child_apply() {
+        let Some(root) = std::env::var_os("TUI374_WINDOWS_PUBLICATION_ROOT") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        assert_eq!(
+            fs::read(root.join(".owned-publication")).unwrap(),
+            b"generated-publication-v1"
+        );
+        let mode = std::env::var("TUI374_WINDOWS_PUBLICATION_MODE").unwrap();
+        let directory = root.join("service-lasso-tui");
+        let replacement = replacement();
+        let mut intent = WindowsPreparedRecord::prepare(&directory, None, &replacement).unwrap();
+        let original = &**intent.reader.owner.inner.as_ref().unwrap() as *const Owner as usize;
+        if mode == "collision" {
+            intent.owner().unwrap().rename_before_hook = Some(collision);
+        }
+        if mode == "reported-error" {
+            intent.owner().unwrap().rename_after_hook = Some(|| Err(unresolved()));
+        }
+        if mode == "success" {
+            intent.apply_absent_replacement().unwrap();
+            intent.apply_absent_replacement().unwrap();
+            let owner = intent.reader.owner.inner.as_ref().unwrap();
+            assert_eq!(owner.renames.len(), 1);
+            assert_eq!(owner.temporaries.len(), 1);
+            let source = &owner.temporaries[0];
+            assert_eq!(source._raw, replacement);
+            assert!(
+                source._synced
+                    && source._written == replacement.len()
+                    && source._read == replacement.len()
+            );
+            assert_eq!(fs::read(directory.join(RECORD)).unwrap(), replacement);
+            assert!(intent.settle_without_applying().is_err());
+            assert!(intent.reader.owner.inner.is_some());
+            drop(intent);
+        } else {
+            assert!(matches!(mode.as_str(), "collision" | "reported-error"));
+            let first = intent.apply_absent_replacement().unwrap_err();
+            let second = intent.apply_absent_replacement().unwrap_err();
+            assert!(Arc::ptr_eq(&first.0, &second.0));
+            assert_eq!(first.0._renames.len(), 1);
+            assert_eq!(first.0._temporaries.len(), 1);
+            let call = &first.0._renames[0];
+            if mode == "reported-error" {
+                assert_eq!(call._status, Some(0));
+            } else {
+                assert!(call._status.is_some_and(|s| s < 0));
+            }
+            assert_eq!(
+                unsafe { (*call._buffer.as_ptr().cast::<RenameHeader>()).flags },
+                0
+            );
+            let address = call._buffer.as_ptr() as usize;
+            drop(intent);
+            let retained = RETAINED.get().unwrap().lock().unwrap();
+            let owner = retained
+                .iter()
+                .find(|o| &***o as *const Owner as usize == original)
+                .unwrap();
+            assert_eq!(owner.renames.len(), 1);
+            assert_eq!(owner.renames[0]._buffer.as_ptr() as usize, address);
+        }
+        assert!(directory.join(MARKER).is_dir());
+        assert!(WindowsSavedRecord::open(&directory).is_err());
+    }
+    #[test]
+    fn native_absent_apply_is_once_only_and_collision_or_ambiguity_preserves_evidence() {
+        for mode in ["success", "collision", "reported-error"] {
+            let root = fixture();
+            let output = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", CHILD, "--nocapture", "--test-threads=1"])
+                .env("TUI374_WINDOWS_PUBLICATION_ROOT", &root)
+                .env("TUI374_WINDOWS_PUBLICATION_MODE", mode)
+                .env("PATH", "")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "owned publication child failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let directory = root.join("service-lasso-tui");
+            let expected = if mode == "collision" {
+                b"foreign-collision-preserved".to_vec()
+            } else {
+                replacement()
+            };
+            assert_eq!(fs::read(directory.join(RECORD)).unwrap(), expected);
+            assert!(directory.join(MARKER).is_dir());
+            assert!(SavedCustody::decode(&fs::read(directory.join(CUSTODY)).unwrap()).is_err());
+            assert!(WindowsSavedRecord::open(&directory).is_err());
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+    #[test]
+    fn existing_metadata_refuses_absent_apply_and_can_settle_unchanged() {
+        let root = fixture();
+        let directory = root.join("service-lasso-tui");
+        fs::create_dir(&directory).unwrap();
+        let raw = replacement();
+        fs::write(directory.join(RECORD), &raw).unwrap();
+        let mut intent = WindowsPreparedRecord::prepare(&directory, Some(&raw), &raw).unwrap();
+        assert!(intent.apply_absent_replacement().is_err());
+        assert!(intent.owner().unwrap().renames.is_empty());
+        assert!(intent.owner().unwrap().temporaries.is_empty());
+        intent.settle_without_applying().unwrap();
+        assert_eq!(fs::read(directory.join(RECORD)).unwrap(), raw);
+        assert!(!directory.join(MARKER).exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+}

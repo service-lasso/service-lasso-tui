@@ -123,6 +123,31 @@ struct ReadObservation {
     _raw: Vec<u8>,
     _prefix: usize,
 }
+struct TemporaryAttempt {
+    _file: usize,
+    _parent: usize,
+    _name: String,
+    _raw: Vec<u8>,
+    _written: usize,
+    _synced: bool,
+    _before: Info,
+    _after: Option<Info>,
+    _readback: Vec<u8>,
+    _read: usize,
+}
+struct RenameAttempt {
+    _source: usize,
+    _parent: usize,
+    _name: Box<[u16]>,
+    _buffer: Box<[usize]>,
+    _requested: u32,
+    _status: Option<i32>,
+    _io: IO_STATUS_BLOCK,
+}
+// Genuine stable native arguments are retained on uncertainty. Diagnostic
+// readers never dereference the raw ABI fields or use them as close authority.
+unsafe impl Send for RenameAttempt {}
+unsafe impl Sync for RenameAttempt {}
 #[derive(Clone)]
 struct Report {
     primary: SavedCustodyError,
@@ -134,6 +159,8 @@ struct Report {
     _record_read: Option<Arc<ReadObservation>>,
     _writes: Vec<Arc<preparation::JournalAttempt>>,
     _deletes: Vec<Arc<preparation::DeleteAttempt>>,
+    _temporaries: Vec<Arc<TemporaryAttempt>>,
+    _renames: Vec<Arc<RenameAttempt>>,
 }
 #[derive(Clone)]
 pub struct WindowsOwnerError(Arc<Report>);
@@ -167,6 +194,10 @@ struct Link {
 }
 #[cfg(test)]
 type JournalWriteHook = fn(&File, &[u8], u64) -> io::Result<usize>;
+#[cfg(test)]
+type BeforeRenameHook = fn(&mut Owner) -> Result<(), SavedCustodyError>;
+#[cfg(test)]
+type AfterRenameHook = fn() -> Result<(), SavedCustodyError>;
 #[allow(clippy::vec_box)]
 struct Owner {
     handles: Vec<Box<Held>>,
@@ -180,12 +211,18 @@ struct Owner {
     record_index: Option<usize>,
     writes: Vec<Arc<preparation::JournalAttempt>>,
     deletes: Vec<Arc<preparation::DeleteAttempt>>,
+    temporaries: Vec<Arc<TemporaryAttempt>>,
+    renames: Vec<Arc<RenameAttempt>>,
     failure: Option<WindowsOwnerError>,
     uncertain_native: bool,
     #[cfg(test)]
     close_hook: Option<fn(HANDLE, bool) -> io::Result<()>>,
     #[cfg(test)]
     write_hook: Option<JournalWriteHook>,
+    #[cfg(test)]
+    rename_before_hook: Option<BeforeRenameHook>,
+    #[cfg(test)]
+    rename_after_hook: Option<AfterRenameHook>,
 }
 #[allow(clippy::vec_box)]
 static RETAINED: OnceLock<Mutex<Vec<Box<Owner>>>> = OnceLock::new();
@@ -262,12 +299,18 @@ impl Owner {
             record_index: None,
             writes: vec![],
             deletes: vec![],
+            temporaries: vec![],
+            renames: vec![],
             failure: None,
             uncertain_native: false,
             #[cfg(test)]
             close_hook: None,
             #[cfg(test)]
             write_hook: None,
+            #[cfg(test)]
+            rename_before_hook: None,
+            #[cfg(test)]
+            rename_after_hook: None,
         }
     }
     fn report(
@@ -285,6 +328,8 @@ impl Owner {
             _record_read: self.record_read.clone(),
             _writes: self.writes.clone(),
             _deletes: self.deletes.clone(),
+            _temporaries: self.temporaries.clone(),
+            _renames: self.renames.clone(),
         }))
     }
     fn handle(&self, index: usize) -> Result<HANDLE, SavedCustodyError> {
@@ -849,6 +894,8 @@ impl WindowsCustodyOwner {
                 _record_read: None,
                 _writes: vec![],
                 _deletes: vec![],
+                _temporaries: vec![],
+                _renames: vec![],
             }))
         })?;
         owner.snapshot().map_err(|e| owner.report(e, None))
@@ -868,6 +915,8 @@ impl WindowsCustodyOwner {
                 _record_read: None,
                 _writes: vec![],
                 _deletes: vec![],
+                _temporaries: vec![],
+                _renames: vec![],
             })));
         };
         let result = owner.finish().map_err(|e| owner.report(e, None));
@@ -924,6 +973,8 @@ impl WindowsSavedRecord {
                     _record_read: None,
                     _writes: vec![],
                     _deletes: vec![],
+                    _temporaries: vec![],
+                    _renames: vec![],
                 }))),
             },
         }

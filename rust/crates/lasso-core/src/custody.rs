@@ -417,4 +417,4 @@ pub use native::{
 #[path = "custody/windows_native.rs"]
 mod windows_native;
 #[cfg(windows)]
-pub use windows_native::{WindowsCustodyOwner, WindowsOwnerError};
+pub use windows_native::{WindowsCustodyOwner, WindowsOwnerError, WindowsSavedRecord};

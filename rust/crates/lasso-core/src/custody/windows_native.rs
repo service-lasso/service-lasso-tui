@@ -128,6 +128,7 @@ struct Report {
     _infos: Vec<Arc<InfoQuery>>,
     _facts: Vec<Option<Info>>,
     _read: Option<Arc<ReadObservation>>,
+    _record_read: Option<Arc<ReadObservation>>,
 }
 #[derive(Clone)]
 pub struct WindowsOwnerError(Arc<Report>);
@@ -168,6 +169,7 @@ struct Owner {
     calls: Vec<Arc<NtCall>>,
     infos: Vec<Arc<InfoQuery>>,
     read: Option<Arc<ReadObservation>>,
+    record_read: Option<Arc<ReadObservation>>,
     failure: Option<WindowsOwnerError>,
     uncertain_native: bool,
     #[cfg(test)]
@@ -244,6 +246,7 @@ impl Owner {
             calls: vec![],
             infos: vec![],
             read: None,
+            record_read: None,
             failure: None,
             uncertain_native: false,
             #[cfg(test)]
@@ -262,6 +265,7 @@ impl Owner {
             _infos: self.infos.clone(),
             _facts: self.handles.iter().map(|h| h.identity).collect(),
             _read: self.read.clone(),
+            _record_read: self.record_read.clone(),
         }))
     }
     fn handle(&self, index: usize) -> Result<HANDLE, SavedCustodyError> {
@@ -605,7 +609,7 @@ impl Owner {
         }
     }
 
-    fn snapshot(&mut self) -> Result<SavedCustody, SavedCustodyError> {
+    fn no_markers(&mut self) -> Result<(), SavedCustodyError> {
         self.validate()?;
         let parent = self.parent.ok_or_else(unresolved)?;
         for marker in [
@@ -619,6 +623,10 @@ impl Owner {
                 return Err(unresolved());
             }
         }
+        Ok(())
+    }
+    fn snapshot(&mut self) -> Result<SavedCustody, SavedCustodyError> {
+        self.no_markers()?;
         let custody = self.custody.ok_or_else(unresolved)?;
         let before = self.info(custody)?;
         if before.0.nFileSizeHigh != 0 || !matches!(before.0.nFileSizeLow, 0 | 131072) {
@@ -674,6 +682,82 @@ impl Owner {
         }
         self.validate()?;
         Ok(snapshot)
+    }
+    fn read_metadata(
+        &mut self,
+        snapshot: &SavedCustody,
+    ) -> Result<Option<crate::SavedOperation>, SavedCustodyError> {
+        self.no_markers()?;
+        let parent = self.parent.ok_or_else(unresolved)?;
+        let name = OsStr::new("operation-reconciliation.json");
+        let index = match self.child(
+            parent,
+            name,
+            false,
+            false,
+            GENERIC_READ | DELETE,
+            FILE_SHARE_READ | FILE_SHARE_DELETE,
+        ) {
+            Ok(index) => index,
+            Err(e) if Self::absent(&e) => {
+                if !snapshot.current_record_matches(None) {
+                    return Err(unresolved());
+                }
+                self.no_markers()?;
+                return Ok(None);
+            }
+            Err(e) => return Err(e),
+        };
+        let before = self.info(index)?;
+        self.record_read = Some(Arc::new(ReadObservation {
+            _before: before,
+            _after: None,
+            _raw: vec![],
+            _prefix: 0,
+        }));
+        if before.0.nFileSizeHigh != 0 || before.0.nFileSizeLow == 0 || before.0.nFileSizeLow > 4096
+        {
+            return Err(unresolved());
+        }
+        let mut raw = vec![0; 4097];
+        let mut prefix = 0;
+        let outcome = loop {
+            match self.handles[index]
+                .file
+                .seek_read(&mut raw[prefix..], prefix as u64)
+            {
+                Ok(0) => break Ok(()),
+                Ok(n) => {
+                    prefix += n;
+                    if prefix == raw.len() {
+                        break Err(unresolved());
+                    }
+                }
+                Err(e) => break Err(cause(e)),
+            }
+        };
+        let after = self.info(index);
+        let agrees = after.as_ref().is_ok_and(|after| before.frozen(*after))
+            && prefix == before.0.nFileSizeLow as usize;
+        let observation = Arc::new(ReadObservation {
+            _before: before,
+            _after: after.as_ref().ok().copied(),
+            _raw: raw,
+            _prefix: prefix,
+        });
+        self.record_read = Some(observation.clone());
+        outcome?;
+        after?;
+        let raw = &observation._raw[..prefix];
+        if !agrees
+            || !before.same(self.named(parent, name, false)?.ok_or_else(unresolved)?)
+            || !snapshot.current_record_matches(Some(raw))
+        {
+            return Err(unresolved());
+        }
+        let record = crate::SavedOperation::decode(raw).map_err(cause)?;
+        self.no_markers()?;
+        Ok(Some(record))
     }
     fn finish(&mut self) -> Result<(), SavedCustodyError> {
         if self.uncertain_native || self.handles.iter().any(|h| h.closed == Closed::Unknown) {
@@ -741,6 +825,7 @@ impl WindowsCustodyOwner {
                 _infos: vec![],
                 _facts: vec![],
                 _read: None,
+                _record_read: None,
             }))
         })?;
         owner.snapshot().map_err(|e| owner.report(e, None))
@@ -757,6 +842,7 @@ impl WindowsCustodyOwner {
                 _infos: vec![],
                 _facts: vec![],
                 _read: None,
+                _record_read: None,
             })));
         };
         let result = owner.finish().map_err(|e| owner.report(e, None));
@@ -771,6 +857,49 @@ impl WindowsCustodyOwner {
 impl Drop for WindowsCustodyOwner {
     fn drop(&mut self) {
         let _ = self.close();
+    }
+}
+
+/// Frozen V2/V3 inspection only. No metadata publication, migration or clearing.
+pub struct WindowsSavedRecord {
+    owner: WindowsCustodyOwner,
+    record: Option<crate::SavedOperation>,
+}
+impl fmt::Debug for WindowsSavedRecord {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("[private Windows saved record]")
+    }
+}
+impl WindowsSavedRecord {
+    pub fn open(directory: &Path) -> Result<Self, WindowsOwnerError> {
+        let mut owner = WindowsCustodyOwner::acquire(directory)?;
+        let result = owner.snapshot().and_then(|snapshot| {
+            let inner = owner.inner.as_mut().expect("live original owner");
+            inner
+                .read_metadata(&snapshot)
+                .map_err(|error| inner.report(error, None))
+        });
+        match result {
+            Ok(record) => Ok(Self { owner, record }),
+            Err(primary) => match owner.close() {
+                Ok(()) => Err(primary),
+                Err(cleanup) => Err(WindowsOwnerError(Arc::new(Report {
+                    primary: cause(primary),
+                    _cleanup: Some(cause(cleanup)),
+                    _calls: vec![],
+                    _infos: vec![],
+                    _facts: vec![],
+                    _read: None,
+                    _record_read: None,
+                }))),
+            },
+        }
+    }
+    pub fn record(&self) -> Option<&crate::SavedOperation> {
+        self.record.as_ref()
+    }
+    pub fn close(&mut self) -> Result<(), WindowsOwnerError> {
+        self.owner.close()
     }
 }
 
@@ -914,5 +1043,69 @@ mod tests {
         assert!(WindowsCustodyOwner::acquire(Path::new(r"\\server\share\custody")).is_err());
         fs::remove_dir_all(root).unwrap();
         fs::remove_dir_all(foreign).unwrap();
+    }
+    #[test]
+    fn native_v2_v3_record_reads_preserve_bytes_and_refuse_partial_or_marked_state() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../../.governance/project/evidence/374/retained-cases.json"
+        ))
+        .unwrap();
+        let v3 = cases[0]["raw"].as_str().unwrap().as_bytes().to_vec();
+        let v2 = br#"{ "version":2, "operationId":"legacy-root", "connectionName":"profile", "reconciliationContext":"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }"#.to_vec();
+        for raw in [v2, v3] {
+            let root = fixture();
+            let directory = root.join("service-lasso-tui");
+            fs::create_dir(&directory).unwrap();
+            fs::write(directory.join("operation-reconciliation.json"), &raw).unwrap();
+            let mut record = WindowsSavedRecord::open(&directory).unwrap();
+            assert_eq!(record.record().unwrap().original_record_bytes(), raw);
+            record.close().unwrap();
+            record.close().unwrap();
+            assert_eq!(
+                fs::read(directory.join("operation-reconciliation.json")).unwrap(),
+                raw
+            );
+            assert_eq!(fs::read(directory.join(CUSTODY)).unwrap(), b"");
+            fs::create_dir(directory.join("operation-reconciliation.json.publication")).unwrap();
+            assert!(WindowsSavedRecord::open(&directory).is_err());
+            assert_eq!(
+                fs::read(directory.join("operation-reconciliation.json")).unwrap(),
+                raw
+            );
+            fs::remove_dir_all(root).unwrap();
+        }
+        let root = fixture();
+        let directory = root.join("service-lasso-tui");
+        fs::create_dir(&directory).unwrap();
+        fs::write(directory.join("operation-reconciliation.json"), b"{partial").unwrap();
+        let error = WindowsSavedRecord::open(&directory).unwrap_err();
+        assert!(
+            error
+                .0
+                ._record_read
+                .as_ref()
+                .is_some_and(|read| read._prefix == 8 && read._raw.len() == 4097)
+        );
+        assert_eq!(
+            fs::read(directory.join("operation-reconciliation.json")).unwrap(),
+            b"{partial"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn native_saved_record_reparse_target_is_never_read_or_rewritten() {
+        let root = fixture();
+        let directory = root.join("service-lasso-tui");
+        fs::create_dir(&directory).unwrap();
+        let foreign = root.join("foreign-record");
+        fs::write(&foreign, b"foreign-sentinel").unwrap();
+        std::os::windows::fs::symlink_file(
+            &foreign,
+            directory.join("operation-reconciliation.json"),
+        )
+        .expect("native reparse fixture requires Windows symlink privilege");
+        assert!(WindowsSavedRecord::open(&directory).is_err());
+        assert_eq!(fs::read(foreign).unwrap(), b"foreign-sentinel");
+        fs::remove_dir_all(root).unwrap();
     }
 }

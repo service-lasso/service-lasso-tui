@@ -236,3 +236,10 @@ This stage grants no operation-record publication/clear or Windows UI writes.
 Reference: internal/app/operator_store_windows*.go; Microsoft NtCreateFile and
 GetVolumeInformationByHandleW documentation. Native Windows execution and full
 backend/host qualification remain mandatory before adoption.
+
+The staged Windows saved-record reader owns the same original NTFS exclusions
+through bounded exact-byte inspection. It refuses either publication marker,
+reparse targets, empty/oversized/changed metadata and journal/preimage mismatch.
+V2/V3 decode does not migrate, clear or advance the journal. Actual failed/read
+prefixes and native information calls stay private with the original owner.
+Native execution/interop and write-layer proofs are still separate gates.

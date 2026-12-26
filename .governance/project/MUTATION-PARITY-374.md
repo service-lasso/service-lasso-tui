@@ -1202,3 +1202,13 @@ gates. Linux lost execute-ack PTYs80/120 additionally prove live exclusions,
 second-client refusal and no invented root/private request persistence. Evidence
 windows-owner.json preserves initial cross-check/lint failures. No Windows native
 qualification, Go removal or completed #374 claim.
+
+Stage-63 Windows saved record inspection is staged behind WindowsSavedRecord:
+original parent-relative no-reparse open, bounded actual buffer retained on error,
+frozen named/held identity and journal preimage, exact closed V2/V3 bytes, marker
+refusal and preserved primary/cleanup diagnostics. No publication/clear or UI
+write authority is added. Full Rust1.101 Windows GNU strict Clippy passes; reader
+tests await actual Windows host execution. Hosted e497 Windows already executed
+all native owner tests successfully, but its whole job failed unrelated HTTP
+fixtures inheriting nonblocking sockets (fixed separately at254c90d8). Evidence
+windows-record-read.json preserves that distinction and exact logs.

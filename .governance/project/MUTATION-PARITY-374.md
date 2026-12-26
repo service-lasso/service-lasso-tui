@@ -719,3 +719,38 @@ workspace all-target Clippy pass; logs editor-argv-{tests,go,clippy}.log.
 This module is not wired into product builds yet: temporary-file process/TTY
 execution and actual editor lifecycle proof remain pending. No new editor flow
 or config write is qualified by this preparatory checkpoint.
+
+Stage-36 external editor process checkpoint: live public scalar editor E resolves
+a literal executable/argv before running, suspends owned terminal modes, creates
+a private0700 workspace/0600 projection only for actual execution, and restores
+terminal/redraw afterward. Unix holds the directory and opens a fixed leaf with
+openat/nofollow/nonblock; Windows opens reparse points without following and
+refuses reparse metadata. Reads are regular-file/identity/size checked and bounded
+to65536 bytes. Only the unchanged Go environment allowlist crosses into the child.
+Unix execve explicitly avoids execvp's implicit invalid-image shell fallback;
+Windows batch targets are refused instead of inserting cmd. Ctrl+C interrupts the
+direct editor while parent cleanup custody survives, then prior handler is restored.
+
+Validated output is staged against the original ConfigForm only. No preview or
+write follows save automatically; existing fresh source/actor admission remains
+necessary for a later explicit preview. Spawn error, nonzero exit, invalid YAML,
+symlink/oversized output or interruption preserve prior staged edits and issue no
+mutation request. All messages stay closed; projection/form/credential values are
+not diagnostics. Owned projection cleanup is verified before accepting the result.
+
+Actual generated Rust editor plus Core2411 keyboard proofs pass at80×24/120×36:
+invalid executable (no shell fallback), nonzero edited-file exit, oversized output,
+unknown schema, symlink to untouched canary, real controlling-PTY Ctrl+C with child
+exit observed via pidfd and parent signal disposition restored, and successful
+atomic rename/save. Every failure has zero POST and zero new staged edits; success
+remains staged until separate preview/phrase/execute, then native scalar readback
+and prepared-catalog content verify monitoring.enabled=true. Source unchanged.
+All projection roots removed, original PTY restored and Core shutdown confirmed.
+Binary SHA256 cacc6fb8786cbf6c1a7840dc0eb94d709b342868b058e505a7b49fcda294c086.
+Logs editor-keyboard-{80,120}.log, editor-workspace.log, editor-process-clippy.log
+and editor-terminal.log prove full locked workspace/protectedLab, strict Clippy
+and original terminal.py. Native editor runtime proof is Linux only. Full Windows
+cross-check stopped for absent x86_64-w64-mingw32-gcc; an isolated exact process
+module (without Core-coupled Request) passed strict Windows GNU Clippy/type-check
+using the same locked direct dependencies, editor-windows-module.log. This does
+not substitute for full Windows CI or runtime qualification.

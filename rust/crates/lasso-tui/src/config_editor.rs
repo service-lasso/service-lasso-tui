@@ -12,6 +12,7 @@ pub enum Edit {
     None,
     Close,
     Preview(ConfigBatch),
+    External(Box<crate::external_editor::Request>),
 }
 pub struct ConfigEditor {
     form: ConfigForm,
@@ -161,6 +162,12 @@ impl ConfigEditor {
                     }
                 }
             }
+            Some(Char('E')) => {
+                match crate::external_editor::Request::new(self.form.clone(), &self.staged) {
+                    Ok(request) => return Edit::External(Box::new(request)),
+                    Err(error) => self.error = Some(error),
+                }
+            }
             Some(Char('u')) => self.stage(true),
             Some(Char('p')) => {
                 match self
@@ -180,6 +187,17 @@ impl ConfigEditor {
             _ => {}
         }
         Edit::None
+    }
+    pub fn external_result(&mut self, result: Result<Option<ConfigBatch>, &'static str>) {
+        match result {
+            Ok(batch) => {
+                self.staged = batch
+                    .map(|b| b.private_body()["operations"].as_array().unwrap().clone())
+                    .unwrap_or_default();
+                self.error = None;
+            }
+            Err(error) => self.error = Some(error),
+        }
     }
     pub fn draw(&self, f: &mut Frame, area: Rect, outer_error: Option<&str>) {
         let heading = Rect::new(area.x, area.y, area.width, 1);
@@ -266,7 +284,7 @@ impl ConfigEditor {
             } else if self.filtering {
                 " Enter Apply filter · Esc Clear"
             } else {
-                " / Find · ↑/↓ Field · Enter Edit · u Unset · d Drop · p Review"
+                " / Find · ↑/↓ Field · Enter Edit · u Unset · d Drop · E Editor · p Review"
             })
             .fg(DIM),
             Rect::new(area.x, y + 2, area.width, 1),

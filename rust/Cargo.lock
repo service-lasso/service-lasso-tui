@@ -1169,10 +1169,13 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "crossterm",
+ "getrandom 0.3.4",
  "lasso-core",
  "lasso-ui",
+ "libc",
  "ratatui",
  "serde_json",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

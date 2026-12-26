@@ -1,7 +1,6 @@
 mod app;
 mod browse;
 mod config_editor;
-#[cfg(test)]
 mod external_editor;
 mod fixture;
 mod fleet_view;
@@ -105,7 +104,7 @@ fn run(mut o: Options) -> Result<(), &'static str> {
     }
     let mut app = App::new(if o.demo { "local-dev" } else { &o.api }, o.demo);
     app.start_view(o.view, o.focus, o.still);
-    let _guard = Screen::enter(o.mouse).map_err(|_| "Cannot initialize terminal.")?;
+    let mut guard = Some(Screen::enter(o.mouse).map_err(|_| "Cannot initialize terminal.")?);
     let mut term = Terminal::new(CrosstermBackend::new(io::stdout()))
         .map_err(|_| "Cannot access terminal.")?;
     let mut next = None;
@@ -135,6 +134,20 @@ fn run(mut o: Options) -> Result<(), &'static str> {
                     next = Some(Instant::now() + app.refresh_interval());
                 }
                 app.receive(epoch, result);
+                redraw = true;
+            }
+            if !connecting
+                && reader.idle()
+                && let Some(request) = app.ops.take_external()
+            {
+                drop(guard.take());
+                let result = request.run();
+                guard = Some(
+                    Screen::enter(o.mouse).map_err(|_| "Cannot restore terminal after EDITOR.")?,
+                );
+                term.clear()
+                    .map_err(|_| "Cannot redraw terminal after EDITOR.")?;
+                app.ops.external_result(result);
                 redraw = true;
             }
             if reader.idle()

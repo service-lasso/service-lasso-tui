@@ -467,6 +467,7 @@ pub struct Operations {
     pub open: bool,
     registration: Option<[String; 4]>,
     config: Option<crate::config_editor::ConfigEditor>,
+    external: Option<Box<crate::external_editor::Request>>,
     service_form: Option<crate::service_forms::ServiceForm>,
     history: Option<crate::history_view::HistoryView>,
     metadata: Option<crate::meta_editor::MetaEditor>,
@@ -657,8 +658,23 @@ impl Operations {
     pub fn locked(&self) -> bool {
         self.uncertain
             || self.busy
+            || self.external.is_some()
             || self.queued.is_some()
             || self.last.as_ref().is_some_and(|r| !r.settled())
+    }
+    pub fn take_external(&mut self) -> Option<Box<crate::external_editor::Request>> {
+        if self.busy || self.queued.is_some() || self.uncertain {
+            return None;
+        }
+        self.external.take()
+    }
+    pub fn external_result(
+        &mut self,
+        result: Result<Option<lasso_core::forms::ConfigBatch>, &'static str>,
+    ) {
+        if let Some(editor) = &mut self.config {
+            editor.external_result(result);
+        }
     }
     pub fn take(&mut self) -> Option<Command> {
         if self.next.is_some_and(|t| Instant::now() >= t) {
@@ -733,7 +749,7 @@ impl Operations {
         }
     }
     pub fn input(&mut self, key: Option<KeyCode>, e: Event) -> bool {
-        if self.busy || self.queued.is_some() {
+        if self.busy || self.queued.is_some() || self.external.is_some() {
             return false;
         }
         if self.uncertain {
@@ -893,6 +909,7 @@ impl Operations {
                     self.open = false;
                     return true;
                 }
+                crate::config_editor::Edit::External(request) => self.external = Some(request),
                 crate::config_editor::Edit::Preview(batch) => {
                     self.queued = Some(Command::ConfigPreview(batch));
                     self.error = None;

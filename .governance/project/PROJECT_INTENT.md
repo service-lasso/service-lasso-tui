@@ -116,3 +116,5 @@ TUI #373 ports metadata-only profiles, verified TLS and in-memory OAuth bearer s
 #380 under #376 covers Rust-only candidate archives per SPEC-380 A1–A2. No public selection change.
 
 #382 · SPEC-382 H1–H2 covers all five native TUI catalog hosts under #376.
+
+#376 · SPEC-376 P1–P2 covers separate installed five-component qualification before any public transition.

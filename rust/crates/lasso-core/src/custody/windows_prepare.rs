@@ -86,6 +86,7 @@ pub struct WindowsPreparedRecord {
     current_identity: Option<Info>,
     effect: &'static str,
     replacement: Vec<u8>,
+    clearing: bool,
     target: Option<usize>,
     marker: Option<usize>,
     generation: u64,
@@ -108,19 +109,26 @@ impl WindowsPreparedRecord {
     ) -> Result<Self, WindowsOwnerError> {
         replacement_valid(replacement).map_err(|error| private_report(error, None))?;
         let reader = WindowsSavedRecord::open(directory)?;
-        Self::from_reader(reader, expected, replacement)
+        Self::from_reader(reader, expected, replacement, false)
+    }
+    /// Prepares exact-byte removal only; it does not remove or capture metadata.
+    pub fn prepare_clear(directory: &Path, expected: &[u8]) -> Result<Self, WindowsOwnerError> {
+        crate::SavedOperation::decode(expected).map_err(|e| private_report(cause(e), None))?;
+        let reader = WindowsSavedRecord::open(directory)?;
+        Self::from_reader(reader, Some(expected), &[], true)
     }
     pub fn prepare_held(
         reader: WindowsSavedRecord,
         replacement: &[u8],
     ) -> Result<Self, WindowsOwnerError> {
         let original = reader.record().map(|v| v.original_record_bytes().to_vec());
-        Self::from_reader(reader, original.as_deref(), replacement)
+        Self::from_reader(reader, original.as_deref(), replacement, false)
     }
     fn from_reader(
         reader: WindowsSavedRecord,
         expected: Option<&[u8]>,
         replacement: &[u8],
+        clearing: bool,
     ) -> Result<Self, WindowsOwnerError> {
         let original = reader.record().map(|v| v.original_record_bytes().to_vec());
         let target = reader.owner.inner.as_ref().and_then(|v| v.record_index);
@@ -129,7 +137,15 @@ impl WindowsPreparedRecord {
             .inner
             .as_ref()
             .and_then(|o| target.and_then(|i| o.handles[i].identity));
-        let valid = replacement_valid(replacement);
+        let valid = if clearing {
+            if replacement.is_empty() && original.is_some() {
+                Ok(())
+            } else {
+                Err(unresolved())
+            }
+        } else {
+            replacement_valid(replacement)
+        };
         let mut this = Self {
             reader,
             current: original.clone(),
@@ -141,6 +157,7 @@ impl WindowsPreparedRecord {
             } else {
                 vec![]
             },
+            clearing,
             target,
             marker: None,
             generation: 0,
@@ -302,7 +319,7 @@ impl WindowsPreparedRecord {
         let generation = self.generation + 1;
         let next = 1 - self.slot;
         let original = self.original.as_deref().map(|b| STANDARD.encode(b));
-        let replacement = STANDARD.encode(&self.replacement);
+        let replacement = (!self.clearing).then(|| STANDARD.encode(&self.replacement));
         let effect = self.effect;
         let owner = self.owner()?;
         let custody = owner.custody.ok_or_else(unresolved)?;
@@ -452,6 +469,7 @@ impl WindowsPreparedRecord {
         }
         if !self.publication.as_ref().is_some_and(|p| p.applied)
             || self.effect != "replacement_applied"
+            || self.capture.as_ref().is_some_and(|c| c.target.is_some())
         {
             return Err(private_report(unresolved(), None));
         }

@@ -296,3 +296,58 @@ reparse targets, empty/oversized/changed metadata and journal/preimage mismatch.
 V2/V3 decode does not migrate, clear or advance the journal. Actual failed/read
 prefixes and native information calls stay private with the original owner.
 Native execution/interop and write-layer proofs are still separate gates.
+
+A captured-existing replacement primitive may insert only a validated V3 body at
+the now-absent original name with replacement disabled. It requires the positively
+completed original capture, rechecks pinned original bytes/identity before and
+after the insert, and preserves the private original, marker and original owner.
+Collision or ambiguous insertion retains both original evidence and actual native
+call state without retry. Applied settlement must refuse while the pinned original
+still exists: cleanup/rollback and native execution remain separate obligations.
+
+Cached Windows application results remain bound to immutable original presence:
+the absent primitive always refuses an original existing record and the captured
+primitive always refuses original absence, even after successful application or
+settlement. Mixed calls must preserve cached outcomes and all bytes; they cannot
+convert a result into authority for another original-kind precondition.
+
+Explicit pinned-original disposal after positive existing replacement requires
+both successful cached capture/insertion, exact current replacement and original
+identity/bytes, and the same held exclusions. Delete only the pinned original
+through its original native handle; verify private-name absence and a positive
+once-only original close before permitting applied settlement. Failure retains
+marker/journal and original call buffers; no retry, rollback or UI adoption is
+inferred. Native Windows success and controlled actual-close ambiguity must run
+before the path can be enabled.
+
+An explicit pre-insertion Windows capture rollback may restore only the original
+pinned object to the still-absent record name with no replacement. It requires a
+positive capture and no insertion attempt, revalidates exact original bytes and
+identity, and permits unchanged settlement only after positive restored binding
+and private-name absence. Destination collision preserves foreign bytes; ambiguous
+restoration retains original exclusions and marker/journal without retry. This
+adds no rollback after inserted replacement, automatic recovery or UI authority.
+
+Windows exact-byte clear preparation must be a distinct immutable intent, with a
+validated original record and null replacement in the shared V1 custody journal.
+Replacement application methods must refuse this intent before consulting caches.
+Preparation alone never captures/deletes metadata; unchanged settlement preserves
+exact V2/V3 bytes. Native clear, fresh SDK permit at capture and final cleanup
+remain separately required before UI use.
+
+The dormant Windows guarded clear consumes the original nonconstructible SDK
+SavedCleanup, checks same-owner metadata/session/TTL on entry and again after
+test hooks immediately before actual native record capture. The original owner
+retains this permit and private check observations. Only positive capture, exact
+absence, original-handle disposal, prepared/settled/ReadyToRelease readback and
+positive final release may report success. Expired/retired/wrong-owner grants,
+unknown capture/disposal/release and restored records without authority cannot
+clear. No Windows UI enablement follows from compiling these methods.
+
+Native Windows interoperability qualification uses generated owned fixtures and
+a test-only overlay compiling the unchanged Go storage implementation. Hold
+original Rust/Go owners concurrently to prove mutual exclusion, then positively
+release and cross-read exact V2/V3 bytes and ready journals in both directions.
+The native Rust helper is a test example, never an installed operator command.
+Go is required only for compiling the reference helper, never the product or
+its empty-PATH execution. Hosted native execution must be observed before credit.

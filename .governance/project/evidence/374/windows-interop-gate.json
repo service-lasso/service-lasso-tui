@@ -1,0 +1,82 @@
+{
+  "scope": "actual-Windows interoperability gate staged; no native execution credit yet",
+  "sourceParent": "b83d2d6fb9b3535a95f02ce99ab9295b51942ad5",
+  "goProductTree": "6ec221b8fb0b99f55771fd44465ec3ba965de069",
+  "sources": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/examples/custody_owner_probe.rs",
+      "sha256": "363132002282ceaede6e8ae6cefb023989c21fc0cf597e4fa2631b85676c15d4"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/tests/fixtures/custody_interop.go",
+      "sha256": "885f0242de363199be08787064969fd5b472bc1c60e94ff3dc688787470e8cb2"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/tests/windows_custody_interop.py",
+      "sha256": "042f5a1c0a93941741b07d2139e7d19ab6aa67bf871ffc6353a9db51a3521642"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/.github/workflows/rust-stack.yml",
+      "sha256": "e8fb8316613abf1cbe2c1d4df8d88dee8247786bc29a167b05c242a4100e2239"
+    }
+  ],
+  "localProof": [
+    "Windows GNU all-target strict Clippy",
+    "Windows GNU Rust example/SDK test link and Go Windows x64 reference helper cross-compile",
+    "all three linked helpers inspected PE x64; Go reference test symbol present",
+    "controller AST valid; actual-host guard refuses Linux before native fixture creation",
+    "Linux all-target strict Clippy; fmt"
+  ],
+  "plannedNativeOnly": [
+    "Rust absence/V2/V3\u2192Go exact read and ready journal",
+    "Go\u2192Rust exact published bytes and unchanged settlement",
+    "both directions original held exclusion and positive release",
+    "actual SDK guarded clear child followed by unchanged Go absent-record read"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-interop-clippy.log",
+      "sha256": "10714997d9ec33033546d53a87cd8dda76ca0393a921e2b7ffdbcd8d28d79077"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-interop-go-compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-interop-example-link.log",
+      "sha256": "4b0b2188f8fb1f5bfe38051496a66343b4c05148922439e67c9e6eba770e01ca"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-interop-sdk-link.log",
+      "sha256": "59949058cea8d4fd65cedec20d5dc60cb206dfa6d7568b89f2f7ccd8c2623c5e"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-interop-linux-clippy.log",
+      "sha256": "ee16a6cd4c60ca32d1ab09ba1d828bb287e69d412aa0d759d4ac90c05d8b55df"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/windows-interop-build/linked-helpers.json",
+      "sha256": "b3d2c5c5cc766f316d3db4e5be5383a9ff00fc354a41ae4be6b9029d1ce9880f"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/windows-interop-build/go-helper-symbol.log",
+      "sha256": "140768427300d85adc81dea766c5e3812888e113593b1f358af26a320ec661e5"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/windows-interop-build/non-windows-refusal.log",
+      "sha256": "38a73ce833b4e923995288ad5106d369b3d37649c3e1514efa8eed4569807a3b"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/windows-interop-build/local-target-refusal.log",
+      "sha256": "26d01456d1d4c358cd8bdbe77ed425d39088fece92828fae2b8d0e86efc65081"
+    }
+  ],
+  "limits": [
+    "native Windows run pending; no UI/GA/archive adoption claim",
+    "Go compiles reference helper only; native child PATH empty and private homes",
+    "local PE guard caught missing cross-target on initial local command; corrected with explicit Windows target, preserved refusal evidence",
+    "helpers are test-only and not packaged"
+  ]
+}

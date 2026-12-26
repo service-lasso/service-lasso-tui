@@ -1324,3 +1324,79 @@ GNU strict Clippy pass; Windows runtime remains separately gated. Evidence
 quit-custody.json preserves the old packaging-controller incompatibility: its
 missing HOME/XDG correctly denies its later mutation; no complete cross-source
 package pass is claimed.
+
+Stage-74 stages V3 insertion after positively completed Windows original capture.
+The same original exclusions and native no-replace rename preserve the pinned V2
+original and any foreign destination. Exact original/inserted bytes and identity
+are rechecked; repeated outcomes are cached and ambiguity retains real native
+call state. Both settlements refuse while the original remains pinned. Tests for
+success, collision, reported ambiguity and missing capture compile/link with full
+Windows GNU strict Clippy/fmt; they have not executed. Linux Clippy passes.
+Evidence windows-captured-replacement.json leaves cleanup, rollback, clear and
+Windows UI enablement explicitly pending.
+
+Stage-74 review correction binds both application caches to immutable original
+presence before returning any cached result. Mixed opposite-kind calls refuse
+without modifying the valid cache or bytes, including after absent settlement.
+The three native mixed-call controls compile/link and Windows GNU strict Clippy
+passes; actual native execution remains outstanding.
+
+Stage-75 stages explicit original-handle disposal only after positive captured
+replacement. Current replacement and pinned original identities/bytes plus held
+exclusions precede native original deletion; positive once-only close and named
+absence permit separate applied settlement. Invalid early disposal cannot poison
+later valid use. Tests compile/link full V2→V3 generation3 reopen and actual-close
+reported ambiguity with retained owner/delete buffers and no retry; they have
+not executed. Windows GNU/Linux strict Clippy and fmt pass. Evidence
+windows-original-disposal.json retains native execution, rollback, clear and UI
+enablement as outstanding gates.
+
+Stage-76 stages explicit capture rollback before any insertion attempt. It uses
+only the original held object, exact original bytes/identity and native no-replace
+rename; successful original-name binding plus pinned-name absence enables existing
+unchanged settlement. Collision preserves both objects; ambiguity retains native
+calls/owner and marker without retry. Native success/V2 reopen, collision and
+actual-success-reported-error controls compile/link with Windows GNU strict
+Clippy/fmt and Linux Clippy, but have not executed. Evidence
+windows-capture-restoration.json leaves post-insertion rollback, clear, native
+qualification and UI adoption separate.
+
+Stage-77 stages immutable Windows clear preparation with validated exact V2/V3
+original and null journal replacement. Replacement entrypoints refuse clear
+intent before cache lookup, including after unchanged settlement. Native tests
+for preserved bytes/no rename or delete, malformed refusal and shared journal/
+record reopen compile/link with Windows GNU strict Clippy/fmt and Linux Clippy;
+they have not executed. Evidence windows-clear-preparation.json leaves native
+clear, fresh semantic permit integration and UI activation outstanding.
+
+Stage-78 stages dormant guarded Windows clear. The actual SDK SavedCleanup is
+retained by the original owner and rechecked for fresh session/same metadata
+after hooks immediately before native capture. Positive absence, pinned original
+disposal, journal settlement and final release are all required for success.
+Seven native child modes compile/link: success, wrong owner, early/at-capture
+retirement and capture/original-close/final-release reported ambiguity. Original
+owner/grant/call buffers and cached errors remain held on uncertainty. Windows
+GNU/Linux strict Clippy and fmt pass; these native tests have not run. Evidence
+windows-guarded-clear.json preserves shared SDK TTL-proof provenance and keeps
+Windows UI enablement pending native/interop/terminal qualification.
+
+Stage-79 stages a real Windows Go/Rust interoperability gate with unchanged Go
+store code compiled through a test-only overlay. Generated cases cover absence,
+V2/V3, both directions of held exclusion, ready journal reads and SDK guarded
+clear followed by Go read. Native child environments use empty PATH/private
+homes; Go only builds the reference helper. Rust example/SDK and Go helper
+cross-link as PE x64, strict Windows GNU/Linux Clippy/fmt pass, and the controller
+refuses Linux before fixture creation. Initial local missing-target ELF selection
+was caught by its PE guard, preserved and corrected. No cases have run on native
+Windows; evidence windows-interop-gate.json keeps the CI gate and UI enablement
+explicitly pending.
+
+### Stage80 · Hosted Windows ambiguity injection correction
+Actual a409 Rust Stack run52007539656 passed Linux and macOS; Windows passed
+51 of53 SDK library cases and failed two new ambiguity controls before the
+interop step. The close hook injected on temporary inspection-handle close
+instead of retained-original disposal. Tests now pin the original native
+handle before injection and preserve all delete/close/marker assertions.
+Production code is unchanged. Windows GNU test binary links and strict
+workspace Clippy passes locally. Actual Windows correction and Go interop
+execution remain gated; dormant native custody is not enabled in the UI.

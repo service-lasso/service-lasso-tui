@@ -32,6 +32,13 @@ jobs:
       - run: cargo +stable clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo +stable test --locked --workspace
       - run: cargo +stable build --locked --workspace
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6 · reference helper only
+        if: runner.os == 'Windows'
+        with:
+          go-version-file: go.mod
+      - if: runner.os == 'Windows'
+        name: Verify generated native custody against unchanged Go reference
+        run: python tests/windows_custody_interop.py
       - if: runner.os == 'Linux'
         run: python3 tests/terminal.py target/debug/service-lasso-tui-rs
       - if: runner.os == 'Linux'

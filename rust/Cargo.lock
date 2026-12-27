@@ -693,6 +693,7 @@ name = "lasso-core"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "bytes",
  "chrono",
  "getrandom 0.3.4",
  "libc",
@@ -703,6 +704,7 @@ dependencies = [
  "tokio",
  "windows-sys 0.61.2",
  "yaml-rust2",
+ "zeroize",
 ]
 
 [[package]]
@@ -1219,6 +1221,7 @@ dependencies = [
 name = "service-lasso-tui-rs"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
  "crossterm",
  "getrandom 0.3.4",
@@ -1227,7 +1230,10 @@ dependencies = [
  "libc",
  "ratatui",
  "serde_json",
+ "unicode-segmentation",
+ "unicode-width 0.2.0",
  "windows-sys 0.61.2",
+ "zeroize",
 ]
 
 [[package]]

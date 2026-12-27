@@ -1,0 +1,20 @@
+{
+  "scope": "deadline arithmetic and fixture scheduling correction",
+  "failedJob": 160908204648,
+  "failedRun": 52040611374,
+  "productionPolicyChanged": false,
+  "localTests": {
+    "terminal_input": 9,
+    "exact_deadline_boundaries": 1
+  },
+  "windowsRerun": "pending",
+  "linuxManagedUi": {
+    "source": "23618a5a688339fcd49e215e90d95080b3516d19",
+    "ordinarySizes": [
+      "80x24",
+      "120x36"
+    ],
+    "realExpiry": "80x24 60s/5m/15m passed; external immutable receipts retained",
+    "otherHostsQualified": false
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "scope": "private managed View component only, no App entrypoint",
+  "tests": {
+    "widgetCases": 2,
+    "sizes": [
+      "80x24",
+      "120x36"
+    ],
+    "lockedWorkspace": "PASS",
+    "strictWorkspaceClippy": "PASS",
+    "fmt": "PASS",
+    "referenceUnicodeFactsReproduced": "PASS"
+  },
+  "proofs": [
+    "styled private cells rendered directly under owner lock",
+    "lease and OSC host payload omitted",
+    "close clears cells and retains LIVE identity rather than switching to simulation",
+    "demo keys never create private live start",
+    "Esc,Ctrl+] andCtrl+C retain host authority including undersized terminal",
+    "unavailable metadata reason comes from static admitted code set and issues no attach",
+    "positive attachment/cleanup metadata, no inferred remote detach"
+  ],
+  "limitations": [
+    "App/Service Details/main keyboard integration pending",
+    "actual native Core HTTP and managed PTY journey pending",
+    "native host and SSH gates pending"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/view-workspace.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/view-clippy.log"
+  ]
+}

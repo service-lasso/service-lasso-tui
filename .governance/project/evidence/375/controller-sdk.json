@@ -1,0 +1,26 @@
+{
+  "scope": "private typed controller SDK, no UI adoption",
+  "tests": {
+    "lockedSdkPassed": 74,
+    "strictWorkspaceClippy": "PASS",
+    "fmt": "PASS"
+  },
+  "controls": [
+    "exact private body/header routing",
+    "approval consumed before enable request",
+    "single input maximum48000 bytes",
+    "malformed enable binding, credentials, expiry and fields",
+    "wrong input/resize ACK clears authority without resend",
+    "actor retirement during real delayed input sends no old cleanup credentials",
+    "attachment retirement during delayed input allows only disable/detach cleanup"
+  ],
+  "limitations": [
+    "generated HTTP fixture only",
+    "native Core #2551 HTTP proof pending",
+    "no keyboard/UI/host qualification"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/control-sdk.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/control-clippy.log"
+  ]
+}

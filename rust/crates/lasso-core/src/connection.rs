@@ -69,6 +69,9 @@ impl Connection {
     pub fn same_context(&self, other: &Self) -> bool {
         self.context == other.context
     }
+    pub(crate) fn matches_context(&self, context: &Context) -> bool {
+        self.context == *context
+    }
     /// Workspace discovery only. Never use this as permission to submit a mutation.
     pub fn allows(&self, id: &str) -> bool {
         self.capabilities.iter().any(|c| c == id)
@@ -329,18 +332,22 @@ impl Client {
 
     pub(crate) async fn reconciliation_context(&self) -> Result<Context, Error> {
         let body = self.fetch(self.get("/reconciliation-context")).await?;
-        if body.len() > CONTEXT_LIMIT {
-            return Err(Error::InvalidResponse);
-        }
-        let Object(reply) = serde_json::from_slice::<Object<ContextEnvelope>>(&body)
-            .map_err(|_| Error::InvalidResponse)?;
-        if reply.contract_version != "service-lasso-durable-reconciliation-context.v1"
-            || !reply.context.valid()
-        {
-            return Err(Error::InvalidResponse);
-        }
-        Ok(reply.context)
+        decode_context(&body)
     }
+}
+
+pub(crate) fn decode_context(body: &[u8]) -> Result<Context, Error> {
+    if body.len() > CONTEXT_LIMIT {
+        return Err(Error::InvalidResponse);
+    }
+    let Object(reply) = serde_json::from_slice::<Object<ContextEnvelope>>(body)
+        .map_err(|_| Error::InvalidResponse)?;
+    if reply.contract_version != "service-lasso-durable-reconciliation-context.v1"
+        || !reply.context.valid()
+    {
+        return Err(Error::InvalidResponse);
+    }
+    Ok(reply.context)
 }
 
 #[cfg(test)]

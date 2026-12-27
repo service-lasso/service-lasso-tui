@@ -13,9 +13,35 @@ impl Editor {
             cursor: text.len(),
         })
     }
+    pub fn visible(&self, width: usize) -> String {
+        if width == 0 {
+            return String::new();
+        }
+        let mut before = super::matching::display_text(&self.text[..self.cursor]);
+        while ratatui::text::Line::raw(&before).width() + 1 > width && !before.is_empty() {
+            let count = before.graphemes(true).next().unwrap().len();
+            before.drain(..count);
+        }
+        let mut result = before;
+        result.push('▏');
+        for g in super::matching::display_text(&self.text[self.cursor..]).graphemes(true) {
+            if ratatui::text::Line::raw(&result).width() + ratatui::text::Line::raw(g).width()
+                > width
+            {
+                break;
+            }
+            result.push_str(g);
+        }
+        result
+    }
+    pub fn clear(&mut self) {
+        self.text.clear();
+        self.cursor = 0;
+    }
     pub fn text(&self) -> &str {
         &self.text
     }
+    #[cfg(test)]
     pub fn cursor(&self) -> usize {
         self.cursor
     }

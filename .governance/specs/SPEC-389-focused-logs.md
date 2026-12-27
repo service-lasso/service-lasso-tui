@@ -75,3 +75,12 @@ at emission; it encodes a single OSC52 frame, has static I/O errors and does not
 retry a partial write. No App prepares or emits a ticket yet. Long-line match
 positioning, production admission, performance and actual private PTY/clipboard
 emission proof remain required before enabling the workflow.
+
+The initial App checkpoint adds Enter-focused input and explicit non-demo `y`
+emission through the terminal owner's existing stdout, with a fresh source and
+UI-admission check immediately before the consumed write. Local editing owns its
+keys, original L2 server-search Enter still commits there, hidden/small/editor
+states stop focused follow, and authoritative read denial hides retained cells.
+The dormant blanket lint exemption is removed. This remains incomplete delivery:
+long-line match positioning, optimized frame timing and actual generated native
+Core/PTY journeys remain outstanding, including host and SSH limits.

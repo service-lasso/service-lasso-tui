@@ -6,6 +6,7 @@ pub const STREAMS: [&str; 3] = ["combined", "stdout", "stderr"];
 const LIMIT: usize = 64;
 #[derive(Default)]
 pub struct Logs {
+    pub focus: crate::log_viewer::focus::Focus,
     pub stream: usize,
     pub search: String,
     pub edit: Option<String>,
@@ -17,6 +18,50 @@ pub struct Logs {
     pub message_offset: u16,
 }
 impl Logs {
+    pub fn fresh(&self) -> bool {
+        self.page()
+            .and_then(|p| chrono::DateTime::parse_from_rfc3339(&p.expires_at).ok())
+            .is_some_and(|expires| {
+                expires > chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now())
+            })
+    }
+    pub fn ingest_focus(&mut self, epoch: u64, id: &str) -> Result<(), Error> {
+        let page = self.page().ok_or(Error::Incomplete)?;
+        let rows = page.rows.clone();
+        if self.index > 0 {
+            self.focus.cache = Default::default();
+        }
+        self.focus
+            .cache
+            .admit(
+                crate::log_viewer::Scope {
+                    epoch,
+                    service: id.into(),
+                    stream: STREAMS[self.stream].into(),
+                    search: self.search.clone(),
+                },
+                rows,
+            )
+            .map_err(|_| Error::Incomplete)?;
+        self.focus.refresh();
+        Ok(())
+    }
+    pub fn enter_focus(&mut self) {
+        self.focus.enter();
+        self.focus.following = !self.historical;
+        self.focus.selected = self
+            .page()
+            .and_then(|p| p.rows.get(self.row))
+            .and_then(|selected| {
+                self.focus
+                    .cache
+                    .segment()
+                    .rows()
+                    .iter()
+                    .position(|row| row.value.row_id == selected.row_id)
+            })
+            .unwrap_or(0);
+    }
     pub fn page(&self) -> Option<&LogPage> {
         self.pages.get(self.index)
     }

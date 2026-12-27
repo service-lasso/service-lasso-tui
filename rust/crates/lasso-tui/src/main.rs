@@ -2,8 +2,6 @@ mod app;
 mod browse;
 mod fixture;
 mod host;
-// Staged bounded model; focused rendering/input wiring follows its review.
-#[allow(dead_code, unused_imports)]
 mod log_viewer;
 mod logs;
 mod operations;
@@ -178,6 +176,9 @@ fn run(mut o: Options) -> Result<(), &'static str> {
             animation = Instant::now() + Duration::from_micros(1_000_000 / 12);
         }
         if redraw {
+            if !connecting {
+                app.emit_log_copy(&mut std::io::stdout());
+            }
             term.draw(|frame| {
                 if connecting {
                     setup.draw(frame, &o);

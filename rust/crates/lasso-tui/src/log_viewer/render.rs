@@ -22,7 +22,14 @@ fn row_lines(
         return vec![];
     }
     let hits = query.matches(text);
-    let base = if stderr { AMBER } else { INK };
+    let severity = text.to_ascii_uppercase();
+    let base = if stderr || severity.contains("ERROR") {
+        Color::Rgb(255, 106, 137)
+    } else if severity.contains("WARN") {
+        AMBER
+    } else {
+        INK
+    };
     let mut lines = Vec::new();
     let mut spans = vec![];
     let mut used = 0;
@@ -80,13 +87,13 @@ impl Focus {
             return;
         }
         let [tools, body, prompt] = Layout::vertical([
-            Constraint::Length(1),
+            Constraint::Length(2),
             Constraint::Min(1),
             Constraint::Length(1),
         ])
         .areas(inner);
         let label = format!(
-            "{} · {} rows · {} matches{} · f follow / query n/N w T s y",
+            "{} · {} rows · {} matches{}\n f follow · / query · n/N match · w wrap · T time · s stream · y copy",
             if self.following {
                 "Following"
             } else {
@@ -106,6 +113,7 @@ impl Focus {
         );
         let rows = self.cache.segment().rows();
         let height = body.height as usize;
+        self.height = height;
         let query = Query::new(&self.query);
         let mut visible = Vec::new();
         let mut index = self.selected.min(rows.len().saturating_sub(1));
@@ -147,8 +155,8 @@ impl Focus {
         f.render_widget(Paragraph::new(visible), body);
         let message = if let Some(edit) = &self.edit {
             format!(
-                " / {}▏ · Enter apply · Esc cancel",
-                display_text(edit.text())
+                " / {}",
+                edit.visible(prompt.width.saturating_sub(3) as usize)
             )
         } else if let Some(status) = self.status {
             status.into()
@@ -224,5 +232,66 @@ mod viewport_proof {
             assert!(text.contains("ERROR"));
             assert!(!text.contains("\x1b]52"));
         }
+    }
+}
+
+#[cfg(test)]
+mod frame_budget {
+    use super::*;
+    use ratatui::{Terminal, backend::TestBackend};
+    #[test]
+    #[ignore = "local optimized render timing; not native terminal or CI host credit"]
+    fn ten_thousand_retained_rows_fit_the_release_frame_budget() {
+        let mut focus = Focus::default();
+        let rows = (0..10000)
+            .map(|i| lasso_core::LogRow {
+                row_id: format!("row-{i}"),
+                service_id: "demo".into(),
+                stream: if i % 2 == 0 {
+                    "stdout".into()
+                } else {
+                    "stderr".into()
+                },
+                run_id: "run1".into(),
+                time: "2026-12-27T00:00:00.000Z".into(),
+                text: "WARN".repeat(1024),
+                truncated: false,
+            })
+            .collect();
+        focus
+            .cache
+            .admit(
+                crate::log_viewer::Scope {
+                    epoch: 1,
+                    service: "demo".into(),
+                    stream: "combined".into(),
+                    search: String::new(),
+                },
+                rows,
+            )
+            .unwrap();
+        focus.query = "warn".into();
+        focus.refresh();
+        focus.enter();
+        assert_eq!(focus.cache.segment().rows().len(), 10000);
+        let mut terminal = Terminal::new(TestBackend::new(120, 36)).unwrap();
+        for _ in 0..3 {
+            terminal.draw(|f| focus.draw(f, f.area())).unwrap();
+        }
+        let mut maximum = std::time::Duration::ZERO;
+        for _ in 0..100 {
+            let begin = std::time::Instant::now();
+            focus.refresh();
+            terminal.draw(|f| focus.draw(f, f.area())).unwrap();
+            maximum = maximum.max(begin.elapsed());
+        }
+        eprintln!(
+            "retained=10000 frames=100 width=120 height=36 maximumUs={}",
+            maximum.as_micros()
+        );
+        assert!(
+            maximum < std::time::Duration::from_millis(16),
+            "release frame budget exceeded: {maximum:?}"
+        );
     }
 }

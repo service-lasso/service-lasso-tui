@@ -1,7 +1,6 @@
 //! Local focus owns its exact segment/cache and never creates a remote query.
 use super::{cache::Cache, editor::Editor};
 use crossterm::event::KeyCode;
-#[derive(Default)]
 pub(crate) struct Focus {
     pub cache: Cache,
     pub active: bool,
@@ -13,7 +12,26 @@ pub(crate) struct Focus {
     pub selected: usize,
     pub occurrence: u32,
     pub offset: usize,
+    pub height: usize,
     pub status: Option<&'static str>,
+}
+impl Default for Focus {
+    fn default() -> Self {
+        Self {
+            cache: Cache::default(),
+            active: false,
+            query: String::new(),
+            edit: None,
+            following: false,
+            wrap: false,
+            timestamps: true,
+            selected: 0,
+            occurrence: 0,
+            offset: 0,
+            height: 1,
+            status: None,
+        }
+    }
 }
 impl Focus {
     pub fn enter(&mut self) {
@@ -62,12 +80,25 @@ impl Focus {
                 self.selected = len.saturating_sub(1);
                 self.following = true;
             }
-            KeyCode::Up => {
+            KeyCode::Up | KeyCode::Char('k') => {
                 self.selected = self.selected.saturating_sub(1);
                 self.pause();
             }
-            KeyCode::Down => {
+            KeyCode::Down | KeyCode::Char('j') => {
                 self.selected = self.selected.saturating_add(1).min(len.saturating_sub(1));
+                self.pause();
+            }
+            KeyCode::PageUp => {
+                self.selected = self
+                    .selected
+                    .saturating_sub(self.height.saturating_sub(1).max(1));
+                self.pause();
+            }
+            KeyCode::PageDown => {
+                self.selected = self
+                    .selected
+                    .saturating_add(self.height.saturating_sub(1).max(1))
+                    .min(len.saturating_sub(1));
                 self.pause();
             }
             KeyCode::Char('n') => self.next_match(false),
@@ -133,7 +164,7 @@ mod tests {
             f.key(KeyCode::Char(c));
         }
         assert_eq!(f.edit.as_ref().unwrap().text(), "nqTf");
-        assert!(!f.timestamps);
+        assert!(f.timestamps);
         f.key(KeyCode::Enter);
         assert_eq!(f.query, "nqTf");
         f.key(KeyCode::Char('f'));

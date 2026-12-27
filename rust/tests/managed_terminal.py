@@ -31,7 +31,7 @@ def run(a):
     evidence.mkdir(mode=0o700, parents=True, exist_ok=False)
     (evidence / 'generated-terminal-proof').write_text('generated-only\n')
     outcomes = []
-    for cols, rows in [(80, 24), (120, 36)]:
+    for cols, rows in ([(80, 24)] if a.expiry else [(80, 24), (120, 36)]):
         root = evidence / f'{cols}x{rows}'
         root.mkdir(mode=0o700)
         work, catalog = root / 'workspace', root / 'services'
@@ -119,6 +119,12 @@ def run(a):
                         return screen
                     require(child.poll() is None,'TUI exited before frame')
                 raise RuntimeError('current keyboard frame unavailable')
+            def elapse_until(deadline):
+                # Real timers, with live custody/frame/privacy checks throughout.
+                while time.monotonic()<deadline:
+                    read_screen()
+                    require(child.poll() is None,'TUI exited during real expiry wait')
+                    service.valid()
             def send(data):
                 require(child.poll() is None,'TUI exited before input')
                 require(os.write(master,data)==len(data),'keyboard partial write')
@@ -129,17 +135,38 @@ def run(a):
             send(b'\r')
             stage='readonly attachment'
             wait_for('Read-only','Esc or Ctrl+]')
+            attached_at=time.monotonic()
             send(b'not-forwarded-before-confirm')
             send(b'\x1bOQ')
             stage='explicit preview'
             wait_for('Confirm terminal input','Enter enable input')
+            if a.expiry:
+                stage='real preview expiry'
+                elapse_until(time.monotonic()+62)
+                send(b'\r')
+                wait_for('Read-only','Input confirmation expired','F2 request input')
+                send(b'\x1bOQ')
+                wait_for('Confirm terminal input','Enter enable input')
             send(b'\r')
             stage='explicit input'
             wait_for('Input enabled','Typing/paste')
+            if a.expiry:
+                stage='real controller expiry'
+                elapse_until(time.monotonic()+302)
+                wait_for('Read-only','F2 request input')
+                send(b'\x1bOQ')
+                wait_for('Confirm terminal input','Enter enable input')
+                send(b'\r')
+                wait_for('Input enabled','Typing/paste')
             witness=f'native-ui-{cols}-{rows}-{secrets.token_hex(4)}'
             send(witness.encode()+b'\r')
             wait_for('accepted='+witness,f'size={rows-6}x{cols-2}')
             send(b'\x1bOQ'); wait_for('Read-only','F2 request input')
+            if a.expiry:
+                stage='real viewer expiry'
+                elapse_until(attached_at+903)
+                expired=wait_for('Unavailable','Esc or Ctrl+]')
+                require(witness not in expired,'expired viewer retained private cells')
             stage='detach and terminal restoration'
             send(b'\x1d' if cols==120 else b'\x1b')
             wait_for('Read-only attachment')
@@ -264,6 +291,10 @@ def run(a):
                 nativeResizeObserved=True,sameLiveSessionAfterDetach=True,processIdentityHeld=True,
                 terminalRestored=True,cleanExit=True,capturedActorsDrained=True,
                 reattachedSameSession=True,oldGenerationRefused=True,freshAttachmentExplicit=True,observerDenied=True,observerInputSuppressed=True,outputGapDisplayed=True,finalOutputDrained=True,nativeProcessExitedAfterFinish=True))
+            if a.expiry:
+                outcomes[-1].update(realPreviewExpiry=True,realControllerExpiry=True,
+                    realViewerExpiry=True,expiredViewerCellsCleared=True,
+                    freshApprovalAfterPreviewAndControllerExpiry=True)
             (evidence/f'{cols}x{rows}-receipt.json').write_text(json.dumps(outcomes[-1],indent=2)+'\n')
             shutil.rmtree(root)
         except BaseException as error:
@@ -281,7 +312,7 @@ def run(a):
             custody.close()
             for fd in [master,slave]:
                 if fd is not None: os.close(fd)
-    receipt=dict(scope='linux-generated-native-managed-terminal-keyboard',qualified=False,
+    receipt=dict(scope=('linux-generated-native-managed-terminal-expiry-keyboard' if a.expiry else 'linux-generated-native-managed-terminal-keyboard'),qualified=False,
         tuiSource=a.tui_source,tuiSha256=a.tui_sha,coreSource=a.core_source,participants=pins['participants'],
         cases=outcomes,otherHostsVerified=False,sshVerified=False,catalogVerified=False)
     (evidence/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
@@ -291,4 +322,5 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ['binary','core','core-source','tui-source','tui-sha','evidence']:
         parser.add_argument('--'+name,required=True)
+    parser.add_argument('--expiry',action='store_true')
     run(parser.parse_args())

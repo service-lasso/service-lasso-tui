@@ -177,3 +177,51 @@ controls cover mid-observation exit, live missing observation, invalid pidfd,
 unreaped same-birth zombie and surviving descendant; all pass. Full80/120 native
 keyboard proof repeats successfully with the unchanged07e/bfc pins. Earlier
 combined failures retained; this fixes the proof controller, not product code.
+
+Checkpoint21: qualification-only catalog child driver staged for Core #2551's
+normal catalog Echo callback. Requires exact TUI hash/revision, explicit loopback
+and echo-tui, marked0700 owned scratch and new exclusive0600 result. It owns only
+its TUI PTYs/pidfds at80/120, proves rendered Echo cells, read-only/explicit resize
+approval, Core geometry readback, disable/detach/same-session continuation and
+terminal restoration. The calling controller retains Core/service custody and
+pins. No child claim of input effect or independent service identity. Three
+immutable dependencies must be pinned before/after: catalog_terminal.py,
+native_terminal_custody.py and AST-only screen decoder source terminal.py.
+AST/help and non-loopback/unmarked-root refusals pass; actual catalog UI run
+remains pending reviewed immutable hook. This adds no product runtime code.
+
+Checkpoint22: first actual catalog callback reached healthy installed Echo and
+both consuming clients, then the child driver incorrectly awaited Echo's
+inspector before selecting Echo from demo/plain/raw/echo-tui Stack rows. Failed
+fixture retained by Core owner; no catalog UI pass inferred. Driver now waits
+for the real echo-tui row, explicitly filters/selects it, then verifies Overview
+and the exact echo-tui private terminal heading before native Echo cells. Freeze
+a new reviewed bundle; never rewrite immutable v1. Product binary unchanged.
+
+Checkpoint23: corrected actual catalog callback accepted with signed Core
+controller907718e0 and nativeproduct20ab6e12. Both80x24/120x36 pass native Echo
+cells, readonly/explicit approval, Core geometry readback, disable/detach,
+same available session and TUI pidfd exit/termios restoration. The caller holds
+the same native image/pidfd across both, after normal cold install/start, and
+checks unchanged SQLite inode on normal restart. Three driver dependencies and
+full accepted log hash independently rechecked and copied to owned evidence.
+Child input-effect/Core/service-custody fields stay false; caller custody is
+recorded separately. Wrapper hard-timeout/signal/orphan-gap fixes have distinct
+cli110 PASS and six generated controls, including uncertainty causing failure.
+Earlier v1 startup failure retained. No other-host/SSH/expiry UI or GA credit.
+
+Checkpoint24 in progress: separate generated Linux real-timer keyboard gate at
+80x24, with original 60s/5m/15m leases. Ordinary 80/120 journey remains unchanged;
+new timer source and execution must be reviewed/observed before credit.
+
+Checkpoint24 retained red: the first real preview run displayed the expected
+expiry warning/read-only state but attempted the next F2 before the asynchronous
+disable ACK. The UI correctly ignored it while disable was pending. Require the
+existing `F2 request input` hint before fresh approval, preserving the serial
+control fence; retain the failed root and rerun with original timers/product.
+
+Checkpoint25: real timer run2 passed preview/controller/viewer checks, then the
+ordinary restart scenario observed closed final output followed by stale detach
+cleanup while old cells remained. End-to-end run remains failed. Add deterministic
+closed-page/cleanup barrier regressions and clear cells on unconfirmed active
+cleanup, preserving confirmed final output and explicit local-detach state.

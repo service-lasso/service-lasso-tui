@@ -1,5 +1,7 @@
 # Project intent
 
+TUI #389 / SPEC-389 F1–F5 ports the focused Logs keyboard workflow over admitted snapshots; Core#2153 continuity and #280 host/SSH gates remain separate.
+
 Rust Catalog #364 adds Core-owned approved-package install, exact-release registration, and update check/download/install under SPEC-364 CA1–CA3. Core admission, confirmation and durable result remain authoritative.
 
 Service Lasso TUI gives operators a fast, keyboard-first terminal view of a

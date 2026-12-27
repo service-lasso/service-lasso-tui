@@ -150,6 +150,25 @@ in memory for the active query. A changed or expired snapshot requires F5.
 Switching stream or applying a new search discards the previous pages.
 Automatic refresh reads the latest window, so short-lived records can be missed.
 
+Enter from a fresh Logs page opens the focused viewer. **/** edits a local find
+query; **n/N** moves between occurrences, **w** toggles wrapping, **T** toggles
+timestamps and **s** cycles streams. **f** follows the newest window, **g** selects
+the first retained row and **G** returns to the newest window and follows it.
+Focused visible follow reads once per second after the prior read completes.
+Esc leaves query editing, then leaves the viewer. An original selected row is
+restored only if its exact contents remain in the admitted page. L2 search still
+goes to Core; local find does not change it. Stream or Core-search changes retire
+the old local query immediately. Wrap and timestamp choices survive stream changes.
+
+The focused viewer retains at most 10,000 rows. Only exact contiguous overlap
+joins windows; gaps start a new segment. This does not provide lossless forward
+log delivery. **y** emits one OSC52 sequence for the current escaped row after
+a fresh draw and admission check. Stale, expired, busy, demo and query-editing
+states cannot copy, and TERM=dumb refuses it. Emission does not verify clipboard
+contents. Generated Linux keyboard evidence covers 80×24 and 120×36 against its
+pinned Core fixture; other hosts, SSH and current combined Core privacy remain
+separate qualification work.
+
 By default the next
 automatic read starts two seconds after the previous one completes. Pause
 allows an in-flight read to finish. Requests never overlap. Last success is

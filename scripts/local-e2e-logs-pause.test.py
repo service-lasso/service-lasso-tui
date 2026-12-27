@@ -1,7 +1,7 @@
 """Controlled diagnostic checks, not native/PTY execution evidence."""
 import json
 import unittest
-from local_e2e_logs_pause import pause_observation
+from local_e2e_logs_pause import pause_observation, paused_frame_row, unchanged_pause
 
 PATH = '/api/operator/v2/services/demo/logs'
 def frame(row):
@@ -30,5 +30,19 @@ class PauseDiagnosticTests(unittest.TestCase):
         self.assertEqual(result['readsAfter']['observedSequences'], 2)
         self.assertNotIn(sentinel, json.dumps(result))
         self.assertEqual(len(result['legacyBefore']['sha256']), 64)
+
+class PauseAdmissionTests(unittest.TestCase):
+    def test_coherent_current_screen_is_required(self):
+        markers = ('service-bound', 'Logs viewer', 'paused')
+        current = 'service-bound Logs viewer paused\n' + frame('original')
+        self.assertEqual(paused_frame_row(current, markers), 'original')
+        for missing in markers:
+            self.assertIsNone(paused_frame_row(current.replace(missing, ''), markers))
+        self.assertIsNone(paused_frame_row('service-bound Logs viewer paused', markers))
+    def test_actual_row_change_or_additional_read_still_fails(self):
+        self.assertTrue(unchanged_pause('row', 'row', 4, 4))
+        for values in [('row', 'different', 4, 4), ('row', None, 4, 4),
+                       (None, None, 4, 4), ('row', 'row', 4, 5)]:
+            self.assertFalse(unchanged_pause(*values))
 
 if __name__ == '__main__': unittest.main()

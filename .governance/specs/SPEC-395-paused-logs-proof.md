@@ -25,3 +25,22 @@ hosted failure and exact source/image/fixture pins. Obtain distinct review,
 normal required checks and eligible develop integration, then verify postmerge,
 update issue/project and clean owned worktree/evidence disposition. No release,
 default-client, native Rust or broader qualification change follows.
+
+
+## P2A · Observed partial-frame admission
+Two unchanged-Go source-built full Forms journeys against exact hosted Core
+5fae004d pass; they do not reproduce the old hosted failure's unknown branch.
+Pinned actual Go PTY bytes do reproduce an admission defect when delivery stops
+at the real paused header: the old raw-delta predicate accepts paused before any
+selected row exists in that new-frame delta. The current composed same-geometry
+screen positively retains the selected row. This is a fragment replay, not a
+fresh native run or unique attribution of the old hosted failure.
+
+Use the existing VT composition at the unchanged actual geometry for both paused
+samples. Require the selected service, Logs viewer, paused state and selected row
+in that current screen, then compare exact row content and the unchanged completed
+read counter after 1.5 seconds. Do not synthesize a resize to force output, discard
+additional reads or relax genuine row changes. The Core completion-only trace
+remains explicitly incomplete for request starts. Genuine changed/missing rows
+and additional completed reads must still fail. No Go product change is required
+for this observed admission defect; corrected actual journey remains mandatory.

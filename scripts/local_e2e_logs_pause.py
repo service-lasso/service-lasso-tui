@@ -38,3 +38,16 @@ def pause_observation(stable, later, composed_stable, composed_later, before, af
             # Existing Core files are written on response finish. This record
             # must not pretend they are a complete request-start trace.
             'completeRequestStartTrace': False}
+
+
+def paused_frame_row(frame, markers):
+    """Admit only the current composed screen, never a resized output delta."""
+    if not all(marker in frame for marker in markers):
+        return None
+    return selected_row(frame)
+
+
+def unchanged_pause(before_row, after_row, before_reads, after_reads):
+    # Missing selection and every additional completed read remain failures.
+    return (before_row is not None and after_row == before_row
+            and before_reads == after_reads)

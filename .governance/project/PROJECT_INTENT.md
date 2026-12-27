@@ -118,3 +118,5 @@ TUI #374 stages remaining native configuration, service and administration mutat
 #380 under #376 covers Rust-only candidate archives per SPEC-380 A1–A2. No public selection change.
 
 #390 checks installed terminal fixture integrity under SPEC-390 F1–F2.
+
+- #390 · SPEC-390 F4 · Verify four reproduced status-strip disconnects at confirmed PTY exits.

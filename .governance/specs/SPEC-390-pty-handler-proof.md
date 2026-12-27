@@ -19,3 +19,13 @@ Use a fresh private configuration directory per terminal process, including
 when exercising an installed client that requires durable settings. Remove
 it only after the process exits. Bind disconnect classification to the
 accepted connection and report only a fixed error class and code location.
+
+## F4 · Other confirmed status-strip exits
+A real archive failed with an unclassified broken pipe. A controlled
+35 ms GET delay reproduced authorized inventory disconnects in views,
+runtime administration, lifecycle confirmation and catalog confirmation.
+Opt in just those four additional sessions to F1. Bind each socket to
+its own session at accept time. Require the completed foreground frame,
+the quit signal and all existing outcome checks. Keep denied, setup,
+revocation and pending-exit sessions strict. Exercise both ordinary and
+delayed real PTY trials without adding sleeps to the default harness.

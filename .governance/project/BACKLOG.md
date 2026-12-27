@@ -127,3 +127,5 @@ Parent tracker: #159.
 
 
 - #374 · Active staging · SPEC-374 FORM-1, SERVICE-1, CONFIG-1, ADMIN-1, REVIEW-1, RECOVERY-1, PROOF-1 · MUTATION-PARITY-374.md.
+
+- #390 · SPEC-390 F4 · Verify four reproduced status-strip disconnects at confirmed PTY exits.

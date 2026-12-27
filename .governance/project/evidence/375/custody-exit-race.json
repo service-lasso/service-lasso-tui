@@ -1,0 +1,31 @@
+{
+  "scope": "generated Linux proof custody normal-exit race correction",
+  "sourceParent": "172b1898ba862143cce5f8e91fbf76316b3805be",
+  "sources": [
+    {
+      "path": "rust/tests/native_terminal_custody.py",
+      "sha256": "aa46b0ac43ea2053b4fa2d66e95b280b81e1f98465dc5744935eada235e4c974"
+    },
+    {
+      "path": "rust/tests/test_native_terminal_custody.py",
+      "sha256": "1b31d3def6608040d978e625ce68859259c30675112664002336b40b7383a8ea"
+    }
+  ],
+  "controlsPassed": 5,
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/custody-exit-regressions.log",
+      "sha256": "4c342a8263eb5114cec4a93c5122a0a281078b79e2f41817f66351d6c1b4c540"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/native-keyboard-exit-race-1.log",
+      "sha256": "a57ce8aa81c3d6ef521a75b8994cdd23ddbe2560589a48df5faa3f744f6f299a"
+    }
+  ],
+  "limits": [
+    "Product unchanged",
+    "Combined release failures retained by coordinator",
+    "Positive original pidfd required; no living lookup or identity mismatch tolerated",
+    "Captured actors only, not an arbitrary process-tree completeness claim"
+  ]
+}

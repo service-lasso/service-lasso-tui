@@ -2,6 +2,9 @@ mod app;
 mod browse;
 mod fixture;
 mod host;
+// Staged bounded model; focused rendering/input wiring follows its review.
+#[allow(dead_code, unused_imports)]
+mod log_viewer;
 mod logs;
 mod operations;
 mod options;

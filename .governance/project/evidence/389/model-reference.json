@@ -1,0 +1,12 @@
+{
+  "scope": "dormant bounded identity model and reference matching only",
+  "reference": "unchanged internal/ui Go FuzzyMatchBounds/FuzzySpans/FuzzyCount through isolated test overlay",
+  "unicode": "Go Unicode 15.0.0",
+  "cases": 1445,
+  "corpusSha256": "0d299797e4b2a04e8e24aa7f6db46b875241bc2cf227e3575cb3399ce956a35e",
+  "modelAndCorpusTests": 9,
+  "uiActivated": false,
+  "liveCoreVerified": false,
+  "nativeHostQualified": false,
+  "runtimeGoRequired": false
+}

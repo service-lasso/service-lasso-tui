@@ -55,3 +55,8 @@ Preserve existing typed log, cursor/refusal and workspace gates. Signed immediat
 pushes, distinct exact-head review, develop PR/checks, normal eligible integration
 under root custody, exact postmerge proof and issue/worktree closure. No full
 host, SSH, forward-log, release or GA claim follows from source/unit proof.
+
+The first dormant checkpoint qualifies only F1 bounded row-identity retention
+and F2 matching. An unchanged Go test overlay supplies 1,445 exact Unicode/fuzzy
+cases; checked-in finite Unicode facts remove runtime/build Go dependence.
+Focused input, rendering, copy authority and actual Core/PTY proof remain pending.

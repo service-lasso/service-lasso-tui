@@ -1141,6 +1141,7 @@ dependencies = [
  "lasso-core",
  "lasso-ui",
  "ratatui",
+ "serde_json",
 ]
 
 [[package]]

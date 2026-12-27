@@ -67,7 +67,7 @@ def read_pinned_capture(path, expected_sha):
         return (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns,
                 value.st_ctime_ns, value.st_nlink, value.st_mode)
     descriptor = os.open(path, os.O_RDONLY | getattr(os, 'O_BINARY', 0)
-                         | getattr(os, 'O_NOFOLLOW', 0))
+                         | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0))
     with os.fdopen(descriptor, 'rb') as file:
         if identity(os.fstat(file.fileno())) != identity(before):
             raise ValueError('actual PTY capture identity changed')

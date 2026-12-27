@@ -4,6 +4,8 @@ import hashlib
 import os
 import pathlib
 import tempfile
+import subprocess
+import sys
 import unittest
 from local_e2e_logs_pause import pause_observation, paused_frame_row, unchanged_pause, read_pinned_capture
 
@@ -71,5 +73,30 @@ class CaptureReadTests(unittest.TestCase):
             if os.name != 'nt':
                 alias.symlink_to(path)
                 with self.assertRaises(ValueError): read_pinned_capture(alias, digest)
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX FIFO substitution control')
+    def test_fifo_substitution_cannot_block_before_held_identity_check(self):
+        with tempfile.TemporaryDirectory() as root:
+            program = r"""
+import hashlib, os, pathlib, sys
+from unittest.mock import patch
+sys.path.insert(0,sys.argv[1])
+from local_e2e_logs_pause import read_pinned_capture
+path=pathlib.Path(sys.argv[2])/'capture'
+path.write_bytes(b'actual fixture')
+digest=hashlib.sha256(path.read_bytes()).hexdigest()
+original_open=os.open
+def replace_with_fifo(name, flags):
+    path.unlink();os.mkfifo(path,0o600)
+    return original_open(name,flags)
+with patch('local_e2e_logs_pause.os.open',replace_with_fifo):
+    try: read_pinned_capture(path,digest)
+    except ValueError: print('FIFO substitution refused without blocking')
+    else: raise AssertionError('substituted FIFO admitted')
+"""
+            result = subprocess.run([sys.executable, '-B', '-S', '-c', program,
+                                     str(pathlib.Path(__file__).parent), root],
+                                    capture_output=True, text=True, timeout=3, check=True)
+            self.assertEqual(result.stdout.strip(), 'FIFO substitution refused without blocking')
 
 if __name__ == '__main__': unittest.main()

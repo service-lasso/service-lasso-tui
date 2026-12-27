@@ -184,10 +184,10 @@
     "currentComposedSelectionRetained": true,
     "changedRowAdditionalReadAndMissingRowRefused": true,
     "freshNativeExecution": false,
-    "boundedRead": "8MiB+1 maximum read, original regular single-link identity checked before/after, digest pinned"
+    "boundedRead": "8MiB+1 maximum read, original regular single-link identity checked before/after, digest pinned; nonblocking open before descriptor identity validation, actual FIFO substitution refuses"
   },
   "tests": {
-    "pauseDiagnosticAndAdmissionControls": 7,
+    "pauseDiagnosticAndAdmissionControls": 8,
     "existingConPtyControls": 20,
     "nodeFormsAndRunner": "passed"
   },

@@ -1,0 +1,11 @@
+{
+  "scope": "focused history resume, visible-query matching and last-complete-frame copy fence",
+  "reference": "unchanged Go acceptFollowTick loadRead(nil,true) resumes newest snapshot",
+  "red": "history-follow-red.log fails requested query cursor=None before correction",
+  "correction": "f/G from cached history clears cursor/cache and resets read epoch; local query canonicalization matches escaped rows; clipboard emission follows completed geometry-aware draw",
+  "workspaceTestsPassed": 202,
+  "workspaceAllTargetClippy": "passed",
+  "nativePrevious": "7d7e641/controller14cb native-core-2 passed80/120 with real expiry80",
+  "nativeCorrected": "pending",
+  "otherHostsVerified": false
+}

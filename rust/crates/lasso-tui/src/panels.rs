@@ -418,6 +418,7 @@ impl Logs {
             hits,
             tools,
             &[
+                (" Enter Focus ", Enter),
                 (" Combined ", Char('a')),
                 (" stdout ", Char('o')),
                 (" stderr ", Char('e')),
@@ -426,7 +427,7 @@ impl Logs {
                 (" p Newer ", Char('p')),
                 (" t Latest ", Char('t')),
             ],
-            Some(self.stream),
+            Some(self.stream + 1),
         );
         let prompt = if let Some(edit) = &self.edit {
             let mut value = safe(edit);

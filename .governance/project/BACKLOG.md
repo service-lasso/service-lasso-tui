@@ -1,5 +1,7 @@
 # Backlog
 
+TUI #389 / SPEC-389 F1–F5 ports the focused Logs keyboard workflow over admitted snapshots; Core#2153 continuity and #280 host/SSH gates remain separate.
+
 - #364 · Development · Rust Catalog guarded actions · SPEC-364 CA1–CA3 · details in BACKLOG-364.md.
 
 Current state: the TUI is a plain operator/v2 terminal client, released as an

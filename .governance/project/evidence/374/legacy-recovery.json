@@ -1,0 +1,33 @@
+{
+  "scope": "read-only V2 exact-root observation and V3 proposal; no automatic migration or clear",
+  "reference": "unchanged internal/api OperatorContext.LegacyDigest via private Go test overlay",
+  "referenceCases": 11,
+  "proof": [
+    "exact-name gate before HTTP",
+    "original Go digest matches before read and full context unchanged after read",
+    "service/runtime root closed decoding before proposal",
+    "same-root follow from proposal remains strict",
+    "wrong name/digest/context/root/action/scope returns no proposal",
+    "V2 original bytes unchanged and unknown/interrupted unsettled"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/legacy-digest-go.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/legacy-digest-tests1.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/legacy-recovery-tests1.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/legacy-recovery-workspace.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/legacy-recovery-clippy2.log"
+  ],
+  "iterations": {
+    "legacy-recovery-clippy.log": "test module ordering corrected before strict green"
+  },
+  "gates": [
+    "locked workspace tests passed",
+    "strict all-target workspace Clippy passed",
+    "fmt passed"
+  ],
+  "limitations": [
+    "UI epoch/custody publication not wired",
+    "no automatic cleanup",
+    "no real native legacy UI flow claim"
+  ]
+}

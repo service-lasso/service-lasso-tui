@@ -1,0 +1,40 @@
+{
+  "scope": "read-only V2/V3 native metadata inspection; not publication or clearing",
+  "probe": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-record-candidate/custody_owner_probe",
+  "probeSha256": "9063f7d5b327f3d7a69d5d680f28ddb1b9a2d744a7bfa6c23ee819fad03f6bad",
+  "actualLinuxInterop": {
+    "nativeKernelExclusion": true,
+    "unchangedGoBlockedWhileRustOwns": true,
+    "positiveLastRelease": true,
+    "actualGoNativeFactsMatched": true,
+    "legacyV2BytesUnchanged": true,
+    "nativeRecordRead": true,
+    "recordPublicationQualified": false,
+    "windowsQualified": false
+  },
+  "checks": [
+    "closed admitted V2/V3 corpus actual file bytes preserved",
+    "absent record does not create target",
+    "both publication markers refused and preserved before target read",
+    "symlink FIFO empty oversized target refused and preserved",
+    "preimage mismatch retains separate actual read buffer",
+    "record absence retains original ENOENT privately",
+    "snapshot and cleanup failures both retained"
+  ],
+  "gates": [
+    "locked workspace tests passed",
+    "strict all-target workspace Clippy passed",
+    "fmt passed"
+  ],
+  "limitations": [
+    "no write transaction",
+    "no journal generation advance",
+    "no UI persistence adoption",
+    "macOS and Windows runtime not qualified"
+  ],
+  "iterations": {
+    "native-record-workspace.log": "test-only sibling private method compile error; widened to parent module only",
+    "native-record-workspace2.log": "unrelated concurrent fork/exec briefly inherited flock across confirmed close; native test fixtures now serialized; no production eligibility relaxation",
+    "native-record-workspace3.log": "passed after fixture isolation"
+  }
+}

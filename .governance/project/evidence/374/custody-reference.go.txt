@@ -1,0 +1,18 @@
+package app
+import("crypto/sha256";"encoding/binary";"encoding/json";"errors";"os";"testing")
+// Codec/reference only. Supplied native facts are synthetic, not native custody proof.
+func TestRust374CustodyFormatReference(t *testing.T){
+ type testCase struct{Name string `json:"name"`;First *string `json:"first"`;Second *string `json:"second"`;Current *string `json:"current"`;Corrupt string `json:"corrupt"`;Empty bool `json:"empty"`;Accepted bool `json:"accepted"`;Unresolved bool `json:"unresolved"`;Generation *uint64 `json:"generation"`;Matches bool `json:"matches"`}
+ path:=os.Getenv("SL_TUI374_CUSTODY_INPUT");raw,err:=os.ReadFile(path);if err!=nil{t.Fatal(err)};var cases []testCase;if err=json.Unmarshal(raw,&cases);err!=nil{t.Fatal(err)}
+ for i:=range cases{c:=&cases[i];c.Accepted=false;c.Unresolved=false;c.Generation=nil;c.Matches=false
+  slot:=func(body *string)[]byte{out:=make([]byte,recordArbiterSlotBytes);if body==nil{return out};copy(out,"SLARC001");binary.LittleEndian.PutUint32(out[8:12],uint32(len(*body)));digest:=sha256.Sum256([]byte(*body));copy(out[16:48],digest[:]);copy(out[48:],*body);return out}
+  data:=append(slot(c.First),slot(c.Second)...);switch c.Corrupt{case "firstMagic":data[0]^=1;case "firstDigest":data[16]^=1;case "firstReserved":data[12]=1;case "firstPadding":data[recordArbiterSlotBytes-1]=1;case "firstLength":binary.LittleEndian.PutUint32(data[8:12],65536);case "secondDigest":data[recordArbiterSlotBytes+16]^=1;case "truncate":data=data[:len(data)-1]};if c.Empty{data=nil}
+  // Mirror only loadRecordArbiter's format gate. Its owner arguments are fixture
+  // facts; no matching to native file ownership or last release is claimed.
+  var identity,exclusion recordNativeIdentity;var highest uint64
+  for _,body:=range []*string{c.First,c.Second}{if body==nil{continue};var partial struct{Generation uint64;Identity recordNativeIdentity;ExclusionIdentity recordNativeIdentity};_ = json.Unmarshal([]byte(*body),&partial);if partial.Generation>=highest{highest=partial.Generation;identity=partial.Identity;exclusion=partial.ExclusionIdentity}}
+  f,err:=os.CreateTemp(t.TempDir(),"custody-");if err!=nil{t.Fatal(err)};if _,err=f.Write(data);err!=nil{t.Fatal(err)};arbiter,failure:=loadRecordArbiter(f,identity,exclusion);if err=f.Close();err!=nil{t.Fatal(err)}
+  if failure!=nil{var unresolved *recordPublicationUnresolved;c.Unresolved=errors.As(failure,&unresolved);continue};c.Accepted=true;if arbiter.prior!=nil{g:=arbiter.generation;c.Generation=&g};var current []byte;if c.Current!=nil{current=[]byte(*c.Current)};c.Matches=arbiter.admitCurrent(current)==nil
+ }
+ result,err:=json.MarshalIndent(cases,"","  ");if err!=nil{t.Fatal(err)};if err=os.WriteFile(path,append(result,'\n'),0600);err!=nil{t.Fatal(err)}
+}

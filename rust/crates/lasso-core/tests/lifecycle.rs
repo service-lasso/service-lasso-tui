@@ -19,6 +19,7 @@ const GRANT: &str = "GET /services/app/lifecycle-availability";
 const PREVIEW: &str = "POST /services/app/preview";
 const EXECUTE: &str = "POST /services/app/execute";
 const POLL: &str = "GET /operations/mcp-operation-001";
+const CANCEL: &str = "POST /operations/mcp-operation-001/cancel";
 
 fn context() -> Value {
     let binding = format!("slrc_{}", "4".repeat(64));
@@ -47,6 +48,9 @@ fn grants() -> Value {
         "availability":available()})
 }
 fn action_id(a: LifecycleAction) -> String {
+    if a == RecoveryDoctor {
+        return "service_recovery_doctor".into();
+    }
     format!(
         "{}_{}",
         if matches!(a, UpdateCheck | UpdateDownload | UpdateInstall) {
@@ -59,6 +63,7 @@ fn action_id(a: LifecycleAction) -> String {
 }
 fn effect(a: LifecycleAction) -> String {
     match a {
+        RecoveryDoctor => "run_recovery_doctor".into(),
         UpdateCheck => "check_update".into(),
         UpdateDownload => "download_update".into(),
         UpdateInstall => "install_update".into(),
@@ -179,11 +184,15 @@ fn run_as(a: LifecycleAction, steps: Vec<Step>, local: bool, test: impl FnOnce(&
                 let mut raw = vec![0; n];
                 reader.read_exact(&mut raw).unwrap();
                 let mut value: Value = serde_json::from_slice(&raw).unwrap();
-                if expected == PREVIEW {
-                    assert_eq!(
-                        value,
+                if expected == CANCEL {
+                    assert_eq!(value, json!({}));
+                } else if expected == PREVIEW {
+                    let expected = if a == RecoveryDoctor {
+                        json!({"actionId":action_id(a),"definitionRevision":"definition","expectedRevision":"definition"})
+                    } else {
                         json!({"actionId":action_id(a),"definitionRevision":"definition","expectedRevision":"rev","input":if a==UpdateInstall {json!({"candidateId":"candidate"})}else{json!({})}})
-                    );
+                    };
+                    assert_eq!(value, expected);
                 } else {
                     let key = value
                         .as_object_mut()
@@ -197,7 +206,7 @@ fn run_as(a: LifecycleAction, steps: Vec<Step>, local: bool, test: impl FnOnce(&
                         if a == UpdateCheck {
                             json!({"planId":"plan-1","expectedRevision":"rev"})
                         } else {
-                            json!({"planId":"plan-1","expectedRevision":"rev","confirmationId":"confirmation","confirmationResponse":phrase(a)})
+                            json!({"planId":"plan-1","expectedRevision":if a==RecoveryDoctor {"definition"}else{"rev"},"confirmationId":"confirmation","confirmationResponse":phrase(a)})
                         }
                     );
                 }
@@ -432,6 +441,35 @@ fn update_check_has_an_explicit_review_but_no_fabricated_core_confirmation() {
 }
 
 #[test]
+fn successful_download_without_install_candidate_can_retire_live_metadata() {
+    let mut steps = submit(UpdateDownload);
+    let mut done = operation(UpdateDownload);
+    done["status"] = json!("succeeded");
+    done["phase"] = json!("completed");
+    done["outcome"] = json!("succeeded");
+    steps.extend([
+        (CTX, 200, context()),
+        (POLL, 200, json!({"operation":done})),
+        (CTX, 200, context()),
+    ]);
+    run(UpdateDownload, steps, |client| {
+        let plan = client.preview("app", UpdateDownload).unwrap();
+        assert_eq!(plan.candidate_id(), None);
+        let phrase = plan.phrase().to_owned();
+        let receipt = client.execute(plan, &phrase).unwrap();
+        let permit = client.saved_receipt_cleanup(&receipt).unwrap().unwrap();
+        assert_eq!(
+            permit.basis(),
+            lasso_core::CleanupBasis::AuthoritativeReceipt
+        );
+        assert_eq!(
+            permit.metadata_if_fresh().unwrap().operation_id(),
+            receipt.operation_id()
+        );
+    });
+}
+
+#[test]
 fn updates_read_typed_postconditions_and_accept_advertised_cancellation() {
     for a in [UpdateCheck, UpdateDownload, UpdateInstall] {
         let mut steps = submit(a);
@@ -512,11 +550,468 @@ fn update_install_refuses_a_different_installed_artifact_tag() {
     run(a, steps, |c| {
         let p = c.preview("app", a).unwrap();
         let r = c.execute(p, &phrase(a)).unwrap();
+        let known = c.operation(&r).unwrap();
+        assert_eq!(known.operation_id(), r.operation_id());
+        assert_eq!(known.status(), "succeeded");
         assert!(matches!(
-            c.operation(&r),
-            Err(LifecycleError::Denied(
+            known.postcondition_error(),
+            Some(LifecycleError::Denied(
                 "installed artifact tag differs from confirmed update candidate"
             ))
         ));
+        assert!(
+            known
+                .postconditions()
+                .iter()
+                .any(|v| v.contains("Postcondition mismatch") && v.contains("no retry"))
+        );
+        assert!(
+            !known
+                .postconditions()
+                .iter()
+                .any(|v| v.contains("exact confirmed artifact tag"))
+        );
     });
+}
+
+fn configured_inventory(configured: &str) -> Value {
+    json!({"snapshotId":"fresh","sourceRevision":"source","expiresAt":EXPIRY,"nextCursor":null,"truncated":false,"rows":[{
+      "serviceId":"app","displayName":"Worker","description":"Processes jobs","definitionRevision":"definition","generation":"gen","modelEpoch":"epoch",
+      "installed":"yes","configured":configured,"running":"yes","healthStatus":"healthy","updateStatus":"not_checked","inboxUnread":null,"queuePending":null,"capabilityIds":[]
+    }]})
+}
+#[test]
+fn configure_and_reload_consume_exact_plans_then_observe_fresh_inventory() {
+    for a in [Configure, Reload] {
+        let mut steps = submit(a);
+        if a == Configure {
+            steps[2].2["effects"] = json!(["materialize_config"]);
+        }
+        let mut op = operation(a);
+        op["status"] = json!("succeeded");
+        op["phase"] = json!("completed");
+        op["outcome"] = json!("succeeded");
+        steps.extend([
+            (CTX, 200, context()),
+            (POLL, 200, json!({"operation":op})),
+            (CTX, 200, context()),
+            (CTX, 200, context()),
+            (
+                "GET /services?filter=all&limit=25",
+                200,
+                configured_inventory("yes"),
+            ),
+            (CTX, 200, context()),
+        ]);
+        run(a, steps, |client| {
+            let plan = client.preview("app", a).unwrap();
+            let receipt = client.execute(plan, &phrase(a)).unwrap();
+            assert!(!receipt.terminal());
+            let receipt = client.operation(&receipt).unwrap();
+            assert!(receipt.terminal());
+            assert_eq!(receipt.status(), "succeeded");
+            assert!(
+                receipt
+                    .postconditions()
+                    .iter()
+                    .any(|s| s.contains("Fresh Core inventory") && s.contains("configured yes"))
+            );
+        });
+    }
+}
+#[test]
+fn configure_refuses_false_postcondition_and_wrong_effect_without_replay() {
+    let a = Configure;
+    let mut steps = submit(a);
+    steps[2].2["effects"] = json!(["materialize_config"]);
+    let mut op = operation(a);
+    op["status"] = json!("succeeded");
+    op["phase"] = json!("completed");
+    op["outcome"] = json!("succeeded");
+    steps.extend([
+        (CTX, 200, context()),
+        (POLL, 200, json!({"operation":op})),
+        (CTX, 200, context()),
+        (CTX, 200, context()),
+        (
+            "GET /services?filter=all&limit=25",
+            200,
+            configured_inventory("no"),
+        ),
+    ]);
+    run(a, steps, |client| {
+        let plan = client.preview("app", a).unwrap();
+        let receipt = client.execute(plan, &phrase(a)).unwrap();
+        let known = client.operation(&receipt).unwrap();
+        assert_eq!(known.operation_id(), receipt.operation_id());
+        assert!(matches!(
+            known.postcondition_error(),
+            Some(LifecycleError::Denied(
+                "configuration postcondition not observed"
+            ))
+        ));
+        assert!(
+            !known
+                .postconditions()
+                .iter()
+                .any(|v| v.contains("Fresh Core inventory"))
+        );
+        assert!(
+            known
+                .postconditions()
+                .iter()
+                .any(|v| v.contains("Postcondition mismatch") && v.contains("no retry"))
+        );
+    });
+    // Existing helper's generic configure_runtime is deliberately invalid here.
+    run(a, plan(a), |client| {
+        assert!(matches!(
+            client.preview("app", a),
+            Err(LifecycleError::Core(Error::InvalidResponse))
+        ));
+    });
+}
+#[test]
+fn configure_permission_refusal_never_previews_or_executes() {
+    let mut value = grants();
+    value["capabilities"][1]["availability"] =
+        json!({"supported":true,"available":false,"reasonCode":"permission_denied"});
+    value["mutationBindings"][1]["availability"] = value["capabilities"][1]["availability"].clone();
+    value["mutationBindings"][1]["expectedRevision"] = Value::Null;
+    run(
+        Configure,
+        vec![(CTX, 200, context()), (GRANT, 200, value)],
+        |client| {
+            assert!(matches!(
+                client.preview("app", Configure),
+                Err(LifecycleError::Denied("permission denied"))
+            ));
+        },
+    );
+}
+
+#[test]
+fn immediately_terminal_update_keeps_root_when_readback_fails_and_can_read_it_again() {
+    let a = UpdateInstall;
+    let mut steps = submit(a);
+    steps.insert(2, ("GET /services/app/update-form", 200, update_form()));
+    steps.insert(7, ("GET /services/app/update-form", 200, update_form()));
+    let mut done = operation(a);
+    done["status"] = json!("succeeded");
+    done["phase"] = json!("completed");
+    done["outcome"] = json!("succeeded");
+    let execute = steps.iter_mut().find(|s| s.0 == EXECUTE).unwrap();
+    execute.2 = json!({"kind":"accepted","operation":done});
+    steps.extend([(CTX,200,context()),("GET /installed?limit=25",503,json!({"error":"private ignored fixture"})),(CTX,200,context()),(POLL,200,json!({"operation":done})),(CTX,200,context()),(CTX,200,context()),("GET /installed?limit=25",200,json!({"snapshotId":"snap","sourceRevision":"source","expiresAt":EXPIRY,"rows":[{"rowId":"app","serviceId":"app","name":"App","role":"service","declaredVersion":"old","installedVersion":"candidate","installed":true,"configured":false,"running":false}],"nextCursor":null,"truncated":false})),(CTX,200,context())]);
+    run(a, steps, |c| {
+        let p = c.preview("app", a).unwrap();
+        let known = c.execute(p, &phrase(a)).unwrap();
+        assert_eq!(known.operation_id(), "mcp-operation-001");
+        assert_eq!(known.status(), "succeeded");
+        assert_eq!(
+            known.postcondition_error(),
+            Some(LifecycleError::Core(Error::Unavailable))
+        );
+        assert!(
+            known
+                .postconditions()
+                .iter()
+                .any(|v| v.contains("Postcondition unverified") && v.contains("no retry"))
+        );
+        let fresh = c.operation(&known).unwrap();
+        assert_eq!(fresh.operation_id(), known.operation_id());
+        assert_eq!(fresh.postcondition_error(), None);
+        assert!(
+            fresh
+                .postconditions()
+                .iter()
+                .any(|v| v.contains("exact confirmed artifact tag candidate"))
+        );
+    });
+}
+
+const RECOVERY: &str = "GET /services/app/recovery?limit=25";
+fn doctor_source() -> Value {
+    json!({"serviceId":"app","definitionRevision":"definition","generation":"gen","modelEpoch":"epoch",
+        "doctor":{"id":"service_recovery_doctor","availability":available(),"requiredProfile":"operator",
+        "requiredScopes":["service-lasso:read","service-lasso:logs:read","service-lasso:lifecycle:write"],
+        "confirmationPolicy":"required","bindingRequirements":["definition_revision","runtime_generation","artifact_revision"],"expectedRevision":"definition"},
+        "history":{"snapshotId":"snapshot","sourceRevision":"source","expiresAt":EXPIRY,"rows":[],"nextCursor":null,"truncated":false}})
+}
+fn doctor_steps() -> Vec<Step> {
+    let mut p = preview(RecoveryDoctor);
+    p["expectedRevision"] = json!("definition");
+    vec![
+        (CTX, 200, context()),
+        (RECOVERY, 200, doctor_source()),
+        (PREVIEW, 200, p),
+        (CTX, 200, context()),
+    ]
+}
+#[test]
+fn doctor_uses_recovery_grant_exact_three_field_preview_and_five_field_execute() {
+    let mut steps = doctor_steps();
+    steps.extend([
+        (CTX, 200, context()),
+        (RECOVERY, 200, doctor_source()),
+        (CTX, 200, context()),
+        (
+            EXECUTE,
+            200,
+            json!({"kind":"accepted","operation":operation(RecoveryDoctor)}),
+        ),
+        (CTX, 200, context()),
+        (POLL, 200, json!({"operation":operation(RecoveryDoctor)})),
+        (CTX, 200, context()),
+    ]);
+    run(RecoveryDoctor, steps, |client| {
+        let p = client.preview("app", RecoveryDoctor).unwrap();
+        assert_eq!(p.effects(), ["run_recovery_doctor"]);
+        let r = client.execute(p, &phrase(RecoveryDoctor)).unwrap();
+        assert_eq!(r.operation_id(), "mcp-operation-001");
+        assert_eq!(
+            client.operation(&r).unwrap().operation_id(),
+            r.operation_id()
+        );
+    });
+}
+#[test]
+fn doctor_refuses_changed_generation_before_dispatch() {
+    let mut steps = doctor_steps();
+    let mut changed = doctor_source();
+    changed["generation"] = json!("changed");
+    steps.extend([
+        (CTX, 200, context()),
+        (RECOVERY, 200, changed),
+        (CTX, 200, context()),
+    ]);
+    run(RecoveryDoctor, steps, |client| {
+        let p = client.preview("app", RecoveryDoctor).unwrap();
+        assert!(matches!(
+            client.execute(p, &phrase(RecoveryDoctor)),
+            Err(LifecycleError::Stale)
+        ));
+    });
+}
+#[test]
+fn doctor_refuses_permission_and_wrong_phrase_without_dispatch() {
+    let mut denied = doctor_source();
+    denied["doctor"]["availability"] =
+        json!({"supported":true,"available":false,"reasonCode":"permission_denied"});
+    denied["doctor"]["expectedRevision"] = Value::Null;
+    run(
+        RecoveryDoctor,
+        vec![(CTX, 200, context()), (RECOVERY, 200, denied)],
+        |client| {
+            assert!(matches!(
+                client.preview("app", RecoveryDoctor),
+                Err(LifecycleError::Denied(_))
+            ));
+        },
+    );
+    run(RecoveryDoctor, doctor_steps(), |client| {
+        let p = client.preview("app", RecoveryDoctor).unwrap();
+        assert!(matches!(
+            client.execute(p, "wrong"),
+            Err(LifecycleError::Confirmation)
+        ));
+    });
+}
+
+#[test]
+fn doctor_default_contract_refuses_cancellation_extension_and_wrong_effect() {
+    let mut steps = doctor_steps();
+    let mut op = operation(RecoveryDoctor);
+    op["cancellationSupported"] = json!(true);
+    steps.extend([
+        (CTX, 200, context()),
+        (RECOVERY, 200, doctor_source()),
+        (CTX, 200, context()),
+        (EXECUTE, 200, json!({"kind":"accepted","operation":op})),
+    ]);
+    run(RecoveryDoctor, steps, |client| {
+        let p = client.preview("app", RecoveryDoctor).unwrap();
+        assert!(matches!(
+            client.execute(p, &phrase(RecoveryDoctor)),
+            Err(LifecycleError::Uncertain)
+        ));
+    });
+    let mut steps = doctor_steps();
+    steps[2].2["effects"] = json!(["restart_runtime"]);
+    run(RecoveryDoctor, steps, |client| {
+        assert!(matches!(
+            client.preview("app", RecoveryDoctor),
+            Err(LifecycleError::Core(Error::InvalidResponse))
+        ));
+    });
+}
+
+fn cancellation_operation() -> Value {
+    let mut op = operation(UpdateCheck);
+    op["cancellationSupported"] = json!(true);
+    op
+}
+fn cancellable_submission() -> Vec<Step> {
+    let mut steps = submit(UpdateCheck);
+    steps[7].2["operation"] = cancellation_operation();
+    steps
+}
+fn cancellation_read() -> Vec<Step> {
+    vec![
+        (CTX, 200, context()),
+        (POLL, 200, json!({"operation":cancellation_operation()})),
+        (CTX, 200, context()),
+    ]
+}
+fn accepted_cancellable(client: &Client) -> lasso_core::LifecycleReceipt {
+    let p = client.preview("app", UpdateCheck).unwrap();
+    client.execute(p, "").unwrap()
+}
+#[test]
+fn cancel_acknowledgements_keep_original_root_and_share_single_attempt_across_clones() {
+    use lasso_core::CancellationStatus as S;
+    for (status, body, expected) in [
+        (
+            200,
+            json!({"operationId":"mcp-operation-001","actionId":"update_check","status":"requested"}),
+            S::Requested,
+        ),
+        (
+            200,
+            json!({"operationId":"mcp-operation-001","actionId":"update_check","status":"unsupported"}),
+            S::Unsupported,
+        ),
+        (
+            200,
+            json!({"operationId":"mcp-operation-001","actionId":"update_check","status":"too_late"}),
+            S::TooLate,
+        ),
+        (
+            200,
+            json!({"operationId":"foreign-root","actionId":"update_check","status":"requested"}),
+            S::Uncertain,
+        ),
+        (
+            200,
+            json!({"operationId":"mcp-operation-001","actionId":"service_stop","status":"requested"}),
+            S::Uncertain,
+        ),
+        (
+            200,
+            json!({"operationId":"mcp-operation-001","actionId":"update_check","status":"cancelled"}),
+            S::Uncertain,
+        ),
+        (
+            200,
+            json!({"operationId":"mcp-operation-001","actionId":"update_check","status":"requested","extra":true}),
+            S::Uncertain,
+        ),
+        (
+            503,
+            json!({"private":"must not be displayed"}),
+            S::Uncertain,
+        ),
+    ] {
+        let mut steps = cancellable_submission();
+        steps.extend(cancellation_read());
+        steps.extend(cancellation_read());
+        steps.extend(cancellation_read());
+        steps.push((CTX, 200, context()));
+        steps.push((CANCEL, status, body));
+        steps.extend(cancellation_read());
+        run(UpdateCheck, steps, |client| {
+            let original = accepted_cancellable(client);
+            let clone = original.clone();
+            let first = client.cancellation_review(&original).unwrap();
+            let second = client.cancellation_review(&clone).unwrap();
+            let outcome = client.request_cancellation(first).unwrap();
+            assert_eq!(outcome.status(), expected);
+            assert_eq!(outcome.receipt().operation_id(), original.operation_id());
+            assert!(!outcome.receipt().terminal());
+            assert!(original.cancellation_attempted() && clone.cancellation_attempted());
+            assert!(client.request_cancellation(second).is_err());
+            assert!(client.cancellation_review(&original).is_err());
+            let read = client.operation(outcome.receipt()).unwrap();
+            assert_eq!(read.operation_id(), original.operation_id());
+            assert!(!read.can_request_cancellation());
+        });
+    }
+}
+#[test]
+fn cancellation_rechecks_actor_root_and_current_eligibility_before_post() {
+    let mut foreign = context();
+    foreign["context"]["actorBinding"] = json!(format!("slrc_{}", "f".repeat(64)));
+    for point in 0..6 {
+        let mut steps = cancellable_submission();
+        steps.extend(cancellation_read());
+        match point {
+            0 => steps.push((CTX, 200, foreign.clone())),
+            1 => steps.extend([
+                (CTX, 200, context()),
+                (POLL, 200, json!({"operation":cancellation_operation()})),
+                (CTX, 200, foreign.clone()),
+            ]),
+            2 => {
+                steps.extend(cancellation_read());
+                steps.push((CTX, 200, foreign.clone()));
+            }
+            3 => {
+                let mut op = cancellation_operation();
+                op["correlationId"] = json!("foreign-correlation");
+                steps.extend([
+                    (CTX, 200, context()),
+                    (POLL, 200, json!({"operation":op})),
+                    (CTX, 200, context()),
+                ]);
+            }
+            4 => {
+                let mut op = cancellation_operation();
+                op["cancellationSupported"] = json!(false);
+                steps.extend([
+                    (CTX, 200, context()),
+                    (POLL, 200, json!({"operation":op})),
+                    (CTX, 200, context()),
+                ]);
+            }
+            _ => {
+                let mut op = cancellation_operation();
+                op["status"] = json!("cancelled");
+                op["phase"] = json!("cancelled");
+                op["outcome"] = json!("cancelled");
+                op["cancellationSupported"] = json!(false);
+                steps.extend([
+                    (CTX, 200, context()),
+                    (POLL, 200, json!({"operation":op})),
+                    (CTX, 200, context()),
+                ]);
+            }
+        }
+        run(UpdateCheck, steps, |client| {
+            let original = accepted_cancellable(client);
+            let review = client.cancellation_review(&original).unwrap();
+            assert!(client.request_cancellation(review).is_err());
+            assert!(!original.cancellation_attempted());
+        });
+    }
+    run(UpdateCheck, submit(UpdateCheck), |client| {
+        let p = client.preview("app", UpdateCheck).unwrap();
+        let original = client.execute(p, "").unwrap();
+        assert!(!original.can_request_cancellation());
+        assert!(client.cancellation_review(&original).is_err());
+    });
+}
+
+#[test]
+fn lifecycle_runtime_actions_do_not_admit_unnegotiated_cancellation_flags() {
+    for action in [Start, Stop, Restart] {
+        let mut steps = submit(action);
+        steps[7].2["operation"]["cancellationSupported"] = json!(true);
+        run(action, steps, |client| {
+            let p = client.preview("app", action).unwrap();
+            assert!(matches!(
+                client.execute(p, &phrase(action)),
+                Err(LifecycleError::Uncertain)
+            ));
+        });
+    }
 }

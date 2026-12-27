@@ -1,0 +1,64 @@
+{
+  "scope": "necessary private single-link file fact; no transaction/publication grant",
+  "probe": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-write-file-candidate/custody_owner_probe",
+  "probeSha256": "4c9374d1328f4cd3b7d63f67da472e8463e19dac3a696d5a4c33db333e6b2399",
+  "proof": {
+    "nativeWriteFilePolicy": true,
+    "cases": [
+      {
+        "case": "normal",
+        "rustEligible": true,
+        "goAdmitted": true,
+        "goCleanupConfirmed": true,
+        "rustBytesAndModePreserved": true,
+        "aliasChangedByGo": false
+      },
+      {
+        "case": "hardlink",
+        "rustEligible": false,
+        "goAdmitted": true,
+        "goCleanupConfirmed": true,
+        "rustBytesAndModePreserved": true,
+        "aliasChangedByGo": true
+      },
+      {
+        "case": "setuid",
+        "rustEligible": false,
+        "goAdmitted": true,
+        "goCleanupConfirmed": false,
+        "rustBytesAndModePreserved": true,
+        "aliasChangedByGo": false
+      },
+      {
+        "case": "setgid",
+        "rustEligible": false,
+        "goAdmitted": true,
+        "goCleanupConfirmed": true,
+        "rustBytesAndModePreserved": true,
+        "aliasChangedByGo": false
+      },
+      {
+        "case": "sticky",
+        "rustEligible": false,
+        "goAdmitted": true,
+        "goCleanupConfirmed": true,
+        "rustBytesAndModePreserved": true,
+        "aliasChangedByGo": false
+      }
+    ],
+    "publicationQualified": false,
+    "retainedFixture": "/home/maxbarrass/projects/service-lasso/_verification/tui374/temp/tui374-write-file-policy-cky73crn"
+  },
+  "stricterThanGo": "unchanged Go checks mode&0777 only, no nlink gate. Rust requires actual nlink1 and exact0600 including no setuid/setgid/sticky, rechecks after acquisition and preserves bytes/mode",
+  "ownership": "Original per-file allocations remain boxed/stable as later handles arrive; per-handle close result clones preserve the same actual private cause object, never reconstruct/retry a retired handle",
+  "limits": [
+    "Necessary file fact only, no marker admission, transaction, CAS/journal/rollback/clear or controller integration",
+    "Linux fixture only, no MacOS/Windows/integrated qualification",
+    "Go setuid cleanup returned unconfirmed and is reported as such; private fixture retained"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/native-write-file-go.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/native-write-file-workspace.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/native-write-file-clippy-final.log"
+  ]
+}

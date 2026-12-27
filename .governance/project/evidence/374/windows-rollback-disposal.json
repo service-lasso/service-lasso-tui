@@ -1,0 +1,43 @@
+{
+  "scope": "dormant Windows displaced rollback replacement disposal only",
+  "sourceParent": "62c29a13947cdf0cd5e6b1cf0868d9a2a27a197c",
+  "sources": [
+    {
+      "path": "rust/crates/lasso-core/src/custody/windows_publish.rs",
+      "sha256": "5d87f1299ec7877dab8c0901f8862af165857c970cd23678c2b15c615f90c7b8"
+    },
+    {
+      "path": "rust/crates/lasso-core/src/custody/windows_rollback.rs",
+      "sha256": "1c7a781cfadc052ef897139f117f7d33e1c5e116f8f709b7625cd66587df6d33"
+    }
+  ],
+  "change": [
+    "Share unchanged retained native disposition/close implementation with existing captured-original cleanup",
+    "Dispose only pinned replacement after exact original restoration",
+    "Refuse earlier restoration cache after cleanup outcome"
+  ],
+  "localProof": [
+    "Windows GNU strict all-target workspace Clippy",
+    "Windows GNU SDK test executable linked; not executed",
+    "fmt/diff checks"
+  ],
+  "nativeCasesPending": [
+    "V2 original exact bytes and original object identity preserved",
+    "V3 same-bytes original/replacement still dispose only replacement object",
+    "Actual original replacement close then reported error retains original owner/marker/call buffers once"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-disposal-clippy.log",
+      "sha256": "8eaee117d04be4c327ca789211df90ac2c4d055b83f4fd3e0d15566f509a8243"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-disposal-link.log",
+      "sha256": "50d1c3ae4e99a7c56cd5e95964efbf582fcf94db8c3581dbc233e4821efbec52"
+    }
+  ],
+  "settlement": false,
+  "nativeExecution": false,
+  "uiEnabled": false,
+  "qualified": false
+}

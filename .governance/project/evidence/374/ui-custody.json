@@ -1,0 +1,194 @@
+{
+  "scope": "production Linux UI metadata custody, live guarded scalar retirement, metadata-only V3 reopen/local retirement and original exclusions across execute",
+  "sourceParent": "2c935a93a7c32b3312fb9d7fc9d3e13cb75aedbf",
+  "binary": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/ui-store-candidate/service-lasso-tui-rs",
+    "sha256": "82cb302f9137f3045e9135f2de9406aac58cb1f88956715ab892f1898238769b"
+  },
+  "gates": [
+    "locked full workspace tests passed",
+    "strict locked workspace all-target Clippy passed",
+    "fmt passed",
+    "ordinary terminal/profile/launch/service mutation proofs passed"
+  ],
+  "proofs": [
+    {
+      "size": [
+        80,
+        24
+      ],
+      "outcome": "succeeded",
+      "restarted": true,
+      "metadataOnly": true,
+      "backendPosts": 2,
+      "recordRetired": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        80,
+        24
+      ],
+      "outcome": "unknown_after_crash",
+      "restarted": true,
+      "metadataOnly": true,
+      "backendPosts": 2,
+      "recordRetired": false,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "outcome": "succeeded",
+      "restarted": true,
+      "metadataOnly": true,
+      "backendPosts": 2,
+      "recordRetired": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "outcome": "unknown_after_crash",
+      "restarted": true,
+      "metadataOnly": true,
+      "backendPosts": 2,
+      "recordRetired": false,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        80,
+        24
+      ],
+      "acceptedRootVisible": true,
+      "foreignRecordPreserved": true,
+      "newMutationBlocked": true,
+      "backendPosts": 2,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "acceptedRootVisible": true,
+      "foreignRecordPreserved": true,
+      "newMutationBlocked": true,
+      "backendPosts": 2,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        80,
+        24
+      ],
+      "exclusionsAcrossExecute": true,
+      "secondClientRefused": true,
+      "backendPosts": 2,
+      "guardedRetirement": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "exclusionsAcrossExecute": true,
+      "secondClientRefused": true,
+      "backendPosts": 2,
+      "guardedRetirement": true,
+      "ptyRestored": true
+    }
+  ],
+  "nativeScalarJourneys": [
+    {
+      "actualRustClient": true,
+      "nativeKeyboard": true,
+      "mode": "config_patch",
+      "scalarVerified": true,
+      "monitoringEnabled": true,
+      "sourcePreserved": true,
+      "ownerShutdown": true,
+      "probeSHA256": "82cb302f9137f3045e9135f2de9406aac58cb1f88956715ab892f1898238769b",
+      "coreGatewaySHA256": "1f74d12f36ef009ef92d9380c4d882600a2c562abf80cf0a40190cda07a435b4",
+      "coreApiSHA256": "5b8c3e752a9ca3cd70b889a40ba6df3f8e0f336579f3b884ee38f7440f3ed397",
+      "liveUserWrites": false
+    },
+    {
+      "actualRustClient": true,
+      "nativeKeyboard": true,
+      "mode": "config_patch",
+      "scalarVerified": true,
+      "monitoringEnabled": true,
+      "sourcePreserved": true,
+      "ownerShutdown": true,
+      "probeSHA256": "82cb302f9137f3045e9135f2de9406aac58cb1f88956715ab892f1898238769b",
+      "coreGatewaySHA256": "1f74d12f36ef009ef92d9380c4d882600a2c562abf80cf0a40190cda07a435b4",
+      "coreApiSHA256": "5b8c3e752a9ca3cd70b889a40ba6df3f8e0f336579f3b884ee38f7440f3ed397",
+      "liveUserWrites": false
+    }
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-store-workspace4.log",
+      "sha256": "f22a6a4f3585ecaf9afbbc7a7c76636aac956fe697ef42d24ecb428831f6ec66"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-store-clippy3.log",
+      "sha256": "def8010aa9b3522eb7333f1be0586a9b6f50467f96597e52e670a1b8fbfc7d55"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-store-build7.log",
+      "sha256": "a11a1de8037a032bda7e33f88e31dc898d0129cfe94956add639cd289d2ce985"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-store-recovery-pty4.log",
+      "sha256": "4666333e3a4217429aeedf2aecd2c7ef3ca11481fee1e63154d04b2b6ac21dd7"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-store-config-native80-2.log",
+      "sha256": "b2c16213f62a35ad32a647acf776701f0feaa32be054d763e9a9ff42057e7e68"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-store-config-native120-2.log",
+      "sha256": "b2c16213f62a35ad32a647acf776701f0feaa32be054d763e9a9ff42057e7e68"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-store-service-pty3.log",
+      "sha256": "728d0b1695d0a96156c1d1ba5049bc8af25c939cb136709b61defa24ee013cdb"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-store-profiles2.log",
+      "sha256": "07adb842ece297270d86c7f625d1a4d172fde9c87180eb2698e3464daf243e0b"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-store-terminal1.log",
+      "sha256": "c9ea057e97aeb4688df7056b553b4f3e0a3e3dc95ebc79d5b4275a5d273ab62c"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-store-launch1.log",
+      "sha256": "654658400fdfe8817b001863858c09beebcc4188f96c510d9ff5f085db3a008f"
+    }
+  ],
+  "recipe": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/ui-store/config-keyboard-2411.mjs",
+    "sha256": "96cae5bff0289d8927d33e4d8c6993b042ff762b2e70e7edf6d3d04e6de1e390"
+  },
+  "recipeSource": "/home/maxbarrass/projects/service-lasso/_verification/tui374/config-keyboard-2411.mjs",
+  "recipeChanges": "owned copy changes only executable path to immutable candidate",
+  "limits": [
+    "native scalar fixture is earlier private Core #2411 composition, not current develop qualification",
+    "no full mutation roster requalification",
+    "V2 migration UI remains pending; V2 bytes preserved/refused",
+    "no root invented after an unacknowledged dispatch; live exclusion retained without replay capability",
+    "missing config base creation remains pending",
+    "Windows native custody and macOS/Windows observed matrices pending",
+    "no release, installation, Go removal or complete #374 claim"
+  ],
+  "retention": "immutable candidate, log receipts and helper copy retained in _verification/tui374; owned test configuration roots are isolated temporary XDG directories, preserve pending/negative state until explicit proof review; no user configuration touched"
+}

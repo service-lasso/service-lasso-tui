@@ -1,0 +1,54 @@
+{
+  "scope": "dormant explicit settlement of positively observed Windows absent-name application",
+  "sourceParent": "0714d1083ac302757003af46e751485c0c4be327",
+  "source": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_prepare.rs",
+      "sha256": "ea3a46e45237812641f7f080a1b657b0abd1c84fb3df49e234a3e27b8375ee4e"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_publish.rs",
+      "sha256": "2817c77c9b6ac8b5d5fa17699d670d3accb0a82f8a5a676cc32c7d68cb6adf53"
+    }
+  ],
+  "gates": [
+    "Rust1.101 Windows GNU full workspace all-target strict Clippy passed",
+    "Windows GNU full workspace test executables linked, not executed",
+    "fmt passed"
+  ],
+  "nativeSettlementExecuted": false,
+  "preconditions": [
+    "only an observed applied replacement can use applied settlement",
+    "current named body and original metadata handle rechecked",
+    "journal settled/ReadyToRelease carry replacement_applied effect and original preimage",
+    "original marker deletion and absence precede ReadyToRelease and original final release",
+    "cached settlement and release errors prevent retry or false no-apply success"
+  ],
+  "stagedTests": [
+    "successful full3-generation applied settlement, exact V3 reopen, no temporary/marker residue and cached repeated method calls",
+    "unapplied intent cannot use applied settlement",
+    "actual native custody close followed by controlled ambiguity retains original parent, unknown original custody and actual3 journal buffers",
+    "same error returned by repeated applied/no-apply calls after release failure, custody close attempted once",
+    "new reader refuses live retained exclusion; reads verified new metadata only after owned child exits"
+  ],
+  "limits": [
+    "native Windows success and uncertainty execution still pending hosted matrix",
+    "no Windows UI enablement or semantic/backend authorization",
+    "existing-record replacement and clear are separate outstanding stages",
+    "ready journal decoding alone does not supply operation postconditions or retirement capability"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-applied-settlement-check.log",
+      "sha256": "f17a5e5b9a594c430b44d2b295fd56f610eccd2904a9233f53f26e45d3a42d9d"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-applied-settlement-clippy.log",
+      "sha256": "d79b7f346b3481c00369e2fc106c0bad0ad0429298547d637793cab5bae13262"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-applied-settlement-test-link.log",
+      "sha256": "4b75e6e88374c01d58cb3eff99f57d4e91db2c0e8bbf4fa566866e87d824f46d"
+    }
+  ]
+}

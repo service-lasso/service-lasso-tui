@@ -280,3 +280,175 @@ fn broker_and_instance_reads_use_the_real_metadata_routes_and_fail_closed() {
         assert!(!format!("{denied:?}").contains("PRIVATE"));
     }
 }
+
+mod form_sources {
+    use super::common;
+    use common::{response, serve};
+    use serde_json::{Value, json};
+    fn body(fixture: &str, case: &str) -> String {
+        let fixture: Value = serde_json::from_str(fixture).unwrap();
+        let case = fixture["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == case)
+            .unwrap();
+        let data: Value = serde_json::from_str(case["form"].as_str().unwrap()).unwrap();
+        json!({"contractVersion":"service-lasso-operator.v2","requestId":"reference","generatedAt":"2026-12-26T00:00:00.000Z","data":data}).to_string()
+    }
+    #[test]
+    fn form_sources_use_bounded_authenticated_read_routes_only() {
+        // Use real-reference admitted shapes; server asserts each exact GET and header.
+        let config = body(
+            include_str!("fixtures/config-forms-go.json"),
+            "template_entry-set",
+        );
+        let setup = body(
+            include_str!("fixtures/service-forms-go.json"),
+            "setup-valid",
+        );
+        let removal = body(
+            include_str!("fixtures/service-forms-go.json"),
+            "removal-valid",
+        );
+        let action = body(
+            include_str!("fixtures/action-forms-go.json"),
+            "inline-valid",
+        );
+        serve(
+            vec![
+                (
+                    "/services/fixture/config-form".into(),
+                    response(200, config),
+                ),
+                ("/services/fixture/setup-form".into(), response(200, setup)),
+                (
+                    "/services/fixture/removal-form".into(),
+                    response(200, removal),
+                ),
+                (
+                    "/services/fixture/action-form".into(),
+                    response(200, action),
+                ),
+            ],
+            |client| {
+                assert_eq!(
+                    client.config_form("fixture").unwrap().service_id(),
+                    "fixture"
+                );
+                assert_eq!(
+                    client.setup_form("fixture").unwrap().steps()[0].id(),
+                    "step"
+                );
+                assert_eq!(
+                    client.removal_form("fixture").unwrap().categories().len(),
+                    6
+                );
+                assert_eq!(
+                    client.action_form("fixture").unwrap().actions()[0].id(),
+                    "run"
+                );
+                assert!(client.config_form("../foreign").is_err());
+                assert!(client.setup_form("../foreign").is_err());
+                assert!(client.removal_form("../foreign").is_err());
+                assert!(client.action_form("../foreign").is_err());
+            },
+        );
+    }
+}
+
+#[test]
+fn declared_action_detail_admits_source_schema_but_discards_private_grants() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("fixtures/action-forms-go.json")).unwrap();
+    let case = fixture["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == "inline-valid")
+        .unwrap();
+    let form: Value = serde_json::from_str(case["form"].as_str().unwrap()).unwrap();
+    let mut action = form["actions"][0].clone();
+    action["definitionRevision"] = json!("r1");
+    action["inputFields"]["nodes"][1]["constraints"]["enum"] = json!(["private-schema-canary"]);
+    let body = envelope(
+        json!({"summary":service("api"),"provider":{"role":"service","availability":available()},"dependencies":[],"endpoints":[],"variableMetadata":[],"setupMetadata":[],"actionMetadata":[action]}),
+    );
+    let detail = read("/services/api", body.clone(), |client| client.detail("api")).unwrap();
+    assert_eq!(detail.action_metadata[0].action_id, "run");
+    let diagnostic = format!("{detail:?}");
+    for private in [
+        "issued-a",
+        "conditional",
+        "private-schema-canary",
+        "payloadPolicy",
+    ] {
+        assert!(!diagnostic.contains(private));
+    }
+    // A same-looking reference from another action is not independent authority.
+    let mut duplicate = body.clone();
+    let mut second = duplicate["data"]["actionMetadata"][0].clone();
+    second["actionId"] = json!("second");
+    duplicate["data"]["actionMetadata"]
+        .as_array_mut()
+        .unwrap()
+        .push(second);
+    assert!(read("/services/api", duplicate, |client| client.detail("api")).is_err());
+    let raw = body.to_string().replace(
+        "\"additionalProperties\":false",
+        "\"additionalProperties\":false,\"additionalProperties\":false",
+    );
+    assert!(
+        serve(
+            vec![("/services/api".into(), response(200, raw))],
+            |client| client.detail("api")
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn fleet_default_extended_and_recovery_use_exact_authenticated_read_paths() {
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/fleet-go.json")).unwrap();
+    let data = |name: &str| {
+        let case = fixture["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == name)
+            .unwrap();
+        envelope(serde_json::from_str(case["data"].as_str().unwrap()).unwrap())
+    };
+    serve(
+        vec![
+            (
+                "/runtime/availability".into(),
+                response(200, data("legacy")),
+            ),
+            (
+                "/runtime/availability?actions=extended".into(),
+                response(200, data("extended")),
+            ),
+            (
+                "/services/api/recovery?limit=25".into(),
+                response(200, data("doctor-denied")),
+            ),
+        ],
+        |client| {
+            assert!(
+                !client
+                    .fleet_availability_projection(false)
+                    .unwrap()
+                    .is_extended()
+            );
+            let extended = client.fleet_availability_projection(true).unwrap();
+            assert_eq!(extended.startup(), Some(false));
+            assert_eq!(extended.capabilities().count(), 4);
+            let recovery = client.recovery("api", None).unwrap();
+            assert!(!recovery.doctor_availability().available);
+            assert!(recovery.history().rows.is_empty());
+            assert!(client.recovery("../foreign", None).is_err());
+            assert!(client.recovery("api", Some("\nprivate")).is_err());
+        },
+    );
+}

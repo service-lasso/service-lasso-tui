@@ -1,0 +1,44 @@
+{
+  "scope": "explicit reviewed local retirement SDK proposal and permit; no filesystem effects",
+  "positiveCases": "service/runtime times succeeded/failed/cancelled, original bytes unchanged",
+  "negativeCases": [
+    "wrong phrase before further requests",
+    "retired session before further requests",
+    "unknown/interrupted cannot review",
+    "actor/correlation drift at confirmation",
+    "one-minute review and ten-second permit lifetime"
+  ],
+  "protocol": "all expected requests are exact-root/context GETs; no backend writes or list lookup",
+  "basis": "ReviewedLocalRetirement, explicitly not automatic postcondition evidence",
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/reviewed-retirement-tests1.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/reviewed-retirement-workspace.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/reviewed-retirement-clippy2.log"
+  ],
+  "gates": [
+    "locked workspace passed",
+    "strict all-target workspace Clippy passed",
+    "fmt passed"
+  ],
+  "limits": [
+    "guarded local clear not wired",
+    "no automatic restored metadata cleanup",
+    "V2 requires separate current migration proposal",
+    "no real native UI claim"
+  ],
+  "sessionAndLateExpiryCorrection": {
+    "problem": "Original implementation checked only before the blocking follow and did not enforce the original local session channel",
+    "change": "Same watch channel and original/current active state required before and after follow; original one-minute deadline rechecked after follow",
+    "proof": [
+      "second active Client with identical endpoint/header/Core context rejected before another request",
+      "actual two-second owned reply delay crosses one-minute review deadline from a 59-second-old review; no new permit"
+    ],
+    "logs": [
+      "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/reviewed-retirement-session-tests2.log",
+      "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/reviewed-retirement-real-expiry-tests.log",
+      "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/reviewed-retirement-fixed-workspace2.log",
+      "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/reviewed-retirement-fixed-clippy2.log"
+    ],
+    "qualified": "No test-only expiry control remains; full locked workspace, strict Clippy/fmt pass with independent native-guard WIP preserved outside checkout"
+  }
+}

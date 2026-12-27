@@ -1,0 +1,57 @@
+{
+  "scope": "dormant existing metadata original-object capture prerequisite only",
+  "sourceParent": "cbd3e8ca88b62222edbaab347e00f32d5bea24c1",
+  "source": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_native.rs",
+      "sha256": "daacf255ab856501eac68bea4ca30532304818bd1c5245222ec12db544758de4"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_prepare.rs",
+      "sha256": "30d26d861dc22eaae587156044ca214dbf2a29df3fd75767699bb4125bd15bb3"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_publish.rs",
+      "sha256": "33a36a97ee7db218654edd7bbdbd2594a38e7c14c90f2a0517a56a85ae6701cf"
+    }
+  ],
+  "gates": [
+    "Rust1.101 Windows GNU full workspace all-target strict Clippy passed",
+    "Windows GNU full workspace test executables linked, not executed",
+    "fmt passed"
+  ],
+  "nativeCaptureExecuted": false,
+  "preconditions": [
+    "original metadata reader denies write/delete sharing while live, stricter than unchanged Go reader",
+    "frozen original named body/identity and marker/parent/custody rejoined before native capture",
+    "original held object moved to fresh same-directory name with native replacement disabled",
+    "pinned bytes and original-name absence checked after success",
+    "cached native results and original status/IO arguments retained under ambiguity",
+    "captured state refuses unchanged or applied settlement until separately resolved"
+  ],
+  "stagedTests": [
+    "exact whitespace-preserving V2 bytes pinned once, external rename/write refused while owned",
+    "actual late destination collision preserves both original and foreign collision bytes",
+    "actual successful capture followed by controlled reported ambiguity keeps captured original and unresolved journal/marker",
+    "owned child exit then native inspection continues to refuse unresolved captured state"
+  ],
+  "limits": [
+    "no existing-record replacement, delete, rollback or Windows UI activation",
+    "no native host execution credit from cross-builds",
+    "no claim of a namespace transaction atomic against noncooperating actors"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-capture-check1.log",
+      "sha256": "61486e6c6a525b81cfa8964b3b32a834274a20ac1c36d957e2e4a0205578fcf4"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-capture-clippy1.log",
+      "sha256": "10714997d9ec33033546d53a87cd8dda76ca0393a921e2b7ffdbcd8d28d79077"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-capture-test-link.log",
+      "sha256": "33a763b7c1a20d42aa8f5702a5e935af99a0ba0a25c46504e24b85abcc8a5b29"
+    }
+  ]
+}

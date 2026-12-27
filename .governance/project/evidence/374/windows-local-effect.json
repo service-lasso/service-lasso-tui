@@ -1,0 +1,48 @@
+{
+  "scope": "dormant Windows local publication effect error metadata only",
+  "sourceParent": "349df9283a0a30029fc3248fb30868aa952b6b8c",
+  "sources": [
+    {
+      "path": "rust/crates/lasso-core/src/custody/windows_native.rs",
+      "sha256": "038f86fce89749510d283efb33c080a20417f32e682cf6942ceb3db282ac7a29"
+    },
+    {
+      "path": "rust/crates/lasso-core/src/custody/windows_prepare.rs",
+      "sha256": "93e876a83e223c157b8750b3833dc8b3704347961c4d2cb14ac9eac3a7d9ab91"
+    },
+    {
+      "path": "rust/crates/lasso-core/src/custody/windows_publish.rs",
+      "sha256": "6e140f516463d18d1cdfa220262c00726cc3648e782111fad2152d98bb6311ea"
+    },
+    {
+      "path": "rust/crates/lasso-core/src/custody/windows_rollback.rs",
+      "sha256": "02fa7b4e4940095d5ac211188d38bfe0984f4b070232537e19a630011d94cb15"
+    }
+  ],
+  "localProof": [
+    "strict Windows GNU all-target workspace Clippy",
+    "Windows GNU SDK test executable linked, not executed",
+    "fmt/diff checks"
+  ],
+  "nativeCasesPending": [
+    "Positive replacement + final release ambiguity retains replacement_applied",
+    "Positive SDK clear + disposal/final release ambiguity retains clear_applied",
+    "Reported capture/restoration ambiguity remains unresolved",
+    "Positive rollback readback followed by reappearance/release ambiguity retains unchanged"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-effect-clippy.log",
+      "sha256": "33bf77456cbd524d1e8d1fe6093d2c61a1054bf54df6efc3185fba44f506b3ae"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-effect-link.log",
+      "sha256": "85b7026fc4b862c7f2d82623a5393b797bb8aa6f56d21ecae636b0e35fa0e48d"
+    }
+  ],
+  "nativeExecution": false,
+  "settlementFromEffect": false,
+  "serviceEffectsFromMetadata": false,
+  "uiEnabled": false,
+  "qualified": false
+}

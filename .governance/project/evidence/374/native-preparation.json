@@ -1,0 +1,131 @@
+{
+  "scope": "private preparation and no-apply settlement only; no product record mutation API",
+  "probe": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-preparation-candidate/custody_owner_probe",
+  "probeSha256": "66d65140c0662ad25e9ac56a8bc7b2e992e1169a82fa0e94e5b7ccae4d7bc803",
+  "actualLinuxInterop": {
+    "nativePreparation": true,
+    "cases": [
+      {
+        "case": "present",
+        "prepared": true,
+        "noProductRecordWrite": true,
+        "goReadAfterRelease": true,
+        "interruptedEvidencePreserved": false
+      },
+      {
+        "case": "absent",
+        "prepared": true,
+        "noProductRecordWrite": true,
+        "goReadAfterRelease": true,
+        "interruptedEvidencePreserved": false
+      },
+      {
+        "case": "kill",
+        "prepared": true,
+        "noProductRecordWrite": true,
+        "goReadAfterRelease": false,
+        "interruptedEvidencePreserved": true
+      },
+      {
+        "case": "drop",
+        "prepared": true,
+        "noProductRecordWrite": true,
+        "goReadAfterRelease": false,
+        "interruptedEvidencePreserved": true
+      },
+      {
+        "case": "target-replaced",
+        "prepared": true,
+        "noProductRecordWrite": true,
+        "goReadAfterRelease": false,
+        "interruptedEvidencePreserved": true
+      },
+      {
+        "case": "target-aliased",
+        "prepared": true,
+        "noProductRecordWrite": true,
+        "goReadAfterRelease": false,
+        "interruptedEvidencePreserved": true
+      },
+      {
+        "case": "target-special",
+        "prepared": true,
+        "noProductRecordWrite": true,
+        "goReadAfterRelease": false,
+        "interruptedEvidencePreserved": true
+      },
+      {
+        "case": "absent-appeared",
+        "prepared": true,
+        "noProductRecordWrite": true,
+        "goReadAfterRelease": false,
+        "interruptedEvidencePreserved": true
+      },
+      {
+        "case": "marker-replaced",
+        "prepared": true,
+        "noProductRecordWrite": true,
+        "goReadAfterRelease": false,
+        "interruptedEvidencePreserved": true
+      },
+      {
+        "case": "custody-aliased",
+        "prepared": true,
+        "noProductRecordWrite": true,
+        "goReadAfterRelease": false,
+        "interruptedEvidencePreserved": true
+      },
+      {
+        "case": "custody-special",
+        "prepared": true,
+        "noProductRecordWrite": true,
+        "goReadAfterRelease": false,
+        "interruptedEvidencePreserved": true
+      },
+      {
+        "case": "write-refused",
+        "prepared": false,
+        "actualKernelWriteRefused": true,
+        "partialPrefix": 0,
+        "noProductRecordWrite": true,
+        "interruptedEvidencePreserved": true
+      },
+      {
+        "case": "partial-write",
+        "prepared": false,
+        "actualKernelWriteRefused": true,
+        "partialPrefix": 1024,
+        "noProductRecordWrite": true,
+        "interruptedEvidencePreserved": true
+      }
+    ],
+    "publicationQualified": false,
+    "windowsQualified": false
+  },
+  "gates": [
+    "locked workspace tests passed",
+    "strict all-target workspace Clippy passed",
+    "fmt passed"
+  ],
+  "unitEvidence": [
+    "stale expected bytes/absence refuse before marker or journal writes",
+    "record aliases and special bits refuse before mutation",
+    "generation bound preserves ready journal",
+    "injected marker close retains same original owner/File allocations and two complete journal attempt buffers; repeated settlement returns same Arc error and does not retry"
+  ],
+  "limitations": [
+    "no apply/clear/rollback",
+    "no UI filesystem persistence",
+    "macOS and Windows runtime pending"
+  ],
+  "iterations": {
+    "native-prepare-check1.log": "initial module imports incomplete; no runtime qualification",
+    "native-prepare-check2.log": "passed",
+    "native-prepare-workspace1.log": "passed",
+    "native-prepare-go1.log": "first eleven actual cases passed",
+    "native-prepare-go2.log": "added actual kernel write refusal; twelve cases passed",
+    "native-prepare-go3.log": "added partial write and isolated prepared-phase refusal after killed owner; qualified run"
+  },
+  "retainedFixtures": "injected failed-marker-close unit fixture retained under verification temp and path printed in test output; successful generated process fixtures removed only after owners exited",
+  "retainedFixtureLog": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/native-prepare-retained.log"
+}

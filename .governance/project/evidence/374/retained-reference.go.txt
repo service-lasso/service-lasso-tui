@@ -1,0 +1,8 @@
+package api
+import("encoding/json";"os";"testing")
+func TestRust374RetainedReference(t *testing.T){
+ type row struct{Name string `json:"name"`;Raw string `json:"raw"`;Accepted bool `json:"accepted"`}
+ input,err:=os.ReadFile(os.Getenv("SL_TUI374_SAVED_INPUT"));if err!=nil{t.Fatal("input unavailable")};var rows []row;if json.Unmarshal(input,&rows)!=nil{t.Fatal("invalid input")}
+ for i:=range rows{_,a:=DecodeOperatorSavedV3([]byte(rows[i].Raw));_,b:=DecodeOperatorSavedV2([]byte(rows[i].Raw));rows[i].Accepted=a==nil||b==nil}
+ output,err:=json.MarshalIndent(rows,"","  ");if err!=nil{t.Fatal("output unavailable")};if os.WriteFile(os.Getenv("SL_TUI374_SAVED_RESULT"),append(output,'\n'),0600)!=nil{t.Fatal("output unavailable")}
+}

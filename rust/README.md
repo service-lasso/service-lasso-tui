@@ -129,9 +129,11 @@ sequences and clipboard requests from process output are discarded.
 
 The recorded production keyboard proof covers generated Linux native sessions
 at 80×24 and 120×36, including input, resize, reattach, gap/final output, Observer
-refusal, launch changes, terminal restoration and captured-process drain. Other
-native hosts, SSH #280, catalog sessions and expiry-crossing UI qualification
-remain separate gates; typed client or backend proofs do not establish them.
+refusal, launch changes, terminal restoration and captured-process drain. A separate Linux x64 normal catalog Echo run covers rendered cells, explicit
+resize approval, detach and same-session continuation. Its calling controller
+holds the native process image and verifies SQLite preservation after restart.
+Independent catalog input effects, other native hosts, SSH #280 and
+expiry-crossing UI qualification remain separate gates.
 
 ## Freshness and limits
 

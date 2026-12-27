@@ -197,3 +197,15 @@ fixture retained by Core owner; no catalog UI pass inferred. Driver now waits
 for the real echo-tui row, explicitly filters/selects it, then verifies Overview
 and the exact echo-tui private terminal heading before native Echo cells. Freeze
 a new reviewed bundle; never rewrite immutable v1. Product binary unchanged.
+
+Checkpoint23: corrected actual catalog callback accepted with signed Core
+controller907718e0 and nativeproduct20ab6e12. Both80x24/120x36 pass native Echo
+cells, readonly/explicit approval, Core geometry readback, disable/detach,
+same available session and TUI pidfd exit/termios restoration. The caller holds
+the same native image/pidfd across both, after normal cold install/start, and
+checks unchanged SQLite inode on normal restart. Three driver dependencies and
+full accepted log hash independently rechecked and copied to owned evidence.
+Child input-effect/Core/service-custody fields stay false; caller custody is
+recorded separately. Wrapper hard-timeout/signal/orphan-gap fixes have distinct
+cli110 PASS and six generated controls, including uncertainty causing failure.
+Earlier v1 startup failure retained. No other-host/SSH/expiry UI or GA credit.

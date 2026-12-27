@@ -1427,3 +1427,10 @@ original to canonical absence using no-replace native rename. The displaced
 replacement remains held and the publication marker stays pending. No disposal,
 settlement/release or UI authority follows; require actual Windows success and
 uncertainty proof separately from cross-compilation.
+
+Stage83 review correction: an earlier inserted-capture cache must not return Ok
+after any restoration attempt has advanced the phase. Guard restoration outcome
+before that old cache, retain capture idempotence before restoration, and refuse
+recapture after successful/colliding/uncertain restoration without another native
+rename. Source review found this gap; Windows execution of the new regressions is
+still pending. The restoration call preserves its own cached primary outcome.

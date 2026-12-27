@@ -375,3 +375,7 @@ follows. Cache success/error once; collision preserves the foreign canonical
 object, and native-success/reported-error retains original call buffers and
 pending marker with no retry. Existing application/settlement entry points must
 remain refused throughout rollback. This is not rollback completion or UI use.
+An attempted rollback restoration also closes the earlier inserted-capture phase:
+recapture must refuse before its prior positive cache, whether restoration
+succeeded or became uncertain. Pre-restoration capture remains once-only and
+idempotent; no earlier cached success establishes a later canonical absence.

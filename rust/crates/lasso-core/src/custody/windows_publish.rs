@@ -510,7 +510,13 @@ impl WindowsPreparedRecord {
     /// Captures only a positively inserted replacement for a later rollback.
     /// Both objects and the marker stay held; this neither restores nor settles.
     pub fn capture_inserted_for_rollback(&mut self) -> Result<(), WindowsOwnerError> {
-        if self.clearing || self.original.is_none() {
+        if self.clearing
+            || self.original.is_none()
+            || self
+                .rollback
+                .as_ref()
+                .is_some_and(|r| r.restoration.is_some())
+        {
             return Err(private_report(unresolved(), None));
         }
         if let Some(result) = self.rollback.as_ref().and_then(|r| r.result.as_ref()) {

@@ -92,6 +92,9 @@ mod tests {
         intent.apply_captured_replacement().unwrap();
         assert!(intent.restore_original_after_rollback_capture().is_err());
         intent.capture_inserted_for_rollback().unwrap();
+        let before_restore = intent.owner().unwrap().renames.len();
+        intent.capture_inserted_for_rollback().unwrap();
+        assert_eq!(intent.owner().unwrap().renames.len(), before_restore);
         let owner_address = intent.owner().unwrap() as *const Owner as usize;
         if mode == "collision" {
             intent.owner().unwrap().rename_before_hook = Some(collision);
@@ -107,6 +110,7 @@ mod tests {
             assert!(intent.capture.as_ref().unwrap().target.is_none());
             let before = intent.owner().unwrap().renames.len();
             intent.restore_original_after_rollback_capture().unwrap();
+            assert!(intent.capture_inserted_for_rollback().is_err());
             assert_eq!(intent.owner().unwrap().renames.len(), before);
         } else {
             let first = intent

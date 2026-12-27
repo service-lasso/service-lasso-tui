@@ -1,0 +1,21 @@
+{
+  "scope": "initial focused Logs App/terminal wiring, incomplete journey",
+  "workspaceTestsPassed": 197,
+  "ignoredLocalReleaseFrameBudget": 1,
+  "workspaceAllTargetClippy": "passed without dormant-module blanket lint exemptions",
+  "keys": "Enter focus, local query editor, follow, stream, wrap/time, row/match movement, Esc L2; L2 server search unchanged",
+  "copy": "explicit non-demo y prepares consumed ticket; actual main write freshly fences App endpoint/epoch/metadata/row, busy/error/draft/editor/small guards; static emission result only",
+  "unitGuards": [
+    "original L2 search commit retains ownership",
+    "local query does not mutate Core search",
+    "root keys stay local while focused",
+    "denial hides retained cells",
+    "copy invalidation and one-time emission"
+  ],
+  "remaining": [
+    "long-line match positioning",
+    "optimized 10000-row frame timing",
+    "actual native Core DTO and private PTY80x24/120x36",
+    "all-host/SSH/clipboard contents remain unqualified"
+  ]
+}

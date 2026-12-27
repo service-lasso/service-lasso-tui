@@ -1,0 +1,9 @@
+{
+  "scope": "generated controller setup only; no product change",
+  "firstTrial": "native-core-1",
+  "failureStage": "gateway startup",
+  "cause": "fixture omitted generated workspace directory required by frozen gateway",
+  "participants": "original captured gateway exited; failed private root retained",
+  "correction": "create generated workspace before spawning native owner",
+  "actualKeyboardCredit": false
+}

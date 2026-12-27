@@ -177,3 +177,15 @@ controls cover mid-observation exit, live missing observation, invalid pidfd,
 unreaped same-birth zombie and surviving descendant; all pass. Full80/120 native
 keyboard proof repeats successfully with the unchanged07e/bfc pins. Earlier
 combined failures retained; this fixes the proof controller, not product code.
+
+Checkpoint21: qualification-only catalog child driver staged for Core #2551's
+normal catalog Echo callback. Requires exact TUI hash/revision, explicit loopback
+and echo-tui, marked0700 owned scratch and new exclusive0600 result. It owns only
+its TUI PTYs/pidfds at80/120, proves rendered Echo cells, read-only/explicit resize
+approval, Core geometry readback, disable/detach/same-session continuation and
+terminal restoration. The calling controller retains Core/service custody and
+pins. No child claim of input effect or independent service identity. Three
+immutable dependencies must be pinned before/after: catalog_terminal.py,
+native_terminal_custody.py and AST-only screen decoder source terminal.py.
+AST/help and non-loopback/unmarked-root refusals pass; actual catalog UI run
+remains pending reviewed immutable hook. This adds no product runtime code.

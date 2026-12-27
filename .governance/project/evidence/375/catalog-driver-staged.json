@@ -1,0 +1,29 @@
+{
+  "scope": "qualification-only catalog UI child staged, native run pending",
+  "sourceParent": "a95b41509d0bcf50ee9685b219de74debd2a0556",
+  "dependencies": [
+    {
+      "path": "rust/tests/catalog_terminal.py",
+      "sha256": "facbba3980dfc43a240d549f07d443b3a50f84af57eea609d538245c99652750"
+    },
+    {
+      "path": "rust/tests/native_terminal_custody.py",
+      "sha256": "aa46b0ac43ea2053b4fa2d66e95b280b81e1f98465dc5744935eada235e4c974"
+    },
+    {
+      "path": "rust/tests/terminal.py",
+      "sha256": "84e975a697e5c767f36637063662fc5c9136b507a6dc08e55ad5781fc7d14b39"
+    }
+  ],
+  "localChecks": [
+    "AST and help",
+    "non-loopback refusal before network",
+    "unmarked generated scratch refusal before network",
+    "credential sentinel absent from refusal output"
+  ],
+  "nativeExecution": false,
+  "qualified": false,
+  "independentInputEffect": false,
+  "serviceProcessIdentityVerifiedByChild": false,
+  "coreCustodyVerifiedByChild": false
+}

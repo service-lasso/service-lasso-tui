@@ -1,0 +1,32 @@
+{
+  "scope": "dormant private serial attachment worker, not wired to Reader/UI",
+  "tests": {
+    "actualGeneratedHttpOwnerCases": 5,
+    "lockedWorkspace": "PASS",
+    "strictWorkspaceClippy": "PASS",
+    "fmt": "PASS"
+  },
+  "proofs": [
+    "metadata-only snapshot and epoch, no lease/frame/input/approval in outcomes",
+    "real output remains in locked zeroizing private cells",
+    "retirement clears before join and confirmed detach",
+    "delayed metadata canceled and joined before server replies",
+    "delayed output cannot recreate retired cells",
+    "disable requested during in-flight enable prevents control publication",
+    "no remote ACK yields bounded cleanup timeout with no retained cells"
+  ],
+  "limits": {
+    "commandQueue": 1,
+    "readDeadlineSeconds": 8,
+    "cleanupDeadlineSeconds": 2
+  },
+  "limitations": [
+    "Reader current context/selection check not yet wired",
+    "native Core #2551 and UI/keyboard proof pending",
+    "native macOS/Windows/SSH execution pending"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/owner-workspace.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/owner-clippy.log"
+  ]
+}

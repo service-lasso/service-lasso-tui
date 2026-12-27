@@ -5,6 +5,8 @@ mod group_cards;
 #[cfg(test)]
 #[path = "lab_cells.rs"]
 mod lab_cells;
+#[path = "managed_terminal_app.rs"]
+mod managed_terminal_app;
 #[path = "stack_forms.rs"]
 mod stack_forms;
 use crate::{
@@ -105,6 +107,8 @@ pub struct App {
     pub logout: bool,
     pub cycle_profile: bool,
     pub ops: Operations,
+    terminal: Option<crate::managed_terminal::view::View>,
+    terminal_notice: Option<&'static str>,
     browse: Browse,
     palette: crate::palette::Palette,
     dock: Option<(String, Result<lasso_core::LogPage, Error>)>,
@@ -160,6 +164,8 @@ impl App {
             logout: false,
             cycle_profile: false,
             ops: Operations::default(),
+            terminal: None,
+            terminal_notice: None,
             browse: Browse::default(),
             palette: Default::default(),
             dock: None,
@@ -311,6 +317,8 @@ impl App {
         }
     }
     fn reset(&mut self) {
+        self.close_terminal();
+        self.terminal_notice = None;
         self.epoch += 1;
         self.pending = true;
         self.busy = false;
@@ -392,6 +400,7 @@ impl App {
     }
     pub fn receive(&mut self, epoch: u64, result: ResultSet) {
         let result = match result {
+            Ok(Data::TerminalStarted) => return,
             Ok(Data::HealthStrip(rows)) => {
                 if epoch == self.epoch && self.loaded && self.error.is_none() && !self.paused {
                     self.health = rows.as_deref().map(health_counts);
@@ -479,7 +488,11 @@ impl App {
         self.need_health = false;
         let res = result.and_then(|data| {
             match data {
-                Data::Op(_) | Data::AllLogs(..) | Data::Dock(..) | Data::HealthStrip(_) => {
+                Data::TerminalStarted
+                | Data::Op(_)
+                | Data::AllLogs(..)
+                | Data::Dock(..)
+                | Data::HealthStrip(_) => {
                     unreachable!()
                 }
                 Data::Records(rows) => self.browse.load(rows),
@@ -573,6 +586,9 @@ impl App {
         });
         if let Err(e) = res {
             let keep = source::retain(e);
+            if !keep {
+                self.close_terminal();
+            }
             if self.view == List || matches!(e, Error::Authentication | Error::PermissionDenied) {
                 self.stack
                     .failed(&format!("{} · F6 connection · F5 retry", e), keep)
@@ -652,6 +668,9 @@ impl App {
         }
     }
     pub fn input(&mut self, event: Event) -> bool {
+        if self.terminal_active() {
+            return self.terminal_input(event);
+        }
         if self.small || matches!(event,Event::Key(k) if k.kind==KeyEventKind::Release) {
             return false;
         }
@@ -977,6 +996,10 @@ impl App {
             }
         }
         if self.view == Detail {
+            if key == Some(Enter) && self.details.tab_label() == "Terminal" {
+                self.begin_terminal();
+                return false;
+            }
             if let Event::Mouse(m) = event
                 && m.kind == MouseEventKind::Down(MouseButton::Left)
                 && self.details.pointer(m.column, m.row)
@@ -1330,6 +1353,8 @@ impl App {
                 )
                 .fg(AMBER),
             );
+        } else if let Some(notice) = self.terminal_notice {
+            spans.push(format!(" Terminal · {notice}").fg(AMBER));
         } else if !self.loaded {
             spans.push(" Loading…".fg(DIM));
         } else {
@@ -1421,6 +1446,9 @@ impl App {
         self.group_member_hits.clear();
         self.log_area = Rect::default();
         self.small = r.width < 80 || r.height < 24;
+        if self.draw_terminal(f) {
+            return;
+        }
         if self.small {
             f.render_widget(
                 Paragraph::new("Resize to 80 × 24 or larger · input suspended · Ctrl+C exits")

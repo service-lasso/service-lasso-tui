@@ -39,6 +39,7 @@ pub enum Query {
 #[path = "observed.rs"]
 mod observed;
 pub enum Data {
+    TerminalStarted,
     HealthStrip(Option<Vec<Row>>),
     ActivityLogs(Option<String>, Vec<Record>),
     Stack(
@@ -439,15 +440,25 @@ fn fetch(c: &Client, q: Query) -> ResultSet {
         }
     }
 }
+enum WorkerRequest {
+    Read(Box<Query>),
+    Terminal(crate::managed_terminal::pending::Pending),
+}
 pub struct Reader {
-    request: SyncSender<Query>,
+    request: SyncSender<WorkerRequest>,
     result: Receiver<ResultSet>,
     active: Option<u64>,
     retirement: Option<lasso_core::SessionRetirement>,
 }
 impl Reader {
     pub fn demo() -> Result<Self, &'static str> {
-        Self::spawn(fixture::load)
+        Self::spawn(|request| match request {
+            WorkerRequest::Read(q) => fixture::load(*q),
+            WorkerRequest::Terminal(pending) => {
+                pending.refuse(lasso_core::TerminalError::Core(Error::Unsupported));
+                Ok(Data::TerminalStarted)
+            }
+        })
     }
     pub fn live(client: Client) -> Result<Self, &'static str> {
         Self::live_with_store(client, None, None)
@@ -461,7 +472,18 @@ impl Reader {
         let mut session: Option<Connection> = None;
         let mut host = crate::host::Counters::default();
         let mut traffic = observed::Traffic::default();
-        let mut reader = Self::spawn(move |q| {
+        let mut reader = Self::spawn(move |request| {
+            let q = match request {
+                WorkerRequest::Read(q) => *q,
+                WorkerRequest::Terminal(pending) => {
+                    if let Some(binding) = &session {
+                        pending.start(&client, binding);
+                    } else {
+                        pending.refuse(lasso_core::TerminalError::Stale);
+                    }
+                    return Ok(Data::TerminalStarted);
+                }
+            };
             if let Query::Op(command) = q {
                 let legacy = command.legacy_read();
                 let result = client
@@ -553,7 +575,7 @@ impl Reader {
         self.active.is_none()
     }
     fn spawn(
-        mut read: impl FnMut(Query) -> ResultSet + Send + 'static,
+        mut read: impl FnMut(WorkerRequest) -> ResultSet + Send + 'static,
     ) -> Result<Self, &'static str> {
         let (request, rx) = mpsc::sync_channel(1);
         let (tx, result) = mpsc::sync_channel(1);
@@ -575,11 +597,25 @@ impl Reader {
         })
     }
     pub fn request(&mut self, epoch: u64, q: Query) -> Result<bool, &'static str> {
+        self.send(epoch, WorkerRequest::Read(Box::new(q)))
+    }
+    pub fn terminal(
+        &mut self,
+        epoch: u64,
+        pending: crate::managed_terminal::pending::Pending,
+    ) -> Result<bool, &'static str> {
+        if pending.epoch() != epoch {
+            pending.refuse(lasso_core::TerminalError::Stale);
+            return Ok(false);
+        }
+        self.send(epoch, WorkerRequest::Terminal(pending))
+    }
+    fn send(&mut self, epoch: u64, request: WorkerRequest) -> Result<bool, &'static str> {
         if self.active.is_some() {
             return Ok(false);
         }
         self.request
-            .try_send(q)
+            .try_send(request)
             .map_err(|_| "Operator worker unavailable.")?;
         self.active = Some(epoch);
         Ok(true)
@@ -772,5 +808,98 @@ mod tests {
             assert!(!retain(e));
         }
         assert!(retain(Error::Timeout));
+    }
+}
+
+#[cfg(test)]
+mod terminal_dispatch_tests {
+    use super::*;
+    use crate::managed_terminal::pending::Pending;
+    use crate::terminal_fixtures::*;
+    fn reply(reader: &mut Reader) -> ResultSet {
+        let until = Instant::now() + Duration::from_secs(3);
+        loop {
+            if let Some((_, value)) = reader.poll().unwrap() {
+                return value;
+            }
+            assert!(Instant::now() < until, "terminal dispatch deadline");
+            thread::sleep(Duration::from_millis(2));
+        }
+    }
+    #[test]
+    fn demo_and_unadmitted_live_reader_never_send_terminal_requests() {
+        serve_at(vec![], |_, origin| {
+            for live in [false, true] {
+                let mut reader = if live {
+                    Reader::live(Client::new(origin, "PRIVATE-ACTOR").unwrap()).unwrap()
+                } else {
+                    Reader::demo().unwrap()
+                };
+                let pending = Pending::new("demo", 70);
+                assert!(reader.terminal(70, pending.clone()).unwrap());
+                assert!(matches!(reply(&mut reader), Ok(Data::TerminalStarted)));
+                assert!(reader.idle());
+                drop(pending);
+                drop(reader);
+            }
+        });
+    }
+    #[test]
+    fn admitted_reader_starts_bound_owner_outside_generic_observations() {
+        use serde_json::json;
+        let (seen, wait) = mpsc::sync_channel(1);
+        let mut steps = admitted();
+        steps.push(raw_get("/services?filter=all&limit=25",envelope(json!({"snapshotId":"s1","sourceRevision":"rev1","expiresAt":time(600),"nextCursor":null,"truncated":false,"rows":[]}))));
+        steps.extend([
+            raw_get("/reconciliation-context", context()),
+            get(),
+            open(attach()),
+            raw_get("/reconciliation-context", context()),
+            delayed(
+                page(0, output(0, b"PRIVATE READER OWNED OUTPUT")),
+                move || {
+                    seen.send(()).unwrap();
+                },
+            ),
+            close(),
+        ]);
+        serve_at(steps, |_, origin| {
+            let mut reader = Reader::live(Client::new(origin, "PRIVATE-ACTOR").unwrap()).unwrap();
+            reader.request(71, Query::HealthStrip).unwrap();
+            assert!(matches!(reply(&mut reader), Ok(Data::HealthStrip(_))));
+            let pending = Pending::new("demo", 71);
+            assert!(reader.terminal(71, pending.clone()).unwrap());
+            assert!(matches!(reply(&mut reader), Ok(Data::TerminalStarted)));
+            wait.recv_timeout(Duration::from_secs(3)).unwrap();
+            drop(pending);
+            drop(reader);
+        });
+    }
+    #[test]
+    fn stale_terminal_epoch_is_refused_before_reader_dispatch() {
+        serve_at(vec![], |_, origin| {
+            let mut reader = Reader::live(Client::new(origin, "PRIVATE-ACTOR").unwrap()).unwrap();
+            let pending = Pending::new("demo", 74);
+            assert!(!reader.terminal(75, pending).unwrap());
+            assert!(reader.idle());
+            assert!(reader.poll().unwrap().is_none());
+        });
+    }
+    #[test]
+    fn retired_reader_cannot_start_terminal_with_previous_credential() {
+        use serde_json::json;
+        let mut steps = admitted();
+        steps.push(raw_get("/services?filter=all&limit=25",envelope(json!({"snapshotId":"s1","sourceRevision":"rev1","expiresAt":time(600),"nextCursor":null,"truncated":false,"rows":[]}))));
+        serve_at(steps, |_, origin| {
+            let mut reader = Reader::live(Client::new(origin, "PRIVATE-ACTOR").unwrap()).unwrap();
+            reader.request(72, Query::HealthStrip).unwrap();
+            assert!(matches!(reply(&mut reader), Ok(Data::HealthStrip(_))));
+            reader.retire();
+            let pending = Pending::new("demo", 72);
+            reader.terminal(72, pending.clone()).unwrap();
+            assert!(matches!(reply(&mut reader), Ok(Data::TerminalStarted)));
+            drop(pending);
+            drop(reader);
+        });
     }
 }

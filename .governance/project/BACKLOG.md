@@ -127,3 +127,6 @@ Parent tracker: #159.
 
 
 - #374 · Active staging · SPEC-374 FORM-1, SERVICE-1, CONFIG-1, ADMIN-1, REVIEW-1, RECOVERY-1, PROOF-1 · MUTATION-PARITY-374.md.
+- #373 · Active · SPEC-373 PROFILE-1, AUTH-1, SESSION-1, PROOF-1–2 · Rust profiles and authenticated remote sessions; BACKLOG-373.md.
+
+- #375 · Active · SPEC-375 TERM-1..3, PROOF-1..2 · Rust managed terminal; BACKLOG-375.md. Core #2551 HTTP prerequisite, #280 SSH host proof, no adoption claim.

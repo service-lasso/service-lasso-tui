@@ -9,6 +9,8 @@ mod history_view;
 mod host;
 mod inbox_view;
 mod logs;
+#[allow(dead_code)] // Staged private terminal owner; native adapter/UI gates remain.
+mod managed_terminal;
 mod meta_editor;
 mod operations;
 mod options;
@@ -116,21 +118,28 @@ fn run(mut o: Options) -> Result<(), &'static str> {
     let mut phase = 0_u64;
     loop {
         app.ops.store = store.clone();
-        let mut authentication_refused = false;
+        let (terminal_changed, terminal_auth) = app.poll_terminal();
+        redraw |= terminal_changed;
+        let mut authentication_refused = terminal_auth;
         if let Some(reader) = &mut reader {
             if let Some((epoch, result)) = reader.poll()? {
-                authentication_refused =
+                authentication_refused |=
                     login_pending && matches!(result, Err(lasso_core::Error::Authentication));
+                if app.terminal_active() && matches!(result, Err(lasso_core::Error::Authentication))
+                {
+                    authentication_refused = true;
+                }
                 if authentication_refused {
                     reader.retire();
                 }
-                if result.is_ok() {
+                if result.is_ok() && !matches!(result, Ok(source::Data::TerminalStarted)) {
                     login_pending = false;
                 }
                 // Background dock and receipt reads must not postpone inventory refresh.
                 if !matches!(
                     result,
-                    Ok(source::Data::AllLogs(..)
+                    Ok(source::Data::TerminalStarted
+                        | source::Data::AllLogs(..)
                         | source::Data::Dock(..)
                         | source::Data::Op(_)
                         | source::Data::HealthStrip(_))
@@ -142,6 +151,16 @@ fn run(mut o: Options) -> Result<(), &'static str> {
             }
             if !connecting
                 && reader.idle()
+                && let Some(pending) = app.terminal_request()
+            {
+                if reader.terminal(app.epoch, pending)? {
+                    app.terminal_requested();
+                }
+                redraw = true;
+            }
+            if !app.terminal_active()
+                && reader.idle()
+                && !connecting
                 && let Some(request) = app.ops.take_external()
             {
                 drop(guard.take());
@@ -154,16 +173,22 @@ fn run(mut o: Options) -> Result<(), &'static str> {
                 app.ops.external_result(result);
                 redraw = true;
             }
-            if reader.idle()
+            if !connecting
+                && !app.terminal_active()
+                && reader.idle()
                 && let Some(command) = app.ops.take_for_epoch(app.epoch)
             {
                 reader.request(app.epoch, source::Query::Op(command))?;
                 redraw = true
             }
-            if app.following() && next.is_some_and(|t| Instant::now() >= t) {
+            if !app.terminal_active()
+                && app.following()
+                && next.is_some_and(|t| Instant::now() >= t)
+            {
                 app.pending = true;
             }
             if !connecting
+                && !app.terminal_active()
                 && !app.ops.open
                 && app.pending
                 && reader.idle()
@@ -174,6 +199,7 @@ fn run(mut o: Options) -> Result<(), &'static str> {
                 redraw = true;
             }
             if !connecting
+                && !app.terminal_active()
                 && reader.idle()
                 && let Some(query) = app.dock_query()
             {
@@ -224,6 +250,7 @@ fn run(mut o: Options) -> Result<(), &'static str> {
         if event::poll(wait).map_err(|_| "Terminal input unavailable.")? {
             let input = event::read().map_err(|_| "Cannot read terminal input.")?;
             if interrupt(&input) {
+                app.close_terminal();
                 break;
             }
             if connecting {
@@ -298,6 +325,7 @@ fn run(mut o: Options) -> Result<(), &'static str> {
             redraw = true;
         }
     }
+    app.close_terminal();
     Ok(())
 }
 
@@ -321,3 +349,8 @@ fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "../../lasso-core/tests/terminal_support/mod.rs"]
+mod terminal_fixtures;

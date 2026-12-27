@@ -1,0 +1,36 @@
+{
+  "scope": "qualification-only unchanged Go API overlay; no product runtime dependency",
+  "apiTree": "96591a739f81251272eaa02edd166d3527c0893a",
+  "probeSource": "rust/tests/fixtures/terminal_native_probe.go",
+  "probeSha256": "e9a63b7662fcccddbfbd5ee5440e0dd80e448f61591269488bd148c3ed342c7f",
+  "compiled": "PASS",
+  "executedAgainstNativeHttp": false,
+  "flow": [
+    "metadata",
+    "read-only attach",
+    "preview",
+    "enable",
+    "resize",
+    "input once",
+    "bounded output witness",
+    "disable",
+    "detach"
+  ],
+  "privacy": "static failures and closed metadata receipt only; no grants, frames or credentials printed",
+  "limits": {
+    "inputBytes": 2048,
+    "expectedBytes": 256,
+    "outputBytes": 262144,
+    "contextSeconds": 20,
+    "outputSeconds": 8,
+    "cleanupSeconds": 2
+  },
+  "requiredEnvironment": [
+    "TERMINAL_TEST_ORIGIN",
+    "TERMINAL_TEST_ADMIN_TOKEN",
+    "TERMINAL_TEST_SERVICE",
+    "TERMINAL_TEST_INPUT",
+    "TERMINAL_TEST_EXPECT_TEXT",
+    "TERMINAL_TEST_RESULT"
+  ]
+}

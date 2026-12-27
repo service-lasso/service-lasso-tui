@@ -1,0 +1,61 @@
+{
+  "scope": "typed loopback terminal metadata transport only",
+  "sourceParent": "e379766c4bd738642b784db83331d35de92d62a4",
+  "sources": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-375-rust-terminal/rust/crates/lasso-core/src/terminal/mod.rs",
+      "sha256": "17060f27e10451ca2860eff2d69fc8143a421dbd3b092e1a2c9a095d815fc3f6"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-375-rust-terminal/rust/crates/lasso-core/src/terminal/transport.rs",
+      "sha256": "4085fd49851bb0582bf9debcdd47b937556b8765cc94c9b764a81a33ef4961b3"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-375-rust-terminal/rust/crates/lasso-core/src/terminal/wire.rs",
+      "sha256": "ca159d6107eed59f10368f56c5a4ea72771ccd8241ea1b70e86ffefac705cb59"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-375-rust-terminal/rust/crates/lasso-core/tests/terminal_metadata.rs",
+      "sha256": "1612c1de8af5247cbc9a34f46af9ebdafd5ba9d8f98a51ce3824705a113be72d"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-375-rust-terminal/rust/crates/lasso-core/examples/terminal_contract_probe.rs",
+      "sha256": "0d0361c758f305e1d500869d04ba51d6570d1dbac706c636b9cf79bfdb75bd0e"
+    }
+  ],
+  "binary": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/metadata-v1/terminal_contract_probe",
+    "sha256": "317e9768f5962795e9776ffbcbfdd9a33b77b8baa53a26317116ffad42ea165b"
+  },
+  "proof": [
+    "58 locked SDK tests pass including6 terminal protocol/ownership tests",
+    "workspace all-target strict Clippy/fmt; metadata example build",
+    "exact service/session/geometry/availability; missing/unknown/positional/duplicate/bounded response refusals",
+    "static private diagnostic chains, no redirect recipient, remote aliases and retired clients cannot send requests",
+    "actual TCP delayed response cancelled by original actor session retirement"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/metadata-sdk3.log",
+      "sha256": "2e8c322fe61df21254bff15e7d173472761c91306413a83ba450aea51282729e"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/metadata-clippy3.log",
+      "sha256": "cb4c5e545e6f361508eae4ad5505162459ee5741c3323911cd30379a8f237083"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/metadata-probe-build2.log",
+      "sha256": "90807906f0da4fbc65a7fbae3ea9986695bb38555e4c1146bc56fd1f103c8546"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/metadata-tests1.log",
+      "sha256": "9083018ff1939fc73c4d7bf9433f559d479d94b8d3140d75dab0de3d5215c332"
+    }
+  ],
+  "fixtureCorrection": "initial test wrongly considered slash invalid in opaque generation; unchanged Go OperatorID allows it, so correction tests a real control character instead",
+  "limits": [
+    "local generated HTTP protocol fixtures only; no actual native Core #2551 adapter proof yet",
+    "no attachment/viewer/controller/frame/input/resize/UI implementation or adoption in this slice",
+    "no Windows/macOS/SSH or release credit"
+  ]
+}

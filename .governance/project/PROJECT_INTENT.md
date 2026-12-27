@@ -120,3 +120,7 @@ TUI #373 ports metadata-only profiles, verified TLS and in-memory OAuth bearer s
 #376 · SPEC-376 P1–P2 covers separate installed five-component qualification before any public transition.
 TUI #374 stages remaining native configuration, service and administration mutation parity under SPEC-374 and MUTATION-PARITY-374; browser-only secret/policy writes and #375 terminals remain separate.
 #383 · SPEC-383 V1–V2 covers complete secondary workspace styles against the Rust Lab.
+TUI #375 ports the existing managed terminal to Rust under SPEC-375 TERM-1..3,
+PROOF-1..2. Viewer/control grants and raw I/O remain private, transient and local;
+Core #2551 owns the missing native HTTP adapter. Native PTY primitives alone do
+not establish frontend or cross-host readiness.

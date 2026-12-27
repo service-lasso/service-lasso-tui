@@ -1,6 +1,11 @@
 //! Local Core operator projections and guarded lifecycle requests.
 mod custody;
 pub use custody::{SavedCustody, SavedCustodyError};
+mod terminal;
+pub use terminal::{
+    TerminalCleanup, TerminalError, TerminalMetadata, TerminalOutput, TerminalRetirement,
+    TerminalSession, TerminalSize, TerminalViewer,
+};
 mod certificates;
 mod policy_reads;
 mod resources;
@@ -188,15 +193,21 @@ impl Client {
             .ok_or(Error::Configuration)
     }
 
-    fn build(api: &str, mut credential: HeaderValue, mode: AuthMode) -> Result<Self, Error> {
-        credential.set_sensitive(true);
-        let http = reqwest::Client::builder()
+    // Each serial runtime owns a distinct pool. A cloned async Client would
+    // retain sockets driven by another idle current-thread runtime.
+    fn http_client() -> Result<reqwest::Client, Error> {
+        reqwest::Client::builder()
             .no_proxy()
             .redirect(redirect::Policy::none())
             .retry(reqwest::retry::never())
             .connect_timeout(Duration::from_secs(3))
             .build()
-            .map_err(|_| Error::Unavailable)?;
+            .map_err(|_| Error::Unavailable)
+    }
+
+    fn build(api: &str, mut credential: HeaderValue, mode: AuthMode) -> Result<Self, Error> {
+        credential.set_sensitive(true);
+        let http = Self::http_client()?;
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()

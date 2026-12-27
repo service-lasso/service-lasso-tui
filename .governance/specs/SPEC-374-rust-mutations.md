@@ -448,3 +448,21 @@ success, existing/absent, refusal/mixed-stage and uncertainty controls before th
 high-level store uses it. First-run directory admission, the shared store adapter
 and actual Windows UI journeys remain subsequent explicit gates; do not enable
 Windows mutations from this source or a cross-build alone.
+
+### WIN-STORE-2 · Shared store under generated Windows tests only
+Depend on the reviewed dormant completion driver in PR393. Separate a small
+OS backend adapter from the existing shared reducer: preserve Unix native
+operations exactly, map Windows clear success only after its existing guarded
+completion, and retain the native error/effect through all unresolved outcomes.
+Compile the Windows shared-store path only for unit tests initially. Keep
+production Windows configuration selection unavailable; Shared::open must never
+read APPDATA or create real Windows state in this stage.
+
+Generated explicit directory fixtures must exercise first absent admission,
+held publication, exact current readback/reopen, refusal of a second owner, stale
+preimage/foreign metadata, and ambiguous publication/release retention. Do not
+automatically retry, clear, migrate or infer a root from a missing acknowledgement.
+Any successful clear still requires the original SDK permit and fresh metadata.
+Existing Linux/macOS reducer behavior, unknown/interrupted retention and permit
+checks must remain unchanged. Native Windows test execution, review and a later
+explicit consuming UI gate precede any production Windows activation.

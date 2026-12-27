@@ -121,3 +121,7 @@ TUI #374 stages remaining native configuration, service and administration mutat
 qualified only for their generated storage interop. Stage a dormant replacement
 driver before high-level store/first-run and UI adoption; preserve fail-closed
 Windows production behavior until its native and consuming proofs pass.
+
+#374 WIN-STORE-2 stages the shared reducer's Windows backend under generated unit
+tests only, depending on PR393. Production Windows configuration and UI admission
+stay unavailable; Unix native semantics and retained uncertainty remain intact.

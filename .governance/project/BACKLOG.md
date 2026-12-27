@@ -130,3 +130,6 @@ Parent tracker: #159.
 
 - #374 · Active follow-up · SPEC-374 WIN-STORE-1: dormant Windows replacement
   driver, then separately gated high-level store/first-run and actual UI.
+
+- #374 · WIN-STORE-2: test-only Windows shared-store adapter, generated native
+  publication/read/refusal controls; PR393 prerequisite, no production admission.

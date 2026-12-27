@@ -122,3 +122,5 @@ TUI #374 stages remaining native configuration, service and administration mutat
 #382 · SPEC-382 H1–H2 covers all five native TUI catalog hosts under #376.
 
 #383 · SPEC-383 V1–V2 covers complete secondary workspace styles against the Rust Lab.
+
+#390 checks installed terminal fixture integrity under SPEC-390 F1–F2.

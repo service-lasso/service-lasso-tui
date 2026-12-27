@@ -79,5 +79,5 @@
   "workspaceTestsPassed": 391,
   "strictAllTargetClippy": "passed",
   "fmt": "passed",
-  "sourceReview": "parent integration-only PASS cdac95a; cb98680 source peer review pending"
+  "sourceReview": "parent integration-only PASS cdac95a; distinct cli110 bounded source PASS cb98680 and docs acec12b"
 }

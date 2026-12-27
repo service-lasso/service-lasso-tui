@@ -174,6 +174,13 @@ def main():
             (directory / 'expected-record').write_bytes(raw)
             go_once(directory, 'read')
             rust_hold(directory, 'record-read')
+        for name, initial in [('rollback-legacy', LEGACY), ('rollback-v3', record('original-rollback-root'))]:
+            directory = fixture(name, initial)
+            rust_hold(directory, 'rollback')
+            require((directory / 'operation-reconciliation.json').read_bytes() == initial,
+                    'exact restored rollback preimage')
+            go_once(directory, 'read')
+            rust_hold(directory, 'record-read')
         directory = fixture('go-published')
         raw = record('go-published-root')
         (directory / 'replacement-record').write_bytes(raw)
@@ -197,7 +204,7 @@ def main():
         go_once(directory, 'read', absent=True)
         passed = True
         print(json.dumps(dict(host='windows-x64', qualified=False, scope='generated-storage-interop',
-                              rustToGo=3, goToRust=1, mutualExclusion=True, guardedClearToGo=True,
+                              rustToGo=3, goToRust=1, rollbackToGo=2, mutualExclusion=True, guardedClearToGo=True,
                               nativeHelperPathEmpty=True, nativeUI=False,
                               helperHashes={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                             for p in [reference, rust, Path(tests[0])]})))

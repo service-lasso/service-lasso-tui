@@ -152,8 +152,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         reader.close()?;
         reader.close()?;
-    } else if mode == "prepare" || mode == "publish" {
+    } else if mode == "prepare" || mode == "publish" || mode == "rollback" {
         let existing = reader.record().is_some();
+        if mode == "rollback" && !existing {
+            return Err("existing rollback preimage required".into());
+        }
         let replacement = br#"{"version":3,"operationId":"planned-owned-root","serviceId":"app","actionId":"service_start","context":{"instanceBinding":"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","workspaceBinding":"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","actorBinding":"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","clientBinding":"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}}"#;
         let mut prepared = lasso_core::WindowsPreparedRecord::prepare_held(reader, replacement)?;
         println!("{{\"prepared\":true,\"recordApplied\":false}}");
@@ -169,11 +172,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if existing {
                 prepared.capture_existing_record()?;
                 prepared.apply_captured_replacement()?;
-                prepared.dispose_replaced_original()?;
+                if mode == "rollback" {
+                    prepared.capture_inserted_for_rollback()?;
+                    prepared.restore_original_after_rollback_capture()?;
+                    prepared.dispose_rolled_back_replacement()?;
+                } else {
+                    prepared.dispose_replaced_original()?;
+                }
             } else {
                 prepared.apply_absent_replacement()?;
             }
-            prepared.settle_applied_replacement()?;
+            if mode == "rollback" {
+                prepared.settle_rolled_back_replacement()?;
+                prepared.settle_rolled_back_replacement()?;
+            } else {
+                prepared.settle_applied_replacement()?;
+            }
         }
     } else {
         return Err("unsupported owned Windows fixture mode".into());

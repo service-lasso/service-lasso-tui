@@ -409,3 +409,11 @@ The Windows unchanged-Go overlay source must not be discovered as a standalone
 Go package by ordinary `go test ./...`. Store the exact fixture body as `.go.txt`
 and map it into the unchanged internal/app test package only through the explicit
 qualification overlay. Preserve actual storage calls and native host proof gates.
+
+### Native rollback reference readback gate
+Extend only the generated Windows qualification helper with an explicit existing
+record rollback mode: apply, capture the inserted replacement, restore original,
+dispose the displaced replacement and explicitly settle. The actual unchanged Go
+storage reader must then accept exact original V2 and V3 bytes under the shared
+journal, with live mutual exclusion still enforced. Preserve original publication
+and clear cases; no UI activation or native host credit until actual execution.

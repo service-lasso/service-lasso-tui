@@ -1459,3 +1459,9 @@ Stage85 CI correction: ordinary Go test discovery compiled the qualification-onl
 overlay as an unrelated package and failed on its internal storage symbol. Keep
 the unchanged fixture as `.go.txt`; the explicit Windows overlay still supplies
 it to internal/app. This changes no storage method or qualification assertion.
+
+### Stage86 · Generated rollback interoperability gate
+Add native helper rollback for existing V2/V3 and actual unchanged-Go exact read
+under the settled journal. Existing publication, reverse reader, exclusions and
+clear assertions remain. Actual Windows execution is pending; this is not UI
+activation or broader host qualification.

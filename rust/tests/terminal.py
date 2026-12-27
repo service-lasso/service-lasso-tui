@@ -183,6 +183,64 @@ def view_response(url):
 EXPIRY = inventory()["data"]["expiresAt"]
 
 
+class FixtureServer(ThreadingHTTPServer):
+    # Join accepted requests before the foreground trial can report success.
+    daemon_threads = False
+
+    def __init__(self, address, handler):
+        self.failed = threading.Event()
+        self.activity_exit = None
+        super().__init__(address, handler)
+
+    def get_request(self):
+        conn, address = super().get_request()
+        conn.settimeout(10)
+        return conn, address
+
+    def handle_error(self, request, client_address):
+        # Avoid printing a request or exception containing fixture credentials.
+        self.failed.set()
+
+    def verify(self):
+        if self.failed.is_set():
+            raise AssertionError("unexpected terminal fixture handler failure")
+
+
+def expected_disconnect(error, exiting, path, status, authorized):
+    return (isinstance(error, (BrokenPipeError, ConnectionResetError))
+            and exiting is not None and exiting.is_set() and authorized
+            and status == 200 and path == "/api/operator/v2/services")
+
+
+def fixture_controls():
+    exiting = threading.Event()
+    inventory_path = "/api/operator/v2/services"
+    assert not expected_disconnect(BrokenPipeError(), exiting, inventory_path, 200, True)
+    exiting.set()
+    for error in (BrokenPipeError(), ConnectionResetError()):
+        assert expected_disconnect(error, exiting, inventory_path, 200, True)
+        for args in [(None, inventory_path, 200, True), (exiting, "/logs", 200, True),
+                     (exiting, inventory_path, 401, True), (exiting, inventory_path, 200, False)]:
+            assert not expected_disconnect(error, *args)
+    assert not expected_disconnect(AssertionError(), exiting, inventory_path, 200, True)
+
+    def faulty(request, address, fixture):
+        raise AssertionError("generated handler fault")
+
+    with FixtureServer(("127.0.0.1", 0), faulty) as fixture:
+        import socket
+        with socket.create_connection(fixture.server_address, timeout=3):
+            fixture.handle_request()
+    try:
+        fixture.verify()
+    except AssertionError:
+        return
+    raise AssertionError("fixture lost a worker exception")
+
+
+fixture_controls()
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -216,6 +274,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(lifecycle(self.path)).encode())
 
     def do_GET(self):
+        exiting = self.server.activity_exit
         url = urllib.parse.urlsplit(self.path)
         self.server.calls.append((url.path, urllib.parse.parse_qs(url.query),
                                   self.headers.get("x-service-lasso-admin-token") == TOKEN))
@@ -228,10 +287,16 @@ class Handler(BaseHTTPRequestHandler):
             self.server.pending.set()
             self.server.release.wait(5)
             return
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.end_headers()
-        self.wfile.write(json.dumps(view_response(url) if status == 200 else {"message": CANARY}).encode())
+        body = json.dumps(view_response(url) if status == 200 else {"message": CANARY}).encode()
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError) as error:
+            authorized = self.headers.get("x-service-lasso-admin-token") == TOKEN
+            if not expected_disconnect(error, exiting, url.path, status, authorized):
+                raise
 
 
 def rendered_screen(output, cols, rows):
@@ -282,7 +347,9 @@ def rendered_status(output, cols):
 assert rendered_status(b"\x1b[2;1HStale\x1b[2;1HUn\x1b[2;4Hvailable", 80).startswith("Unavailable")
 
 
-def session(args, token, test, rows=30, cols=120):
+def session(args, token, test, rows=30, cols=120, *, activity=False):
+    exiting = threading.Event() if activity else None
+    server.activity_exit = exiting
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
     original = termios.tcgetattr(slave)
@@ -313,6 +380,8 @@ def session(args, token, test, rows=30, cols=120):
 
     try:
         test(send, expect)
+        if exiting is not None:
+            exiting.set()
         send(b"q")
         assert proc.wait(timeout=2) == 0
         while select.select([master], [], [], 0)[0]:
@@ -348,7 +417,7 @@ def wide_dashboard(send, expect):
 session(["--demo"], None, wide_dashboard, rows=54, cols=240)
 
 
-with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+with FixtureServer(("127.0.0.1", 0), Handler) as server:
     server.calls = []
     server.revoke = False
     server.log_pending = threading.Event()
@@ -407,7 +476,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         send(b"L")
         expect("needle", "stderr")
 
-    session(args,TOKEN,activity_logs)
+    session(args,TOKEN,activity_logs,activity=True)
     scoped_logs=[(path,q) for path,q,_ in server.calls if path.endswith("/logs")]
     assert len(scoped_logs)==3 and all(path.endswith("/fixture-api/logs") and query["stream"]==["combined"] for path,query in scoped_logs)
     assert any(path.endswith("/inbox") for path,_,_ in server.calls)
@@ -419,7 +488,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         expect("No running service")
 
     server.empty_inventory=True
-    session(args,TOKEN,no_running_activity)
+    session(args,TOKEN,no_running_activity,activity=True)
     assert not any(path.endswith("/logs") for path,_,_ in server.calls)
     server.empty_inventory=False
     server.calls.clear()
@@ -551,4 +620,5 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         server.release.set()
         server.shutdown()
         thread.join()
+server.verify()
 print("PASS · setup, discovery, confirmed lifecycle and receipt, Catalog install and exact-release registration with durable postconditions, details, log paging and search, runtime batches, graph, demo, live inventory, pause, stale, denied, retry, pending exit, terminal restore")

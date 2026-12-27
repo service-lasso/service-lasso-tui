@@ -1,0 +1,62 @@
+{
+  "scope": "dormant originally-absent Windows metadata no-replace application primitive only",
+  "sourceParent": "e0d8774dc8b0b24c0279a835da68452b23eb383b",
+  "source": {
+    "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_publish.rs",
+    "sha256": "053f75418e76a6ffe461914d9fe0935ef380f48210300543c945cf85d77ad53b"
+  },
+  "gates": [
+    "Rust1.101 Windows GNU full workspace all-target strict Clippy passed",
+    "Windows GNU full workspace test executables linked, not executed",
+    "Linux full workspace all-target strict Clippy and fmt passed"
+  ],
+  "nativePrimitiveExecuted": false,
+  "preconditions": [
+    "original absence, original held parent/custody and marker checks",
+    "create-only temporary, private creation ACL, no third-party delete sharing",
+    "actual retained bounded temporary write/sync/readback and frozen named/held identity",
+    "fresh final absence then genuine FileRenameInformationEx flags0 same-directory simple filename",
+    "positive native return plus exact destination named/body binding; same cached result avoids a second rename"
+  ],
+  "stagedTests": [
+    "real native success with one cached rename and exact replacement bytes",
+    "foreign destination created between recheck and native call: actual collision status and sentinel preserved",
+    "actual successful native rename followed by controlled reported ambiguity retains genuine status0 and original aligned arguments",
+    "existing metadata refuses this primitive, no temp/rename, explicit no-apply settlement preserves original"
+  ],
+  "limits": [
+    "successful application still keeps prepared journal and publication marker unresolved",
+    "no successful settlement/release for applied state in this stage",
+    "no existing-record replacement, clear, rollback or automatic recovery",
+    "no Windows UI enablement or native host qualification",
+    "no claim of device persistence or noncooperating namespace transaction atomicity"
+  ],
+  "references": [
+    "unchanged internal/app/operator_store_windows.go native rename ABI",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-ntsetinformationfile"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-absent-publication-check1.log",
+      "sha256": "41e5ec9a38e82a06e0107b311193436a9c4552851537aedc853a88f4cf69900a"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-absent-publication-clippy1.log",
+      "sha256": "33206f5b4a7c318d16ebbe7e268525204fbbfa49e61e5bdebfb8afc8c30d6b9b"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-absent-publication-clippy2.log",
+      "sha256": "86ed63173b1639d4b1e1af7e69bc221b9e7409e781b64190ace5d32543792696"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-absent-publication-test-link.log",
+      "sha256": "33a763b7c1a20d42aa8f5702a5e935af99a0ba0a25c46504e24b85abcc8a5b29"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-absent-publication-linux-clippy.log",
+      "sha256": "60752725ea6f194f20ebc7150276eef9d351f09c52a8c6e784e05f6a10ca45df"
+    }
+  ],
+  "preservedFailure": "test hook type-complexity lint corrected with named aliases, no suppression"
+}

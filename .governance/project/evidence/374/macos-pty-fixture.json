@@ -1,0 +1,38 @@
+{
+  "scope": "safe generated macOS PTY fixture wiring only; native hosted execution pending",
+  "sourceParent": "ed45679c646ccca1f79521e4abb3c4b6cb99aa90",
+  "source": {
+    "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/tests/service_mutations.py",
+    "sha256": "d52bed85afeb2d197d7eb94f178d3f0fac32e1e2aeda64650d64b8386010b191"
+  },
+  "workflow": {
+    "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/.github/workflows/rust-stack.yml",
+    "sha256": "1c7db67047125446d962036f861f3340cba8c157b76ec769d976230a458c7c1a"
+  },
+  "gates": [
+    "existing Linux80/120 configure/reload PTYs pass",
+    "private macOS fixture home/layout branch exercised using Linux executable and Linux XDG only, not native macOS"
+  ],
+  "nativeMacOSExecuted": false,
+  "safety": [
+    "generated canonical private home only",
+    "private Library/Application Support configuration base on actual Darwin branch",
+    "normal runner HOME never used by child",
+    "explicit Linux supplied refusal paths remain uncanonicalized and unchanged",
+    "PATH empty, controlled HTTP, real terminal restore and no duplicate effect assertions preserved"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/macos-fixture-linux-regression.log",
+      "sha256": "728d0b1695d0a96156c1d1ba5049bc8af25c939cb136709b61defa24ee013cdb"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/macos-fixture-layout-on-linux.log",
+      "sha256": "a729dcb93a7ac8f472bf2edaa3acec61288c2080f27cc2bce4d96bbfa1f704b3"
+    }
+  ],
+  "limits": [
+    "no current macOS keyboard/custody/clear qualification until real hosted step passes",
+    "Windows interactive proof remains separate and native custody remains dormant"
+  ]
+}

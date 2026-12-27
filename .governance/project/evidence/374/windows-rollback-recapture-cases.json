@@ -1,0 +1,33 @@
+{
+  "scope": "native Windows rollback recapture regressions staged for all restoration outcomes",
+  "sourceParent": "ef99a6d35781fc3c8b342769be991f300582d2d6",
+  "testSource": "rust/crates/lasso-core/src/custody/windows_rollback.rs",
+  "testSha256": "0752cd25334a045f738d40d499c5a96f82eb247760832259ffd312f21505c9cd",
+  "localProof": [
+    "Windows GNU strict all-target Clippy",
+    "Windows GNU SDK test link; no native execution"
+  ],
+  "commonCasesPending": [
+    "success",
+    "collision",
+    "reported-error"
+  ],
+  "assertions": [
+    "before-restore capture idempotence",
+    "post-restore recapture refusal",
+    "actual live/retained original owner rename count unchanged"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-restore-all-cases-clippy.log",
+      "sha256": "7c222b942e2f09e6ab5f51bb680864856199b92b7b4991ff13994c5caa3a142b"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-restore-all-cases-link.log",
+      "sha256": "751b63ea462e4ec77e5fe04f7f087be6779126b02a0ddf86d3c0bfeb688e73b1"
+    }
+  ],
+  "nativeExecution": false,
+  "uiEnabled": false,
+  "qualified": false
+}

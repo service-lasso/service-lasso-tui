@@ -1,13 +1,22 @@
 mod app;
 mod browse;
+mod config_editor;
+mod durable;
+mod external_editor;
 mod fixture;
+mod fleet_view;
+mod history_view;
 mod host;
+mod inbox_view;
 mod logs;
+mod meta_editor;
 mod operations;
 mod options;
 mod palette;
 mod panels;
 mod ports;
+mod queue_view;
+mod service_forms;
 mod setup;
 mod source;
 
@@ -74,7 +83,12 @@ fn interrupt(event: &Event) -> bool {
 }
 
 fn run(mut o: Options) -> Result<(), &'static str> {
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
+        return Err("An interactive terminal is required.");
+    }
+    let store = (!o.demo).then(durable::Shared::open);
     let mut setup = setup::Setup::new(&o);
+    setup.store = store.clone();
     let mut reader = if o.demo {
         Some(Reader::demo()?)
     } else if o.connect {
@@ -91,12 +105,9 @@ fn run(mut o: Options) -> Result<(), &'static str> {
     let mut connected_setup = setup.metadata();
     let mut connecting = reader.is_none();
     let mut login_pending = o.connect || o.profiles.as_ref().is_some_and(|p| p.stored());
-    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-        return Err("An interactive terminal is required.");
-    }
     let mut app = App::new(if o.demo { "local-dev" } else { &o.api }, o.demo);
     app.start_view(o.view, o.focus, o.still);
-    let _guard = Screen::enter(o.mouse).map_err(|_| "Cannot initialize terminal.")?;
+    let mut guard = Some(Screen::enter(o.mouse).map_err(|_| "Cannot initialize terminal.")?);
     let mut term = Terminal::new(CrosstermBackend::new(io::stdout()))
         .map_err(|_| "Cannot access terminal.")?;
     let mut next = None;
@@ -104,6 +115,7 @@ fn run(mut o: Options) -> Result<(), &'static str> {
     let mut animation = Instant::now();
     let mut phase = 0_u64;
     loop {
+        app.ops.store = store.clone();
         let mut authentication_refused = false;
         if let Some(reader) = &mut reader {
             if let Some((epoch, result)) = reader.poll()? {
@@ -128,8 +140,22 @@ fn run(mut o: Options) -> Result<(), &'static str> {
                 app.receive(epoch, result);
                 redraw = true;
             }
+            if !connecting
+                && reader.idle()
+                && let Some(request) = app.ops.take_external()
+            {
+                drop(guard.take());
+                let result = request.run();
+                guard = Some(
+                    Screen::enter(o.mouse).map_err(|_| "Cannot restore terminal after EDITOR.")?,
+                );
+                term.clear()
+                    .map_err(|_| "Cannot redraw terminal after EDITOR.")?;
+                app.ops.external_result(result);
+                redraw = true;
+            }
             if reader.idle()
-                && let Some(command) = app.ops.take()
+                && let Some(command) = app.ops.take_for_epoch(app.epoch)
             {
                 reader.request(app.epoch, source::Query::Op(command))?;
                 redraw = true

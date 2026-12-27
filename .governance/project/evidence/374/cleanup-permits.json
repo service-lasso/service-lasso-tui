@@ -1,0 +1,41 @@
+{
+  "scope": "fresh live-receipt automatic local cleanup permit only; no filesystem or UI effects",
+  "basis": [
+    "typed scalar postcondition",
+    "bound projection",
+    "authoritative successful receipt without independent external effect claim"
+  ],
+  "proof": [
+    "original autostart choice four pairs",
+    "complete original runtime roster eight state/missing combinations",
+    "changed root roster/correlation/actor refused",
+    "consuming scalar config match/mismatch",
+    "unknown interrupted failed cancelled running excluded",
+    "ten second lifetime and session retirement",
+    "compile-fail recovered observation cannot call live-receipt cleanup"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/cleanup-permit-runtime-tests4.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/cleanup-permit-config-tests1.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/cleanup-permit-state-tests.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/cleanup-permit-workspace.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/cleanup-permit-clippy2.log"
+  ],
+  "iterations": {
+    "cleanup-permit-runtime-tests1.log": "test fixture include path corrected",
+    "cleanup-permit-runtime-tests2.log": "test synthetic receipt used bare origin instead of canonical client endpoint; corrected and bounded expected HTTP assertions retained",
+    "cleanup-permit-runtime-tests3.log": "green, then autostart fixture made empty-roster to match admitted plan shape",
+    "cleanup-permit-runtime-tests4.log": "qualified green"
+  },
+  "gates": [
+    "locked workspace tests passed",
+    "strict all-target workspace Clippy passed",
+    "fmt passed"
+  ],
+  "limits": [
+    "no automatic recovered metadata cleanup",
+    "failed resolved records need separate reviewed retirement",
+    "no local mutation occurs from permit API",
+    "no actual native UI adoption claim"
+  ]
+}

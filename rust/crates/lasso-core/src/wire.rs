@@ -98,6 +98,17 @@ pub(super) fn text(s: &str, limit: usize) -> bool {
             .chars()
             .any(|c| c.is_control() || matches!(c,'\u{2028}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
 }
+pub(super) fn action_phrase(action: &str, phrase: &str) -> bool {
+    text(phrase, 128)
+        && phrase
+            .strip_prefix(&format!("confirm {} ", action.replace('_', "-")))
+            .is_some_and(|nonce| {
+                nonce.len() == 32
+                    && nonce
+                        .bytes()
+                        .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
+            })
+}
 pub(super) fn id(s: &str) -> bool {
     !s.is_empty() && text(s, 128)
 }
@@ -249,4 +260,42 @@ pub(super) fn decode(body: &[u8]) -> Result<Page<Service>, Error> {
         return Err(Error::Incomplete);
     }
     Ok(page)
+}
+
+#[cfg(test)]
+mod action_phrase_tests {
+    use super::action_phrase;
+    #[test]
+    fn action_phrases_match_unchanged_go_exact_action_and_lower_hex_nonce() {
+        for action in [
+            "queue_plan_execute",
+            "runtime_start_all",
+            "runtime_stop_all",
+            "runtime_reload",
+            "runtime_set_autostart",
+            "service_recovery_doctor",
+        ] {
+            let prefix = format!("confirm {} ", action.replace('_', "-"));
+            assert!(action_phrase(
+                action,
+                &format!("{prefix}{}", "a".repeat(32))
+            ));
+            for nonce in [
+                "a".repeat(31),
+                "a".repeat(33),
+                "A".repeat(32),
+                format!("{} ", "a".repeat(32)),
+            ] {
+                assert!(!action_phrase(action, &format!("{prefix}{nonce}")));
+            }
+        }
+        assert!(!action_phrase(
+            "queue_plan_execute",
+            &format!("confirm queue-plan {}", "a".repeat(32))
+        ));
+        assert!(!action_phrase(
+            "runtime_start_all",
+            &format!("confirm service-runtime_start_all {}", "a".repeat(32))
+        ));
+    }
 }

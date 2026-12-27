@@ -1,9 +1,12 @@
 //! Local Core operator projections and guarded lifecycle requests.
+mod custody;
+pub use custody::{SavedCustody, SavedCustodyError};
 mod certificates;
 mod policy_reads;
 mod resources;
 pub use resources::*;
 mod connection;
+pub mod forms;
 pub use connection::{Connection, connection_hint};
 mod profiles;
 pub use profiles::*;
@@ -67,6 +70,12 @@ pub enum AuthMode {
 #[derive(Clone)]
 pub struct SessionRetirement(watch::Sender<bool>);
 impl SessionRetirement {
+    pub(crate) fn same_session(&self, other: &Self) -> bool {
+        self.0.same_channel(&other.0)
+    }
+    pub(crate) fn active(&self) -> bool {
+        !*self.0.borrow()
+    }
     pub fn retire(&self) {
         self.0.send_replace(true);
     }
@@ -239,6 +248,18 @@ impl Client {
         request: reqwest::RequestBuilder,
         allow_accepted: bool,
     ) -> Result<Vec<u8>, Error> {
+        self.fetch_reply(request, allow_accepted, false)
+            .await?
+            .ok_or(Error::InvalidResponse)
+    }
+    /// Only the explicit read-only compatibility caller can classify a bounded,
+    /// closed invalid_request response as permission for one default GET.
+    async fn fetch_reply(
+        &self,
+        request: reqwest::RequestBuilder,
+        allow_accepted: bool,
+        allow_invalid_request: bool,
+    ) -> Result<Option<Vec<u8>>, Error> {
         let mut retirement = self.retirement.0.subscribe();
         if *retirement.borrow() {
             return Err(Error::Authentication);
@@ -255,7 +276,9 @@ impl Client {
                 Error::Unavailable
             }
         })?;
+        let invalid_request = allow_invalid_request && response.status() == StatusCode::BAD_REQUEST;
         match response.status() {
+            StatusCode::BAD_REQUEST if invalid_request => {}
             StatusCode::OK => {}
             StatusCode::ACCEPTED if allow_accepted => {}
             StatusCode::UNAUTHORIZED => return Err(Error::Authentication),
@@ -279,12 +302,29 @@ impl Client {
             let Some(chunk) = next else {
                 break;
             };
-            if chunk.len() > MAX_BYTES - body.len() {
+            let limit = if invalid_request { 8192 } else { MAX_BYTES };
+            if chunk.len() > limit - body.len() {
                 return Err(Error::InvalidResponse);
             }
             body.extend_from_slice(&chunk);
         }
-        Ok(body)
+        if invalid_request {
+            #[derive(serde::Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct Refusal {
+                code: String,
+                #[serde(default, rename = "error")]
+                _error: Option<String>,
+            }
+            let refusal: Refusal =
+                serde_json::from_slice(&body).map_err(|_| Error::InvalidResponse)?;
+            return if refusal.code == "invalid_request" {
+                Ok(None)
+            } else {
+                Err(Error::InvalidResponse)
+            };
+        }
+        Ok(Some(body))
     }
 
     async fn inventory(&self) -> Result<Vec<Service>, Error> {
@@ -332,7 +372,26 @@ impl Client {
 }
 
 mod lifecycle;
-pub use lifecycle::{LifecycleAction, LifecycleError, LifecyclePlan, LifecycleReceipt};
+pub use lifecycle::{
+    CancellationOutcome, CancellationReview, CancellationStatus, LifecycleAction, LifecycleError,
+    LifecyclePlan, LifecycleReceipt, SavedLegacyObservation, SavedObservation, SavedOperation,
+    SavedRecordError, SavedScope,
+};
 
 mod catalog;
 pub use catalog::{CatalogPlan, RegisterInput};
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub use custody::{
+    NativeCustodyOwner, NativeOwnerError, NativePreparedRecord, NativePublicationEffect,
+    NativeSavedRecord,
+};
+
+mod cleanup;
+pub use cleanup::{CleanupBasis, SavedCleanup, SavedRetirementReview};
+
+#[cfg(windows)]
+pub use custody::{
+    WindowsCustodyOwner, WindowsOwnerError, WindowsPreparedRecord, WindowsPublicationEffect,
+    WindowsSavedRecord,
+};

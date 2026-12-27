@@ -1,0 +1,49 @@
+{
+  "scope": "staged Windows frozen V2/V3 record inspection only; no publication, clear or Windows UI adoption",
+  "sourceParent": "254c90d8de8c91d13f06836ec717f49dc8aab734",
+  "source": {
+    "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_native.rs",
+    "sha256": "8d3407ed282ac7531874fef00823b3a6c9c9d753dbdea0f8dccee7eddbe231ef"
+  },
+  "checks": [
+    "Rust1.101 full Windows GNU workspace all-target strict Clippy passed",
+    "fmt passed",
+    "Rust1.101 full Windows GNU workspace test executables linked successfully; not executed"
+  ],
+  "nativeReaderExecuted": false,
+  "nativeOwnerObserved": {
+    "source": "e4973824fa65184e5c79470e0cb023aab6bc6915",
+    "job": 160751872748,
+    "log": {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/host-ci/windows-e497.log",
+      "sha256": "a304aa3159ad5f6811565dce2c4f277a68e9e7c24819322714f724a0366d9248"
+    },
+    "passed": [
+      "native NTFS child-process exclusions and positive once-only close",
+      "reparse and regular ancestor refusals preserve foreign bytes",
+      "controlled ambiguous release retains actual owner and cached failure"
+    ],
+    "wholeJobPassed": false,
+    "failure": "HTTP fixtures inherited nonblocking sockets; corrected separately at254c90d8, not yet hosted green"
+  },
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-record-1101-clippy.log",
+      "sha256": "2078e4537e4b1c13eaa15e413bf3ea246c7d3fc794358b8f06e666cf48b6e2c4"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-record-1101-test-link.log",
+      "sha256": "08e8cfc0da1be76d88056acda884c4da5bb307d0b68564e920bb7f9f8511081a"
+    }
+  ],
+  "tests": [
+    "exact original V2/V3 bytes survive read/close with no journal advance",
+    "marker and malformed metadata refusal with actual bounded read buffer retained",
+    "reparse metadata target never read or rewritten"
+  ],
+  "limits": [
+    "Reader tests cross-compile only until actual hosted run",
+    "No Windows metadata publication/migration/clear or UI writes",
+    "No full host/backend qualification or issue completion claim"
+  ]
+}

@@ -63,6 +63,9 @@ pub struct Connection {
 }
 
 impl Connection {
+    pub(crate) fn custody_context(&self) -> &Context {
+        &self.context
+    }
     pub fn same_context(&self, other: &Self) -> bool {
         self.context == other.context
     }
@@ -103,7 +106,7 @@ struct ContextEnvelope {
     context: Context,
 }
 
-#[derive(Clone, PartialEq, Eq, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Context {
     instance_binding: String,
@@ -118,7 +121,25 @@ impl fmt::Debug for Context {
 }
 
 impl Context {
-    fn valid(&self) -> bool {
+    pub(crate) fn legacy_digest(&self) -> Result<String, Error> {
+        use sha2::{Digest, Sha256};
+        #[derive(serde::Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Canonical<'a> {
+            contract_version: &'static str,
+            context: &'a Context,
+        }
+        if !self.valid() {
+            return Err(Error::InvalidResponse);
+        }
+        let raw = serde_json::to_vec(&Canonical {
+            contract_version: "service-lasso-durable-reconciliation-context.v1",
+            context: self,
+        })
+        .map_err(|_| Error::InvalidResponse)?;
+        Ok(format!("slrc1_{:x}", Sha256::digest(raw)))
+    }
+    pub(crate) fn valid(&self) -> bool {
         [
             &self.instance_binding,
             &self.workspace_binding,
@@ -319,5 +340,26 @@ impl Client {
             return Err(Error::InvalidResponse);
         }
         Ok(reply.context)
+    }
+}
+
+#[cfg(test)]
+mod legacy_digest_tests {
+    use super::*;
+    #[test]
+    fn canonical_v1_digest_matches_unchanged_go_and_refuses_invalid_bindings() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../.governance/project/evidence/374/legacy-context-cases.json"
+        ))
+        .unwrap();
+        for case in cases.as_array().unwrap() {
+            let context: Context = serde_json::from_value(case["context"].clone()).unwrap();
+            let expected = case["digest"].as_str().unwrap();
+            if expected.is_empty() {
+                assert!(context.legacy_digest().is_err())
+            } else {
+                assert_eq!(context.legacy_digest().unwrap(), expected)
+            }
+        }
     }
 }

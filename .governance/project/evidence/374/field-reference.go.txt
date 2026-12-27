@@ -1,0 +1,9 @@
+package main
+import("context";"encoding/json";"fmt";"net/http";"net/http/httptest";"os";"time";"github.com/service-lasso/service-lasso-tui/internal/api")
+type Case struct{Name string `json:"name"`;Field string `json:"field"`;Input string `json:"input"`;Accepted bool `json:"accepted"`;Set bool `json:"set"`;Unset bool `json:"unset"`}
+func main(){var cases []Case;if err:=json.NewDecoder(os.Stdin).Decode(&cases);err!=nil{panic(err)}
+ for i:=range cases{c:=&cases[i];server:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.Header().Set("Content-Type","application/json");fmt.Fprintf(w,`{"contractVersion":"service-lasso-operator.v2","requestId":"reference","generatedAt":%q,"data":{"serviceId":"fixture","definitionRevision":"rev","modelEpoch":"epoch","fields":[%s],"catalogs":[],"availability":{"supported":true,"available":true,"reasonCode":null}}}`,time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),c.Field)}))
+ client,err:=api.NewOperatorClientWithAuth(server.URL,nil,"fixture-reference",api.AuthModeLocalAdmin);if err!=nil{panic(err)}
+ form,err:=client.OperatorConfigForm(context.Background(),"fixture");c.Accepted=err==nil
+ if c.Accepted{field:=form.Fields[0];c.Set=form.ValidateOperations([]api.OperatorConfigOperation{{Op:"set",Selector:field.Selector,Value:json.RawMessage(c.Input)}});c.Unset=form.ValidateOperations([]api.OperatorConfigOperation{{Op:"unset",Selector:field.Selector}})};server.Close()
+ };if err:=json.NewEncoder(os.Stdout).Encode(cases);err!=nil{panic(err)}}

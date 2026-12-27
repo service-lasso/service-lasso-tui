@@ -88,3 +88,10 @@ These receipts do not qualify current combined Core masking/privacy, lossless
 forward continuation, other hosts, SSH or clipboard contents. Those remain their
 own issues and gates. Final distinct review, required hosted checks, normal PR
 integration and postmerge verification remain mandatory for this bounded feature.
+
+The develop ffb69ec integration at cdac95a passes 391 locked workspace tests,
+fmt and strict all-target Clippy. Its frozen debug executable independently
+repeats the same generated 80/120 journeys and real expiry80 after the new custody
+store is present. native-integrated.json retains the separate source/image and
+receipt pins. The prior optimized renderer timing remains scoped to cb98680;
+focused renderer sources are unchanged by this integration.

@@ -61,3 +61,8 @@ jobs:
         run: python3 tests/first_run.py target/debug/service-lasso-tui-rs
       - if: runner.os == 'Linux'
         run: python3 tests/unknown_dispatch.py target/debug/service-lasso-tui-rs
+      - name: Exercise single-executable Rust candidate on Linux x64
+        if: runner.os == 'Linux' && runner.arch == 'X64'
+        run: |
+          python3 -B packaging/test_native_archive.py
+          python3 -B packaging/native_archive.py "$RUNNER_TEMP/tui-candidate" "$RUNNER_TEMP/tui-cargo"

@@ -179,14 +179,15 @@
     "scope": "actual Go PTY captured-byte partial-delivery replay",
     "captureSHA256": "cbf833f68aa5c2764b23081aadaeace6907ccd71a4e38f3b7a0915a9d1e6a5af",
     "captureBytes": 2618540,
-    "controllerSHA256": "db07aecd39d253303eec3cd5a447f2bcdd6093478eff5abe20f8a273d52b5361",
+    "controllerSHA256": "ece37fe17e832bdaa39c8fcdaf579deb6f52a619731c986188302a6fbec40e04",
     "legacyPausedHeaderAdmitsMissingRow": true,
     "currentComposedSelectionRetained": true,
     "changedRowAdditionalReadAndMissingRowRefused": true,
-    "freshNativeExecution": false
+    "freshNativeExecution": false,
+    "boundedRead": "8MiB+1 maximum read, original regular single-link identity checked before/after, digest pinned"
   },
   "tests": {
-    "pauseDiagnosticAndAdmissionControls": 5,
+    "pauseDiagnosticAndAdmissionControls": 7,
     "existingConPtyControls": 20,
     "nodeFormsAndRunner": "passed"
   },

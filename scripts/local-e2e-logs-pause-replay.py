@@ -2,22 +2,20 @@
 """Reproduce partial-frame admission using pinned actual Go PTY bytes only."""
 import argparse
 import ast
-import hashlib
 import importlib.util
 import json
 import pathlib
 import re
-from local_e2e_logs_pause import selected_row, paused_frame_row, unchanged_pause
+from local_e2e_logs_pause import selected_row, paused_frame_row, unchanged_pause, read_pinned_capture
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--ansi', type=pathlib.Path, required=True)
 parser.add_argument('--sha256', required=True)
 args = parser.parse_args()
-raw = args.ansi.read_bytes()
-if len(raw) > 8 * 1024 * 1024 or not re.fullmatch('[a-f0-9]{64}', args.sha256):
-    raise SystemExit('bounded pinned actual PTY capture required')
-if hashlib.sha256(raw).hexdigest() != args.sha256:
-    raise SystemExit('actual PTY capture identity changed')
+try:
+    raw = read_pinned_capture(args.ansi, args.sha256)
+except (OSError, ValueError):
+    raise SystemExit('bounded pinned regular actual PTY capture required') from None
 source = pathlib.Path(__file__).with_name('local-e2e-forms.py')
 node = next(n for n in ast.parse(source.read_text()).body
             if isinstance(n, ast.ClassDef) and n.name == 'TerminalFrameCache')

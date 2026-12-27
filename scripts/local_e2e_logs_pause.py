@@ -1,6 +1,8 @@
 """Closed observations for the ordinary pause investigation; never raw log cells."""
 import hashlib
 import re
+import os
+import stat
 
 SELECTED_ROW = re.compile(r'(?m)^│[^│]*│\s*> ([^\n]*?)\s*│\s*$')
 
@@ -51,3 +53,29 @@ def unchanged_pause(before_row, after_row, before_reads, after_reads):
     # Missing selection and every additional completed read remain failures.
     return (before_row is not None and after_row == before_row
             and before_reads == after_reads)
+
+
+def read_pinned_capture(path, expected_sha):
+    """Read one regular, single-link fixture with a real allocation bound."""
+    limit = 8 * 1024 * 1024
+    if not re.fullmatch('[a-f0-9]{64}', expected_sha):
+        raise ValueError('pinned actual PTY capture required')
+    before = path.lstat()
+    if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > limit:
+        raise ValueError('bounded regular actual PTY capture required')
+    def identity(value):
+        return (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns,
+                value.st_ctime_ns, value.st_nlink, value.st_mode)
+    descriptor = os.open(path, os.O_RDONLY | getattr(os, 'O_BINARY', 0)
+                         | getattr(os, 'O_NOFOLLOW', 0))
+    with os.fdopen(descriptor, 'rb') as file:
+        if identity(os.fstat(file.fileno())) != identity(before):
+            raise ValueError('actual PTY capture identity changed')
+        raw = file.read(limit + 1)
+        if len(raw) > limit or identity(os.fstat(file.fileno())) != identity(before):
+            raise ValueError('actual PTY capture changed or exceeded bound')
+        if identity(path.lstat()) != identity(before):
+            raise ValueError('actual PTY capture named identity changed')
+    if hashlib.sha256(raw).hexdigest() != expected_sha:
+        raise ValueError('actual PTY capture digest changed')
+    return raw

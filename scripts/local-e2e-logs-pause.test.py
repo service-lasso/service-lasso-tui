@@ -1,7 +1,11 @@
 """Controlled diagnostic checks, not native/PTY execution evidence."""
 import json
+import hashlib
+import os
+import pathlib
+import tempfile
 import unittest
-from local_e2e_logs_pause import pause_observation, paused_frame_row, unchanged_pause
+from local_e2e_logs_pause import pause_observation, paused_frame_row, unchanged_pause, read_pinned_capture
 
 PATH = '/api/operator/v2/services/demo/logs'
 def frame(row):
@@ -44,5 +48,28 @@ class PauseAdmissionTests(unittest.TestCase):
         for values in [('row', 'different', 4, 4), ('row', None, 4, 4),
                        (None, None, 4, 4), ('row', 'row', 4, 5)]:
             self.assertFalse(unchanged_pause(*values))
+
+class CaptureReadTests(unittest.TestCase):
+    def test_pinned_regular_capture_and_oversized_sparse_file(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = pathlib.Path(root) / 'capture'
+            path.write_bytes(b'actual fixture')
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            self.assertEqual(read_pinned_capture(path, digest), b'actual fixture')
+            with self.assertRaises(ValueError): read_pinned_capture(path, '0' * 64)
+            with path.open('r+b') as file: file.truncate(8 * 1024 * 1024 + 1)
+            with self.assertRaises(ValueError): read_pinned_capture(path, digest)
+    def test_hardlink_and_symlink_inputs_refuse_before_read(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = pathlib.Path(root) / 'capture'
+            path.write_bytes(b'actual fixture')
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            alias = pathlib.Path(root) / 'alias'
+            os.link(path, alias)
+            with self.assertRaises(ValueError): read_pinned_capture(path, digest)
+            alias.unlink()
+            if os.name != 'nt':
+                alias.symlink_to(path)
+                with self.assertRaises(ValueError): read_pinned_capture(alias, digest)
 
 if __name__ == '__main__': unittest.main()

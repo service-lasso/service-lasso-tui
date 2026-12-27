@@ -347,9 +347,10 @@ def rendered_status(output, cols):
 assert rendered_status(b"\x1b[2;1HStale\x1b[2;1HUn\x1b[2;4Hvailable", 80).startswith("Unavailable")
 
 
-def session(args, token, test, rows=30, cols=120, *, activity=False):
-    exiting = threading.Event() if activity else None
-    server.activity_exit = exiting
+def session(args, token, test, rows=30, cols=120, *, activity_server=None):
+    exiting = threading.Event() if activity_server is not None else None
+    if activity_server is not None:
+        activity_server.activity_exit = exiting
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
     original = termios.tcgetattr(slave)
@@ -396,6 +397,8 @@ def session(args, token, test, rows=30, cols=120, *, activity=False):
         if proc.poll() is None:
             proc.kill()
             proc.wait()
+        if activity_server is not None:
+            activity_server.activity_exit = None
         os.close(master)
         os.close(slave)
 
@@ -476,7 +479,7 @@ with FixtureServer(("127.0.0.1", 0), Handler) as server:
         send(b"L")
         expect("needle", "stderr")
 
-    session(args,TOKEN,activity_logs,activity=True)
+    session(args,TOKEN,activity_logs,activity_server=server)
     scoped_logs=[(path,q) for path,q,_ in server.calls if path.endswith("/logs")]
     assert len(scoped_logs)==3 and all(path.endswith("/fixture-api/logs") and query["stream"]==["combined"] for path,query in scoped_logs)
     assert any(path.endswith("/inbox") for path,_,_ in server.calls)
@@ -488,7 +491,7 @@ with FixtureServer(("127.0.0.1", 0), Handler) as server:
         expect("No running service")
 
     server.empty_inventory=True
-    session(args,TOKEN,no_running_activity,activity=True)
+    session(args,TOKEN,no_running_activity,activity_server=server)
     assert not any(path.endswith("/logs") for path,_,_ in server.calls)
     server.empty_inventory=False
     server.calls.clear()

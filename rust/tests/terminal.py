@@ -10,6 +10,7 @@ import struct
 import subprocess
 import sys
 import termios
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -188,22 +189,31 @@ class FixtureServer(ThreadingHTTPServer):
     daemon_threads = False
 
     def __init__(self, address, handler):
-        self.failed = threading.Event()
+        self.failures = []
+        self.accepted = {}
         self.activity_exit = None
         super().__init__(address, handler)
 
     def get_request(self):
         conn, address = super().get_request()
+        self.accepted[conn] = self.activity_exit
         conn.settimeout(10)
         return conn, address
 
+    def shutdown_request(self, request):
+        self.accepted.pop(request, None)
+        super().shutdown_request(request)
+
     def handle_error(self, request, client_address):
         # Avoid printing a request or exception containing fixture credentials.
-        self.failed.set()
+        error, _, trace = sys.exc_info()
+        while trace.tb_next is not None:
+            trace = trace.tb_next
+        self.failures.append((error.__name__, trace.tb_lineno))
 
     def verify(self):
-        if self.failed.is_set():
-            raise AssertionError("unexpected terminal fixture handler failure")
+        if self.failures:
+            raise AssertionError("unexpected terminal fixture handler failure", self.failures)
 
 
 def expected_disconnect(error, exiting, path, status, authorized):
@@ -274,7 +284,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(lifecycle(self.path)).encode())
 
     def do_GET(self):
-        exiting = self.server.activity_exit
+        exiting = self.server.accepted[self.request]
         url = urllib.parse.urlsplit(self.path)
         self.server.calls.append((url.path, urllib.parse.parse_qs(url.query),
                                   self.headers.get("x-service-lasso-admin-token") == TOKEN))
@@ -348,13 +358,18 @@ assert rendered_status(b"\x1b[2;1HStale\x1b[2;1HUn\x1b[2;4Hvailable", 80).starts
 
 
 def session(args, token, test, rows=30, cols=120, *, activity_server=None):
+    with tempfile.TemporaryDirectory(prefix="lasso-pty-config-") as config:
+        run_session(args, token, test, rows, cols, activity_server, config)
+
+
+def run_session(args, token, test, rows, cols, activity_server, config):
     exiting = threading.Event() if activity_server is not None else None
     if activity_server is not None:
         activity_server.activity_exit = exiting
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
     original = termios.tcgetattr(slave)
-    env = dict(TERM="xterm-256color", LANG="C.UTF-8", PATH=os.environ["PATH"])
+    env = dict(TERM="xterm-256color", LANG="C.UTF-8", PATH=os.environ["PATH"], XDG_CONFIG_HOME=config)
     if token:
         env["FIXTURE_TOKEN"] = token
     proc = subprocess.Popen([*BINARY, *args], stdin=slave, stdout=slave, stderr=slave, env=env)

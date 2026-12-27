@@ -392,5 +392,6 @@ pub use cleanup::{CleanupBasis, SavedCleanup, SavedRetirementReview};
 
 #[cfg(windows)]
 pub use custody::{
-    WindowsCustodyOwner, WindowsOwnerError, WindowsPreparedRecord, WindowsSavedRecord,
+    WindowsCustodyOwner, WindowsOwnerError, WindowsPreparedRecord, WindowsPublicationEffect,
+    WindowsSavedRecord,
 };

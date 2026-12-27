@@ -21,6 +21,7 @@ fn private_report(
 ) -> WindowsOwnerError {
     WindowsOwnerError(Arc::new(Report {
         primary,
+        publication_effect: WindowsPublicationEffect::Unresolved,
         _cleanup: cleanup,
         _calls: vec![],
         _infos: vec![],

@@ -1465,3 +1465,9 @@ Add native helper rollback for existing V2/V3 and actual unchanged-Go exact read
 under the settled journal. Existing publication, reverse reader, exclusions and
 clear assertions remain. Actual Windows execution is pending; this is not UI
 activation or broader host qualification.
+
+### Stage87 · Dormant Windows local effect reporting
+Add a closed local publication effect to original owner/error snapshots, retaining
+uncertainty before mutations and positive classifications only after readback.
+This is metadata for later durable-store integration, not settlement, service
+effect or Windows UI activation. Native execution remains required.

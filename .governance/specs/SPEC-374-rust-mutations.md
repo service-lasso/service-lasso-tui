@@ -417,3 +417,13 @@ dispose the displaced replacement and explicitly settle. The actual unchanged Go
 storage reader must then accept exact original V2 and V3 bytes under the shared
 journal, with live mutual exclusion still enforced. Preserve original publication
 and clear cases; no UI activation or native host credit until actual execution.
+
+### Dormant Windows local effect reporting
+Retained Windows custody errors need a closed local effect classification for
+future durable-store integration: unchanged, replacement applied, clear applied
+or unresolved. Enter unresolved before namespace mutation; report applied only
+after exact named/held bytes and identity checks. Positive preimage restoration
+returns unchanged only after readback. Preserve that classification through
+journal/disposal/release errors without treating it as confirmed settlement or a
+service-operation effect. Keep Windows production UI disabled and require native
+success/uncertainty controls before adoption.

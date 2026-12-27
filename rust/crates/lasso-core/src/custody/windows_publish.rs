@@ -188,6 +188,7 @@ impl WindowsPreparedRecord {
             );
         }
         let owner = self.owner()?;
+        owner.publication_effect = WindowsPublicationEffect::Unresolved;
         owner.renames.push(Arc::new(RenameAttempt {
             _source: index,
             _parent: parent,
@@ -261,6 +262,7 @@ impl WindowsPreparedRecord {
                 self.current = Some(self.replacement.clone());
                 self.original_matches()?;
                 self.effect = "replacement_applied";
+                self.owner()?.publication_effect = WindowsPublicationEffect::ReplacementApplied;
                 self.publication
                     .as_mut()
                     .expect("current publication")
@@ -308,6 +310,7 @@ impl WindowsPreparedRecord {
                 self.original_matches()?;
                 self.captured_matches()?;
                 self.effect = "replacement_applied";
+                self.owner()?.publication_effect = WindowsPublicationEffect::ReplacementApplied;
                 self.publication
                     .as_mut()
                     .expect("current publication")
@@ -448,6 +451,7 @@ impl WindowsPreparedRecord {
                 self.current = Some(self.original.clone().ok_or_else(unresolved)?);
                 self.original_matches()?;
                 self.capture.as_mut().expect("current capture").target = None;
+                self.owner()?.publication_effect = WindowsPublicationEffect::Unchanged;
                 Ok(())
             })();
             outcome.map_err(|e| self.fail(e))
@@ -504,6 +508,9 @@ impl WindowsPreparedRecord {
             return Err(self.fail(e));
         }
         self.effect = "clear_applied";
+        self.owner()
+            .map_err(|e| private_report(e, None))?
+            .publication_effect = WindowsPublicationEffect::ClearApplied;
         self.publication = Some(Publication {
             applied: true,
             result: Some(Ok(())),
@@ -917,6 +924,10 @@ mod tests {
         let third = intent.settle_without_applying().unwrap_err();
         assert!(Arc::ptr_eq(&first.0, &third.0));
         assert_eq!(CUSTODY_CLOSES.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            first.publication_effect(),
+            WindowsPublicationEffect::ReplacementApplied
+        );
         assert_eq!(first.0._writes.len(), 3);
         assert!(
             first
@@ -1621,7 +1632,16 @@ mod tests {
                 assert_eq!(owner.renames.len(), 1);
                 assert_eq!(owner.renames[0]._status, Some(0));
                 if mode == "reported-capture" {
+                    assert_eq!(
+                        first.publication_effect(),
+                        WindowsPublicationEffect::Unresolved
+                    );
                     assert!(owner.deletes.is_empty());
+                } else {
+                    assert_eq!(
+                        first.publication_effect(),
+                        WindowsPublicationEffect::ClearApplied
+                    );
                 }
                 if mode == "original-close" {
                     assert_eq!(ORIGINAL_CLOSES.load(Ordering::SeqCst), 1);

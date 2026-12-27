@@ -148,9 +148,18 @@ struct RenameAttempt {
 // readers never dereference the raw ABI fields or use them as close authority.
 unsafe impl Send for RenameAttempt {}
 unsafe impl Sync for RenameAttempt {}
+/// Local metadata observation only; independent of settlement or service effects.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WindowsPublicationEffect {
+    Unchanged,
+    ReplacementApplied,
+    ClearApplied,
+    Unresolved,
+}
 #[derive(Clone)]
 struct Report {
     primary: SavedCustodyError,
+    publication_effect: WindowsPublicationEffect,
     _cleanup: Option<SavedCustodyError>,
     _calls: Vec<Arc<NtCall>>,
     _infos: Vec<Arc<InfoQuery>>,
@@ -164,6 +173,11 @@ struct Report {
 }
 #[derive(Clone)]
 pub struct WindowsOwnerError(Arc<Report>);
+impl WindowsOwnerError {
+    pub fn publication_effect(&self) -> WindowsPublicationEffect {
+        self.0.publication_effect
+    }
+}
 impl fmt::Debug for WindowsOwnerError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("PrivateWindowsCustodyError")
@@ -217,6 +231,7 @@ struct Owner {
     cleanup_checks: Vec<(bool, Option<bool>, std::time::Instant)>,
     failure: Option<WindowsOwnerError>,
     uncertain_native: bool,
+    publication_effect: WindowsPublicationEffect,
     #[cfg(test)]
     close_hook: Option<fn(HANDLE, bool) -> io::Result<()>>,
     #[cfg(test)]
@@ -307,6 +322,7 @@ impl Owner {
             cleanup_checks: vec![],
             failure: None,
             uncertain_native: false,
+            publication_effect: WindowsPublicationEffect::Unchanged,
             #[cfg(test)]
             close_hook: None,
             #[cfg(test)]
@@ -324,6 +340,7 @@ impl Owner {
     ) -> WindowsOwnerError {
         WindowsOwnerError(Arc::new(Report {
             primary,
+            publication_effect: self.publication_effect,
             _cleanup: cleanup,
             _calls: self.calls.clone(),
             _infos: self.infos.clone(),
@@ -890,6 +907,7 @@ impl WindowsCustodyOwner {
         let owner = self.inner.as_mut().ok_or_else(|| {
             WindowsOwnerError(Arc::new(Report {
                 primary: unresolved(),
+                publication_effect: WindowsPublicationEffect::Unresolved,
                 _cleanup: None,
                 _calls: vec![],
                 _infos: vec![],
@@ -911,6 +929,7 @@ impl WindowsCustodyOwner {
         let Some(mut owner) = self.inner.take() else {
             return Err(WindowsOwnerError(Arc::new(Report {
                 primary: unresolved(),
+                publication_effect: WindowsPublicationEffect::Unresolved,
                 _cleanup: None,
                 _calls: vec![],
                 _infos: vec![],
@@ -968,6 +987,7 @@ impl WindowsSavedRecord {
             Err(primary) => match owner.close() {
                 Ok(()) => Err(primary),
                 Err(cleanup) => Err(WindowsOwnerError(Arc::new(Report {
+                    publication_effect: primary.publication_effect(),
                     primary: cause(primary),
                     _cleanup: Some(cause(cleanup)),
                     _calls: vec![],

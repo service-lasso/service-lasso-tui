@@ -55,6 +55,7 @@ impl WindowsPreparedRecord {
             self.effect = "unchanged";
             self.original_matches()?;
             self.rollback_matches()?;
+            self.owner()?.publication_effect = WindowsPublicationEffect::Unchanged;
             Ok(())
         })();
         let result = outcome.map_err(|e| self.fail(e));
@@ -245,6 +246,10 @@ mod tests {
                 .unwrap_err();
             assert!(Arc::ptr_eq(&first.0, &second.0));
             assert_eq!(first.0._renames.len(), 4);
+            assert_eq!(
+                first.publication_effect(),
+                WindowsPublicationEffect::Unresolved
+            );
             if mode == "reported-error" {
                 assert_eq!(first.0._renames.last().unwrap()._status, Some(0));
             }
@@ -536,8 +541,20 @@ mod tests {
         assert!(intent.settle_rolled_back_replacement().is_err());
         intent.capture_existing_record().unwrap();
         intent.apply_captured_replacement().unwrap();
+        assert_eq!(
+            intent.owner().unwrap().publication_effect,
+            WindowsPublicationEffect::ReplacementApplied
+        );
         intent.capture_inserted_for_rollback().unwrap();
+        assert_eq!(
+            intent.owner().unwrap().publication_effect,
+            WindowsPublicationEffect::Unresolved
+        );
         intent.restore_original_after_rollback_capture().unwrap();
+        assert_eq!(
+            intent.owner().unwrap().publication_effect,
+            WindowsPublicationEffect::Unchanged
+        );
         assert!(intent.settle_rolled_back_replacement().is_err());
         intent.dispose_rolled_back_replacement().unwrap();
         if mode == "reappeared" {
@@ -548,6 +565,10 @@ mod tests {
             let second = intent.settle_rolled_back_replacement().unwrap_err();
             assert!(Arc::ptr_eq(&first.0, &second.0));
             assert_eq!(first.0._deletes.len(), 1);
+            assert_eq!(
+                first.publication_effect(),
+                WindowsPublicationEffect::Unchanged
+            );
             assert_eq!(
                 fs::read(directory.join(name)).unwrap(),
                 b"foreign-reappeared-preserved"
@@ -561,6 +582,10 @@ mod tests {
             let second = intent.settle_rolled_back_replacement().unwrap_err();
             assert!(Arc::ptr_eq(&first.0, &second.0));
             assert_eq!(RELEASE_CLOSES.load(Ordering::SeqCst), 1);
+            assert_eq!(
+                first.publication_effect(),
+                WindowsPublicationEffect::Unchanged
+            );
             let retained = RETAINED.get().unwrap().lock().unwrap();
             let owner = retained
                 .iter()

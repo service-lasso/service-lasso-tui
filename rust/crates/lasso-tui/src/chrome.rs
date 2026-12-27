@@ -80,7 +80,11 @@ impl App {
         }
     }
     pub fn refresh_interval(&self) -> std::time::Duration {
-        std::time::Duration::from_secs([2, 1, 5][self.interval])
+        std::time::Duration::from_secs(if self.view == Log && self.logs.focus.active {
+            1
+        } else {
+            [2, 1, 5][self.interval]
+        })
     }
     pub(super) fn settings_key(&mut self, key: Option<KeyCode>) {
         match key {

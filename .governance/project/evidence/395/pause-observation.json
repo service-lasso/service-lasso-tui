@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "issue": 395,
+  "scope": "ordinary unchanged-Go Forms pause observation",
+  "hostedFailure": {
+    "head": "44f77ca4031529fc65419fdab90d455387055ae1",
+    "job": 160954165601,
+    "uniqueCauseAttributed": false
+  },
+  "actualTrials": [
+    {
+      "evidenceDirectory": "/home/maxbarrass/projects/service-lasso/_verification/tui395/ordinary-diagnostic-3",
+      "summarySHA256": "f811f16c048c378966ade84fd3aa80b2f740c247a2262850536586c39615f68c",
+      "status": "passed",
+      "tuiRevision": "69859f2bac7d300deae167a1fbbec387987d0a83",
+      "tuiArtifactSHA256": "5a639efdb752dc7f11a693838d1f510d38ec3266fb828cadb2a64977c0b5d04f",
+      "coreRevision": "5fae004d61127b7d7f369d9d27627dcb163950b5",
+      "coreArtifactSHA256": "b27ce0664dbcab165c8abe0a47d0c23a244618aac555557b361c6fd59f69509f",
+      "viewport": {
+        "columns": 120,
+        "rows": 32
+      },
+      "formsExitCode": 0,
+      "forcedCleanup": false,
+      "credentialRemoved": true,
+      "pause": {
+        "schemaVersion": 1,
+        "kind": "completed-response-snapshot-diagnostic",
+        "columns": 120,
+        "rows": 32,
+        "legacyBefore": {
+          "present": true,
+          "sha256": "7b8160615de70512235e7af62a1aa95acd2ffbc1b89e72054cb4dcd70a48db1e",
+          "bytes": 50
+        },
+        "legacyAfter": {
+          "present": true,
+          "sha256": "7b8160615de70512235e7af62a1aa95acd2ffbc1b89e72054cb4dcd70a48db1e",
+          "bytes": 50
+        },
+        "composedBefore": {
+          "present": true,
+          "sha256": "7b8160615de70512235e7af62a1aa95acd2ffbc1b89e72054cb4dcd70a48db1e",
+          "bytes": 50
+        },
+        "composedAfter": {
+          "present": true,
+          "sha256": "7b8160615de70512235e7af62a1aa95acd2ffbc1b89e72054cb4dcd70a48db1e",
+          "bytes": 50
+        },
+        "legacySelectionChanged": false,
+        "composedSelectionChanged": false,
+        "readsBefore": {
+          "observedSequences": 4,
+          "successfulResponses": 4,
+          "unfinishedPublishedRows": 0
+        },
+        "readsAfter": {
+          "observedSequences": 4,
+          "successfulResponses": 4,
+          "unfinishedPublishedRows": 0
+        },
+        "completeRequestStartTrace": false
+      }
+    },
+    {
+      "evidenceDirectory": "/home/maxbarrass/projects/service-lasso/_verification/tui395/ordinary-diagnostic-4",
+      "summarySHA256": "d2ade9aaa755080760c90a79c06a2b28a248acae410935b56cc53231b7f93041",
+      "status": "passed",
+      "tuiRevision": "69859f2bac7d300deae167a1fbbec387987d0a83",
+      "tuiArtifactSHA256": "f7c45fb6aa7efce70241a155554be5c96beb9e4c0a0e6cba8e8e2b65954f8f4c",
+      "coreRevision": "5fae004d61127b7d7f369d9d27627dcb163950b5",
+      "coreArtifactSHA256": "b27ce0664dbcab165c8abe0a47d0c23a244618aac555557b361c6fd59f69509f",
+      "viewport": {
+        "columns": 120,
+        "rows": 32
+      },
+      "formsExitCode": 0,
+      "forcedCleanup": false,
+      "credentialRemoved": true,
+      "pause": {
+        "schemaVersion": 1,
+        "kind": "completed-response-snapshot-diagnostic",
+        "columns": 120,
+        "rows": 32,
+        "legacyBefore": {
+          "present": true,
+          "sha256": "420e69a01acabd2e5f5ebf6050ef8760a755adfea3a400e4679c0397621ea04f",
+          "bytes": 50
+        },
+        "legacyAfter": {
+          "present": true,
+          "sha256": "420e69a01acabd2e5f5ebf6050ef8760a755adfea3a400e4679c0397621ea04f",
+          "bytes": 50
+        },
+        "composedBefore": {
+          "present": true,
+          "sha256": "420e69a01acabd2e5f5ebf6050ef8760a755adfea3a400e4679c0397621ea04f",
+          "bytes": 50
+        },
+        "composedAfter": {
+          "present": true,
+          "sha256": "420e69a01acabd2e5f5ebf6050ef8760a755adfea3a400e4679c0397621ea04f",
+          "bytes": 50
+        },
+        "legacySelectionChanged": false,
+        "composedSelectionChanged": false,
+        "readsBefore": {
+          "observedSequences": 4,
+          "successfulResponses": 4,
+          "unfinishedPublishedRows": 0
+        },
+        "readsAfter": {
+          "observedSequences": 4,
+          "successfulResponses": 4,
+          "unfinishedPublishedRows": 0
+        },
+        "completeRequestStartTrace": false
+      }
+    },
+    {
+      "evidenceDirectory": "/home/maxbarrass/projects/service-lasso/_verification/tui395/ordinary-corrected-5",
+      "summarySHA256": "399174802e13c806222251d3ec4f4234c9f135e86721b77873da778cdd237145",
+      "status": "passed",
+      "tuiRevision": "dd688a01fd4ce48f9d1cd880cecf34436b0234e1",
+      "tuiArtifactSHA256": "5e7c0659f48cc90d367e128b716cd18fb0a5e7ad163e9b899113b1480eb09ce4",
+      "coreRevision": "5fae004d61127b7d7f369d9d27627dcb163950b5",
+      "coreArtifactSHA256": "b27ce0664dbcab165c8abe0a47d0c23a244618aac555557b361c6fd59f69509f",
+      "viewport": {
+        "columns": 120,
+        "rows": 32
+      },
+      "formsExitCode": 0,
+      "forcedCleanup": false,
+      "credentialRemoved": true,
+      "pause": {
+        "schemaVersion": 1,
+        "kind": "completed-response-snapshot-diagnostic",
+        "columns": 120,
+        "rows": 32,
+        "legacyBefore": {
+          "present": false,
+          "sha256": null,
+          "bytes": 0
+        },
+        "legacyAfter": {
+          "present": false,
+          "sha256": null,
+          "bytes": 0
+        },
+        "composedBefore": {
+          "present": true,
+          "sha256": "9872bfd8b9e07eaffd1db02cd9b29ca3cdd6d8e5b82e221e5cfc05bdee4261cd",
+          "bytes": 50
+        },
+        "composedAfter": {
+          "present": true,
+          "sha256": "9872bfd8b9e07eaffd1db02cd9b29ca3cdd6d8e5b82e221e5cfc05bdee4261cd",
+          "bytes": 50
+        },
+        "legacySelectionChanged": false,
+        "composedSelectionChanged": false,
+        "readsBefore": {
+          "observedSequences": 4,
+          "successfulResponses": 4,
+          "unfinishedPublishedRows": 0
+        },
+        "readsAfter": {
+          "observedSequences": 4,
+          "successfulResponses": 4,
+          "unfinishedPublishedRows": 0
+        },
+        "completeRequestStartTrace": false,
+        "admission": "current-composed-fixed-geometry"
+      }
+    }
+  ],
+  "fragmentReplay": {
+    "scope": "actual Go PTY captured-byte partial-delivery replay",
+    "captureSHA256": "cbf833f68aa5c2764b23081aadaeace6907ccd71a4e38f3b7a0915a9d1e6a5af",
+    "captureBytes": 2618540,
+    "controllerSHA256": "ece37fe17e832bdaa39c8fcdaf579deb6f52a619731c986188302a6fbec40e04",
+    "legacyPausedHeaderAdmitsMissingRow": true,
+    "currentComposedSelectionRetained": true,
+    "changedRowAdditionalReadAndMissingRowRefused": true,
+    "freshNativeExecution": false,
+    "boundedRead": "8MiB+1 maximum read, original regular single-link identity checked before/after, digest pinned; nonblocking open before descriptor identity validation, actual FIFO substitution refuses"
+  },
+  "tests": {
+    "pauseDiagnosticAndAdmissionControls": 8,
+    "existingConPtyControls": 20,
+    "nodeFormsAndRunner": "passed"
+  },
+  "limits": [
+    "Observed admission defect is not unique attribution of the old combined hosted failure.",
+    "Core snapshots are written on response finish and do not establish a complete request-start trace.",
+    "Completed-read equality remains mandatory and no additional read is discarded.",
+    "No Go production code, native Rust qualification, other-host or release claim."
+  ],
+  "retainedEarlyAttempts": {
+    "ordinary-diagnostic-1": "pre-UI Go worktree VCS metadata refusal",
+    "ordinary-diagnostic-2": "pre-Logs fixture seed missing in new focused forms suite; corrected before actual trials"
+  }
+}

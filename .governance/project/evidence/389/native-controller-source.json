@@ -1,0 +1,15 @@
+{
+  "scope": "generated Linux native Logs proof controller only; native execution pending",
+  "dependencies": {
+    "rust/tests/native_logs.py": "b92bff5940874ec0a8611817056c3cf391270545d88c6c59bb503009f44848b8",
+    "rust/tests/native_terminal_custody.py": "aa46b0ac43ea2053b4fa2d66e95b280b81e1f98465dc5744935eada235e4c974",
+    "rust/tests/fixtures/log_source.rs": "26a0b94af1038c85fef9ba1f9f8a8faa44997af72424c1b0cf139260e62fe5f3"
+  },
+  "custody": "byte-identical reviewed375 original-pidfd/birth/image helper; only captured actors claimed",
+  "fixture": "Rust std-only stdout/stderr fixture; no file writes or subprocesses",
+  "productChange": "focused header names actual admitted service and stream so keyboard proof can distinguish source selection",
+  "workspaceTestsPassed": 199,
+  "workspaceAllTargetClippy": "passed",
+  "nativeProof": "pending",
+  "corePrivacy": "older frozen bfc0dc5e local consumption only, not current combined privacy qualification"
+}

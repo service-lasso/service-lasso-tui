@@ -22,7 +22,7 @@ SECTIONS = ("SFGBV", "OCMDNHRA", "DNSIH", "LEOIQHA", "BIURS", "NRPSCT", "RISABMU
 
 
 @contextmanager
-def terminal(command, width, height):
+def terminal(command, width, height, *, timeout=10):
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", height, width, 0, 0))
     screen = pyte.Screen(width, height)
@@ -32,17 +32,45 @@ def terminal(command, width, height):
                    COLORTERM="truecolor", LANG="C.UTF-8")
         proc = subprocess.Popen(command, stdin=slave, stdout=slave, stderr=slave, env=env)
         def send(key):
+            # Discard queued observations before sending the next input. They
+            # still update the emulator, but cannot acknowledge this input.
+            drain_deadline = time.monotonic() + timeout
+            while key and select.select([master], [], [], 0)[0]:
+                if time.monotonic() >= drain_deadline:
+                    raise TimeoutError(f"terminal never drained: {command!r}")
+                chunk = os.read(master, 65536)
+                if not chunk:
+                    raise RuntimeError(f"terminal closed: {command!r}")
+                stream.feed(chunk)
             if key:
                 os.write(master, key.encode())
-            # Wait for a complete repaint and a quiet interval, including the
-            # asynchronous reader and any follow-up log or health-strip reads.
-            deadline = time.monotonic() + 3
-            quiet = time.monotonic() + 0.18
-            while time.monotonic() < deadline:
-                if select.select([master], [], [], 0.02)[0]:
-                    stream.feed(os.read(master, 65536))
+            # Ratatui writes HideCursor after flushing the cell diff, even for
+            # unchanged frames. Track raw bytes because escape sequences can
+            # be split across PTY reads. Require fresh completion plus a quiet
+            # interval for follow-up draws; a pre-existing SIM is never enough.
+            deadline = time.monotonic() + timeout
+            tail = b""
+            completed_draws = 0
+            quiet = deadline
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(
+                        f"terminal repaint timeout: {command!r}, key={key!r}, "
+                        f"completed_draws={completed_draws}")
+                if proc.poll() is not None:
+                    raise RuntimeError(f"terminal exited: {command!r}, key={key!r}")
+                if select.select([master], [], [], min(0.05, remaining))[0]:
+                    chunk = os.read(master, 65536)
+                    if not chunk:
+                        raise RuntimeError(f"terminal closed: {command!r}, key={key!r}")
+                    combined = tail[-5:] + chunk
+                    completed_draws += combined.count(b"\x1b[?25l")
+                    tail = combined[-6:]
+                    stream.feed(chunk)
                     quiet = time.monotonic() + 0.12
-                elif time.monotonic() >= quiet and "SIM" in screen.display[0]:
+                elif (time.monotonic() >= quiet and tail.endswith(b"\x1b[?25l")
+                      and "SIM" in screen.display[0]):
                     break
             assert proc.poll() is None and "SIM" in screen.display[0], (command, key)
             return [[(c.data, c.fg if c.data != " " else "", c.bg, c.bold, c.underscore)

@@ -1447,3 +1447,10 @@ original, using the existing native deletion/close protocol. Keep the canonical
 preimage, exclusions and publication marker; no final settlement/release or UI
 activation follows. Refuse restoration's prior cache after cleanup advances.
 Actual Windows success and close-ambiguity execution remain mandatory.
+
+### Stage85 · Dormant explicit rollback settlement
+After positively preserving the original and disposing the displaced replacement,
+verify canonical identity/bytes and all known private-name absences. Reuse the
+existing settled/ReadyToRelease and once-only final release path, with unchanged
+effect and exact preimage. Prior cleanup cache closes when settlement starts.
+Native execution, Go readback and Windows production UI stay separately gated.

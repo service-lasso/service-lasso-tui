@@ -391,3 +391,15 @@ restoration must refuse once this cleanup phase is attempted, before its old
 success cache. This deletes no canonical record and grants no semantic cleanup,
 settlement/release, automatic recovery or Windows UI authority. Native V2/V3
 preimage preservation and actual-close ambiguity remain required host cases.
+
+### Dormant explicit rollback settlement
+Only positively completed capture/restoration/disposal may settle a rollback.
+Revalidate the exact original canonical object/bytes and absence of every private
+name created by this intent, then use the existing settled/ReadyToRelease journal
+readback, original marker disposal and positive final-release path. Record effect
+unchanged and preserve exact V2/V3 preimages. Cache final success/uncertainty once;
+cleanup must refuse after settlement starts before its earlier cache. Unknown
+release keeps original owner/evidence without retry or a confirmed-release claim.
+No automatic completion, semantic service result, restored-record auto-retirement
+or Windows UI enablement follows. Actual Windows release/ambiguity and unchanged
+Go readback remain mandatory before adoption.

@@ -1,4 +1,4 @@
-//! Dormant explicit rollback restoration/disposal; final settlement stays separate.
+//! Dormant explicit rollback restoration, disposal and explicit settlement.
 use super::*;
 impl WindowsPreparedRecord {
     /// Restores only the pinned preimage after positive rollback capture.
@@ -64,10 +64,80 @@ impl WindowsPreparedRecord {
             .restoration = Some(result.clone());
         result
     }
+    /// Settles only a positively restored and disposed explicit rollback.
+    /// This grants no service-operation or automatic-retirement authority.
+    pub fn settle_rolled_back_replacement(&mut self) -> Result<(), WindowsOwnerError> {
+        if self.clearing || self.original.is_none() {
+            return Err(private_report(unresolved(), None));
+        }
+        if self.rollback.as_ref().is_some_and(|r| r.settlement_started) {
+            return self
+                .result
+                .clone()
+                .unwrap_or_else(|| Err(private_report(unresolved(), None)));
+        }
+        if let Some(Err(error)) = &self.result {
+            return Err(error.clone());
+        }
+        let admitted = self.rollback.as_ref().is_some_and(|r| {
+            r.target.is_none()
+                && matches!(r.result, Some(Ok(())))
+                && matches!(r.restoration, Some(Ok(())))
+                && matches!(r.cleanup, Some(Ok(())))
+        }) && self
+            .capture
+            .as_ref()
+            .is_some_and(|c| c.target.is_none() && matches!(c.result, Some(Ok(()))))
+            && self
+                .publication
+                .as_ref()
+                .is_some_and(|p| p.applied && matches!(p.result, Some(Ok(()))))
+            && self.effect == "unchanged"
+            && self.current == self.original
+            && self.target.is_some()
+            && self.dirty
+            && self.result.is_none();
+        if !admitted {
+            return Err(private_report(unresolved(), None));
+        }
+        self.rollback
+            .as_mut()
+            .expect("current rollback")
+            .settlement_started = true;
+        let outcome = (|| {
+            self.original_matches()?;
+            self.write_guard()?;
+            // Inspect only names created by this intent, never sweep a directory.
+            // Each native rename allocation retains its exact destination name.
+            let owner = self.owner()?;
+            let parent = owner.parent.ok_or_else(unresolved)?;
+            let mut names = owner
+                .renames
+                .iter()
+                .map(|r| String::from_utf16(&r._name).map_err(cause))
+                .collect::<Result<Vec<_>, _>>()?;
+            names.extend(owner.temporaries.iter().map(|t| t._name.clone()));
+            names.sort();
+            names.dedup();
+            for name in names.into_iter().filter(|n| n != RECORD) {
+                if owner.named(parent, OsStr::new(&name), false)?.is_some() {
+                    return Err(unresolved());
+                }
+            }
+            Ok(())
+        })();
+        if let Err(error) = outcome {
+            return Err(self.fail(error));
+        }
+        self.finish_settlement()
+    }
     /// Deletes only the displaced replacement after positive original restoration.
     /// Canonical metadata, marker and exclusions remain held; never settles.
     pub fn dispose_rolled_back_replacement(&mut self) -> Result<(), WindowsOwnerError> {
-        if self.clearing || self.original.is_none() {
+        if self.clearing
+            || self.original.is_none()
+            || self.rollback.as_ref().is_some_and(|r| r.settlement_started)
+        {
             return Err(private_report(unresolved(), None));
         }
         if let Some(result) = self.rollback.as_ref().and_then(|r| r.cleanup.as_ref()) {
@@ -423,6 +493,141 @@ mod tests {
                     .to_string_lossy()
                     .starts_with(".operation-reconciliation-")
             }));
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+    static RELEASE_CLOSES: AtomicUsize = AtomicUsize::new(0);
+    fn ambiguous_release(handle: HANDLE, custody: bool) -> io::Result<()> {
+        close_native(handle)?;
+        if custody {
+            RELEASE_CLOSES.fetch_add(1, Ordering::SeqCst);
+            Err(io::Error::new(
+                io::ErrorKind::Interrupted,
+                "controlled rollback release ambiguity",
+            ))
+        } else {
+            Ok(())
+        }
+    }
+    const SETTLE_CHILD: &str =
+        "custody::windows_native::preparation::publication::rollback::tests::child_settle";
+    #[test]
+    fn child_settle() {
+        let Some(root) = std::env::var_os("TUI374_WINDOWS_ROLLBACK_SETTLE_ROOT") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        assert_eq!(
+            fs::read(root.join(".owned-publication")).unwrap(),
+            b"generated-publication-v1"
+        );
+        let kind = std::env::var("TUI374_WINDOWS_ROLLBACK_ORIGINAL_KIND").unwrap();
+        let mode = std::env::var("TUI374_WINDOWS_ROLLBACK_SETTLE_MODE").unwrap();
+        let original = if kind == "v2" {
+            legacy()
+        } else {
+            replacement()
+        };
+        let directory = root.join("service-lasso-tui");
+        fs::create_dir(&directory).unwrap();
+        fs::write(directory.join(RECORD), &original).unwrap();
+        let mut intent =
+            WindowsPreparedRecord::prepare(&directory, Some(&original), &replacement()).unwrap();
+        assert!(intent.settle_rolled_back_replacement().is_err());
+        intent.capture_existing_record().unwrap();
+        intent.apply_captured_replacement().unwrap();
+        intent.capture_inserted_for_rollback().unwrap();
+        intent.restore_original_after_rollback_capture().unwrap();
+        assert!(intent.settle_rolled_back_replacement().is_err());
+        intent.dispose_rolled_back_replacement().unwrap();
+        if mode == "reappeared" {
+            let name = String::from_utf16(&intent.owner().unwrap().renames[0]._name).unwrap();
+            assert_ne!(name, RECORD);
+            fs::write(directory.join(&name), b"foreign-reappeared-preserved").unwrap();
+            let first = intent.settle_rolled_back_replacement().unwrap_err();
+            let second = intent.settle_rolled_back_replacement().unwrap_err();
+            assert!(Arc::ptr_eq(&first.0, &second.0));
+            assert_eq!(first.0._deletes.len(), 1);
+            assert_eq!(
+                fs::read(directory.join(name)).unwrap(),
+                b"foreign-reappeared-preserved"
+            );
+            assert!(directory.join(MARKER).is_dir());
+            assert!(WindowsSavedRecord::open(&directory).is_err());
+        } else if mode == "release-unknown" {
+            let owner_address = intent.owner().unwrap() as *const Owner as usize;
+            intent.owner().unwrap().close_hook = Some(ambiguous_release);
+            let first = intent.settle_rolled_back_replacement().unwrap_err();
+            let second = intent.settle_rolled_back_replacement().unwrap_err();
+            assert!(Arc::ptr_eq(&first.0, &second.0));
+            assert_eq!(RELEASE_CLOSES.load(Ordering::SeqCst), 1);
+            let retained = RETAINED.get().unwrap().lock().unwrap();
+            let owner = retained
+                .iter()
+                .find(|o| &***o as *const Owner as usize == owner_address)
+                .unwrap();
+            assert!(owner.handles[owner.custody.unwrap()].closed == Closed::Unknown);
+            assert!(owner.handles[owner.parent.unwrap()].closed == Closed::Open);
+            assert_eq!(owner.renames.len(), 4);
+            assert_eq!(owner.deletes.len(), 2);
+            assert!(
+                owner
+                    .writes
+                    .iter()
+                    .all(|w| w._synced && w._raw == w._readback)
+            );
+            assert!(WindowsSavedRecord::open(&directory).is_err());
+            assert!(!directory.join(MARKER).exists());
+        } else {
+            intent.settle_rolled_back_replacement().unwrap();
+            intent.settle_rolled_back_replacement().unwrap();
+            assert!(!intent.dirty);
+            assert!(intent.reader.owner.inner.is_none());
+            assert!(!directory.join(MARKER).exists());
+            let mut reader = WindowsSavedRecord::open(&directory).unwrap();
+            assert_eq!(reader.record().unwrap().original_record_bytes(), original);
+            reader.close().unwrap();
+        }
+        assert!(intent.dispose_rolled_back_replacement().is_err());
+        assert!(intent.restore_original_after_rollback_capture().is_err());
+        assert!(intent.capture_inserted_for_rollback().is_err());
+        assert!(intent.apply_captured_replacement().is_err());
+        assert!(intent.settle_applied_replacement().is_err());
+        assert!(intent.settle_without_applying().is_err());
+        assert_eq!(fs::read(directory.join(RECORD)).unwrap(), original);
+    }
+    #[test]
+    fn explicit_rollback_settlement_releases_only_restored_v2_v3_and_preserves_reappeared_name() {
+        for (kind, mode) in [
+            ("v2", "success"),
+            ("v3", "success"),
+            ("v3", "reappeared"),
+            ("v3", "release-unknown"),
+        ] {
+            let root = fixture();
+            let output = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", SETTLE_CHILD, "--nocapture", "--test-threads=1"])
+                .env("TUI374_WINDOWS_ROLLBACK_SETTLE_ROOT", &root)
+                .env("TUI374_WINDOWS_ROLLBACK_SETTLE_MODE", mode)
+                .env("TUI374_WINDOWS_ROLLBACK_ORIGINAL_KIND", kind)
+                .env("PATH", "")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "owned rollback settlement child failed ({kind}/{mode}): {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let directory = root.join("service-lasso-tui");
+            assert_eq!(
+                fs::read(directory.join(RECORD)).unwrap(),
+                if kind == "v2" {
+                    legacy()
+                } else {
+                    replacement()
+                }
+            );
+            assert_eq!(directory.join(MARKER).is_dir(), mode == "reappeared");
             fs::remove_dir_all(root).unwrap();
         }
     }

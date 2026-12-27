@@ -16,6 +16,7 @@ pub(super) struct RollbackCapture {
     result: Option<Result<(), WindowsOwnerError>>,
     restoration: Option<Result<(), WindowsOwnerError>>,
     cleanup: Option<Result<(), WindowsOwnerError>>,
+    settlement_started: bool,
 }
 pub(super) struct Capture {
     pub(super) target: Option<Captured>,
@@ -548,6 +549,7 @@ impl WindowsPreparedRecord {
             result: None,
             restoration: None,
             cleanup: None,
+            settlement_started: false,
         });
         let outcome = (|| {
             self.original_matches()?;

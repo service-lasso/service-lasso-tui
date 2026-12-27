@@ -1454,3 +1454,8 @@ verify canonical identity/bytes and all known private-name absences. Reuse the
 existing settled/ReadyToRelease and once-only final release path, with unchanged
 effect and exact preimage. Prior cleanup cache closes when settlement starts.
 Native execution, Go readback and Windows production UI stay separately gated.
+
+Stage85 CI correction: ordinary Go test discovery compiled the qualification-only
+overlay as an unrelated package and failed on its internal storage symbol. Keep
+the unchanged fixture as `.go.txt`; the explicit Windows overlay still supplies
+it to internal/app. This changes no storage method or qualification assertion.

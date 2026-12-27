@@ -102,7 +102,7 @@ def main():
         overlay = root / 'overlay.json'
         overlay.write_text(json.dumps({'Replace': {
             str(REPO / 'internal/app/zz_rust_custody_interop_test.go'):
-            str(REPO / 'rust/tests/fixtures/custody_interop.go')}}))
+            str(REPO / 'rust/tests/fixtures/custody_interop.go.txt')}}))
         reference = root / 'go-reference.exe'
         checked(['go', 'test', '-mod=readonly', '-overlay', str(overlay), '-c', '-o', str(reference),
                  './internal/app'], cwd=REPO, env=dict(os.environ, GOOS='windows', GOARCH='amd64',

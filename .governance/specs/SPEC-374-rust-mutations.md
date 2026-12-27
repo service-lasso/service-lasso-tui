@@ -403,3 +403,9 @@ release keeps original owner/evidence without retry or a confirmed-release claim
 No automatic completion, semantic service result, restored-record auto-retirement
 or Windows UI enablement follows. Actual Windows release/ambiguity and unchanged
 Go readback remain mandatory before adoption.
+
+### Qualification fixture discovery correction
+The Windows unchanged-Go overlay source must not be discovered as a standalone
+Go package by ordinary `go test ./...`. Store the exact fixture body as `.go.txt`
+and map it into the unchanged internal/app test package only through the explicit
+qualification overlay. Preserve actual storage calls and native host proof gates.

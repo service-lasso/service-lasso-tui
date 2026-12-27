@@ -1,0 +1,23 @@
+{
+  "scope": "test-only Go overlay discovery correction",
+  "sourceParent": "02fa5314b87de4c0bbc3b7894dd224b6a882f8ff",
+  "fixtureBodyUnchanged": true,
+  "fixtureSha256": "885f0242de363199be08787064969fd5b472bc1c60e94ff3dc688787470e8cb2",
+  "localProof": [
+    "ordinary go test ./... passed",
+    "explicit overlay compiles in unchanged internal/app package; owned runtime fixture intentionally skipped without generated Windows root"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/overlay-discovery-go.log",
+      "sha256": "b05f53396f2fd2102c6d6baa3fdf8c9a75db103bd521881176cfade45279b640"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/overlay-discovery-overlay.log",
+      "sha256": "9b082237f57ed2fbdf68b7b0191fb27cd785dbcd69aa89fd51c51dacedf59b1b"
+    }
+  ],
+  "newNativeWindowsExecution": false,
+  "productChange": false,
+  "qualified": false
+}

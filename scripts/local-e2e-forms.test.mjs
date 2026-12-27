@@ -302,3 +302,10 @@ for action in ('service_start','service_stop','service_restart','service_reload'
   const result = spawnSync(python, ['-S', '-c', program, forms], {encoding:'utf8'});
   assert.equal(result.status, 0, result.stderr);
 });
+
+test('paused composed-frame admission retains strict selection and read refusal controls', () => {
+  const python = process.env.TUI_E2E_TEST_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+  const driver = fileURLToPath(new URL('./local-e2e-logs-pause.test.py', import.meta.url));
+  const result = spawnSync(python, ['-B', '-S', driver], {encoding: 'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+});

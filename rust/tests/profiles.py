@@ -93,10 +93,12 @@ def serve(identity, oauth=False, certificate=None):
 
 class Session:
     def __init__(self, args, extra=None):
+        assert sys.platform=="linux", "owned XDG custody proof requires Linux"
+        self.config_root=Path(tempfile.mkdtemp(prefix="lasso-owned-profile-config-"))
         self.master,self.slave=pty.openpty()
         fcntl.ioctl(self.slave,termios.TIOCSWINSZ,struct.pack('HHHH',40,140,0,0))
         self.before=termios.tcgetattr(self.slave)
-        env=dict(os.environ,PATH='',TERM='xterm-256color',TOKEN_A=TOKENS['a'],TOKEN_B=TOKENS['b'])
+        env=dict(os.environ,PATH='',TERM='xterm-256color',TOKEN_A=TOKENS['a'],TOKEN_B=TOKENS['b'],XDG_CONFIG_HOME=str(self.config_root),APPDATA=str(self.config_root))
         for key in ['SERVICE_LASSO_API_URL','SERVICE_LASSO_API_PROFILE','SERVICE_LASSO_API_TOKEN_ENV','SERVICE_LASSO_CONNECTIONS_CONFIG','SERVICE_LASSO_API_TOKEN','SSL_CERT_FILE','SSL_CERT_DIR']:
             env.pop(key,None)
         if extra:env.update(extra)

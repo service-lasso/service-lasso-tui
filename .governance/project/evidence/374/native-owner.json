@@ -1,0 +1,39 @@
+{
+  "scope": "actual Linux original native owner primitive; not operation-record admission or publication",
+  "goAppTree": "6ec221b8fb0b99f55771fd44465ec3ba965de069",
+  "probe": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-owner-qualified-candidate/custody_owner_probe",
+  "probeSha256": "0f633b9d4b8554f5ebc8af3be37f8cfd66c9547dca8c1ebb1d11bce9a2a1f767",
+  "proofs": [
+    "Actual original parent-directory and persistent same-file kernel exclusion; no explicit unlock before original closes",
+    "Actual unchanged-Go read creates native ready facts; Rust checks frozen bytes plus actual stable file/parent identities and preimage; Go is blocked while Rust owns, succeeds after observed release; legacyV2 target bytes unchanged",
+    "Injected custody close kept-open/reused-descriptor and final-parent close kept-open/reused-descriptor cases retain the same original File objects, actual errors/facts and cached once-only result; no reclose of unrelated replacement file",
+    "Replacement custody pathname cannot bypass original parent exclusion; foreign named object unchanged; ready synthetic facts cannot establish actual native identity",
+    "No-follow and nonregular refusal; private complete read buffers/facts; a new failed snapshot never borrows the prior attempt read observation",
+    "Positive kernel acquire distinguishes actual last release even when injected return was unknown; flags describe acquired exclusion, not inferred current release"
+  ],
+  "limits": [
+    "No operation record pathname open/read API in the owner primitive; example reads controlled target bytes only as a fixture comparison",
+    "No publication directory/recovery marker admission, record CAS, journal/rollback, removal or controller recovery integration",
+    "Persistent exclusion file may be created empty in explicit owned fixture; no default user config path access",
+    "MacOS code is not qualified by these Linux runs; Windows owner is not implemented; no integrated-host or release claim"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/native-owner-tests-final.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/native-owner-clippy-final.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/native-owner-workspace-final.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/native-owner-go-interop-qualified.log"
+  ],
+  "retainedRoots": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/temp/tui374-native-read-epoch-e186d5f2fa375c63bbfa6d437536c440",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/temp/tui374-native-no-close-9c73fe84ad6d8321bd6d8c2ec39238b7",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/temp/tui374-native-reuse-f2d9ec14d90a3d574a86ea6aa50f1eca",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/temp/tui374-native-retarget-8fbee360ae012024a6b6589608fce3d4",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/temp/tui374-native-parent-no-close-26c700c0af64f88cd74c120eff912da5",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/temp/tui374-native-parent-reuse-d928fc4db318ba3d616d97ad02f87994"
+  ],
+  "failedEvidence": [
+    "Initial native harness iteration exited101; detailed output was overwritten before inspection during fixture changes, so that iteration supplies no qualification evidence",
+    "native-owner-clippy-first-failed.log retained: collapsed nested condition and documented Vec<Box<Owner>> preserves original allocation; no broad warning suppression",
+    "Read-attempt observation reset corrected before checkpoint; regression proves failed new read has no stale previous observation"
+  ]
+}

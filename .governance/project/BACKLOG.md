@@ -127,3 +127,6 @@ Parent tracker: #159.
 
 
 - #374 · Active staging · SPEC-374 FORM-1, SERVICE-1, CONFIG-1, ADMIN-1, REVIEW-1, RECOVERY-1, PROOF-1 · MUTATION-PARITY-374.md.
+
+- #374 · Active follow-up · SPEC-374 WIN-STORE-1: dormant Windows replacement
+  driver, then separately gated high-level store/first-run and actual UI.

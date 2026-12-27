@@ -1471,3 +1471,12 @@ Add a closed local publication effect to original owner/error snapshots, retaini
 uncertainty before mutations and positive classifications only after readback.
 This is metadata for later durable-store integration, not settlement, service
 effect or Windows UI activation. Native execution remains required.
+
+### Stage88 · Bounded landing and Windows store prerequisite
+#379 merged normally at ffb69ec after 13 green checks. Native Windows
+job160905465375 passed 61 SDK units plus Rust→Go3, Go→Rust1 and rollback→Go2,
+mutual exclusion and guarded clear with empty-PATH native helpers. Its receipt
+expressly excludes native UI/full qualification. Preserve the hosted log and
+exact source pins. #374 remains open: first stage the dormant WIN-STORE-1 driver,
+then high-level store/first-run and actual Windows UI under separate proof gates.
+Production Windows store admission remains disabled.

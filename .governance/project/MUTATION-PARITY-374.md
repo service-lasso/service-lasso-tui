@@ -1412,3 +1412,11 @@ This resolves the staged storage execution gate only; native APIs stay dormant
 in production UI. Post-insertion rollback, actual Windows mutation UI and broader
 host/backend parity remain distinct outstanding requirements. Earlier a409
 failed controls and their correction remain retained evidence.
+
+### Stage82 · Dormant inserted-replacement rollback capture
+Next scope pins the positively applied replacement under a fresh private name,
+retaining the already captured original and canonical absence. It is preparation
+for rollback only; original restoration, displaced replacement disposal and
+settlement remain separate. Mixed apply/dispose/settlement calls must refuse
+rollback state before older positive caches. Actual Windows success/uncertainty
+execution remains required, and UI activation is unchanged.

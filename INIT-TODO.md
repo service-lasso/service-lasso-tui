@@ -9,4 +9,4 @@ Initialization is complete. Track ongoing work in
 
 - #373: Rust profiles/auth maps SPEC-373; no bootstrap or live credential migration.
 
-- #374: native mutation parity inventory/spec staged before implementation; preserve browser-only boundaries and actual Core grants.
+- #374: native mutation parity under SPEC-374; preserve browser-only boundaries and Core grants. Windows generated storage passed natively; dormant post-insertion rollback and production UI qualification remain separate.

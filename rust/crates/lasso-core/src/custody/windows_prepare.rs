@@ -95,6 +95,7 @@ pub struct WindowsPreparedRecord {
     result: Option<Result<(), WindowsOwnerError>>,
     publication: Option<publication::Publication>,
     capture: Option<publication::Capture>,
+    rollback: Option<publication::RollbackCapture>,
 }
 impl fmt::Debug for WindowsPreparedRecord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -166,6 +167,7 @@ impl WindowsPreparedRecord {
             result: None,
             publication: None,
             capture: None,
+            rollback: None,
         };
         let result = (|| {
             valid?;
@@ -452,6 +454,9 @@ impl WindowsPreparedRecord {
     }
     /// Explicit settlement only. Dropping a dirty intent never performs it.
     pub fn settle_without_applying(&mut self) -> Result<(), WindowsOwnerError> {
+        if self.rollback.is_some() {
+            return Err(private_report(unresolved(), None));
+        }
         if let Some(Err(error)) = &self.result {
             return Err(error.clone());
         }
@@ -464,6 +469,9 @@ impl WindowsPreparedRecord {
     }
     /// Settles only a positively observed replacement; no semantic cleanup grant.
     pub fn settle_applied_replacement(&mut self) -> Result<(), WindowsOwnerError> {
+        if self.rollback.is_some() {
+            return Err(private_report(unresolved(), None));
+        }
         if let Some(Err(error)) = &self.result {
             return Err(error.clone());
         }

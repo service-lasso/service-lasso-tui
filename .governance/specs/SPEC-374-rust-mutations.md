@@ -351,3 +351,17 @@ release and cross-read exact V2/V3 bytes and ready journals in both directions.
 The native Rust helper is a test example, never an installed operator command.
 Go is required only for compiling the reference helper, never the product or
 its empty-PATH execution. Hosted native execution must be observed before credit.
+
+### Windows post-insertion rollback capture (dormant)
+After a positively captured original and positively inserted replacement, an
+explicit rollback-capture may move only the held, exact current replacement to
+a fresh private same-directory name using no-replace rename. Require original
+and replacement bytes/identities, exclusions, marker and no cleanup/restoration
+or settlement attempt. Keep both original objects and native buffers pinned;
+positive capture establishes named absence only, not restoration or rollback
+completion. Cache the native outcome once; uncertainty retains exclusions,
+marker/journal and original call evidence. Other apply/dispose/settlement entry
+points must refuse rollback intent before consulting previous success caches.
+No delete, original restoration, final release, automatic recovery or Windows UI
+activation follows from this stage. Real Windows execution remains mandatory;
+cooperating custody does not promise atomicity against arbitrary namespace edits.

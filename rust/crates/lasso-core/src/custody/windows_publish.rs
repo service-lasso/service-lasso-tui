@@ -9,6 +9,10 @@ pub(super) struct Captured {
     name: String,
     identity: Info,
 }
+pub(super) struct RollbackCapture {
+    target: Option<Captured>,
+    result: Option<Result<(), WindowsOwnerError>>,
+}
 pub(super) struct Capture {
     pub(super) target: Option<Captured>,
     result: Option<Result<(), WindowsOwnerError>>,
@@ -229,7 +233,7 @@ impl WindowsPreparedRecord {
     /// Applies only to original absence. Marker/journal settlement remains held;
     /// this primitive does not close exclusions or enable UI publication.
     pub fn apply_absent_replacement(&mut self) -> Result<(), WindowsOwnerError> {
-        if self.clearing || self.original.is_some() {
+        if self.clearing || self.rollback.is_some() || self.original.is_some() {
             return Err(private_report(unresolved(), None));
         }
         if let Some(result) = self.publication.as_ref().and_then(|p| p.result.as_ref()) {
@@ -269,7 +273,7 @@ impl WindowsPreparedRecord {
     /// Inserts only after positive original capture. The pinned original remains
     /// held; cleanup, rollback and final settlement are separate operations.
     pub fn apply_captured_replacement(&mut self) -> Result<(), WindowsOwnerError> {
-        if self.clearing || self.original.is_none() {
+        if self.clearing || self.rollback.is_some() || self.original.is_none() {
             return Err(private_report(unresolved(), None));
         }
         if let Some(result) = self.publication.as_ref().and_then(|p| p.result.as_ref()) {
@@ -316,7 +320,7 @@ impl WindowsPreparedRecord {
     /// Disposes only the positively captured original after positive insertion.
     /// Keeps the marker/journal held until separately requested settlement.
     pub fn dispose_replaced_original(&mut self) -> Result<(), WindowsOwnerError> {
-        if self.clearing {
+        if self.clearing || self.rollback.is_some() {
             return Err(private_report(unresolved(), None));
         }
         self.dispose_applied_original()
@@ -402,6 +406,9 @@ impl WindowsPreparedRecord {
     }
     /// Restores only before any insertion attempt, without replacement/release.
     pub fn restore_unapplied_capture(&mut self) -> Result<(), WindowsOwnerError> {
+        if self.rollback.is_some() {
+            return Err(private_report(unresolved(), None));
+        }
         if let Some(result) = self.capture.as_ref().and_then(|c| c.restoration.as_ref()) {
             return result.clone();
         }
@@ -497,6 +504,77 @@ impl WindowsPreparedRecord {
         self.dispose_applied_original()?;
         self.finish_settlement()
     }
+    /// Captures only a positively inserted replacement for a later rollback.
+    /// Both objects and the marker stay held; this neither restores nor settles.
+    pub fn capture_inserted_for_rollback(&mut self) -> Result<(), WindowsOwnerError> {
+        if self.clearing || self.original.is_none() {
+            return Err(private_report(unresolved(), None));
+        }
+        if let Some(result) = self.rollback.as_ref().and_then(|r| r.result.as_ref()) {
+            return result.clone();
+        }
+        if let Some(Err(error)) = &self.result {
+            return Err(error.clone());
+        }
+        let admitted = self.capture.as_ref().is_some_and(|c| {
+            c.target.is_some()
+                && matches!(c.result, Some(Ok(())))
+                && c.cleanup.is_none()
+                && c.restoration.is_none()
+        }) && self
+            .publication
+            .as_ref()
+            .is_some_and(|p| p.applied && matches!(p.result, Some(Ok(()))))
+            && self.effect == "replacement_applied"
+            && self.dirty
+            && self.result.is_none();
+        if !admitted {
+            return Err(private_report(unresolved(), None));
+        }
+        self.rollback = Some(RollbackCapture {
+            target: None,
+            result: None,
+        });
+        let outcome = (|| {
+            self.original_matches()?;
+            self.captured_matches()?;
+            let index = self.target.ok_or_else(unresolved)?;
+            let identity = self.current_identity.ok_or_else(unresolved)?;
+            let name = random_name()?;
+            let actual = self.rename_no_replace(index, RECORD, identity, &name)?;
+            self.rollback
+                .as_mut()
+                .expect("current rollback capture")
+                .target = Some(Captured {
+                index,
+                name,
+                identity: actual,
+            });
+            self.target = None;
+            self.current = None;
+            self.current_identity = None;
+            self.original_matches()?;
+            self.captured_matches()?;
+            self.rollback_matches()?;
+            Ok(())
+        })();
+        let result = outcome.map_err(|e| self.fail(e));
+        self.rollback
+            .as_mut()
+            .expect("current rollback capture")
+            .result = Some(result.clone());
+        result
+    }
+    fn rollback_matches(&mut self) -> Result<(), SavedCustodyError> {
+        let captured = self
+            .rollback
+            .as_ref()
+            .and_then(|r| r.target.as_ref())
+            .ok_or_else(unresolved)?;
+        let (index, name, identity) = (captured.index, captured.name.clone(), captured.identity);
+        let expected = self.replacement.clone();
+        self.pinned_bytes_match(index, &name, identity, &expected)
+    }
     fn captured_matches(&mut self) -> Result<(), SavedCustodyError> {
         let captured = self
             .capture
@@ -506,9 +584,18 @@ impl WindowsPreparedRecord {
         let (index, name, expected_identity) =
             (captured.index, captured.name.clone(), captured.identity);
         let expected = self.original.clone().ok_or_else(unresolved)?;
+        self.pinned_bytes_match(index, &name, expected_identity, &expected)
+    }
+    fn pinned_bytes_match(
+        &mut self,
+        index: usize,
+        name: &str,
+        expected_identity: Info,
+        expected: &[u8],
+    ) -> Result<(), SavedCustodyError> {
         self.write_guard()?;
         let owner = self.owner()?;
-        let before = strict(owner, index, &name)?;
+        let before = strict(owner, index, name)?;
         if !expected_identity.frozen(before) {
             return Err(unresolved());
         }
@@ -531,7 +618,7 @@ impl WindowsPreparedRecord {
         };
         let after = owner.info(index);
         let agrees = prefix == expected.len()
-            && raw[..prefix] == expected
+            && &raw[..prefix] == expected
             && after.as_ref().is_ok_and(|v| before.frozen(*v));
         owner.record_read = Some(Arc::new(ReadObservation {
             _before: before,
@@ -544,10 +631,13 @@ impl WindowsPreparedRecord {
         if !agrees {
             return Err(unresolved());
         }
-        strict(owner, index, &name).map(|_| ())
+        strict(owner, index, name).map(|_| ())
     }
     /// Pins only the original existing object. No replacement/deletion/release.
     pub fn capture_existing_record(&mut self) -> Result<(), WindowsOwnerError> {
+        if self.rollback.is_some() {
+            return Err(private_report(unresolved(), None));
+        }
         if let Some(result) = self.capture.as_ref().and_then(|c| c.result.as_ref()) {
             return result.clone();
         }
@@ -1567,6 +1657,158 @@ mod tests {
             } else {
                 assert!(directory.join(MARKER).is_dir());
             }
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+    fn rollback_destination_collision(owner: &mut Owner) -> Result<(), SavedCustodyError> {
+        let name = String::from_utf16(&owner.renames.last().ok_or_else(unresolved)?._name)
+            .map_err(cause)?;
+        let parent = owner.parent.ok_or_else(unresolved)?;
+        let index = owner.child(
+            parent,
+            OsStr::new(&name),
+            false,
+            true,
+            GENERIC_READ | GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        )?;
+        let raw = b"controlled-rollback-collision";
+        assert_eq!(
+            owner.handles[index]
+                .file
+                .seek_write(raw, 0)
+                .map_err(cause)?,
+            raw.len()
+        );
+        owner.handles[index].file.sync_all().map_err(cause)
+    }
+    const ROLLBACK_CAPTURE_CHILD: &str =
+        "custody::windows_native::preparation::publication::tests::child_rollback_capture";
+    #[test]
+    fn child_rollback_capture() {
+        let Some(root) = std::env::var_os("TUI374_WINDOWS_ROLLBACK_CAPTURE_ROOT") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        assert_eq!(
+            fs::read(root.join(".owned-publication")).unwrap(),
+            b"generated-publication-v1"
+        );
+        let mode = std::env::var("TUI374_WINDOWS_ROLLBACK_CAPTURE_MODE").unwrap();
+        let directory = root.join("service-lasso-tui");
+        fs::create_dir(&directory).unwrap();
+        let original = legacy();
+        let replacement = replacement();
+        fs::write(directory.join(RECORD), &original).unwrap();
+        let mut intent =
+            WindowsPreparedRecord::prepare(&directory, Some(&original), &replacement).unwrap();
+        assert!(intent.capture_inserted_for_rollback().is_err());
+        intent.capture_existing_record().unwrap();
+        assert!(intent.capture_inserted_for_rollback().is_err());
+        intent.apply_captured_replacement().unwrap();
+        let owner_address = intent.owner().unwrap() as *const Owner as usize;
+        if mode == "collision" {
+            intent.owner().unwrap().rename_before_hook = Some(rollback_destination_collision);
+        } else if mode == "reported-error" {
+            intent.owner().unwrap().rename_after_hook = Some(|| Err(unresolved()));
+        }
+        if mode == "success" {
+            intent.capture_inserted_for_rollback().unwrap();
+            intent.original_matches().unwrap();
+            intent.captured_matches().unwrap();
+            intent.rollback_matches().unwrap();
+            assert!(intent.current.is_none() && intent.target.is_none());
+            let before = intent.owner().unwrap().renames.len();
+            intent.capture_inserted_for_rollback().unwrap();
+            assert_eq!(intent.owner().unwrap().renames.len(), before);
+        } else {
+            let first = intent.capture_inserted_for_rollback().unwrap_err();
+            let second = intent.capture_inserted_for_rollback().unwrap_err();
+            assert!(Arc::ptr_eq(&first.0, &second.0));
+            assert_eq!(first.0._renames.len(), 3);
+            let expected = if mode == "reported-error" {
+                Some(0)
+            } else {
+                None
+            };
+            if let Some(status) = expected {
+                assert_eq!(first.0._renames.last().unwrap()._status, Some(status));
+            }
+        }
+        // Prior successful insertion/capture caches cannot authorize another path.
+        assert!(intent.apply_absent_replacement().is_err());
+        assert!(intent.apply_captured_replacement().is_err());
+        assert!(intent.capture_existing_record().is_err());
+        assert!(intent.dispose_replaced_original().is_err());
+        assert!(intent.restore_unapplied_capture().is_err());
+        assert!(intent.settle_without_applying().is_err());
+        assert!(intent.settle_applied_replacement().is_err());
+        assert!(directory.join(MARKER).is_dir());
+        assert!(WindowsSavedRecord::open(&directory).is_err());
+        drop(intent);
+        let retained = RETAINED.get().unwrap().lock().unwrap();
+        let owner = retained
+            .iter()
+            .find(|o| &***o as *const Owner as usize == owner_address)
+            .unwrap();
+        assert_eq!(owner.renames.len(), 3);
+        assert!(owner.deletes.is_empty());
+        assert!(matches!(
+            owner.handles[owner.parent.unwrap()].closed,
+            Closed::Open
+        ));
+        assert!(
+            owner
+                .renames
+                .iter()
+                .all(|r| !r._buffer.is_empty() && !r._name.is_empty())
+        );
+    }
+    #[test]
+    fn inserted_rollback_capture_preserves_both_objects_and_caches_unknown_without_cleanup() {
+        for mode in ["success", "collision", "reported-error"] {
+            let root = fixture();
+            let output = Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    ROLLBACK_CAPTURE_CHILD,
+                    "--nocapture",
+                    "--test-threads=1",
+                ])
+                .env("TUI374_WINDOWS_ROLLBACK_CAPTURE_ROOT", &root)
+                .env("TUI374_WINDOWS_ROLLBACK_CAPTURE_MODE", mode)
+                .env("PATH", "")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "owned rollback capture child failed ({mode}): {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let directory = root.join("service-lasso-tui");
+            assert!(directory.join(MARKER).is_dir());
+            assert!(WindowsSavedRecord::open(&directory).is_err());
+            let mut private = fs::read_dir(&directory)
+                .unwrap()
+                .map(|e| e.unwrap().path())
+                .filter(|p| {
+                    p.file_name()
+                        .unwrap()
+                        .to_string_lossy()
+                        .starts_with(".operation-reconciliation-")
+                })
+                .map(|p| fs::read(p).unwrap())
+                .collect::<Vec<_>>();
+            private.sort();
+            let mut expected = if mode == "collision" {
+                assert_eq!(fs::read(directory.join(RECORD)).unwrap(), replacement());
+                vec![legacy(), b"controlled-rollback-collision".to_vec()]
+            } else {
+                assert!(!directory.join(RECORD).exists());
+                vec![legacy(), replacement()]
+            };
+            expected.sort();
+            assert_eq!(private, expected);
             fs::remove_dir_all(root).unwrap();
         }
     }

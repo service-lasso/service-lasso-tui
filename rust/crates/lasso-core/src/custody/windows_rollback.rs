@@ -1,10 +1,13 @@
-//! Dormant explicit preimage restoration; replacement cleanup stays separate.
+//! Dormant explicit rollback restoration/disposal; final settlement stays separate.
 use super::*;
 impl WindowsPreparedRecord {
     /// Restores only the pinned preimage after positive rollback capture.
     /// The displaced replacement and marker remain held; this never settles.
     pub fn restore_original_after_rollback_capture(&mut self) -> Result<(), WindowsOwnerError> {
-        if self.clearing || self.original.is_none() {
+        if self.clearing
+            || self.original.is_none()
+            || self.rollback.as_ref().is_some_and(|r| r.cleanup.is_some())
+        {
             return Err(private_report(unresolved(), None));
         }
         if let Some(result) = self.rollback.as_ref().and_then(|r| r.restoration.as_ref()) {
@@ -61,12 +64,63 @@ impl WindowsPreparedRecord {
             .restoration = Some(result.clone());
         result
     }
+    /// Deletes only the displaced replacement after positive original restoration.
+    /// Canonical metadata, marker and exclusions remain held; never settles.
+    pub fn dispose_rolled_back_replacement(&mut self) -> Result<(), WindowsOwnerError> {
+        if self.clearing || self.original.is_none() {
+            return Err(private_report(unresolved(), None));
+        }
+        if let Some(result) = self.rollback.as_ref().and_then(|r| r.cleanup.as_ref()) {
+            return result.clone();
+        }
+        if let Some(Err(error)) = &self.result {
+            return Err(error.clone());
+        }
+        let admitted = self.rollback.as_ref().is_some_and(|r| {
+            r.target.is_some()
+                && matches!(r.result, Some(Ok(())))
+                && matches!(r.restoration, Some(Ok(())))
+        }) && self.effect == "unchanged"
+            && self.current == self.original
+            && self.target.is_some()
+            && self.dirty
+            && self.result.is_none();
+        if !admitted {
+            return Err(private_report(unresolved(), None));
+        }
+        let outcome = (|| {
+            self.original_matches()?;
+            self.rollback_matches()?;
+            self.write_guard()?;
+            let displaced = self
+                .rollback
+                .as_ref()
+                .and_then(|r| r.target.as_ref())
+                .ok_or_else(unresolved)?;
+            let (index, name) = (displaced.index, displaced.name.clone());
+            self.dispose_pinned_file(index, &name)?;
+            self.original_matches()?;
+            self.write_guard()?;
+            self.rollback
+                .as_mut()
+                .expect("current rollback capture")
+                .target = None;
+            Ok(())
+        })();
+        let result = outcome.map_err(|e| self.fail(e));
+        self.rollback
+            .as_mut()
+            .expect("current rollback capture")
+            .cleanup = Some(result.clone());
+        result
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::super::tests::{collision, fixture, legacy, replacement};
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::{fs, process::Command};
     const CHILD: &str =
         "custody::windows_native::preparation::publication::rollback::tests::child_restore";
@@ -213,6 +267,162 @@ mod tests {
             };
             expected.sort();
             assert_eq!(private, expected);
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+    static DISPLACED_CLOSE_TARGET: AtomicUsize = AtomicUsize::new(0);
+    static DISPLACED_CLOSES: AtomicUsize = AtomicUsize::new(0);
+    fn ambiguous_displaced_close(handle: HANDLE, custody: bool) -> io::Result<()> {
+        close_native(handle)?;
+        if handle as usize != DISPLACED_CLOSE_TARGET.load(Ordering::SeqCst) {
+            return Ok(());
+        }
+        assert!(!custody);
+        DISPLACED_CLOSES.fetch_add(1, Ordering::SeqCst);
+        Err(io::Error::new(
+            io::ErrorKind::Interrupted,
+            "controlled displaced close ambiguity",
+        ))
+    }
+    const DISPOSE_CHILD: &str =
+        "custody::windows_native::preparation::publication::rollback::tests::child_dispose";
+    #[test]
+    fn child_dispose() {
+        let Some(root) = std::env::var_os("TUI374_WINDOWS_ROLLBACK_DISPOSE_ROOT") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        assert_eq!(
+            fs::read(root.join(".owned-publication")).unwrap(),
+            b"generated-publication-v1"
+        );
+        let kind = std::env::var("TUI374_WINDOWS_ROLLBACK_ORIGINAL_KIND").unwrap();
+        let mode = std::env::var("TUI374_WINDOWS_ROLLBACK_DISPOSE_MODE").unwrap();
+        assert!(matches!(kind.as_str(), "v2" | "v3"));
+        let original = if kind == "v2" {
+            legacy()
+        } else {
+            replacement()
+        };
+        let directory = root.join("service-lasso-tui");
+        fs::create_dir(&directory).unwrap();
+        fs::write(directory.join(RECORD), &original).unwrap();
+        let mut intent =
+            WindowsPreparedRecord::prepare(&directory, Some(&original), &replacement()).unwrap();
+        let original_index = intent.target.unwrap();
+        let original_identity = intent.current_identity.unwrap();
+        assert!(intent.dispose_rolled_back_replacement().is_err());
+        intent.capture_existing_record().unwrap();
+        intent.apply_captured_replacement().unwrap();
+        intent.capture_inserted_for_rollback().unwrap();
+        assert!(intent.dispose_rolled_back_replacement().is_err());
+        intent.restore_original_after_rollback_capture().unwrap();
+        let displaced_index = intent
+            .rollback
+            .as_ref()
+            .unwrap()
+            .target
+            .as_ref()
+            .unwrap()
+            .index;
+        assert_ne!(displaced_index, original_index);
+        let owner = intent.owner().unwrap();
+        let owner_address = owner as *const Owner as usize;
+        if mode == "close-unknown" {
+            DISPLACED_CLOSE_TARGET.store(
+                owner.handle(displaced_index).unwrap() as usize,
+                Ordering::SeqCst,
+            );
+            owner.close_hook = Some(ambiguous_displaced_close);
+        }
+        if mode == "success" {
+            intent.dispose_rolled_back_replacement().unwrap();
+            intent.dispose_rolled_back_replacement().unwrap();
+            intent.original_matches().unwrap();
+            assert_eq!(intent.current.as_deref(), Some(original.as_slice()));
+            assert_eq!(intent.target, Some(original_index));
+            assert!(intent.current_identity.unwrap().frozen(original_identity));
+            assert!(intent.rollback.as_ref().unwrap().target.is_none());
+        } else {
+            let first = intent.dispose_rolled_back_replacement().unwrap_err();
+            let second = intent.dispose_rolled_back_replacement().unwrap_err();
+            assert!(Arc::ptr_eq(&first.0, &second.0));
+            assert_eq!(DISPLACED_CLOSES.load(Ordering::SeqCst), 1);
+            assert_eq!(first.0._deletes.len(), 1);
+            assert!(first.0._deletes[0]._returned.is_some_and(|v| v != 0));
+        }
+        assert!(intent.restore_original_after_rollback_capture().is_err());
+        assert!(intent.capture_inserted_for_rollback().is_err());
+        assert!(intent.dispose_replaced_original().is_err());
+        assert!(intent.settle_without_applying().is_err());
+        assert!(intent.settle_applied_replacement().is_err());
+        assert_eq!(fs::read(directory.join(RECORD)).unwrap(), original);
+        assert!(directory.join(MARKER).is_dir());
+        assert!(WindowsSavedRecord::open(&directory).is_err());
+        drop(intent);
+        let retained = RETAINED.get().unwrap().lock().unwrap();
+        let owner = retained
+            .iter()
+            .find(|o| &***o as *const Owner as usize == owner_address)
+            .unwrap();
+        assert_eq!(owner.deletes.len(), 1);
+        assert_eq!(owner.deletes[0]._file, displaced_index);
+        assert!(matches!(owner.handles[original_index].closed, Closed::Open));
+        assert!(matches!(
+            owner.handles[owner.parent.unwrap()].closed,
+            Closed::Open
+        ));
+        assert_eq!(owner.renames.len(), 4);
+        if mode == "close-unknown" {
+            assert!(matches!(
+                owner.handles[displaced_index].closed,
+                Closed::Unknown
+            ));
+        } else {
+            assert!(matches!(
+                owner.handles[displaced_index].closed,
+                Closed::Positive
+            ));
+        }
+    }
+
+    #[test]
+    fn rollback_disposal_keeps_exact_v2_v3_preimage_and_retains_actual_close_ambiguity() {
+        for (kind, mode) in [
+            ("v2", "success"),
+            ("v3", "success"),
+            ("v3", "close-unknown"),
+        ] {
+            let root = fixture();
+            let output = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", DISPOSE_CHILD, "--nocapture", "--test-threads=1"])
+                .env("TUI374_WINDOWS_ROLLBACK_DISPOSE_ROOT", &root)
+                .env("TUI374_WINDOWS_ROLLBACK_DISPOSE_MODE", mode)
+                .env("TUI374_WINDOWS_ROLLBACK_ORIGINAL_KIND", kind)
+                .env("PATH", "")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "owned rollback disposal child failed ({kind}/{mode}): {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let directory = root.join("service-lasso-tui");
+            let original = if kind == "v2" {
+                legacy()
+            } else {
+                replacement()
+            };
+            assert_eq!(fs::read(directory.join(RECORD)).unwrap(), original);
+            assert!(directory.join(MARKER).is_dir());
+            assert!(WindowsSavedRecord::open(&directory).is_err());
+            assert!(!fs::read_dir(&directory).unwrap().any(|entry| {
+                entry
+                    .unwrap()
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(".operation-reconciliation-")
+            }));
             fs::remove_dir_all(root).unwrap();
         }
     }

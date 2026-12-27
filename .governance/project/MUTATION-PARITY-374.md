@@ -1440,3 +1440,10 @@ now performs one common post-restoration recapture refusal across all three
 modes, reading the actual live or retained original owner's rename count before
 and after. Pre-restoration idempotence remains covered. Compile/link checks are
 positive; no native execution result is fabricated for these pending cases.
+
+### Stage84 · Dormant rollback replacement disposal
+Dispose only the held displaced replacement after positively restoring the
+original, using the existing native deletion/close protocol. Keep the canonical
+preimage, exclusions and publication marker; no final settlement/release or UI
+activation follows. Refuse restoration's prior cache after cleanup advances.
+Actual Windows success and close-ambiguity execution remain mandatory.

@@ -379,3 +379,15 @@ An attempted rollback restoration also closes the earlier inserted-capture phase
 recapture must refuse before its prior positive cache, whether restoration
 succeeded or became uncertain. Pre-restoration capture remains once-only and
 idempotent; no earlier cached success establishes a later canonical absence.
+
+### Dormant rollback replacement disposal
+Only after positive inserted capture and original restoration may the original
+held replacement handle be disposed. Revalidate canonical exact preimage and
+private replacement bytes/identity, exclusions and marker; use the same retained
+native disposition/once-only close protocol as existing captured-original
+cleanup. Verify private-name absence before clearing its held target. Cache any
+uncertainty and retain original buffers/exclusions/marker without retry. Earlier
+restoration must refuse once this cleanup phase is attempted, before its old
+success cache. This deletes no canonical record and grants no semantic cleanup,
+settlement/release, automatic recovery or Windows UI authority. Native V2/V3
+preimage preservation and actual-close ambiguity remain required host cases.

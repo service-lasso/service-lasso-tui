@@ -15,6 +15,7 @@ pub(super) struct RollbackCapture {
     target: Option<Captured>,
     result: Option<Result<(), WindowsOwnerError>>,
     restoration: Option<Result<(), WindowsOwnerError>>,
+    cleanup: Option<Result<(), WindowsOwnerError>>,
 }
 pub(super) struct Capture {
     pub(super) target: Option<Captured>,
@@ -364,37 +365,7 @@ impl WindowsPreparedRecord {
                     .and_then(|c| c.target.as_ref())
                     .ok_or_else(unresolved)?;
                 let (index, name) = (captured.index, captured.name.clone());
-                let owner = self.owner()?;
-                owner.deletes.push(Arc::new(DeleteAttempt {
-                    _file: index,
-                    _flags: Box::new(
-                        FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_POSIX_SEMANTICS,
-                    ),
-                    _returned: None,
-                    _cause: None,
-                }));
-                let attempt = owner.deletes.len() - 1;
-                let handle = owner.handle(index)?;
-                let actual = Arc::get_mut(&mut owner.deletes[attempt]).ok_or_else(unresolved)?;
-                let returned = unsafe {
-                    SetFileInformationByHandle(
-                        handle,
-                        FileDispositionInfoEx,
-                        (&*actual._flags as *const u32).cast(),
-                        4,
-                    )
-                };
-                actual._returned = Some(returned);
-                if returned == 0 {
-                    let error = cause(io::Error::last_os_error());
-                    actual._cause = Some(error.clone());
-                    return Err(error);
-                }
-                owner.close_one(index)?;
-                let parent = owner.parent.ok_or_else(unresolved)?;
-                if owner.named(parent, OsStr::new(&name), false)?.is_some() {
-                    return Err(unresolved());
-                }
+                self.dispose_pinned_file(index, &name)?;
                 self.original_matches()?;
                 self.write_guard()?;
                 self.capture.as_mut().expect("current capture").target = None;
@@ -406,6 +377,38 @@ impl WindowsPreparedRecord {
             capture.cleanup = Some(result.clone());
         }
         result
+    }
+    fn dispose_pinned_file(&mut self, index: usize, name: &str) -> Result<(), SavedCustodyError> {
+        let owner = self.owner()?;
+        owner.deletes.push(Arc::new(DeleteAttempt {
+            _file: index,
+            _flags: Box::new(FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_POSIX_SEMANTICS),
+            _returned: None,
+            _cause: None,
+        }));
+        let attempt = owner.deletes.len() - 1;
+        let handle = owner.handle(index)?;
+        let actual = Arc::get_mut(&mut owner.deletes[attempt]).ok_or_else(unresolved)?;
+        let returned = unsafe {
+            SetFileInformationByHandle(
+                handle,
+                FileDispositionInfoEx,
+                (&*actual._flags as *const u32).cast(),
+                4,
+            )
+        };
+        actual._returned = Some(returned);
+        if returned == 0 {
+            let error = cause(io::Error::last_os_error());
+            actual._cause = Some(error.clone());
+            return Err(error);
+        }
+        owner.close_one(index)?;
+        let parent = owner.parent.ok_or_else(unresolved)?;
+        if owner.named(parent, OsStr::new(name), false)?.is_some() {
+            return Err(unresolved());
+        }
+        Ok(())
     }
     /// Restores only before any insertion attempt, without replacement/release.
     pub fn restore_unapplied_capture(&mut self) -> Result<(), WindowsOwnerError> {
@@ -544,6 +547,7 @@ impl WindowsPreparedRecord {
             target: None,
             result: None,
             restoration: None,
+            cleanup: None,
         });
         let outcome = (|| {
             self.original_matches()?;

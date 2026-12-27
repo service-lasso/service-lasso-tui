@@ -6,6 +6,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 const RECORD: &str = "operation-reconciliation.json";
 const MARKER: &str = "operation-reconciliation.json.publication";
+#[path = "windows_driver.rs"]
+mod driver;
 #[path = "windows_publish.rs"]
 mod publication;
 fn replacement_valid(raw: &[u8]) -> Result<(), SavedCustodyError> {
@@ -94,6 +96,7 @@ pub struct WindowsPreparedRecord {
     slot: usize,
     dirty: bool,
     result: Option<Result<(), WindowsOwnerError>>,
+    driver_result: Option<Result<WindowsPublicationEffect, WindowsOwnerError>>,
     publication: Option<publication::Publication>,
     capture: Option<publication::Capture>,
     rollback: Option<publication::RollbackCapture>,
@@ -166,6 +169,7 @@ impl WindowsPreparedRecord {
             slot: 1,
             dirty: false,
             result: None,
+            driver_result: None,
             publication: None,
             capture: None,
             rollback: None,

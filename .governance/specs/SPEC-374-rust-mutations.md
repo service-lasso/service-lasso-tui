@@ -427,3 +427,42 @@ returns unchanged only after readback. Preserve that classification through
 journal/disposal/release errors without treating it as confirmed settlement or a
 service-operation effect. Keep Windows production UI disabled and require native
 success/uncertainty controls before adoption.
+
+### WIN-STORE-1 · Dormant high-level Windows publication driver
+The bounded #379 slice merged at ffb69ec; #374 remains active. Its current
+Windows job160905465375 passed 61 SDK units and unchanged-Go interoperation,
+including V2/V3 rollback. This proves those primitives, not the production store.
+
+Before UI adoption, compose a single explicit replacement driver over the
+reviewed Windows primitives. Admit only a pristine replacement preparation,
+select existing-versus-absent handling from its retained original preimage,
+require positive apply/readback, displaced-original disposal where applicable,
+settlement and release before returning successful replacement. Refuse clearing
+mode and prior manual-stage mixing. Cache the driver's outcome once; retain the
+original error/custody and local effect through uncertainty, without retry,
+automatic rollback, cleanup, release or a fabricated confirmation. Repeated calls
+may only return the same terminal outcome, not perform another native effect.
+
+Keep this driver dormant and separately source-reviewed. Require actual Windows
+success, existing/absent, refusal/mixed-stage and uncertainty controls before the
+high-level store uses it. First-run directory admission, the shared store adapter
+and actual Windows UI journeys remain subsequent explicit gates; do not enable
+Windows mutations from this source or a cross-build alone.
+
+### WIN-STORE-2 · Shared store under generated Windows tests only
+Depend on the reviewed dormant completion driver in PR393. Separate a small
+OS backend adapter from the existing shared reducer: preserve Unix native
+operations exactly, map Windows clear success only after its existing guarded
+completion, and retain the native error/effect through all unresolved outcomes.
+Compile the Windows shared-store path only for unit tests initially. Keep
+production Windows configuration selection unavailable; Shared::open must never
+read APPDATA or create real Windows state in this stage.
+
+Generated explicit directory fixtures must exercise first absent admission,
+held publication, exact current readback/reopen, refusal of a second owner, stale
+preimage/foreign metadata, and ambiguous publication/release retention. Do not
+automatically retry, clear, migrate or infer a root from a missing acknowledgement.
+Any successful clear still requires the original SDK permit and fresh metadata.
+Existing Linux/macOS reducer behavior, unknown/interrupted retention and permit
+checks must remain unchanged. Native Windows test execution, review and a later
+explicit consuming UI gate precede any production Windows activation.

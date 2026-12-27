@@ -116,3 +116,12 @@ TUI #373 ports metadata-only profiles, verified TLS and in-memory OAuth bearer s
 TUI #374 stages remaining native configuration, service and administration mutation parity under SPEC-374 and MUTATION-PARITY-374; browser-only secret/policy writes and #375 terminals remain separate.
 
 #380 under #376 covers Rust-only candidate archives per SPEC-380 A1–A2. No public selection change.
+
+#374 WIN-STORE-1 continues after bounded #379: native Windows primitives are
+qualified only for their generated storage interop. Stage a dormant replacement
+driver before high-level store/first-run and UI adoption; preserve fail-closed
+Windows production behavior until its native and consuming proofs pass.
+
+#374 WIN-STORE-2 stages the shared reducer's Windows backend under generated unit
+tests only, depending on PR393. Production Windows configuration and UI admission
+stay unavailable; Unix native semantics and retained uncertainty remain intact.

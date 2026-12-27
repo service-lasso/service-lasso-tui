@@ -2,7 +2,7 @@
 
 The Rust TUI runs alongside the shipped Go client. It supports local Core
 connections, seven workspaces, guarded start/stop/restart, Catalog install, exact-release registration and service update check/download/install.
-Stored profiles and explicit OAuth bearer sessions work natively. Keep using Go for configuration writes, terminal sessions and other workflows outside this port.
+Stored profiles and explicit OAuth bearer sessions work natively. Local managed terminal sessions open natively when Core grants them. Keep using Go for configuration writes and other workflows outside this port.
 
 ## Connect
 
@@ -107,6 +107,32 @@ An unknown submission outcome blocks further actions and connection changes.
 Check Core before retrying. Ctrl+C ends local tracking and does not cancel a
 service action. There is no cross-process receipt recovery in this client.
 
+## Managed terminal
+
+Open a current service's Details, press **P** for Operations, then **t** for
+Terminal and **Enter** to attach. Core must offer a running managed terminal
+through the local loopback connection. An unavailable service or denied identity
+stays unavailable; demo does not open a connection.
+
+Attachments start read-only. **F2** requests input and process-resize approval;
+review the prompt and press **Enter** to enable it. **F2** disables input again.
+**Esc** or **Ctrl+]** detaches while the service continues running. **Ctrl+C**
+closes the local TUI. While input is enabled, ordinary typing and supported paste
+reach the process, including **q**. A smaller-than-80×24 host disables input and
+requires a fresh confirmation after enlargement.
+
+Core output gaps are shown explicitly. Final output remains visible after the
+process exits. A changed launch or denied session clears the attachment; reopen
+it explicitly to attach again. Terminal bytes, credentials and input approvals
+are transient and are not saved in profiles or operation receipts. Host control
+sequences and clipboard requests from process output are discarded.
+
+The recorded production keyboard proof covers generated Linux native sessions
+at 80×24 and 120×36, including input, resize, reattach, gap/final output, Observer
+refusal, launch changes, terminal restoration and captured-process drain. Other
+native hosts, SSH #280, catalog sessions and expiry-crossing UI qualification
+remain separate gates; typed client or backend proofs do not establish them.
+
 ## Freshness and limits
 
 The client reads public operator projections under `/api/operator/v2` for
@@ -114,7 +140,7 @@ The client reads public operator projections under `/api/operator/v2` for
 Dashboard batches up to 25 services and shows workspace counters once. A
 temporary runtime outage leaves partial coverage visible. Graph arrows run
 from dependency to consumer. Missing nodes cannot open a service.
-Details display metadata only. No variable values or execution forms are requested.
+Ordinary Details reads display metadata only. Terminal output starts only after explicit attachment. No variable values or service execution forms are requested.
 
 Log search goes to Core as a query parameter. Avoid entering credentials.
 Selecting a log record holds the page. Up to 64 pages of 25 records are kept

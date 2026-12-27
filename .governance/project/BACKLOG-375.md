@@ -159,3 +159,9 @@ misclassifying a still-listed same-birth zombie; it now compares birth, with a
 real unreaped-child regression and duplicate-root refusal. Failed intermediate
 roots retained. Exact07e7505/bfc0dc5e binary pins unchanged; no broader host or
 catalog/expiry UI claim. Observer4 is the corrected positive receipt.
+
+Pre-PR candidate: Rust guide documents explicit local terminal entry, read-only
+and confirmation keys, reserved exits, source change, bounded host behavior and
+actual qualification limits. Full locked workspace233, Go tests/vet and normal
+client PTY pass; distinct reviews cover all product checkpoints and the generated
+Linux proof. Supported-host and #374 integration gates remain before closure.

@@ -1,0 +1,57 @@
+# SPEC-389 · Rust focused Logs keyboard workflow
+
+Active / Development. Issue #389 under #376 and #263; Rust follow-up to the
+shipped Go SPEC-272 LOG-1..5 contract. Isolated from develop0bacdcd. No release,
+Go runtime dispatch, new Core route or existing-state mutation.
+
+## F1 · Bounded admitted model
+Enter from current loaded L2 Logs focuses L3 only after the in-flight/current
+read guard. Bind to the actual connection/view epoch, service, run/row identity,
+stream and Core search selection. Local find never alters Core search. Retain
+at most10000 admitted rows; append only contiguous suffix/prefix identity overlap
+with unchanged row content and run. Empty/disjoint/replaced/ambiguous windows
+start an explicit gap segment. Historical cursor pages remain separate snapshots.
+Never infer forward continuity from repeated text or elapsed time; Core#2153
+remains the lossless continuation/reset owner. Foreign/stale receives cannot
+replace current viewer state or supply copy authority.
+
+## F2 · Focused input and local matching
+Preserve L3 f,/n/N,w,T,s,g/G,y and Esc ownership. Root/section keys and printable
+text remain local while focused. Slash edits a bounded256-byte grapheme-aware
+query; Enter commits, Esc leaves as in the unchanged Go viewer, Ctrl+U clears.
+Use complete nonoverlapping case-insensitive subsequence matches with byte spans
+against the exact sanitized display text. Match count/row count/navigation and
+highlight share one definition; version/query/scope caches cannot reuse stale
+coordinates. Preserve same-scope query/options on Escape/reopen and reset them
+on real context/actor/profile/service/stream/Core-search changes.
+
+## F3 · Rendering and follow
+Render bounded physical viewport only, preserving stderr and ERROR/WARN emphasis,
+local match highlighting, wrap and timestamp toggles, selected-row/top/tail and
+one-second visible follow. A paused/hidden/editor owner cannot publish a late
+follow result; explicit source changes retire old receipts. Follow includes prior
+rows only while their physical wrapped lines fit. Keep empty/error/stopped/gap
+and expired states truthful. Existing L2 historical paging remains accessible.
+No whole10000-row rendering allocation per frame; prove <=16ms frame budget with
+a bounded10000-row generated corpus and actual compact/standard frames.
+
+## F4 · Explicit copy boundary
+Only y on a current, unexpired, selected admitted redacted log row may prepare a
+single bounded OSC52 sequence. Recheck epoch/service/source/snapshot/row at the
+actual stdout emission point. No copy from a stale/error/busy/foreign page, search
+editor, demo placeholder or TERM=dumb. Never emit raw log controls; encode only
+the same sanitized text used by display/matches, with no subprocess or shell.
+Retain transient copy bytes privately; static diagnostics only. A successful
+write/flush proves sequence emission, not the host clipboard contents. SSH and
+other-host capability proof remains #280; no automatic clipboard effect.
+
+## F5 · Verification and delivery
+Compare finite local matching/input cases against unchanged Go semantics, including
+Unicode, repeated rows, overlap/disjoint windows, partial UTF8/graphemes, cursor
+changes, expired/current source and copy refusals. Use generated real Core/log
+fixture and actual native Rust executable at80x24/120x36 for key ownership,
+highlight, follow/search/stream, wrap/timestamps, OSC52 bytes and termios restoration.
+Preserve existing typed log, cursor/refusal and workspace gates. Signed immediate
+pushes, distinct exact-head review, develop PR/checks, normal eligible integration
+under root custody, exact postmerge proof and issue/worktree closure. No full
+host, SSH, forward-log, release or GA claim follows from source/unit proof.

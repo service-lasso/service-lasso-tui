@@ -8,3 +8,5 @@ Initialization is complete. Track ongoing work in
 - #372: standalone Rust entrypoint maps SPEC-372; no bootstrap expansion or release packaging change.
 
 - #373: Rust profiles/auth maps SPEC-373; no bootstrap or live credential migration.
+
+- #389 / SPEC-389 F1-F5: Rust focused Logs parity active in isolated branch; no new Core source or release authority.

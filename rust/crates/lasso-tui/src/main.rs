@@ -176,9 +176,6 @@ fn run(mut o: Options) -> Result<(), &'static str> {
             animation = Instant::now() + Duration::from_micros(1_000_000 / 12);
         }
         if redraw {
-            if !connecting {
-                app.emit_log_copy(&mut std::io::stdout());
-            }
             term.draw(|frame| {
                 if connecting {
                     setup.draw(frame, &o);
@@ -191,6 +188,11 @@ fn run(mut o: Options) -> Result<(), &'static str> {
             })
             .map_err(|_| "Cannot draw terminal.")?;
             redraw = false;
+            // Admission sees the geometry of the completed frame, including
+            // the minimum-size refusal, immediately before the consumed write.
+            if !connecting && app.emit_log_copy(&mut std::io::stdout()) {
+                redraw = true;
+            }
         }
         let wait = if !connecting && app.animated() {
             animation

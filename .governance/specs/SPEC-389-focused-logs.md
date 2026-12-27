@@ -107,3 +107,11 @@ The first native trial stopped at gateway startup because the controller omitted
 its generated workspace directory. No keyboard/clipboard credit follows. Preserve
 that failed private root; create the new workspace before the next trial. This
 changes only fixture setup, not the product or the pinned Core participant.
+
+Final review of history resume requires `f`/`G` to request the newest page with
+no cursor, matching the existing Go follow tick. The correction resets historical
+cache/read epoch while retaining local display options. Local matching now uses
+the same visible escape projection for query and row text. Copy emission follows
+the completed geometry-aware frame, so an intervening minimum-size refusal or
+failed draw cannot publish an earlier ticket. These changes have 202 workspace
+checks and strict lint; their fresh native repeat remains pending.

@@ -855,7 +855,13 @@ impl App {
                         && self.loaded
                         && self.error.is_none()
                     {
-                        self.pending = true;
+                        if self.logs.index > 0 {
+                            self.logs.latest();
+                            self.logs.focus.cache = Default::default();
+                            self.reset();
+                        } else {
+                            self.pending = true;
+                        }
                     }
                 }
             }
@@ -2761,5 +2767,36 @@ mod focused_logs_tests {
             first
         );
         assert_eq!(a.logs.focus.cache.segment().scope().unwrap().epoch, a.epoch);
+    }
+    #[test]
+    fn follow_or_tail_from_history_requests_latest_without_a_cursor() {
+        for resume in [Char('f'), Char('G')] {
+            let mut a = App::new("fixture", true);
+            load(&mut a);
+            key(&mut a, Char('l'));
+            load(&mut a);
+            key(&mut a, Char('n'));
+            load(&mut a);
+            key(&mut a, Enter);
+            assert_eq!(a.logs.index, 1);
+            assert!(!a.following());
+            key(&mut a, resume);
+            assert!(a.logs.focus.active && a.logs.focus.following && a.pending);
+            assert!(matches!(a.query(), Query::Logs { cursor: None, .. }));
+            assert_eq!(a.logs.index, 0);
+            load(&mut a);
+            assert!(a.following());
+        }
+    }
+    #[test]
+    fn completed_small_frame_refuses_an_earlier_copy_ticket() {
+        let mut a = live_shape();
+        render(&mut a, 80, 24);
+        prepare(&mut a);
+        render(&mut a, 79, 23);
+        let mut bytes = vec![];
+        assert!(a.emit_log_copy_for_terminal(&mut bytes, "xterm"));
+        assert!(bytes.is_empty());
+        assert!(a.log_copy.is_none());
     }
 }

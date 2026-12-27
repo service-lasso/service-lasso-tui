@@ -36,7 +36,7 @@ impl Cache {
             self.counts.clear();
             self.query = query.to_owned();
         }
-        let wanted = Query::new(query);
+        let wanted = Query::new(&display_text(query));
         let retained: HashSet<_> = segment.rows().iter().map(|row| row.stamp).collect();
         self.counts.retain(|stamp, _| retained.contains(stamp));
         for row in segment.rows() {
@@ -93,6 +93,20 @@ mod tests {
         cache.update("ot").unwrap();
         assert_eq!(cache.total(), 1);
         assert!(cache.update(&"a".repeat(257)).is_err());
+        assert_eq!(cache.total(), 1);
+    }
+    #[test]
+    fn local_query_uses_the_same_visible_escape_projection_as_rows() {
+        let mut cache = Cache::default();
+        cache
+            .admit(
+                scope(1),
+                vec![row("a", "prefix\u{2028}WARN"), row("b", "plain")],
+            )
+            .unwrap();
+        cache.update("\u{2028}").unwrap();
+        assert_eq!(cache.total(), 1);
+        cache.update("\\u2028").unwrap();
         assert_eq!(cache.total(), 1);
     }
 }

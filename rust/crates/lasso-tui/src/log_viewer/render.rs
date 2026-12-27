@@ -162,7 +162,7 @@ impl Focus {
         let rows = self.cache.segment().rows();
         let height = body.height as usize;
         self.height = height;
-        let query = Query::new(&self.query);
+        let query = Query::new(&display_text(&self.query));
         let mut visible = Vec::new();
         let mut index = self.selected.min(rows.len().saturating_sub(1));
         if !rows.is_empty() {

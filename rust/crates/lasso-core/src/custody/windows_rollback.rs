@@ -125,6 +125,23 @@ mod tests {
                 assert_eq!(first.0._renames.last().unwrap()._status, Some(0));
             }
         }
+        let rename_count = |intent: &WindowsPreparedRecord| {
+            if let Some(owner) = intent.reader.owner.inner.as_ref() {
+                owner.renames.len()
+            } else {
+                let retained = RETAINED.get().unwrap().lock().unwrap();
+                retained
+                    .iter()
+                    .find(|o| &***o as *const Owner as usize == owner_address)
+                    .unwrap()
+                    .renames
+                    .len()
+            }
+        };
+        let before_recapture = rename_count(&intent);
+        assert_eq!(before_recapture, 4);
+        assert!(intent.capture_inserted_for_rollback().is_err());
+        assert_eq!(rename_count(&intent), before_recapture);
         assert!(intent.apply_absent_replacement().is_err());
         assert!(intent.apply_captured_replacement().is_err());
         assert!(intent.capture_existing_record().is_err());

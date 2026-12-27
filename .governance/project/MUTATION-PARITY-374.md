@@ -1434,3 +1434,9 @@ before that old cache, retain capture idempotence before restoration, and refuse
 recapture after successful/colliding/uncertain restoration without another native
 rename. Source review found this gap; Windows execution of the new regressions is
 still pending. The restoration call preserves its own cached primary outcome.
+Stage83 regression follow-up: the first correction guarded production correctly
+but omitted recapture assertions in the error-mode branches. The native child
+now performs one common post-restoration recapture refusal across all three
+modes, reading the actual live or retained original owner's rename count before
+and after. Pre-restoration idempotence remains covered. Compile/link checks are
+positive; no native execution result is fabricated for these pending cases.

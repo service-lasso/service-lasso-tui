@@ -1,0 +1,198 @@
+//! Dormant explicit preimage restoration; replacement cleanup stays separate.
+use super::*;
+impl WindowsPreparedRecord {
+    /// Restores only the pinned preimage after positive rollback capture.
+    /// The displaced replacement and marker remain held; this never settles.
+    pub fn restore_original_after_rollback_capture(&mut self) -> Result<(), WindowsOwnerError> {
+        if self.clearing || self.original.is_none() {
+            return Err(private_report(unresolved(), None));
+        }
+        if let Some(result) = self.rollback.as_ref().and_then(|r| r.restoration.as_ref()) {
+            return result.clone();
+        }
+        if let Some(Err(error)) = &self.result {
+            return Err(error.clone());
+        }
+        let admitted = self
+            .rollback
+            .as_ref()
+            .is_some_and(|r| r.target.is_some() && matches!(r.result, Some(Ok(()))))
+            && self.capture.as_ref().is_some_and(|c| {
+                c.target.is_some()
+                    && matches!(c.result, Some(Ok(())))
+                    && c.cleanup.is_none()
+                    && c.restoration.is_none()
+            })
+            && self.current.is_none()
+            && self.target.is_none()
+            && self.dirty
+            && self.result.is_none();
+        if !admitted {
+            return Err(private_report(unresolved(), None));
+        }
+        let outcome = (|| {
+            self.original_matches()?;
+            self.captured_matches()?;
+            self.rollback_matches()?;
+            let original = self
+                .capture
+                .as_ref()
+                .and_then(|c| c.target.as_ref())
+                .ok_or_else(unresolved)?;
+            let (index, name, identity) =
+                (original.index, original.name.clone(), original.identity);
+            let actual = self.rename_no_replace(index, &name, identity, RECORD)?;
+            self.target = Some(index);
+            self.current_identity = Some(actual);
+            self.current = Some(self.original.clone().ok_or_else(unresolved)?);
+            self.capture
+                .as_mut()
+                .expect("current original capture")
+                .target = None;
+            self.effect = "unchanged";
+            self.original_matches()?;
+            self.rollback_matches()?;
+            Ok(())
+        })();
+        let result = outcome.map_err(|e| self.fail(e));
+        self.rollback
+            .as_mut()
+            .expect("current rollback capture")
+            .restoration = Some(result.clone());
+        result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{collision, fixture, legacy, replacement};
+    use super::*;
+    use std::{fs, process::Command};
+    const CHILD: &str =
+        "custody::windows_native::preparation::publication::rollback::tests::child_restore";
+    #[test]
+    fn child_restore() {
+        let Some(root) = std::env::var_os("TUI374_WINDOWS_ROLLBACK_RESTORE_ROOT") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        assert_eq!(
+            fs::read(root.join(".owned-publication")).unwrap(),
+            b"generated-publication-v1"
+        );
+        let mode = std::env::var("TUI374_WINDOWS_ROLLBACK_RESTORE_MODE").unwrap();
+        let directory = root.join("service-lasso-tui");
+        fs::create_dir(&directory).unwrap();
+        let original = legacy();
+        fs::write(directory.join(RECORD), &original).unwrap();
+        let mut intent =
+            WindowsPreparedRecord::prepare(&directory, Some(&original), &replacement()).unwrap();
+        assert!(intent.restore_original_after_rollback_capture().is_err());
+        intent.capture_existing_record().unwrap();
+        intent.apply_captured_replacement().unwrap();
+        assert!(intent.restore_original_after_rollback_capture().is_err());
+        intent.capture_inserted_for_rollback().unwrap();
+        let owner_address = intent.owner().unwrap() as *const Owner as usize;
+        if mode == "collision" {
+            intent.owner().unwrap().rename_before_hook = Some(collision);
+        } else if mode == "reported-error" {
+            intent.owner().unwrap().rename_after_hook = Some(|| Err(unresolved()));
+        }
+        if mode == "success" {
+            intent.restore_original_after_rollback_capture().unwrap();
+            intent.original_matches().unwrap();
+            intent.rollback_matches().unwrap();
+            assert_eq!(intent.current.as_deref(), Some(original.as_slice()));
+            assert_eq!(intent.effect, "unchanged");
+            assert!(intent.capture.as_ref().unwrap().target.is_none());
+            let before = intent.owner().unwrap().renames.len();
+            intent.restore_original_after_rollback_capture().unwrap();
+            assert_eq!(intent.owner().unwrap().renames.len(), before);
+        } else {
+            let first = intent
+                .restore_original_after_rollback_capture()
+                .unwrap_err();
+            let second = intent
+                .restore_original_after_rollback_capture()
+                .unwrap_err();
+            assert!(Arc::ptr_eq(&first.0, &second.0));
+            assert_eq!(first.0._renames.len(), 4);
+            if mode == "reported-error" {
+                assert_eq!(first.0._renames.last().unwrap()._status, Some(0));
+            }
+        }
+        assert!(intent.apply_absent_replacement().is_err());
+        assert!(intent.apply_captured_replacement().is_err());
+        assert!(intent.capture_existing_record().is_err());
+        assert!(intent.dispose_replaced_original().is_err());
+        assert!(intent.restore_unapplied_capture().is_err());
+        assert!(intent.settle_without_applying().is_err());
+        assert!(intent.settle_applied_replacement().is_err());
+        assert!(directory.join(MARKER).is_dir());
+        assert!(WindowsSavedRecord::open(&directory).is_err());
+        drop(intent);
+        let retained = RETAINED.get().unwrap().lock().unwrap();
+        let owner = retained
+            .iter()
+            .find(|o| &***o as *const Owner as usize == owner_address)
+            .unwrap();
+        assert_eq!(owner.renames.len(), 4);
+        assert!(owner.deletes.is_empty());
+        assert!(matches!(
+            owner.handles[owner.parent.unwrap()].closed,
+            Closed::Open
+        ));
+        assert!(
+            owner
+                .renames
+                .iter()
+                .all(|r| !r._buffer.is_empty() && !r._name.is_empty())
+        );
+    }
+    #[test]
+    fn rollback_restoration_preserves_displaced_replacement_and_refuses_cleanup_on_unknown() {
+        for mode in ["success", "collision", "reported-error"] {
+            let root = fixture();
+            let output = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", CHILD, "--nocapture", "--test-threads=1"])
+                .env("TUI374_WINDOWS_ROLLBACK_RESTORE_ROOT", &root)
+                .env("TUI374_WINDOWS_ROLLBACK_RESTORE_MODE", mode)
+                .env("PATH", "")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "owned rollback restoration child failed ({mode}): {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let directory = root.join("service-lasso-tui");
+            assert!(directory.join(MARKER).is_dir());
+            assert!(WindowsSavedRecord::open(&directory).is_err());
+            let mut private = fs::read_dir(&directory)
+                .unwrap()
+                .map(|e| e.unwrap().path())
+                .filter(|p| {
+                    p.file_name()
+                        .unwrap()
+                        .to_string_lossy()
+                        .starts_with(".operation-reconciliation-")
+                })
+                .map(|p| fs::read(p).unwrap())
+                .collect::<Vec<_>>();
+            private.sort();
+            let mut expected = if mode == "collision" {
+                assert_eq!(
+                    fs::read(directory.join(RECORD)).unwrap(),
+                    b"foreign-collision-preserved"
+                );
+                vec![legacy(), replacement()]
+            } else {
+                assert_eq!(fs::read(directory.join(RECORD)).unwrap(), legacy());
+                vec![replacement()]
+            };
+            expected.sort();
+            assert_eq!(private, expected);
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+}

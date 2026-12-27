@@ -1,0 +1,39 @@
+{
+  "scope": "dormant Windows rollback original restoration only",
+  "sourceParent": "638295484a24dee618d4b28165c2ea2b6ff4db1e",
+  "sources": [
+    {
+      "path": "rust/crates/lasso-core/src/custody/windows_publish.rs",
+      "sha256": "9abb2c70a7633c21efe403f8e912e22df777491e823b0ad2d9967c2b5cc6e54f"
+    },
+    {
+      "path": "rust/crates/lasso-core/src/custody/windows_rollback.rs",
+      "sha256": "466b6d0e962af8bba0e2e42032437dd5a732450b4a3d99ca5ab202267526756b"
+    }
+  ],
+  "localProof": [
+    "Rust1.101 Windows GNU strict all-target workspace Clippy",
+    "Windows GNU SDK library test executable linked, not executed",
+    "fmt and diff checks"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-restore-clippy.log",
+      "sha256": "7be8e025e7f0a28166b6690c8b0146fe26314311f4769bfbe98779f0d4558cfa"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-restore-link.log",
+      "sha256": "385c24d7ce82911b7c76027a16f60620c1cbde53aabc492b284df197c5cea031"
+    }
+  ],
+  "nativeCasesPending": [
+    "positive rollback capture then original exact-byte identity restoration with replacement still pinned",
+    "canonical collision preserves controlled foreign bytes and both preimages",
+    "native success followed by reported error caches original uncertainty without retry"
+  ],
+  "displacedReplacementDisposal": false,
+  "settlement": false,
+  "nativeExecution": false,
+  "uiEnabled": false,
+  "qualified": false
+}

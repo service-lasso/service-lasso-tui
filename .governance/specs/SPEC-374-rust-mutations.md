@@ -365,3 +365,13 @@ points must refuse rollback intent before consulting previous success caches.
 No delete, original restoration, final release, automatic recovery or Windows UI
 activation follows from this stage. Real Windows execution remains mandatory;
 cooperating custody does not promise atomicity against arbitrary namespace edits.
+
+The next dormant rollback-restoration step requires positive inserted capture,
+exact current absence and both pinned original/replacement objects. It may
+no-replace rename only the original preimage back to the canonical record name,
+then verify exact original identity/bytes and absence of its private name. The
+inserted replacement stays pinned privately; no disposal, settlement or release
+follows. Cache success/error once; collision preserves the foreign canonical
+object, and native-success/reported-error retains original call buffers and
+pending marker with no retry. Existing application/settlement entry points must
+remain refused throughout rollback. This is not rollback completion or UI use.

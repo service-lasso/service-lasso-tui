@@ -1420,3 +1420,10 @@ for rollback only; original restoration, displaced replacement disposal and
 settlement remain separate. Mixed apply/dispose/settlement calls must refuse
 rollback state before older positive caches. Actual Windows success/uncertainty
 execution remains required, and UI activation is unchanged.
+
+### Stage83 · Dormant rollback preimage restoration
+Following positive inserted-replacement capture, restore only the pinned exact
+original to canonical absence using no-replace native rename. The displaced
+replacement remains held and the publication marker stays pending. No disposal,
+settlement/release or UI authority follows; require actual Windows success and
+uncertainty proof separately from cross-compilation.

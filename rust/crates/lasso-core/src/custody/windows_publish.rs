@@ -1,5 +1,7 @@
 //! Original-handle, no-replace application to an absent metadata name only.
 use super::*;
+#[path = "windows_rollback.rs"]
+mod rollback;
 pub(super) struct Publication {
     pub(super) applied: bool,
     result: Option<Result<(), WindowsOwnerError>>,
@@ -12,6 +14,7 @@ pub(super) struct Captured {
 pub(super) struct RollbackCapture {
     target: Option<Captured>,
     result: Option<Result<(), WindowsOwnerError>>,
+    restoration: Option<Result<(), WindowsOwnerError>>,
 }
 pub(super) struct Capture {
     pub(super) target: Option<Captured>,
@@ -534,6 +537,7 @@ impl WindowsPreparedRecord {
         self.rollback = Some(RollbackCapture {
             target: None,
             result: None,
+            restoration: None,
         });
         let outcome = (|| {
             self.original_matches()?;
@@ -686,14 +690,14 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::{fs, process::Command};
-    fn replacement() -> Vec<u8> {
+    pub(super) fn replacement() -> Vec<u8> {
         let cases: Value = serde_json::from_str(include_str!(
             "../../../../../.governance/project/evidence/374/retained-cases.json"
         ))
         .unwrap();
         cases[0]["raw"].as_str().unwrap().as_bytes().to_vec()
     }
-    fn fixture() -> std::path::PathBuf {
+    pub(super) fn fixture() -> std::path::PathBuf {
         let mut nonce = [0; 16];
         getrandom::fill(&mut nonce).unwrap();
         let root = std::env::temp_dir().join(format!(
@@ -704,7 +708,7 @@ mod tests {
         fs::write(root.join(".owned-publication"), b"generated-publication-v1").unwrap();
         root
     }
-    fn collision(owner: &mut Owner) -> Result<(), SavedCustodyError> {
+    pub(super) fn collision(owner: &mut Owner) -> Result<(), SavedCustodyError> {
         let parent = owner.parent.ok_or_else(unresolved)?;
         let index = owner.child(
             parent,
@@ -969,7 +973,7 @@ mod tests {
         );
         owner.handles[index].file.sync_all().map_err(cause)
     }
-    fn legacy() -> Vec<u8> {
+    pub(super) fn legacy() -> Vec<u8> {
         br#"{ "version":2,"operationId":"legacy-root","connectionName":"profile","reconciliationContext":"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }"#.to_vec()
     }
     const CAPTURE_CHILD: &str =

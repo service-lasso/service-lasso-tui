@@ -33,7 +33,7 @@ def run(a):
         (root/'generated-logs-proof').write_text('generated-rust389-logs\n')
         catalog=root/'catalog';catalog.mkdir();service_root=catalog/'demo';service_root.mkdir()
         (service_root/'service.json').write_text(json.dumps(dict(id='demo',name='Logs Fixture',executable=str(fixture))))
-        work=root/'work';admin,observer=secrets.token_hex(32),secrets.token_hex(32)
+        work=root/'work';work.mkdir();admin,observer=secrets.token_hex(32),secrets.token_hex(32)
         env=dict(PATH='',HOME=str(root),USERPROFILE=str(root),XDG_CONFIG_HOME=str(root/'config'),XDG_STATE_HOME=str(root/'state'),TERM='xterm-256color',LANG='C.UTF-8',SERVICE_LASSO_API_TOKEN=admin,LASSO_OBSERVER_TOKEN=observer,SERVICE_LASSO_INSTANCE_REGISTRY_PATH=str(root/'instances.json'),SERVICE_LASSO_HOST_PORT_REGISTRY_PATH=str(root/'ports.json'))
         custody=Custody({**{n:core/n for n in pins['participants']},'tui':binary,'logs-fixture':fixture})
         gateway=child=None;master=slave=None;transcript=bytearray();success=False;stage='gateway startup'

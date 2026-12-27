@@ -102,3 +102,8 @@ follow/pause, real snapshot-expiry refusal at 80 columns, terminal restoration a
 captured-actor drain. Only a complete actual receipt qualifies those cases; the
 controller source checkpoint grants none. Older frozen bfc0dc5e results will not
 qualify current combined Core masking or other hosts/SSH/clipboard contents.
+
+The first native trial stopped at gateway startup because the controller omitted
+its generated workspace directory. No keyboard/clipboard credit follows. Preserve
+that failed private root; create the new workspace before the next trial. This
+changes only fixture setup, not the product or the pinned Core participant.

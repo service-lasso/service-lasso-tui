@@ -21,6 +21,7 @@ import urllib.error
 import urllib.request
 
 from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
+from local_e2e_logs_pause import pause_observation, paused_frame_row, unchanged_pause
 
 # ConPTY on hosted Windows runners renders noticeably slower than POSIX PTYs.
 TEXT_SECONDS = 30 if os.name == 'nt' else 12
@@ -503,6 +504,7 @@ def main():
     forced = False
     logs_started = False
     logs_service = 'operator-logs'
+    logs_pause_observation = None
 
     def pump(seconds=.12):
         nonlocal decoded
@@ -2303,18 +2305,29 @@ def main():
             stage = 'logs focused viewer'
             key(b'\r')
             wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Logs'), 'L3 · Logs viewer'))
+            pause_offset = len(decoded)
             key(b'f')
-            selected_row = re.compile(r'(?m)^│[^│]*│\s*> ([^\n]*?)\s*│\s*$')
-            stopped = redraw_with('paused')
-            selected = selected_row.findall(stopped)
-            if not selected:
-                raise RuntimeError('paused viewer did not expose selected log row')
-            stable_row = selected[-1]
+            pause_markers = (*service_screen_markers(selected_service, 'Logs'), 'L3 · Logs viewer', 'paused')
+            def current_paused_row():
+                return paused_frame_row(terminal_frame(), pause_markers)
+            # Incremental PTY output can expose the paused header before a row
+            # delta. The current composed screen retains unchanged cells; do not
+            # mix two artificial resize geometries or parse an unfinished delta.
+            stable_row = wait(current_paused_row)
             stable_reads = reads('logs', required=True)
+            pause_before = observation_rows(required=True)
+            composed_before = terminal_frame()
+            stopped = ANSI.sub('', decoded[pause_offset:])
+            pause_offset = len(decoded)
             pump(1.5)
-            paused = redraw_with('paused')
-            selected = selected_row.findall(paused)
-            if not selected or selected[-1] != stable_row or reads('logs', required=True) != stable_reads:
+            selected = wait(current_paused_row)
+            paused = ANSI.sub('', decoded[pause_offset:])
+            logs_pause_observation = pause_observation(
+                stopped, paused, composed_before, terminal_frame(), pause_before,
+                observation_rows(required=True),
+                '/api/operator/v2/services/' + selected_service + '/logs', viewport)
+            logs_pause_observation['admission'] = 'current-composed-fixed-geometry'
+            if not unchanged_pause(stable_row, selected, stable_reads, reads('logs', required=True)):
                 raise RuntimeError('paused focused viewer changed its selected row or issued a read')
             key(b'w')
             key(b'T')
@@ -2512,6 +2525,8 @@ def main():
               'failureStage': stage if failure is not None else None,
               'screenTail': screen_tail if failure is not None else None,
               'screenFrame': screen_frame if failure is not None else None}
+    if logs_pause_observation is not None:
+        result['logsPauseObservation'] = logs_pause_observation
     if args.mode == 'admin':
         result['transport'] = 'ConPTY' if conpty is not None else 'POSIX PTY'
     if args.mode == 'terminal' and failure is not None:

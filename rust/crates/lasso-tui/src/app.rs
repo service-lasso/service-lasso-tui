@@ -839,6 +839,7 @@ impl App {
                 self.log_copy = None;
                 let was_following = self.logs.focus.following;
                 if self.logs.focus.edit.is_none() && code == Char('s') {
+                    self.logs.retire_focus_query();
                     self.logs.stream = (self.logs.stream + 1) % crate::logs::STREAMS.len();
                     self.logs.latest();
                     self.logs.historical = !self.logs.focus.following;
@@ -846,6 +847,9 @@ impl App {
                     self.reset();
                 } else {
                     self.logs.focus.key(code);
+                    if !self.logs.focus.active {
+                        self.logs.restore_focus_origin();
+                    }
                     self.logs.historical = !self.logs.focus.following;
                     if was_following && !self.logs.focus.following {
                         self.freeze();
@@ -2798,5 +2802,64 @@ mod focused_logs_tests {
         assert!(a.emit_log_copy_for_terminal(&mut bytes, "xterm"));
         assert!(bytes.is_empty());
         assert!(a.log_copy.is_none());
+    }
+    #[test]
+    fn source_intent_retires_old_query_but_keeps_the_new_staged_query() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('l'));
+        load(&mut a);
+        key(&mut a, Enter);
+        a.logs.focus.query = "previous-stream".into();
+        a.logs.focus.wrap = true;
+        a.logs.focus.timestamps = false;
+        a.logs.focus.refresh();
+        key(&mut a, Char('s'));
+        assert!(a.logs.focus.query.is_empty() && a.pending);
+        assert!(a.logs.focus.wrap && !a.logs.focus.timestamps);
+        key(&mut a, Char('/'));
+        assert!(a.logs.focus.edit.as_ref().unwrap().text().is_empty());
+        for c in "new-query".chars() {
+            key(&mut a, Char(c));
+        }
+        key(&mut a, Enter);
+        let Data::Logs(mut page) = fixture::load(a.query()).unwrap() else {
+            panic!("log fixture expected")
+        };
+        page.rows[0].text = "new-query".into();
+        a.started();
+        a.receive(a.epoch, Ok(Data::Logs(page)));
+        assert_eq!(a.logs.focus.query, "new-query");
+        assert!(a.logs.focus.cache.total() >= 1);
+        key(&mut a, Esc);
+        key(&mut a, Char('/'));
+        key(&mut a, Char('x'));
+        key(&mut a, Enter);
+        assert_eq!(a.logs.search, "x");
+        assert!(a.logs.focus.query.is_empty());
+    }
+    #[test]
+    fn focused_one_second_follow_restores_only_the_exact_admitted_origin() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('l'));
+        load(&mut a);
+        a.logs.select(5);
+        a.freeze();
+        let origin = a.logs.page().unwrap().rows[5].row_id.clone();
+        key(&mut a, Enter);
+        assert_eq!(a.refresh_interval().as_secs(), 1);
+        key(&mut a, Char('f'));
+        let mut page = a.logs.page().unwrap().clone();
+        page.rows.remove(0);
+        let mut last = page.rows.last().unwrap().clone();
+        last.row_id = "new-row".into();
+        page.rows.push(last);
+        page.next_cursor = None;
+        a.started();
+        a.receive(a.epoch, Ok(Data::Logs(page)));
+        key(&mut a, Esc);
+        assert_eq!(a.logs.page().unwrap().rows[a.logs.row].row_id, origin);
+        assert_eq!(a.refresh_interval().as_secs(), 2);
     }
 }

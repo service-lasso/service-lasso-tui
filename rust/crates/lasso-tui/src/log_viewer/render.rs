@@ -55,11 +55,14 @@ fn row_lines(text: &str, prefix: &str, view: RowView, query: &Query) -> Vec<Line
                 lines.push(Line::from(std::mem::take(&mut spans)));
                 used = 0;
             }
+            // Completed spans are sorted and disjoint. Binary lookup avoids
+            // scanning every prior match for each grapheme in a wrapped row.
+            let next = hits.spans.partition_point(|range| range.end <= offset);
             let hit = highlight
                 && hits
                     .spans
-                    .iter()
-                    .any(|r| r.start < offset + g.len() && offset < r.end);
+                    .get(next)
+                    .is_some_and(|range| range.start < offset + g.len());
             let focused = hit
                 && focus
                     .as_ref()
@@ -131,7 +134,7 @@ impl Focus {
         ])
         .areas(inner);
         let label = format!(
-            "{} · {} · {} · {} rows · {} matches{}\n f follow · / query · n/N match · w wrap · T time · s stream · y copy",
+            "{} · {} · {} · {} rows · {} matches in {} rows{}\n f follow · / query · n/N match · w wrap · T time · s stream · y copy",
             self.cache
                 .segment()
                 .scope()
@@ -149,6 +152,7 @@ impl Focus {
             },
             self.cache.segment().rows().len(),
             self.cache.total(),
+            self.cache.matched_rows(),
             if self.cache.segment().gap() {
                 " · gap"
             } else {

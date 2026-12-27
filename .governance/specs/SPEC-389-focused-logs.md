@@ -5,8 +5,8 @@ shipped Go SPEC-272 LOG-1..5 contract. Isolated from develop0bacdcd. No release,
 Go runtime dispatch, new Core route or existing-state mutation.
 
 ## F1 · Bounded admitted model
-Enter from current loaded L2 Logs focuses L3 only after the in-flight/current
-read guard. Bind to the actual connection/view epoch, service, run/row identity,
+Enter from current loaded L2 Logs focuses L3 only with a fresh admitted page;
+the existing read epoch fences any in-flight receipt. Bind to the actual connection/view epoch, service, run/row identity,
 stream and Core search selection. Local find never alters Core search. Retain
 at most10000 admitted rows; append only contiguous suffix/prefix identity overlap
 with unchanged row content and run. Empty/disjoint/replaced/ambiguous windows
@@ -22,8 +22,10 @@ query; Enter commits, Esc leaves as in the unchanged Go viewer, Ctrl+U clears.
 Use complete nonoverlapping case-insensitive subsequence matches with byte spans
 against the exact sanitized display text. Match count/row count/navigation and
 highlight share one definition; version/query/scope caches cannot reuse stale
-coordinates. Preserve same-scope query/options on Escape/reopen and reset them
-on real context/actor/profile/service/stream/Core-search changes.
+coordinates. Preserve same-scope query/options on Escape/reopen. Retire local query, counts
+and navigation at real context/actor/profile/service/stream/Core-search intent,
+before its reply; a staged query for the new source survives its delayed reply.
+Stream changes retain wrap/time options, matching the unchanged Go viewer.
 
 ## F3 · Rendering and follow
 Render bounded physical viewport only, preserving stderr and ERROR/WARN emphasis,

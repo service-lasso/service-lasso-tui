@@ -11,6 +11,7 @@ pub struct Logs {
     pub search: String,
     pub edit: Option<String>,
     pages: Vec<LogPage>,
+    focus_origin: Option<(lasso_core::LogRow, u16)>,
     pub index: usize,
     pub row: usize,
     pub first: usize,
@@ -18,6 +19,29 @@ pub struct Logs {
     pub message_offset: u16,
 }
 impl Logs {
+    pub fn retire_focus_query(&mut self) {
+        self.focus.query.clear();
+        self.focus.edit = None;
+        self.focus.cache = Default::default();
+        self.focus.selected = 0;
+        self.focus.occurrence = 0;
+        self.focus.match_focus = false;
+        self.focus.offset = 0;
+        self.focus.status = None;
+        self.focus_origin = None;
+    }
+    pub fn restore_focus_origin(&mut self) {
+        if let Some((old, offset)) = self.focus_origin.take()
+            && let Some(index) = self.page().and_then(|page| {
+                page.rows
+                    .iter()
+                    .position(|row| crate::log_viewer::same_row(row, &old))
+            })
+        {
+            self.row = index;
+            self.message_offset = offset;
+        }
+    }
     pub fn fresh(&self) -> bool {
         self.page()
             .and_then(|p| chrono::DateTime::parse_from_rfc3339(&p.expires_at).ok())
@@ -47,6 +71,11 @@ impl Logs {
         Ok(())
     }
     pub fn enter_focus(&mut self) {
+        self.focus_origin = self
+            .page()
+            .and_then(|page| page.rows.get(self.row))
+            .cloned()
+            .map(|row| (row, self.message_offset));
         self.focus.enter();
         self.focus.following = !self.historical;
         self.focus.selected = self
@@ -127,7 +156,11 @@ impl Logs {
             match key {
                 Esc => self.edit = None,
                 Enter => {
-                    self.search = self.edit.take().unwrap();
+                    let search = self.edit.take().unwrap();
+                    if search != self.search {
+                        self.retire_focus_query();
+                    }
+                    self.search = search;
                     self.latest();
                     return true;
                 }
@@ -146,13 +179,17 @@ impl Logs {
                 return true;
             }
             Left | BackTab | Right | Tab | Char('a' | 'o' | 'e') => {
-                self.stream = match key {
+                let stream = match key {
                     Char('a') => 0,
                     Char('o') => 1,
                     Char('e') => 2,
                     Left | BackTab => (self.stream + 2) % 3,
                     _ => (self.stream + 1) % 3,
                 };
+                if stream != self.stream {
+                    self.retire_focus_query();
+                }
+                self.stream = stream;
                 self.latest();
                 return true;
             }

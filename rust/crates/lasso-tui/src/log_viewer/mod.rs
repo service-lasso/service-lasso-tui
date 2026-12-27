@@ -6,4 +6,4 @@ pub(crate) mod focus;
 mod matching;
 mod model;
 mod render;
-pub(super) use model::Scope;
+pub(super) use model::{Scope, same as same_row};

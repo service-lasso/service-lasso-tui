@@ -11,6 +11,7 @@ pub(crate) struct Cache {
     counts: HashMap<u64, u32>,
     version: Option<u64>,
     total: u64,
+    matched_rows: usize,
 }
 impl Cache {
     pub fn segment(&self) -> &Segment {
@@ -45,8 +46,12 @@ impl Cache {
                 .or_insert_with(|| wanted.count(&display_text(&row.value.text)));
         }
         self.total = self.counts.values().map(|count| u64::from(*count)).sum();
+        self.matched_rows = self.counts.values().filter(|&&count| count > 0).count();
         self.version = Some(segment.version());
         Ok(())
+    }
+    pub fn matched_rows(&self) -> usize {
+        self.matched_rows
     }
     pub fn total(&self) -> u64 {
         self.total
@@ -79,6 +84,7 @@ mod tests {
             .unwrap();
         cache.update("warn").unwrap();
         assert_eq!(cache.total(), 2);
+        assert_eq!(cache.matched_rows(), 1);
         let stamp = cache.segment().rows()[0].stamp;
         assert_eq!(cache.count(stamp), 2);
         cache
@@ -86,6 +92,7 @@ mod tests {
             .unwrap();
         cache.update("warn").unwrap();
         assert_eq!(cache.total(), 3);
+        assert_eq!(cache.matched_rows(), 2);
         cache.admit(scope(2), vec![row("a", "other")]).unwrap();
         cache.update("warn").unwrap();
         assert_eq!(cache.total(), 0);

@@ -27,7 +27,7 @@ pub(crate) struct Segment {
     version: u64,
     next_stamp: u64,
 }
-fn same(a: &LogRow, b: &LogRow) -> bool {
+pub(crate) fn same(a: &LogRow, b: &LogRow) -> bool {
     a.row_id == b.row_id
         && a.service_id == b.service_id
         && a.stream == b.stream

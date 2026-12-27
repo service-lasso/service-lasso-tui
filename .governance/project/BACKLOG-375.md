@@ -213,3 +213,9 @@ Earlier v1 startup failure retained. No other-host/SSH/expiry UI or GA credit.
 Checkpoint24 in progress: separate generated Linux real-timer keyboard gate at
 80x24, with original 60s/5m/15m leases. Ordinary 80/120 journey remains unchanged;
 new timer source and execution must be reviewed/observed before credit.
+
+Checkpoint24 retained red: the first real preview run displayed the expected
+expiry warning/read-only state but attempted the next F2 before the asynchronous
+disable ACK. The UI correctly ignored it while disable was pending. Require the
+existing `F2 request input` hint before fresh approval, preserving the serial
+control fence; retain the failed root and rerun with original timers/product.

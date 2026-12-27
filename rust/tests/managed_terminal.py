@@ -144,7 +144,7 @@ def run(a):
                 stage='real preview expiry'
                 elapse_until(time.monotonic()+62)
                 send(b'\r')
-                wait_for('Read-only','Input confirmation expired')
+                wait_for('Read-only','Input confirmation expired','F2 request input')
                 send(b'\x1bOQ')
                 wait_for('Confirm terminal input','Enter enable input')
             send(b'\r')

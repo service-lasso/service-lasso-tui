@@ -142,7 +142,8 @@ fn malformed_enable_consumes_approval_and_cannot_resend() {
         ("sessionId", json!(key(1, 24))),
         ("controllerToken", json!(key(8, 32))),
         ("readOnly", json!(true)),
-        ("expiresAt", json!(time(301))),
+        // Earlier HTTP cases must not age this negative into the 300s bound.
+        ("expiresAt", json!(time(3600))),
         ("extra", json!("PRIVATE")),
     ] {
         let mut bad = enabled();

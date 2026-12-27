@@ -299,6 +299,20 @@ pub(super) struct Resized {
 #[cfg(test)]
 mod deadline_tests {
     #[test]
+    fn controller_deadline_exact_bounds_do_not_depend_on_fixture_scheduling() {
+        let now = crate::wire::timestamp("2026-12-27T00:00:00.000Z").unwrap();
+        for (raw, accepted) in [
+            ("2026-12-26T23:59:59.000Z", false),
+            ("2026-12-27T00:00:00.000Z", false),
+            ("2026-12-27T00:04:59.999Z", true),
+            ("2026-12-27T00:05:00.000Z", true),
+            ("2026-12-27T00:05:00.001Z", false),
+            ("2026-12-27T00:05:01.000Z", false),
+        ] {
+            assert_eq!(super::deadline_at(raw, 300, now).is_ok(), accepted);
+        }
+    }
+    #[test]
     fn preview_deadline_exact_bounds_do_not_depend_on_fixture_scheduling() {
         let now = crate::wire::timestamp("2026-12-27T00:00:00.000Z").unwrap();
         for (raw, accepted) in [

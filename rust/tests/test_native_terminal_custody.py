@@ -5,6 +5,8 @@ import select
 import subprocess
 import sys
 import unittest
+from unittest import mock
+import native_terminal_custody as native
 from native_terminal_custody import Custody
 
 @unittest.skipUnless(sys.platform=='linux' and hasattr(os,'pidfd_open'),'Linux pidfd required')
@@ -65,6 +67,69 @@ class NativeCustody(unittest.TestCase):
             owner.kill()
             child.wait(timeout=5)
             owner.close()
+            child.stdout.close(); child.stderr.close()
+
+    def test_exit_between_birth_and_exe_observations_requires_original_pidfd(self):
+        child=subprocess.Popen([sys.executable,'-c','import sys; print("ready",flush=True); sys.stdin.buffer.read(1)'],
+            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        owner=Custody({'python':Path(sys.executable).resolve()})
+        try:
+            held=owner.root(child.pid)
+            self.assertTrue(select.select([child.stdout],[],[],5)[0])
+            self.assertEqual(child.stdout.readline(),b'ready\n')
+            original=native.stat_fields
+            def exit_after_birth(directory):
+                observed=original(directory)
+                child.stdin.close()
+                self.assertEqual(child.wait(timeout=5),0)
+                return observed
+            with mock.patch.object(native,'stat_fields',side_effect=exit_after_birth):
+                self.assertEqual(held.children(),set())
+            self.assertTrue(held.exited())
+            self.assertTrue(owner.drained(.01))
+        finally:
+            owner.kill(); child.wait(timeout=5); owner.close()
+            child.stdout.close(); child.stderr.close()
+
+    def test_missing_proc_observation_for_live_held_process_still_fails(self):
+        child=subprocess.Popen([sys.executable,'-c','import sys; print("ready",flush=True); sys.stdin.buffer.read(1)'],
+            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        owner=Custody({'python':Path(sys.executable).resolve()})
+        try:
+            held=owner.root(child.pid)
+            self.assertTrue(select.select([child.stdout],[],[],5)[0])
+            self.assertEqual(child.stdout.readline(),b'ready\n')
+            with mock.patch.object(native,'stat_fields',side_effect=FileNotFoundError):
+                with self.assertRaises(FileNotFoundError): held.children()
+            self.assertFalse(held.exited())
+            held.valid()
+            child.stdin.close()
+            self.assertEqual(child.wait(timeout=5),0)
+        finally:
+            owner.kill(); child.wait(timeout=5); owner.close()
+            child.stdout.close(); child.stderr.close()
+
+    def test_invalid_pidfd_does_not_count_as_exit(self):
+        child=subprocess.Popen([sys.executable,'-c','import sys; print("ready",flush=True); sys.stdin.buffer.read(1)'],
+            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        owner=Custody({'python':Path(sys.executable).resolve()})
+        try:
+            held=owner.root(child.pid)
+            self.assertTrue(select.select([child.stdout],[],[],5)[0])
+            self.assertEqual(child.stdout.readline(),b'ready\n')
+            original=held.fd
+            invalid=os.dup(original)
+            os.close(invalid)
+            held.fd=invalid
+            try:
+                with self.assertRaisesRegex(RuntimeError,'pidfd observation failed'): held.exited()
+            finally:
+                held.fd=original
+            held.valid()
+            child.stdin.close()
+            self.assertEqual(child.wait(timeout=5),0)
+        finally:
+            owner.kill(); child.wait(timeout=5); owner.close()
             child.stdout.close(); child.stderr.close()
 
 if __name__=='__main__': unittest.main()

@@ -16,6 +16,10 @@ def stat_fields(directory):
     return int(raw[1]), int(raw[19])
 
 
+class OwnedExited(RuntimeError):
+    """Exit established only by the original held pidfd."""
+
+
 class Held:
     def __init__(self, pid, images, parent=None):
         self.pid = pid
@@ -35,32 +39,55 @@ class Held:
             os.close(self.fd)
             raise
 
-    def exited(self):
+    def exited(self, timeout_ms=0):
         poll = select.poll()
         poll.register(self.fd, select.POLLIN)
-        return bool(poll.poll(0))
+        events = poll.poll(timeout_ms)
+        require(all(fd == self.fd and not mask & (select.POLLNVAL | select.POLLERR)
+                    for fd, mask in events), 'original pidfd observation failed')
+        return any(mask & (select.POLLIN | select.POLLHUP) for _, mask in events)
 
     def valid(self):
-        require(not self.exited(), 'owned process no longer alive')
-        _, birth = stat_fields(self.directory)
-        info = (self.directory / 'exe').stat()
-        require(birth == self.birth and (info.st_dev, info.st_ino) == self.image
-                and not self.exited(), 'owned process identity changed')
+        if self.exited():
+            raise OwnedExited('owned process no longer alive')
+        try:
+            _, birth = stat_fields(self.directory)
+            info = (self.directory / 'exe').stat()
+        except (FileNotFoundError, ProcessLookupError):
+            if self.exited(100):
+                raise OwnedExited('owned process exited during observation') from None
+            raise
+        require(birth == self.birth and (info.st_dev, info.st_ino) == self.image,
+                'owned process identity changed')
+        if self.exited():
+            raise OwnedExited('owned process exited after observation')
 
     def children(self):
-        self.valid()
         result = set()
-        for task in (self.directory / 'task').iterdir():
-            try:
-                result.update(int(pid) for pid in (task / 'children').read_text().split())
-            except FileNotFoundError:
-                continue
-        self.valid()
+        try:
+            self.valid()
+            for task in (self.directory / 'task').iterdir():
+                try:
+                    result.update(int(pid) for pid in (task / 'children').read_text().split())
+                except FileNotFoundError:
+                    continue
+            self.valid()
+        except OwnedExited:
+            require(self.exited(), 'original pidfd did not confirm exit')
+        except (FileNotFoundError, ProcessLookupError):
+            if not self.exited(100):
+                raise
+        # Preserve actually observed children; their admission still requires
+        # original handle/image/birth/parent checks in Custody.capture.
         return result
 
     def kill(self):
         if not self.exited():
-            signal.pidfd_send_signal(self.fd, signal.SIGKILL)
+            try:
+                signal.pidfd_send_signal(self.fd, signal.SIGKILL)
+            except ProcessLookupError:
+                if not self.exited(100):
+                    raise
 
     def close(self):
         os.close(self.fd)

@@ -165,3 +165,15 @@ and confirmation keys, reserved exits, source change, bounded host behavior and
 actual qualification limits. Full locked workspace233, Go tests/vet and normal
 client PTY pass; distinct reviews cover all product checkpoints and the generated
 Linux proof. Supported-host and #374 integration gates remain before closure.
+
+Checkpoint20: coordinator's combined release proof exposed /proc/exe vanishing
+between held birth and image observations during normal TUI exit. Custody now
+distinguishes original-pidfd-confirmed exit from missing live observations;
+only ENOENT/ESRCH may await that same pidfd for bounded100ms. Invalid/error poll
+flags fail, live lookup failure and image/birth mismatch remain failures, and
+actually observed children are retained for their own admission. Exit-racing
+pidfd kill also requires positive exit confirmation. Five real generated-process
+controls cover mid-observation exit, live missing observation, invalid pidfd,
+unreaped same-birth zombie and surviving descendant; all pass. Full80/120 native
+keyboard proof repeats successfully with the unchanged07e/bfc pins. Earlier
+combined failures retained; this fixes the proof controller, not product code.

@@ -191,12 +191,12 @@ class FixtureServer(ThreadingHTTPServer):
     def __init__(self, address, handler):
         self.failures = []
         self.accepted = {}
-        self.activity_exit = None
+        self.quit_event = None
         super().__init__(address, handler)
 
     def get_request(self):
         conn, address = super().get_request()
-        self.accepted[conn] = self.activity_exit
+        self.accepted[conn] = self.quit_event
         conn.settimeout(10)
         return conn, address
 
@@ -357,15 +357,15 @@ def rendered_status(output, cols):
 assert rendered_status(b"\x1b[2;1HStale\x1b[2;1HUn\x1b[2;4Hvailable", 80).startswith("Unavailable")
 
 
-def session(args, token, test, rows=30, cols=120, *, activity_server=None):
+def session(args, token, test, rows=30, cols=120, *, quit_server=None):
     with tempfile.TemporaryDirectory(prefix="lasso-pty-config-") as config:
-        run_session(args, token, test, rows, cols, activity_server, config)
+        run_session(args, token, test, rows, cols, quit_server, config)
 
 
-def run_session(args, token, test, rows, cols, activity_server, config):
-    exiting = threading.Event() if activity_server is not None else None
-    if activity_server is not None:
-        activity_server.activity_exit = exiting
+def run_session(args, token, test, rows, cols, quit_server, config):
+    exiting = threading.Event() if quit_server is not None else None
+    if quit_server is not None:
+        quit_server.quit_event = exiting
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
     original = termios.tcgetattr(slave)
@@ -412,8 +412,8 @@ def run_session(args, token, test, rows, cols, activity_server, config):
         if proc.poll() is None:
             proc.kill()
             proc.wait()
-        if activity_server is not None:
-            activity_server.activity_exit = None
+        if quit_server is not None:
+            quit_server.quit_event = None
         os.close(master)
         os.close(slave)
 
@@ -467,7 +467,7 @@ with FixtureServer(("127.0.0.1", 0), Handler) as server:
         expect("Fixture package", "Storage", screen=True)
 
     server.batch = True
-    session(args, TOKEN, views)
+    session(args, TOKEN, views, quit_server=server)
     assert all(auth for _, _, auth in server.calls)
     logs = [q for path, q, _ in server.calls if path.endswith("/fixture-api/logs")]
     assert len(logs) in (3, 4) and logs[-2]["cursor"] == ["older"]
@@ -494,7 +494,7 @@ with FixtureServer(("127.0.0.1", 0), Handler) as server:
         send(b"L")
         expect("needle", "stderr")
 
-    session(args,TOKEN,activity_logs,activity_server=server)
+    session(args,TOKEN,activity_logs,quit_server=server)
     scoped_logs=[(path,q) for path,q,_ in server.calls if path.endswith("/logs")]
     assert len(scoped_logs)==3 and all(path.endswith("/fixture-api/logs") and query["stream"]==["combined"] for path,query in scoped_logs)
     assert any(path.endswith("/inbox") for path,_,_ in server.calls)
@@ -506,7 +506,7 @@ with FixtureServer(("127.0.0.1", 0), Handler) as server:
         expect("No running service")
 
     server.empty_inventory=True
-    session(args,TOKEN,no_running_activity,activity_server=server)
+    session(args,TOKEN,no_running_activity,quit_server=server)
     assert not any(path.endswith("/logs") for path,_,_ in server.calls)
     server.empty_inventory=False
     server.calls.clear()
@@ -530,7 +530,7 @@ with FixtureServer(("127.0.0.1", 0), Handler) as server:
         send(b"R")
         expect("60000", "Active", "operations")
 
-    session(args, TOKEN, administration_runtime)
+    session(args, TOKEN, administration_runtime, quit_server=server)
     assert all(auth for _, _, auth in server.calls)
     runtime_reads = [q for path, q, _ in server.calls if path.endswith("/stack-runtime")]
     assert any("serviceId" not in query for query in runtime_reads)
@@ -558,7 +558,7 @@ with FixtureServer(("127.0.0.1", 0), Handler) as server:
         expect("fixture-api")
 
     server.posts = []
-    session(args, TOKEN, actions)
+    session(args, TOKEN, actions, quit_server=server)
     assert server.posts == ["preview", "execute"]
     assert any(path.endswith("/operations/fixture-op") for path, _, _ in server.calls)
     server.calls.clear()
@@ -589,7 +589,7 @@ with FixtureServer(("127.0.0.1", 0), Handler) as server:
         time.sleep(0.1)
     server.catalog_posts=[]
     server.catalog_action="service_install"
-    session(args,TOKEN,catalog_actions,rows=39,cols=128)
+    session(args,TOKEN,catalog_actions,rows=39,cols=128, quit_server=server)
     assert [p.rsplit("/",1)[1] for p in server.catalog_posts]==["preview","execute","preview","execute"]
     server.calls.clear()
 

@@ -131,3 +131,5 @@ TUI #374 stages remaining native configuration, service and administration mutat
 #383 · SPEC-383 V1–V2 covers complete secondary workspace styles against the Rust Lab.
 
 #390 checks installed terminal fixture integrity under SPEC-390 F1–F2.
+
+- #390 · SPEC-390 F4 · Verify four reproduced status-strip disconnects at confirmed PTY exits.

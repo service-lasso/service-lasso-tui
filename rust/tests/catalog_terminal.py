@@ -89,12 +89,12 @@ def run(a):
             def send(raw):
                 held.valid()
                 require(os.write(master,raw)==len(raw),'controlled keyboard partial write')
-            wait_for('Echo TUI','Stack')
-            send(b'/echo-tui\r\r'); wait_for('Overview')
+            wait_for('echo-tui','Stack')
+            send(b'/echo-tui\r\r'); wait_for('Overview','echo-tui')
             send(b'P'); wait_for('Lifecycle')
             send(b't'); wait_for('Read-only attachment')
             stage='readonly native Echo cells'
-            send(b'\r'); wait_for('Read-only','Echo','Esc or Ctrl+]')
+            send(b'\r'); wait_for('Read-only','echo-tui · Terminal','Echo','Esc or Ctrl+]')
             stage='explicit resize approval'
             send(b'\x1bOQ'); wait_for('Confirm terminal input','Enter enable input')
             send(b'\r'); wait_for('Input enabled','Typing/paste')

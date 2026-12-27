@@ -189,3 +189,11 @@ immutable dependencies must be pinned before/after: catalog_terminal.py,
 native_terminal_custody.py and AST-only screen decoder source terminal.py.
 AST/help and non-loopback/unmarked-root refusals pass; actual catalog UI run
 remains pending reviewed immutable hook. This adds no product runtime code.
+
+Checkpoint22: first actual catalog callback reached healthy installed Echo and
+both consuming clients, then the child driver incorrectly awaited Echo's
+inspector before selecting Echo from demo/plain/raw/echo-tui Stack rows. Failed
+fixture retained by Core owner; no catalog UI pass inferred. Driver now waits
+for the real echo-tui row, explicitly filters/selects it, then verifies Overview
+and the exact echo-tui private terminal heading before native Echo cells. Freeze
+a new reviewed bundle; never rewrite immutable v1. Product binary unchanged.

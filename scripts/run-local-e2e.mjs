@@ -19,6 +19,7 @@ import {runPermissionDenial} from './local-e2e-denial.mjs';
 
 const suiteModes = {
   v2: ['v2'],
+  forms: ['forms'],
   shipped: ['shipped'],
   terminal: ['terminal'],
   admin: ['admin'],
@@ -39,7 +40,7 @@ export function parseOptions(argv, defaults=defaultCoreSelection) {
   options.suite??='all';
   options['core-dir']??=defaults.coreDir();
   if(options['core-dir']&&options['expected-core-revision']===undefined)options['expected-core-revision']=defaults.revision(path.resolve(options['core-dir']));
-  if(!options['core-dir']||!/^[a-f0-9]{40}$/.test(options['expected-core-revision']??'')||!Object.hasOwn(suiteModes,options.suite))throw new Error('Core checkout (--core-dir, default ../service-lasso), its 40-hex revision (default: its HEAD) and supported v2, admin, terminal or all suite required; compat entrypoint was removed');
+  if(!options['core-dir']||!/^[a-f0-9]{40}$/.test(options['expected-core-revision']??'')||!Object.hasOwn(suiteModes,options.suite))throw new Error('Core checkout (--core-dir, default ../service-lasso), its 40-hex revision (default: its HEAD) and supported v2, forms, shipped, admin, terminal or all suite required; compat entrypoint was removed');
   if(options['tui-binary']!==undefined){
     if(!path.isAbsolute(options['tui-binary']))throw new Error('--tui-binary must be an absolute path');
     let info;try{info=statSync(options['tui-binary']);}catch{throw new Error('--tui-binary must name an existing file');}
@@ -373,7 +374,7 @@ export async function run(options){
     summary.coreRevision=receipt.coreRevision;summary.coreArtifactSHA256=receipt.coreArtifactSHA256;
     if (options.suite !== 'admin') stages.push(await runPermissionDenial({repo,python,binary,backendRoot:backendOutput,output,connection,privacy:privacyModule,env,run:runCommand,timeout:denialModeTimeoutMs}));
     const modes=suiteModes[options.suite];
-    if(options.suite==='all'||options.suite==='shipped') {
+    if(modes.includes('forms')||options.suite==='shipped') {
       try { await seedOperatorForms(backendOutput,connection,privacyModule); }
       catch(error) {
         await privacyModule.writePrivateFile(path.join(output,'form-fixture.private.log'),String(error.stack??error));

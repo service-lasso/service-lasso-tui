@@ -122,6 +122,7 @@ test('explicit source revision and supported suites are mandatory',()=>{
  assert.throws(()=>parseOptions(['--core-dir','/tmp/core'],none));assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','develop']));
  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','compat']),/compat entrypoint was removed/);
  assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','all']).suite,'all');
+ assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','forms']).suite,'forms');
  assert.equal(parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','admin']).suite,'admin');
  assert.throws(()=>parseOptions(['--core-dir','/tmp/core','--expected-core-revision','a'.repeat(40),'--suite','compat','--suite','all']));
 });

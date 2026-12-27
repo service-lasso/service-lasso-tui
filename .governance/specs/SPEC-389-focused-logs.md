@@ -84,3 +84,11 @@ states stop focused follow, and authoritative read denial hides retained cells.
 The dormant blanket lint exemption is removed. This remains incomplete delivery:
 long-line match positioning, optimized frame timing and actual generated native
 Core/PTY journeys remain outstanding, including host and SSH limits.
+
+Long-line navigation now selects the exact fuzzy occurrence, snaps horizontal
+start to a grapheme boundary and positions wrapped matches by physical row.
+Cached history back-navigation re-admits the displayed page under the current
+view epoch before focus selection. Both80/120 geometries have unit regression
+coverage. A frozen a162d59 release TestBackend trial measured100 frames over
+10,000 retained4096-byte rows at maximum1389µs; this excludes native terminal I/O
+and does not substitute for the pending generated Core/PTY journeys.

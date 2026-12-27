@@ -868,7 +868,11 @@ impl App {
             && self.error.is_none()
             && self.logs.fresh()
         {
-            self.logs.enter_focus();
+            if self.logs.ingest_focus(self.epoch, &self.anchor).is_ok() {
+                self.logs.enter_focus();
+            } else {
+                self.error = Some("Log source refused".into());
+            }
             return false;
         }
         if self.view == Log && self.logs.edit.is_some() {
@@ -2723,5 +2727,39 @@ mod focused_logs_tests {
         let mut demo = live_shape();
         demo.demo = true;
         assert!(demo.log_copy_binding().is_none());
+    }
+    #[test]
+    fn entering_after_cached_back_navigation_admits_that_page_before_selection() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('l'));
+        load(&mut a);
+        let first = a
+            .logs
+            .page()
+            .unwrap()
+            .rows
+            .iter()
+            .map(|r| r.row_id.clone())
+            .collect::<Vec<_>>();
+        key(&mut a, Char('n'));
+        load(&mut a);
+        assert_eq!(a.logs.index, 1);
+        key(&mut a, Char('p'));
+        assert!(a.loaded && !a.pending);
+        assert_eq!(a.logs.index, 0);
+        key(&mut a, Enter);
+        assert_eq!(
+            a.logs
+                .focus
+                .cache
+                .segment()
+                .rows()
+                .iter()
+                .map(|r| r.value.row_id.clone())
+                .collect::<Vec<_>>(),
+            first
+        );
+        assert_eq!(a.logs.focus.cache.segment().scope().unwrap().epoch, a.epoch);
     }
 }

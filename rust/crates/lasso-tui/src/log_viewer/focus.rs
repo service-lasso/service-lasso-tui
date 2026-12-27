@@ -13,6 +13,7 @@ pub(crate) struct Focus {
     pub occurrence: u32,
     pub offset: usize,
     pub height: usize,
+    pub match_focus: bool,
     pub status: Option<&'static str>,
 }
 impl Default for Focus {
@@ -29,6 +30,7 @@ impl Default for Focus {
             occurrence: 0,
             offset: 0,
             height: 1,
+            match_focus: false,
             status: None,
         }
     }
@@ -55,6 +57,19 @@ impl Focus {
             return;
         }
         let len = self.cache.segment().rows().len();
+        if matches!(
+            key,
+            KeyCode::Char('g' | 'G' | 'f' | 'j' | 'k')
+                | KeyCode::Home
+                | KeyCode::End
+                | KeyCode::Up
+                | KeyCode::Down
+                | KeyCode::PageUp
+                | KeyCode::PageDown
+        ) {
+            self.match_focus = false;
+            self.offset = 0;
+        }
         match key {
             KeyCode::Esc => {
                 self.active = false;
@@ -109,6 +124,7 @@ impl Focus {
     pub fn refresh(&mut self) {
         self.status = self.cache.update(&self.query).err();
         self.occurrence = 0;
+        self.match_focus = false;
         let len = self.cache.segment().rows().len();
         self.selected = if self.following {
             len.saturating_sub(1)
@@ -123,6 +139,7 @@ impl Focus {
         if len == 0 || self.cache.total() == 0 {
             return;
         }
+        self.match_focus = true;
         let count = self.cache.count(rows[self.selected].stamp);
         if !reverse && self.occurrence.saturating_add(1) < count {
             self.occurrence += 1;

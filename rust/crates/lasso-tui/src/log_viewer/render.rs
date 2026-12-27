@@ -9,15 +9,23 @@ use ratatui::{
     widgets::{Block, Paragraph},
 };
 use unicode_segmentation::UnicodeSegmentation;
-fn row_lines(
-    text: &str,
-    prefix: &str,
+struct RowView {
     width: usize,
     wrap: bool,
     selected: bool,
     stderr: bool,
-    query: &Query,
-) -> Vec<Line<'static>> {
+    start: usize,
+    focus: Option<std::ops::Range<usize>>,
+}
+fn row_lines(text: &str, prefix: &str, view: RowView, query: &Query) -> Vec<Line<'static>> {
+    let RowView {
+        width,
+        wrap,
+        selected,
+        stderr,
+        start,
+        focus,
+    } = view;
     if width == 0 {
         return vec![];
     }
@@ -33,8 +41,9 @@ fn row_lines(
     let mut lines = Vec::new();
     let mut spans = vec![];
     let mut used = 0;
-    for (source, highlight) in [(prefix, false), (text, true)] {
+    for (source, highlight, base_offset) in [(prefix, false, 0), (&text[start..], true, start)] {
         for (offset, g) in source.grapheme_indices(true) {
+            let offset = offset + base_offset;
             let size = Line::raw(g).width();
             if size > width {
                 continue;
@@ -51,6 +60,10 @@ fn row_lines(
                     .spans
                     .iter()
                     .any(|r| r.start < offset + g.len() && offset < r.end);
+            let focused = hit
+                && focus
+                    .as_ref()
+                    .is_some_and(|r| r.start < offset + g.len() && offset < r.end);
             let mut style = Style::default()
                 .fg(if !highlight {
                     DIM
@@ -59,7 +72,9 @@ fn row_lines(
                 } else {
                     base
                 })
-                .bg(if hit {
+                .bg(if focused {
+                    LAV
+                } else if hit {
                     CYAN
                 } else if selected {
                     FOCUS
@@ -75,6 +90,29 @@ fn row_lines(
     }
     lines.push(Line::from(spans));
     lines
+}
+fn physical_line(prefix: &str, text: &str, target: usize, width: usize) -> usize {
+    if width == 0 {
+        return 0;
+    }
+    let (mut line, mut used) = (0, 0);
+    for (source, body) in [(prefix, false), (text, true)] {
+        for (offset, g) in source.grapheme_indices(true) {
+            let size = Line::raw(g).width();
+            if size > width {
+                continue;
+            }
+            if used + size > width {
+                line += 1;
+                used = 0;
+            }
+            if body && offset + g.len() > target {
+                return line;
+            }
+            used += size;
+        }
+    }
+    line
 }
 impl Focus {
     pub fn draw(&mut self, f: &mut Frame, r: Rect) {
@@ -126,15 +164,45 @@ impl Focus {
                 } else {
                     format!("{} ", row.stream)
                 };
+                let focused = if index == self.selected && self.match_focus {
+                    query
+                        .matches(&text)
+                        .bounds
+                        .get(self.occurrence as usize)
+                        .cloned()
+                } else {
+                    None
+                };
+                let start = if !self.wrap {
+                    focused.as_ref().map_or(0, |r| {
+                        text.grapheme_indices(true)
+                            .take_while(|(i, _)| *i <= r.start)
+                            .last()
+                            .map_or(0, |(i, _)| i)
+                    })
+                } else {
+                    0
+                };
                 let mut lines = row_lines(
                     &text,
                     &prefix,
-                    body.width as usize,
-                    self.wrap,
-                    index == self.selected,
-                    row.stream == "stderr",
+                    RowView {
+                        width: body.width as usize,
+                        wrap: self.wrap,
+                        selected: index == self.selected,
+                        stderr: row.stream == "stderr",
+                        start,
+                        focus: focused.clone(),
+                    },
                     &query,
                 );
+                if self.wrap
+                    && let Some(bound) = focused
+                {
+                    self.offset = lines.len().saturating_sub(
+                        physical_line(&prefix, &text, bound.start, body.width as usize) + 1,
+                    );
+                }
                 if index == self.selected {
                     let end = lines
                         .len()
@@ -176,7 +244,19 @@ mod tests {
     fn physical_wrap_never_splits_graphemes_or_exceeds_width() {
         let q = Query::new("é");
         for wrap in [false, true] {
-            let lines = row_lines("é👩‍💻abcdef", "", 4, wrap, true, false, &q);
+            let lines = row_lines(
+                "é👩‍💻abcdef",
+                "",
+                RowView {
+                    width: 4,
+                    wrap,
+                    selected: true,
+                    stderr: false,
+                    start: 0,
+                    focus: None,
+                },
+                &q,
+            );
             assert!(lines.iter().all(|l| l.width() <= 4));
             assert!(
                 lines
@@ -293,5 +373,66 @@ mod frame_budget {
             maximum < std::time::Duration::from_millis(16),
             "release frame budget exceeded: {maximum:?}"
         );
+    }
+}
+
+#[cfg(test)]
+mod long_match_proof {
+    use super::*;
+    use ratatui::{Terminal, backend::TestBackend};
+    #[test]
+    fn next_match_is_visible_in_long_rows_with_or_without_wrap() {
+        for wrap in [false, true] {
+            for (width, height) in [(80, 24), (120, 36)] {
+                let mut focus = Focus::default();
+                let text = format!(
+                    "{}TARGET-000{}TARGET-111{}",
+                    "x".repeat(100),
+                    "x".repeat(100),
+                    "z".repeat(3700)
+                );
+                focus
+                    .cache
+                    .admit(
+                        crate::log_viewer::Scope {
+                            epoch: 1,
+                            service: "demo".into(),
+                            stream: "combined".into(),
+                            search: String::new(),
+                        },
+                        vec![lasso_core::LogRow {
+                            row_id: "a".into(),
+                            service_id: "demo".into(),
+                            stream: "stdout".into(),
+                            run_id: "run1".into(),
+                            time: "2026-12-27T00:00:00.000Z".into(),
+                            text,
+                            truncated: false,
+                        }],
+                    )
+                    .unwrap();
+                focus.query = "TARGET".into();
+                focus.refresh();
+                focus.enter();
+                focus.wrap = wrap;
+                focus.key(crossterm::event::KeyCode::Char('n'));
+                let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+                terminal.draw(|f| focus.draw(f, f.area())).unwrap();
+                let body = terminal
+                    .backend()
+                    .buffer()
+                    .content
+                    .chunks(width as usize)
+                    .skip(3)
+                    .take(height as usize - 5)
+                    .flatten()
+                    .map(|c| c.symbol())
+                    .collect::<String>();
+                assert!(
+                    body.contains("TARGET"),
+                    "selected match absent: wrap={wrap} {width}x{height}"
+                );
+            }
+        }
     }
 }

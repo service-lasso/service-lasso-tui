@@ -374,7 +374,7 @@ export async function run(options){
     summary.coreRevision=receipt.coreRevision;summary.coreArtifactSHA256=receipt.coreArtifactSHA256;
     if (options.suite !== 'admin') stages.push(await runPermissionDenial({repo,python,binary,backendRoot:backendOutput,output,connection,privacy:privacyModule,env,run:runCommand,timeout:denialModeTimeoutMs}));
     const modes=suiteModes[options.suite];
-    if(options.suite==='all'||options.suite==='shipped') {
+    if(modes.includes('forms')||options.suite==='shipped') {
       try { await seedOperatorForms(backendOutput,connection,privacyModule); }
       catch(error) {
         await privacyModule.writePrivateFile(path.join(output,'form-fixture.private.log'),String(error.stack??error));

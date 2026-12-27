@@ -131,7 +131,17 @@ impl Focus {
         ])
         .areas(inner);
         let label = format!(
-            "{} · {} rows · {} matches{}\n f follow · / query · n/N match · w wrap · T time · s stream · y copy",
+            "{} · {} · {} · {} rows · {} matches{}\n f follow · / query · n/N match · w wrap · T time · s stream · y copy",
+            self.cache
+                .segment()
+                .scope()
+                .map(|scope| display_text(&scope.service))
+                .unwrap_or_else(|| "?".into()),
+            self.cache
+                .segment()
+                .scope()
+                .map(|scope| scope.stream.as_str())
+                .unwrap_or("?"),
             if self.following {
                 "Following"
             } else {

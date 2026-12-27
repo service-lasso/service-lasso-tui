@@ -88,7 +88,17 @@ Core/PTY journeys remain outstanding, including host and SSH limits.
 Long-line navigation now selects the exact fuzzy occurrence, snaps horizontal
 start to a grapheme boundary and positions wrapped matches by physical row.
 Cached history back-navigation re-admits the displayed page under the current
-view epoch before focus selection. Both80/120 geometries have unit regression
-coverage. A frozen a162d59 release TestBackend trial measured100 frames over
-10,000 retained4096-byte rows at maximum1389µs; this excludes native terminal I/O
+view epoch before focus selection. Both 80/120 geometries have unit regression
+coverage. A frozen a162d59 release TestBackend trial measured 100 frames over
+10,000 retained 4096-byte rows at maximum 1389µs; this excludes native terminal I/O
 and does not substitute for the pending generated Core/PTY journeys.
+
+The generated Linux controller accepts pinned direct Rust/Core/fixture images,
+checks source identity, isolates HOME/config/state/registries and uses an empty
+runtime PATH. It reuses the reviewed #375 original-pidfd/birth/image witness and
+retains failure evidence. Planned 80/120 journeys cover source labels, local query,
+editor-copy refusal, stream/wrap, one encoded copy of admitted escaped data,
+follow/pause, real snapshot-expiry refusal at 80 columns, terminal restoration and
+captured-actor drain. Only a complete actual receipt qualifies those cases; the
+controller source checkpoint grants none. Older frozen bfc0dc5e results will not
+qualify current combined Core masking or other hosts/SSH/clipboard contents.

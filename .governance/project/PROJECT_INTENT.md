@@ -118,3 +118,5 @@ TUI #374 stages remaining native configuration, service and administration mutat
 #380 under #376 covers Rust-only candidate archives per SPEC-380 A1–A2. No public selection change.
 
 #376 · SPEC-376 P1–P3 covers installed candidate reconciliation from landed operator custody.
+
+#382 · SPEC-382 H1–H2 covers all five native TUI catalog hosts under #376.

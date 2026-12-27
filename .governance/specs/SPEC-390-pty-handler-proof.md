@@ -13,3 +13,9 @@ Exercise deterministic rejection controls and run real PTY journeys from
 an extracted native archive. Preserve authentication, request counts, write
 confirmation, terminal restoration, canary and pending shutdown assertions.
 No catalog, release or host qualification change.
+
+## F3 · Session isolation
+Use a fresh private configuration directory per terminal process, including
+when exercising an installed client that requires durable settings. Remove
+it only after the process exits. Bind disconnect classification to the
+accepted connection and report only a fixed error class and code location.

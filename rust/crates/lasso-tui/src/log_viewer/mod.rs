@@ -1,4 +1,7 @@
 //! Bounded local viewer over already admitted log rows. No HTTP or execution authority.
+mod cache;
+mod editor;
+mod focus;
 mod matching;
 mod model;
 pub(super) use matching::{Query, display_text};

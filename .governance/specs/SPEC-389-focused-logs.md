@@ -60,3 +60,10 @@ The first dormant checkpoint qualifies only F1 bounded row-identity retention
 and F2 matching. An unchanged Go test overlay supplies 1,445 exact Unicode/fuzzy
 cases; checked-in finite Unicode facts remove runtime/build Go dependence.
 Focused input, rendering, copy authority and actual Core/PTY proof remain pending.
+
+The next dormant checkpoint owns the segment inside its count cache, preventing
+cache identity reuse across separate segment owners. Unchanged query/version
+returns without scanning history; changed windows scan only new exact row stamps.
+The bounded editor moves and removes whole graphemes. Local focus state owns its
+query editing and repeated-match navigation; actual App/render/copy wiring remains
+pending and this checkpoint does not qualify the production keyboard workflow.

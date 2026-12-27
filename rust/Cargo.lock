@@ -1142,6 +1142,7 @@ dependencies = [
  "lasso-ui",
  "ratatui",
  "serde_json",
+ "unicode-segmentation",
 ]
 
 [[package]]

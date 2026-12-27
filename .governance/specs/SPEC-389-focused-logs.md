@@ -67,3 +67,11 @@ returns without scanning history; changed windows scan only new exact row stamps
 The bounded editor moves and removes whole graphemes. Local focus state owns its
 query editing and repeated-match navigation; actual App/render/copy wiring remains
 pending and this checkpoint does not qualify the production keyboard workflow.
+
+The dormant viewport checkpoint renders only physical lines around the current
+row and admits escaped data into cells. A separate consumed clipboard ticket
+requires exact endpoint/epoch/snapshot/source/segment/stamp/row/expiry and text
+at emission; it encodes a single OSC52 frame, has static I/O errors and does not
+retry a partial write. No App prepares or emits a ticket yet. Long-line match
+positioning, production admission, performance and actual private PTY/clipboard
+emission proof remain required before enabling the workflow.

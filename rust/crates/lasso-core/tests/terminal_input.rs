@@ -47,7 +47,10 @@ fn preview_rejects_binding_challenge_effect_and_deadline_drift() {
         v["confirmation"][key] = value;
         cases.push(v);
     }
-    for seconds in [-1, 61] {
+    // These replies precede several HTTP cases. Keep the invalid future
+    // deadline beyond their bounded runtime; exact 60/61-second arithmetic
+    // is checked independently of HTTP scheduling in wire.rs.
+    for seconds in [-1, 3600] {
         let mut v = preview();
         v["expiresAt"] = json!(time(seconds));
         v["confirmation"]["expiresAt"] = v["expiresAt"].clone();

@@ -84,3 +84,12 @@ cleanup preserves final output. Never grant a new viewer/control or retry input
 from either outcome. Preserve explicit user-detach state and once-only cleanup.
 The real expiry run2 exposed a closed-page/stop-start cleanup race; retain that
 failed run and reproduce the exact phase transition before correcting it.
+
+### Hosted deadline test scheduling correction
+
+The Windows run 52040611374 / job 160908204648 constructed a 61-second
+negative before several HTTP fixtures; elapsed fixture time could admit it
+legitimately. The HTTP far-future refusal now exceeds the bounded fixture runtime.
+A fixed-now check independently covers expired, zero, 59.999, 60, 60.001 and
+61-second boundaries using the unchanged production arithmetic. This grants no
+additional host evidence; the corrected native Windows run remains required.

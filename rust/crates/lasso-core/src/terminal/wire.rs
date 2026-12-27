@@ -96,8 +96,15 @@ pub(super) fn deadline(
     raw: &str,
     seconds: u64,
 ) -> Result<(chrono::DateTime<chrono::Utc>, std::time::Instant)> {
-    let expires = crate::wire::timestamp(raw)?;
     let now: chrono::DateTime<chrono::Utc> = std::time::SystemTime::now().into();
+    deadline_at(raw, seconds, now)
+}
+fn deadline_at(
+    raw: &str,
+    seconds: u64,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Result<(chrono::DateTime<chrono::Utc>, std::time::Instant)> {
+    let expires = crate::wire::timestamp(raw)?;
     let remaining = (expires - now)
         .to_std()
         .map_err(|_| Error::InvalidResponse)?;
@@ -287,4 +294,22 @@ pub(super) struct Resized {
     pub(super) resized: bool,
     pub(super) rows: u16,
     pub(super) cols: u16,
+}
+
+#[cfg(test)]
+mod deadline_tests {
+    #[test]
+    fn preview_deadline_exact_bounds_do_not_depend_on_fixture_scheduling() {
+        let now = crate::wire::timestamp("2026-12-27T00:00:00.000Z").unwrap();
+        for (raw, accepted) in [
+            ("2026-12-26T23:59:59.000Z", false),
+            ("2026-12-27T00:00:00.000Z", false),
+            ("2026-12-27T00:00:59.999Z", true),
+            ("2026-12-27T00:01:00.000Z", true),
+            ("2026-12-27T00:01:00.001Z", false),
+            ("2026-12-27T00:01:01.000Z", false),
+        ] {
+            assert_eq!(super::deadline_at(raw, 60, now).is_ok(), accepted);
+        }
+    }
 }

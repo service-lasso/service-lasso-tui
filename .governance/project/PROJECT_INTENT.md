@@ -114,3 +114,5 @@ TUI #372 gives the native Rust operator standalone help/version and explicit loc
 TUI #373 ports metadata-only profiles, verified TLS and in-memory OAuth bearer sessions under SPEC-373; credentials stay out of profile files and logout retires local sessions only.
 
 #383 · SPEC-383 V1–V2 covers complete secondary workspace styles against the Rust Lab.
+
+#380 under #376 covers Rust-only candidate archives per SPEC-380 A1–A2. No public selection change.

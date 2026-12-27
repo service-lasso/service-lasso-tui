@@ -1,0 +1,70 @@
+{
+  "scope": "private read-only terminal session/viewer/output/detach SDK only",
+  "sourceParent": "f4ff0a5ea00231de3e0e22d3ac58aac1413cc2dd",
+  "sources": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-375-rust-terminal/rust/crates/lasso-core/src/terminal/mod.rs",
+      "sha256": "c7cdb7deaa2cde2cc68909d626734e0a415d89603dcb82f6dae3072f97bc349f"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-375-rust-terminal/rust/crates/lasso-core/src/terminal/session.rs",
+      "sha256": "60715e5bdcef6af32da6c77ac9ccd4fc46a6b22aa596628158695c20bb17a2d8"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-375-rust-terminal/rust/crates/lasso-core/src/terminal/transport.rs",
+      "sha256": "9e12b8ee0aa1e2fbf98130133166e039d588874bdc7c569671c946e2106b46c9"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-375-rust-terminal/rust/crates/lasso-core/src/terminal/wire.rs",
+      "sha256": "1f342ec653beb5d5dfb2a82566b77b0f5d2c3865ca5f072985f53eaa07215d57"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-375-rust-terminal/rust/crates/lasso-core/tests/terminal_viewer.rs",
+      "sha256": "e485e2f1c6585aca97cf171dade16b8e3b53acadb82b1697cd60d9f885991917"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-375-rust-terminal/rust/crates/lasso-core/tests/terminal_support/mod.rs",
+      "sha256": "6496f732c36191547baa3ea55f9882e04fb6c7595f7be45de9038c0db41c849f"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-375-rust-terminal/rust/crates/lasso-core/examples/terminal_contract_probe.rs",
+      "sha256": "8f224a7709029fdb76490577eaf5629204ac7fe815ac4a043e6973ed319a31e8"
+    }
+  ],
+  "binary": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/viewer-v1/terminal_contract_probe",
+    "sha256": "9771fca7d4b3834568da77d4c8db80947e4f77dac2fd27515895ed3ce661edc2"
+  },
+  "proof": [
+    "66 locked SDK tests pass incl8 read-only viewer and6 metadata cases",
+    "same endpoint/credential different Client cannot reuse metadata actor ownership",
+    "whole page admission before any callback; exact64KiB succeeds/65537 and17 frames refuse; invalid second frame exposes no prefix",
+    "gap reset ordering and closed final-output continuation",
+    "actual delayed metadata/output cancellation via attachment-local watch without retiring original actor",
+    "original actor retirement prevents later credential cleanup; confirmed vs local-only detach and cached once-only result",
+    "workspace all-target strict Clippy/fmt; consuming example build"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/viewer-sdk1.log",
+      "sha256": "2334c57c5a657d8e81cce0358691cb728e5c4b855afecef08b5832a7d914088e"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/viewer-tests3.log",
+      "sha256": "0e7f6810fb157e63cc818f8189d125bdaffa131dbd2949f0108369e613904cd0"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/viewer-clippy3.log",
+      "sha256": "6cc764921335cd4fd03b7318c47ebbe95dce217050cab8ea028d76390ef3084c"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/viewer-probe-build1.log",
+      "sha256": "2eec6c707a2cca30c3f637821187108c59d6e5b741325961be105d4ee9e225b6"
+    }
+  ],
+  "limits": [
+    "generated loopback protocol fixtures only; no real Core #2551 proof yet",
+    "no input enable/resize implementation or UI/ANSI parser in this slice",
+    "no native host/SSH/archive/adoption qualification"
+  ]
+}

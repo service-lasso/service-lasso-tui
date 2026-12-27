@@ -315,6 +315,7 @@ impl Details {
             "Health" => fields.extend([("Health status".into(), s.health_status.clone()), ("Running".into(), s.running.clone())]),
             "Updates" => fields.push(("Update status".into(), s.update_status.clone())),
             "Release information" => fields.extend([("Definition".into(), s.definition_revision.clone()), ("Generation".into(), s.generation.clone()), ("Model epoch".into(), s.model_epoch.clone())]),
+            "Terminal" => fields.extend([("Read-only attachment".into(),"Enter checks terminal availability and opens a private view.".into()),("Input & process resize".into(),"F2 requests confirmation; Enter explicitly enables input and resize.".into()),("Close".into(),"Esc or Ctrl+] detaches without stopping the service.".into())]),
             "Lifecycle" => fields.extend([("Installed".into(), s.installed.clone()), ("Configured".into(), s.configured.clone()), ("Running".into(), s.running.clone())]),
             _ => fields.push((format!("{tab} unavailable"), "This projection is not reported by the admitted service detail source. Use the corresponding workspace for independently admitted records.".into())),
         }

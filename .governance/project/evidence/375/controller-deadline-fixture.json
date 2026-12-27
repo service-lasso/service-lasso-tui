@@ -1,0 +1,14 @@
+{
+  "scope": "test-only controller expiry scheduling correction",
+  "hostFailure": {
+    "job": 160922735258,
+    "test": "malformed_enable_consumes_approval_and_cannot_resend",
+    "cause": "preconstructed now+301s negative aged into valid300s across prior HTTP cases"
+  },
+  "correction": "HTTP refusal uses now+3600s; deterministic fixed-observation tests check expired/zero/299.999/300/300.001/301s",
+  "productionDeadlineChanged": false,
+  "terminalInputTestsPassed": 9,
+  "deadlineBoundaryTestsPassed": 2,
+  "fmt": "passed",
+  "hostRerun": "pending"
+}

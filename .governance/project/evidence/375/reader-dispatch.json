@@ -1,0 +1,30 @@
+{
+  "scope": "private Reader start dispatch, no UI entrypoint yet",
+  "tests": {
+    "generatedHttpReaderCases": 4,
+    "lockedWorkspace": "PASS",
+    "strictWorkspaceClippy": "PASS",
+    "fmt": "PASS",
+    "build": "PASS",
+    "existingNormalClientPty": "PASS"
+  },
+  "proofs": [
+    "separate private worker instruction, no raw terminal data in Query/Data",
+    "original admitted Connection supplied to bound owner",
+    "demo and unadmitted live reader send no API requests",
+    "stale epoch refused before dispatch",
+    "retired original credential sends no terminal requests",
+    "admitted Reader starts actual typed owner through before/after context checks",
+    "acknowledgement cannot clear login_pending or delay inventory refresh"
+  ],
+  "limitations": [
+    "no managed-terminal UI entrypoint yet",
+    "actual native Core #2551 HTTP/client proof pending",
+    "native terminal and SSH gates pending"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/reader-terminal-workspace.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/reader-terminal-clippy.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui375/reader-terminal-pty.log"
+  ]
+}

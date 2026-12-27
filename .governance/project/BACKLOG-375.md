@@ -219,3 +219,9 @@ expiry warning/read-only state but attempted the next F2 before the asynchronous
 disable ACK. The UI correctly ignored it while disable was pending. Require the
 existing `F2 request input` hint before fresh approval, preserving the serial
 control fence; retain the failed root and rerun with original timers/product.
+
+Checkpoint25: real timer run2 passed preview/controller/viewer checks, then the
+ordinary restart scenario observed closed final output followed by stale detach
+cleanup while old cells remained. End-to-end run remains failed. Add deterministic
+closed-page/cleanup barrier regressions and clear cells on unconfirmed active
+cleanup, preserving confirmed final output and explicit local-detach state.

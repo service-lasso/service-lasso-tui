@@ -318,6 +318,14 @@ impl Owner {
                     if s.snapshot.error.is_none() {
                         s.snapshot.error = cleanup.err();
                     }
+                    if !s.retired && cleanup != Ok(TerminalCleanup::Confirmed) {
+                        // A closed page precedes detach. Source/actor retirement or
+                        // uncertain cleanup cannot leave its private cells active.
+                        s.retired = true;
+                        s.discard();
+                        s.snapshot.phase = Phase::Failed;
+                        s.snapshot.error.get_or_insert(TerminalError::Stale);
+                    }
                     s.changed();
                     Ok::<(), TerminalError>(())
                 })();

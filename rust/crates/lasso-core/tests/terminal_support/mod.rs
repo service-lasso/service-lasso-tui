@@ -312,3 +312,11 @@ pub fn authentication_failure(mut step: Step) -> Step {
     step.data = json!({"contractVersion":"service-lasso-operator.v2","requestId":"r1","generatedAt":time(0),"error":{"code":"authentication_required","messageKey":"operator.error.authentication_required","retryability":"never","fieldErrors":[]}});
     step
 }
+
+// Exact public source replacement refusal for the closed-output cleanup race.
+pub fn source_replaced(mut step: Step) -> Step {
+    step.status = 409;
+    step.raw = true;
+    step.data = json!({"contractVersion":"service-lasso-operator.v2","requestId":"r1","generatedAt":time(0),"error":{"code":"source_replaced","messageKey":"operator.error.source_replaced","retryability":"read_retry","fieldErrors":[]}});
+    step
+}

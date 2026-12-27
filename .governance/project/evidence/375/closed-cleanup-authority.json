@@ -1,0 +1,44 @@
+{
+  "scope": "active closed-output cleanup authority correction",
+  "sourceParent": "b79b4703a50b5892d83a31c9a9840c799fb121ba",
+  "observedFailure": {
+    "directory": "/home/maxbarrass/projects/service-lasso/_verification/tui375/native-keyboard-real-expiry-2",
+    "productSource": "07e75052543adc6c50afa51e7dff56582d7265d9",
+    "stage": "old generation refusal and explicit fresh attachment",
+    "frame": "Closed final output with source changed/expired warning and retained old cells",
+    "fullJourneyPassed": false
+  },
+  "regression": [
+    "Exact closed final page + delayed source_replaced detach returns unavailable with zero cells",
+    "Actor retirement during delayed final cleanup returns unavailable with zero cells",
+    "Confirmed same-session cleanup retains final cells until explicit detach"
+  ],
+  "localProof": [
+    "red assertion reproduced old PhaseClosed",
+    "234 workspace tests passed",
+    "strict all-target workspace Clippy passed",
+    "format and diff checks"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/closed-cleanup-red.log",
+      "sha256": "675ec650f7cfcc89c54d7d35b5a32ae26f750157da8cfe3bc03f4842f0c1052a"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/closed-cleanup-green.log",
+      "sha256": "599aca17381a4860809bb818aca6e8e22a040383f655571a68b56a717d2cf815"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/closed-cleanup-workspace.log",
+      "sha256": "5d88ec30700e6eac3a0520dee1615074a08ccf1bd052332e4f4f3a985bce6a9a"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui375/closed-cleanup-clippy.log",
+      "sha256": "2cac10446e6f2438f7c6c0314b75624f8614350012bee77b95eb88e1441ee300"
+    }
+  ],
+  "nativeCorrectedExecution": false,
+  "fullExpiryUiVerified": false,
+  "otherHostsVerified": false,
+  "qualified": false
+}

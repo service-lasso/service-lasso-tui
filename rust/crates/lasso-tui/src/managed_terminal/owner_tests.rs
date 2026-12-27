@@ -337,3 +337,63 @@ fn unrelated_output_cannot_complete_preview_and_cancel_waits_for_disable_ack() {
         },
     );
 }
+
+#[test]
+fn closed_output_is_erased_if_cleanup_loses_original_attachment_authority() {
+    for case in 0..3 {
+        let mut final_page = output(0, b"PRIVATE FINAL BEFORE CLEANUP");
+        final_page["closed"] = serde_json::json!(true);
+        let (entered, waiting) = mpsc::sync_channel(1);
+        let (release, gate) = mpsc::sync_channel(1);
+        let cleanup = if case == 1 {
+            source_replaced(close())
+        } else {
+            close()
+        };
+        serve(
+            vec![
+                get(),
+                open(attach()),
+                page(0, final_page),
+                delayed(cleanup, move || {
+                    entered.send(()).unwrap();
+                    gate.recv().unwrap();
+                }),
+            ],
+            |client| {
+                let mut owner = Owner::spawn(client.terminal_session("demo").unwrap(), 81).unwrap();
+                waiting.recv_timeout(Duration::from_secs(2)).unwrap();
+                until(|| owner.snapshot().phase == Phase::Closed);
+                let mut before = 0;
+                owner.visit(80, 24, |_, _, _| before += 1);
+                assert!(before > 0);
+                if case == 2 {
+                    client.retirement().retire();
+                }
+                release.send(()).unwrap();
+                until(|| owner.snapshot().cleanup.is_some() || owner.snapshot().error.is_some());
+                let snapshot = owner.snapshot();
+                let mut after = 0;
+                owner.visit(80, 24, |_, _, _| after += 1);
+                if case != 0 {
+                    assert!(snapshot.phase == Phase::Failed);
+                    assert_eq!(
+                        snapshot.error,
+                        Some(if case == 1 {
+                            TerminalError::Stale
+                        } else {
+                            TerminalError::Core(lasso_core::Error::Authentication)
+                        })
+                    );
+                    assert_eq!(after, 0);
+                    assert!(!owner.command(Action::Preview));
+                } else {
+                    assert!(snapshot.phase == Phase::Closed);
+                    assert_eq!(snapshot.cleanup, Some(TerminalCleanup::Confirmed));
+                    assert!(after > 0);
+                }
+                assert!(owner.join());
+            },
+        );
+    }
+}

@@ -2,7 +2,7 @@
 
 The Rust TUI runs alongside the shipped Go client. It supports local Core
 connections, seven workspaces, guarded start/stop/restart, Catalog install, exact-release registration and service update check/download/install.
-Stored profiles and explicit OAuth bearer sessions work natively. Keep using Go for configuration writes, terminal sessions and other workflows outside this port.
+Stored profiles and explicit OAuth bearer sessions work natively. Guarded mutation flows are staged under #374 as described below. Terminal sessions and unfinished workflows still require Go.
 
 ## Connect
 
@@ -263,3 +263,81 @@ admitted before a local retirement remain governed by Core's durable receipts.
 Linux native proof: `python3 tests/profiles.py /absolute/path/to/service-lasso-tui-rs`.
 It uses empty PATH, isolated HTTP/TLS fixtures and generated process-local trust;
 it does not alter host trust or an active user's runtime.
+
+## Staged #374 service mutations
+
+F8 opens the selected service Actions menu on Stack or Details; the existing
+Stack context menu also includes Configure and Reload. `c`/`R` select these
+inside that menu only. Existing detail-tab/navigation keys stay unchanged. Both
+use Core's fresh lifecycle availability, immutable preview, exact typed phrase,
+one execute and durable operation readback. Configure additionally requires
+fresh configured=yes inventory; reload reports fresh observed state without
+claiming an independent command effect. Denied or malformed sources do not
+dispatch. Linux fixture proof: `python3 tests/service_mutations.py /absolute/bin`
+uses an empty PATH at 80×24 and 120×36. This is fixture qualification; actual Core
+and hosted native evidence remain separate. Remaining #374 form/history/fleet/
+review controllers are not delivered merely because typed sources exist.
+
+Actual Core integration requires explicit normally landed binaries and a matching
+parent `revision` file: `python3 tests/service_mutations_core.py /absolute/tui
+/absolute/core/debug <exact-core-sha>`. On Core b7f4070d, configure materialized
+the owned fixture file and fresh readback passed; reload is explicitly refused
+(source_unavailable) before preview/execute. The test creates/drains/removes only
+its disposable workspace. This is not live user data or reload qualification.
+
+The staged #374 F8 menu also exposes Configuration fields for admitted public
+scalar values. `/` filters, Enter edits a typed JSON value, `u` stages an admitted
+unset, `d` discards the selected change and `p` requests the immutable preview.
+The review lists staged values before exact confirmation. Source readonly fields
+and Core policy denials submit no execution. Catalog mutations and external
+editing are not available from this view. `tests/config_patch_core.py` is an
+explicit private-fixture keyboard proof, with actual Core #2411 candidate
+evidence at both terminal sizes; it does not acquire or launch Core implicitly.
+
+F8 also exposes declared actions (`a`), setup steps (`t`) and retain-data removal
+(`D`). In each form, arrows select and `p` reviews the source-bound plan. Action
+Enter edits inline JSON when Core publishes a schema; `r` selects the next
+admitted reference label or none, and `x` clears private input. Setup `f` and `m`
+toggle force/include-manual explicitly. Removal retains config, userdata, backups,
+logs and private recovery. All effects require the displayed exact phrase and
+full review; changing or closing an unsent selection clears private drafts.
+`tests/selected_core.py` and `tests/removal_core.py` are manual explicit-fixture
+native keyboard consumers; actual candidate proof covers both terminal sizes.
+
+F8 `h` opens configuration history. Enter reads the selected redacted diff,
+Page Up/Down reviews it, `v` reads drift, `n` loads the next bound page, `r`
+reloads history and `p` reviews restore. Source/hash drift requires a reload;
+restore consumes the exact displayed backup selection and verifies the resulting
+configuration hash after the durable operation. `tests/history_core.py` is an
+explicit-fixture native proof; previous-reader checks use history/native editor
+writes separately from scalar-ledger support.
+
+Graph `M` opens Core preferences. `f` stages favorite, `l` stages integer x,y
+layout (or null), `c` clears layout, `x` discards and `p` reviews. Enter explicitly
+applies the source-bound CAS review; Core requires no phrase for this family.
+Observer credentials remain read-only. These Core values are independent of
+Stack `*` session pins and `F` local favourites. `tests/metadata_core.py` proves
+that separation against an explicitly supplied native Core fixture.
+
+
+Activity Inbox and Queue `M` open complete typed review readers in the staged
+#374 native client. The ordinary explorer rows grant no writes. Inbox uses `m`
+for mark-read, `H` for hide/unhide, and Tab to reload another filter. Queue uses
+`K` for acknowledgement, `Y` for an explicit RFC3339 defer timestamp, `P` for a
+server-guarded row plan, and Tab to reload another status. Both use arrows to
+select, `r` to reload and Esc to return. CAS changes require explicit Enter after
+review; guarded Queue plans require Core's exact phrase. Fresh source and actor
+checks precede dispatch. Unknown dispatch or interrupted operations retain the
+connection lock and never automatically retry an effect. Accepted replies and
+independent source postconditions are displayed separately. Actual generated
+Core fixtures cover these flows at 80×24 and 120×36; this does not qualify an
+installed or released Rust-only product.
+
+On live Stack Actions (`b`), `M` opens runtime fleet review. `A` selects Start
+all, `Z` Stop all, `O` Reload runtime and `U` the opposite of Core's persisted
+automatic-startup setting. Enter reviews the selected row. Core supplies ordered
+targets and the required exact phrase. The existing marked-service batch keys
+retain their meaning. Older Core projections show only Start all and Stop all.
+Restart-all composition is still outside this checkpoint. Runtime reload has no
+published scalar postcondition; accepted operation and independent source checks
+are displayed separately.

@@ -1,0 +1,6530 @@
+{
+  "cases": [
+    {
+      "name": "unchanged",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "set bool",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: true\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "enabled",
+          "value": true
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "nullable unset",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: null\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "unset",
+          "selector": "enabled"
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "required null",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: null\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "missing key",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "enabled: true\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "foreign key",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\nprivate.token: secret\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "duplicate key",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\nenabled: true\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "multiple documents",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n---\nenabled: false\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "nested map",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: {a: true}\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "invalid YAML",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "enabled: [",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "plain bool cases",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: False\nenabled: TRUE\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "enabled",
+          "value": true
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "quoted bool wrong",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: \"true\"\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "explicit bool quoted",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: !!bool \"true\"\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "enabled",
+          "value": true
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "unknown scalar tag",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: !private stable\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "explicit string",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: !!str true\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "updates.track",
+          "value": "true"
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "anchor value",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: *value\nenabled: &value true\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "unused scalar anchor",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: &value true\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "root anchor",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "&root\nautostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "anchored key",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\n&key enabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "custom root tag",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "!custom\nautostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer 3.0",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3.0\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer 1e3",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 1e3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer 0xff",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 0xff\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "serviceorder",
+          "value": 255
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer 077",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 077\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "serviceorder",
+          "value": 63
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer 0b11",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 0b11\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer 0o11",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 0o11\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "serviceorder",
+          "value": 9
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer 1_000",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 1_000\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "serviceorder",
+          "value": 1000
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer +3",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: +3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer 9007199254740991",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 9007199254740991\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "serviceorder",
+          "value": 9007199254740991
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer -9007199254740991",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: -9007199254740991\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "serviceorder",
+          "value": -9007199254740991
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer 9007199254740992",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 9007199254740992\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer 09",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 09\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer 0xZZ",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 0xZZ\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer !!int 0x10",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: !!int 0x10\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "serviceorder",
+          "value": 16
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer !!int \"3\"",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: !!int \"3\"\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "integer !!float 3",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: !!float 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string 1e1000",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: 1e1000\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "updates.track",
+          "value": "1e1000"
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string 1e-1000",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: 1e-1000\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string 2026-1-2t3:4:5+00:00",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: 2026-1-2t3:4:5+00:00\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string 2026-12-11",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: 2026-12-11\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string 2026-1-2T3:4:5Z",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: 2026-1-2T3:4:5Z\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string 2026-12-11 03:04:05",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: 2026-12-11 03:04:05\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string \"2026-12-11\"",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"2026-12-11\"\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "updates.track",
+          "value": "2026-12-11"
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string !!str 2026-12-11",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: !!str 2026-12-11\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "updates.track",
+          "value": "2026-12-11"
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string Null",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: Null\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "unset",
+          "selector": "updates.track"
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string !!binary cHJpdmF0ZQ==",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: !!binary cHJpdmF0ZQ==\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string NaN",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: NaN\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "updates.track",
+          "value": "NaN"
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string .nan",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: .nan\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string yes",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: yes\n",
+      "accepted": true,
+      "operations": [
+        {
+          "op": "set",
+          "selector": "updates.track",
+          "value": "yes"
+        }
+      ],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string \"line\\nvalue\"",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"line\\nvalue\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "string |\n  first\n  second",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: |\n  first\n  second\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "array [mon, tue]",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [mon, tue]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "array [mon, true]",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [mon, true]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "array [mon, [tue]]",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [mon, [tue]]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "array [&x mon, tue]",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [&x mon, tue]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "array !custom [mon, tue]",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: !custom [mon, tue]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "array [!!str true]",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 3,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days: [!!str true]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": false,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 3\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "source integer 1000",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 1000,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 1000\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 1000\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": true
+    },
+    {
+      "name": "source integer -9007199254740991",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": -9007199254740991,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: -9007199254740991\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: -9.007199254740991e+15\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": false
+    },
+    {
+      "name": "source integer 9007199254740991",
+      "form": {
+        "serviceId": "fixture",
+        "definitionRevision": "definition",
+        "modelEpoch": "epoch",
+        "availability": {
+          "supported": true,
+          "available": true,
+          "reasonCode": null
+        },
+        "catalogs": [],
+        "fields": [
+          {
+            "selector": "enabled",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "autostart",
+            "type": "boolean",
+            "value": false,
+            "constraints": {},
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "serviceorder",
+            "type": "integer",
+            "value": 9007199254740991,
+            "constraints": {
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.track",
+            "type": "string",
+            "value": "stable",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.start",
+            "type": "string",
+            "value": "12:00",
+            "constraints": {
+              "maxBytes": 4096
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          },
+          {
+            "selector": "updates.installWindow.days",
+            "type": "string_array",
+            "value": [
+              "mon",
+              "tue"
+            ],
+            "constraints": {
+              "maxItems": 7,
+              "maxItemBytes": 16,
+              "unique": true
+            },
+            "readonly": false,
+            "availability": {
+              "supported": true,
+              "available": true,
+              "reasonCode": null
+            }
+          }
+        ]
+      },
+      "document": "autostart: false\nenabled: false\nserviceorder: 9007199254740991\nupdates.installWindow.days: [\"mon\",\"tue\"]\nupdates.installWindow.start: \"12:00\"\nupdates.track: \"stable\"\n",
+      "accepted": true,
+      "operations": [],
+      "projection": "autostart: false\nenabled: false\nserviceorder: 9.007199254740991e+15\nupdates.installWindow.days:\n    - mon\n    - tue\nupdates.installWindow.start: \"12:00\"\nupdates.track: stable\n",
+      "projectionAccepted": false
+    }
+  ]
+}

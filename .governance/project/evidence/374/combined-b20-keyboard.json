@@ -1,0 +1,185 @@
+{
+  "scope": "generated combined Core Linux keyboard journeys; exact frozen source/binary distinctions",
+  "coreRevision": "b20b66eaea3efa16b9dd917503562add6af1cae5",
+  "fixtures": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/b20-fixtures/receipt.json",
+    "sha256": "b550d2a3c17b6fea8d39f33947f02064100fb7c4ceea04f33dae9ce8fcad4dc1"
+  },
+  "mainUi": {
+    "sourceRevision": "a8c817d1b6b830d4974a87a7a13f3e25a480384e",
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/a8c817d/service-lasso-tui-rs",
+    "sha256": "e92310ad6d574ae93558eaeb94d21ad1da06c881461447b37dc498df35a010cd"
+  },
+  "updateUi": {
+    "sourceRevision": "cf75b7909e5c0fad65dead5bd3fd4aa88bb17ab1",
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/download-custody-candidate/service-lasso-tui-rs",
+    "sha256": "a91977333845d006e70c16a537436ab89aebdb795fc0518a3de9a28f0fd550cb"
+  },
+  "journeys": [
+    "removal80/120 Observer refusal, one Admin execute, inventory absence and retained data/source",
+    "restore80/120 exact hash, current reopen and prior b7f4070d reader reopen",
+    "selected action/setup80/120 actual selected command effects and explicit failure",
+    "reload80 stable PID and once-only effect",
+    "Fleet80/120 five guarded native executes and unchanged-Go operation/readback validation",
+    "Doctor80/120 Observer refusal and one actual program invocation, no implicit restart",
+    "Inbox80/120 mark-read/hide/unhide and unchanged-Go reads",
+    "Queue80/120 acknowledge/defer/guarded plan and unchanged-Go reads",
+    "Catalog80/120 fixed generated ZIP selection, independent bytes/catalog and restart",
+    "Registration80/120 exact generated manifest, registered-not-installed and restart",
+    "Updates80/120 fresh check/download/install roots, installed v2 and artifact-verification limitation"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-removal80-1.log",
+      "sha256": "ff7b68808d600638c43e4dd9353f61c8483d9bd480c1ce0c52303bc73b690396"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-removal120-1.log",
+      "sha256": "beed587cf143016d6e1498de19d255414eb561d14d49d04619186450f250332c"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-history80-1.log",
+      "sha256": "620a24391c13056a8bb9cbe9571cf8d46740ab6cf038877be16e12631c94e45f"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-history120-1.log",
+      "sha256": "16ff053a87f5ae9777baa807efa470d7db78ecb85535ec4816dfa4437ccd9619"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-selected80-1.log",
+      "sha256": "9dc059d851642bdba485a779d58478265cc61dc24f808a81ad138e1cbfd05c2d"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-selected120-1.log",
+      "sha256": "93076c81ee2e5967c37215052d136267dbdce170a510eee15f548dcba1161b95"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-fleet80-1.log",
+      "sha256": "78cd6fc3f058b8af3f9db97a63b17210dfd181a8b21a8d756d72249dae552530"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-fleet120-1.log",
+      "sha256": "7dd989e7f6ccf3ee73cbe4bd67ed95d98f6641ac546a5d52d07f93bfba2d99d2"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-doctor80-1.log",
+      "sha256": "c4874035764e412e5b2a57e6580c66267c9139fc53631bda84c9e3242f66c784"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-doctor120-1.log",
+      "sha256": "5343c43b3d0666b32eb1e918d7eb039b73e641d0fc33a032aac82805f861aea9"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-inbox80-1.log",
+      "sha256": "450ea91bb16e181f69c60e2862cc7d6d61a3a8178db5d197d6327daa732bf095"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-inbox120-1.log",
+      "sha256": "26c87173f941cf9d166eebcb54fc336b74eb0de42d4b4cb1bbe872930dd57a34"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-queue80-1.log",
+      "sha256": "09b566331c37f554f058ea17c6c8e3eeedc2bdb3d2628629fb1c314ccba53275"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-queue120-1.log",
+      "sha256": "4d208496060a92265a8477a2a2117e424f6fe2734228531f7ec1d4c787b8df19"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-catalog80-1.log",
+      "sha256": "eec2e06b870ef2261f474e84800371cd3cb250c3225688661b0576cdd1fbd018"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-catalog120-1.log",
+      "sha256": "eec2e06b870ef2261f474e84800371cd3cb250c3225688661b0576cdd1fbd018"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-registration80-1.log",
+      "sha256": "330214ed9c4cad718312995b22667b504945d4bfaaf5cb334d49d99aa7bf6816"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-registration120-1.log",
+      "sha256": "330214ed9c4cad718312995b22667b504945d4bfaaf5cb334d49d99aa7bf6816"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-reload1.log",
+      "sha256": "38bcd1af910467ba11fb1a73cc0f21bc294bb96148869309e176ef0677548c46"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-updates80-1.log",
+      "sha256": "1de4cd37133d799c803cfac3e0e86078b68159b8fae7c30566812f599bac2e4b"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-updates80-2.log",
+      "sha256": "0338423942d7fffeb56ba099b37e19d82eca3a322233b5a6428159b31800b9fa"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-updates120-1.log",
+      "sha256": "f08a33d7ebf9eec2a7596e410827dac84dd6a653048392b40da8821c0106c71c"
+    }
+  ],
+  "drivers": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/catalog-keyboard.mjs",
+      "sha256": "6133d3d03dce9659c8225939ac4e9a810d15febe80fc20bb7557ae433c02afa2"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/config-first-run.mjs",
+      "sha256": "bdb12434ba2f8ccacf54847da5ee593d78614f2b00192eb1718d712aceef5170"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/config-keyboard.mjs",
+      "sha256": "ed9d9b9c695cb0cd3da3e8ec15f4ee9cdc64ad20fa892120e77ddea1d9216a63"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/doctor-keyboard-2416.mjs",
+      "sha256": "92f29081af98eb38211974fd295306df0cd84d455d4bb223a5026e526cf1d369"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/fleet-keyboard-2415.mjs",
+      "sha256": "b5dbe4f76f32101b4edfaf8c883117781cae22cb072b5442e19c3631ee44f478"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/history-keyboard-2412.mjs",
+      "sha256": "4b478af006d9406a4a4b79387a74cfaa8aefe6e8a9156c77ee07a73ff5fde716"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/inbox-keyboard-2430.mjs",
+      "sha256": "9618f8dc9abbe95dad75116f96f0b247b1d1e160e5abd41cac71a5a9268edc74"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/queue-keyboard-2431.mjs",
+      "sha256": "7132f2c914cca8cfa5a63e9d8509c7fc5687b5ef088d191c4408ed608e1053f1"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/registration-keyboard.mjs",
+      "sha256": "9205fa9728b4e4f727d47bb11b41d5b19081469702ba87a15a3c46857e0e68fd"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/reload-keyboard-2417.mjs",
+      "sha256": "777de4b5f982b83e1c8f1659bf12fcc5a8e976d8f51f6dcc62039383e609cc3a"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/removal-keyboard-2414.mjs",
+      "sha256": "3cd574a6f9d56199175e296a9614b9d2fffeadde4d5c8fcef97d98244db067f3"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/selected-keyboard-2413.mjs",
+      "sha256": "47e96d22a29e1e5ac1122a73f31b7642817148105e2ec146326e2b84aa27a29d"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/updates-keyboard.mjs",
+      "sha256": "6db40d7eaf07c703366808d903443161862f604f263533f5ea89e16e838de67f"
+    }
+  ],
+  "custody": "each PTY owns XDG_CONFIG_HOME, secrets remain private child environment, child PATH empty; fixture shutdown checked by preserved controllers",
+  "helperDisposition": "exact archive built debug=0 incremental=false, frozen hashes verified; owned727M helper build target removed; archive/frozen copies retained",
+  "limits": [
+    "Core combined b20 predates combined launcher #2513",
+    "Most UI proofs pin a8 source; current update correction pinned separately, not a full exact-current UI roster claim",
+    "reload only80 columns here",
+    "Scalar/form first-run earlier evidence pins613ce180 or6327d069, not mainUi",
+    "No native Windows or macOS UI keyboard claim",
+    "No complete installed/GA, deployment, release or #374 completion claim"
+  ]
+}

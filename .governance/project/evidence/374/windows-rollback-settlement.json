@@ -1,0 +1,44 @@
+{
+  "scope": "dormant Windows explicit rollback settlement only",
+  "sourceParent": "01e025cddbd96125e5fc9454f998e144f1b94568",
+  "sources": [
+    {
+      "path": "rust/crates/lasso-core/src/custody/windows_publish.rs",
+      "sha256": "c44559c10a0337bb633013ccb1d65345a1597a8a51d7077bf28099d3e3fc4804"
+    },
+    {
+      "path": "rust/crates/lasso-core/src/custody/windows_rollback.rs",
+      "sha256": "966454a9cdbcb7d330fb6ff29723182f330ac47a6e431e6c2f948b66d0a8e7ef"
+    }
+  ],
+  "change": [
+    "Require positive capture, restoration and disposal before explicit settlement",
+    "Revalidate exact canonical preimage and absence of intent-owned private names only",
+    "Reuse existing settled/ReadyToRelease readback, marker disposal and positive final release",
+    "Fence earlier cleanup cache once settlement starts"
+  ],
+  "localProof": [
+    "Windows GNU strict all-target workspace Clippy",
+    "Windows GNU SDK test executable linked; not executed",
+    "fmt/diff checks"
+  ],
+  "nativeCasesPending": [
+    "V2 and V3 exact preimages reopen after positive release",
+    "Reappeared intent-owned name preserved with cached refusal and held marker",
+    "Actual custody close then reported error retains original owner and parent without retry"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-settlement-clippy.log",
+      "sha256": "7fefd564b303f92dc7e3bdc9b38825e39d62cd56b5036d034ae70c49d04ace9e"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-settlement-link.log",
+      "sha256": "cd632a034b6651507a1579583a69999023ffae560906e690e6e6edb5baabff45"
+    }
+  ],
+  "nativeExecution": false,
+  "unchangedGoRollbackReadback": false,
+  "uiEnabled": false,
+  "qualified": false
+}

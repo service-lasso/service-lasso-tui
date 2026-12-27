@@ -1,0 +1,30 @@
+{
+  "scope": "staged absent Windows write-slot admission only; no record/journal writes or UI adoption",
+  "sourceParent": "cf75b7909e5c0fad65dead5bd3fd4aa88bb17ab1",
+  "source": {
+    "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_native.rs",
+    "sha256": "7bdd6ccb2ae44d4f0de955d3ddfd373ee2f69eb2c2a642faaeda8f3c262151a8"
+  },
+  "gates": [
+    "Rust1.101 full Windows GNU workspace all-target strict Clippy passed",
+    "fmt passed"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-admission-clippy.log",
+      "sha256": "56f5a27771ef3a8844745a41818133553116792c50bbb43c24e66f10e58076b0"
+    }
+  ],
+  "nativeAdmissionExecuted": false,
+  "checks": [
+    "same original parent/custody exclusions kept across admission",
+    "journal unchanged from original reader snapshot",
+    "both markers absent, fresh final metadata absence",
+    "regular writable single-link custody, stricter hardlink refusal than Go reader",
+    "closed owner cannot admit, later foreign filename not read or overwritten"
+  ],
+  "limits": [
+    "Windows native admission test awaiting hosted execution",
+    "No metadata publication/clear, no backend execution grant, no Windows UI writes"
+  ]
+}

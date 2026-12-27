@@ -1,0 +1,642 @@
+[
+  {
+    "name": "service",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service missing version",
+    "raw": "{\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service missing operationId",
+    "raw": "{\"version\":3,\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service missing serviceId",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service missing actionId",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service missing context",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\"}",
+    "accepted": false
+  },
+  {
+    "name": "service extra token",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"},\"token\":\"PRIVATE-RECORD-CANARY\"}",
+    "accepted": false
+  },
+  {
+    "name": "service bad version 0",
+    "raw": "{\"version\":0,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service bad version 4",
+    "raw": "{\"version\":4,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service bad version -1",
+    "raw": "{\"version\":-1,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service bad version 3.1",
+    "raw": "{\"version\":3.1,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service bad version True",
+    "raw": "{\"version\":true,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service bad version '3'",
+    "raw": "{\"version\":\"3\",\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service bad version None",
+    "raw": "{\"version\":null,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service spelling 3.0",
+    "raw": "{\"version\":3.0,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service spelling 3e0",
+    "raw": "{\"version\":3e0,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service spelling 3.00000000000000000000001",
+    "raw": "{\"version\":3.00000000000000000000001,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "runtime",
+    "raw": "{\"version\":3,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "runtime missing version",
+    "raw": "{\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "runtime missing operationId",
+    "raw": "{\"version\":3,\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "runtime missing scope",
+    "raw": "{\"version\":3,\"operationId\":\"runtime-root\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "runtime missing actionId",
+    "raw": "{\"version\":3,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "runtime missing context",
+    "raw": "{\"version\":3,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\"}",
+    "accepted": false
+  },
+  {
+    "name": "runtime extra token",
+    "raw": "{\"version\":3,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"},\"token\":\"PRIVATE-RECORD-CANARY\"}",
+    "accepted": false
+  },
+  {
+    "name": "runtime bad version 0",
+    "raw": "{\"version\":0,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "runtime bad version 4",
+    "raw": "{\"version\":4,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "runtime bad version -1",
+    "raw": "{\"version\":-1,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "runtime bad version 3.1",
+    "raw": "{\"version\":3.1,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "runtime bad version True",
+    "raw": "{\"version\":true,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "runtime bad version '3'",
+    "raw": "{\"version\":\"3\",\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "runtime bad version None",
+    "raw": "{\"version\":null,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "runtime spelling 3.0",
+    "raw": "{\"version\":3.0,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "runtime spelling 3e0",
+    "raw": "{\"version\":3e0,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "runtime spelling 3.00000000000000000000001",
+    "raw": "{\"version\":3.00000000000000000000001,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "legacy",
+    "raw": "{\"version\":2,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": true
+  },
+  {
+    "name": "legacy missing version",
+    "raw": "{\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy missing operationId",
+    "raw": "{\"version\":2,\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy missing connectionName",
+    "raw": "{\"version\":2,\"operationId\":\"exact\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy missing reconciliationContext",
+    "raw": "{\"version\":2,\"operationId\":\"exact\",\"connectionName\":\"fixture\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy extra token",
+    "raw": "{\"version\":2,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"token\":\"PRIVATE-RECORD-CANARY\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy bad version 0",
+    "raw": "{\"version\":0,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy bad version 4",
+    "raw": "{\"version\":4,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy bad version -1",
+    "raw": "{\"version\":-1,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy bad version 3.1",
+    "raw": "{\"version\":3.1,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy bad version True",
+    "raw": "{\"version\":true,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy bad version '3'",
+    "raw": "{\"version\":\"3\",\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy bad version None",
+    "raw": "{\"version\":null,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy spelling 2.0",
+    "raw": "{\"version\":2.0,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": true
+  },
+  {
+    "name": "legacy spelling 2e0",
+    "raw": "{\"version\":2e0,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": true
+  },
+  {
+    "name": "legacy spelling 2.00000000000000000000001",
+    "raw": "{\"version\":2.00000000000000000000001,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": true
+  },
+  {
+    "name": "service_start",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service_stop",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_stop\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service_restart",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_restart\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service_reload",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_reload\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service_install",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_install\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service_configure",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_configure\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "update_check",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"update_check\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "update_download",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"update_download\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "setup_step_run",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"setup_step_run\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "update_install",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"update_install\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "declared_action_run",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"declared_action_run\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service_remove_retain_data",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_remove_retain_data\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "config_patch",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"config_patch\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "queue_plan_execute",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"queue_plan_execute\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service_registration",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_registration\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service_recovery_doctor",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_recovery_doctor\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "runtime_start_all",
+    "raw": "{\"version\":3,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "runtime_stop_all",
+    "raw": "{\"version\":3,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_stop_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "runtime_reload",
+    "raw": "{\"version\":3,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_reload\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "runtime_set_autostart",
+    "raw": "{\"version\":3,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_set_autostart\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "explicit scope None",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"},\"scope\":null}",
+    "accepted": false
+  },
+  {
+    "name": "explicit scope ''",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"},\"scope\":\"\"}",
+    "accepted": false
+  },
+  {
+    "name": "explicit scope 'service'",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"},\"scope\":\"service\"}",
+    "accepted": false
+  },
+  {
+    "name": "explicit scope 'other'",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"},\"scope\":\"other\"}",
+    "accepted": false
+  },
+  {
+    "name": "runtime service None",
+    "raw": "{\"version\":3,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"},\"serviceId\":null}",
+    "accepted": false
+  },
+  {
+    "name": "runtime service ''",
+    "raw": "{\"version\":3,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"},\"serviceId\":\"\"}",
+    "accepted": false
+  },
+  {
+    "name": "runtime service 'app'",
+    "raw": "{\"version\":3,\"operationId\":\"runtime-root\",\"scope\":\"runtime\",\"actionId\":\"runtime_start_all\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"},\"serviceId\":\"app\"}",
+    "accepted": false
+  },
+  {
+    "name": "service id @api",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"@api\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service id @scope.foo",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"@scope.foo\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service id A",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"A\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service id CONSOLE",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"CONSOLE\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service id COM0",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"COM0\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "service id @",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"@\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service id ../api",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"../api\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service id api/child",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"api/child\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service id CON",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"CON\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service id con.file",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"con.file\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service id LPT1.ext",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"LPT1.ext\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service id api.",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"api.\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "service id -api",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"-api\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "operation id ''",
+    "raw": "{\"version\":3,\"operationId\":\"\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "operation id 'exact/root'",
+    "raw": "{\"version\":3,\"operationId\":\"exact/root\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "operation id 'exact:root'",
+    "raw": "{\"version\":3,\"operationId\":\"exact:root\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "operation id 'δοκιμή'",
+    "raw": "{\"version\":3,\"operationId\":\"δοκιμή\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "operation id 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+    "raw": "{\"version\":3,\"operationId\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "operation id 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+    "raw": "{\"version\":3,\"operationId\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "operation id 'éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé'",
+    "raw": "{\"version\":3,\"operationId\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "operation id 'ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé'",
+    "raw": "{\"version\":3,\"operationId\":\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "operation id 'a\\u202eb'",
+    "raw": "{\"version\":3,\"operationId\":\"a‮b\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": true
+  },
+  {
+    "name": "operation id 'a\\nb'",
+    "raw": "{\"version\":3,\"operationId\":\"a\\nb\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "context missing instanceBinding",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "context missing workspaceBinding",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "context missing actorBinding",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "context missing clientBinding",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+    "accepted": false
+  },
+  {
+    "name": "context binding 'slrc_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "context binding 'slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "context binding 'slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "context binding None",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":null,\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "context extra",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"extra\":\"PRIVATE-RECORD-CANARY\"}}",
+    "accepted": false
+  },
+  {
+    "name": "legacy connection ''",
+    "raw": "{\"version\":2,\"operationId\":\"exact\",\"connectionName\":\"\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy connection '旅客'",
+    "raw": "{\"version\":2,\"operationId\":\"exact\",\"connectionName\":\"旅客\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": true
+  },
+  {
+    "name": "legacy connection 'a\\u202eb'",
+    "raw": "{\"version\":2,\"operationId\":\"exact\",\"connectionName\":\"a‮b\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": true
+  },
+  {
+    "name": "legacy connection 'a\\nb'",
+    "raw": "{\"version\":2,\"operationId\":\"exact\",\"connectionName\":\"a\\nb\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy connection 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+    "raw": "{\"version\":2,\"operationId\":\"exact\",\"connectionName\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy digest slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "raw": "{\"version\":2,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy digest slrc1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "raw": "{\"version\":2,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}",
+    "accepted": false
+  },
+  {
+    "name": "legacy digest slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "raw": "{\"version\":2,\"operationId\":\"exact\",\"connectionName\":\"fixture\",\"reconciliationContext\":\"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "accepted": false
+  },
+  {
+    "name": "duplicate version",
+    "raw": "{\"version\":3,\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "duplicate context",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "empty",
+    "raw": "",
+    "accepted": false
+  },
+  {
+    "name": "null",
+    "raw": "null",
+    "accepted": false
+  },
+  {
+    "name": "array",
+    "raw": "[]",
+    "accepted": false
+  },
+  {
+    "name": "trailing",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}} true",
+    "accepted": false
+  },
+  {
+    "name": "overflow",
+    "raw": "{\"version\":1e999}",
+    "accepted": false
+  },
+  {
+    "name": "syntax",
+    "raw": "{\"version\":@}",
+    "accepted": false
+  },
+  {
+    "name": "bom",
+    "raw": "﻿{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}",
+    "accepted": false
+  },
+  {
+    "name": "exact maximum",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ",
+    "accepted": true
+  },
+  {
+    "name": "oversized",
+    "raw": "{\"version\":3,\"operationId\":\"exact\",\"serviceId\":\"app\",\"actionId\":\"service_start\",\"context\":{\"instanceBinding\":\"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"workspaceBinding\":\"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"actorBinding\":\"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"clientBinding\":\"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ",
+    "accepted": false
+  }
+]

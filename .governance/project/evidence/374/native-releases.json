@@ -1,0 +1,52 @@
+{
+  "classification": "generated Linux native UI qualification only; not integrated host/publisher or release qualification",
+  "uiSource": "abb089f6c38deb44816923730e9293f7f165097a",
+  "uiSha256": "d2745118b3c74773b17df00afde569440746b657c1ff5d254ed6600940d0bedf",
+  "node": "22.23.2",
+  "fixtures": {
+    "registrationGatewaySha256": "39c1dd3b6446ce90b3d3b525ccd68a060b7951d41a0ca0b3cf4cc60cfe549d93",
+    "updatesGatewaySha256": "e3796ba10c25160ec3e2196b63675e81c8e3e9b640432ae749ab01a0e98ee289"
+  },
+  "recipes": [
+    {
+      "source": "/home/maxbarrass/projects/service-lasso/_verification/rust-ga-2379/ref-2448.S952aw3b/rust/acceptance/operator-registration.mjs",
+      "originalSha256": "a53b468f77155ee974b4b465f75d045b42c44bf6db7a812ffd3868c83ea8c9a1",
+      "copy": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-releases/operator-registration.mjs",
+      "copySha256": "3b9c33da998b782facb977a832ac56d9d24415d9a8c87088fb34f0b6ee457ffc",
+      "change": "absolute imports/fixture JSON path only"
+    },
+    {
+      "source": "/home/maxbarrass/projects/service-lasso/wt/core-2449/rust/acceptance/operator-updates.mjs",
+      "originalSha256": "b12b630b923a913cf36e1f0ef50972e08fc04a2e61173fa35160cb4a8ddfc986",
+      "copy": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-releases/operator-updates.mjs",
+      "copySha256": "fa3c184c13b04a1faeaaaf8c592fbc48e672ea32e50de39eb26ced951d49f022",
+      "change": "absolute imports/fixture JSON path only"
+    }
+  ],
+  "keyboardRecipes": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-releases/registration-keyboard.mjs",
+      "sha256": "51935650b06ef4f52ac71fba87eb7f4aeeeaf458b821a548eec69358c1ccab7b"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/native-releases/updates-keyboard.mjs",
+      "sha256": "de99f592aa7eadded18d281c9569aa8655794e89c644c0c3ed44636d43eb3046"
+    }
+  ],
+  "proofs": [
+    "Registration80x24/120x36: exact repo/tag/40-hex commit/manifest SHA typed, Observer permission_denied unavailable grant never POSTs, wrong phrase no execute, one original root, registered row readback, runtime install not implied, no navigation replay and PTY restoration",
+    "Registration immediate accepted terminal makes no extra UI root GET; independent retained fixture restarts Core and rereads that exact root, service registered but not installed, exact generated manifest bytes and no source edit",
+    "Updates80x24/120x36: fixture independently establishes installed v1, UI check/download/install each consumes fresh grant and explicit confirmation, three unique original roots, complete native terminal receipts, explicit download artifact not independently verified, typed exact v2 installed readback and no repeated execute",
+    "Updates UI sameRootReads=false explicitly retained: immediate terminal receipts do not require an extra UI GET; each retained independent fixture reads all three exact roots and verifies v2 after Core restart"
+  ],
+  "failures": [
+    "registration-keyboard-80-observer-assumption-failed.log; test initially assumed 403 but reference-compatible Observer grant is 200 unavailable permission_denied. Retained register-native-krsak3 after confirmed fixture close",
+    "updates-keyboard-80-root-read-assumption-failed.log; UI completed all3 updates/v2 but wrapper required redundant UI GET despite terminal acceptance. Original unmodified wrapper cleanup removed that failed generated root after confirmed owners close; log remains. Adapted wrapper now retains future failure roots. Independent root-read assertions remain unchanged"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/registration-keyboard-80.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/registration-keyboard-120.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/updates-keyboard-80.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/updates-keyboard-120.log"
+  ]
+}

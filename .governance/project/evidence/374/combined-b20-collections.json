@@ -1,0 +1,128 @@
+{
+  "scope": "combined b20 Linux collection keyboard and unchanged reference readers",
+  "coreRevision": "b20b66eaea3efa16b9dd917503562add6af1cae5",
+  "fixtures": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/b20-fixtures/receipt.json",
+    "sha256": "b550d2a3c17b6fea8d39f33947f02064100fb7c4ceea04f33dae9ce8fcad4dc1"
+  },
+  "ui": {
+    "sourceRevision": "a8c817d1b6b830d4974a87a7a13f3e25a480384e",
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/a8c817d/service-lasso-tui-rs",
+    "sha256": "e92310ad6d574ae93558eaeb94d21ad1da06c881461447b37dc498df35a010cd"
+  },
+  "observed": [
+    "Network/Routes80/120:30 source rows, two pages, extra Network Host traffic row31, no listener/proxy/effect inference",
+    "Security80/120: Admin32, Observer workspace:read only; unchanged Go readers and actual reference projection",
+    "MCP80/120: disabled1/read-only26/guarded44 descriptors, real native classifiers and unchanged Go readers; no full MCP effect parity claim",
+    "Populated Broker80/120: actual generated secret reference row and original seeding controller; stop/restart and omission of values, no secret mutation from keyboard"
+  ],
+  "readStateProof": "exact protected-file hashes bracket all read/denial windows; each explicit browser login POST separately proves accepted audit+1 and only generation/login_audit semantic changes in state/accepted files, all other native bytes unchanged",
+  "fixtureCorrections": [
+    "archived setup omitted inventoryTrial private generated seeding; use unchanged qualified2452 controller with explicit dry-run/apply, no producer response replacement",
+    "old2450 hash baseline incorrectly included explicit durable login POSTs; split exact read windows and strict semantic login checks, no blanket file exclusion"
+  ],
+  "drivers": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/network-keyboard.mjs",
+      "sha256": "c7cf92a8ecc9696afa48ba6cddfd31252d064872c255d55f34a754ca7facccb4"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/operator-network-http.mjs",
+      "sha256": "bddb6962a1f59d8a3e8f7d68a9f5e12b76fcbc251b4cb077cee24209378883ea"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/metadata-keyboard.mjs",
+      "sha256": "c861ff542e35db9d35bf7131252e97f256d7bf23eabdf4a282df926392bbbce7"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/broker-keyboard.mjs",
+      "sha256": "cb07c1da10891c669af389fdf81761e468eefaeafafe2ed8de524e64a47d24f9"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/metadata-state-diagnostic.mjs",
+      "sha256": "5c2d5cff1356049da1867c2b571bfb804d81412186fcba445b84e27329910152"
+    }
+  ],
+  "brokerController": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/rust-ga-2379/ref-2452-real.eT1oDv4P/rust/acceptance/setup.mjs",
+    "sha256": "2600ef030700b509b85ea49b2c766c5d703aa419d699df015d6b3fce603893b8"
+  },
+  "referenceModules": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/service-lasso/dist/server/operator-v2-admin-projections.js",
+      "sha256": "14853ec7933ce3930bc9e75e123cf3556bb65078eea835c794c857570484f186"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/service-lasso/dist/runtime/operator/network.js",
+      "sha256": "20e2349e3eacf41add8a98ba15a0292ed389fe995e05ad78a26398d508e22568"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/service-lasso/dist/runtime/operator/endpoints.js",
+      "sha256": "1bb8946ef9f1d69b079f279ffcacc8b084f648f46fd07e78cc35da8d991e5a90"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/service-lasso/dist/runtime/broker/runtime.js",
+      "sha256": "8cd69aef6a52e2d0d36cd744333e98a84d182999775f843213b6a92d45a454db"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/service-lasso/dist/runtime/security/private-json.js",
+      "sha256": "33944b28ae5c33352a219f65cbfc2c77b1edfd6ec1aea78cf51a65f0be6bfb4f"
+    }
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-network-routes1.log",
+      "sha256": "a8ec7ee2afc1286b825852072b44b193c5600d120117444fe72685817c1e4407"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-metadata80-1.log",
+      "sha256": "f99da02e9689299ce5265b7942c592d8598fc492d09db6860a8f3af7833d7310"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-metadata80-2.log",
+      "sha256": "d0bd75e43d298dac3b4ac62a7c93c559ab10deede02fce6bc1a47c4d208232e6"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-metadata80-3.log",
+      "sha256": "9b33fe1ff41320caeecf1a40b734c945baa357c52d4bc4144b770b8e18226a3f"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-metadata80-4.log",
+      "sha256": "0413d269aefdac3bc603c17540562139027267befc219f7b42b20c4100134157"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-metadata120-1.log",
+      "sha256": "0413d269aefdac3bc603c17540562139027267befc219f7b42b20c4100134157"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-metadata-state-diagnostic1.log",
+      "sha256": "ddc4eddfe3c05c4d7d83084680fe2d7d6cf318123d6afd6171777093ecc0ca74"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-metadata-state-diagnostic2.log",
+      "sha256": "2571aa265fff84e55bc2bbfb531233ff3cb08826a09d85529d3a7810381a8238"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-metadata-state-diagnostic3.log",
+      "sha256": "9fa55a351fce02b6ebe676ebc183e88f79ed29fb1d2dfcf2905a954863f9878f"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-broker1.log",
+      "sha256": "459c9ef96a45c669fb1c275b1a1dc3c46451f56d4a82684a029aafd3663f21f5"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-broker2.log",
+      "sha256": "e3a754ea0f89654fefc9732aacabb5566bae7d3f134e6144546046c1eae1d410"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-broker120-1.log",
+      "sha256": "e3a754ea0f89654fefc9732aacabb5566bae7d3f134e6144546046c1eae1d410"
+    }
+  ],
+  "limits": [
+    "older exact a8 UI binary, not a full exact-current TUI roster proof",
+    "generated Linux native owner only, no Windows/macOS collection keyboard claim",
+    "metadata projections do not establish listening, proxy health, complete MCP readiness or authentication onboarding",
+    "Broker helper itself explicitly reports qualified=false for broader setup migration"
+  ]
+}

@@ -304,6 +304,25 @@ impl App {
             }
         }
         let items: &[(&str, KeyCode)] = match self.view {
+            List if !self.demo && self.stack_tab == 3 => &[
+                ("↓ Select", Down),
+                ("M Fleet review", Char('M')),
+                ("s Start marked", Char('s')),
+                ("x Stop marked", Char('x')),
+                ("Esc Back", Esc),
+            ],
+            Explore if !self.demo && self.browse.page() == crate::browse::BrowsePage::Queue => &[
+                ("↓ Select", Down),
+                ("M Queue review", Char('M')),
+                ("/ Filter", Char('/')),
+                ("Esc Back", Esc),
+            ],
+            Explore if !self.demo && self.browse.page() == crate::browse::BrowsePage::Inbox => &[
+                ("↓ Select", Down),
+                ("M Inbox review", Char('M')),
+                ("/ Filter", Char('/')),
+                ("Esc Back", Esc),
+            ],
             Explore if self.browse.page() == crate::browse::BrowsePage::Operations => &[
                 ("↓ Request", Down),
                 ("↵ Action", Enter),
@@ -356,8 +375,20 @@ impl App {
                 ("↵ Open", Enter),
                 ("Esc Back", Esc),
             ],
+            Map if self.demo => &[
+                ("e Edges", Char('e')),
+                ("w Warnings", Char('w')),
+                ("f Fit", Char('f')),
+                ("0 Reset", Char('0')),
+                ("i Scope", Char('i')),
+                ("+ Zoom", Char('+')),
+                ("− Out", Char('-')),
+                ("↵ Stack", Enter),
+                ("Esc Back", Esc),
+            ],
             Map => &[
                 ("e Edges", Char('e')),
+                ("M Core prefs", Char('M')),
                 ("w Warnings", Char('w')),
                 ("f Fit", Char('f')),
                 ("0 Reset", Char('0')),

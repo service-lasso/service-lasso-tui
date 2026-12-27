@@ -116,3 +116,6 @@ TUI #373 ports metadata-only profiles, verified TLS and in-memory OAuth bearer s
 TUI #374 stages remaining native configuration, service and administration mutation parity under SPEC-374 and MUTATION-PARITY-374; browser-only secret/policy writes and #375 terminals remain separate.
 
 #380 under #376 covers Rust-only candidate archives per SPEC-380 A1–A2. No public selection change.
+
+TUI #397 makes offline Lab comparisons wait for complete post-input repaints
+with bounded failure under SPEC-397 FRAME-1 and PROOF-1.

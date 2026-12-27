@@ -209,3 +209,7 @@ Child input-effect/Core/service-custody fields stay false; caller custody is
 recorded separately. Wrapper hard-timeout/signal/orphan-gap fixes have distinct
 cli110 PASS and six generated controls, including uncertainty causing failure.
 Earlier v1 startup failure retained. No other-host/SSH/expiry UI or GA credit.
+
+Checkpoint24 in progress: separate generated Linux real-timer keyboard gate at
+80x24, with original 60s/5m/15m leases. Ordinary 80/120 journey remains unchanged;
+new timer source and execution must be reviewed/observed before credit.

@@ -64,3 +64,13 @@ terminal restoration evidence distinct. Backend, native-host and integration gap
 remain explicit until measured. Spec/typed tests or a mocked server are not
 actual Core, UI, cross-host, release or GA proof. Normal reviewed/check-gated PR
 targets develop; no release/publish/default change is authorized.
+
+### Real timer keyboard qualification
+A separate generated Linux `--expiry` run uses the unchanged real 60-second
+preview, five-minute controller and fifteen-minute viewer leases. Keep the live
+PTY/native process under original custody while wall-clock time actually passes.
+Expired preview Enter must return to read-only and require a fresh confirmation;
+expired controller must lose input before fresh explicit approval; expired viewer
+must become unavailable and clear private cells. Preserve ordinary keyboard
+journeys and independent effect/readback/cleanup assertions. No shortened timers,
+clock injection, other-host, SSH or catalog expiry credit follows.

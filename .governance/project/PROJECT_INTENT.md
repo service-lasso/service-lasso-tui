@@ -117,3 +117,5 @@ TUI #375 ports the existing managed terminal to Rust under SPEC-375 TERM-1..3,
 PROOF-1..2. Viewer/control grants and raw I/O remain private, transient and local;
 Core #2551 owns the missing native HTTP adapter. Native PTY primitives alone do
 not establish frontend or cross-host readiness.
+
+#380 under #376 covers Rust-only candidate archives per SPEC-380 A1–A2. No public selection change.

@@ -12,7 +12,9 @@
     "V2 replacement success",
     "V3 equal-byte distinct-object replacement success",
     "actual rename success reported error absent/existing",
-    "actual custody close reported error after application"
+    "actual custody close reported error after application",
+    "zero selected tests rejected as completion",
+    "wrong-role child rejected as completion"
   ],
   "nativeChildCompletion": "exclusive marker after exact retained owner/outcome assertions; parent requires marker plus successful exit",
   "crossAllTargetClippy": "passed",

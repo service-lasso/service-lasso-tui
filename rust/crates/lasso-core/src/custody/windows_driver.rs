@@ -211,6 +211,38 @@ mod tests {
             .write_all(b"observed-original-uncertainty-and-retention")
             .unwrap();
     }
+    fn child_completed(root: &Path, status: std::process::ExitStatus) -> bool {
+        status.success()
+            && fs::read(root.join(".driver-complete"))
+                .is_ok_and(|raw| raw == b"observed-original-uncertainty-and-retention")
+    }
+    #[test]
+    fn zero_selection_and_wrong_role_cannot_supply_native_driver_completion() {
+        for wrong_role in [false, true] {
+            let root = fixture();
+            let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+            command.args([
+                "--exact",
+                if wrong_role {
+                    CHILD
+                } else {
+                    "no-driver-test-selected"
+                },
+            ]);
+            command.env("PATH", "");
+            command.env("TUI374_WINDOWS_DRIVER_MODE", "absent");
+            if wrong_role {
+                command.env_remove("TUI374_WINDOWS_DRIVER_ROOT");
+            } else {
+                command.env("TUI374_WINDOWS_DRIVER_ROOT", &root);
+            }
+            let status = command.status().unwrap();
+            assert!(status.success());
+            assert!(!child_completed(&root, status));
+            assert!(!root.join("service-lasso-tui").exists());
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
     #[test]
     fn native_driver_caches_actual_success_reported_error_without_retry_or_release() {
         for mode in ["absent", "existing", "release"] {
@@ -223,12 +255,8 @@ mod tests {
                 .status()
                 .unwrap();
             assert!(
-                status.success(),
-                "generated driver uncertainty child failed"
-            );
-            assert_eq!(
-                fs::read(root.join(".driver-complete")).unwrap(),
-                b"observed-original-uncertainty-and-retention"
+                child_completed(&root, status),
+                "generated driver child incomplete"
             );
             fs::remove_dir_all(root).unwrap();
         }

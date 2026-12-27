@@ -441,7 +441,7 @@ fn fetch(c: &Client, q: Query) -> ResultSet {
     }
 }
 enum WorkerRequest {
-    Read(Query),
+    Read(Box<Query>),
     Terminal(crate::managed_terminal::pending::Pending),
 }
 pub struct Reader {
@@ -453,7 +453,7 @@ pub struct Reader {
 impl Reader {
     pub fn demo() -> Result<Self, &'static str> {
         Self::spawn(|request| match request {
-            WorkerRequest::Read(q) => fixture::load(q),
+            WorkerRequest::Read(q) => fixture::load(*q),
             WorkerRequest::Terminal(pending) => {
                 pending.refuse(lasso_core::TerminalError::Core(Error::Unsupported));
                 Ok(Data::TerminalStarted)
@@ -461,13 +461,20 @@ impl Reader {
         })
     }
     pub fn live(client: Client) -> Result<Self, &'static str> {
+        Self::live_with_store(client, None, None)
+    }
+    pub fn live_with_store(
+        client: Client,
+        store: Option<crate::durable::Shared>,
+        connection_name: Option<String>,
+    ) -> Result<Self, &'static str> {
         let retirement = client.retirement();
         let mut session: Option<Connection> = None;
         let mut host = crate::host::Counters::default();
         let mut traffic = observed::Traffic::default();
         let mut reader = Self::spawn(move |request| {
             let q = match request {
-                WorkerRequest::Read(q) => q,
+                WorkerRequest::Read(q) => *q,
                 WorkerRequest::Terminal(pending) => {
                     if let Some(binding) = &session {
                         pending.start(&client, binding);
@@ -478,6 +485,7 @@ impl Reader {
                 }
             };
             if let Query::Op(command) = q {
+                let legacy = command.legacy_read();
                 let result = client
                     .connect()
                     .map_err(LifecycleError::Core)
@@ -485,11 +493,15 @@ impl Reader {
                         if !session.as_ref().is_some_and(|s| s.same_context(&now)) {
                             return Err(LifecycleError::Stale);
                         }
-                        command.run(&client)
+                        command.run_with_store(&client, store.as_ref(), connection_name.as_deref())
                     });
                 if matches!(result, Err(LifecycleError::Core(Error::Authentication))) {
                     session = None;
                 }
+                let result = match result {
+                    Err(e) if legacy => Ok(crate::operations::Update::LegacyFailure(e)),
+                    other => other,
+                };
                 return Ok(Data::Op(result));
             }
             if session.is_none() {
@@ -585,7 +597,7 @@ impl Reader {
         })
     }
     pub fn request(&mut self, epoch: u64, q: Query) -> Result<bool, &'static str> {
-        self.send(epoch, WorkerRequest::Read(q))
+        self.send(epoch, WorkerRequest::Read(Box::new(q)))
     }
     pub fn terminal(
         &mut self,

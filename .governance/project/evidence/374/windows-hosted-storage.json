@@ -1,0 +1,55 @@
+{
+  "scope": "hosted Windows x64 generated native custody and unchanged-Go interoperability",
+  "source": "1772fd2427bfa29e891c329a799cf8eeb9a088f2",
+  "run": "https://github.com/service-lasso/service-lasso-tui/actions/runs/52016058497",
+  "job": 160829262685,
+  "allNativeJobs": [
+    {
+      "name": "Rust Stack / ubuntu-latest",
+      "conclusion": "success"
+    },
+    {
+      "name": "Rust Stack / macos-latest",
+      "conclusion": "success"
+    },
+    {
+      "name": "Rust Stack / windows-latest",
+      "conclusion": "success"
+    }
+  ],
+  "windowsSdkLibraryPassed": 53,
+  "storageReceipt": {
+    "host": "windows-x64",
+    "qualified": false,
+    "scope": "generated-storage-interop",
+    "rustToGo": 3,
+    "goToRust": 1,
+    "mutualExclusion": true,
+    "guardedClearToGo": true,
+    "nativeHelperPathEmpty": true,
+    "nativeUI": false,
+    "helperHashes": {
+      "go-reference.exe": "79ca4288ba04c1c391e202b4cda3c4efb340df878c670dd0fdcf49ddcf083125",
+      "custody_owner_probe.exe": "8c755b8260f9dffae644d77488020b74236b9bf82891780064df21302f1e8302",
+      "lasso_core-0b2c39cdc5973444.exe": "2a3c8699ef8743abeb09ace4720e3eddfe15d25015d0c5eeecd1e9219a19a28c"
+    }
+  },
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/host-ci/1772fd2-run.json",
+      "sha256": "b8b5aa7f28b25af54aa957574b4f23de1922ce47f8725e89cf43bb03f31ff7ef"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/host-ci/windows-1772-full.log",
+      "sha256": "3ae167bb968928d78d0e7ece7ec671110e8f00a59ad83afb00f620dba6065e03"
+    }
+  ],
+  "qualified": false,
+  "nativeUI": false,
+  "limits": [
+    "Dormant APIs remain unactivated",
+    "Generated storage, not production native UI or complete mutation parity",
+    "Post-insertion rollback and remaining host/UI gates stay outstanding",
+    "Earlier failed a409 ambiguity controls retained separately"
+  ]
+}

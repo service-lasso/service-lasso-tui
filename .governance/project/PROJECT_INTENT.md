@@ -118,4 +118,6 @@ PROOF-1..2. Viewer/control grants and raw I/O remain private, transient and loca
 Core #2551 owns the missing native HTTP adapter. Native PTY primitives alone do
 not establish frontend or cross-host readiness.
 
+TUI #374 stages remaining native configuration, service and administration mutation parity under SPEC-374 and MUTATION-PARITY-374; browser-only secret/policy writes and #375 terminals remain separate.
+
 #380 under #376 covers Rust-only candidate archives per SPEC-380 A1–A2. No public selection change.

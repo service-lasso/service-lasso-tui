@@ -1,0 +1,29 @@
+{
+  "scope": "dormant Windows rollback capture phase-cache correction",
+  "sourceParent": "f64d7c7d96d8248d35a2334e89e7c6f39816592d",
+  "finding": "Earlier capture success cache remained reachable after restoration advanced or became uncertain",
+  "change": "Refuse recapture after restoration outcome before old capture cache",
+  "localProof": [
+    "Windows GNU all-target strict Clippy",
+    "Windows GNU SDK test link, not native execution",
+    "fmt/diff checks"
+  ],
+  "nativeCasesPending": [
+    "capture repeat succeeds without extra rename before restore",
+    "successful restore then recapture refuses without extra rename",
+    "reported-error/collision restore then recapture refuses while original error and buffers remain"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-restore-cache-clippy.log",
+      "sha256": "2e1d4d5d3fbf2aa0a1024c668209d6a2fabe4c8084eec2f28e144d8502df077f"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-restore-cache-link.log",
+      "sha256": "e1a0fbfd0317589902e0a04b54a3b1b6ec86f38d86fde4a6ba407c8d9112910d"
+    }
+  ],
+  "nativeExecution": false,
+  "uiEnabled": false,
+  "qualified": false
+}

@@ -1,0 +1,39 @@
+{
+  "scope": "dormant Windows post-insertion rollback capture only",
+  "sourceParent": "7c83cd914f6bdabadb082477d09dac69d9646d54",
+  "sources": [
+    {
+      "path": "rust/crates/lasso-core/src/custody/windows_prepare.rs",
+      "sha256": "89e37175a06a418ba038e46cf3a72f9cf71496a95ba2de45cf48b82e3354f293"
+    },
+    {
+      "path": "rust/crates/lasso-core/src/custody/windows_publish.rs",
+      "sha256": "922059060205d62f64352e06bd2eac8fce8a1edac945386ddba41f55a8e0a948"
+    }
+  ],
+  "localProof": [
+    "Rust1.101 Windows GNU all-target strict workspace Clippy",
+    "Windows GNU SDK library test executable linked, not executed",
+    "fmt and diff checks"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-capture-clippy.log",
+      "sha256": "0f61bddb3a12733e80ef07d7de509c6ace6a628d39151cd038d927d8990d1379"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-capture-link.log",
+      "sha256": "13d95b891500738b5e331421e39e1efa4c1d2bd8324a96177e706a4fd7df8db5"
+    }
+  ],
+  "nativeCasesPending": [
+    "original capture + positive insertion + inserted capture keeps both exact objects and refuses mixed paths",
+    "destination collision preserves canonical replacement, pinned original and controlled foreign bytes",
+    "native rename success followed by reported error retains original buffers/marker/exclusions with same cached error"
+  ],
+  "restorationImplemented": false,
+  "settlementImplemented": false,
+  "nativeExecution": false,
+  "uiEnabled": false,
+  "qualified": false
+}

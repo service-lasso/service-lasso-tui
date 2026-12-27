@@ -1,0 +1,38 @@
+{
+  "scope": "generated Windows rollback interoperability gate only",
+  "sourceParent": "a17dd7221ec83f7e796b05a885967a0e0d30fe57",
+  "sources": [
+    {
+      "path": "rust/crates/lasso-core/examples/custody_owner_probe.rs",
+      "sha256": "5295469aeef3e992902aa54053ce6899a584962a8993572155de40aff4fbc8a7"
+    },
+    {
+      "path": "rust/tests/windows_custody_interop.py",
+      "sha256": "cc56f23448751472584204e6a7090ab6d6bbfe3a17edd9a3eacb93740881c88d"
+    }
+  ],
+  "localProof": [
+    "strict Windows GNU all-target workspace Clippy",
+    "Windows GNU actual qualification example linked, not executed",
+    "Python syntax, fmt and diff checks"
+  ],
+  "nativeCasesPending": [
+    "Existing V2 exact original rollback, unchanged Go read, Rust read",
+    "Existing V3 exact original rollback, unchanged Go read, Rust read",
+    "Actual Go exclusion while original Rust rollback intent held"
+  ],
+  "originalPublicationAndClearCasesPreserved": true,
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-interop-clippy.log",
+      "sha256": "e2ddd26300ca2ca6ffb65b5465f0bb8fa31e8c501a7c51a2a5392d3595201e76"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/rollback-interop-link.log",
+      "sha256": "0bbf245a45d07fec7610c2441d2208b949b53f43e8b2f278c35549b4f71e0751"
+    }
+  ],
+  "nativeExecution": false,
+  "uiEnabled": false,
+  "qualified": false
+}

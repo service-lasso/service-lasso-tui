@@ -1,0 +1,301 @@
+{
+  "sourceRevision": "364d6728d4504dabd0fe4d33e9547267fac2896d",
+  "cases": [
+    {
+      "name": "setup-valid",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "setup-missing-selected",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "different",
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "setup-wrong-rerun",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"never\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "setup-duplicate-step",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"},{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "setup-null-input-schema",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":null,\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "setup-nonempty-input-schema",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[{}],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "setup-missing-status",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "setup-invalid-status",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":\"running\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "setup-missing-grant",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "setup-null-grant",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":null}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "setup-denied-retains-grant",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "setup-form-denied-retains-steps",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "setup-null-steps",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "setup-extra-command",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\",\"command\":\"never-execute\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "setup-step-denied",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"},\"expectedRevision\":null}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "setup-form-denied",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[],\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}",
+      "step": "step",
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "setup-status-succeeded",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":\"succeeded\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "setup-status-failed",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":\"failed\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "setup-status-timeout",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":\"timeout\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "setup-status-skipped",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"manual\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":\"skipped\",\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "setup-rerun-ifMissing",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"ifMissing\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "setup-rerun-always",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"always\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "setup-rerun-ifChanged",
+      "kind": "setup",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"steps\":[{\"stepId\":\"step\",\"description\":\"prepare metadata\",\"rerun\":\"ifChanged\",\"definitionRevision\":\"step-definition\",\"inputFields\":[],\"status\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"expectedRevision\":\"step-conditional\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "removal-valid",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"expectedRevision\":\"removal-conditional\",\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"eligible_remove\"},{\"code\":\"config\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"retain\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"},{\"code\":\"private_recovery\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": true,
+      "selected": true
+    },
+    {
+      "name": "removal-short-categories",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"expectedRevision\":\"removal-conditional\",\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"eligible_remove\"},{\"code\":\"config\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"retain\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "removal-duplicate-category",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"expectedRevision\":\"removal-conditional\",\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"eligible_remove\"},{\"code\":\"runtime_artifacts\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"retain\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"},{\"code\":\"private_recovery\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "removal-foreign-category",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"expectedRevision\":\"removal-conditional\",\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"eligible_remove\"},{\"code\":\"other\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"retain\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"},{\"code\":\"private_recovery\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "removal-eligible-userdata",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"expectedRevision\":\"removal-conditional\",\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"eligible_remove\"},{\"code\":\"config\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"eligible_remove\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"},{\"code\":\"private_recovery\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "removal-null-grant",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"expectedRevision\":null,\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"eligible_remove\"},{\"code\":\"config\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"retain\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"},{\"code\":\"private_recovery\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "removal-missing-grant",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"eligible_remove\"},{\"code\":\"config\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"retain\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"},{\"code\":\"private_recovery\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "removal-denied-retains-grant",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"expectedRevision\":\"removal-conditional\",\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"eligible_remove\"},{\"code\":\"config\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"retain\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"},{\"code\":\"private_recovery\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "removal-extra-force",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"expectedRevision\":\"removal-conditional\",\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"eligible_remove\"},{\"code\":\"config\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"retain\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"},{\"code\":\"private_recovery\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"force\":true}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "removal-empty-generation",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"\",\"expectedRevision\":\"removal-conditional\",\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"eligible_remove\"},{\"code\":\"config\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"retain\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"},{\"code\":\"private_recovery\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "removal-invalid-disposition",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"expectedRevision\":\"removal-conditional\",\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"delete\"},{\"code\":\"config\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"retain\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"},{\"code\":\"private_recovery\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "removal-null-categories",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"expectedRevision\":\"removal-conditional\",\"categories\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": false,
+      "selected": false
+    },
+    {
+      "name": "removal-denied",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"expectedRevision\":null,\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"eligible_remove\"},{\"code\":\"config\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"retain\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"},{\"code\":\"private_recovery\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}",
+      "step": "step",
+      "accepted": true,
+      "selected": false
+    },
+    {
+      "name": "removal-unknown-runtime",
+      "kind": "removal",
+      "form": "{\"serviceId\":\"fixture\",\"definitionRevision\":\"definition\",\"generation\":\"generation\",\"expectedRevision\":\"removal-conditional\",\"categories\":[{\"code\":\"runtime_artifacts\",\"disposition\":\"unknown\"},{\"code\":\"config\",\"disposition\":\"retain\"},{\"code\":\"userdata\",\"disposition\":\"retain\"},{\"code\":\"backups\",\"disposition\":\"retain\"},{\"code\":\"logs\",\"disposition\":\"retain\"},{\"code\":\"private_recovery\",\"disposition\":\"retain\"}],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "step": "step",
+      "accepted": true,
+      "selected": true
+    }
+  ]
+}

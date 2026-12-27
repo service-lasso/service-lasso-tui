@@ -1,0 +1,58 @@
+{
+  "scope": "correct live successful update-download retirement; no private install candidate invented",
+  "sourceParent": "e5bc27eb34e60ccc755625f2cb377b1f4b75cffc",
+  "binary": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/download-custody-candidate/service-lasso-tui-rs",
+    "sha256": "a91977333845d006e70c16a537436ab89aebdb795fc0518a3de9a28f0fd550cb"
+  },
+  "coreRevision": "b20b66eaea3efa16b9dd917503562add6af1cae5",
+  "coreFixtureReceipt": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/b20-fixtures/receipt.json",
+    "sha256": "b550d2a3c17b6fea8d39f33947f02064100fb7c4ceea04f33dae9ce8fcad4dc1"
+  },
+  "red": [
+    "locked typed lifecycle regression returns no permit for genuine download input{}",
+    "actual combined UI completes check/download but blocks install after successful download"
+  ],
+  "green": [
+    "all23 lifecycle tests pass, including genuine empty-input download bound to exact live receipt root",
+    "actual combined keyboard check/download/install at80x24 and120x36 succeeds with3 distinct roots, fresh confirmation grants and installed v2 readback",
+    "strict workspace all-target Clippy and fmt pass"
+  ],
+  "preservedLimits": [
+    "unknown/interrupted, failed or unverified live roots still cannot auto-clear",
+    "restored metadata cannot construct a live receipt permit",
+    "download artifact remains explicitly not independently verified",
+    "no invented candidate input, backend API changes or Windows UI adoption"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/download-custody-red.log",
+      "sha256": "09920b1f3f8c8e44da4a4ff020df07b15d9f0d0468f6bad232778be4483d640c"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/download-custody-green.log",
+      "sha256": "83a47c2ca0562ff64243640b4a52e32c84de5a4fcea1e94e726ac4cc26e4c574"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/download-custody-build.log",
+      "sha256": "40c9bb97a360e09e72f34bd0a5090120e37f4a9b0cbb85b5f648a179f8b5bed2"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/download-custody-clippy.log",
+      "sha256": "32ec671f0bc9621bc3d9dc64544793d5282793049aaf4019981485f3b4cba460"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-updates80-1.log",
+      "sha256": "1de4cd37133d799c803cfac3e0e86078b68159b8fae7c30566812f599bac2e4b"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-updates80-2.log",
+      "sha256": "0338423942d7fffeb56ba099b37e19d82eca3a322233b5a6428159b31800b9fa"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-updates120-1.log",
+      "sha256": "f08a33d7ebf9eec2a7596e410827dac84dd6a653048392b40da8821c0106c71c"
+    }
+  ]
+}

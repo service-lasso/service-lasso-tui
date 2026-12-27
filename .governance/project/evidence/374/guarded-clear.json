@@ -1,0 +1,27 @@
+{
+  "scope": "typed permit enforced at actual guarded native metadata clear; no UI wiring",
+  "cases": [
+    "fresh same-owner permit clears and releases",
+    "different actor refused with original permit byte allocation retained",
+    "already-retired refused",
+    "retired immediately before capture refused after initial valid check",
+    "cached refusal does not retry or replace original permit",
+    "successful no-apply settlement never falsely reports ClearApplied"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/guarded-clear-tests2.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/guarded-clear-workspace2.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/guarded-clear-clippy2.log"
+  ],
+  "gates": [
+    "locked full workspace passed",
+    "strict all-target Clippy passed",
+    "fmt passed"
+  ],
+  "limits": [
+    "synthetic typed permits isolate kernel enforcement; actual SDK issuance tests remain separate",
+    "UI must precheck before preparation and use guarded API",
+    "no UI adoption or Windows/macOS runtime claim"
+  ],
+  "retention": "original native owner, actual permit and immutable check facts retained; negative paths printed in guarded-clear-tests2.log"
+}

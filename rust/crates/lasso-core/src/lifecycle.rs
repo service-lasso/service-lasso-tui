@@ -15,6 +15,14 @@ pub enum LifecycleAction {
     Start,
     Stop,
     Restart,
+    Configure,
+    Reload,
+    ConfigPatch,
+    QueuePlan,
+    DeclaredAction,
+    SetupStep,
+    RecoveryDoctor,
+    RemoveRetainData,
     Install,
     Registration,
     UpdateCheck,
@@ -28,6 +36,14 @@ impl LifecycleAction {
             Self::Start => "start",
             Self::Stop => "stop",
             Self::Restart => "restart",
+            Self::Configure => "configure",
+            Self::Reload => "reload",
+            Self::ConfigPatch => "config patch",
+            Self::QueuePlan => "Queue plan",
+            Self::DeclaredAction => "declared action",
+            Self::SetupStep => "setup step",
+            Self::RecoveryDoctor => "recovery doctor",
+            Self::RemoveRetainData => "remove retain data",
             Self::Install => "install",
             Self::Registration => "registration",
             Self::UpdateCheck => "check",
@@ -37,6 +53,12 @@ impl LifecycleAction {
     }
     fn id(self) -> String {
         match self {
+            Self::ConfigPatch => "config_patch".into(),
+            Self::QueuePlan => "queue_plan_execute".into(),
+            Self::DeclaredAction => "declared_action_run".into(),
+            Self::SetupStep => "setup_step_run".into(),
+            Self::RecoveryDoctor => "service_recovery_doctor".into(),
+            Self::RemoveRetainData => "service_remove_retain_data".into(),
             Self::UpdateCheck | Self::UpdateDownload | Self::UpdateInstall => {
                 format!("update_{}", self.verb())
             }
@@ -223,6 +245,60 @@ struct Preview {
     confirmation: Confirmation,
     expires_at: String,
 }
+fn removal_effects() -> Vec<String> {
+    [
+        "detach_registration",
+        "remove_eligible_artifact",
+        "retain_data",
+        "retain_recovery",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect()
+}
+#[derive(Clone)]
+enum SelectedInput {
+    Action(Box<crate::forms::ActionSelection>),
+    Setup(Box<crate::forms::SetupSelection>),
+    Removal(Box<crate::forms::RemovalSelection>),
+}
+impl SelectedInput {
+    fn service(&self) -> &str {
+        match self {
+            Self::Action(s) => s.service_id(),
+            Self::Setup(s) => s.service_id(),
+            Self::Removal(s) => s.service_id(),
+        }
+    }
+    fn definition(&self) -> &str {
+        match self {
+            Self::Action(s) => s.definition_revision(),
+            Self::Setup(s) => s.definition_revision(),
+            Self::Removal(s) => s.definition_revision(),
+        }
+    }
+    fn expected(&self) -> &str {
+        match self {
+            Self::Action(s) => s.expected_revision(),
+            Self::Setup(s) => s.expected_revision(),
+            Self::Removal(s) => s.expected_revision(),
+        }
+    }
+    fn input(&self) -> Value {
+        match self {
+            Self::Action(s) => s.private_input(),
+            Self::Setup(s) => s.private_input(),
+            Self::Removal(s) => s.private_input(),
+        }
+    }
+    fn action(&self) -> LifecycleAction {
+        match self {
+            Self::Action(_) => LifecycleAction::DeclaredAction,
+            Self::Setup(_) => LifecycleAction::SetupStep,
+            Self::Removal(_) => LifecycleAction::RemoveRetainData,
+        }
+    }
+}
 /// Short-lived Core authorization. Never log its phrase or private bindings.
 pub struct LifecyclePlan {
     endpoint: String,
@@ -231,6 +307,8 @@ pub struct LifecyclePlan {
     grant: Grant,
     preview: Preview,
     input: Value,
+    config: Option<crate::forms::ConfigBatch>,
+    selected: Option<SelectedInput>,
 }
 impl fmt::Debug for LifecyclePlan {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -251,6 +329,34 @@ impl LifecyclePlan {
     }
     pub fn effects(&self) -> &[String] {
         &self.preview.effects
+    }
+    pub fn config_changes(&self) -> Option<Vec<String>> {
+        self.config.as_ref().map(|batch| batch.review_lines())
+    }
+    pub fn selected_review(&self) -> Option<Vec<String>> {
+        self.selected.as_ref().map(|s| match s {
+            SelectedInput::Action(v) => vec![
+                format!(
+                    "Declared action {}",
+                    v.private_input()["declaredActionId"].as_str().unwrap_or("")
+                ),
+                "Private payload/reference stays bound to the original source selection".into(),
+            ],
+            SelectedInput::Setup(v) => {
+                let i = v.private_input();
+                vec![
+                    format!("Setup step {}", i["stepId"].as_str().unwrap_or("")),
+                    format!(
+                        "Force {} · include manual {}",
+                        i["force"], i["includeManual"]
+                    ),
+                ]
+            }
+            SelectedInput::Removal(_) => vec![
+                "Remove the service registration and eligible runtime artifacts".into(),
+                "Retain config, userdata, backups, logs and private recovery".into(),
+            ],
+        })
     }
     pub fn candidate_id(&self) -> Option<&str> {
         self.input.get("candidateId").and_then(Value::as_str)
@@ -317,12 +423,22 @@ impl LifecyclePlan {
             || !seen.contains(service)
             || (self.action != LifecycleAction::Start && p.targets.len() != 1)
             || p.effects
-                != [match self.action {
-                    LifecycleAction::UpdateCheck => "check_update".into(),
-                    LifecycleAction::UpdateDownload => "download_update".into(),
-                    LifecycleAction::UpdateInstall => "install_update".into(),
-                    _ => format!("{verb}_runtime"),
-                }]
+                != if self.action == LifecycleAction::RemoveRetainData {
+                    removal_effects()
+                } else {
+                    vec![match self.action {
+                        LifecycleAction::DeclaredAction => "run_declared_action".into(),
+                        LifecycleAction::SetupStep => "run_setup".into(),
+                        LifecycleAction::RecoveryDoctor => "run_recovery_doctor".into(),
+                        LifecycleAction::Configure | LifecycleAction::ConfigPatch => {
+                            "materialize_config".into()
+                        }
+                        LifecycleAction::UpdateCheck => "check_update".into(),
+                        LifecycleAction::UpdateDownload => "download_update".into(),
+                        LifecycleAction::UpdateInstall => "install_update".into(),
+                        _ => format!("{verb}_runtime"),
+                    }]
+                }
             || !confirmation_valid
         {
             return Err(Error::InvalidResponse.into());
@@ -350,11 +466,23 @@ pub(crate) struct Operation {
     updated_at: String,
     expires_at: String,
     #[serde(rename = "cancellationSupported")]
-    _cancellation_supported: bool,
+    cancellation_supported: bool,
 }
 impl Operation {
     pub(crate) fn valid(&self, service: &str, action: LifecycleAction) -> bool {
-        if self.service_id != service
+        if matches!(
+            action,
+            LifecycleAction::Configure
+                | LifecycleAction::Start
+                | LifecycleAction::Stop
+                | LifecycleAction::Restart
+                | LifecycleAction::Install
+                | LifecycleAction::Registration
+                | LifecycleAction::RecoveryDoctor
+                | LifecycleAction::Reload
+                | LifecycleAction::RemoveRetainData
+        ) && self.cancellation_supported
+            || self.service_id != service
             || self.action_id != action.id()
             || self.targets != [service]
             || !id(&self.operation_id)
@@ -371,43 +499,46 @@ impl Operation {
         {
             return false;
         }
-        let phase = self.phase.as_str();
-        match self.status.as_str() {
-            "queued" | "running" | "cancelling" => {
-                self.outcome.is_none()
-                    && matches!(
-                        phase,
-                        "preflight"
-                            | "preflight_complete"
-                            | "executing"
-                            | "checking_update"
-                            | "downloading_update"
-                            | "verifying_update"
-                            | "finalizing"
-                            | "detached"
-                            | "cancellation_requested"
-                    )
-            }
-            status => {
-                self.outcome.as_deref() == Some(status)
-                    && matches!(
-                        (status, phase),
-                        ("succeeded", "completed" | "guarded_result_reconciled")
-                            | (
-                                "failed",
-                                "failed" | "interrupted" | "guarded_result_reconciled"
-                            )
-                            | ("cancelled", "cancelled")
-                            | (
-                                "skipped",
-                                "skipped" | "replayed" | "guarded_result_reconciled"
-                            )
-                            | ("unknown_after_crash", "unknown_after_crash")
-                    )
-            }
+        operation_state(&self.status, &self.phase, self.outcome.as_deref())
+    }
+}
+pub(crate) fn operation_state(status: &str, phase: &str, outcome: Option<&str>) -> bool {
+    match status {
+        "queued" | "running" | "cancelling" => {
+            outcome.is_none()
+                && matches!(
+                    phase,
+                    "preflight"
+                        | "preflight_complete"
+                        | "executing"
+                        | "checking_update"
+                        | "downloading_update"
+                        | "verifying_update"
+                        | "finalizing"
+                        | "detached"
+                        | "cancellation_requested"
+                )
+        }
+        status => {
+            outcome == Some(status)
+                && matches!(
+                    (status, phase),
+                    ("succeeded", "completed" | "guarded_result_reconciled")
+                        | (
+                            "failed",
+                            "failed" | "interrupted" | "guarded_result_reconciled"
+                        )
+                        | ("cancelled", "cancelled")
+                        | (
+                            "skipped",
+                            "skipped" | "replayed" | "guarded_result_reconciled"
+                        )
+                        | ("unknown_after_crash", "unknown_after_crash")
+                )
         }
     }
 }
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Submission {
@@ -444,7 +575,23 @@ pub(crate) struct OperationResult {
 }
 impl OperationResult {
     fn valid(&self, op: &Operation, action: LifecycleAction) -> bool {
+        if action == LifecycleAction::QueuePlan
+            && (self.effects.len() != 2
+                || self.effects[1] != "acknowledge_queue"
+                || !matches!(
+                    self.effects[0].as_str(),
+                    "start_runtime" | "restart_runtime" | "materialize_config" | "check_update"
+                ))
+        {
+            return false;
+        }
         let effect = match action {
+            LifecycleAction::DeclaredAction => "run_declared_action".into(),
+            LifecycleAction::SetupStep => "run_setup".into(),
+            LifecycleAction::RecoveryDoctor => "run_recovery_doctor".into(),
+            LifecycleAction::Configure | LifecycleAction::ConfigPatch => {
+                "materialize_config".into()
+            }
             LifecycleAction::Install => "catalog_install".into(),
             LifecycleAction::Registration => "service_registration".into(),
             LifecycleAction::UpdateCheck => "check_update".into(),
@@ -457,7 +604,14 @@ impl OperationResult {
             && self.action_id == op.action_id
             && self.service_id == op.service_id
             && self.targets == op.targets
-            && self.effects == [effect]
+            && self.effects
+                == if action == LifecycleAction::RemoveRetainData {
+                    removal_effects()
+                } else if action == LifecycleAction::QueuePlan {
+                    self.effects.clone()
+                } else {
+                    vec![effect]
+                }
             && self.summary.len() <= 512
             && !self.summary.chars().any(char::is_control)
             && !self.resulting_state.is_empty()
@@ -490,6 +644,14 @@ pub(crate) fn valid_result(
         None => true,
     }
 }
+pub(crate) fn valid_queue_result(
+    result: Option<&OperationResult>,
+    op: &Operation,
+    effects: &[String],
+) -> bool {
+    valid_result(result, op, LifecycleAction::QueuePlan)
+        && result.is_none_or(|r| r.effects == effects)
+}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Readback {
@@ -500,6 +662,7 @@ struct Readback {
 }
 #[derive(Clone)]
 pub struct LifecycleReceipt {
+    pub(crate) cancel_attempted: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub(crate) endpoint: String,
     pub(crate) context: Context,
     pub(crate) action: LifecycleAction,
@@ -508,7 +671,10 @@ pub struct LifecycleReceipt {
     pub(crate) catalog_identity: Option<(String, String)>,
     pub(crate) registration_repo: Option<String>,
     pub(crate) update_candidate: Option<String>,
+    pub(crate) config_batch: Option<crate::forms::ConfigBatch>,
+    pub(crate) config_readback: Option<crate::forms::ConfigReadback>,
     pub(crate) observed: Vec<String>,
+    pub(crate) postcondition_error: Option<LifecycleError>,
 }
 impl fmt::Debug for LifecycleReceipt {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -519,6 +685,14 @@ impl fmt::Debug for LifecycleReceipt {
     }
 }
 impl LifecycleReceipt {
+    /// A source observation failed after this exact operation was accepted.
+    /// None is not a verification claim; action-specific readback still applies.
+    pub fn postcondition_error(&self) -> Option<LifecycleError> {
+        self.postcondition_error
+    }
+    pub fn config_readback(&self) -> Option<crate::forms::ConfigReadback> {
+        self.config_readback
+    }
     pub fn service_id(&self) -> &str {
         &self.operation.service_id
     }
@@ -553,6 +727,10 @@ impl LifecycleReceipt {
             .unwrap_or_default();
         states.extend(self.observed.clone());
         states
+    }
+    /// A terminal record can still have an unresolved effect. Retain its custody.
+    pub fn settled(&self) -> bool {
+        self.terminal() && self.status() != "unknown_after_crash" && self.phase() != "interrupted"
     }
     pub fn terminal(&self) -> bool {
         self.operation.outcome.is_some()
@@ -599,25 +777,88 @@ impl UpdateForm {
     }
 }
 impl Client {
-    pub(crate) fn complete_receipt(
+    pub(crate) async fn update_check_recorded(
         &self,
-        mut receipt: LifecycleReceipt,
-    ) -> Result<LifecycleReceipt> {
+        service: &str,
+    ) -> std::result::Result<bool, Error> {
+        let form = wire::envelope::<UpdateForm>(
+            &self
+                .fetch(self.get(&format!("/services/{service}/update-form")))
+                .await?,
+        )?
+        .0;
+        if !form.valid(service) {
+            return Err(Error::InvalidResponse);
+        }
+        Ok(!matches!(
+            form.check_status.as_str(),
+            "not_checked" | "unknown"
+        ))
+    }
+    pub(crate) fn complete_receipt(&self, receipt: LifecycleReceipt) -> Result<LifecycleReceipt> {
+        let known = receipt.clone();
+        match self.observe_receipt(receipt) {
+            Ok(mut r) => {
+                r.postcondition_error = None;
+                Ok(r)
+            }
+            Err(error) => {
+                let mut r = known;
+                r.postcondition_error = Some(error);
+                r.observed.clear();
+                r.observed.push(match error {
+                    LifecycleError::Denied(_) => {
+                        format!("Postcondition mismatch · {error} · no retry")
+                    }
+                    _ => {
+                        "Postcondition unverified · source unavailable or changed · no retry".into()
+                    }
+                });
+                Ok(r)
+            }
+        }
+    }
+    fn observe_receipt(&self, mut receipt: LifecycleReceipt) -> Result<LifecycleReceipt> {
         if receipt.status() != "succeeded" {
             return Ok(receipt);
         }
         let action = receipt.action();
         if !matches!(
             action,
-            LifecycleAction::Install
+            LifecycleAction::ConfigPatch
+                | LifecycleAction::Configure
+                | LifecycleAction::Reload
+                | LifecycleAction::Install
                 | LifecycleAction::Registration
                 | LifecycleAction::UpdateCheck
                 | LifecycleAction::UpdateDownload
                 | LifecycleAction::UpdateInstall
+                | LifecycleAction::RemoveRetainData
         ) {
             return Ok(receipt);
         }
         receipt.observed.clear();
+        if action == LifecycleAction::RemoveRetainData {
+            let observed = if self.bounded(self.reconciliation_context()).ok().as_ref()
+                == Some(&receipt.context)
+            {
+                self.services()
+                    .ok()
+                    .filter(|_| {
+                        self.bounded(self.reconciliation_context()).ok().as_ref()
+                            == Some(&receipt.context)
+                    })
+                    .map(|rows| !rows.iter().any(|s| s.service_id == receipt.service_id()))
+            } else {
+                None
+            };
+            receipt.observed.push(match observed {
+                Some(true)=>"Fresh Core inventory no longer contains the service · retained data not independently verified",
+                Some(false)=>"Removal postcondition mismatch · service still present · no retry",
+                None=>"Removal postcondition unverified · source unavailable · no retry",
+            }.into());
+            return Ok(receipt);
+        }
         if action == LifecycleAction::UpdateDownload {
             receipt.observed.push(
                 "Core operation succeeded · download artifact not independently verified".into(),
@@ -628,6 +869,51 @@ impl Client {
             return Err(LifecycleError::Stale);
         }
         match action {
+            LifecycleAction::ConfigPatch => {
+                use crate::forms::ConfigReadback;
+                let batch = receipt
+                    .config_batch
+                    .as_ref()
+                    .ok_or(Error::InvalidResponse)?;
+                let readback = self
+                    .config_form(receipt.service_id())
+                    .map(|f| f.readback(batch))
+                    .unwrap_or(ConfigReadback::UnverifiedSource);
+                receipt.config_readback = Some(readback);
+                receipt.observed.push(
+                    match readback {
+                        ConfigReadback::VerifiedScalar => {
+                            "Fresh scalar configuration postcondition verified"
+                        }
+                        ConfigReadback::UnverifiedCatalog => {
+                            "Catalog postcondition unverified · revision-bound handles · no retry"
+                        }
+                        ConfigReadback::UnverifiedSource => {
+                            "Configuration postcondition unverified · source unavailable · no retry"
+                        }
+                        ConfigReadback::Mismatch => {
+                            "Configuration postcondition mismatch · no retry"
+                        }
+                    }
+                    .into(),
+                );
+            }
+            LifecycleAction::Configure | LifecycleAction::Reload => {
+                let row = self
+                    .services()?
+                    .into_iter()
+                    .find(|s| s.service_id == receipt.service_id())
+                    .ok_or(LifecycleError::Denied("service postcondition not observed"))?;
+                if action == LifecycleAction::Configure && row.configured != "yes" {
+                    return Err(LifecycleError::Denied(
+                        "configuration postcondition not observed",
+                    ));
+                }
+                receipt.observed.push(format!(
+                    "Fresh Core inventory · {} · configured {} · running {}",
+                    row.service_id, row.configured, row.running
+                ));
+            }
             LifecycleAction::Install => {
                 let (package, version) = receipt
                     .catalog_identity
@@ -743,6 +1029,27 @@ impl Client {
         Ok(receipt)
     }
     async fn action_grant(&self, service: &str, action: LifecycleAction) -> Result<(Grant, Value)> {
+        if action == LifecycleAction::RecoveryDoctor {
+            let recovery = crate::forms::Recovery::decode(
+                &self
+                    .fetch(
+                        self.get(&format!("/services/{service}/recovery"))
+                            .query(&[("limit", "25")]),
+                    )
+                    .await?,
+                service,
+            )?;
+            available(recovery.doctor_availability())?;
+            return Ok((
+                Grant {
+                    definition: recovery.definition_revision().into(),
+                    expected: recovery.definition_revision().into(),
+                    generation: recovery.generation().into(),
+                    epoch: recovery.model_epoch().into(),
+                },
+                json!({}),
+            ));
+        }
         let mut grant = self
             .lifecycle_grants(service)
             .await?
@@ -789,11 +1096,156 @@ impl Client {
             .body(body.to_string());
         self.authorize(request)
     }
+    async fn selected_grant(&self, selected: &SelectedInput) -> std::result::Result<Grant, Error> {
+        let valid = match selected {
+            SelectedInput::Action(v) => self
+                .mutation_form(
+                    v.service_id(),
+                    "action-form",
+                    crate::forms::ActionForm::decode,
+                )
+                .await?
+                .revalidate(v),
+            SelectedInput::Setup(v) => self
+                .mutation_form(
+                    v.service_id(),
+                    "setup-form",
+                    crate::forms::SetupForm::decode,
+                )
+                .await?
+                .revalidate(v),
+            SelectedInput::Removal(v) => self
+                .mutation_form(
+                    v.service_id(),
+                    "removal-form",
+                    crate::forms::RemovalForm::decode,
+                )
+                .await?
+                .revalidate(v),
+        };
+        let detail = self.service_detail(selected.service()).await?;
+        if !valid
+            || detail.summary.definition_revision != selected.definition()
+            || matches!(selected,SelectedInput::Removal(v) if v.generation()!=detail.summary.generation)
+        {
+            return Err(Error::Incomplete);
+        }
+        Ok(Grant {
+            definition: selected.definition().into(),
+            expected: selected.expected().into(),
+            generation: detail.summary.generation,
+            epoch: detail.summary.model_epoch,
+        })
+    }
+    pub fn declared_action_preview(
+        &self,
+        selection: crate::forms::ActionSelection,
+    ) -> Result<LifecyclePlan> {
+        self.selected_preview(SelectedInput::Action(Box::new(selection)))
+    }
+    pub fn setup_step_preview(
+        &self,
+        selection: crate::forms::SetupSelection,
+    ) -> Result<LifecyclePlan> {
+        self.selected_preview(SelectedInput::Setup(Box::new(selection)))
+    }
+    pub fn removal_preview(
+        &self,
+        selection: crate::forms::RemovalSelection,
+    ) -> Result<LifecyclePlan> {
+        self.selected_preview(SelectedInput::Removal(Box::new(selection)))
+    }
+    fn selected_preview(&self, selection: SelectedInput) -> Result<LifecyclePlan> {
+        let context = self.bounded(self.reconciliation_context())?;
+        let service = selection.service();
+        let action = selection.action();
+        let input = selection.input();
+        let (grant,preview,generated)=self.bounded(async {
+            let grant=self.selected_grant(&selection).await?;
+            let body=json!({"actionId":action.id(),"definitionRevision":grant.definition,"expectedRevision":grant.expected,"input":input});
+            let (preview,generated)=wire::envelope::<Preview>(&self.fetch(self.lifecycle_post(service,"preview",body)).await?)?;
+            if self.reconciliation_context().await?!=context{return Err(Error::Incomplete)}
+            Ok((grant,preview,generated))
+        })?;
+        let plan = LifecyclePlan {
+            endpoint: self.endpoint.clone(),
+            context,
+            action,
+            grant,
+            preview,
+            input,
+            config: None,
+            selected: Some(selection),
+        };
+        plan.check(plan.service_id(), generated)?;
+        Ok(plan)
+    }
+    async fn config_grant(&self, batch: &crate::forms::ConfigBatch) -> Result<Grant> {
+        let service = batch.service_id();
+        let detail = self.service_detail(service).await?;
+        let form = self
+            .mutation_form(service, "config-form", crate::forms::ConfigForm::decode)
+            .await?;
+        available(form.availability())?;
+        if !form.revalidate(batch)
+            || detail.summary.definition_revision != batch.definition_revision()
+            || detail.summary.model_epoch != batch.model_epoch()
+        {
+            return Err(LifecycleError::Stale);
+        }
+        Ok(Grant {
+            definition: batch.definition_revision().into(),
+            expected: batch.definition_revision().into(),
+            generation: detail.summary.generation,
+            epoch: batch.model_epoch().into(),
+        })
+    }
+    pub fn config_preview(&self, batch: crate::forms::ConfigBatch) -> Result<LifecyclePlan> {
+        let service = batch.service_id();
+        if !service_id(service) {
+            return Err(Error::InvalidResponse.into());
+        }
+        let context = self.bounded(self.reconciliation_context())?;
+        let grant = self.runtime.block_on(async {
+            tokio::time::timeout(std::time::Duration::from_secs(8), self.config_grant(&batch))
+                .await
+                .map_err(|_| LifecycleError::Core(Error::Timeout))?
+        })?;
+        let (preview, generated) = self.bounded(async {
+            let value = wire::envelope::<Preview>(
+                &self
+                    .fetch(self.lifecycle_post(service, "config-preview", batch.private_body()))
+                    .await?,
+            )?;
+            if self.reconciliation_context().await? != context {
+                return Err(Error::Incomplete);
+            }
+            Ok(value)
+        })?;
+        let plan = LifecyclePlan {
+            endpoint: self.endpoint.clone(),
+            context,
+            action: LifecycleAction::ConfigPatch,
+            grant,
+            preview,
+            input: json!({}),
+            config: Some(batch),
+            selected: None,
+        };
+        plan.check(plan.service_id(), generated)?;
+        Ok(plan)
+    }
     pub fn preview(&self, service: &str, action: LifecycleAction) -> Result<LifecyclePlan> {
         if !service_id(service)
             || matches!(
                 action,
-                LifecycleAction::Install | LifecycleAction::Registration
+                LifecycleAction::Install
+                    | LifecycleAction::Registration
+                    | LifecycleAction::ConfigPatch
+                    | LifecycleAction::QueuePlan
+                    | LifecycleAction::DeclaredAction
+                    | LifecycleAction::SetupStep
+                    | LifecycleAction::RemoveRetainData
             )
         {
             return Err(Error::InvalidResponse.into());
@@ -807,12 +1259,15 @@ impl Client {
             .await
             .map_err(|_| LifecycleError::Core(Error::Timeout))?
         })?;
-        let body = json!({
+        let mut body = json!({
             "actionId":action.id(),
             "definitionRevision":grant.definition,
             "expectedRevision":grant.expected,
             "input":input
         });
+        if action == LifecycleAction::RecoveryDoctor {
+            body.as_object_mut().unwrap().remove("input");
+        }
         let (preview, generated) = self.bounded(async {
             let request = self.lifecycle_post(service, "preview", body);
             let preview = wire::envelope::<Preview>(&self.fetch(request).await?)?;
@@ -822,6 +1277,8 @@ impl Client {
             Ok(preview)
         })?;
         let plan = LifecyclePlan {
+            config: None,
+            selected: None,
             endpoint: self.endpoint.clone(),
             context,
             action,
@@ -847,7 +1304,13 @@ impl Client {
                 if self.reconciliation_context().await? != plan.context {
                     return Err(LifecycleError::Stale);
                 }
-                let g = self.action_grant(service, plan.action).await?;
+                let g = if let Some(selected) = &plan.selected {
+                    (self.selected_grant(selected).await?, selected.input())
+                } else if let Some(batch) = &plan.config {
+                    (self.config_grant(batch).await?, json!({}))
+                } else {
+                    self.action_grant(service, plan.action).await?
+                };
                 if self.reconciliation_context().await? != plan.context {
                     return Err(LifecycleError::Stale);
                 }
@@ -865,6 +1328,10 @@ impl Client {
         if plan.preview.confirmation.required {
             body["confirmationId"] = json!(plan.preview.confirmation.id);
             body["confirmationResponse"] = json!(response);
+        }
+        if plan.action == LifecycleAction::RemoveRetainData {
+            body["actionId"] = json!(plan.action.id());
+            body["confirm"] = json!(true);
         }
         let request = self.lifecycle_post(service, "execute", body);
         plan.fresh()?;
@@ -891,6 +1358,8 @@ impl Client {
             action: plan.action,
             operation: submission.operation,
             result: submission.result,
+            config_batch: plan.config,
+            config_readback: None,
             catalog_identity: None,
             registration_repo: None,
             update_candidate: plan
@@ -899,10 +1368,15 @@ impl Client {
                 .and_then(Value::as_str)
                 .map(str::to_owned),
             observed: vec![],
+            postcondition_error: None,
+            cancel_attempted: Default::default(),
         })
     }
 
     pub fn operation(&self, previous: &LifecycleReceipt) -> Result<LifecycleReceipt> {
+        self.complete_receipt(self.poll_receipt(previous)?)
+    }
+    pub(crate) fn poll_receipt(&self, previous: &LifecycleReceipt) -> Result<LifecycleReceipt> {
         if previous.endpoint != self.endpoint {
             return Err(LifecycleError::Stale);
         }
@@ -929,10 +1403,85 @@ impl Client {
         {
             return Err(Error::InvalidResponse.into());
         }
-        self.complete_receipt(LifecycleReceipt {
+        Ok(LifecycleReceipt {
             operation: op,
             result: response.result,
             ..previous.clone()
         })
     }
 }
+#[cfg(test)]
+mod receipt_custody_tests {
+    use super::*;
+    #[test]
+    fn published_terminal_record_does_not_erase_unknown_or_interrupted_custody() {
+        for (status, phase, clear) in [
+            ("succeeded", "completed", true),
+            ("failed", "failed", true),
+            ("cancelled", "cancelled", true),
+            ("unknown_after_crash", "unknown_after_crash", false),
+            ("failed", "interrupted", false),
+            ("running", "executing", false),
+        ] {
+            let operation:Operation=serde_json::from_value(json!({"operationId":"mcp-operation-fixture","actionId":"service_start","serviceId":"app","targets":["app"],"status":status,"phase":phase,"outcome":if status=="running"{Value::Null}else{json!(status)},"correlationId":"correlation","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","expiresAt":"2099-01-01T00:00:00.000Z","cancellationSupported":false})).unwrap();
+            assert!(operation.valid("app", LifecycleAction::Start));
+            let binding = format!("slrc_{}", "a".repeat(64));
+            let context:Context=serde_json::from_value(json!({"instanceBinding":binding,"workspaceBinding":binding,"actorBinding":binding,"clientBinding":binding})).unwrap();
+            let receipt = LifecycleReceipt {
+                endpoint: "fixture".into(),
+                context,
+                action: LifecycleAction::Start,
+                operation,
+                result: None,
+                catalog_identity: None,
+                registration_repo: None,
+                update_candidate: None,
+                config_batch: None,
+                config_readback: None,
+                observed: vec![],
+                postcondition_error: None,
+                cancel_attempted: Default::default(),
+            };
+            assert_eq!(receipt.terminal(), status != "running");
+            assert_eq!(receipt.settled(), clear, "{status}/{phase}");
+        }
+    }
+    #[test]
+    fn synchronous_operation_cancellation_flags_match_reference_refusals() {
+        for action in [
+            LifecycleAction::Start,
+            LifecycleAction::Stop,
+            LifecycleAction::Restart,
+            LifecycleAction::Configure,
+            LifecycleAction::Reload,
+            LifecycleAction::Install,
+            LifecycleAction::Registration,
+            LifecycleAction::RecoveryDoctor,
+        ] {
+            let mut value = json!({"operationId":"operation","actionId":action.id(),"serviceId":"app","targets":["app"],"status":"queued","phase":"preflight","outcome":null,"correlationId":"correlation","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","expiresAt":"2099-01-01T00:00:00.000Z","cancellationSupported":true});
+            assert!(
+                !serde_json::from_value::<Operation>(value.clone())
+                    .unwrap()
+                    .valid("app", action)
+            );
+            value["cancellationSupported"] = json!(false);
+            assert!(
+                serde_json::from_value::<Operation>(value)
+                    .unwrap()
+                    .valid("app", action)
+            );
+        }
+    }
+}
+
+#[path = "cancellation.rs"]
+mod cancellation;
+pub use cancellation::{CancellationOutcome, CancellationReview, CancellationStatus};
+
+#[path = "retained.rs"]
+mod retained;
+pub use retained::{
+    SavedLegacyObservation, SavedObservation, SavedOperation, SavedRecordError, SavedScope,
+};
+
+pub(crate) use retained::SavedRootIdentity;

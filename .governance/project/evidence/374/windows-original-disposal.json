@@ -1,0 +1,38 @@
+{
+  "scope": "dormant Windows original-handle disposal after positive existing replacement",
+  "sourceParent": "8b7658e6dbb08d2e015cde78408902fdcb90731a",
+  "source": {
+    "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_publish.rs",
+    "sha256": "45f0e52cca75f3cb32070773aecca57e63d5056bcebb245be4a7acf4d52ede24"
+  },
+  "compileProof": [
+    "Windows GNU all-target strict Clippy",
+    "Windows GNU full workspace tests compile/link",
+    "Linux all-target strict Clippy; fmt"
+  ],
+  "nativeTestsNotExecuted": [
+    "V2 capture + V3 insert, explicit original disposal once, positive applied settlement and exact V3 reopen with generation3",
+    "before capture/insertion disposal refuses without poisoning later valid disposal",
+    "actual original close then controlled reported ambiguity preserves same original owner, delete buffers and one close attempt; no settlement/retry"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-original-dispose-clippy.log",
+      "sha256": "4206e47021979f40a976ee25efe36f9bf82e3e0c604b6809f4f70cd21bb328f5"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-original-dispose-link.log",
+      "sha256": "bcf41390df71bc979f0ebf8846169333e11bbfbbce111173a8d77f2730f1ab93"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-original-dispose-linux-clippy.log",
+      "sha256": "63bd8a3ac13f8b1c160887cdaf9b30715b07e638d60df463cb8815f661518191"
+    }
+  ],
+  "limits": [
+    "native execution remains outstanding",
+    "does not add rollback or clear",
+    "no Windows UI enablement or semantic cleanup grant",
+    "native deletion/close ambiguity retains marker/journal even when original private name was removed"
+  ]
+}

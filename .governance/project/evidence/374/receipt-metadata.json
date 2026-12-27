@@ -1,0 +1,24 @@
+{
+  "scope": "pure accepted-receipt to closed V3 metadata projection; no HTTP or storage effects",
+  "tests": [
+    "all sixteen service action identities emit exactly five metadata keys without private sentinels",
+    "five runtime choices emit runtime scope without service/roster/autostart choice",
+    "same decoded owner preserves original numeric spelling, changed identity/context and V2/V3 separation"
+  ],
+  "logs": [
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/receipt-metadata-tests1.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/receipt-metadata-workspace.log",
+    "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/receipt-metadata-clippy.log"
+  ],
+  "gates": [
+    "locked workspace tests passed",
+    "strict all-target workspace Clippy passed",
+    "fmt passed"
+  ],
+  "initialIteration": "receipt-metadata-check1.log captured local Result alias mismatch; corrected with explicit std::result::Result before proofs",
+  "limitations": [
+    "not UI persistence adoption",
+    "no automatic clear or migration authority",
+    "no new real HTTP effect claim"
+  ]
+}

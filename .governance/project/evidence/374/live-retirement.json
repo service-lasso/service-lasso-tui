@@ -1,0 +1,108 @@
+{
+  "scope": "explicit metadata-only inspection/retirement of settled in-session retained roots",
+  "sourceParent": "eafbdccfa9fdd9656f927ed2f99421f4c08c6e1f",
+  "source": {
+    "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-tui/src/operations.rs",
+    "sha256": "185e7821d1d8e5b9fac04153fbe4030320a2e1106ef1dbe9a022b3efb49b3873"
+  },
+  "binary": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/live-retirement-candidate/service-lasso-tui-rs",
+    "sha256": "4490f4d6b4181e5c6ab41701e7171627efb1f0c5b6fdf470eb050bf909341642"
+  },
+  "coreRevision": "b20b66eaea3efa16b9dd917503562add6af1cae5",
+  "red": "previous executable shows failed receipt and promises F5 root read but never enters saved-root view",
+  "green": [
+    "six actual Linux PTYs80/120: failed resolved root reads/reviews/clears without restart; unknown/interrupted retain bytes and no retirement",
+    "explicit metadata view discards all private continuation/batch state; Enter cannot resume it, new explicit preview succeeds only after guarded clear",
+    "actual combined selected action/setup80/120: failed command fresh same-root reads and explicit retirement with one execute; setup/action actual effects and shutdown retained",
+    "full locked workspace tests, Linux and Windows GNU all-target strict Clippy, fmt pass",
+    "existing durable UI, twelve legacy flows and disappearance-negative PTYs pass"
+  ],
+  "nativeDriver": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/integrated-b20b66ea/selected-live-retirement.mjs",
+    "sha256": "54126200a75acd5735c00f601dca0c8a457e0fcb02f4a17cf2e7a5fc0600849c"
+  },
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/live-retirement-red.log",
+      "sha256": "9f85067ad5e5c0f473fac197d67ccbc8ce9d9b8f9b65d620bc5aeb6575fd44a2"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/live-retirement-green1.log",
+      "sha256": "92acdbe3ce0d639843334c07cfd6e1115e5c0f2cb644a080ca57ef5b656dc8ef"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/live-retirement-green2.log",
+      "sha256": "60d4f45f3e7182fa99d8f04a8e141f88d31f7b4df4eb05c26450d4df289467f2"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/live-retirement-build.log",
+      "sha256": "ef4327ca8fd6b19146f7238176a82383cb8a53792ebdb2d8267314d5c7b87b60"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/live-retirement-clippy.log",
+      "sha256": "e2906203bcf2c7c7b698a3ed96571b86026aeaabbbffb98afbb24da58921eca8"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/live-retirement-workspace.log",
+      "sha256": "626ced1c3c07066b9e03e0d5e989bde7d85bca6b76177a8f98d06ea213a00c5c"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/live-retirement-durable.log",
+      "sha256": "4666333e3a4217429aeedf2aecd2c7ef3ca11481fee1e63154d04b2b6ac21dd7"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/live-retirement-legacy.log",
+      "sha256": "4dd56835c102af01ff44178179918be411f2a746fa509f089da97439f33e360d"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/live-retirement-disappearance.log",
+      "sha256": "8a765134737f12e64ff94d35e1e7b0dcdf9b07c27fe85cd5f534b897e022dd46"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/live-retirement-windows-clippy.log",
+      "sha256": "02605836cedea158742038660f16a79411bb5bd069c53935dc3f70bb1380c3f1"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-live-retirement80-1.log",
+      "sha256": "9d680beb9e7740bc6cbab5368ca1ac7a5bf6b5d9f8f45e106008ce1dc71ec273"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-live-retirement120-1.log",
+      "sha256": "94e108b3a92227dddd8ec0b67a2a7e136444499dd693670f1952a755e560777c"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-live-retirement80-2.log",
+      "sha256": "3a6b88797865f424679788e77191cedeb8d8662ce6a6ba214ce7bd6cb7ee3ebd"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-live-retirement120-2.log",
+      "sha256": "0be23fcdb71b8eca5c07da0967b2cf5137856c87d5fdefd9deb4118cbe099dc3"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-live-retirement80-3.log",
+      "sha256": "3a6b88797865f424679788e77191cedeb8d8662ce6a6ba214ce7bd6cb7ee3ebd"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-live-retirement120-3.log",
+      "sha256": "1b4ac2e952c14796fbbd12964496dffbde9454f6d0f8bf5fa3a4f7fcdf87ff33"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-live-retirement80-4.log",
+      "sha256": "ddc734c6627adfcdb6765f547f777244ae92fd6870f3b2631c2b06b6825ea52c"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/integrated-b20-live-retirement120-4.log",
+      "sha256": "30c632e8779ac34f0aac7931c35dff852788ac5025ab5b396acc1a1c7ca6431a"
+    }
+  ],
+  "preservedFixtureCorrections": [
+    "native full-length root phrase wraps; assert exact root from observed modal interior, not an impossible unwrapped whole-screen substring"
+  ],
+  "limits": [
+    "failed automatic cleanup remains prohibited; this is explicit reviewed local retirement only",
+    "unknown/interrupted live receipts stay in original tracking and cannot be retired",
+    "no backend execution/retry/cancel is reconstructed",
+    "native Windows publication/clear and UI enablement remain pending"
+  ]
+}

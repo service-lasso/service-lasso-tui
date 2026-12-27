@@ -1,0 +1,48 @@
+{
+  "scope": "dormant Windows SDK-permit guarded exact metadata clear",
+  "sourceParent": "90f34dadbe479425a91a3f0ec09464b52c80f95f",
+  "sources": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_native.rs",
+      "sha256": "04f95bcc6578fd19c18c42b2311d3bd917d7f14a65541f922ed1cf8a7b572c04"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_publish.rs",
+      "sha256": "5f60a9fab1c34c0f3871ece73c5572c2e092d0a9ec3f9dbe22cd4a958f2123c2"
+    }
+  ],
+  "compileProof": [
+    "Windows GNU all-target strict Clippy",
+    "Windows GNU full workspace tests compile/link",
+    "Linux all-target strict Clippy; fmt"
+  ],
+  "nativeTestsNotExecuted": [
+    "fresh original nonconstructible SDK permit, exact capture/disposal/settlement, no record and generation3 reopen",
+    "wrong owner, already retired, retirement after hook at native capture all preserve original and refuse without executed native rename",
+    "actual successful capture then reported ambiguity retains same owner/grant/call state without retry",
+    "actual original close then reported ambiguity retains delete buffers and one close attempt",
+    "actual final custody close then reported ambiguity remains error even if ready journal/root absence are observed",
+    "clear intent replacement/disposal APIs remain refused after successful clear"
+  ],
+  "permitBoundary": "existing SDK metadata_if_fresh session/10-second TTL method; private owner retains original permit and check observations; expiry unit proof is existing shared SDK proof, not a new native Windows time-expiry run",
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-clear-permit-clippy.log",
+      "sha256": "35d192f54a782bea3059e517ea7462475172a2ab226c81a4822db8fd83ddb356"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-clear-permit-link.log",
+      "sha256": "33defe88d40316066882f890ea0acc1829716be2dd2b97c6eeffa0be9509bf5a"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-clear-permit-linux-clippy.log",
+      "sha256": "3fe980a0f9709b0a2d093ea2a65202e1e589d4893ac71be4272c165923b9e527"
+    }
+  ],
+  "limits": [
+    "all listed native Windows cases compile only; no runtime credit",
+    "no Windows UI enablement",
+    "no fabricated cleanup authority from restored metadata or terminal state alone",
+    "cooperative original exclusions plus no-replace namespace operations; no noncooperating namespace atomicity claim"
+  ]
+}

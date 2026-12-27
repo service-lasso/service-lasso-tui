@@ -1,0 +1,218 @@
+{
+  "scope": "production V2 metadata migration through current reducer epoch; cleanup remains separate",
+  "sourceParent": "09f3e3d0c5cc86b738c2be221165f59103fac33e",
+  "binary": {
+    "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/ui-legacy-candidate/service-lasso-tui-rs",
+    "sha256": "a43f694af4c8c6829fa359c73ffe4f63826362c6cc81005f05757e9c39f123f7"
+  },
+  "cases": [
+    {
+      "size": [
+        80,
+        24
+      ],
+      "case": "current",
+      "backendPosts": 0,
+      "originalPreserved": false,
+      "changedOriginalPreserved": false,
+      "migrated": true,
+      "retirementSeparate": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        80,
+        24
+      ],
+      "case": "named-profile",
+      "backendPosts": 0,
+      "originalPreserved": false,
+      "changedOriginalPreserved": false,
+      "migrated": true,
+      "retirementSeparate": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        80,
+        24
+      ],
+      "case": "interactive",
+      "backendPosts": 0,
+      "originalPreserved": false,
+      "changedOriginalPreserved": false,
+      "migrated": true,
+      "retirementSeparate": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        80,
+        24
+      ],
+      "case": "wrong-name",
+      "backendPosts": 0,
+      "originalPreserved": true,
+      "changedOriginalPreserved": false,
+      "migrated": false,
+      "retirementSeparate": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        80,
+        24
+      ],
+      "case": "wrong-context",
+      "backendPosts": 0,
+      "originalPreserved": true,
+      "changedOriginalPreserved": false,
+      "migrated": false,
+      "retirementSeparate": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        80,
+        24
+      ],
+      "case": "changed-original",
+      "backendPosts": 0,
+      "originalPreserved": false,
+      "changedOriginalPreserved": true,
+      "migrated": false,
+      "retirementSeparate": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "case": "current",
+      "backendPosts": 0,
+      "originalPreserved": false,
+      "changedOriginalPreserved": false,
+      "migrated": true,
+      "retirementSeparate": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "case": "named-profile",
+      "backendPosts": 0,
+      "originalPreserved": false,
+      "changedOriginalPreserved": false,
+      "migrated": true,
+      "retirementSeparate": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "case": "interactive",
+      "backendPosts": 0,
+      "originalPreserved": false,
+      "changedOriginalPreserved": false,
+      "migrated": true,
+      "retirementSeparate": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "case": "wrong-name",
+      "backendPosts": 0,
+      "originalPreserved": true,
+      "changedOriginalPreserved": false,
+      "migrated": false,
+      "retirementSeparate": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "case": "wrong-context",
+      "backendPosts": 0,
+      "originalPreserved": true,
+      "changedOriginalPreserved": false,
+      "migrated": false,
+      "retirementSeparate": true,
+      "ptyRestored": true
+    },
+    {
+      "size": [
+        120,
+        36
+      ],
+      "case": "changed-original",
+      "backendPosts": 0,
+      "originalPreserved": false,
+      "changedOriginalPreserved": true,
+      "migrated": false,
+      "retirementSeparate": true,
+      "ptyRestored": true
+    }
+  ],
+  "gates": [
+    "locked full workspace passed, including real SDK HTTP stale/current reducer epoch test",
+    "strict locked workspace all-target Clippy passed",
+    "fmt/build passed",
+    "V3 durability/concurrency8, disappearance2, OAuth/profiles/TLS proof passed"
+  ],
+  "epochProof": "stale actual prior epoch preserves exact V2 bytes and empty journal; a fresh typed proposal in current epoch publishes V3 while retaining pending metadata; all6 SDK HTTP requests are GET only",
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-pty3.log",
+      "sha256": "4dd56835c102af01ff44178179918be411f2a746fa509f089da97439f33e360d"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-v3-pty1.log",
+      "sha256": "4666333e3a4217429aeedf2aecd2c7ef3ca11481fee1e63154d04b2b6ac21dd7"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-disappearance1.log",
+      "sha256": "8a765134737f12e64ff94d35e1e7b0dcdf9b07c27fe85cd5f534b897e022dd46"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-profiles1.log",
+      "sha256": "07adb842ece297270d86c7f625d1a4d172fde9c87180eb2698e3464daf243e0b"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-workspace1.log",
+      "sha256": "93a93b0e4c7a23e24bdfd5319cb8395a3246578f0b017378a86da7e44f67d829"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-clippy2.log",
+      "sha256": "40777e76b81d6f02cd25b147d2af0f16f024e9fbd7a8bc8a9c3f8b29a385c058"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-build2.log",
+      "sha256": "a11a1de8037a032bda7e33f88e31dc898d0129cfe94956add639cd289d2ce985"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-epoch1.log",
+      "sha256": "9d6d9ece88e3ca81916e0f57df7b08a4690607f745ea063397249a7204e657cb"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/ui-legacy-epoch2.log",
+      "sha256": "a9388f6bf1da44b686bff5fd4473acf19c1979e0402e3469903fcbda3b0558f7"
+    }
+  ],
+  "limits": [
+    "generated Linux controlled HTTP/PTys, not new actual Core runtime or full host qualification",
+    "runtime operation private targets/autostart intent never reconstructed; no automatic cleanup from migrated metadata",
+    "missing config base, Windows native custody and macOS/Windows observed host matrices remain pending",
+    "initial include_str path compile failure retained in ui-legacy-epoch1.log; corrected focused and full workspace passed"
+  ],
+  "retention": "immutable candidate and logs retained in _verification/tui374; initial V2 WIP patch preserved as historical evidence after governed correction; positive owned legacy fixtures removed only by their creator after confirmed UI exit; failed fixtures retained with literal path in logs"
+}

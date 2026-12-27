@@ -1,0 +1,7 @@
+package api
+import("encoding/json";"os";"testing")
+func TestRust374LegacyContextDigest(t *testing.T){
+ raw,err:=os.ReadFile(os.Getenv("SL_TUI374_LEGACY_CASES"));if err!=nil{t.Fatal(err)}
+ var cases []struct{Context OperatorContext `json:"context"`;Digest string `json:"digest"`};if err:=json.Unmarshal(raw,&cases);err!=nil{t.Fatal(err)};if len(cases)!=11{t.Fatal("case count")}
+ for i,c:=range cases{if got:=c.Context.LegacyDigest();got!=c.Digest{t.Fatalf("digest differs at case %d",i)}}
+}

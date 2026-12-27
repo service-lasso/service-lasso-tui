@@ -1,0 +1,124 @@
+{
+  "cases": [
+    {
+      "name": "valid null layout",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":false,\"position\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": true
+    },
+    {
+      "name": "valid bounds",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":false,\"position\":{\"x\":-100000,\"y\":100000},\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": true
+    },
+    {
+      "name": "valid origin",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":false,\"position\":{\"x\":0,\"y\":0},\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": true
+    },
+    {
+      "name": "wrong service",
+      "data": "{\"serviceId\":\"other\",\"sourceRevision\":\"revision\",\"favorite\":false,\"position\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "missing revision",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":null,\"favorite\":false,\"position\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "missing favorite",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":null,\"position\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "position large",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":false,\"position\":{\"x\":100001,\"y\":0},\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "position array",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":false,\"position\":[0,0],\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "position fractional",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":false,\"position\":{\"x\":1.1,\"y\":0},\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "position extra",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":false,\"position\":{\"x\":0,\"y\":0,\"z\":1},\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "unknown identity",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":false,\"position\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"identity\":null}",
+      "accepted": false
+    },
+    {
+      "name": "unknown generation",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":false,\"position\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null},\"generation\":\"gen\"}",
+      "accepted": false
+    },
+    {
+      "name": "source_unavailable",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":null,\"favorite\":null,\"position\":null,\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"source_unavailable\"}}",
+      "accepted": true
+    },
+    {
+      "name": "source_corrupt",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":null,\"favorite\":null,\"position\":null,\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"source_corrupt\"}}",
+      "accepted": true
+    },
+    {
+      "name": "permission_denied",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":null,\"favorite\":null,\"position\":null,\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"permission_denied\"}}",
+      "accepted": false
+    },
+    {
+      "name": "unavailable leaked values",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":false,\"position\":null,\"availability\":{\"supported\":true,\"available\":false,\"reasonCode\":\"source_unavailable\"}}",
+      "accepted": false
+    },
+    {
+      "name": "absent position",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "absent favorite",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"position\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "absent sourceRevision",
+      "data": "{\"serviceId\":\"demo\",\"favorite\":false,\"position\":null,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "positional root",
+      "data": "[\"demo\",\"revision\",false,null,{\"supported\":true,\"available\":true,\"reasonCode\":null}]",
+      "accepted": false
+    },
+    {
+      "name": "position scalar",
+      "data": "{\"serviceId\":\"demo\",\"sourceRevision\":\"revision\",\"favorite\":false,\"position\":false,\"availability\":{\"supported\":true,\"available\":true,\"reasonCode\":null}}",
+      "accepted": false
+    },
+    {
+      "name": "float integral",
+      "data": "{\"serviceId\": \"demo\", \"sourceRevision\": \"revision\", \"favorite\": false, \"position\": {\"x\":1.0,\"y\":0}, \"availability\": {\"supported\": true, \"available\": true, \"reasonCode\": null}}",
+      "accepted": true
+    },
+    {
+      "name": "exponent integral",
+      "data": "{\"serviceId\": \"demo\", \"sourceRevision\": \"revision\", \"favorite\": false, \"position\": {\"x\":1e0,\"y\":0}, \"availability\": {\"supported\": true, \"available\": true, \"reasonCode\": null}}",
+      "accepted": true
+    },
+    {
+      "name": "duplicate favorite",
+      "data": "{\"serviceId\": \"demo\", \"sourceRevision\": \"revision\", \"favorite\": false, \"position\": null, \"availability\": {\"supported\": true, \"available\": true, \"reasonCode\": null},\"favorite\":true}",
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+"""Actual Windows-only generated storage interoperability; no product Go dependency."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import queue
+import shutil
+import subprocess
+import tempfile
+import threading
+
+REPO = Path(__file__).resolve().parents[2]
+MARKER = b'generated-tui374-native-owner-v1'
+_evidence_dir = None
+_evidence_next = 0
+LEGACY = b'{ "version":2,"operationId":"legacy-root","connectionName":"profile","reconciliationContext":"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }'
+
+
+def require(ok, label):
+    if not ok:
+        raise ValueError(label)
+
+
+def record(root):
+    return json.dumps(dict(version=3, operationId=root, serviceId='app', actionId='service_start',
+                          context={k: 'slrc_' + c * 64 for k, c in zip(
+                              ['instanceBinding', 'workspaceBinding', 'actorBinding', 'clientBinding'],
+                              'abcd')}), separators=(',', ':')).encode()
+
+
+def capture(stdout, stderr=b''):
+    global _evidence_next
+    if _evidence_dir is not None:
+        _evidence_next += 1
+        (_evidence_dir / f'helper-{_evidence_next}.log').write_bytes(stdout + b'\n' + stderr)
+
+
+def checked(args, **kwargs):
+    try:
+        result = subprocess.run(args, capture_output=True, timeout=300, **kwargs)
+    except subprocess.TimeoutExpired as error:
+        capture(error.stdout or b'', error.stderr or b'')
+        raise
+    capture(result.stdout, result.stderr)
+    require(result.returncode == 0 and len(result.stdout) + len(result.stderr) <= 1048576,
+            'owned helper command failed')
+    return result.stdout
+
+
+class Held:
+    def __init__(self, args, env):
+        self.proc = subprocess.Popen(args, env=env, stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.lines, self.queue = [], queue.Queue()
+        def consume():
+            while line := self.proc.stdout.readline(65537):
+                if len(line) > 65536 or sum(map(len, self.lines)) + len(line) > 65536:
+                    self.queue.put(ValueError('bounded helper output'))
+                    return
+                self.lines.append(line)
+                self.queue.put(line)
+        self.thread = threading.Thread(target=consume, daemon=True)
+        self.thread.start()
+
+    def expect(self, predicate):
+        while True:
+            value = self.queue.get(timeout=20)
+            if isinstance(value, Exception):
+                raise value
+            if predicate(value.strip()):
+                return
+
+    def release(self, marker):
+        self.proc.stdin.write(b'x')
+        self.proc.stdin.flush()
+        self.proc.stdin.close()
+        require(self.proc.wait(timeout=20) == 0, 'positive helper release')
+        self.thread.join(timeout=5)
+        require(not self.thread.is_alive() and marker in b''.join(self.lines), 'release receipt')
+        self.proc.stdout.close()
+
+    def close(self):
+        if self.proc.poll() is None:
+            self.proc.kill()
+        self.proc.wait(timeout=10)
+        if not self.proc.stdin.closed:
+            self.proc.stdin.close()
+        self.thread.join(timeout=5)
+        capture(b''.join(self.lines))
+        self.proc.stdout.close()
+
+
+def main():
+    global _evidence_dir
+    require(platform.system() == 'Windows' and platform.machine().lower() in ['amd64', 'x86_64'],
+            'actual native Windows x64 required')
+    root = Path(tempfile.mkdtemp(prefix='tui374-owned-interop-')).resolve()
+    passed = False
+    _evidence_dir = root
+    try:
+        overlay = root / 'overlay.json'
+        overlay.write_text(json.dumps({'Replace': {
+            str(REPO / 'internal/app/zz_rust_custody_interop_test.go'):
+            str(REPO / 'rust/tests/fixtures/custody_interop.go.txt')}}))
+        reference = root / 'go-reference.exe'
+        checked(['go', 'test', '-mod=readonly', '-overlay', str(overlay), '-c', '-o', str(reference),
+                 './internal/app'], cwd=REPO, env=dict(os.environ, GOOS='windows', GOARCH='amd64',
+                                                        CGO_ENABLED='0', GOWORK='off'))
+        example_artifacts = checked(['cargo', '+stable', 'build', '--locked', '-p', 'lasso-core',
+                                     '--example', 'custody_owner_probe', '--message-format=json'],
+                                    cwd=REPO / 'rust')
+        examples = [json.loads(line)['executable'] for line in example_artifacts.splitlines()
+                    if json.loads(line).get('reason') == 'compiler-artifact'
+                    and json.loads(line).get('target', {}).get('name') == 'custody_owner_probe'
+                    and json.loads(line).get('executable')]
+        require(len(examples) == 1, 'exact native Rust example executable')
+        artifacts = checked(['cargo', '+stable', 'test', '--locked', '-p', 'lasso-core', '--lib',
+                             '--no-run', '--message-format=json'], cwd=REPO / 'rust')
+        tests = [json.loads(line)['executable'] for line in artifacts.splitlines()
+                 if json.loads(line).get('reason') == 'compiler-artifact'
+                 and json.loads(line).get('executable')]
+        require(len(tests) == 1, 'exact native SDK test executable')
+        rust = Path(examples[0])
+        require(rust.read_bytes()[:2] == b'MZ' and Path(tests[0]).read_bytes()[:2] == b'MZ',
+                'actual native PE helpers')
+        # Native children have neither a Go toolchain nor ambient credentials.
+        base = {k: os.environ[k] for k in ['SystemRoot', 'WINDIR'] if k in os.environ}
+        (root / 'appdata').mkdir()
+        base.update(PATH='', TEMP=str(root), TMP=str(root), HOME=str(root),
+                    USERPROFILE=str(root), APPDATA=str(root / 'appdata'))
+        def fixture(name, raw=None):
+            directory = root / name
+            directory.mkdir()
+            (directory / '.owned-custody-fixture').write_bytes(MARKER)
+            if raw is not None:
+                (directory / 'operation-reconciliation.json').write_bytes(raw)
+                (directory / 'expected-record').write_bytes(raw)
+            return directory
+        def go(directory, mode, absent=False):
+            env = dict(base, TUI374_INTEROP_ROOT=str(directory), TUI374_INTEROP_MODE=mode,
+                       TUI374_INTEROP_ABSENT='1' if absent else '0')
+            return [reference, '-test.run=^TestRustCustodyInterop$', '-test.v'], env
+        def go_once(directory, mode, absent=False):
+            args, env = go(directory, mode, absent)
+            out = checked(args, env=env, input=b'')
+            require((b'CUSTODY-BUSY' if mode == 'busy' else b'CUSTODY-RELEASED') in out,
+                    'actual Go reference receipt')
+        def rust_hold(directory, mode):
+            held = Held([rust, directory, mode], base)
+            try:
+                held.expect(lambda line: json.loads(line) == (
+                    {'prepared': True, 'recordApplied': False} if mode != 'record-read'
+                    else {'recordPresent': True, 'publicationQualified': False}))
+                go_once(directory, 'busy')
+                held.release(b'"released":true')
+            finally:
+                held.close()
+        for name, initial in [('absent', None), ('legacy', LEGACY), ('v3', record('go-owned-root'))]:
+            directory = fixture(name, initial)
+            if initial is not None:
+                args, env = go(directory, 'hold')
+                held = Held(args, env)
+                try:
+                    held.expect(lambda line: line == b'CUSTODY-HELD')
+                    require(json.loads(checked([rust, directory, 'busy'], env=base)) == {'busy': True},
+                            'actual Rust exclusion refusal')
+                    held.release(b'CUSTODY-RELEASED')
+                finally:
+                    held.close()
+            rust_hold(directory, 'publish')
+            raw = (directory / 'operation-reconciliation.json').read_bytes()
+            require(raw == record('planned-owned-root'), 'exact Rust replacement bytes')
+            (directory / 'expected-record').write_bytes(raw)
+            go_once(directory, 'read')
+            rust_hold(directory, 'record-read')
+        for name, initial in [('rollback-legacy', LEGACY), ('rollback-v3', record('original-rollback-root'))]:
+            directory = fixture(name, initial)
+            rust_hold(directory, 'rollback')
+            require((directory / 'operation-reconciliation.json').read_bytes() == initial,
+                    'exact restored rollback preimage')
+            go_once(directory, 'read')
+            rust_hold(directory, 'record-read')
+        directory = fixture('go-published')
+        raw = record('go-published-root')
+        (directory / 'replacement-record').write_bytes(raw)
+        go_once(directory, 'publish', absent=True)
+        require((directory / 'operation-reconciliation.json').read_bytes() == raw,
+                'exact Go publication bytes')
+        (directory / 'expected-record').write_bytes(raw)
+        rust_hold(directory, 'record-read')
+        rust_hold(directory, 'prepare')
+        go_once(directory, 'read')
+        clear = root / 'guarded-clear'
+        clear.mkdir()
+        (clear / '.owned-publication').write_bytes(b'generated-publication-v1')
+        out = checked([tests[0], '--exact',
+                       'custody::windows_native::preparation::publication::tests::child_guarded_clear',
+                       '--nocapture', '--test-threads=1'], env=dict(base,
+                       TUI374_WINDOWS_CLEAR_ROOT=str(clear), TUI374_WINDOWS_CLEAR_MODE='fresh'))
+        require(b'1 passed' in out, 'actual SDK guarded clear helper')
+        directory = clear / 'service-lasso-tui'
+        (directory / '.owned-custody-fixture').write_bytes(MARKER)
+        go_once(directory, 'read', absent=True)
+        passed = True
+        print(json.dumps(dict(host='windows-x64', qualified=False, scope='generated-storage-interop',
+                              rustToGo=3, goToRust=1, rollbackToGo=2, mutualExclusion=True, guardedClearToGo=True,
+                              nativeHelperPathEmpty=True, nativeUI=False,
+                              helperHashes={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                            for p in [reference, rust, Path(tests[0])]})))
+    finally:
+        if passed:
+            shutil.rmtree(root)
+        else:
+            print('Retained owned Windows interop fixture', root)
+
+
+if __name__ == '__main__':
+    main()

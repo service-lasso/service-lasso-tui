@@ -249,6 +249,19 @@ fn denied_preflight_safe_and_retry_is_explicit() {
     run(steps(), |c| assert!(c.catalog_preview("pkg").is_ok()));
 }
 #[test]
+fn unavailable_catalog_is_not_misreported_as_permission_refusal() {
+    for (reason, message) in [
+        ("permission_denied", "permission denied"),
+        ("source_unavailable", "Core refused catalog preflight"),
+    ] {
+        let mut value = grant();
+        value["availability"] = json!({"supported":true,"available":false,"reasonCode":reason});
+        run(vec![(CTX, 200, context()), (GRANT, 200, value)], |c| {
+            assert!(matches!(c.catalog_preview("pkg"),Err(LifecycleError::Denied(m)) if m==message))
+        });
+    }
+}
+#[test]
 fn lost_submission_is_uncertain_and_not_retried() {
     let mut s = steps();
     s.extend([
@@ -348,6 +361,23 @@ fn terminal_receipt_requires_matching_durable_postconditions() {
                 let r = result.unwrap();
                 assert!(r.terminal());
                 assert!(r.postconditions()[0].contains("installed true"));
+            } else if matches!(fault, 5 | 6) {
+                let known = result.unwrap();
+                assert_eq!(known.operation_id(), r.operation_id());
+                assert_eq!(known.status(), "succeeded");
+                assert!(known.postcondition_error().is_some());
+                assert!(
+                    !known
+                        .postconditions()
+                        .iter()
+                        .any(|v| v.contains("Core catalog readback"))
+                );
+                assert!(
+                    known
+                        .postconditions()
+                        .iter()
+                        .any(|v| v.contains("no retry"))
+                );
             } else {
                 assert!(result.is_err());
             }

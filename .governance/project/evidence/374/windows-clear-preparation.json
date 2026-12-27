@@ -1,0 +1,43 @@
+{
+  "scope": "dormant exact-byte Windows clear intent preparation only",
+  "sourceParent": "b49c23a50e90440adcd0efe51440f2ce4b5c1b1b",
+  "sources": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_prepare.rs",
+      "sha256": "bafc5e963660dcd276c66f202af165c0b3804d0c7d126919bf3d3724875feafe"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/wt/tui-374-rust-mutations/rust/crates/lasso-core/src/custody/windows_publish.rs",
+      "sha256": "ec120fa48993cc8191b4985d816d75e7a618cf120f1966ba06a7494dce8ac84a"
+    }
+  ],
+  "compileProof": [
+    "Windows GNU all-target strict Clippy",
+    "Windows GNU full workspace tests compile/link",
+    "Linux all-target strict Clippy; fmt"
+  ],
+  "nativeTestsNotExecuted": [
+    "V2/V3 exact bytes preserved through clear preparation, both replacement APIs refuse before and after unchanged settlement, no rename/delete attempts",
+    "malformed expected record refuses without touching bytes",
+    "null replacement journal passes shared decoder and unchanged V2/V3 reopen"
+  ],
+  "logs": [
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-clear-prepare-clippy.log",
+      "sha256": "ea0c85e2dfa3179d20144b943295406949400be8bb45ceb902b58efb31044faa"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-clear-prepare-link.log",
+      "sha256": "300437b4382acbdef9ed845b01f7434acc72d1f5a59f4545e0ee41514278ac24"
+    },
+    {
+      "path": "/home/maxbarrass/projects/service-lasso/_verification/tui374/logs/windows-clear-prepare-linux-clippy.log",
+      "sha256": "9ddcb7a97f3589835ba8f354c41d25b0a805bd5f85ddbccaff009e6f6dc7236c"
+    }
+  ],
+  "limits": [
+    "native Windows execution remains outstanding",
+    "no clear/capture/deletion performed by this API",
+    "no SDK cleanup permit integration or UI activation"
+  ]
+}

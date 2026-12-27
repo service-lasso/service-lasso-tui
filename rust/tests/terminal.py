@@ -10,6 +10,7 @@ import struct
 import subprocess
 import sys
 import termios
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -286,7 +287,7 @@ def session(args, token, test, rows=30, cols=120):
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
     original = termios.tcgetattr(slave)
-    env = dict(TERM="xterm-256color", LANG="C.UTF-8", PATH=os.environ["PATH"])
+    env = dict(TERM="xterm-256color", LANG="C.UTF-8", PATH=os.environ["PATH"], XDG_CONFIG_HOME=tempfile.mkdtemp(prefix="lasso-owned-terminal-config-"))
     if token:
         env["FIXTURE_TOKEN"] = token
     proc = subprocess.Popen([*BINARY, *args], stdin=slave, stdout=slave, stderr=slave, env=env)

@@ -450,12 +450,20 @@ impl Reader {
         Self::spawn(fixture::load)
     }
     pub fn live(client: Client) -> Result<Self, &'static str> {
+        Self::live_with_store(client, None, None)
+    }
+    pub fn live_with_store(
+        client: Client,
+        store: Option<crate::durable::Shared>,
+        connection_name: Option<String>,
+    ) -> Result<Self, &'static str> {
         let retirement = client.retirement();
         let mut session: Option<Connection> = None;
         let mut host = crate::host::Counters::default();
         let mut traffic = observed::Traffic::default();
         let mut reader = Self::spawn(move |q| {
             if let Query::Op(command) = q {
+                let legacy = command.legacy_read();
                 let result = client
                     .connect()
                     .map_err(LifecycleError::Core)
@@ -463,11 +471,15 @@ impl Reader {
                         if !session.as_ref().is_some_and(|s| s.same_context(&now)) {
                             return Err(LifecycleError::Stale);
                         }
-                        command.run(&client)
+                        command.run_with_store(&client, store.as_ref(), connection_name.as_deref())
                     });
                 if matches!(result, Err(LifecycleError::Core(Error::Authentication))) {
                     session = None;
                 }
+                let result = match result {
+                    Err(e) if legacy => Ok(crate::operations::Update::LegacyFailure(e)),
+                    other => other,
+                };
                 return Ok(Data::Op(result));
             }
             if session.is_none() {

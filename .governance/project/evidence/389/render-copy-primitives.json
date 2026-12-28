@@ -1,0 +1,15 @@
+{
+  "scope": "dormant viewport and single-use clipboard ticket primitives only",
+  "tests": 17,
+  "frameSizes": [
+    "80x24",
+    "120x36"
+  ],
+  "clipboard": "one base64 OSC52 emission only after exact endpoint/epoch/snapshot/source/segment/stamp/row/deadline/text recheck; consumed on partial failure",
+  "clipboardContentsVerified": false,
+  "appWired": false,
+  "nativePtyVerified": false,
+  "liveCoreVerified": false,
+  "hostQualified": false,
+  "remaining": "production admission and actual emission fence, long-line match positioning, viewport performance, keyboard and private PTY proof"
+}

@@ -1,5 +1,7 @@
 # Project intent
 
+TUI #389 / SPEC-389 F1–F5 ports the focused Logs keyboard workflow over admitted snapshots; Core#2153 continuity and #280 host/SSH gates remain separate.
+
 Rust Catalog #364 adds Core-owned approved-package install, exact-release registration, and update check/download/install under SPEC-364 CA1–CA3. Core admission, confirmation and durable result remain authoritative.
 
 Service Lasso TUI gives operators a fast, keyboard-first terminal view of a
@@ -120,3 +122,12 @@ TUI #374 stages remaining native configuration, service and administration mutat
 #390 checks installed terminal fixture integrity under SPEC-390 F1–F2.
 
 - #390 · SPEC-390 F4 · Verify four reproduced status-strip disconnects at confirmed PTY exits.
+
+#383 · SPEC-383 V1–V2 covers complete secondary workspace styles against the Rust Lab.
+
+#395 / SPEC-395 P1–P3 owns the ordinary Go-focused Logs pause proof regression
+blocking #384. Diagnose timing/final geometry and preserve row/no-new-read checks;
+no Rust adoption or release claim follows.
+
+TUI #397 makes offline Lab comparisons wait for complete post-input repaints
+with bounded failure under SPEC-397 FRAME-1 and PROOF-1.

@@ -1,0 +1,83 @@
+{
+  "scope": "focused Logs after develop ffb69ec integration; qualified=false",
+  "productSource": "cdac95ab52504fed8119f9d689f03eb7406fe5ec",
+  "productSha256": "e4a53f67fc1c5097fe710cf6c8afd73961ff1b249e040fd6007630508965d5f7",
+  "receiptSha256": "599bc1d352e65fd23b1b8be3534b1606eb251ab04ea68ada542a7da8b2c2219a",
+  "receiptPath": "_verification/tui389/native-core-5/receipt.json",
+  "receipt": {
+    "scope": "linux-generated-native-logs-keyboard",
+    "qualified": false,
+    "driverSource": "14cb5e1208cdb6572d6c3e64761880ce57a300ee",
+    "dependencies": {
+      "native_logs.py": "969a57b135532ebe598833e3ad6af957f1b0c0c34926e6f45e751d603d0bcb39",
+      "native_terminal_custody.py": "aa46b0ac43ea2053b4fa2d66e95b280b81e1f98465dc5744935eada235e4c974",
+      "terminal.py": "84e975a697e5c767f36637063662fc5c9136b507a6dc08e55ad5781fc7d14b39",
+      "fixtures/log_source.rs": "26a0b94af1038c85fef9ba1f9f8a8faa44997af72424c1b0cf139260e62fe5f3"
+    },
+    "tuiSource": "cdac95ab52504fed8119f9d689f03eb7406fe5ec",
+    "tuiSha256": "e4a53f67fc1c5097fe710cf6c8afd73961ff1b249e040fd6007630508965d5f7",
+    "coreSource": "bfc0dc5e8ecb70bf79f18ef4c7d8da1ed17a2627",
+    "participants": {
+      "lasso-api": "dc4bbe4f480b486a1150f16084ac494d9b0298f663c86571755e0208886497d3",
+      "lasso-gateway": "dc678a1bcb2263d7bfb6a2e05fd23b87f48bbc430a2e1b92c9df6070cc700caa",
+      "lasso-process-custodian": "dd8724a21fe5c5778b1f164aff86ee25358a58f3d256e7f580e7759a8045b322",
+      "lasso-process-fixture": "207fd642435cbfe4f7a88ac247ad997ff73c9b1d4b79c0638326a535e5b7abd2"
+    },
+    "fixtureSha256": "bea203989ddb1755074cc2210a70e18960072a927b981b95ca4a2376168285f5",
+    "cases": [
+      {
+        "size": "80x24",
+        "nativeLogs": true,
+        "localQuery": true,
+        "editorCopyRefused": true,
+        "stdoutWrap": true,
+        "streamSelection": true,
+        "copySequenceEmitted": true,
+        "copyMatchedEscapedNativeRow": true,
+        "clipboardContentsVerified": false,
+        "realExpiryTested": true,
+        "expiredCopyRefused": true,
+        "followPaused": true,
+        "terminalRestored": true,
+        "capturedActorsDrained": true,
+        "roles": [
+          "lasso-api",
+          "lasso-gateway",
+          "lasso-process-custodian",
+          "logs-fixture",
+          "tui"
+        ]
+      },
+      {
+        "size": "120x36",
+        "nativeLogs": true,
+        "localQuery": true,
+        "editorCopyRefused": true,
+        "stdoutWrap": true,
+        "streamSelection": true,
+        "copySequenceEmitted": true,
+        "copyMatchedEscapedNativeRow": true,
+        "clipboardContentsVerified": false,
+        "realExpiryTested": false,
+        "expiredCopyRefused": null,
+        "followPaused": true,
+        "terminalRestored": true,
+        "capturedActorsDrained": true,
+        "roles": [
+          "lasso-api",
+          "lasso-gateway",
+          "lasso-process-custodian",
+          "logs-fixture",
+          "tui"
+        ]
+      }
+    ],
+    "otherHostsVerified": false,
+    "sshVerified": false,
+    "currentCombinedCorePrivacyQualified": false
+  },
+  "workspaceTestsPassed": 391,
+  "strictAllTargetClippy": "passed",
+  "fmt": "passed",
+  "sourceReview": "parent integration-only PASS cdac95a; distinct cli110 bounded source PASS cb98680 and docs acec12b"
+}

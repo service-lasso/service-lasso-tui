@@ -14,3 +14,5 @@ Initialization is complete. Track ongoing work in
 - #374: native mutation parity under SPEC-374; preserve browser-only boundaries and Core grants. Windows generated storage passed natively; dormant post-insertion rollback and production UI qualification remain separate.
 
 - #395 maps SPEC-395 P1–P3; ordinary proof correction only, no bootstrap/live migration.
+
+- #399 maps SPEC-399 S1–S3; diagnostic harness only, no bootstrap expansion.

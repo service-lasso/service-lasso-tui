@@ -16,3 +16,5 @@ Initialization is complete. Track ongoing work in
 - #395 maps SPEC-395 P1–P3; ordinary proof correction only, no bootstrap/live migration.
 
 - #351: ordinary Logs composed-frame gesture admission and regression/proof.
+
+- #399 maps SPEC-399 S1–S3; diagnostic harness only, no bootstrap expansion.

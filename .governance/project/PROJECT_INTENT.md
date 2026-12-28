@@ -119,6 +119,10 @@ TUI #374 stages remaining native configuration, service and administration mutat
 
 #380 under #376 covers Rust-only candidate archives per SPEC-380 A1–A2. No public selection change.
 
+#390 checks installed terminal fixture integrity under SPEC-390 F1–F2.
+
+- #390 · SPEC-390 F4 · Verify four reproduced status-strip disconnects at confirmed PTY exits.
+
 #383 · SPEC-383 V1–V2 covers complete secondary workspace styles against the Rust Lab.
 
 #395 / SPEC-395 P1–P3 owns the ordinary Go-focused Logs pause proof regression
@@ -130,3 +134,5 @@ with bounded failure under SPEC-397 FRAME-1 and PROOF-1.
 
 #351 / SPEC-351 G1–G3 synchronizes the ordinary Logs viewer gesture with the
 current enabled action and retains redacted Logs failure diagnostics.
+
+TUI #399 / SPEC-399 S1–S3 adds closed ordinary config-history seed attribution; no runtime or release change.

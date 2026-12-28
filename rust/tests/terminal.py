@@ -184,6 +184,73 @@ def view_response(url):
 EXPIRY = inventory()["data"]["expiresAt"]
 
 
+class FixtureServer(ThreadingHTTPServer):
+    # Join accepted requests before the foreground trial can report success.
+    daemon_threads = False
+
+    def __init__(self, address, handler):
+        self.failures = []
+        self.accepted = {}
+        self.quit_event = None
+        super().__init__(address, handler)
+
+    def get_request(self):
+        conn, address = super().get_request()
+        self.accepted[conn] = self.quit_event
+        conn.settimeout(10)
+        return conn, address
+
+    def shutdown_request(self, request):
+        self.accepted.pop(request, None)
+        super().shutdown_request(request)
+
+    def handle_error(self, request, client_address):
+        # Avoid printing a request or exception containing fixture credentials.
+        error, _, trace = sys.exc_info()
+        while trace.tb_next is not None:
+            trace = trace.tb_next
+        self.failures.append((error.__name__, trace.tb_lineno))
+
+    def verify(self):
+        if self.failures:
+            raise AssertionError("unexpected terminal fixture handler failure", self.failures)
+
+
+def expected_disconnect(error, exiting, path, status, authorized):
+    return (isinstance(error, (BrokenPipeError, ConnectionResetError))
+            and exiting is not None and exiting.is_set() and authorized
+            and status == 200 and path == "/api/operator/v2/services")
+
+
+def fixture_controls():
+    exiting = threading.Event()
+    inventory_path = "/api/operator/v2/services"
+    assert not expected_disconnect(BrokenPipeError(), exiting, inventory_path, 200, True)
+    exiting.set()
+    for error in (BrokenPipeError(), ConnectionResetError()):
+        assert expected_disconnect(error, exiting, inventory_path, 200, True)
+        for args in [(None, inventory_path, 200, True), (exiting, "/logs", 200, True),
+                     (exiting, inventory_path, 401, True), (exiting, inventory_path, 200, False)]:
+            assert not expected_disconnect(error, *args)
+    assert not expected_disconnect(AssertionError(), exiting, inventory_path, 200, True)
+
+    def faulty(request, address, fixture):
+        raise AssertionError("generated handler fault")
+
+    with FixtureServer(("127.0.0.1", 0), faulty) as fixture:
+        import socket
+        with socket.create_connection(fixture.server_address, timeout=3):
+            fixture.handle_request()
+    try:
+        fixture.verify()
+    except AssertionError:
+        return
+    raise AssertionError("fixture lost a worker exception")
+
+
+fixture_controls()
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -217,6 +284,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(lifecycle(self.path)).encode())
 
     def do_GET(self):
+        exiting = self.server.accepted[self.request]
         url = urllib.parse.urlsplit(self.path)
         self.server.calls.append((url.path, urllib.parse.parse_qs(url.query),
                                   self.headers.get("x-service-lasso-admin-token") == TOKEN))
@@ -229,10 +297,16 @@ class Handler(BaseHTTPRequestHandler):
             self.server.pending.set()
             self.server.release.wait(5)
             return
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.end_headers()
-        self.wfile.write(json.dumps(view_response(url) if status == 200 else {"message": CANARY}).encode())
+        body = json.dumps(view_response(url) if status == 200 else {"message": CANARY}).encode()
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError) as error:
+            authorized = self.headers.get("x-service-lasso-admin-token") == TOKEN
+            if not expected_disconnect(error, exiting, url.path, status, authorized):
+                raise
 
 
 def rendered_screen(output, cols, rows):
@@ -283,11 +357,19 @@ def rendered_status(output, cols):
 assert rendered_status(b"\x1b[2;1HStale\x1b[2;1HUn\x1b[2;4Hvailable", 80).startswith("Unavailable")
 
 
-def session(args, token, test, rows=30, cols=120):
+def session(args, token, test, rows=30, cols=120, *, quit_server=None):
+    with tempfile.TemporaryDirectory(prefix="lasso-pty-config-") as config:
+        run_session(args, token, test, rows, cols, quit_server, config)
+
+
+def run_session(args, token, test, rows, cols, quit_server, config):
+    exiting = threading.Event() if quit_server is not None else None
+    if quit_server is not None:
+        quit_server.quit_event = exiting
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
     original = termios.tcgetattr(slave)
-    env = dict(TERM="xterm-256color", LANG="C.UTF-8", PATH=os.environ["PATH"], XDG_CONFIG_HOME=tempfile.mkdtemp(prefix="lasso-owned-terminal-config-"))
+    env = dict(TERM="xterm-256color", LANG="C.UTF-8", PATH=os.environ["PATH"], XDG_CONFIG_HOME=config)
     if token:
         env["FIXTURE_TOKEN"] = token
     proc = subprocess.Popen([*BINARY, *args], stdin=slave, stdout=slave, stderr=slave, env=env)
@@ -314,6 +396,8 @@ def session(args, token, test, rows=30, cols=120):
 
     try:
         test(send, expect)
+        if exiting is not None:
+            exiting.set()
         send(b"q")
         assert proc.wait(timeout=2) == 0
         while select.select([master], [], [], 0)[0]:
@@ -328,6 +412,8 @@ def session(args, token, test, rows=30, cols=120):
         if proc.poll() is None:
             proc.kill()
             proc.wait()
+        if quit_server is not None:
+            quit_server.quit_event = None
         os.close(master)
         os.close(slave)
 
@@ -349,7 +435,7 @@ def wide_dashboard(send, expect):
 session(["--demo"], None, wide_dashboard, rows=54, cols=240)
 
 
-with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+with FixtureServer(("127.0.0.1", 0), Handler) as server:
     server.calls = []
     server.revoke = False
     server.log_pending = threading.Event()
@@ -381,7 +467,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         expect("Fixture package", "Storage", screen=True)
 
     server.batch = True
-    session(args, TOKEN, views)
+    session(args, TOKEN, views, quit_server=server)
     assert all(auth for _, _, auth in server.calls)
     logs = [q for path, q, _ in server.calls if path.endswith("/fixture-api/logs")]
     assert len(logs) in (3, 4) and logs[-2]["cursor"] == ["older"]
@@ -408,7 +494,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         send(b"L")
         expect("needle", "stderr")
 
-    session(args,TOKEN,activity_logs)
+    session(args,TOKEN,activity_logs,quit_server=server)
     scoped_logs=[(path,q) for path,q,_ in server.calls if path.endswith("/logs")]
     assert len(scoped_logs)==3 and all(path.endswith("/fixture-api/logs") and query["stream"]==["combined"] for path,query in scoped_logs)
     assert any(path.endswith("/inbox") for path,_,_ in server.calls)
@@ -420,7 +506,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         expect("No running service")
 
     server.empty_inventory=True
-    session(args,TOKEN,no_running_activity)
+    session(args,TOKEN,no_running_activity,quit_server=server)
     assert not any(path.endswith("/logs") for path,_,_ in server.calls)
     server.empty_inventory=False
     server.calls.clear()
@@ -444,7 +530,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         send(b"R")
         expect("60000", "Active", "operations")
 
-    session(args, TOKEN, administration_runtime)
+    session(args, TOKEN, administration_runtime, quit_server=server)
     assert all(auth for _, _, auth in server.calls)
     runtime_reads = [q for path, q, _ in server.calls if path.endswith("/stack-runtime")]
     assert any("serviceId" not in query for query in runtime_reads)
@@ -472,7 +558,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         expect("fixture-api")
 
     server.posts = []
-    session(args, TOKEN, actions)
+    session(args, TOKEN, actions, quit_server=server)
     assert server.posts == ["preview", "execute"]
     assert any(path.endswith("/operations/fixture-op") for path, _, _ in server.calls)
     server.calls.clear()
@@ -503,7 +589,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         time.sleep(0.1)
     server.catalog_posts=[]
     server.catalog_action="service_install"
-    session(args,TOKEN,catalog_actions,rows=39,cols=128)
+    session(args,TOKEN,catalog_actions,rows=39,cols=128, quit_server=server)
     assert [p.rsplit("/",1)[1] for p in server.catalog_posts]==["preview","execute","preview","execute"]
     server.calls.clear()
 
@@ -552,4 +638,5 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         server.release.set()
         server.shutdown()
         thread.join()
+server.verify()
 print("PASS · setup, discovery, confirmed lifecycle and receipt, Catalog install and exact-release registration with durable postconditions, details, log paging and search, runtime batches, graph, demo, live inventory, pause, stale, denied, retry, pending exit, terminal restore")

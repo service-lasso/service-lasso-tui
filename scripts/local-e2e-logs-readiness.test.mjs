@@ -9,7 +9,7 @@ test('current composed Logs action admits one Enter only after overlapping follo
 p=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(p.parent))
 spec=importlib.util.spec_from_file_location('forms',p);f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
 c=f.TerminalFrameCache(p.with_name('render-terminal-video.py'))
-identity=' '.join(f.service_screen_markers('operator-logs','Logs'))
+identity='Keyboard help L2 · Stack > operator-logs > Logs View: logs'
 ready=identity+'\\r\\nlogs-follow-line\\r\\nEnter focus viewer'
 loading=identity+'\\r\\nlogs-follow-line\\r\\nLoading logs'
 stream='\\x1b[2J\\x1b[H'+ready
@@ -21,7 +21,7 @@ keys=[]
 for _ in range(4):
  if f.logs_viewer_ready(c.read(stream,(120,8)),'operator-logs'):keys.append('enter')
 assert keys==[]
-for invalid in [ready.replace('operator-logs','other-service'),ready.replace(f.service_section_marker('Logs'),f.service_section_marker('Overview')),loading,ready+' L3 · Logs viewer']:
+for invalid in [ready.replace('operator-logs','other-service'),ready.replace(' > Logs',' > Overview'),loading,ready.replace('Enter focus viewer','Enter focus viewer [unavailable: loading]'),ready+' L3 · Logs viewer']:
  assert not f.logs_viewer_ready(invalid,'operator-logs')
 stream+='\\x1b[2J\\x1b[H'+ready
 if f.logs_viewer_ready(c.read(stream,(120,8)),'operator-logs'):keys.append('enter')

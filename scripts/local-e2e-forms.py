@@ -91,9 +91,12 @@ def service_screen_markers(service, section):
 
 
 def logs_viewer_ready(frame, service):
-    """Admit one gesture only from the current service's enabled L2 action."""
-    return (all(marker in frame for marker in service_screen_markers(service, 'Logs'))
-            and 'Enter focus viewer' in frame and 'L3 · Logs viewer' not in frame)
+    """Help exposes the enabled binding omitted by the compact L2 footer."""
+    breadcrumb = 'L2 · Stack > ' + service + ' > Logs'
+    return (all(marker in frame for marker in ('Keyboard help', breadcrumb, 'View: logs'))
+            and any('Enter focus viewer' in line and '[unavailable:' not in line
+                    for line in frame.splitlines())
+            and 'L3 · Logs viewer' not in frame)
 
 
 # In the narrower service content pane Core operation text may wrap after the
@@ -2309,9 +2312,12 @@ def main():
             checks.append({'journey': 'logs', 'defaultFollow': True,
                            'followRead': True, 'followRowRendered': True})
             stage = 'logs focused viewer'
+            wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Logs')))
+            # Help exposes the actual enabled binding; its overlay pauses follow.
+            key(b'?')
             wait(lambda: logs_viewer_ready(terminal_frame(), selected_service))
-            # No pump or retry between current action admission and the one key.
-            key(b'\r')
+            # Close Help and send one Enter in the same write, with no pump/retry.
+            key(b'?\r')
             wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Logs'), 'L3 · Logs viewer'))
             pause_offset = len(decoded)
             key(b'f')

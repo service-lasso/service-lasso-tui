@@ -2178,22 +2178,8 @@ def main():
             lifecycle('service_restart')
             lifecycle('service_stop')
             stage = 'config history seed backup'
-            original_document = request_json('/api/services/operator-e2e/config')
-            original_content = original_document['content']
-            changed_manifest = json.loads(original_content)
-            changed_manifest['description'] = 'Operator E2E changed for config history'
-            changed_content = json.dumps(changed_manifest, indent=2) + '\n'
-            seeded = request_json('/api/services/operator-e2e/config', method='PUT',
-                                  body={'content': changed_content, 'actor': 'config-history-e2e',
-                                        'reason': 'seed config history'})
-            if not isinstance(seeded, dict) or seeded.get('serviceId') != 'operator-e2e' or not seeded.get('hash'):
-                raise RuntimeError('config history fixture save was not accepted')
-            backups_before_restore = request_json('/api/operator/v2/services/operator-e2e/config/backups')['data']
-            backup = next((row for row in backups_before_restore['revisions']
-                           if row.get('reason') == 'seed config history'), None)
-            if backup is None:
-                raise RuntimeError('seeded config history backup missing from a fresh GET')
-            revision_id = backup['revisionId']
+            from local_e2e_config_seed import seed_config_history
+            original_content, backups_before_restore, revision_id = seed_config_history(request_json, checks)
 
             stage = 'config history open'
             key(b'x')

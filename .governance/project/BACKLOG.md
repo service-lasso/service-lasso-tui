@@ -131,3 +131,5 @@ Parent tracker: #159.
 - #374 · Active staging · SPEC-374 FORM-1, SERVICE-1, CONFIG-1, ADMIN-1, REVIEW-1, RECOVERY-1, PROOF-1 · MUTATION-PARITY-374.md.
 
 - #397 · In progress · SPEC-397 FRAME-1, PROOF-1 · bounded offline Lab frame arrival; BACKLOG-397.md.
+
+- #399 · Development · SPEC-399 S1–S3 · exact seed-step failure attribution; Windows job161402514360 retained.

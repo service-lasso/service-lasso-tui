@@ -125,3 +125,5 @@ no Rust adoption or release claim follows.
 
 TUI #397 makes offline Lab comparisons wait for complete post-input repaints
 with bounded failure under SPEC-397 FRAME-1 and PROOF-1.
+
+TUI #399 / SPEC-399 S1–S3 adds closed ordinary config-history seed attribution; no runtime or release change.

@@ -133,5 +133,7 @@ Parent tracker: #159.
 - #390 · SPEC-390 F4 · Verify four reproduced status-strip disconnects at confirmed PTY exits.
 
 - #397 · In progress · SPEC-397 FRAME-1, PROOF-1 · bounded offline Lab frame arrival; BACKLOG-397.md.
+- #351 — active ordinary Logs gesture readiness, SPEC-351 G1–G3.
+
 
 - #399 · Development · SPEC-399 S1–S3 · exact seed-step failure attribution; Windows job161402514360 retained.

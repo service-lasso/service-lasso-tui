@@ -90,6 +90,12 @@ def service_screen_markers(service, section):
     return (service_title_marker(service), service_section_marker(section))
 
 
+def logs_viewer_ready(frame, service):
+    """Admit one gesture only from the current service's enabled L2 action."""
+    return (all(marker in frame for marker in service_screen_markers(service, 'Logs'))
+            and 'Enter focus viewer' in frame and 'L3 · Logs viewer' not in frame)
+
+
 # In the narrower service content pane Core operation text may wrap after the
 # operation id or action. A wrapped continuation can start after the frame
 # border and the next rail label; keep the exact id, action and status.
@@ -2303,6 +2309,8 @@ def main():
             checks.append({'journey': 'logs', 'defaultFollow': True,
                            'followRead': True, 'followRowRendered': True})
             stage = 'logs focused viewer'
+            wait(lambda: logs_viewer_ready(terminal_frame(), selected_service))
+            # No pump or retry between current action admission and the one key.
             key(b'\r')
             wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Logs'), 'L3 · Logs viewer'))
             pause_offset = len(decoded)
@@ -2471,9 +2479,9 @@ def main():
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
         if args.mode != 'admin':
-            # Only the investigated Forms lifecycle publishes a composed
+            # Only the investigated Forms lifecycle and Logs publish a composed
             # diagnostic. Managed terminal output stays in private evidence.
-            if args.mode == 'forms' and stage.startswith('lifecycle '):
+            if args.mode == 'forms' and (stage.startswith('lifecycle ') or stage.startswith('logs ')):
                 screen_frame = re.sub(r'confirm\s+[a-z-]+\s+(?:[a-f0-9]\s*){32}', 'confirm [REDACTED]',
                                       terminal_frame().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))
                 normalized = ''.join(screen_frame.split())

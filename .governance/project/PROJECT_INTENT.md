@@ -125,3 +125,6 @@ no Rust adoption or release claim follows.
 
 TUI #397 makes offline Lab comparisons wait for complete post-input repaints
 with bounded failure under SPEC-397 FRAME-1 and PROOF-1.
+
+#351 / SPEC-351 G1–G3 synchronizes the ordinary Logs viewer gesture with the
+current enabled action and retains redacted Logs failure diagnostics.

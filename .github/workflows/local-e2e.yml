@@ -52,6 +52,7 @@ jobs:
           node-version: '22.23.2'
       - run: node --test --test-timeout=20000 scripts/local-e2e.test.mjs scripts/local-e2e-lifecycle.test.mjs scripts/local-e2e-forms.test.mjs scripts/local-e2e-denial.test.mjs
       - run: python3 -B scripts/local-e2e-conpty.test.py
+      - run: python3 -B scripts/local-e2e-config-seed.test.py
   real-core-operator:
     needs: resolve-core
     name: ${{ matrix.name }} ordinary operator E2E

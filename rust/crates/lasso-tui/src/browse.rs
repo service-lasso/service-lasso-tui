@@ -309,7 +309,16 @@ impl Browse {
                     self.details = true;
                     self.offset = 0;
                 }
-                Char('v') => {
+                Char('v') | Char('e')
+                    if k == Char('v')
+                        || matches!(
+                            self.page(),
+                            BrowsePage::Security
+                                | BrowsePage::Access
+                                | BrowsePage::Broker
+                                | BrowsePage::Mcp
+                        ) =>
+                {
                     self.details = !self.details;
                     self.offset = 0
                 }

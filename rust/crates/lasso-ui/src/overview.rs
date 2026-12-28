@@ -32,6 +32,7 @@ pub struct Consumer {
 #[derive(Default)]
 pub(super) struct Overview {
     pub(super) section: usize,
+    alternate_service: Option<String>,
     range: usize,
     compare: bool,
     threshold: usize,
@@ -139,6 +140,22 @@ impl Dashboard {
         self.overview.hide_guides = !show;
     }
     fn change_page(&mut self, n: usize) {
+        // Keep health and resource selections independent. Use IDs so that
+        // a refreshed inventory cannot redirect selection to a different row.
+        if (n == 5) != (self.overview.section == 5) {
+            let previous = self
+                .data
+                .rows
+                .get(self.cursor)
+                .map(|row| row.service_id.clone());
+            self.cursor = self
+                .overview
+                .alternate_service
+                .as_ref()
+                .and_then(|id| self.data.rows.iter().position(|row| &row.service_id == id))
+                .unwrap_or_default();
+            self.overview.alternate_service = previous;
+        }
         self.overview.section = n;
         if matches!(n, 1 | 2) {
             self.overview.memory = n == 2;

@@ -459,3 +459,18 @@ success/uncertainty controls before adoption.
   readback, recovery and no replay. Keep Core #2740 and any unexercised matrix
   gaps open until exact-source native receipts pass; no product release or
   publication follows from this prerequisite.
+
+**WIN-STORE adoption gate.** The earlier instructions to keep the Windows
+production UI disabled remain in force until the WIN-STORE prerequisites are
+proved; they describe the dormant stages, not a permanent prohibition. A
+candidate may enable the existing shared-store path only after native generated
+x64 and ARM64 evidence establishes the owner/ACL, Go interoperability,
+first-run, exclusion, publication, recovery, guarded clear, migration and
+uncertain-effect contracts above with negative controls. The candidate may
+then be exercised with separately generated private installations and the
+actual installed keyboard journey. Integrating that production path into
+`develop` additionally requires passing exact-candidate installed keyboard and
+recovery evidence on both hosts, distinct review and ordinary protected checks.
+Missing or ambiguous proofs keep the path disabled and the issue open.
+Generated private trials authorize neither publication nor any change to live
+user state or release/default rollout; promotion remains a separate owner act.

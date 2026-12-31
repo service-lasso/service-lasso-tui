@@ -131,7 +131,11 @@ func (m operatorModel) rowLines() []string {
 	switch m.journey {
 	case "overview":
 		for _, r := range m.overviewServices() {
-			rows = append(rows, fmt.Sprintf("%s  %s  installed=%s configured=%s running=%s health=%s update=%s favorite=%s", r.ServiceID, r.DisplayName, r.Installed, r.Configured, r.Running, r.HealthStatus, r.UpdateStatus, m.favoriteLabel(r.ServiceID, r.Generation)))
+			line := fmt.Sprintf("%s  %s  installed=%s configured=%s running=%s health=%s update=%s favorite=%s", r.ServiceID, r.DisplayName, r.Installed, r.Configured, r.Running, r.HealthStatus, r.UpdateStatus, m.favoriteLabel(r.ServiceID, r.Generation))
+			if label, _, ok := m.serviceApprovalDisplay(r.ServiceID); ok {
+				line += " approval=" + label
+			}
+			rows = append(rows, line)
 		}
 	case "detail":
 		if m.detail != nil {
@@ -408,6 +412,9 @@ func (m operatorModel) View() string {
 	if m.usesActionModal() {
 		return m.actionModalView()
 	}
+	if m.approvalModal != nil {
+		return m.approvalModalView()
+	}
 	if m.navigationInspection != "" {
 		if m.service != "" {
 			width := max(1, m.serviceContentWidth())
@@ -559,6 +566,9 @@ func (m operatorModel) View() string {
 	if m.warning != "" {
 		warningLine = len(lines)
 		lines = append(lines, m.warningLineText())
+	}
+	if m.approvalNotice != "" {
+		lines = append(lines, "Approval: "+m.approvalNotice)
 	}
 	if m.terminalRefreshWarning != "" {
 		refreshWarningLine = len(lines)

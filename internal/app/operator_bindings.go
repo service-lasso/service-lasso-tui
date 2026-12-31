@@ -239,6 +239,9 @@ func (m operatorModel) bindingDeclarations() []operatorBinding {
 			add("L Reload", "L")
 			add("D Remove", "D")
 		}
+		if shortcutReadReady && m.approveShortcutAvailable() {
+			add("A Approve publisher", "A")
+		}
 		if shortcutReadReady && m.journey == "overview" && m.focus == 1 {
 			add("* Favorite", "*")
 		}

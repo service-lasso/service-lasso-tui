@@ -1,0 +1,18 @@
+{
+  "scope": "long-line match positioning and cached history entry correction",
+  "workspaceTestsPassed": 199,
+  "workspaceAllTargetClippy": "passed",
+  "longLine": "next match visible at80x24 and120x36 with and without wrapping; UTF8 bounds snap to grapheme start",
+  "history": "cached back page is admitted to owned cache under current view epoch before focus selection",
+  "optimizedLocalRender": {
+    "source": "a162d59c25d588172e0223db643c5c85dde3cc1c",
+    "retainedRows": 10000,
+    "bytesPerRow": 4096,
+    "frames": 100,
+    "size": "120x36",
+    "maximumMicroseconds": 1389,
+    "backend": "TestBackend release; excludes native terminal I/O"
+  },
+  "actualCorePty": "pending",
+  "otherHostsVerified": false
+}

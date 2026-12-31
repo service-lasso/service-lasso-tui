@@ -7,6 +7,8 @@ mod fixture;
 mod fleet_view;
 mod history_view;
 mod host;
+mod log_viewer;
+
 mod inbox_view;
 mod logs;
 mod meta_editor;
@@ -213,6 +215,11 @@ fn run(mut o: Options) -> Result<(), &'static str> {
             })
             .map_err(|_| "Cannot draw terminal.")?;
             redraw = false;
+            // Admission sees the geometry of the completed frame, including
+            // the minimum-size refusal, immediately before the consumed write.
+            if !connecting && app.emit_log_copy(&mut std::io::stdout()) {
+                redraw = true;
+            }
         }
         let wait = if !connecting && app.animated() {
             animation

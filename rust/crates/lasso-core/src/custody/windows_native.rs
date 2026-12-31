@@ -1,4 +1,4 @@
-//! Windows original ownership only. No operation-record publication or UI admission.
+//! Windows original ownership and fail-closed native store admission.
 use super::{NativeIdentity, SavedCustody, SavedCustodyError, cause};
 use std::{
     error::Error,
@@ -30,6 +30,12 @@ use windows_sys::{
         System::IO::IO_STATUS_BLOCK,
     },
 };
+#[cfg(test)]
+#[path = "../../../../tests/windows_private_fixture.rs"]
+mod private_fixture;
+#[path = "windows_security.rs"]
+mod security_check;
+const READ_CONTROL: u32 = 0x0002_0000;
 const CUSTODY: &str = "operation-reconciliation.json.custody";
 const WRITE_THROUGH: u32 = 2;
 const SYNCHRONIZE: u32 = 0x0010_0000;
@@ -44,6 +50,54 @@ fn unresolved() -> SavedCustodyError {
         failure: super::Failure::Unresolved,
         cause: None,
     }
+}
+// This classifier performs no filesystem or network I/O.
+fn local_drive_parts(directory: &Path) -> Result<(u8, Vec<std::ffi::OsString>), SavedCustodyError> {
+    if !directory.is_absolute() {
+        return Err(unresolved());
+    }
+    let mut components = directory.components();
+    let drive = match components.next() {
+        Some(Component::Prefix(p)) => match p.kind() {
+            Prefix::Disk(d) => d,
+            _ => return Err(unresolved()),
+        },
+        _ => return Err(unresolved()),
+    };
+    if !matches!(components.next(), Some(Component::RootDir)) {
+        return Err(unresolved());
+    }
+    let parts = components
+        .map(|c| match c {
+            Component::Normal(s) => Ok(s.to_os_string()),
+            _ => Err(unresolved()),
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if parts.is_empty() {
+        return Err(unresolved());
+    }
+    Ok((drive, parts))
+}
+#[repr(C)]
+#[derive(Default)]
+struct DeviceInformation {
+    device_type: u32,
+    characteristics: u32,
+}
+struct VolumeQuery {
+    io: IO_STATUS_BLOCK,
+    device: DeviceInformation,
+}
+// Native arguments remain boxed in the original owner until positive completion.
+unsafe impl Send for VolumeQuery {}
+fn local_device(info: &DeviceInformation) -> bool {
+    // Remote, redirected-terminal, WebDAV and virtual-SMB devices deny local custody.
+    const NONLOCAL: u32 = 0x10 | 0x1000 | 0x2000 | 0x0008_0000;
+    matches!(info.device_type, 7 | 8) && info.characteristics & NONLOCAL == 0
+}
+fn local_volume_type(kind: u32) -> bool {
+    // DRIVE_REMOVABLE and DRIVE_FIXED only; reject remote, unknown and errors.
+    matches!(kind, 2 | 3)
 }
 #[derive(Clone, Copy)]
 struct Info(BY_HANDLE_FILE_INFORMATION);
@@ -220,6 +274,7 @@ struct Owner {
     custody: Option<usize>,
     calls: Vec<Arc<NtCall>>,
     infos: Vec<Arc<InfoQuery>>,
+    volume_queries: Vec<Box<VolumeQuery>>,
     read: Option<Arc<ReadObservation>>,
     record_read: Option<Arc<ReadObservation>>,
     record_index: Option<usize>,
@@ -253,7 +308,8 @@ fn retain(owner: Box<Owner>) {
 // An unsuccessful LocalFree is not retried or treated as release authority.
 static RETAINED_ALLOCATIONS: OnceLock<Mutex<Vec<usize>>> = OnceLock::new();
 fn security() -> Result<Box<[usize]>, SavedCustodyError> {
-    let sddl: Vec<u16> = "D:P(A;;FA;;;SY)(A;;FA;;;OW)"
+    let user = security_check::user_sid_text()?;
+    let sddl: Vec<u16> = format!("O:{user}D:P(A;;FA;;;SY)(A;;FA;;;OW)")
         .encode_utf16()
         .chain(Some(0))
         .collect();
@@ -311,6 +367,7 @@ impl Owner {
             custody: None,
             calls: vec![],
             infos: vec![],
+            volume_queries: vec![],
             read: None,
             record_read: None,
             record_index: None,
@@ -355,6 +412,14 @@ impl Owner {
     }
     fn handle(&self, index: usize) -> Result<HANDLE, SavedCustodyError> {
         self.handles[index].handle()
+    }
+    fn private_object(&self, index: usize, scope: &'static str) -> Result<(), SavedCustodyError> {
+        security_check::private(self.handle(index)?).inspect_err(|_| {
+            #[cfg(test)]
+            eprintln!("TUI_PRIVATE_OBJECT={scope}");
+            #[cfg(not(test))]
+            let _ = scope;
+        })
     }
     fn info(&mut self, index: usize) -> Result<Info, SavedCustodyError> {
         let handle = self.handle(index)?;
@@ -445,7 +510,13 @@ impl Owner {
             _security: descriptor,
             result: std::ptr::null_mut(),
             io: IO_STATUS_BLOCK::default(),
-            access: access | SYNCHRONIZE,
+            access: access
+                | SYNCHRONIZE
+                | if create || self.parent == Some(parent) {
+                    READ_CONTROL
+                } else {
+                    0
+                },
             share,
             disposition: if create { FILE_CREATE } else { FILE_OPEN },
             options,
@@ -482,6 +553,16 @@ impl Owner {
             return Err(unresolved());
         }
         let index = self.add(handle)?;
+        if create || self.parent == Some(parent) {
+            self.private_object(
+                index,
+                if create {
+                    "created-in-call"
+                } else {
+                    "existing-open"
+                },
+            )?;
+        }
         if (self.handles[index]
             .identity
             .ok_or_else(unresolved)?
@@ -525,6 +606,15 @@ impl Owner {
         Ok(Some(info))
     }
     fn validate(&mut self) -> Result<(), SavedCustodyError> {
+        if let Some(parent) = self.parent {
+            self.private_object(parent, "held-directory")?;
+        }
+        if let Some(custody) = self.custody {
+            self.private_object(custody, "held-custody")?;
+        }
+        if let Some(record) = self.record_index {
+            self.private_object(record, "held-record")?;
+        }
         for i in 0..self.links.len() {
             let link = &self.links[i];
             let (parent, child, name) = (link.parent, link.child, link.name.clone());
@@ -547,30 +637,12 @@ impl Owner {
         Ok(())
     }
     fn acquire(&mut self, directory: &Path) -> Result<(), SavedCustodyError> {
-        if !directory.is_absolute() {
-            return Err(unresolved());
-        }
-        let mut components = directory.components();
-        let drive = match components.next() {
-            Some(Component::Prefix(p)) => match p.kind() {
-                Prefix::Disk(d) => d,
-                _ => return Err(unresolved()),
-            },
-            _ => return Err(unresolved()),
-        };
-        if !matches!(components.next(), Some(Component::RootDir)) {
-            return Err(unresolved());
-        }
-        let parts = components
-            .map(|c| match c {
-                Component::Normal(s) => Ok(s.to_os_string()),
-                _ => Err(unresolved()),
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        if parts.is_empty() {
-            return Err(unresolved());
-        }
+        let (drive, parts) = local_drive_parts(directory)?;
         let root = [u16::from(drive), 58, 92, 0];
+        // Query only the ordinary drive root; never open a remote/device path.
+        if !local_volume_type(unsafe { GetDriveTypeW(root.as_ptr()) }) {
+            return Err(unresolved());
+        }
         let handle = unsafe {
             CreateFileW(
                 root.as_ptr(),
@@ -586,6 +658,30 @@ impl Owner {
             return Err(cause(io::Error::last_os_error()));
         }
         let mut parent = self.add(handle)?;
+        let mut query = Box::new(VolumeQuery {
+            io: IO_STATUS_BLOCK::default(),
+            device: DeviceInformation::default(),
+        });
+        let status = unsafe {
+            NtQueryVolumeInformationFile(
+                self.handle(parent)?,
+                &mut query.io,
+                (&mut query.device as *mut DeviceInformation).cast(),
+                std::mem::size_of::<DeviceInformation>() as u32,
+                FileFsDeviceInformation,
+            )
+        };
+        let completed = status == 0
+            && unsafe { query.io.Anonymous.Status } == 0
+            && query.io.Information >= std::mem::size_of::<DeviceInformation>();
+        let local = completed && local_device(&query.device);
+        self.volume_queries.push(query);
+        if status > 0 {
+            self.uncertain_native = true;
+        }
+        if !local {
+            return Err(unresolved());
+        }
         if self.info(parent)?.0.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY == 0 {
             return Err(unresolved());
         }
@@ -617,7 +713,12 @@ impl Owner {
         }
         for (i, name) in parts.iter().enumerate() {
             let last = i == parts.len() - 1;
-            let access = FILE_READ_ATTRIBUTES | if last { FILE_LIST_DIRECTORY } else { 0 };
+            let access = FILE_READ_ATTRIBUTES
+                | if last {
+                    FILE_LIST_DIRECTORY | READ_CONTROL
+                } else {
+                    0
+                };
             let share = if last {
                 0
             } else {
@@ -1195,8 +1296,8 @@ mod tests {
         for raw in [v2, v3] {
             let root = fixture();
             let directory = root.join("service-lasso-tui");
-            fs::create_dir(&directory).unwrap();
-            fs::write(directory.join("operation-reconciliation.json"), &raw).unwrap();
+            private_fixture::create_dir(&directory);
+            private_fixture::write(directory.join("operation-reconciliation.json"), &raw);
             let mut record = WindowsSavedRecord::open(&directory).unwrap();
             assert_eq!(record.record().unwrap().original_record_bytes(), raw);
             record.close().unwrap();
@@ -1206,7 +1307,9 @@ mod tests {
                 raw
             );
             assert_eq!(fs::read(directory.join(CUSTODY)).unwrap(), b"");
-            fs::create_dir(directory.join("operation-reconciliation.json.publication")).unwrap();
+            private_fixture::create_dir(
+                directory.join("operation-reconciliation.json.publication"),
+            );
             assert!(WindowsSavedRecord::open(&directory).is_err());
             assert_eq!(
                 fs::read(directory.join("operation-reconciliation.json")).unwrap(),
@@ -1216,8 +1319,8 @@ mod tests {
         }
         let root = fixture();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
-        fs::write(directory.join("operation-reconciliation.json"), b"{partial").unwrap();
+        private_fixture::create_dir(&directory);
+        private_fixture::write(directory.join("operation-reconciliation.json"), b"{partial");
         let error = WindowsSavedRecord::open(&directory).unwrap_err();
         assert!(
             error
@@ -1253,7 +1356,7 @@ mod tests {
                 .exists()
         );
         let metadata = directory.join("operation-reconciliation.json");
-        fs::write(&metadata, b"foreign-not-read").unwrap();
+        private_fixture::write(&metadata, b"foreign-not-read");
         assert!(record.admit_absent_write().is_err());
         assert_eq!(fs::read(&metadata).unwrap(), b"foreign-not-read");
         record.close().unwrap();
@@ -1276,7 +1379,7 @@ mod tests {
     fn native_saved_record_reparse_target_is_never_read_or_rewritten() {
         let root = fixture();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let foreign = root.join("foreign-record");
         fs::write(&foreign, b"foreign-sentinel").unwrap();
         std::os::windows::fs::symlink_file(

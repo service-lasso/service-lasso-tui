@@ -610,8 +610,8 @@ impl Shell {
         match k {
             Some(Char('/')) => self.form.editing = true,
             Some(Esc) if !self.form.filter.is_empty() => self.form.filter.clear(),
-            Some(Left | Right) if self.stack_tab == 4 => {
-                self.form.scope = (self.form.scope + if k == Some(Right) { 1 } else { 4 }) % 5;
+            Some(Left | Right | Char('f')) if self.stack_tab == 4 => {
+                self.form.scope = (self.form.scope + if k == Some(Left) { 4 } else { 1 }) % 5;
                 self.variable_offset = 0
             }
             Some(Enter) if self.loaded && self.error.is_none() => {
@@ -635,6 +635,13 @@ impl Shell {
                         self.select_stack_tab(0)
                     }
                 }
+            }
+            Some(Char('v')) if self.stack_tab == 3 => {
+                self.form.detail = if self.form.detail == 0 {
+                    self.form.max_scroll
+                } else {
+                    0
+                };
             }
             Some(Char(']')) => self.form.detail = (self.form.detail + 1).min(self.form.max_scroll),
             Some(Char('[')) => self.form.detail = self.form.detail.saturating_sub(1),

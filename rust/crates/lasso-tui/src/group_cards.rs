@@ -523,8 +523,21 @@ impl App {
                 self.select_stack_tab(0);
                 self.stack.group(Some(g));
             }
-            (_, Some(code @ (Up | Down | Left | Right))) => {
+            (_, Some(Char('v'))) if self.loaded && self.error.is_none() && !groups.is_empty() => {
+                let id = self
+                    .stack
+                    .members(groups[pos].1)
+                    .next()
+                    .map(|row| row.service_id.clone());
+                if let Some(id) = id {
+                    self.stack.select_service(&id);
+                    self.navigate(Detail, true);
+                }
+            }
+            (_, Some(code @ (Up | Down | Left | Right | PageUp | PageDown))) => {
                 let next = match code {
+                    PageUp => 0,
+                    PageDown => groups.len().saturating_sub(1),
                     Up => pos.saturating_sub(2),
                     Down => (pos + 2).min(groups.len().saturating_sub(1)),
                     Left => pos.saturating_sub(1),

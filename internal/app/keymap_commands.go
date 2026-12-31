@@ -131,6 +131,9 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 	if k == "f5" || k == "ctrl+r" {
 		return (*operatorModel).refreshScopedRead
 	}
+	if k == "A" && !m.railFocused && m.focus == 1 && m.approveShortcutAvailable() {
+		return (*operatorModel).openApprovalModal
+	}
 	if m.navigationLevel() == 1 {
 		if len(k) == 1 && k[0] >= '1' && k[0] <= '6' {
 			journey := operatorRoots[int(k[0]-'1')]
@@ -206,7 +209,14 @@ func (m operatorModel) commandForKey(k string) func(*operatorModel) tea.Cmd {
 	}
 	switch k {
 	case "up", "down", "j", "k", "home", "end", "pgup", "pgdown":
-		return func(m *operatorModel) tea.Cmd { m.moveNavigationRow(k); return nil }
+		return func(m *operatorModel) tea.Cmd {
+			if m.securityTrustNavigationActive() {
+				m.moveTrustCertificate(k)
+				return nil
+			}
+			m.moveNavigationRow(k)
+			return nil
+		}
 	case "enter":
 		return (*operatorModel).openNavigationItem
 	case " ":

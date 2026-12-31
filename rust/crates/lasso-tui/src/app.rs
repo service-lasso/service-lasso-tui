@@ -93,6 +93,7 @@ use View::{
 
 pub struct App {
     stack: Stack,
+    log_copy: Option<crate::log_viewer::copy::Ticket>,
     stack_tab: usize,
     form: stack_forms::Form,
     variable_offset: usize,
@@ -154,6 +155,7 @@ impl App {
         let mut graph = Graph::default();
         graph.set_topology(true);
         Self {
+            log_copy: None,
             graph,
             endpoint: endpoint.into(),
             setup: false,
@@ -311,6 +313,7 @@ impl App {
         }
     }
     fn reset(&mut self) {
+        self.log_copy = None;
         self.epoch += 1;
         self.pending = true;
         self.busy = false;
@@ -347,7 +350,11 @@ impl App {
     pub fn following(&self) -> bool {
         !self.ops.open
             && !self.paused
-            && (self.view != Log || !self.logs.historical && self.logs.edit.is_none())
+            && (self.view != Log
+                || !self.logs.historical
+                    && self.logs.edit.is_none()
+                    && self.logs.focus.edit.is_none()
+                    && (!self.logs.focus.active || self.logs.focus.following && !self.small))
     }
     pub fn started(&mut self) {
         self.pending = false;
@@ -466,7 +473,16 @@ impl App {
         let continuation = self.view == Log && self.logs.historical;
         self.busy = false;
         let time = utc_now();
-        self.health = None;
+        // Paused secondary views do not schedule a separate health request.
+        // The offline inventory is authoritative only in explicit simulation.
+        self.health = if self.demo && self.paused && result.is_ok() {
+            match crate::fixture::load(Query::HealthStrip) {
+                Ok(Data::HealthStrip(Some(rows))) => Some(health_counts(&rows)),
+                _ => None,
+            }
+        } else {
+            None
+        };
         self.need_health = false;
         let res = result.and_then(|data| {
             match data {
@@ -558,7 +574,10 @@ impl App {
                     self.details.data = Some(data);
                     self.details.set_records(tab, rows);
                 }
-                Data::Logs(page) => self.logs.accept(page)?,
+                Data::Logs(page) => {
+                    self.logs.accept(page)?;
+                    self.logs.ingest_focus(self.epoch, &self.anchor)?;
+                }
             }
             Ok(())
         });
@@ -622,6 +641,86 @@ impl App {
         if !self.paused && self.following() {
             self.pending = true
         }
+    }
+    fn log_copy_binding(&self) -> Option<(crate::log_viewer::copy::Binding, &str)> {
+        if self.demo
+            || self.small
+            || self.view != Log
+            || !self.loaded
+            || self.error.is_some()
+            || self.busy
+            || self.pending
+            || self.ops.open
+            || self.ops.locked()
+            || !self.logs.focus.active
+            || self.logs.focus.edit.is_some()
+            || self.logs.edit.is_some()
+            || !self.logs.fresh()
+        {
+            return None;
+        }
+        let segment = self.logs.focus.cache.segment();
+        let scope = segment.scope()?;
+        if scope.service != self.anchor
+            || scope.stream != crate::logs::STREAMS[self.logs.stream]
+            || scope.search != self.logs.search
+        {
+            return None;
+        }
+        let row = segment.rows().get(self.logs.focus.selected)?;
+        let page = self.logs.page()?;
+        if row.value.service_id != self.anchor {
+            return None;
+        }
+        Some((
+            crate::log_viewer::copy::Binding {
+                epoch: self.epoch,
+                endpoint: self.endpoint.clone(),
+                service: self.anchor.clone(),
+                snapshot: page.snapshot_id.clone(),
+                source: page.source_revision.clone(),
+                row: row.value.row_id.clone(),
+                segment: segment.version(),
+                stamp: row.stamp,
+                expires: chrono::DateTime::parse_from_rfc3339(&page.expires_at)
+                    .ok()?
+                    .with_timezone(&chrono::Utc),
+            },
+            &row.value.text,
+        ))
+    }
+    fn prepare_log_copy(&mut self) {
+        let terminal = std::env::var("TERM").unwrap_or_default();
+        self.log_copy = self.log_copy_binding().and_then(|(binding, text)| {
+            crate::log_viewer::copy::Ticket::new(binding, text, &terminal)
+        });
+        self.logs.focus.status = if self.log_copy.is_some() {
+            None
+        } else {
+            Some("Clipboard unavailable for this source")
+        };
+    }
+    pub fn emit_log_copy(&mut self, writer: &mut impl std::io::Write) -> bool {
+        let terminal = std::env::var("TERM").unwrap_or_default();
+        self.emit_log_copy_for_terminal(writer, &terminal)
+    }
+    fn emit_log_copy_for_terminal(
+        &mut self,
+        writer: &mut impl std::io::Write,
+        terminal: &str,
+    ) -> bool {
+        let Some(ticket) = self.log_copy.take() else {
+            return false;
+        };
+        let result = match self.log_copy_binding() {
+            Some((binding, text)) => ticket.emit(&binding, text, terminal, writer),
+            None => Err("Clipboard source is no longer current"),
+        };
+        self.logs.focus.status = Some(match result {
+            Ok(()) => "Clipboard sequence emitted",
+            Err(error) => error,
+        });
+        true
     }
     fn log_input(&mut self, key: KeyCode) {
         let history = self.logs.historical;
@@ -818,6 +917,73 @@ impl App {
         if self.help {
             if matches!(key, Some(Esc | Char('?') | F(1) | Enter)) {
                 self.help = false
+            }
+            return false;
+        }
+        if self.view == Log && self.logs.focus.active {
+            if let Event::Key(k) = event
+                && k.modifiers
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+            {
+                if k.modifiers == KeyModifiers::CONTROL
+                    && k.code == Char('u')
+                    && let Some(edit) = &mut self.logs.focus.edit
+                {
+                    edit.clear();
+                }
+                return false;
+            }
+            if let Some(code) = key {
+                if self.logs.focus.edit.is_none() && code == Char('y') {
+                    self.prepare_log_copy();
+                    return false;
+                }
+                self.log_copy = None;
+                let was_following = self.logs.focus.following;
+                if self.logs.focus.edit.is_none() && code == Char('s') {
+                    self.logs.retire_focus_query();
+                    self.logs.stream = (self.logs.stream + 1) % crate::logs::STREAMS.len();
+                    self.logs.latest();
+                    self.logs.historical = !self.logs.focus.following;
+                    self.logs.focus.cache = Default::default();
+                    self.reset();
+                } else {
+                    self.logs.focus.key(code);
+                    if !self.logs.focus.active {
+                        self.logs.restore_focus_origin();
+                    }
+                    self.logs.historical = !self.logs.focus.following;
+                    if was_following && !self.logs.focus.following {
+                        self.freeze();
+                    }
+                    if !was_following
+                        && self.logs.focus.following
+                        && self.loaded
+                        && self.error.is_none()
+                    {
+                        if self.logs.index > 0 {
+                            self.logs.latest();
+                            self.logs.focus.cache = Default::default();
+                            self.reset();
+                        } else {
+                            self.pending = true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+        if self.view == Log
+            && key == Some(Enter)
+            && self.logs.edit.is_none()
+            && self.loaded
+            && self.error.is_none()
+            && self.logs.fresh()
+        {
+            if self.logs.ingest_focus(self.epoch, &self.anchor).is_ok() {
+                self.logs.enter_focus();
+            } else {
+                self.error = Some("Log source refused".into());
             }
             return false;
         }
@@ -1074,6 +1240,13 @@ impl App {
                 } else {
                     self.logout = true;
                 }
+            }
+            Some(Enter)
+                if self.demo
+                    && self.view == Explore
+                    && self.browse.page() == crate::browse::BrowsePage::Instances =>
+            {
+                self.settings = true
             }
             Some(F(6)) if self.demo => self.settings = true,
             Some(F(6)) => {
@@ -1617,6 +1790,18 @@ impl App {
                     Dash if self.loaded => self.dash.draw(f, body),
                     Map if self.loaded => self.graph.draw(f, body),
                     Detail if self.loaded => self.details.draw(f, body, &mut self.hits),
+                    Log if self.logs.focus.active => {
+                        self.log_area = Rect::default();
+                        if self.loaded && self.error.is_none() && self.logs.fresh() {
+                            self.logs.focus.draw(f, body);
+                        } else {
+                            f.render_widget(
+                                Paragraph::new("Logs unavailable · Esc return")
+                                    .style(Style::default().fg(AMBER)),
+                                body,
+                            );
+                        }
+                    }
                     Log => self.log_area = self.logs.draw(f, body, &mut self.hits),
                     _ => {}
                 }
@@ -2014,6 +2199,41 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(health_counts(&rows), [1, 1, 1, 1]);
+    }
+
+    #[test]
+    fn health_and_resource_views_keep_independent_service_selections() {
+        let mut a = App::new("local-dev", true);
+        load(&mut a);
+        key(&mut a, Char('2'));
+        load(&mut a);
+        render(&mut a, 128, 39);
+        let original = a.selected().unwrap().to_owned();
+        key(&mut a, Char('H'));
+        render(&mut a, 128, 39);
+        assert_eq!(a.selected(), Some("traefik"));
+        key(&mut a, Down);
+        let health = a.selected().unwrap().to_owned();
+        key(&mut a, Char('R'));
+        render(&mut a, 128, 39);
+        assert_eq!(a.selected(), Some(original.as_str()));
+        key(&mut a, Char('H'));
+        render(&mut a, 128, 39);
+        assert_eq!(a.selected(), Some(health.as_str()));
+    }
+    #[test]
+    fn paused_fixture_keeps_health_strip_without_late_live_data() {
+        for demo in [true, false] {
+            let mut a = App::new("local-dev", demo);
+            key(&mut a, Char('5'));
+            load(&mut a);
+            key(&mut a, Char(' '));
+            key(&mut a, Char('I'));
+            load(&mut a);
+            let screen = render(&mut a, 128, 39);
+            assert!(a.paused);
+            assert_eq!(screen.contains("10 healthy"), demo);
+        }
     }
 
     #[test]
@@ -2622,6 +2842,251 @@ mod catalog_action_tests {
         load(&mut a);
         key(&mut a, Char('a'));
         assert!(a.ops.open && a.ops.take().is_none());
+    }
+}
+
+#[cfg(test)]
+mod focused_logs_tests {
+    use super::*;
+    use crate::fixture;
+    use crossterm::event::KeyEvent;
+    use ratatui::{Terminal, backend::TestBackend};
+    fn key(a: &mut App, k: KeyCode) {
+        assert!(!a.input(Event::Key(KeyEvent::new(k, KeyModifiers::NONE))));
+    }
+    fn load(a: &mut App) {
+        a.started();
+        a.receive(a.epoch, fixture::load(a.query()));
+        assert!(a.loaded);
+    }
+    fn render(a: &mut App, w: u16, h: u16) -> String {
+        let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
+        t.draw(|f| a.draw(f)).unwrap();
+        t.backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect()
+    }
+    #[test]
+    fn focused_logs_keep_local_query_stream_and_root_keys_separate() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('l'));
+        load(&mut a);
+        key(&mut a, Enter);
+        assert!(a.logs.focus.active);
+        assert!(render(&mut a, 80, 24).contains("Focused Logs"));
+        key(&mut a, Char('/'));
+        assert!(!a.following());
+        for c in "q2Tf".chars() {
+            key(&mut a, Char(c));
+        }
+        key(&mut a, Enter);
+        assert_eq!(a.logs.focus.query, "q2Tf");
+        assert!(a.logs.search.is_empty());
+        assert_eq!(a.view, Log);
+        key(&mut a, Char('/'));
+        a.input(Event::Key(KeyEvent::new(Char('u'), KeyModifiers::CONTROL)));
+        assert_eq!(a.logs.focus.edit.as_ref().unwrap().text(), "");
+        key(&mut a, Esc);
+        key(&mut a, Char('s'));
+        assert_eq!(a.logs.stream, 1);
+        assert!(a.pending);
+        load(&mut a);
+        assert!(a.logs.focus.active && !a.following());
+        key(&mut a, Esc);
+        assert!(!a.logs.focus.active);
+        assert!(a.input(Event::Key(KeyEvent::new(Char('q'), KeyModifiers::NONE))));
+    }
+    #[test]
+    fn focused_logs_never_render_retained_cells_after_authoritative_denial() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('l'));
+        load(&mut a);
+        let mut page = a.logs.page().unwrap().clone();
+        page.rows.truncate(1);
+        page.rows[0].text = "PRIVATE-LOG-CELL-SENTINEL".into();
+        a.logs.accept(page).unwrap();
+        a.logs.ingest_focus(a.epoch, &a.anchor).unwrap();
+        key(&mut a, Enter);
+        assert!(render(&mut a, 120, 36).contains("PRIVATE-LOG-CELL-SENTINEL"));
+        a.receive(a.epoch, Err(Error::Authentication));
+        let output = render(&mut a, 120, 36);
+        assert!(!output.contains("PRIVATE-LOG-CELL-SENTINEL"));
+        assert!(output.contains("Logs unavailable"));
+    }
+    fn live_shape() -> App {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('l'));
+        load(&mut a);
+        key(&mut a, Enter);
+        a.demo = false;
+        a
+    }
+    fn prepare(a: &mut App) {
+        let (binding, text) = a.log_copy_binding().unwrap();
+        a.log_copy = crate::log_viewer::copy::Ticket::new(binding, text, "xterm");
+        assert!(a.log_copy.is_some());
+    }
+    #[test]
+    fn clipboard_emission_rechecks_current_app_and_consumes_the_ticket() {
+        let mut a = live_shape();
+        prepare(&mut a);
+        let mut bytes = vec![];
+        assert!(a.emit_log_copy_for_terminal(&mut bytes, "xterm"));
+        assert!(bytes.starts_with(b"\x1b]52;c;"));
+        let count = bytes.len();
+        assert!(!a.emit_log_copy_for_terminal(&mut bytes, "xterm"));
+        assert_eq!(bytes.len(), count);
+        for change in 0..8 {
+            let mut a = live_shape();
+            prepare(&mut a);
+            match change {
+                0 => a.epoch += 1,
+                1 => a.endpoint.push('x'),
+                2 => a.anchor.push('x'),
+                3 => a.demo = true,
+                4 => a.busy = true,
+                5 => a.pending = true,
+                6 => a.error = Some("unavailable".into()),
+                _ => a.logs.focus.edit = crate::log_viewer::editor::Editor::new("query"),
+            };
+            let mut output = vec![];
+            assert!(a.emit_log_copy_for_terminal(&mut output, "xterm"));
+            assert!(output.is_empty(), "changed source {change}");
+            assert!(a.log_copy.is_none());
+        }
+        let mut demo = live_shape();
+        demo.demo = true;
+        assert!(demo.log_copy_binding().is_none());
+    }
+    #[test]
+    fn entering_after_cached_back_navigation_admits_that_page_before_selection() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('l'));
+        load(&mut a);
+        let first = a
+            .logs
+            .page()
+            .unwrap()
+            .rows
+            .iter()
+            .map(|r| r.row_id.clone())
+            .collect::<Vec<_>>();
+        key(&mut a, Char('n'));
+        load(&mut a);
+        assert_eq!(a.logs.index, 1);
+        key(&mut a, Char('p'));
+        assert!(a.loaded && !a.pending);
+        assert_eq!(a.logs.index, 0);
+        key(&mut a, Enter);
+        assert_eq!(
+            a.logs
+                .focus
+                .cache
+                .segment()
+                .rows()
+                .iter()
+                .map(|r| r.value.row_id.clone())
+                .collect::<Vec<_>>(),
+            first
+        );
+        assert_eq!(a.logs.focus.cache.segment().scope().unwrap().epoch, a.epoch);
+    }
+    #[test]
+    fn follow_or_tail_from_history_requests_latest_without_a_cursor() {
+        for resume in [Char('f'), Char('G')] {
+            let mut a = App::new("fixture", true);
+            load(&mut a);
+            key(&mut a, Char('l'));
+            load(&mut a);
+            key(&mut a, Char('n'));
+            load(&mut a);
+            key(&mut a, Enter);
+            assert_eq!(a.logs.index, 1);
+            assert!(!a.following());
+            key(&mut a, resume);
+            assert!(a.logs.focus.active && a.logs.focus.following && a.pending);
+            assert!(matches!(a.query(), Query::Logs { cursor: None, .. }));
+            assert_eq!(a.logs.index, 0);
+            load(&mut a);
+            assert!(a.following());
+        }
+    }
+    #[test]
+    fn completed_small_frame_refuses_an_earlier_copy_ticket() {
+        let mut a = live_shape();
+        render(&mut a, 80, 24);
+        prepare(&mut a);
+        render(&mut a, 79, 23);
+        let mut bytes = vec![];
+        assert!(a.emit_log_copy_for_terminal(&mut bytes, "xterm"));
+        assert!(bytes.is_empty());
+        assert!(a.log_copy.is_none());
+    }
+    #[test]
+    fn source_intent_retires_old_query_but_keeps_the_new_staged_query() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('l'));
+        load(&mut a);
+        key(&mut a, Enter);
+        a.logs.focus.query = "previous-stream".into();
+        a.logs.focus.wrap = true;
+        a.logs.focus.timestamps = false;
+        a.logs.focus.refresh();
+        key(&mut a, Char('s'));
+        assert!(a.logs.focus.query.is_empty() && a.pending);
+        assert!(a.logs.focus.wrap && !a.logs.focus.timestamps);
+        key(&mut a, Char('/'));
+        assert!(a.logs.focus.edit.as_ref().unwrap().text().is_empty());
+        for c in "new-query".chars() {
+            key(&mut a, Char(c));
+        }
+        key(&mut a, Enter);
+        let Data::Logs(mut page) = fixture::load(a.query()).unwrap() else {
+            panic!("log fixture expected")
+        };
+        page.rows[0].text = "new-query".into();
+        a.started();
+        a.receive(a.epoch, Ok(Data::Logs(page)));
+        assert_eq!(a.logs.focus.query, "new-query");
+        assert!(a.logs.focus.cache.total() >= 1);
+        key(&mut a, Esc);
+        key(&mut a, Char('/'));
+        key(&mut a, Char('x'));
+        key(&mut a, Enter);
+        assert_eq!(a.logs.search, "x");
+        assert!(a.logs.focus.query.is_empty());
+    }
+    #[test]
+    fn focused_one_second_follow_restores_only_the_exact_admitted_origin() {
+        let mut a = App::new("fixture", true);
+        load(&mut a);
+        key(&mut a, Char('l'));
+        load(&mut a);
+        a.logs.select(5);
+        a.freeze();
+        let origin = a.logs.page().unwrap().rows[5].row_id.clone();
+        key(&mut a, Enter);
+        assert_eq!(a.refresh_interval().as_secs(), 1);
+        key(&mut a, Char('f'));
+        let mut page = a.logs.page().unwrap().clone();
+        page.rows.remove(0);
+        let mut last = page.rows.last().unwrap().clone();
+        last.row_id = "new-row".into();
+        page.rows.push(last);
+        page.next_cursor = None;
+        a.started();
+        a.receive(a.epoch, Ok(Data::Logs(page)));
+        key(&mut a, Esc);
+        assert_eq!(a.logs.page().unwrap().rows[a.logs.row].row_id, origin);
+        assert_eq!(a.refresh_interval().as_secs(), 2);
     }
 }
 

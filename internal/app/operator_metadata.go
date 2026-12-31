@@ -13,7 +13,7 @@ import (
 type operatorMetaKey struct{Connection uint64;Binding api.OperatorContext `json:"-"`;Service,Generation string}
 type operatorMetaObservation struct{Key operatorMetaKey;Value api.OperatorMeta;Err error `json:"-"`;Ticket operatorTicket `json:"-"`;Before,After *api.OperatorDetail `json:"-"`;Candidate *api.OperatorMeta `json:"-"`}
 type operatorMetadataRead struct{Observation operatorMetaObservation}
-type operatorOverviewRead struct{Page api.OperatorPage[api.OperatorService];Metadata []operatorMetaObservation}
+type operatorOverviewRead struct{Page api.OperatorPage[api.OperatorService];Metadata []operatorMetaObservation;Trust *api.TrustServicesResult;TrustPending bool}
 type operatorGraphRead struct{Page api.OperatorPage[api.OperatorGraphGroup];Metadata []operatorMetaObservation}
 func operatorMetadataObservationBound(observation operatorMetaObservation,ticket operatorTicket)bool{
  if observation.Ticket!=ticket||observation.Key.Connection!=ticket.Connection||observation.Key.Binding!=ticket.Binding||!api.OperatorServiceID(observation.Key.Service){return false}

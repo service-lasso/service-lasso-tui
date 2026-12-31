@@ -207,9 +207,9 @@ mod tests {
         );
         let mode = std::env::var("TUI374_WINDOWS_ROLLBACK_RESTORE_MODE").unwrap();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let original = legacy();
-        fs::write(directory.join(RECORD), &original).unwrap();
+        private_fixture::write(directory.join(RECORD), &original);
         let mut intent =
             WindowsPreparedRecord::prepare(&directory, Some(&original), &replacement()).unwrap();
         assert!(intent.restore_original_after_rollback_capture().is_err());
@@ -380,8 +380,8 @@ mod tests {
             replacement()
         };
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
-        fs::write(directory.join(RECORD), &original).unwrap();
+        private_fixture::create_dir(&directory);
+        private_fixture::write(directory.join(RECORD), &original);
         let mut intent =
             WindowsPreparedRecord::prepare(&directory, Some(&original), &replacement()).unwrap();
         let original_index = intent.target.unwrap();
@@ -534,8 +534,8 @@ mod tests {
             replacement()
         };
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
-        fs::write(directory.join(RECORD), &original).unwrap();
+        private_fixture::create_dir(&directory);
+        private_fixture::write(directory.join(RECORD), &original);
         let mut intent =
             WindowsPreparedRecord::prepare(&directory, Some(&original), &replacement()).unwrap();
         assert!(intent.settle_rolled_back_replacement().is_err());

@@ -1,5 +1,7 @@
 # Backlog
 
+TUI #389 / SPEC-389 F1–F5 ports the focused Logs keyboard workflow over admitted snapshots; Core#2153 continuity and #280 host/SSH gates remain separate.
+
 - #364 · Development · Rust Catalog guarded actions · SPEC-364 CA1–CA3 · details in BACKLOG-364.md.
 
 Current state: the TUI is a plain operator/v2 terminal client, released as an
@@ -126,4 +128,12 @@ Parent tracker: #159.
 - #373 · Merged b3417c1 · SPEC-373 PROFILE-1, AUTH-1, SESSION-1, PROOF-1–2 · Rust profiles and authenticated remote sessions; BACKLOG-373.md.
 
 
-- #374 · Active staging · SPEC-374 FORM-1, SERVICE-1, CONFIG-1, ADMIN-1, REVIEW-1, RECOVERY-1, PROOF-1 · MUTATION-PARITY-374.md.
+- #374 · Active staging · SPEC-374 FORM-1, SERVICE-1, CONFIG-1, ADMIN-1, REVIEW-1, RECOVERY-1, PROOF-1, WIN-STORE-1..5 · MUTATION-PARITY-374.md; Windows production custody and Core #2740 installed keyboard prerequisite.
+
+- #390 · SPEC-390 F4 · Verify four reproduced status-strip disconnects at confirmed PTY exits.
+
+- #397 · In progress · SPEC-397 FRAME-1, PROOF-1 · bounded offline Lab frame arrival; BACKLOG-397.md.
+- #351 — active ordinary Logs gesture readiness, SPEC-351 G1–G3.
+
+
+- #399 · Development · SPEC-399 S1–S3 · exact seed-step failure attribution; Windows job161402514360 retained.

@@ -21,6 +21,7 @@ import urllib.error
 import urllib.request
 
 from local_e2e_admin import PRIVATE_CANARIES, run_admin_journey
+from local_e2e_logs_pause import pause_observation, paused_frame_row, unchanged_pause
 
 # ConPTY on hosted Windows runners renders noticeably slower than POSIX PTYs.
 TEXT_SECONDS = 30 if os.name == 'nt' else 12
@@ -87,6 +88,15 @@ def service_section_marker(section):
 
 def service_screen_markers(service, section):
     return (service_title_marker(service), service_section_marker(section))
+
+
+def logs_viewer_ready(frame, service):
+    """Help exposes the enabled binding omitted by the compact L2 footer."""
+    breadcrumb = 'L2 · Stack > ' + service + ' > Logs'
+    return (all(marker in frame for marker in ('Keyboard help', breadcrumb, 'View: logs'))
+            and any('Enter focus viewer' in line and '[unavailable:' not in line
+                    for line in frame.splitlines())
+            and 'L3 · Logs viewer' not in frame)
 
 
 # In the narrower service content pane Core operation text may wrap after the
@@ -503,6 +513,7 @@ def main():
     forced = False
     logs_started = False
     logs_service = 'operator-logs'
+    logs_pause_observation = None
 
     def pump(seconds=.12):
         nonlocal decoded
@@ -2176,22 +2187,8 @@ def main():
             lifecycle('service_restart')
             lifecycle('service_stop')
             stage = 'config history seed backup'
-            original_document = request_json('/api/services/operator-e2e/config')
-            original_content = original_document['content']
-            changed_manifest = json.loads(original_content)
-            changed_manifest['description'] = 'Operator E2E changed for config history'
-            changed_content = json.dumps(changed_manifest, indent=2) + '\n'
-            seeded = request_json('/api/services/operator-e2e/config', method='PUT',
-                                  body={'content': changed_content, 'actor': 'config-history-e2e',
-                                        'reason': 'seed config history'})
-            if not isinstance(seeded, dict) or seeded.get('serviceId') != 'operator-e2e' or not seeded.get('hash'):
-                raise RuntimeError('config history fixture save was not accepted')
-            backups_before_restore = request_json('/api/operator/v2/services/operator-e2e/config/backups')['data']
-            backup = next((row for row in backups_before_restore['revisions']
-                           if row.get('reason') == 'seed config history'), None)
-            if backup is None:
-                raise RuntimeError('seeded config history backup missing from a fresh GET')
-            revision_id = backup['revisionId']
+            from local_e2e_config_seed import seed_config_history
+            original_content, backups_before_restore, revision_id = seed_config_history(request_json, checks)
 
             stage = 'config history open'
             key(b'x')
@@ -2301,20 +2298,36 @@ def main():
             checks.append({'journey': 'logs', 'defaultFollow': True,
                            'followRead': True, 'followRowRendered': True})
             stage = 'logs focused viewer'
-            key(b'\r')
+            wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Logs')))
+            # Help exposes the actual enabled binding; its overlay pauses follow.
+            key(b'?')
+            wait(lambda: logs_viewer_ready(terminal_frame(), selected_service))
+            # Close Help and send one Enter in the same write, with no pump/retry.
+            key(b'?\r')
             wait(lambda: frame_contains(*service_screen_markers(selected_service, 'Logs'), 'L3 · Logs viewer'))
+            pause_offset = len(decoded)
             key(b'f')
-            selected_row = re.compile(r'(?m)^│[^│]*│\s*> ([^\n]*?)\s*│\s*$')
-            stopped = redraw_with('paused')
-            selected = selected_row.findall(stopped)
-            if not selected:
-                raise RuntimeError('paused viewer did not expose selected log row')
-            stable_row = selected[-1]
+            pause_markers = (*service_screen_markers(selected_service, 'Logs'), 'L3 · Logs viewer', 'paused')
+            def current_paused_row():
+                return paused_frame_row(terminal_frame(), pause_markers)
+            # Incremental PTY output can expose the paused header before a row
+            # delta. The current composed screen retains unchanged cells; do not
+            # mix two artificial resize geometries or parse an unfinished delta.
+            stable_row = wait(current_paused_row)
             stable_reads = reads('logs', required=True)
+            pause_before = observation_rows(required=True)
+            composed_before = terminal_frame()
+            stopped = ANSI.sub('', decoded[pause_offset:])
+            pause_offset = len(decoded)
             pump(1.5)
-            paused = redraw_with('paused')
-            selected = selected_row.findall(paused)
-            if not selected or selected[-1] != stable_row or reads('logs', required=True) != stable_reads:
+            selected = wait(current_paused_row)
+            paused = ANSI.sub('', decoded[pause_offset:])
+            logs_pause_observation = pause_observation(
+                stopped, paused, composed_before, terminal_frame(), pause_before,
+                observation_rows(required=True),
+                '/api/operator/v2/services/' + selected_service + '/logs', viewport)
+            logs_pause_observation['admission'] = 'current-composed-fixed-geometry'
+            if not unchanged_pause(stable_row, selected, stable_reads, reads('logs', required=True)):
                 raise RuntimeError('paused focused viewer changed its selected row or issued a read')
             key(b'w')
             key(b'T')
@@ -2458,9 +2471,9 @@ def main():
     except BaseException as error:
         failure = str(error) if isinstance(error, RuntimeError) else type(error).__name__
         if args.mode != 'admin':
-            # Only the investigated Forms lifecycle publishes a composed
+            # Only the investigated Forms lifecycle and Logs publish a composed
             # diagnostic. Managed terminal output stays in private evidence.
-            if args.mode == 'forms' and stage.startswith('lifecycle '):
+            if args.mode == 'forms' and (stage.startswith('lifecycle ') or stage.startswith('logs ')):
                 screen_frame = re.sub(r'confirm\s+[a-z-]+\s+(?:[a-f0-9]\s*){32}', 'confirm [REDACTED]',
                                       terminal_frame().replace(connection['token'], '[REDACTED]').replace(child_credential, '[REDACTED]'))
                 normalized = ''.join(screen_frame.split())
@@ -2512,6 +2525,8 @@ def main():
               'failureStage': stage if failure is not None else None,
               'screenTail': screen_tail if failure is not None else None,
               'screenFrame': screen_frame if failure is not None else None}
+    if logs_pause_observation is not None:
+        result['logsPauseObservation'] = logs_pause_observation
     if args.mode == 'admin':
         result['transport'] = 'ConPTY' if conpty is not None else 'POSIX PTY'
     if args.mode == 'terminal' and failure is not None:

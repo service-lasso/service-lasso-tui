@@ -1,4 +1,7 @@
 //! One metadata-only owner shared across connection epochs. Native errors remain private.
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
+#[path = "durable_backend.rs"]
+mod backend;
 use lasso_core::{SavedCleanup, SavedOperation};
 use std::{
     path::PathBuf,
@@ -14,16 +17,16 @@ pub enum ClearOutcome {
     Unconfirmed,
 }
 struct Store {
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     directory: Option<PathBuf>,
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     bootstrap: bool,
     pending: Option<SavedOperation>,
     fault: bool,
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    native_error: Option<lasso_core::NativeOwnerError>,
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    held: Option<lasso_core::NativeSavedRecord>,
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
+    native_error: Option<backend::Error>,
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
+    held: Option<backend::Record>,
     // Preserve the accepted metadata even when another writer prevents publication.
     accepted: Vec<SavedOperation>,
     metadata_errors: Vec<lasso_core::SavedRecordError>,
@@ -35,14 +38,14 @@ impl Shared {
     fn at(directory: Option<PathBuf>) -> Self {
         let mut store = Store {
             fault: directory.is_none(),
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            #[cfg(any(target_os = "linux", target_os = "macos", windows))]
             directory,
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            #[cfg(any(target_os = "linux", target_os = "macos", windows))]
             bootstrap: true,
             pending: None,
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            #[cfg(any(target_os = "linux", target_os = "macos", windows))]
             native_error: None,
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            #[cfg(any(target_os = "linux", target_os = "macos", windows))]
             held: None,
             accepted: vec![],
             metadata_errors: vec![],
@@ -50,7 +53,7 @@ impl Shared {
         store.refresh();
         Self(Arc::new(Mutex::new(store)))
     }
-    #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+    #[cfg(all(test, any(target_os = "linux", target_os = "macos", windows)))]
     pub fn owned_fixture(directory: PathBuf) -> Self {
         Self::at(Some(directory))
     }
@@ -90,7 +93,7 @@ impl Shared {
         if s.fault || s.pending.is_some() {
             return Err(());
         }
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         {
             if s.held.is_some() {
                 return Err(());
@@ -98,7 +101,7 @@ impl Shared {
             let Some(directory) = &s.directory else {
                 return Err(());
             };
-            match lasso_core::NativeSavedRecord::open(directory) {
+            match backend::Record::open(directory) {
                 Ok(mut reader) => {
                     s.pending = reader.record().cloned();
                     if s.pending.is_some() {
@@ -121,7 +124,7 @@ impl Shared {
                 }
             }
         }
-        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
         {
             s.fault = true;
             Err(())
@@ -135,7 +138,7 @@ impl Shared {
         if uncertain {
             s.fault = true;
         }
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         if !uncertain
             && let Some(mut held) = s.held.take()
             && let Err(e) = held.close()
@@ -165,19 +168,19 @@ impl Shared {
         {
             return false;
         }
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         {
             let Some(directory) = &s.directory else {
                 return false;
             };
-            let result = lasso_core::NativePreparedRecord::prepare(
+            let result = backend::Prepared::prepare(
                 directory,
                 Some(original.original_record_bytes()),
                 proposal.original_record_bytes(),
             )
-            .and_then(|mut p| p.publish_replacement());
+            .and_then(backend::publish);
             match result {
-                Ok(lasso_core::NativePublicationEffect::ReplacementApplied) => {
+                Ok(backend::Effect::ReplacementApplied) => {
                     s.pending = Some(proposal.clone());
                     true
                 }
@@ -186,9 +189,7 @@ impl Shared {
                     false
                 }
                 Err(e) => {
-                    if e.publication_effect()
-                        == lasso_core::NativePublicationEffect::ReplacementApplied
-                    {
+                    if e.publication_effect() == backend::Effect::ReplacementApplied {
                         s.pending = Some(proposal.clone());
                     }
                     s.fail(e);
@@ -196,7 +197,7 @@ impl Shared {
                 }
             }
         }
-        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
         {
             false
         }
@@ -250,8 +251,15 @@ fn config_directory() -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     let base =
         std::env::var_os("HOME").map(|p| PathBuf::from(p).join("Library/Application Support"));
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    #[cfg(windows)]
+    let base = std::env::var_os("APPDATA")
+        .filter(|p| !p.is_empty())
+        .map(PathBuf::from);
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
     let base: Option<PathBuf> = None;
+    config_directory_from(base)
+}
+fn config_directory_from(base: Option<PathBuf>) -> Option<PathBuf> {
     base.filter(|p| p.is_absolute())
         .map(|p| p.join("service-lasso-tui"))
 }
@@ -260,7 +268,7 @@ impl Store {
         if self.fault {
             return;
         }
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         {
             let Some(directory) = &self.directory else {
                 self.fault = true;
@@ -268,9 +276,9 @@ impl Store {
             };
             let bootstrap = std::mem::replace(&mut self.bootstrap, false);
             let result = if bootstrap {
-                lasso_core::NativeSavedRecord::open_config_directory(directory)
+                backend::bootstrap(directory)
             } else {
-                lasso_core::NativeSavedRecord::open(directory)
+                backend::Record::open(directory)
             };
             match result {
                 Ok(mut reader) => {
@@ -282,51 +290,44 @@ impl Store {
                 Err(e) => self.fail(e),
             }
         }
-        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
         {
             self.fault = true;
         }
     }
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    fn fail(&mut self, error: lasso_core::NativeOwnerError) {
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
+    fn fail(&mut self, error: backend::Error) {
         self.fault = true;
         self.native_error = Some(error);
     }
     fn publish(&mut self, metadata: SavedOperation) {
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         {
             let Some(held) = self.held.take() else {
                 self.fault = true;
                 return;
             };
-            let result = lasso_core::NativePreparedRecord::prepare_held(
-                held,
-                metadata.original_record_bytes(),
-            )
-            .and_then(|mut prepared| prepared.publish_replacement());
+            let result = backend::Prepared::prepare_held(held, metadata.original_record_bytes())
+                .and_then(backend::publish);
             match result {
-                Ok(lasso_core::NativePublicationEffect::ReplacementApplied) => {
-                    self.pending = Some(metadata)
-                }
+                Ok(backend::Effect::ReplacementApplied) => self.pending = Some(metadata),
                 Ok(_) => self.fault = true,
                 Err(e) => {
-                    if e.publication_effect()
-                        == lasso_core::NativePublicationEffect::ReplacementApplied
-                    {
+                    if e.publication_effect() == backend::Effect::ReplacementApplied {
                         self.pending = Some(metadata);
                     }
                     self.fail(e);
                 }
             }
         }
-        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
         {
             let _ = metadata;
             self.fault = true;
         }
     }
     fn clear(&mut self, permit: SavedCleanup) -> ClearOutcome {
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         {
             let Some(directory) = &self.directory else {
                 self.fault = true;
@@ -335,13 +336,11 @@ impl Store {
             let Some(original) = &self.pending else {
                 return ClearOutcome::Unconfirmed;
             };
-            let result = lasso_core::NativePreparedRecord::prepare_clear(
-                directory,
-                original.original_record_bytes(),
-            )
-            .and_then(|mut prepared| prepared.clear_record_with_permit(permit));
+            let result =
+                backend::Prepared::prepare_clear(directory, original.original_record_bytes())
+                    .and_then(|prepared| backend::clear(prepared, permit));
             match result {
-                Ok(lasso_core::NativePublicationEffect::ClearApplied) => {
+                Ok(backend::Effect::ClearApplied) => {
                     self.accepted.retain(|saved| !saved.same_owner(original));
                     self.pending = None;
                     ClearOutcome::Confirmed
@@ -351,7 +350,7 @@ impl Store {
                     ClearOutcome::Unconfirmed
                 }
                 Err(e) => {
-                    if e.publication_effect() == lasso_core::NativePublicationEffect::ClearApplied {
+                    if e.publication_effect() == backend::Effect::ClearApplied {
                         self.pending = None;
                     }
                     self.fail(e);
@@ -359,7 +358,7 @@ impl Store {
                 }
             }
         }
-        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
         {
             let _ = permit;
             self.fault = true;
@@ -394,3 +393,7 @@ fn first_run_bootstraps_once_and_refresh_preserves_later_ancestor_absence() {
     drop(shared);
     fs::remove_dir_all(outer).unwrap();
 }
+
+#[cfg(all(test, windows))]
+#[path = "durable_windows_tests.rs"]
+mod windows_tests;

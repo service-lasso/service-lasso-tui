@@ -1,0 +1,9 @@
+{
+  "scope": "dormant single-owner cache, local editor and focus state only",
+  "cache": "one owned Segment; query/version/stamp bound; no full text rescan on unchanged frame",
+  "tests": 13,
+  "productionUiActivated": false,
+  "liveCoreVerified": false,
+  "nativeHostQualified": false,
+  "unicodeGraphemeDependency": "already locked unicode-segmentation; now explicit direct dependency"
+}

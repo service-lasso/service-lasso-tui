@@ -68,6 +68,9 @@ func (m operatorModel) operatorHelpLinesWrapped(width int) []string {
 		if m.journey == "fleet" && m.navigationLevel() == 1 {
 			lines = append(lines, "Runtime actions descend to L2 review before typed confirmation.")
 		}
+		if m.bindingAllowed("A") {
+			lines = append(lines, "A opens publisher approval confirmation for the selected awaiting-approval service.", "Confirmation posts to Core; failed or unconfirmed responses leave approval unchanged.")
+		}
 		if m.bindingAllowed(" ") {
 			lines = append(lines, "Pause/resume affects periodic Stack reads only.")
 		}

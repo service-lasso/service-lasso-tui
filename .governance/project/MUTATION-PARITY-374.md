@@ -1471,3 +1471,26 @@ Add a closed local publication effect to original owner/error snapshots, retaini
 uncertainty before mutations and positive classifications only after readback.
 This is metadata for later durable-store integration, not settlement, service
 effect or Windows UI activation. Native execution remains required.
+
+### Windows owner admission and unchanged-Go compatibility · Core #2740
+
+Exact native run 52877577703 at `56a52d6c270bc1d4bd672d0cc3950d072970696e`
+passed the dormant shared reducer and unchanged-Go generated interop on native
+Windows x64 and ARM64: 42 machine-verified PE images, five selected driver and
+ten selected adapter tests, nine doctests, Rust→Go 3, Go→Rust 1, rollback→Go 2,
+mutual exclusion and guarded clear. This historical test-only result is not
+production admission or UI qualification.
+
+The stricter owner/DACL candidate exposed group-owned generated fixtures; run
+52882260645 at `d4bd533349d6481584c697a7d256c6f4200ff061` had four failures on
+each host after generated ACL negative controls passed. The current branch
+corrects a stale record handle reference only after positive close and original
+name absence, keeping uncertain closes retained. This correction requires its
+own native evidence. Independently, run 52882260732 executed the unchanged Go
+owner on both native hosts without changing its objects: the token default and
+Go-created directory, custody and record owners were all Administrators, not
+the current token user. A normal non-elevated same-user session has not yet
+been observed. Those group-owned Go objects must be refused and preserved under
+WIN-STORE-2; this is a compatibility limitation, not successful migration or
+permission to repair existing data. No production Windows chooser, installed UI,
+release or publication is claimed.

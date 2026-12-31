@@ -492,3 +492,16 @@ null DACL, unsupported ACEs where constructible, ACL changes across custody
 boundaries, and a mismatched owner when the runner can create one; report any
 unavailable negative control explicitly. This stricter refusal is not permission
 to rewrite legacy data or silently grant access.
+
+**WIN-STORE-4 controlled owner-choice fixture.** A separate generated native
+Go-to-Rust trial may select the existing current user as the default owner only
+inside an isolated fixture process, before the unchanged Go store creates any
+objects. First prove the fixture's token is distinct from its parent and runner;
+if isolation or a supported ordinary API is unavailable, stop this trial and
+record it as unavailable. Do not alter identities, groups, privileges, sessions,
+credentials, runner security settings, or existing objects. Verify the actual
+new objects' owner and DACL before Rust opens them, then verify the unchanged Go
+record through the native Rust adapter after the entire Go job exits. Preserve a
+parallel stock-token elevated-owner refusal control. Label this controlled
+owner-choice evidence separately; it does not establish ordinary non-elevated
+session coverage or justify repairing or admitting a foreign-owned legacy store.

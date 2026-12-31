@@ -448,6 +448,9 @@ func (m operatorModel) bindings() Bindings {
 	return unique
 }
 func (m operatorModel) dispatchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.approvalModal != nil {
+		return m, m.approvalModalKey(msg)
+	}
 	if !msg.Paste && msg.String() == "ctrl+enter" {
 		if !m.viewsRailFocusEligible() {
 			return m, nil

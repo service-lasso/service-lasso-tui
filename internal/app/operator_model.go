@@ -111,6 +111,15 @@ type operatorModel struct {
 	l1RailExpanded                 map[int]bool
 	l2RailCursor                   int
 	observationClock               func() time.Time
+	trustClock                     func() time.Time
+	trustCertificates              []api.TrustCertificate
+	trustCertificatesAvailable     bool
+	trustCertificateIndex          int
+	serviceTrust                   map[string]api.ServiceTrustStatus
+	trustServicesAvailable         bool
+	approvalModal                  *operatorApprovalModal
+	approvalNotice                 string
+	approvalSequence               uint64
 	observationForegroundSelection observationSelection
 	observationSequence            uint64
 	observationOverflowGate        chan struct{}
@@ -490,7 +499,7 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 			page, readErr := client.OperatorServices(ctx, savedCursor, ticket.Filter)
 			err = readErr
 			if err == nil {
-				read := operatorOverviewRead{Page: page}
+				read := operatorOverviewRead{Page: page, TrustPending: true}
 				if metadataAllowed {
 					for _, row := range page.Rows {
 						read.Metadata = append(read.Metadata, operatorReadMetadata(ctx, client, ticket, row.ServiceID))
@@ -499,11 +508,15 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 				data = read
 			}
 		case "detail":
-			data, err = client.OperatorDetail(ctx, ticket.Service)
-			if err == nil && dependencyDetail {
-				detail := data.(api.OperatorDetail)
-				graph, graphErr := readDependencyGraph(ctx, client, ticket.Binding)
-				data = operatorDependencyDetail{detail, graph, graphErr}
+			detail, readErr := client.OperatorDetail(ctx, ticket.Service)
+			err = readErr
+			if err == nil {
+				if dependencyDetail {
+					graph, graphErr := readDependencyGraph(ctx, client, ticket.Binding)
+					data = operatorDependencyDetail{Detail: detail, Graph: graph, GraphError: graphErr, TrustPending: true}
+				} else {
+					data = operatorDetailRead{Detail: detail, TrustPending: true}
+				}
 			}
 		case "graph":
 			page, readErr := client.OperatorGraph(ctx, savedCursor)
@@ -526,7 +539,11 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 		case "endpoints":
 			data, err = client.OperatorEndpoints(ctx, ticket.Service, savedCursor)
 		case "fleet":
-			data, err = client.OperatorFleetAvailability(ctx)
+			fleet, readErr := client.OperatorFleetAvailability(ctx)
+			err = readErr
+			if err == nil {
+				data = operatorFleetRead{Fleet: fleet, TrustPending: true}
+			}
 		case "recovery":
 			data, err = client.OperatorRecovery(ctx, ticket.Service, savedCursor)
 		case "lifecycle":
@@ -579,7 +596,13 @@ func (m *operatorModel) loadRead(cursor *string, bracket bool) tea.Cmd {
 			data = operatorMetadataRead{observation}
 		case "removal":
 			data, err = client.OperatorRemovalForm(ctx, ticket.Service)
-		case "security", "service_access":
+		case "security":
+			page, readErr := client.OperatorSecurity(ctx, savedCursor)
+			err = readErr
+			if err == nil {
+				data = operatorSecurityRead{Page: page, Trust: readTrustCertificates(ctx, client)}
+			}
+		case "service_access":
 			data, err = client.OperatorSecurity(ctx, savedCursor)
 		case "mcp":
 			data, err = client.OperatorMcp(ctx, savedCursor)
@@ -634,6 +657,20 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		detail := value.Detail
 		m.detail = &detail
 		m.dependencyGraph = &operatorDependencyObservation{m.pageSelection(), value.Graph, value.GraphError}
+		m.applyTrustServices(value.Trust)
+	case operatorDetailRead:
+		detail := value.Detail
+		m.detail = &detail
+		m.applyTrustServices(value.Trust)
+	case operatorFleetRead:
+		fleet := value.Fleet
+		m.fleet = &fleet
+		m.applyTrustServices(value.Trust)
+	case operatorSecurityRead:
+		if err := m.security.append(value.Page, msg.Cursor, func(r api.OperatorSecurityRow) string { return r.RowID }); err != nil {
+			return err
+		}
+		m.applyTrustCertificates(value.Trust)
 	case operatorOverviewRead:
 		for _, observation := range value.Metadata {
 			if !operatorMetadataObservationBound(observation, msg.Ticket) {
@@ -646,6 +683,7 @@ func (m *operatorModel) applyLoaded(msg operatorLoaded) error {
 		for _, observation := range value.Metadata {
 			m.acceptMetadata(observation)
 		}
+		m.applyTrustServices(value.Trust)
 	case operatorGraphRead:
 		for _, observation := range value.Metadata {
 			if !operatorMetadataObservationBound(observation, msg.Ticket) {

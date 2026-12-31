@@ -578,6 +578,13 @@ func (m operatorModel) serviceOverviewContent(width int) []string {
 		}
 	}
 	lines = append(lines, serviceKVGrid(statusEntries, width)...)
+	if m.approvalNotice != "" {
+		lines = append(lines, "", serviceNormal("Approval: "+m.approvalNotice))
+	}
+	if trustLines := m.serviceTrustSummaryLines(width); len(trustLines) > 0 {
+		lines = append(lines, "", serviceAccentHeading("Trust & approval"), "")
+		lines = append(lines, trustLines...)
+	}
 	lines = append(lines, "", serviceAccentHeading("Endpoints & dependencies"), "")
 	endpointEntries := []serviceKV{}
 	if len(m.detail.Endpoints) == 0 {

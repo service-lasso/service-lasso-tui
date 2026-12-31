@@ -108,6 +108,9 @@ func (m operatorModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	if refresh := updated.observeSettlementStack(updated.observationTime()); refresh != nil {
 		command = tea.Batch(command, refresh)
 	}
+	if trust := updated.trustFollowUpCommand(message); trust != nil {
+		command = tea.Batch(command, trust)
+	}
 
 	if updated.navigationTask() {
 		if !m.navigationTask() {
@@ -419,6 +422,19 @@ func (m operatorModel) update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.acceptStackChecks(msg)
 	case operatorFleetSignalsLoaded:
 		m.acceptFleetSignals(msg, m.observationTime())
+	case operatorTrustApproved:
+		return m.acceptTrustApproval(msg)
+	case operatorTrustLoaded:
+		if msg.Epoch != m.epoch || msg.Binding != m.binding {
+			return m, nil
+		}
+		if msg.Certificates != nil {
+			m.applyTrustCertificates(msg.Certificates)
+		}
+		if msg.Services != nil {
+			m.applyTrustServices(msg.Services)
+		}
+		return m, nil
 	case operatorStackRuntimeLoaded:
 		m.acceptStackRuntime(msg)
 	case operatorCatalogPrepared:

@@ -12,9 +12,11 @@ import (
 )
 
 type operatorDependencyDetail struct {
-	Detail     api.OperatorDetail
-	Graph      operatorGraphState
-	GraphError error
+	Detail       api.OperatorDetail
+	Graph        operatorGraphState
+	GraphError   error
+	Trust        *api.TrustServicesResult
+	TrustPending bool
 }
 type operatorDependencyObservation struct {
 	Scope operatorPageSelection

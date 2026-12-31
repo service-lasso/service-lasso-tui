@@ -48,6 +48,8 @@ type stackScreenRow struct {
 	startedKnown    bool
 	runtime         api.OperatorStackServiceRuntime
 	runtimeStatus   string
+	approval        string
+	approvalColor   lipgloss.Color
 }
 
 type stackScreenEvent struct {
@@ -367,6 +369,10 @@ func (m operatorModel) stackScreenRows(now time.Time) ([]stackScreenRow, time.Ti
 		}
 		row.description = strings.TrimSpace(operatorText(service.Description))
 		row.version = m.stackServiceVersion(service)
+		if label, tone, ok := m.serviceApprovalDisplay(service.ServiceID); ok {
+			row.approval = label
+			row.approvalColor = approvalToneColor(tone)
+		}
 		if checkStatus == "" {
 			row.checkKnown = true
 			row.checkPassed = checks.latest().Passed
@@ -456,10 +462,10 @@ func (m operatorModel) stackConnectingRows(width, height int, link stackLinkStat
 type stackTableColumns struct {
 	inset                     int
 	name, state, uptime, port int
-	health, check             int
+	health, check, approval   int
 }
 
-func stackTableColumnsFor(width int, showHealth, showCheck bool) stackTableColumns {
+func stackTableColumnsFor(width int, showHealth, showCheck, showApproval bool) stackTableColumns {
 	cols := stackTableColumns{}
 	switch {
 	case width >= 110:
@@ -488,6 +494,13 @@ func stackTableColumnsFor(width int, showHealth, showCheck bool) stackTableColum
 		cols.check = 7
 		remaining -= cols.check
 	}
+	if showApproval {
+		cols.approval = 17
+		if cols.approval > remaining-1 {
+			cols.approval = max(8, remaining-1)
+		}
+		remaining -= cols.approval
+	}
 	cols.port = max(1, remaining)
 	return cols
 }
@@ -500,13 +513,16 @@ func stackPad(style lipgloss.Style, text string, width int) string {
 	return operatorRender(style, text) + operatorRender(style, strings.Repeat(" ", max(0, width-ansi.StringWidth(text))))
 }
 
-func stackTableRowLine(style lipgloss.Style, name, state, uptime, port, health, check string, stateColor lipgloss.Color, cols stackTableColumns, nameBold bool) string {
+func stackTableRowLine(style lipgloss.Style, name, approval, state, uptime, port, health, check string, approvalColor, stateColor lipgloss.Color, cols stackTableColumns, nameBold bool) string {
 	nameStyle := style
 	if nameBold {
 		nameStyle = style.Bold(true)
 	}
 	line := operatorRender(style, strings.Repeat(" ", cols.inset))
 	line += stackPad(nameStyle, name, cols.name)
+	if cols.approval > 0 {
+		line += stackPad(style.Foreground(approvalColor), approval, cols.approval)
+	}
 	if cols.health > 0 {
 		line += stackPad(style.Foreground(operatorMuted), health, cols.health)
 	}
@@ -556,6 +572,9 @@ func (m operatorModel) stackFooterHints(link stackLinkState, selected *stackScre
 		}
 		if selected.state == "running" || selected.state == "stopped" || selected.state == "failing" {
 			hints = append(hints, ui.FooterHint{Key: "R", Label: "restart"})
+		}
+		if label, _, ok := m.serviceApprovalDisplay(selected.service.ServiceID); ok && label == "Awaiting Approval" && m.approveShortcutAvailable() {
+			hints = append(hints, ui.FooterHint{Key: "A", Label: "approve"})
 		}
 	}
 	if m.stackWorkspaceAvailable() && !m.railFocused {
@@ -676,7 +695,7 @@ func (m operatorModel) stackScreenView() string {
 		if m.stackZoom {
 			showEvents = false
 		}
-		showHealth, showCheck := false, false
+		showHealth, showCheck, showApproval := false, false, false
 		if contentWidth >= 120 {
 			for _, row := range rows {
 				if row.health != "" {
@@ -687,7 +706,13 @@ func (m operatorModel) stackScreenView() string {
 				}
 			}
 		}
-		cols := stackTableColumnsFor(contentWidth, showHealth, showCheck)
+		for _, row := range rows {
+			if row.approval != "" {
+				showApproval = true
+				break
+			}
+		}
+		cols := stackTableColumnsFor(contentWidth, showHealth, showCheck, showApproval)
 
 		if selected != nil {
 			inspectorRows = m.stackInspectorRows(*selected, observed)
@@ -775,7 +800,7 @@ func (m operatorModel) stackScreenView() string {
 		if !(m.stackZoom && m.stackPane != 0) {
 			kpi := m.stackKPI(rows)
 			content = append(content, m.stackKPIStyledLine(kpi, contentWidth))
-			header := stackTableHeader(cols, showHealth, showCheck)
+			header := stackTableHeader(cols, showHealth, showCheck, showApproval)
 			content = append(content, header)
 			if len(rows) == 0 {
 				if placeholder {
@@ -811,7 +836,7 @@ func (m operatorModel) stackScreenView() string {
 						}
 						name = star + name
 					}
-					line := stackTableRowLine(style, name, stateCell, row.uptime, row.port, row.health, row.check, row.stateColor, cols, nameBold)
+					line := stackTableRowLine(style, name, row.approval, stateCell, row.uptime, row.port, row.health, row.check, row.approvalColor, row.stateColor, cols, nameBold)
 					content = append(content, line)
 				}
 			}
@@ -952,6 +977,27 @@ func (m operatorModel) stackInspectorRows(row stackScreenRow, observed time.Time
 			color = operatorCoral
 		}
 		values = append(values, stackInspectorKV{"Last check", row.check, color, false})
+	}
+	if status, ok := m.serviceTrustStatus(row.service.ServiceID); ok {
+		if label, tone := approvalStatusLabel(status.ApprovalStatus); label != "" {
+			values = append(values, stackInspectorKV{"Approval", label, approvalToneColor(tone), false})
+		}
+		expiry := api.EvaluateCertificateExpiry(status.CertExpiresAt, m.trustNow())
+		if status.CertExpiresAt != "" {
+			values = append(values, stackInspectorKV{"Certificate", expiry.Label, expiryStatusColor(expiry.Status), false})
+		}
+		publisher := strings.TrimSpace(operatorText(status.PublisherName))
+		publisherID := strings.TrimSpace(operatorText(status.PublisherID))
+		if publisher != "" && publisherID != "" && publisher != publisherID {
+			values = append(values, stackInspectorKV{"Publisher", publisher + " (" + publisherID + ")", operatorTextColor, false})
+		} else if publisher != "" {
+			values = append(values, stackInspectorKV{"Publisher", publisher, operatorTextColor, false})
+		} else if publisherID != "" {
+			values = append(values, stackInspectorKV{"Publisher", publisherID, operatorTextColor, false})
+		}
+		if fingerprint := strings.TrimSpace(operatorText(status.Fingerprint)); fingerprint != "" {
+			values = append(values, stackInspectorKV{"Fingerprint", fingerprint, operatorTextColor, true})
+		}
 	}
 	return values
 }
@@ -1102,10 +1148,13 @@ func (m operatorModel) stackKPIStyledLine(parts []string, width int) string {
 	return line + operatorRender(operatorPlainStyle, strings.Repeat(" ", max(0, width-ansi.StringWidth(line))))
 }
 
-func stackTableHeader(cols stackTableColumns, showHealth, showCheck bool) string {
+func stackTableHeader(cols stackTableColumns, showHealth, showCheck, showApproval bool) string {
 	style := operatorPlainStyle.Foreground(operatorMuted).Bold(true)
 	line := operatorRender(style, strings.Repeat(" ", cols.inset))
 	line += stackPad(style, "NAME", cols.name)
+	if showApproval {
+		line += stackPad(style, "TRUST", cols.approval)
+	}
 	if showHealth {
 		line += stackPad(style, "HEALTH", cols.health)
 	}

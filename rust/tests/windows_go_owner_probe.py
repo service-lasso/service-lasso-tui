@@ -31,10 +31,20 @@ def owner_classes(paths):
     kernel.GetCurrentProcess.restype = handle
     kernel.CloseHandle.argtypes = [handle]; kernel.CloseHandle.restype = wintypes.BOOL
     kernel.LocalFree.argtypes = [ctypes.c_void_p]; kernel.LocalFree.restype = ctypes.c_void_p
+    class FileInfo(ctypes.Structure):
+        _fields_ = [('attributes', wintypes.DWORD), ('created', wintypes.FILETIME), ('accessed', wintypes.FILETIME),
+                    ('written', wintypes.FILETIME), ('volume', wintypes.DWORD), ('sizeHigh', wintypes.DWORD),
+                    ('sizeLow', wintypes.DWORD), ('links', wintypes.DWORD), ('indexHigh', wintypes.DWORD),
+                    ('indexLow', wintypes.DWORD)]
+    kernel.GetFileInformationByHandle.argtypes = [handle, ctypes.POINTER(FileInfo)]
+    kernel.GetFileInformationByHandle.restype = wintypes.BOOL
     security.OpenProcessToken.argtypes = [handle, wintypes.DWORD, ctypes.POINTER(handle)]
     security.GetTokenInformation.argtypes = [handle, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
     security.GetSecurityInfo.argtypes = [handle, ctypes.c_int, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p),
-                                         ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+                                         ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p,
+                                         ctypes.POINTER(ctypes.c_void_p)]
+    security.GetSecurityDescriptorLength.argtypes = [ctypes.c_void_p]
+    security.GetSecurityDescriptorLength.restype = wintypes.DWORD
     security.EqualSid.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
     security.IsWellKnownSid.argtypes = [ctypes.c_void_p, ctypes.c_int]
     token = handle()
@@ -62,19 +72,28 @@ def owner_classes(paths):
         result = {'tokenDefault': token_default, 'processElevation': level,
                   'ordinarySameUserSession': 'observed' if level == 'non-elevated' and token_default == 'current-user'
                   else 'not-observed'}
+        evidence = {}
         for label, path in paths.items():
-            file = kernel.CreateFileW(str(path), 0x20000, 7, None, 3, 0x02200000, None)
+            file = kernel.CreateFileW(str(path), 0x20080, 7, None, 3, 0x02200000, None)
             require(file and file != ctypes.c_void_p(-1).value, 'object handle')
-            descriptor, owner = ctypes.c_void_p(), ctypes.c_void_p()
+            descriptor, owner, dacl = ctypes.c_void_p(), ctypes.c_void_p(), ctypes.c_void_p()
             try:
-                status = security.GetSecurityInfo(file, 1, 1, ctypes.byref(owner), None, None, None, ctypes.byref(descriptor))
+                info = FileInfo()
+                require(kernel.GetFileInformationByHandle(file, ctypes.byref(info)) != 0
+                        and not (info.attributes & 0x400), 'object identity')
+                status = security.GetSecurityInfo(file, 1, 1 | 4, ctypes.byref(owner), None,
+                                                  ctypes.byref(dacl), None, ctypes.byref(descriptor))
                 require(status == 0 and owner.value and descriptor.value, 'object owner')
+                size = security.GetSecurityDescriptorLength(descriptor)
+                require(0 < size <= 65536, 'descriptor bounds')
                 result[label] = classify(owner)
+                evidence[label] = dict(identity=(info.volume, info.indexHigh, info.indexLow, info.attributes),
+                                       descriptor=hashlib.sha256(ctypes.string_at(descriptor, size)).hexdigest())
             finally:
                 if descriptor.value:
                     require(not kernel.LocalFree(descriptor), 'descriptor release')
                 require(kernel.CloseHandle(file) != 0, 'object release')
-        return result
+        return result, evidence
     finally:
         require(kernel.CloseHandle(token) != 0, 'token release')
 
@@ -121,7 +140,7 @@ def main():
         directory = root / 'service-lasso-tui'
         files = dict(custody=directory / 'operation-reconciliation.json.custody',
                      record=directory / 'operation-reconciliation.json')
-        owners = owner_classes(dict(directory=directory, **files))
+        owners, evidence = owner_classes(dict(directory=directory, **files))
         before = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in files.items()}
         names = sorted(path.name for path in directory.iterdir())
         triple = {'x64': 'x86_64-pc-windows-msvc', 'arm64': 'aarch64-pc-windows-msvc'}[target]
@@ -142,9 +161,10 @@ def main():
         require(admission in ({'admission': 'accepted'}, {'admission': 'refused'}), 'Rust admission')
         require((admission['admission'] == 'accepted') == all(owners[name] == 'current-user' for name in files | {'directory': None}),
                 'owner admission')
+        owners_after, evidence_after = owner_classes(dict(directory=directory, **files))
         require(before == {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in files.items()}
-                and names == sorted(path.name for path in directory.iterdir())
-                and owners == owner_classes(dict(directory=directory, **files)), 'Go state preservation')
+                and names == sorted(path.name for path in directory.iterdir()) and owners == owners_after
+                and evidence == evidence_after, 'Go state preservation')
         require(not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], cwd=REPO, text=True), 'source drift')
         require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip() == revision, 'source identity')
         digest = hashlib.sha256(reference.read_bytes()).hexdigest()
@@ -153,7 +173,9 @@ def main():
         print(json.dumps(dict(qualified=False, scope='unchanged-go-owner-diagnostic', host=target,
                               sourceRevision=revision, ownerClasses=owners, helperSha256=digest,
                               rustProbeSha256=hashlib.sha256(rust.read_bytes()).hexdigest(),
-                              rustAdmission=admission['admission'], goStatePreserved=True,
+                              rustAdmission=admission['admission'], recordAndCustodyBytesUnchanged=True,
+                              directoryNamesUnchanged=True, ownerClassesUnchanged=True,
+                              observedIdentitiesUnchanged=True, observedDescriptorsUnchanged=True,
                               goJobEmpty=True, rustJobEmpty=True, fixtureDisposition='removed-after-success'), separators=(',', ':')))
     finally:
         pass
@@ -165,7 +187,8 @@ if __name__ == '__main__':
     except BaseException as exc:
         allowed = {'target', 'source identity', 'source drift', 'reference build', 'Go owner probe', 'Rust probe build',
                    'Rust probe image', 'Rust admission', 'owner admission', 'Go state preservation', 'owned helper', 'token',
-                   'token information', 'token identity', 'object handle', 'object owner', 'descriptor release',
+                   'token information', 'token identity', 'object handle', 'object identity', 'object owner',
+                   'descriptor bounds', 'descriptor release',
                    'object release', 'token release', 'native Windows interpreter required', 'emulated or wrong native host',
                    'native Rust host required', 'native Go host required', 'native machine projection',
                    'PE image required', 'PE header required', 'native PE machine required'}

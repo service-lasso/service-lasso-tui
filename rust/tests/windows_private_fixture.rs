@@ -32,6 +32,7 @@ fn generated(path: &Path) {
             b"generated-native-owner-v1".as_slice(),
         ),
         (".owned-store", b"generated-store-v1".as_slice()),
+        (".owned-security", b"generated-security-v1".as_slice()),
     ];
     assert!(
         path.ancestors().skip(1).take(3).any(|parent| approved

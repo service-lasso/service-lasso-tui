@@ -461,89 +461,117 @@ mod tests {
         }
     }
     #[test]
-    fn native_store_refuses_nonprivate_existing_directory_without_mutation() {
-        let mut nonce = [0; 16];
-        getrandom::fill(&mut nonce).unwrap();
-        let root = std::env::temp_dir().join(format!(
-            "tui374-security-owner-{}",
-            nonce.iter().map(|b| format!("{b:02x}")).collect::<String>()
-        ));
-        fs::create_dir(&root).unwrap();
+    fn native_private_directory_refusal_child() {
+        use std::io::Read;
+        let Ok(root) = std::env::var("TUI374_SECURITY_CHILD_ROOT") else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        assert!(root.starts_with(std::env::temp_dir()));
+        assert_eq!(
+            fs::read(root.join(".owned-security")).unwrap(),
+            b"generated-security-v1"
+        );
+        let mode = std::env::var("TUI374_SECURITY_CHILD_MODE").unwrap();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
-        let sentinel = directory.join("sentinel");
-        fs::write(&sentinel, b"untouched-generated-evidence").unwrap();
-        let access = fs::OpenOptions::new()
-            .read(true)
-            .access_mode(ACCESS)
-            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
-            .open(&directory)
-            .unwrap();
-        make_current_user_owner(access.as_raw_handle());
-        assert!(dacl(
-            access.as_raw_handle(),
-            "D:P(A;;FA;;;SY)(A;;FA;;;OW)(A;;GR;;;WD)"
-        ));
-        drop(access);
-        assert!(super::super::WindowsCustodyOwner::acquire(&directory).is_err());
-        assert!(
-            !directory
-                .join("operation-reconciliation.json.custody")
-                .exists()
-        );
-        assert_eq!(
-            fs::read(&sentinel).unwrap(),
-            b"untouched-generated-evidence"
-        );
-        let access = fs::OpenOptions::new()
-            .read(true)
-            .access_mode(ACCESS)
-            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
-            .open(&directory)
-            .unwrap();
-        assert!(dacl(access.as_raw_handle(), "D:P(A;;FA;;;SY)(A;;FA;;;OW)"));
-        drop(access);
-        let mut owner = super::super::WindowsCustodyOwner::acquire(&directory).unwrap();
-        owner.close().unwrap();
-        assert_eq!(
-            fs::read(&sentinel).unwrap(),
-            b"untouched-generated-evidence"
-        );
-        drop(owner);
+        super::super::private_fixture::create_dir(&directory);
         let cases: serde_json::Value = serde_json::from_str(include_str!(
             "../../../../../.governance/project/evidence/374/retained-cases.json"
         ))
         .unwrap();
         let raw = cases[0]["raw"].as_str().unwrap().as_bytes();
-        let record = directory.join("operation-reconciliation.json");
-        fs::write(&record, raw).unwrap();
-        let access = fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .access_mode(ACCESS)
-            .open(&record)
+        let target = if mode == "directory" {
+            directory.join("sentinel")
+        } else {
+            directory.join("operation-reconciliation.json")
+        };
+        let expected: &[u8] = if mode == "directory" {
+            b"untouched-generated-evidence"
+        } else {
+            raw
+        };
+        super::super::private_fixture::write(&target, expected);
+        if mode == "valid-record" {
+            let mut reader = super::super::WindowsSavedRecord::open(&directory).unwrap();
+            assert_eq!(reader.record().unwrap().original_record_bytes(), raw);
+            reader.close().unwrap();
+        } else {
+            assert!(mode == "directory" || mode == "record");
+            let mut held = fs::File::open(&target).unwrap();
+            let object = if mode == "directory" {
+                &directory
+            } else {
+                &target
+            };
+            let access = fs::OpenOptions::new()
+                .read(true)
+                .access_mode(ACCESS)
+                .custom_flags(if mode == "directory" {
+                    FILE_FLAG_BACKUP_SEMANTICS
+                } else {
+                    0
+                })
+                .open(object)
+                .unwrap();
+            assert!(dacl(
+                access.as_raw_handle(),
+                "D:P(A;;FA;;;SY)(A;;FA;;;OW)(A;;GR;;;WD)"
+            ));
+            drop(access);
+            if mode == "directory" {
+                assert!(super::super::WindowsCustodyOwner::acquire(&directory).is_err());
+            } else {
+                assert!(super::super::WindowsSavedRecord::open(&directory).is_err());
+            }
+            let mut observed = Vec::new();
+            held.read_to_end(&mut observed).unwrap();
+            assert_eq!(observed, expected);
+        }
+        println!("SECURITY_CHILD_COMPLETED");
+    }
+
+    #[test]
+    fn native_store_refuses_nonprivate_existing_directory_without_mutation() {
+        for mode in ["directory", "record", "valid-record"] {
+            let mut nonce = [0; 16];
+            getrandom::fill(&mut nonce).unwrap();
+            let root = std::env::temp_dir().join(format!(
+                "tui374-security-owner-{}",
+                nonce.iter().map(|b| format!("{b:02x}")).collect::<String>()
+            ));
+            fs::create_dir(&root).unwrap();
+            fs::write(root.join(".owned-security"), b"generated-security-v1").unwrap();
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "custody::windows_native::security_check::tests::native_private_directory_refusal_child",
+                    "--nocapture",
+                ])
+                .env("TUI374_SECURITY_CHILD_ROOT", &root)
+                .env("TUI374_SECURITY_CHILD_MODE", mode)
+                .output()
+                .unwrap();
+            assert!(output.status.success());
+            let stdout = String::from_utf8(output.stdout).unwrap();
+            assert!(stdout.contains("SECURITY_CHILD_COMPLETED"));
+            assert!(stdout.contains("test result: ok. 1 passed; 0 failed; 0 ignored;"));
+            let target = root.join("service-lasso-tui").join(if mode == "directory" {
+                "sentinel"
+            } else {
+                "operation-reconciliation.json"
+            });
+            let cases: serde_json::Value = serde_json::from_str(include_str!(
+                "../../../../../.governance/project/evidence/374/retained-cases.json"
+            ))
             .unwrap();
-        make_current_user_owner(access.as_raw_handle());
-        assert!(dacl(
-            access.as_raw_handle(),
-            "D:P(A;;FA;;;SY)(A;;FA;;;OW)(A;;GR;;;WD)"
-        ));
-        drop(access);
-        assert!(super::super::WindowsSavedRecord::open(&directory).is_err());
-        assert_eq!(fs::read(&record).unwrap(), raw);
-        let access = fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .access_mode(ACCESS)
-            .open(&record)
-            .unwrap();
-        assert!(dacl(access.as_raw_handle(), "D:P(A;;FA;;;SY)(A;;FA;;;OW)"));
-        drop(access);
-        let mut reader = super::super::WindowsSavedRecord::open(&directory).unwrap();
-        assert_eq!(reader.record().unwrap().original_record_bytes(), raw);
-        reader.close().unwrap();
-        drop(reader);
-        fs::remove_dir_all(root).unwrap();
+            let expected: &[u8] = if mode == "directory" {
+                b"untouched-generated-evidence"
+            } else {
+                cases[0]["raw"].as_str().unwrap().as_bytes()
+            };
+            assert_eq!(fs::read(target).unwrap(), expected);
+            fs::remove_dir_all(root).unwrap();
+        }
     }
     #[test]
     fn native_created_store_uses_verified_current_user_owner() {

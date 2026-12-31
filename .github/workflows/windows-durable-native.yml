@@ -4,11 +4,17 @@ on:
     branches: [develop]
     paths:
       - rust/**
+      - internal/app/**
+      - go.mod
+      - go.sum
       - .github/workflows/windows-durable-native.yml
   push:
-    branches: [feature/374-windows-store-integration]
+    branches: [develop]
     paths:
       - rust/**
+      - internal/app/**
+      - go.mod
+      - go.sum
       - .github/workflows/windows-durable-native.yml
 permissions:
   contents: read

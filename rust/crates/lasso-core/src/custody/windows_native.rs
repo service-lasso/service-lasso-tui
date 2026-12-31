@@ -1,4 +1,4 @@
-//! Windows original ownership only. No operation-record publication or UI admission.
+//! Windows original ownership and fail-closed native store admission.
 use super::{NativeIdentity, SavedCustody, SavedCustodyError, cause};
 use std::{
     error::Error,

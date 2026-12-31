@@ -3,6 +3,10 @@ on:
   pull_request:
     branches: [develop]
     paths:
+      - rust/**
+      - internal/app/**
+      - go.mod
+      - go.sum
       - .github/workflows/windows-go-owner-diagnostic.yml
       - rust/tests/windows_go_owner_probe.py
       - rust/tests/fixtures/go_owner_probe.go.txt
@@ -11,8 +15,12 @@ on:
       - rust/tests/test_windows_owned_job.py
       - rust/crates/lasso-core/examples/go_owner_read_probe.rs
   push:
-    branches: [feature/374-windows-store-integration]
+    branches: [develop]
     paths:
+      - rust/**
+      - internal/app/**
+      - go.mod
+      - go.sum
       - .github/workflows/windows-go-owner-diagnostic.yml
       - rust/tests/windows_go_owner_probe.py
       - rust/tests/fixtures/go_owner_probe.go.txt

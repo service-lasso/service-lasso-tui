@@ -474,7 +474,6 @@ mod tests {
         );
         let mode = std::env::var("TUI374_SECURITY_CHILD_MODE").unwrap();
         let directory = root.join("service-lasso-tui");
-        super::super::private_fixture::create_dir(&directory);
         let cases: serde_json::Value = serde_json::from_str(include_str!(
             "../../../../../.governance/project/evidence/374/retained-cases.json"
         ))
@@ -490,7 +489,6 @@ mod tests {
         } else {
             raw
         };
-        super::super::private_fixture::write(&target, expected);
         if mode == "valid-record" {
             let mut reader = super::super::WindowsSavedRecord::open(&directory).unwrap();
             assert_eq!(reader.record().unwrap().original_record_bytes(), raw);
@@ -530,6 +528,23 @@ mod tests {
         println!("SECURITY_CHILD_COMPLETED");
     }
 
+    fn file_identity(path: &Path) -> (u32, u32, u32) {
+        use windows_sys::Win32::Storage::FileSystem::{
+            BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle,
+        };
+        let file = fs::File::open(path).unwrap();
+        let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
+        assert_ne!(
+            unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) },
+            0
+        );
+        (
+            info.dwVolumeSerialNumber,
+            info.nFileIndexHigh,
+            info.nFileIndexLow,
+        )
+    }
+
     #[test]
     fn native_store_refuses_nonprivate_existing_directory_without_mutation() {
         for mode in ["directory", "record", "valid-record"] {
@@ -541,6 +556,32 @@ mod tests {
             ));
             fs::create_dir(&root).unwrap();
             fs::write(root.join(".owned-security"), b"generated-security-v1").unwrap();
+            let directory = root.join("service-lasso-tui");
+            super::super::private_fixture::create_dir(&directory);
+            let cases: serde_json::Value = serde_json::from_str(include_str!(
+                "../../../../../.governance/project/evidence/374/retained-cases.json"
+            ))
+            .unwrap();
+            let expected: &[u8] = if mode == "directory" {
+                b"untouched-generated-evidence"
+            } else {
+                cases[0]["raw"].as_str().unwrap().as_bytes()
+            };
+            let target = directory.join(if mode == "directory" {
+                "sentinel"
+            } else {
+                "operation-reconciliation.json"
+            });
+            super::super::private_fixture::write(&target, expected);
+            let custody = directory.join("operation-reconciliation.json.custody");
+            let custody_identity = if mode == "record" {
+                let mut owner = super::super::WindowsCustodyOwner::acquire(&directory).unwrap();
+                owner.close().unwrap();
+                assert_eq!(fs::read(&custody).unwrap(), b"");
+                Some(file_identity(&custody))
+            } else {
+                None
+            };
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
                     "--exact",
@@ -555,6 +596,22 @@ mod tests {
             let stdout = String::from_utf8(output.stdout).unwrap();
             assert!(stdout.contains("SECURITY_CHILD_COMPLETED"));
             assert!(stdout.contains("test result: ok. 1 passed; 0 failed; 0 ignored;"));
+            let stderr = String::from_utf8(output.stderr).unwrap();
+            if mode != "valid-record" {
+                assert!(stderr.contains("TUI_PRIVATE_REFUSAL=foreign-sensitive-grant"));
+                assert!(stderr.contains(if mode == "directory" {
+                    "TUI_PRIVATE_OBJECT=held-directory"
+                } else {
+                    "TUI_PRIVATE_OBJECT=existing-open"
+                }));
+            }
+            if mode == "directory" {
+                assert!(!custody.exists());
+            }
+            if let Some(before) = custody_identity {
+                assert_eq!(fs::read(&custody).unwrap(), b"");
+                assert_eq!(file_identity(&custody), before);
+            }
             let target = root.join("service-lasso-tui").join(if mode == "directory" {
                 "sentinel"
             } else {

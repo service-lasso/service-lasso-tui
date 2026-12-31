@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -17,7 +18,9 @@ SELECTED = {
         'native_driver_refuses_clear_and_previously_settled_manual_intent',
         'native_driver_refuses_manual_capture_without_reusing_its_success',
         'zero_selection_and_wrong_role_cannot_supply_native_driver_completion',
-        'native_driver_caches_actual_success_reported_error_without_retry_or_release')],
+        'native_driver_caches_actual_success_reported_error_without_retry_or_release')] +
+        ['custody::windows_native::security_check::tests::native_private_descriptor_controls_preserve_generated_bytes',
+         'custody::windows_native::security_check::tests::native_store_refuses_nonprivate_existing_directory_without_mutation'],
     'service-lasso-tui-rs': [ADAPTER + name for name in (
         'public_windows_configuration_never_admits_a_store_in_this_stage',
         'native_shared_store_first_absence_publication_exclusion_and_reopen',
@@ -80,20 +83,31 @@ def main():
     checked(command)
     doctests = checked(['cargo', '+stable', 'test', '--locked', '--workspace', '--doc', '--target', TRIPLES[target]])
     require(b'test result: ok. 9 passed; 0 failed; 0 ignored;' in doctests, 'required doctest result')
+    security_controls = None
     for name, selected in SELECTED.items():
         executable = binaries[name]
         listed = checked([str(executable), '--list'], timeout=60).decode('utf-8').splitlines()
         available = {line[:-6] for line in listed if line.endswith(': test')}
         require(all(test in available for test in selected), 'required test missing')
         for test in selected:
-            output = checked([str(executable), '--exact', test, '--test-threads=1'], timeout=300).decode('utf-8')
+            output = checked([str(executable), '--exact', test, '--test-threads=1', '--nocapture'], timeout=300).decode('utf-8')
             require('test result: ok. 1 passed; 0 failed; 0 ignored;' in output, 'required test result')
+            if test.endswith('native_private_descriptor_controls_preserve_generated_bytes'):
+                labels = ('CONTROL_OBJECT_ACE', 'CONTROL_OWNER_MISMATCH', 'CONTROL_FIXTURE')
+                values = {label: re.findall(r'\b' + label + r'=([a-z-]+)', output) for label in labels}
+                require(all(len(values[label]) == 1 for label in labels)
+                        and values[labels[0]][0] in {'passed', 'unavailable'}
+                        and values[labels[1]][0] in {'passed', 'unavailable'}
+                        and values[labels[2]][0] in {'removed', 'ephemeral-not-exported'}, 'security control result')
+                security_controls = {label: values[label][0] for label in labels}
+    require(security_controls is not None, 'security control result')
     require(all(hashlib.sha256(Path(path).read_bytes()).hexdigest() == digest for path, digest in hashes.items()),
             'test image drift')
     require(source() == revision, 'source drift')
     print(json.dumps(dict(qualified=False, scope='windows-native-generated-workspace', host=target,
                           sourceRevision=revision, rustHost=TRIPLES[target], verifiedPeImages=len(hashes),
-                          driverTests=len(SELECTED['lasso_core']), adapterTests=len(SELECTED['service-lasso-tui-rs']), docTests=9,
+                          driverTests=5, securityTests=2, securityControls=security_controls,
+                          adapterTests=len(SELECTED['service-lasso-tui-rs']), docTests=9,
                           testImageHashes=sorted(hashes.values()), nativeUI=False), separators=(',', ':')))
 
 
@@ -103,7 +117,7 @@ if __name__ == '__main__':
     except BaseException as exc:
         allowed = {'target', 'source identity', 'source drift', 'test command', 'test image location',
                    'test executable ambiguity', 'test executable selection', 'required test missing',
-                   'required test result', 'required doctest result', 'test image drift', 'native Windows interpreter required',
+                   'required test result', 'required doctest result', 'security control result', 'test image drift', 'native Windows interpreter required',
                    'emulated or wrong native host', 'native Rust host required', 'native Go host required',
                    'native machine projection', 'PE image required', 'PE header required', 'native PE machine required'}
         reason = str(exc) if isinstance(exc, ValueError) and str(exc) in allowed else type(exc).__name__

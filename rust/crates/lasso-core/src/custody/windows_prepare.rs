@@ -54,6 +54,7 @@ pub(super) struct DeleteAttempt {
 }
 fn strict(owner: &mut Owner, index: usize, name: &str) -> Result<Info, SavedCustodyError> {
     owner.validate()?;
+    security_check::private(owner.handle(index)?)?;
     let actual = owner.info(index)?;
     let original = owner.handles[index].identity.ok_or_else(unresolved)?;
     let parent = owner.parent.ok_or_else(unresolved)?;
@@ -199,6 +200,7 @@ impl WindowsPreparedRecord {
         let index = self.marker.ok_or_else(unresolved)?;
         let owner = self.owner()?;
         owner.validate()?;
+        security_check::private(owner.handle(index)?)?;
         let actual = owner.info(index)?;
         let original = owner.handles[index].identity.ok_or_else(unresolved)?;
         let parent = owner.parent.ok_or_else(unresolved)?;

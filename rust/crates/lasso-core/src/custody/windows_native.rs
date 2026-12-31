@@ -30,6 +30,9 @@ use windows_sys::{
         System::IO::IO_STATUS_BLOCK,
     },
 };
+#[path = "windows_security.rs"]
+mod security_check;
+const READ_CONTROL: u32 = 0x0002_0000;
 const CUSTODY: &str = "operation-reconciliation.json.custody";
 const WRITE_THROUGH: u32 = 2;
 const SYNCHRONIZE: u32 = 0x0010_0000;
@@ -445,7 +448,13 @@ impl Owner {
             _security: descriptor,
             result: std::ptr::null_mut(),
             io: IO_STATUS_BLOCK::default(),
-            access: access | SYNCHRONIZE,
+            access: access
+                | SYNCHRONIZE
+                | if create || self.parent == Some(parent) {
+                    READ_CONTROL
+                } else {
+                    0
+                },
             share,
             disposition: if create { FILE_CREATE } else { FILE_OPEN },
             options,
@@ -482,6 +491,9 @@ impl Owner {
             return Err(unresolved());
         }
         let index = self.add(handle)?;
+        if create || self.parent == Some(parent) {
+            security_check::private(self.handle(index)?)?;
+        }
         if (self.handles[index]
             .identity
             .ok_or_else(unresolved)?
@@ -525,6 +537,15 @@ impl Owner {
         Ok(Some(info))
     }
     fn validate(&mut self) -> Result<(), SavedCustodyError> {
+        if let Some(parent) = self.parent {
+            security_check::private(self.handle(parent)?)?;
+        }
+        if let Some(custody) = self.custody {
+            security_check::private(self.handle(custody)?)?;
+        }
+        if let Some(record) = self.record_index {
+            security_check::private(self.handle(record)?)?;
+        }
         for i in 0..self.links.len() {
             let link = &self.links[i];
             let (parent, child, name) = (link.parent, link.child, link.name.clone());
@@ -617,7 +638,12 @@ impl Owner {
         }
         for (i, name) in parts.iter().enumerate() {
             let last = i == parts.len() - 1;
-            let access = FILE_READ_ATTRIBUTES | if last { FILE_LIST_DIRECTORY } else { 0 };
+            let access = FILE_READ_ATTRIBUTES
+                | if last {
+                    FILE_LIST_DIRECTORY | READ_CONTROL
+                } else {
+                    0
+                };
             let share = if last {
                 0
             } else {

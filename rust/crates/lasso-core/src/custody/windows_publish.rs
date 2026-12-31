@@ -383,6 +383,10 @@ impl WindowsPreparedRecord {
         result
     }
     fn dispose_pinned_file(&mut self, index: usize, name: &str) -> Result<(), SavedCustodyError> {
+        let current = self.target;
+        let current_identity = self.current_identity;
+        let current_present = self.current.is_some();
+        let clearing = self.clearing;
         let owner = self.owner()?;
         owner.deletes.push(Arc::new(DeleteAttempt {
             _file: index,
@@ -410,6 +414,42 @@ impl WindowsPreparedRecord {
         owner.close_one(index)?;
         let parent = owner.parent.ok_or_else(unresolved)?;
         if owner.named(parent, OsStr::new(name), false)?.is_some() {
+            return Err(unresolved());
+        }
+        // The original record index must remain live until its exact retained
+        // object has positively closed and its captured name is absent. Only
+        // then replace it with the verified current original handle, or clear
+        // it for an explicitly admitted clear. A failed close never reaches here.
+        if owner.record_index == Some(index) {
+            if !matches!(owner.handles[index].closed, Closed::Positive) {
+                return Err(unresolved());
+            }
+            match current {
+                Some(replacement) if replacement != index && current_present && !clearing => {
+                    owner.private_object(replacement, "held-replacement")?;
+                    let actual = owner.info(replacement)?;
+                    let expected = current_identity.ok_or_else(unresolved)?;
+                    if !expected.frozen(actual)
+                        || actual.0.nNumberOfLinks != 1
+                        || actual.0.dwFileAttributes
+                            & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_READONLY)
+                            != 0
+                        || !actual.frozen(
+                            owner
+                                .named(parent, OsStr::new(RECORD), false)?
+                                .ok_or_else(unresolved)?,
+                        )
+                    {
+                        return Err(unresolved());
+                    }
+                    owner.record_index = Some(replacement);
+                }
+                None if clearing && !current_present && current_identity.is_none() => {
+                    owner.record_index = None;
+                }
+                _ => return Err(unresolved()),
+            }
+        } else if owner.record_index != current {
             return Err(unresolved());
         }
         Ok(())
@@ -1251,10 +1291,28 @@ mod tests {
             .unwrap()
             .name
             .clone();
+        let original_index = intent
+            .capture
+            .as_ref()
+            .unwrap()
+            .target
+            .as_ref()
+            .unwrap()
+            .index;
         intent.apply_captured_replacement().unwrap();
+        let replacement_index = intent.target.unwrap();
+        assert_eq!(intent.owner().unwrap().record_index, Some(original_index));
         assert!(intent.restore_unapplied_capture().is_err());
         assert!(intent.settle_applied_replacement().is_err());
         intent.dispose_replaced_original().unwrap();
+        assert_eq!(
+            intent.owner().unwrap().record_index,
+            Some(replacement_index)
+        );
+        assert!(matches!(
+            intent.owner().unwrap().handles[original_index].closed,
+            Closed::Positive
+        ));
         intent.dispose_replaced_original().unwrap();
         assert_eq!(intent.owner().unwrap().deletes.len(), 1);
         assert!(intent.capture.as_ref().unwrap().target.is_none());
@@ -1340,6 +1398,7 @@ mod tests {
             .unwrap();
         assert_eq!(owner.deletes.len(), 1);
         assert!(Arc::ptr_eq(&owner.deletes[0], &a.0._deletes[0]));
+        assert_eq!(owner.record_index, Some(target));
         assert!(matches!(
             owner.handles[owner.deletes[0]._file].closed,
             Closed::Unknown

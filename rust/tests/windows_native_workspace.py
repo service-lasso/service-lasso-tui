@@ -69,7 +69,7 @@ def checked(args, *, cwd=REPO / 'rust', timeout=2400):
     refusal_allowed = {'token-open', 'token-query', 'token-information', 'token-user-invalid', 'query-access-denied', 'query-failed',
                        'descriptor-invalid', 'owner-mismatch', 'null-dacl', 'acl-invalid', 'ace-query',
                        'ace-unsupported', 'ace-sid-invalid', 'foreign-sensitive-grant', 'query-release-uncertain'}
-    object_allowed = {'created-in-call', 'existing-open', 'held-directory', 'held-custody', 'held-record'}
+    object_allowed = {'created-in-call', 'existing-open', 'held-directory', 'held-custody', 'held-record', 'held-replacement'}
     LAST['privateRefusals'] = sorted(set(re.findall(r'TUI_PRIVATE_REFUSAL=([a-z-]+)', text)) & refusal_allowed)
     LAST['privateObjects'] = sorted(set(re.findall(r'TUI_PRIVATE_OBJECT=([a-z-]+)', text)) & object_allowed)
     owner_values = re.findall(r'\bCONTROL_TOKEN_OWNER=([a-z-]+)', text)
@@ -80,9 +80,17 @@ def checked(args, *, cwd=REPO / 'rust', timeout=2400):
         name, block = blocks[index], blocks[index + 1]
         if name not in LAST['failedNative']:
             continue
+        allowed_files = {'windows_private_fixture.rs', 'windows_native.rs', 'windows_security.rs',
+                         'windows_prepare.rs', 'windows_publish.rs', 'windows_driver.rs', 'windows_rollback.rs',
+                         'durable_windows_tests.rs'}
+        matches = re.findall(r'([A-Za-z0-9_]+\.rs):([0-9]{1,5}):[0-9]+', block)
+        locations = sorted({(file, int(line)) for file, line in matches if file in allowed_files and int(line) <= 10000})
+        kind = ('unwrap-error' if 'called `Result::unwrap()` on an `Err` value' in block else
+                'assertion' if 'assertion failed' in block else 'panic' if 'panicked at' in block else 'unavailable')
         LAST['failureDetails'].append(dict(test=name,
             refusals=sorted(set(re.findall(r'TUI_PRIVATE_REFUSAL=([a-z-]+)', block)) & refusal_allowed),
-            objects=sorted(set(re.findall(r'TUI_PRIVATE_OBJECT=([a-z-]+)', block)) & object_allowed)))
+            objects=sorted(set(re.findall(r'TUI_PRIVATE_OBJECT=([a-z-]+)', block)) & object_allowed),
+            panicKind=kind, locations=[dict(file=file, line=line) for file, line in locations[:8]]))
     LAST['failureDetails'] = LAST['failureDetails'][:64]
     LAST['genericError'] = 'error:' in text or 'FAILED' in text
     require(result.returncode == 0 and len(result.stdout) <= 64 * 1024 * 1024

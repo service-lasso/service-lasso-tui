@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 from windows_native_arch import image, native
+from windows_owned_job import OwnedJob
 
 REPO = Path(__file__).resolve().parents[2]
 DISPOSITION = "not-created"
@@ -52,7 +53,15 @@ def owner_classes(paths):
         def classify(sid):
             return ('current-user' if security.EqualSid(sid, user) else
                     'administrators' if security.IsWellKnownSid(sid, 26) else 'other')
-        result = {'tokenDefault': classify(default_owner)}
+        elevation = wintypes.DWORD()
+        elevation_size = wintypes.DWORD()
+        elevation_ok = security.GetTokenInformation(token, 20, ctypes.byref(elevation),
+                                                   ctypes.sizeof(elevation), ctypes.byref(elevation_size)) != 0
+        level = ('elevated' if elevation.value else 'non-elevated') if elevation_ok else 'unavailable'
+        token_default = classify(default_owner)
+        result = {'tokenDefault': token_default, 'processElevation': level,
+                  'ordinarySameUserSession': 'observed' if level == 'non-elevated' and token_default == 'current-user'
+                  else 'not-observed'}
         for label, path in paths.items():
             file = kernel.CreateFileW(str(path), 0x20000, 7, None, 3, 0x02200000, None)
             require(file and file != ctypes.c_void_p(-1).value, 'object handle')
@@ -68,6 +77,19 @@ def owner_classes(paths):
         return result
     finally:
         require(kernel.CloseHandle(token) != 0, 'token release')
+
+
+def run_owned(argv, env, cwd):
+    job = OwnedJob(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        stdout, stderr = job.process.communicate(timeout=90)
+        require(job.process.returncode == 0 and len(stdout) <= 65536 and len(stderr) <= 65536, 'owned helper')
+        job.wait_empty([], 20)
+        job.close(); job = None
+        return stdout
+    finally:
+        if job is not None:
+            job.abort([])
 
 
 def main():
@@ -94,12 +116,35 @@ def main():
         child_env = {k: os.environ[k] for k in ('SystemRoot', 'WINDIR') if k in os.environ}
         child_env.update(PATH='', HOME=str(root), USERPROFILE=str(root), TEMP=str(root), TMP=str(root),
                          TUI374_GO_OWNER_ROOT=str(root))
-        result = subprocess.run([str(reference), '-test.run=^TestNativeGoOwnerProbe$', '-test.v'],
-                                env=child_env, capture_output=True, timeout=60)
-        require(result.returncode == 0 and b'GO_OWNER_PROBE_OK' in result.stdout and len(result.stdout) < 65536, 'Go owner probe')
+        go_output = run_owned([str(reference), '-test.run=^TestNativeGoOwnerProbe$', '-test.v'], child_env, root)
+        require(b'GO_OWNER_PROBE_OK' in go_output, 'Go owner probe')
         directory = root / 'service-lasso-tui'
-        owners = owner_classes(dict(directory=directory, custody=directory / 'operation-reconciliation.json.custody',
-                                    record=directory / 'operation-reconciliation.json'))
+        files = dict(custody=directory / 'operation-reconciliation.json.custody',
+                     record=directory / 'operation-reconciliation.json')
+        owners = owner_classes(dict(directory=directory, **files))
+        before = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in files.items()}
+        names = sorted(path.name for path in directory.iterdir())
+        triple = {'x64': 'x86_64-pc-windows-msvc', 'arm64': 'aarch64-pc-windows-msvc'}[target]
+        built = subprocess.run(['cargo', '+stable', 'build', '--locked', '--target', triple, '-p', 'lasso-core',
+                                '--example', 'go_owner_read_probe', '--message-format=json'], cwd=REPO / 'rust',
+                               capture_output=True, timeout=1200)
+        require(built.returncode == 0 and len(built.stdout) <= 64 * 1024 * 1024, 'Rust probe build')
+        artifacts = [json.loads(line)['executable'] for line in built.stdout.splitlines()
+                     if json.loads(line).get('reason') == 'compiler-artifact'
+                     and json.loads(line).get('target', {}).get('name') == 'go_owner_read_probe'
+                     and json.loads(line).get('executable')]
+        require(len(artifacts) == 1, 'Rust probe image')
+        rust = Path(artifacts[0]).resolve(strict=True)
+        require(rust.is_relative_to(Path(os.environ['CARGO_TARGET_DIR']).resolve(strict=True)), 'Rust probe image')
+        image(rust, target)
+        rust_output = run_owned([str(rust), str(root)], child_env, root)
+        admission = json.loads(rust_output)
+        require(admission in ({'admission': 'accepted'}, {'admission': 'refused'}), 'Rust admission')
+        require((admission['admission'] == 'accepted') == all(owners[name] == 'current-user' for name in files | {'directory': None}),
+                'owner admission')
+        require(before == {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in files.items()}
+                and names == sorted(path.name for path in directory.iterdir())
+                and owners == owner_classes(dict(directory=directory, **files)), 'Go state preservation')
         require(not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], cwd=REPO, text=True), 'source drift')
         require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip() == revision, 'source identity')
         digest = hashlib.sha256(reference.read_bytes()).hexdigest()
@@ -107,7 +152,9 @@ def main():
         DISPOSITION = 'removed-after-success'
         print(json.dumps(dict(qualified=False, scope='unchanged-go-owner-diagnostic', host=target,
                               sourceRevision=revision, ownerClasses=owners, helperSha256=digest,
-                              fixtureDisposition='removed-after-success'), separators=(',', ':')))
+                              rustProbeSha256=hashlib.sha256(rust.read_bytes()).hexdigest(),
+                              rustAdmission=admission['admission'], goStatePreserved=True,
+                              goJobEmpty=True, rustJobEmpty=True, fixtureDisposition='removed-after-success'), separators=(',', ':')))
     finally:
         pass
 
@@ -116,7 +163,8 @@ if __name__ == '__main__':
     try:
         main()
     except BaseException as exc:
-        allowed = {'target', 'source identity', 'source drift', 'reference build', 'Go owner probe', 'token',
+        allowed = {'target', 'source identity', 'source drift', 'reference build', 'Go owner probe', 'Rust probe build',
+                   'Rust probe image', 'Rust admission', 'owner admission', 'Go state preservation', 'owned helper', 'token',
                    'token information', 'token identity', 'object handle', 'object owner', 'descriptor release',
                    'object release', 'token release', 'native Windows interpreter required', 'emulated or wrong native host',
                    'native Rust host required', 'native Go host required', 'native machine projection',

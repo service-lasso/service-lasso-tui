@@ -6,12 +6,20 @@ on:
       - .github/workflows/windows-go-owner-diagnostic.yml
       - rust/tests/windows_go_owner_probe.py
       - rust/tests/fixtures/go_owner_probe.go.txt
+      - rust/tests/windows_owned_job.py
+      - rust/tests/windows_process_handles.py
+      - rust/tests/test_windows_owned_job.py
+      - rust/crates/lasso-core/examples/go_owner_read_probe.rs
   push:
     branches: [feature/374-windows-store-integration]
     paths:
       - .github/workflows/windows-go-owner-diagnostic.yml
       - rust/tests/windows_go_owner_probe.py
       - rust/tests/fixtures/go_owner_probe.go.txt
+      - rust/tests/windows_owned_job.py
+      - rust/tests/windows_process_handles.py
+      - rust/tests/test_windows_owned_job.py
+      - rust/crates/lasso-core/examples/go_owner_read_probe.rs
 permissions:
   contents: read
 jobs:
@@ -30,6 +38,9 @@ jobs:
       - name: Configure isolated build directories
         shell: pwsh
         run: |
+          "CARGO_TARGET_DIR=$env:RUNNER_TEMP/rust-owner-build" >> $env:GITHUB_ENV
+          "CARGO_INCREMENTAL=0" >> $env:GITHUB_ENV
+          "CARGO_PROFILE_DEV_DEBUG=0" >> $env:GITHUB_ENV
           "GOCACHE=$env:RUNNER_TEMP/go-owner-build" >> $env:GITHUB_ENV
           "GOMODCACHE=$env:RUNNER_TEMP/go-owner-modules" >> $env:GITHUB_ENV
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -45,6 +56,8 @@ jobs:
           go-version-file: go.mod
           architecture: ${{ matrix.arch }}
           cache: false
+      - name: Verify owned job and complete-tree exit
+        run: python -B rust/tests/test_windows_owned_job.py
       - name: Classify unchanged Go owner on a generated fixture
         shell: pwsh
         run: |

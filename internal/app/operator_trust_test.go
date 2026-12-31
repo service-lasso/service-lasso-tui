@@ -284,7 +284,7 @@ func TestApproveShortcutModalAndConfirmUpdatesServiceStatus(t *testing.T) {
 	if postedPath != "POST /api/v1/trust/services/demo-api/approve" {
 		t.Fatalf("wrong approve request %q", postedPath)
 	}
-	if postedBody["publisherId"] != "pub-1" || postedBody["fingerprint"] != fingerprint {
+	if postedBody["approvalMethod"] != "operator" || postedBody["publisherId"] != "pub-1" || postedBody["fingerprint"] != fingerprint {
 		t.Fatalf("wrong approve request body %v", postedBody)
 	}
 	if m.approvalModal != nil {

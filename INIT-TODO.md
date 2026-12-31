@@ -18,3 +18,5 @@ Initialization is complete. Track ongoing work in
 - #351: ordinary Logs composed-frame gesture admission and regression/proof.
 
 - #399 maps SPEC-399 S1–S3; diagnostic harness only, no bootstrap expansion.
+
+- #405: reconcile Trust API contract and verify identity-bound approval (SPEC-405).

@@ -137,3 +137,4 @@ Parent tracker: #159.
 
 
 - #399 · Development · SPEC-399 S1–S3 · exact seed-step failure attribution; Windows job161402514360 retained.
+- #405 · Development · SPEC-405 S1–S3 · Align Trust API contracts and preserve approval identity binding.

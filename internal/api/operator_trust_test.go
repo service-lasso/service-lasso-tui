@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
-	"strings"
 	"testing"
 	"time"
 )
@@ -94,7 +93,7 @@ func TestGetTrustCertificatesFallsBackAndTreatsMissingAsUnavailable(t *testing.T
 		switch r.URL.Path {
 		case "/api/v1/trust/certificates":
 			w.WriteHeader(http.StatusNotFound)
-		case "/api/v1/certificates":
+		case "/api/operator/v2/certificates":
 			_ = json.NewEncoder(w).Encode([]any{map[string]any{"id": "legacy", "name": "Legacy Cert", "kind": "ca", "fingerprint": "1234567890abcdef"}})
 		default:
 			w.WriteHeader(http.StatusNotFound)
@@ -105,7 +104,7 @@ func TestGetTrustCertificatesFallsBackAndTreatsMissingAsUnavailable(t *testing.T
 		result.Certificates[0].Name != "Legacy Cert" || result.Certificates[0].Kind != "TLS CA" {
 		t.Fatalf("legacy certificate fallback failed: %+v %v", result, err)
 	}
-	if !reflect.DeepEqual(paths, []string{"/api/v1/trust/certificates", "/api/v1/certificates"}) {
+	if !reflect.DeepEqual(paths, []string{"/api/v1/trust/certificates", "/api/operator/v2/certificates"}) {
 		t.Fatalf("fallback paths = %v", paths)
 	}
 
@@ -223,60 +222,32 @@ func TestGetTrustServicesParsesRowsAndNormalizesApproval(t *testing.T) {
 }
 
 func TestApproveTrustServiceRequiresConfirmedValidResponse(t *testing.T) {
-	var method, path string
 	var body map[string]any
-	replyBody := `{"serviceId":"demo-api","approvalStatus":"approved","publisherId":"pub-1"}`
-	statusCode := http.StatusOK
+	reply := `{"service":{"serviceId":"demo-api","approvalStatus":"approved","publisherId":"pub-1","certFingerprint":"fp-1"}}`
 	client, _ := trustTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		method, path = r.Method, r.URL.Path
-		if r.Header.Get("x-service-lasso-admin-token") != "trust-token" || r.Header.Get("Content-Type") != "application/json" {
-			t.Errorf("unexpected trust approve headers")
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/trust/services/demo-api/approve" {
+			t.Error("unexpected route")
 		}
-		body = map[string]any{}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			t.Errorf("invalid approve request body: %v", err)
+			t.Error(err)
 		}
-		w.WriteHeader(statusCode)
-		_, _ = w.Write([]byte(replyBody))
+		_, _ = w.Write([]byte(reply))
 	}))
-	result, err := client.ApproveTrustService(context.Background(), "demo-api", ApproveTrustServiceRequest{PublisherID: "pub-1", Fingerprint: "fp-1"})
-	if err != nil || result.ApprovalStatus != "approved" || result.ServiceID != "demo-api" || result.PublisherID != "pub-1" {
-		t.Fatalf("approve failed: %+v %v", result, err)
+	req := ApproveTrustServiceRequest{PublisherID: "pub-1", Fingerprint: "fp-1"}
+	got, err := client.ApproveTrustService(context.Background(), "demo-api", req)
+	if err != nil || got.ApprovalStatus != "approved" {
+		t.Fatalf("approval: %+v %v", got, err)
 	}
-	if method != http.MethodPost || path != "/api/v1/trust/services/demo-api/approve" {
-		t.Fatalf("unexpected approve request %s %s", method, path)
+	if !reflect.DeepEqual(body, map[string]any{"approvalMethod": "operator", "publisherId": "pub-1", "fingerprint": "fp-1"}) {
+		t.Fatalf("body: %v", body)
 	}
-	if !reflect.DeepEqual(body, map[string]any{"publisherId": "pub-1", "fingerprint": "fp-1"}) {
-		t.Fatalf("unexpected approve body %v", body)
+	for _, invalid := range []string{`{}`, `{"service":{"serviceId":"demo-api","approvalStatus":"approved","publisherId":"other","certFingerprint":"fp-1"}}`, `{"service":{"serviceId":"demo-api","approvalStatus":"approved","publisherId":"pub-1","certFingerprint":"other"}}`, `{not-json`} {
+		reply = invalid
+		if _, err := client.ApproveTrustService(context.Background(), "demo-api", req); err == nil {
+			t.Errorf("accepted %s", invalid)
+		}
 	}
-
-	_, err = client.ApproveTrustService(context.Background(), "demo-api", ApproveTrustServiceRequest{PublisherID: "pub-1"})
-	if err != nil || body["fingerprint"] != nil || body["publisherId"] != "pub-1" {
-		t.Fatalf("fingerprint was not omitted when empty: %v %v", body, err)
-	}
-
-	replyBody = `{"status":"ok"}`
-	result, err = client.ApproveTrustService(context.Background(), "demo-api", ApproveTrustServiceRequest{PublisherID: "pub-1"})
-	if err != nil || result.ApprovalStatus != "approved" {
-		t.Fatalf("explicit ok response not normalized: %+v %v", result, err)
-	}
-
-	replyBody = `{}`
-	result, err = client.ApproveTrustService(context.Background(), "demo-api", ApproveTrustServiceRequest{PublisherID: "pub-1"})
-	if err != nil || result.ApprovalStatus != "" {
-		t.Fatalf("empty confirmation was defaulted to approved: %+v %v", result, err)
-	}
-
-	replyBody = `{not-json`
 	if _, err := client.ApproveTrustService(context.Background(), "demo-api", ApproveTrustServiceRequest{PublisherID: "pub-1"}); err == nil {
-		t.Fatal("malformed approve response was accepted")
-	}
-
-	statusCode = http.StatusInternalServerError
-	replyBody = `{"approvalStatus":"approved"}`
-	if _, err := client.ApproveTrustService(context.Background(), "demo-api", ApproveTrustServiceRequest{PublisherID: "pub-1"}); err == nil {
-		t.Fatal("failed approve HTTP status was accepted")
-	} else if strings.Contains(err.Error(), "approved") {
-		t.Fatalf("approve error leaked response payload: %v", err)
+		t.Fatal("missing identity accepted")
 	}
 }

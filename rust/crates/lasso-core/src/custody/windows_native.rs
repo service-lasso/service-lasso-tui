@@ -256,7 +256,8 @@ fn retain(owner: Box<Owner>) {
 // An unsuccessful LocalFree is not retried or treated as release authority.
 static RETAINED_ALLOCATIONS: OnceLock<Mutex<Vec<usize>>> = OnceLock::new();
 fn security() -> Result<Box<[usize]>, SavedCustodyError> {
-    let sddl: Vec<u16> = "D:P(A;;FA;;;SY)(A;;FA;;;OW)"
+    let user = security_check::user_sid_text()?;
+    let sddl: Vec<u16> = format!("O:{user}D:P(A;;FA;;;SY)(A;;FA;;;OW)")
         .encode_utf16()
         .chain(Some(0))
         .collect();
@@ -358,6 +359,14 @@ impl Owner {
     }
     fn handle(&self, index: usize) -> Result<HANDLE, SavedCustodyError> {
         self.handles[index].handle()
+    }
+    fn private_object(&self, index: usize, scope: &'static str) -> Result<(), SavedCustodyError> {
+        security_check::private(self.handle(index)?).inspect_err(|_| {
+            #[cfg(test)]
+            eprintln!("TUI_PRIVATE_OBJECT={scope}");
+            #[cfg(not(test))]
+            let _ = scope;
+        })
     }
     fn info(&mut self, index: usize) -> Result<Info, SavedCustodyError> {
         let handle = self.handle(index)?;
@@ -492,18 +501,14 @@ impl Owner {
         }
         let index = self.add(handle)?;
         if create || self.parent == Some(parent) {
-            if let Err(error) = security_check::private(self.handle(index)?) {
-                #[cfg(test)]
-                eprintln!(
-                    "TUI_PRIVATE_OBJECT={}",
-                    if create {
-                        "created-in-call"
-                    } else {
-                        "existing-open"
-                    }
-                );
-                return Err(error);
-            }
+            self.private_object(
+                index,
+                if create {
+                    "created-in-call"
+                } else {
+                    "existing-open"
+                },
+            )?;
         }
         if (self.handles[index]
             .identity
@@ -549,25 +554,13 @@ impl Owner {
     }
     fn validate(&mut self) -> Result<(), SavedCustodyError> {
         if let Some(parent) = self.parent {
-            if let Err(error) = security_check::private(self.handle(parent)?) {
-                #[cfg(test)]
-                eprintln!("TUI_PRIVATE_OBJECT=held-directory");
-                return Err(error);
-            }
+            self.private_object(parent, "held-directory")?;
         }
         if let Some(custody) = self.custody {
-            if let Err(error) = security_check::private(self.handle(custody)?) {
-                #[cfg(test)]
-                eprintln!("TUI_PRIVATE_OBJECT=held-custody");
-                return Err(error);
-            }
+            self.private_object(custody, "held-custody")?;
         }
         if let Some(record) = self.record_index {
-            if let Err(error) = security_check::private(self.handle(record)?) {
-                #[cfg(test)]
-                eprintln!("TUI_PRIVATE_OBJECT=held-record");
-                return Err(error);
-            }
+            self.private_object(record, "held-record")?;
         }
         for i in 0..self.links.len() {
             let link = &self.links[i];

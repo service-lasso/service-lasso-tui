@@ -9,7 +9,7 @@ use windows_sys::Win32::{
     Foundation::{CloseHandle, HANDLE, LocalFree},
     Security::{
         ACCESS_ALLOWED_ACE, ACE_HEADER,
-        Authorization::{GetSecurityInfo, SE_FILE_OBJECT},
+        Authorization::{ConvertSidToStringSidW, GetSecurityInfo, SE_FILE_OBJECT},
         DACL_SECURITY_INFORMATION, EqualSid, GetAce, GetTokenInformation, IsValidAcl,
         IsValidSecurityDescriptor, IsValidSid, IsWellKnownSid, OWNER_SECURITY_INFORMATION,
         TOKEN_QUERY, TOKEN_USER, TokenUser, WinCreatorOwnerRightsSid, WinLocalSystemSid,
@@ -30,6 +30,82 @@ fn note(reason: &'static str) {
 fn refuse(reason: &'static str) -> SavedCustodyError {
     note(reason);
     unresolved()
+}
+
+/// Token-user SID text for creating a new private object with explicit owner.
+/// Every native allocation and token is released once; failures are retained.
+pub(super) fn user_sid_text() -> Result<String, SavedCustodyError> {
+    unsafe {
+        let mut token: HANDLE = ptr::null_mut();
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
+            return Err(cause(io::Error::last_os_error()));
+        }
+        let mut text: *mut u16 = ptr::null_mut();
+        let result = (|| {
+            let mut length = 0;
+            GetTokenInformation(token, TokenUser, ptr::null_mut(), 0, &mut length);
+            if (length as usize) < mem::size_of::<TOKEN_USER>() || length > 65536 {
+                return Err(unresolved());
+            }
+            let mut storage = vec![0usize; (length as usize).div_ceil(mem::size_of::<usize>())];
+            if GetTokenInformation(
+                token,
+                TokenUser,
+                storage.as_mut_ptr().cast(),
+                length,
+                &mut length,
+            ) == 0
+            {
+                return Err(cause(io::Error::last_os_error()));
+            }
+            let sid = (*(storage.as_ptr().cast::<TOKEN_USER>())).User.Sid;
+            if sid.is_null()
+                || IsValidSid(sid) == 0
+                || ConvertSidToStringSidW(sid, &mut text) == 0
+                || text.is_null()
+            {
+                return Err(unresolved());
+            }
+            let mut size = 0usize;
+            while size < 184 && *text.add(size) != 0 {
+                size += 1;
+            }
+            if size == 0 || size == 184 {
+                return Err(unresolved());
+            }
+            let value =
+                String::from_utf16(std::slice::from_raw_parts(text, size)).map_err(cause)?;
+            if !value.starts_with("S-")
+                || !value
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || b == b'S' || b == b'-')
+            {
+                return Err(unresolved());
+            }
+            Ok(value)
+        })();
+        let mut cleanup_failed = false;
+        if !text.is_null() && !LocalFree(text.cast()).is_null() {
+            RETAINED_DESCRIPTORS
+                .get_or_init(|| Mutex::new(vec![]))
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push(text as usize);
+            cleanup_failed = true;
+        }
+        if CloseHandle(token) == 0 {
+            RETAINED_TOKENS
+                .get_or_init(|| Mutex::new(vec![]))
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push(token as usize);
+            cleanup_failed = true;
+        }
+        if cleanup_failed {
+            return Err(unresolved());
+        }
+        result
+    }
 }
 
 pub(super) fn private(handle: HANDLE) -> Result<(), SavedCustodyError> {
@@ -162,12 +238,15 @@ mod tests {
         path::Path,
     };
     use windows_sys::Win32::Security::{
-        Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SetSecurityInfo},
+        Authorization::{
+            ConvertStringSecurityDescriptorToSecurityDescriptorW, ConvertStringSidToSidW,
+            SetSecurityInfo,
+        },
         CreateWellKnownSid, GetSecurityDescriptorDacl, PROTECTED_DACL_SECURITY_INFORMATION,
-        WinBuiltinAdministratorsSid,
+        TOKEN_OWNER, TokenOwner, WinBuiltinAdministratorsSid,
     };
     use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_BACKUP_SEMANTICS;
-    const ACCESS: u32 = 0x8000_0000 | 0x4000_0000 | 0x0002_0000 | 0x0004_0000;
+    const ACCESS: u32 = 0x8000_0000 | 0x4000_0000 | 0x0002_0000 | 0x0004_0000 | 0x0008_0000;
 
     fn dacl(handle: HANDLE, text: &str) -> bool {
         let wide: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
@@ -205,6 +284,66 @@ mod tests {
             parsed && status == 0
         }
     }
+    fn token_default_owner_class() -> &'static str {
+        unsafe {
+            let mut token = ptr::null_mut();
+            assert_ne!(
+                OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token),
+                0
+            );
+            let mut length = 0;
+            GetTokenInformation(token, TokenOwner, ptr::null_mut(), 0, &mut length);
+            assert!(length as usize >= mem::size_of::<TOKEN_OWNER>() && length <= 65536);
+            let mut storage = vec![0usize; (length as usize).div_ceil(mem::size_of::<usize>())];
+            assert_ne!(
+                GetTokenInformation(
+                    token,
+                    TokenOwner,
+                    storage.as_mut_ptr().cast(),
+                    length,
+                    &mut length
+                ),
+                0
+            );
+            let owner = (*(storage.as_ptr().cast::<TOKEN_OWNER>())).Owner;
+            assert!(!owner.is_null() && IsValidSid(owner) != 0);
+            let user = user_sid_text().unwrap();
+            let wide: Vec<u16> = user.encode_utf16().chain(Some(0)).collect();
+            let mut sid = ptr::null_mut();
+            assert_ne!(ConvertStringSidToSidW(wide.as_ptr(), &mut sid), 0);
+            let class = if EqualSid(owner, sid) != 0 {
+                "current-user"
+            } else if IsWellKnownSid(owner, WinBuiltinAdministratorsSid) != 0 {
+                "administrators"
+            } else {
+                "other"
+            };
+            assert!(LocalFree(sid).is_null());
+            assert_ne!(CloseHandle(token), 0);
+            class
+        }
+    }
+    fn make_current_user_owner(handle: HANDLE) {
+        let user = user_sid_text().unwrap();
+        let wide: Vec<u16> = user.encode_utf16().chain(Some(0)).collect();
+        unsafe {
+            let mut sid = ptr::null_mut();
+            assert_ne!(ConvertStringSidToSidW(wide.as_ptr(), &mut sid), 0);
+            assert_eq!(
+                SetSecurityInfo(
+                    handle,
+                    SE_FILE_OBJECT,
+                    OWNER_SECURITY_INFORMATION,
+                    sid,
+                    ptr::null_mut(),
+                    ptr::null(),
+                    ptr::null()
+                ),
+                0
+            );
+            assert!(LocalFree(sid).is_null());
+        }
+    }
     fn open(path: &Path) -> fs::File {
         fs::OpenOptions::new()
             .read(true)
@@ -217,6 +356,7 @@ mod tests {
     #[test]
     fn native_private_descriptor_controls_preserve_generated_bytes() {
         use std::io::{Read, Seek, SeekFrom, Write};
+        println!("CONTROL_TOKEN_OWNER={}", token_default_owner_class());
         let mut nonce = [0; 16];
         getrandom::fill(&mut nonce).unwrap();
         let root = std::env::temp_dir().join(format!(
@@ -229,6 +369,7 @@ mod tests {
         file.write_all(b"generated-private-evidence").unwrap();
         file.sync_all().unwrap();
         let handle = file.as_raw_handle();
+        make_current_user_owner(handle);
         let go = "D:P(A;;FA;;;SY)(A;;FA;;;OW)";
         assert!(dacl(handle, go));
         assert!(private(handle).is_ok(), "Go-compatible owner-rights DACL");
@@ -338,6 +479,7 @@ mod tests {
             .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
             .open(&directory)
             .unwrap();
+        make_current_user_owner(access.as_raw_handle());
         assert!(dacl(
             access.as_raw_handle(),
             "D:P(A;;FA;;;SY)(A;;FA;;;OW)(A;;GR;;;WD)"
@@ -381,6 +523,7 @@ mod tests {
             .access_mode(ACCESS)
             .open(&record)
             .unwrap();
+        make_current_user_owner(access.as_raw_handle());
         assert!(dacl(
             access.as_raw_handle(),
             "D:P(A;;FA;;;SY)(A;;FA;;;OW)(A;;GR;;;WD)"
@@ -400,6 +543,27 @@ mod tests {
         assert_eq!(reader.record().unwrap().original_record_bytes(), raw);
         reader.close().unwrap();
         drop(reader);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn native_created_store_uses_verified_current_user_owner() {
+        let mut nonce = [0; 16];
+        getrandom::fill(&mut nonce).unwrap();
+        let root = std::env::temp_dir().join(format!(
+            "tui374-user-owner-{}",
+            nonce.iter().map(|b| format!("{b:02x}")).collect::<String>()
+        ));
+        fs::create_dir(&root).unwrap();
+        let directory = root.join("service-lasso-tui");
+        assert!(!directory.exists());
+        let mut owner = super::super::WindowsCustodyOwner::acquire(&directory).unwrap();
+        assert!(owner.snapshot().unwrap().generation().is_none());
+        owner.close().unwrap();
+        drop(owner);
+        let mut reopened = super::super::WindowsCustodyOwner::acquire(&directory).unwrap();
+        assert!(reopened.snapshot().unwrap().generation().is_none());
+        reopened.close().unwrap();
+        drop(reopened);
         fs::remove_dir_all(root).unwrap();
     }
 }

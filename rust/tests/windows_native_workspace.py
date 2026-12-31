@@ -10,6 +10,7 @@ from windows_native_arch import image, native
 
 REPO = Path(__file__).resolve().parents[2]
 LAST = {}
+SECURITY = {}
 TRIPLES = {'x64': 'x86_64-pc-windows-msvc', 'arm64': 'aarch64-pc-windows-msvc'}
 DRIVER = 'custody::windows_native::preparation::driver::tests::'
 ADAPTER = 'durable::windows_tests::'
@@ -21,7 +22,8 @@ SELECTED = {
         'zero_selection_and_wrong_role_cannot_supply_native_driver_completion',
         'native_driver_caches_actual_success_reported_error_without_retry_or_release')] +
         ['custody::windows_native::security_check::tests::native_private_descriptor_controls_preserve_generated_bytes',
-         'custody::windows_native::security_check::tests::native_store_refuses_nonprivate_existing_directory_without_mutation'],
+         'custody::windows_native::security_check::tests::native_store_refuses_nonprivate_existing_directory_without_mutation',
+         'custody::windows_native::security_check::tests::native_created_store_uses_verified_current_user_owner'],
     'service-lasso-tui-rs': [ADAPTER + name for name in (
         'public_windows_configuration_never_admits_a_store_in_this_stage',
         'native_shared_store_first_absence_publication_exclusion_and_reopen',
@@ -53,7 +55,7 @@ def checked(args, *, cwd=REPO / 'rust', timeout=2400):
     stage = ('compile' if '--no-run' in args else 'doctest' if '--doc' in args else
              'test-list' if '--list' in args else 'selected-test' if '--exact' in args else 'workspace-tests')
     LAST.clear()
-    LAST.update(stage=stage, compilerCodes=[], failedSelected=[], failedNative=[], otherFailures=False, privateRefusals=[], privateObjects=[], genericError=False, outputHash=None)
+    LAST.update(stage=stage, compilerCodes=[], failedSelected=[], failedNative=[], otherFailures=False, privateRefusals=[], privateObjects=[], failureDetails=[], tokenOwner='unavailable', genericError=False, outputHash=None)
     result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
     raw = result.stdout + b'\n' + result.stderr
     LAST['outputHash'] = hashlib.sha256(raw).hexdigest()
@@ -70,6 +72,18 @@ def checked(args, *, cwd=REPO / 'rust', timeout=2400):
     object_allowed = {'created-in-call', 'existing-open', 'held-directory', 'held-custody', 'held-record'}
     LAST['privateRefusals'] = sorted(set(re.findall(r'TUI_PRIVATE_REFUSAL=([a-z-]+)', text)) & refusal_allowed)
     LAST['privateObjects'] = sorted(set(re.findall(r'TUI_PRIVATE_OBJECT=([a-z-]+)', text)) & object_allowed)
+    owner_values = re.findall(r'\bCONTROL_TOKEN_OWNER=([a-z-]+)', text)
+    if len(owner_values) == 1 and owner_values[0] in {'current-user', 'administrators', 'other'}:
+        LAST['tokenOwner'] = owner_values[0]
+    blocks = re.split(r'(?m)^---- ([A-Za-z0-9_:]+) stdout ----\s*$', text)
+    for index in range(1, len(blocks) - 1, 2):
+        name, block = blocks[index], blocks[index + 1]
+        if name not in LAST['failedNative']:
+            continue
+        LAST['failureDetails'].append(dict(test=name,
+            refusals=sorted(set(re.findall(r'TUI_PRIVATE_REFUSAL=([a-z-]+)', block)) & refusal_allowed),
+            objects=sorted(set(re.findall(r'TUI_PRIVATE_OBJECT=([a-z-]+)', block)) & object_allowed)))
+    LAST['failureDetails'] = LAST['failureDetails'][:64]
     LAST['genericError'] = 'error:' in text or 'FAILED' in text
     require(result.returncode == 0 and len(result.stdout) <= 64 * 1024 * 1024
             and len(result.stderr) <= 16 * 1024 * 1024, 'test command')
@@ -101,33 +115,38 @@ def main():
             require(name not in binaries, 'test executable ambiguity')
             binaries[name] = path
     require(set(binaries) == set(SELECTED) and hashes, 'test executable selection')
+    for name, selected in SELECTED.items():
+        listed = checked([str(binaries[name]), '--list'], timeout=60).decode('utf-8').splitlines()
+        available = {line[:-6] for line in listed if line.endswith(': test')}
+        require(all(test in available for test in selected), 'required test missing')
+    security_name = 'custody::windows_native::security_check::tests::native_private_descriptor_controls_preserve_generated_bytes'
+    security_output = checked([str(binaries['lasso_core']), '--exact', security_name,
+                               '--test-threads=1', '--nocapture'], timeout=300).decode('utf-8')
+    require('test result: ok. 1 passed; 0 failed; 0 ignored;' in security_output, 'required test result')
+    labels = ('CONTROL_OBJECT_ACE', 'CONTROL_OWNER_MISMATCH', 'CONTROL_FIXTURE', 'CONTROL_TOKEN_OWNER')
+    values = {label: re.findall(r'\b' + label + r'=([a-z-]+)', security_output) for label in labels}
+    require(all(len(values[label]) == 1 for label in labels)
+            and values[labels[0]][0] in {'passed', 'unavailable'}
+            and values[labels[1]][0] in {'passed', 'unavailable'}
+            and values[labels[2]][0] in {'removed', 'ephemeral-not-exported'}
+            and values[labels[3]][0] in {'current-user', 'administrators', 'other'}, 'security control result')
+    SECURITY.update({label: values[label][0] for label in labels})
     checked(command)
     doctests = checked(['cargo', '+stable', 'test', '--locked', '--workspace', '--doc', '--target', TRIPLES[target]])
     require(b'test result: ok. 9 passed; 0 failed; 0 ignored;' in doctests, 'required doctest result')
-    security_controls = None
     for name, selected in SELECTED.items():
         executable = binaries[name]
-        listed = checked([str(executable), '--list'], timeout=60).decode('utf-8').splitlines()
-        available = {line[:-6] for line in listed if line.endswith(': test')}
-        require(all(test in available for test in selected), 'required test missing')
         for test in selected:
+            if test == security_name:
+                continue
             output = checked([str(executable), '--exact', test, '--test-threads=1', '--nocapture'], timeout=300).decode('utf-8')
             require('test result: ok. 1 passed; 0 failed; 0 ignored;' in output, 'required test result')
-            if test.endswith('native_private_descriptor_controls_preserve_generated_bytes'):
-                labels = ('CONTROL_OBJECT_ACE', 'CONTROL_OWNER_MISMATCH', 'CONTROL_FIXTURE')
-                values = {label: re.findall(r'\b' + label + r'=([a-z-]+)', output) for label in labels}
-                require(all(len(values[label]) == 1 for label in labels)
-                        and values[labels[0]][0] in {'passed', 'unavailable'}
-                        and values[labels[1]][0] in {'passed', 'unavailable'}
-                        and values[labels[2]][0] in {'removed', 'ephemeral-not-exported'}, 'security control result')
-                security_controls = {label: values[label][0] for label in labels}
-    require(security_controls is not None, 'security control result')
     require(all(hashlib.sha256(Path(path).read_bytes()).hexdigest() == digest for path, digest in hashes.items()),
             'test image drift')
     require(source() == revision, 'source drift')
     print(json.dumps(dict(qualified=False, scope='windows-native-generated-workspace', host=target,
                           sourceRevision=revision, rustHost=TRIPLES[target], verifiedPeImages=len(hashes),
-                          driverTests=5, securityTests=2, securityControls=security_controls,
+                          driverTests=5, securityTests=3, securityControls=SECURITY,
                           adapterTests=len(SELECTED['service-lasso-tui-rs']), docTests=9,
                           testImageHashes=sorted(hashes.values()), nativeUI=False), separators=(',', ':')))
 
@@ -148,7 +167,9 @@ if __name__ == '__main__':
                           stage=LAST.get('stage', 'setup'), compilerCodes=LAST.get('compilerCodes', []),
                           failedSelected=LAST.get('failedSelected', []), failedNative=LAST.get('failedNative', []),
                           otherFailures=LAST.get('otherFailures', False), privateRefusals=LAST.get('privateRefusals', []),
-                          privateObjects=LAST.get('privateObjects', []), genericError=LAST.get('genericError', False),
+                          privateObjects=LAST.get('privateObjects', []), failureDetails=LAST.get('failureDetails', []),
+                          tokenOwner=LAST.get('tokenOwner', 'unavailable'), securityControls=SECURITY,
+                          genericError=LAST.get('genericError', False),
                           outputHash=LAST.get('outputHash'), fixtureDisposition='ephemeral-not-exported')
         destination = os.environ.get('RUNNER_TEMP')
         if destination:

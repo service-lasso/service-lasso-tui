@@ -48,6 +48,8 @@ jobs:
           cache: false
       - name: Check PE admission controls
         run: python -B rust/tests/test_windows_native_arch.py
+      - name: Exercise closed failure projection
+        run: python -B rust/tests/test_windows_native_failure_projection.py
       - name: Verify native host and toolchains
         run: python -B -c "import sys;sys.path.insert(0,'rust/tests');from windows_native_arch import native;native('${{ matrix.target }}')"
       - name: Verify and run exact native workspace and adapter tests

@@ -474,3 +474,21 @@ recovery evidence on both hosts, distinct review and ordinary protected checks.
 Missing or ambiguous proofs keep the path disabled and the issue open.
 Generated private trials authorize neither publication nor any change to live
 user state or release/default rollout; promotion remains a separate owner act.
+
+**WIN-STORE-2 private descriptor contract.** Before reading or mutating an
+existing Windows store, validate its original held directory and state-object
+handles using the current process token user and each object's owner and DACL;
+repeat checks at the existing custody validation boundaries. Require a non-null
+DACL and a verified current-user owner. Permit sensitive read/write authority
+only to that user, LocalSystem, or the Go-compatible Owner Rights SID when the
+same held object's owner is already verified as that user. Refuse broader
+principals, null/malformed descriptors and unsupported ACE forms without
+repairing, deleting, migrating or exposing preserved bytes. Apply equivalent
+checks to privately created objects before use. Retain original handles and
+uncertain native outcomes on failures; no pathname-only ACL query supplies
+ownership authority. Native generated tests must cover the unchanged Go
+`D:P(A;;FA;;;SY)(A;;FA;;;OW)` descriptor, a foreign-readable/writable DACL,
+null DACL, unsupported ACEs where constructible, ACL changes across custody
+boundaries, and a mismatched owner when the runner can create one; report any
+unavailable negative control explicitly. This stricter refusal is not permission
+to rewrite legacy data or silently grant access.
